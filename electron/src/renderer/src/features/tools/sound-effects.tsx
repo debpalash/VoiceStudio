@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createGenerationSession } from './generation-session';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AudioLinesIcon } from 'lucide-react';
@@ -22,6 +22,12 @@ import { queryKeys } from '@/lib/query';
 
 const SFX_STATUS_KEY = ['sfx-status'] as const;
 
+export const effectsSession = createGenerationSession({
+  prompt: '',
+  seconds: null as number | null,
+  result: null as SfxResult | null,
+});
+
 export function SoundEffects() {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -33,13 +39,9 @@ export function SoundEffects() {
       query.state.data && !query.state.data.available && query.state.data.supported ? 5000 : false,
   });
   const info = status.data;
-  const [prompt, setPrompt] = useState('');
-  const [seconds, setSeconds] = useState<number | null>(null);
-  const [result, setResult] = useState<SfxResult | null>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
+  const { prompt, seconds, result, error, request } = effectsSession.useSession();
+  const busy = !!request;
+  const patch = effectsSession.patch;
   const duration = seconds ?? info?.default_seconds ?? 10;
   const limits = {
     min: info?.min_seconds ?? 1,
@@ -51,25 +53,20 @@ export function SoundEffects() {
     [!prompt.trim(), t('sfx.prompt_required')],
   ]);
   const run = async () => {
-    if (!info || blocked || request.current) return;
+    if (!info || blocked || effectsSession.request) return;
     const controller = new AbortController();
-    request.current = controller;
-    setBusy(true);
-    setError('');
-    setResult(null);
+    effectsSession.start(controller);
+    patch({ result: null });
     try {
       const made = await generateSfx(prompt.trim(), duration, controller.signal);
       if (!controller.signal.aborted) {
-        setResult(made);
+        patch({ result: made });
         void client.invalidateQueries({ queryKey: queryKeys.history });
       }
     } catch (e) {
-      if (!controller.signal.aborted) setError(t(sfxErrorKey(e), limits));
+      if (!controller.signal.aborted) patch({ error: t(sfxErrorKey(e), limits) });
     } finally {
-      if (request.current === controller) {
-        request.current = null;
-        setBusy(false);
-      }
+      effectsSession.finish(controller);
     }
   };
   return (
@@ -126,8 +123,8 @@ export function SoundEffects() {
           placeholder={t('sfx.prompt_placeholder')}
           value={prompt}
           onChange={(event) => {
-            setPrompt(event.target.value);
-            setResult(null);
+            patch({ prompt: event.target.value });
+            patch({ result: null });
           }}
         />
       </label>
@@ -143,12 +140,12 @@ export function SoundEffects() {
           value={duration}
           disabled={busy}
           onChange={(event) => {
-            setSeconds(Number(event.target.value));
-            setResult(null);
+            patch({ seconds: Number(event.target.value) });
+            patch({ result: null });
           }}
         />
       </label>
-      {error && <PipelineFailure fallback={error} onDismiss={() => setError('')} />}
+      {error && <PipelineFailure fallback={error} onDismiss={() => patch({ error: '' })} />}
       <div className="flex items-center gap-2">
         <DisabledReason reason={blocked}>
           {(describedBy) => (
@@ -164,7 +161,7 @@ export function SoundEffects() {
           )}
         </DisabledReason>
         {busy && (
-          <Button variant="ghost" onClick={() => request.current?.abort()}>
+          <Button variant="ghost" onClick={() => effectsSession.request?.abort()}>
             {t('common.cancel')}
           </Button>
         )}

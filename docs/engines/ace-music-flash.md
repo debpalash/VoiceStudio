@@ -20,6 +20,14 @@ The tool has no voice cloning, audio upload or cover controls.
 4. Choose **Generate**. Play or save the finished stereo 48 kHz WAV.
    Actual duration can vary. The take is also saved in local history.
 
+## Switching tabs
+
+You can leave Tools while a track renders. A spinner beside ACE Music marks
+the active job. Return to see your draft, settings and finished audio, or
+choose **Cancel** to stop the render. Sound Effects, A/B Voice Comparison
+and Convert also keep running across tab changes. Keep the app open until
+the job finishes. Drafts and running jobs live in the current window.
+
 ## Runtime
 
 The optional installer uses Python 3.12 in a separate environment. Apple

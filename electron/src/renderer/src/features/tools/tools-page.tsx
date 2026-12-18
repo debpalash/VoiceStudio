@@ -1,10 +1,19 @@
-import { Music } from './music';
-import { MusicIcon, AudioLinesIcon, AudioWaveformIcon, GitCompareArrowsIcon, WrenchIcon } from 'lucide-react';
+import { Store } from '@tanstack/store';
+import { useStore } from '@tanstack/react-store';
+import { Music, musicSession } from './music';
+import {
+  LoaderCircleIcon,
+  MusicIcon,
+  AudioLinesIcon,
+  AudioWaveformIcon,
+  GitCompareArrowsIcon,
+  WrenchIcon,
+} from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
-import { ConvertVoice } from './convert-voice';
-import { SoundEffects } from './sound-effects';
+import { ConvertVoice, convertSession } from './convert-voice';
+import { SoundEffects, effectsSession } from './sound-effects';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
-import { CompareVoices } from './compare-voices';
+import { CompareVoices, compareSession } from './compare-voices';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -41,12 +50,15 @@ const tools = [
   },
 ] as const;
 type Tool = (typeof tools)[number];
+const activeTool = new Store<Tool['id'] | 'music' | 'effects' | 'convert' | 'compare'>(tools[0].id);
 export function ToolsPage() {
   const { t } = useTranslation();
-  const [comparing, setComparing] = useState(false);
-  const [converting, setConverting] = useState(false);
-  const [audioTool, setAudioTool] = useState<'music' | 'effects' | null>(null);
-  const [selected, setSelected] = useState<Tool>(tools[0]);
+  const active = useStore(activeTool);
+  const selected = tools.find((tool) => tool.id === active) ?? tools[0];
+  const musicBusy = musicSession.useBusy();
+  const effectsBusy = effectsSession.useBusy();
+  const compareBusy = compareSession.useBusy();
+  const convertBusy = convertSession.useBusy();
   return (
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
@@ -63,14 +75,9 @@ export function ToolsPage() {
             <Button
               key={tool.id}
               className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-              variant={!audioTool && !converting && !comparing && selected.id === tool.id ? 'secondary' : 'ghost'}
-              aria-pressed={!audioTool && !converting && !comparing && selected.id === tool.id}
-              onClick={() => {
-                setAudioTool(null);
-                setConverting(false);
-                setComparing(false);
-                setSelected(tool);
-              }}
+              variant={active === tool.id ? 'secondary' : 'ghost'}
+              aria-pressed={active === tool.id}
+              onClick={() => activeTool.setState(() => tool.id)}
             >
               <tool.icon />
               {t('tools.' + tool.label)}
@@ -78,56 +85,61 @@ export function ToolsPage() {
           ))}
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!audioTool && !converting && comparing ? 'secondary' : 'ghost'}
-            aria-pressed={!audioTool && !converting && comparing}
-            onClick={() => {
-              setAudioTool(null);
-              setConverting(false);
-              setComparing(true);
-            }}
+            variant={active === 'compare' ? 'secondary' : 'ghost'}
+            aria-pressed={active === 'compare'}
+            onClick={() => activeTool.setState(() => 'compare')}
           >
-            <GitCompareArrowsIcon />
+            {compareBusy ? (
+              <LoaderCircleIcon className="motion-safe:animate-spin" />
+            ) : (
+              <GitCompareArrowsIcon />
+            )}
             {t('compare.title')}
           </Button>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!audioTool && converting ? 'secondary' : 'ghost'}
-            aria-pressed={!audioTool && converting}
-            onClick={() => {
-              setAudioTool(null);
-              setConverting(true);
-            }}
+            variant={active === 'convert' ? 'secondary' : 'ghost'}
+            aria-pressed={active === 'convert'}
+            onClick={() => activeTool.setState(() => 'convert')}
           >
-            <AudioWaveformIcon />
+            {convertBusy ? (
+              <LoaderCircleIcon className="motion-safe:animate-spin" />
+            ) : (
+              <AudioWaveformIcon />
+            )}
             {t('convert.convert')}
           </Button>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={audioTool === 'effects' ? 'secondary' : 'ghost'}
-            aria-pressed={audioTool === 'effects'}
-            onClick={() => setAudioTool('effects')}
+            variant={active === 'effects' ? 'secondary' : 'ghost'}
+            aria-pressed={active === 'effects'}
+            onClick={() => activeTool.setState(() => 'effects')}
           >
-            <AudioLinesIcon />
+            {effectsBusy ? (
+              <LoaderCircleIcon className="motion-safe:animate-spin" />
+            ) : (
+              <AudioLinesIcon />
+            )}
             {t('sfx.title')}
           </Button>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={audioTool === 'music' ? 'secondary' : 'ghost'}
-            aria-pressed={audioTool === 'music'}
-            onClick={() => setAudioTool('music')}
+            variant={active === 'music' ? 'secondary' : 'ghost'}
+            aria-pressed={active === 'music'}
+            onClick={() => activeTool.setState(() => 'music')}
           >
-            <MusicIcon />
+            {musicBusy ? <LoaderCircleIcon className="motion-safe:animate-spin" /> : <MusicIcon />}
             ACE Music
           </Button>
         </SecondarySidebar>
         <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
-          {audioTool === 'music' ? (
+          {active === 'music' ? (
             <Music />
-          ) : audioTool === 'effects' ? (
+          ) : active === 'effects' ? (
             <SoundEffects />
-          ) : converting ? (
+          ) : active === 'convert' ? (
             <ConvertVoice />
-          ) : comparing ? (
+          ) : active === 'compare' ? (
             <CompareVoices />
           ) : (
             <ToolForm key={selected.id} tool={selected} />
@@ -289,11 +301,7 @@ function ToolForm({ tool }: { tool: Tool }) {
         </Link>
       )}
       {result && (
-        <div
-          role="region"
-          aria-label={t('tools.result')}
-          className="studio-panel space-y-4 p-4"
-        >
+        <div role="region" aria-label={t('tools.result')} className="studio-panel space-y-4 p-4">
           {Boolean(result.error) && <PipelineFailure fallback={describeError(result.error)} />}
           {tool.id === 'probe' ? (
             <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">

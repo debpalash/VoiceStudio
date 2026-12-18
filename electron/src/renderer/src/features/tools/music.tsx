@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createGenerationSession } from './generation-session';
+import { useRef, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { MusicPresets, presets } from './music-presets';
@@ -18,6 +19,16 @@ const engine = 'ace-music-flash';
 type Status = { installed: boolean; bytes: number; runtime: string; terms: string };
 type Take = { id: string; audio_url: string; seed: number; duration_s: number };
 
+export const musicSession = createGenerationSession({
+  prompt: presets[0].prompt,
+  custom: '',
+  lyrics: '',
+  duration: 30,
+  seed: '',
+  score: false,
+  take: undefined as Take | undefined,
+});
+
 export function Music() {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -27,13 +38,15 @@ export function Music() {
     refetchInterval: (q) => (q.state.data?.installed ? false : 5000),
   });
   const info = status.data;
-  const [prompt, setPrompt] = useState(presets[0].prompt);
-  const custom = useRef('');
+  const { prompt, custom, lyrics, duration, seed, score, take, error, request } =
+    musicSession.useSession();
+  const busy = !!request;
+  const patch = musicSession.patch;
   const editor = useRef<HTMLTextAreaElement>(null);
 
   function choose(text: string) {
-    if (!presets.some((p) => p.prompt === prompt)) custom.current = prompt;
-    setPrompt(prompt === text && custom.current ? custom.current : text);
+    if (!presets.some((p) => p.prompt === prompt)) patch({ custom: prompt });
+    patch({ prompt: prompt === text && custom ? custom : text });
   }
 
   function insertSection(tag: string) {
@@ -42,30 +55,19 @@ export function Music() {
     const start = input.selectionStart;
     const line = start && lyrics[start - 1] !== '\n' ? '\n' : '';
     input.setRangeText(line + tag + '\n', start, input.selectionEnd, 'end');
-    setLyrics(input.value);
+    patch({ lyrics: input.value });
     input.focus();
   }
-  const [lyrics, setLyrics] = useState('');
-  const [duration, setDuration] = useState(30);
-  const [seed, setSeed] = useState('');
-  const [score, setScore] = useState(false);
-  const [take, setTake] = useState<Take>();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
   const length = Array.from(prompt + lyrics).length;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!info?.installed || request.current || !prompt.trim() || length > 4096) return;
+    if (!info?.installed || musicSession.request || !prompt.trim() || length > 4096) return;
     const release = acquireSynthesis();
-    if (!release) return setError(t('tts_errors.generation_in_progress'));
+    if (!release) return patch({ error: t('tts_errors.generation_in_progress') });
     const finish = beginAppActivity('synthesis');
     const controller = new AbortController();
-    request.current = controller;
-    setBusy(true);
-    setError('');
+    musicSession.start(controller);
     try {
       const result = await apiJson<Take>('/api/music/generate', {
         method: 'POST',
@@ -73,15 +75,15 @@ export function Music() {
         body: JSON.stringify({ prompt, lyrics, duration, score, seed: seed ? Number(seed) : null }),
         signal: controller.signal,
       });
-      setTake(result);
+      if (controller.signal.aborted) return;
+      patch({ take: result });
       void client.invalidateQueries({ queryKey: queryKeys.history });
     } catch (err) {
-      if (!controller.signal.aborted) setError(describeError(err));
+      if (!controller.signal.aborted) patch({ error: describeError(err) });
     } finally {
       finish();
       release();
-      request.current = null;
-      setBusy(false);
+      musicSession.finish(controller);
     }
   }
 
@@ -151,7 +153,7 @@ export function Music() {
                 dir="auto"
                 className="block min-h-18 w-full resize-y rounded bg-transparent leading-6 focus-visible:outline-primary"
                 value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
+                onChange={(e) => patch({ prompt: e.target.value })}
               />
             </label>
             <div className="space-y-2 border-t p-4">
@@ -177,7 +179,7 @@ export function Music() {
                 dir="auto"
                 className="block min-h-20 w-full resize-y rounded bg-transparent leading-6 focus-visible:outline-primary"
                 value={lyrics}
-                onChange={(e) => setLyrics(e.target.value)}
+                onChange={(e) => patch({ lyrics: e.target.value })}
               />
             </div>
           </div>
@@ -197,7 +199,7 @@ export function Music() {
                     key={n}
                     aria-pressed={duration === n}
                     className="rounded-md px-2 py-1 font-mono text-xs text-muted-foreground hover:bg-muted aria-pressed:bg-primary/15 aria-pressed:text-foreground"
-                    onClick={() => setDuration(n)}
+                    onClick={() => patch({ duration: n })}
                   >
                     {Math.floor(n / 60)}:{String(n % 60).padStart(2, '0')}
                   </button>
@@ -210,7 +212,7 @@ export function Music() {
                 min={1}
                 max={600}
                 value={duration}
-                onChange={(e) => setDuration(Number(e.target.value))}
+                onChange={(e) => patch({ duration: Number(e.target.value) })}
               />
             </div>
             <label className="w-36 space-y-2">
@@ -221,7 +223,7 @@ export function Music() {
                 max={4294967295}
                 placeholder={t('audiobook.seed_ph')}
                 value={seed}
-                onChange={(e) => setSeed(e.target.value)}
+                onChange={(e) => patch({ seed: e.target.value })}
               />
             </label>
           </div>
@@ -230,12 +232,12 @@ export function Music() {
               className="size-4 accent-primary"
               type="checkbox"
               checked={score}
-              onChange={(e) => setScore(e.target.checked)}
+              onChange={(e) => patch({ score: e.target.checked })}
             />
             {t('music.score')} (ABC)
           </label>
         </fieldset>
-        {error && <PipelineFailure fallback={error} onDismiss={() => setError('')} />}
+        {error && <PipelineFailure fallback={error} onDismiss={() => patch({ error: '' })} />}
         <div className="flex gap-2">
           <Button
             className="h-11 flex-1 rounded-xl"
@@ -246,7 +248,7 @@ export function Music() {
             {busy ? t('sfx.generating') : t('sfx.generate')}
           </Button>
           {busy && (
-            <Button type="button" variant="ghost" onClick={() => request.current?.abort()}>
+            <Button type="button" variant="ghost" onClick={() => musicSession.request?.abort()}>
               {t('common.cancel')}
             </Button>
           )}
