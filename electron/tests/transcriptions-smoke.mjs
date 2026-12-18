@@ -124,6 +124,12 @@ try {
   assert.equal(await page.getByText('No transcripts saved yet').count(), 0);
   assert.equal(await page.getByRole('button', { name: 'Start dictation' }).count(), 0);
   assert.equal(await page.getByText('Input device', { exact: true }).count(), 0);
+  await page.route('**/api/dictation/readiness?purpose=transcribe', (route) =>
+    route.fulfill({ json: { ready: true } }),
+  );
+  await page.getByRole('button', { name: 'Accurate', exact: true }).click({ timeout: 3000 });
+  await page.getByRole('button', { name: 'Upload audio or video', exact: true }).click({ trial: true });
+  await page.getByRole('button', { name: 'Fast', exact: true }).click();
   assert.equal(await page.getByText('Fixture dictation', { exact: true }).count(), 1);
   assert.equal(installs.length, 0);
   await page.getByText('Fixture dictation', { exact: true }).click();

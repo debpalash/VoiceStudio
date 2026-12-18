@@ -47,7 +47,7 @@ try {
     '/transcriptions',
   ]) {
     await page.goto(baseUrl + '/#' + path);
-    await page.waitForURL(`**/#${path}`);
+    await page.locator(`[data-workspace-route="${path}"] [data-slot=workspace-content]:visible`).waitFor();
     assert.equal(await nav.count(), 1, `Navigation disappeared on ${path}`);
     assert.ok(
       await nav.evaluate((el) => el === window.originalWorkspaceNavigation),

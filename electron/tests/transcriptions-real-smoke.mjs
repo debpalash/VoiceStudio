@@ -27,10 +27,8 @@ try {
   });
 
   await page.goto(ui + '/#/transcriptions');
-  await page.getByRole('button', { name: 'Upload audio or video', exact: true }).waitFor();
   const history = page.getByRole('complementary', { name: 'History', exact: true });
   assert.equal(await history.count(), 0);
-  await page.locator('summary').filter({hasText:'Input device'}).click();
   await page.getByRole('button', { name: 'Accurate', exact: true }).click();
   const responsePromise = page.waitForResponse(
     (response) =>

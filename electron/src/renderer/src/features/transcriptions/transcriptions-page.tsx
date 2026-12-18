@@ -577,6 +577,58 @@ export function TranscriptionsPage() {
                       </Button>
                     </div>
                   )}
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+                  <ToggleGroup
+                    value={[mode]}
+                    onValueChange={(value) => chooseMode(value[0])}
+                    disabled={busy || capturing}
+                    size="sm"
+                    spacing={0}
+                    aria-label={t('transcriptions.mode_label')}
+                    className="rounded-lg border border-border/50 bg-background/25 p-0.5"
+                  >
+                    <ToggleGroupItem
+                      value="fast"
+                      title={t('transcriptions.mode_fast_desc')}
+                      className="gap-1.5"
+                    >
+                      <GaugeIcon />
+                      {t('transcriptions.mode_fast')}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="accurate"
+                      title={t('transcriptions.mode_accurate_desc')}
+                      className="gap-1.5"
+                    >
+                      <ScanTextIcon />
+                      {t('transcriptions.mode_accurate')}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                  {mode === 'accurate' ? (
+                    <label className="inline-flex items-center gap-2 px-1 text-xs text-muted-foreground">
+                      <Switch
+                        size="sm"
+                        checked={diarize}
+                        onCheckedChange={chooseDiarize}
+                        disabled={busy || capturing}
+                      />
+                      {t('transcriptions.identify_speakers')}
+                    </label>
+                  ) : null}
+                  {mode === 'accurate' && selectedModel ? (
+                    <span
+                      className="inline-flex min-w-0 max-w-72 items-center gap-1.5 px-1 text-xs text-muted-foreground"
+                      title={t('transcriptions.active_model', { model: selectedModel })}
+                    >
+                      {mode === 'accurate' ? (
+                        <ScanTextIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <KeyboardIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span className="truncate">{selectedModel}</span>
+                    </span>
+                  ) : null}
+                </div>
                 {(dictationReadiness.data?.ready || mode === 'accurate') && (
                   <details className="mt-2">
                     <summary
@@ -589,56 +641,6 @@ export function TranscriptionsPage() {
                     </summary>
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <RecordingInputs rec={recording} disabled={busy || liveBusy} />
-                      <ToggleGroup
-                        value={[mode]}
-                        onValueChange={(value) => chooseMode(value[0])}
-                        disabled={busy || capturing}
-                        size="sm"
-                        spacing={0}
-                        aria-label={t('transcriptions.mode_label')}
-                        className="rounded-lg border border-border/50 bg-background/25 p-0.5"
-                      >
-                        <ToggleGroupItem
-                          value="fast"
-                          title={t('transcriptions.mode_fast_desc')}
-                          className="gap-1.5"
-                        >
-                          <GaugeIcon />
-                          {t('transcriptions.mode_fast')}
-                        </ToggleGroupItem>
-                        <ToggleGroupItem
-                          value="accurate"
-                          title={t('transcriptions.mode_accurate_desc')}
-                          className="gap-1.5"
-                        >
-                          <ScanTextIcon />
-                          {t('transcriptions.mode_accurate')}
-                        </ToggleGroupItem>
-                      </ToggleGroup>
-                      {mode === 'accurate' ? (
-                        <label className="inline-flex items-center gap-2 px-1 text-xs text-muted-foreground">
-                          <Switch
-                            size="sm"
-                            checked={diarize}
-                            onCheckedChange={chooseDiarize}
-                            disabled={busy || capturing}
-                          />
-                          {t('transcriptions.identify_speakers')}
-                        </label>
-                      ) : null}
-                      {mode === 'accurate' && selectedModel ? (
-                        <span
-                          className="inline-flex min-w-0 max-w-72 items-center gap-1.5 px-1 text-xs text-muted-foreground"
-                          title={t('transcriptions.active_model', { model: selectedModel })}
-                        >
-                          {mode === 'accurate' ? (
-                            <ScanTextIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                          ) : (
-                            <KeyboardIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                          )}
-                          <span className="truncate">{selectedModel}</span>
-                        </span>
-                      ) : null}
                     </div>
                   </details>
                 )}
