@@ -151,6 +151,8 @@ Pilih sistem Anda, lalu perluas metode instalasi.
 
 Mesin GGUF native juga mendukung akselerasi Vulkan khusus mesin pada GPU AMD, Intel, dan NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF memilih GPU dan ukuran model secara otomatis di Windows dan Linux. Jika pemeriksaan tersembunyi macet, deteksi Vulkan mencoba lagi dengan ringkasan native; build desktop Windows dan Linux gagal alih-alih diam-diam dikirim tanpa modul Vulkan.
 
+[Kloning suara dengan Radeon](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) dapat menggunakan Vulkan tanpa ROCm. Pilih **Pengaturan → Performa → Perangkat komputasi → Auto (disarankan)**, lalu **Pengaturan → Model → OmniVoice (GGUF)**. Jika perlu, unduh bobot model yang disarankan, lalu jalankan **Detail teknis → Uji mandiri**. Jika Vulkan digunakan, hasilnya akan menampilkan nama GPU yang menjalankan model. Versi Linux x64 dibuat untuk glibc 2.35.
+
 <a id="install-macos"></a>
 
 <details>

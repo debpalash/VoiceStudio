@@ -10,6 +10,14 @@ import logging
 import os
 from pathlib import Path
 
+from services import model_cache_files as cache
+
+# Preserve the setup router's existing imports and the shared catalogue API.
+hf_cache_dir = cache.hf_cache_dir
+_snapshot_dirs = cache._snapshot_dirs
+_package_files = cache._package_files
+_install_pending = cache._install_pending
+
 logger = logging.getLogger("omnivoice.setup.models")
 
 _YAML_PATH = Path(__file__).resolve().parents[1] / "config" / "models.yaml"
@@ -37,23 +45,18 @@ def _load_models_from_yaml() -> list[dict]:
 
 
 def model_key(model: dict) -> str:
-    """Catalogue identity of one entry.
+    """Stable identity for API rows, installs, events and licence records.
 
-    Most entries are a whole Hugging Face repository and their identity is the
-    repo id. An entry that selects one package from a repository shared with
-    other entries declares its own ``id`` (``<repo_id>:<package>``, never a
-    valid Hub id). API rows, install/cancel/delete requests, progress events
-    and licence records use this identity; Hub calls and the cache always use
-    ``repo_id``.
+    Entries sharing a repository use ``<repo_id>:<package>``. The Hub and
+    its cache always use the underlying ``repo_id``.
     """
     return str(model.get("id") or model["repo_id"])
 
 
 def shares_repo(model: dict, models: "list[dict] | None" = None) -> bool:
-    """True when another catalogue entry downloads from the same Hub repo."""
-    repo = model["repo_id"]
-    return any(
-        other is not model and other.get("repo_id") == repo
+    """Other packages share this cache, including alternate Drama 3 weights."""
+    return bool(model.get("package_revision")) or any(
+        other.get("repo_id") == model["repo_id"] and model_key(other) != model_key(model)
         for other in (KNOWN_MODELS if models is None else models)
     )
 
@@ -61,44 +64,19 @@ def shares_repo(model: dict, models: "list[dict] | None" = None) -> bool:
 KNOWN_MODELS = _load_models_from_yaml()
 
 
+def model_for_host(model: dict) -> dict:
+    """Keep the static registry probe-free. Resolve one package only on demand."""
+    if "audiocpp-drama3" in (model.get("engines") or ()) and not model.get("package_revision"):
+        from engines.audiocpp.drama3 import catalogue_model
+
+        return catalogue_model(model)
+    return model
+
+
 def catalogue_entry(key: str, models: "list[dict] | None" = None) -> "dict | None":
     """Catalogue entry by identity (:func:`model_key`), else None."""
-    return next(
-        (m for m in (KNOWN_MODELS if models is None else models) if model_key(m) == key),
-        None,
-    )
-
-
-def hf_cache_dir() -> str:
-    return (
-        os.environ.get("HF_HUB_CACHE")
-        or os.environ.get("HUGGINGFACE_HUB_CACHE")
-        or os.environ.get("HF_HOME")
-        or os.path.expanduser("~/.cache/huggingface")
-    )
-
-
-def _repo_dir_name(repo_id: str) -> str:
-    """HF cache dir name for a repo: 'k2-fsa/OmniVoice' → 'models--k2-fsa--OmniVoice'."""
-    return "models--" + repo_id.replace("/", "--")
-
-
-def _hub_cache_roots() -> list[str]:
-    """Candidate roots that directly contain ``models--*`` dirs.
-
-    HF stores repos under ``$HF_HUB_CACHE`` (== ``$HF_HOME/hub`` by default). When
-    only ``HF_HOME`` (or the ``~/.cache/huggingface`` default) is known, the repos
-    live under the ``hub`` subdir — so we probe both ``<dir>`` (the
-    ``HF_HUB_CACHE``-is-set case, e.g. VoiceStudio's Windows short cache) and
-    ``<dir>/hub`` (the ``HF_HOME``-only case). Without this the WinError-448
-    fallback would look one level too high and miss the cache (CodeRabbit #137).
-    """
-    base = hf_cache_dir()
-    roots = [base]
-    hub = os.path.join(base, "hub")
-    if hub not in roots:
-        roots.append(hub)
-    return roots
+    entries = KNOWN_MODELS if models is None else models
+    return next((model_for_host(m) for m in entries if model_key(m) == key), None)
 
 
 # ── Weight-presence (truncated-cache) detection ─────────────────────────────
@@ -154,37 +132,12 @@ def snapshot_has_weights(snapshot_path: str) -> bool:
     return False
 
 
-def _snapshot_dirs(repo_id: str) -> list[str]:
-    """Existing snapshot revision dirs for a repo across the candidate cache roots."""
-    name = _repo_dir_name(repo_id)
-    dirs: list[str] = []
-    for root in _hub_cache_roots():
-        snaps = os.path.join(root, name, "snapshots")
-        try:
-            for rev in os.listdir(snaps):
-                rev_dir = os.path.join(snaps, rev)
-                if os.path.isdir(rev_dir):
-                    dirs.append(rev_dir)
-        except OSError:
-            continue
-    return dirs
-
-
-def _install_pending(snapshot_path: str) -> bool:
-    """True while an install of this snapshot's own revision has not finished.
-
-    The weight-presence check accepts any one plausible weight file, so a repo
-    with several (OmniVoice's model plus ``audio_tokenizer/``) looked installed
-    as soon as the smaller file landed: mid-download, or after a failed install.
-    """
-    from services.hf_revisions import install_pending_revision
-
-    repo_dir = os.path.dirname(os.path.dirname(snapshot_path))
-    return install_pending_revision(repo_dir) == os.path.basename(snapshot_path)
-
-
 def snapshot_is_complete(model: dict, snapshot_path: str) -> bool:
     """Apply the same catalogue requirements during installation and listing."""
+    model = model_for_host(model)
+    if revision := model.get("package_revision"):
+        path = Path(snapshot_path) / model["required_files"][0]
+        return path.parent.name == revision and cache.complete_file(path, model["package_bytes"])
     config_only = bool(model.get("config_only"))
     required = tuple(str(name) for name in (
         model.get("config_required_files") if config_only else model.get("required_files")
@@ -212,21 +165,6 @@ def snapshot_is_complete(model: dict, snapshot_path: str) -> bool:
         return False
 
 
-def _package_files(model: dict, snapshot_path: str) -> list[str]:
-    """Files of one snapshot that this entry's ``allow_patterns`` select."""
-    import fnmatch
-
-    patterns = [str(p) for p in model.get("allow_patterns") or ()]
-    found = []
-    for root, _dirs, files in os.walk(snapshot_path):
-        for name in files:
-            path = os.path.join(root, name)
-            rel = os.path.relpath(path, snapshot_path).replace(os.sep, "/")
-            if any(fnmatch.fnmatchcase(rel, pattern) for pattern in patterns):
-                found.append(path)
-    return found
-
-
 def package_cache_usage(model: dict) -> "dict | None":
     """``{size_on_disk, nb_files}`` of an installed package entry, else None.
 
@@ -235,6 +173,7 @@ def package_cache_usage(model: dict) -> "dict | None":
     ``allow_patterns`` select, so a sibling package never makes it look
     installed or inflates its size.
     """
+    model = model_for_host(model)
     for snapshot in _snapshot_dirs(model["repo_id"]):
         if not snapshot_is_complete(model, snapshot):
             continue

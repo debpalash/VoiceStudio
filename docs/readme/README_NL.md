@@ -151,6 +151,8 @@ Kies uw systeem en breid vervolgens een installatiemethode uit.
 
 Native GGUF-engines ondersteunen daarnaast enginespecifieke Vulkan-versnelling op GPU’s van AMD, Intel en NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF kiest op Windows en Linux automatisch de GPU en modelgrootte. Als een verborgen controle vastloopt, probeert Vulkan-detectie het opnieuw met een native samenvatting; desktopbuilds voor Windows en Linux mislukken als de Vulkan-module ontbreekt, zodat deze niet ongemerkt wordt weggelaten.
 
+[Stemmen klonen met Radeon](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) werkt via Vulkan zonder ROCm. Kies **Instellingen → Prestaties → Rekenapparaat → Auto (aanbevolen)** en daarna **Instellingen → Modellen → OmniVoice (GGUF)**. Download zo nodig de aanbevolen modelgewichten en start **Technische details → Zelftest**. Bij gebruik van Vulkan zie je welke GPU het model heeft uitgevoerd. De Linux-versie voor x64 is gebouwd voor glibc 2.35.
+
 <a id="install-macos"></a>
 
 <details>

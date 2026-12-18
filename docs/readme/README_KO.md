@@ -152,6 +152,8 @@
 
 네이티브 GGUF 엔진은 AMD, Intel 및 NVIDIA GPU에서 엔진별 Vulkan 가속도 지원합니다([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF는 Windows와 Linux에서 GPU와 모델 크기를 자동으로 선택합니다. 숨겨진 검사가 멈추면 Vulkan 감지는 네이티브 요약으로 다시 시도합니다. Windows 및 Linux 데스크톱 빌드는 Vulkan 모듈 없이 조용히 배포되는 대신 실패합니다.
 
+[Radeon에서 음성 복제](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine)를 할 때 ROCm 없이 Vulkan을 사용할 수 있습니다. **설정 → 성능 → 연산 장치 → 자동(권장)**를 선택한 다음 **설정 → 모델 → OmniVoice (GGUF)**를 선택하세요. 필요한 경우 권장 모델 가중치를 다운로드하고 **기술 세부정보 → 자체 테스트**를 실행하세요. Vulkan을 사용하면 모델을 실행한 GPU 이름이 결과에 표시됩니다. Linux x64 버전은 glibc 2.35를 기준으로 빌드됩니다.
+
 <a id="install-macos"></a>
 
 <details>

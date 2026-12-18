@@ -69,7 +69,7 @@ from typing import TYPE_CHECKING, Optional
 
 from services.expression import OMNIVOICE_INLINE_TAGS
 
-from .compute import BACKEND_ENV as BACKEND_ENV, DEVICE_ENV as DEVICE_ENV
+from .compute_config import BACKEND_ENV, DEVICE_ENV
 from .quant_cache import resolve_installed_pair
 
 if TYPE_CHECKING:
@@ -1888,8 +1888,7 @@ def select_default_engine() -> str:
 __all__ = [
     "OmniVoiceGGUFBackend",  # noqa: F822 - built on first access by __getattr__ above
     "select_default_engine",
-    "_allowed_quant_filenames",
-    "_load_quant_map",
-    "_platform_slug",
-    "_binary_path",
+    "BACKEND_ENV", "DEVICE_ENV",
+    "_allowed_quant_filenames", "_load_quant_map",
+    "_platform_slug", "_binary_path",
 ]

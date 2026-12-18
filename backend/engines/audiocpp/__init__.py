@@ -44,6 +44,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from core.contained_subprocess import spawn_owned
+from engines.audiocpp.routing import _device_min_vram_gb, compute_profile
+from services.expression import DRAMA3_INLINE_TAGS
 from services.tts_backend import TTSBackend, TTSInputError
 
 if TYPE_CHECKING:
@@ -80,18 +82,6 @@ def _cpu_thread_count() -> int:
     except (ImportError, OSError):
         cores = None
     return min(16, max(1, cores or os.cpu_count() or 1))
-
-
-def _device_min_vram_gb(device, floor_gb: float = 6.0) -> float:
-    """Dedicated-memory comfort floor for one discovered native device."""
-    return floor_gb if (
-        device
-        and device.kind == "GPU"
-        and (
-            device.backend == "vulkan"
-            or device.hardware_family in {"cuda", "rocm"}
-        )
-    ) else 0.0
 
 
 def build_server_config(
@@ -199,10 +189,7 @@ class AudioCPPBackend(TTSBackend):
     supports_num_step = False
     gpu_compat = ("cpu",)
     runs_out_of_process = True
-    # Same marker SubprocessBackend sets: this engine lives in another OS
-    # process. Consumers only branch the matrix label and the self-test
-    # route (spawn-and-ping instead of in-process synth) — both correct
-    # here; nothing assumes the stdio protocol from it.
+    # The matrix label and self-test route use the subprocess marker.
     _is_subprocess_isolated = True
     _DEFAULT_SAMPLE_RATE = 24000  # Breeze-TTS-2 native rate
     #: audio.cpp model package this engine serves (bootstrap.ModelPackage).
@@ -215,7 +202,20 @@ class AudioCPPBackend(TTSBackend):
 
         return getattr(bootstrap, cls._package_name)
 
+    @classmethod
+    def _server_binary(cls):
+        from engines.audiocpp import bootstrap
+
+        return bootstrap.resolve_server_binary()
+
+    @classmethod
+    def _runtime(cls, caps=None):
+        from engines.audiocpp import bootstrap
+
+        return cls._package(), bootstrap.resolve_compute_selection(caps), {}
+
     def __init__(self) -> None:
+        self._loaded_package = None
         self._proc: Any | None = None
         self._port: int | None = None
         self._server_model_id: str | None = None
@@ -233,7 +233,7 @@ class AudioCPPBackend(TTSBackend):
         from engines.audiocpp import bootstrap
 
         try:
-            bootstrap.resolve_server_binary()
+            cls._server_binary()
             bootstrap.resolve_model_file(cls._package())
         except RuntimeError as exc:
             return False, str(exc)
@@ -241,61 +241,7 @@ class AudioCPPBackend(TTSBackend):
 
     @classmethod
     def runtime_compute_profile(cls, caps) -> dict:
-        from dataclasses import replace
-
-        from engines.audiocpp import bootstrap
-        from services.engine_routing import low_vram_caveat
-
-        try:
-            selection = bootstrap.resolve_compute_selection(caps)
-            targets = bootstrap.runtime_targets()
-        except RuntimeError as exc:
-            return {
-                "gpu_compat": cls.gpu_compat,
-                "min_vram_gb": 0.0,
-                "effective_device": "cpu",
-                "routing_status": "unavailable",
-                "routing_reason": str(exc),
-                "runtime_backend": None,
-                "runtime_device_index": None,
-                "runtime_device_name": None,
-                "runtime_hardware_family": None,
-                "runtime_vram_gb": None,
-                "runtime_device_verified": False,
-            }
-        selected = selection.device
-        accelerated = selected.target != "cpu"
-        min_vram_gb = _device_min_vram_gb(selected, floor_gb=cls._package().min_vram_gb)
-        dedicated = min_vram_gb > 0
-        reason = selection.fallback_reason
-        if accelerated and dedicated and reason is None:
-            selected_caps = replace(
-                caps,
-                device_name=selected.name,
-                vram_gb=selection.verified_vram_gb,
-            )
-            reason = low_vram_caveat(
-                selected_caps,
-                min_vram_gb,
-                family=selected.hardware_family,
-                vram_gb=selection.verified_vram_gb,
-            )
-        status = "accelerated" if accelerated else (
-            "cpu_fallback" if selection.fallback_reason else "cpu_only"
-        )
-        return {
-            "gpu_compat": targets,
-            "min_vram_gb": min_vram_gb,
-            "effective_device": selected.target,
-            "routing_status": status,
-            "routing_reason": reason,
-            "runtime_backend": selected.backend,
-            "runtime_device_index": selected.index,
-            "runtime_device_name": selected.name,
-            "runtime_hardware_family": selected.hardware_family,
-            "runtime_vram_gb": selection.verified_vram_gb,
-            "runtime_device_verified": selection.verified_vram_gb > 0,
-        }
+        return compute_profile(cls, caps)
 
     # ── TTSBackend protocol ─────────────────────────────────────────────
 
@@ -322,13 +268,16 @@ class AudioCPPBackend(TTSBackend):
         """Spawn the server (once) and wait for ``/health``. Idempotent."""
         with self._lock:
             if self._proc is not None and self._proc.poll() is None:
-                return
+                if self._loaded_package == self._package():
+                    return
+                # A higher-priority package may have been installed while
+                # the previous one was still serving requests.
+                self._terminate_server()
             self._proc = None  # stale handle — respawn below
             from engines.audiocpp import bootstrap
 
-            package = self._package()
-            binary = bootstrap.resolve_server_binary()
-            selection = bootstrap.resolve_compute_selection()
+            binary = self._server_binary()
+            package, selection, options = self._runtime()
             model_file = bootstrap.resolve_model_file(package)
             self._port = bootstrap.server_port(package)
             # The random model id is a per-launch challenge. Before sending
@@ -345,6 +294,12 @@ class AudioCPPBackend(TTSBackend):
                 device=selection.device.index,
                 execution_target=selection.device.target,
             )
+            if options:
+                config["models"][0]["session_options"] = options
+                config["threads"] = min(6, _cpu_thread_count())
+            if selection.fallback_reason:
+                logger.info("audio.cpp: %s", selection.fallback_reason)
+            self._loaded_package = package
             self._selection = selection
             self._device = selection.device.target
             self._provider = selection.device.backend
@@ -475,6 +430,7 @@ class AudioCPPBackend(TTSBackend):
 
     def _terminate_server(self) -> None:
         proc, self._proc = self._proc, None
+        self._loaded_package = None
         self._server_model_id = None
         if proc is None:
             return
@@ -539,7 +495,8 @@ class AudioCPPBackend(TTSBackend):
         with self._lock:
             self._ensure_loaded()
             selected = self._selection.device if self._selection else None
-            min_vram_gb = _device_min_vram_gb(selected, floor_gb=self._package().min_vram_gb)
+            package = self._loaded_package or self._package()
+            min_vram_gb = _device_min_vram_gb(selected, floor_gb=package.min_vram_gb)
             request_budget = generate_timeout_s(
                 text,
                 execution_device=selected.target if selected else "cpu",
@@ -655,14 +612,10 @@ DRAMA3_ENGINE_ID = "audiocpp-drama3"
 
 
 class AudioCPPDrama3Backend(AudioCPPBackend):
-    """Fish Audio Drama 3 (35B-A3B MoE) through the managed ``audiocpp_server``.
+    """Fish Audio Drama 3 requires audio.cpp v0.9.3 or newer.
 
-    Requires audio.cpp v0.9.3 or newer (``fish_drama3`` family) and a 24 GB+ GPU for the
-    pinned Q3_K_S GGUF (~18.93 GiB, self-contained with tokenizer and 44.1 kHz
-    Fish DAC codec). Direction and emotion control rides inline/scoped tags in
-    ``text`` (e.g. ``[laughs]``, ``<whisper>...</whisper>``), not a separate
-    voice-design ``description`` field. Built with Fish Audio (Fish Audio
-    Community License v1.0).
+    Delivery is controlled with inline/scoped tags in the text.
+    Built with Fish Audio (Fish Audio Community License v1.0).
     """
 
     id = DRAMA3_ENGINE_ID
@@ -671,38 +624,40 @@ class AudioCPPDrama3Backend(AudioCPPBackend):
         "Fish Audio Community License)"
     )
     supports_voice_design = False
-    _package_name = "DRAMA3"
     _DEFAULT_SAMPLE_RATE = 44100
     supports_num_step = False
     supports_guidance_scale = False
 
+    inline_tags = DRAMA3_INLINE_TAGS
+
+    def model_identity(self) -> str:
+        package = self._loaded_package or self._package()
+        return f"{package.family}/{package.default_package}"
+
     @classmethod
-    def is_available(cls) -> tuple[bool, str]:
-        ok, reason = super().is_available()
-        if not ok:
-            return ok, reason
+    def _package(cls):
+        from engines.audiocpp.drama3 import current_package
+
+        return current_package()
+
+    @classmethod
+    def _runtime(cls, caps=None):
+        from engines.audiocpp.drama3 import runtime
+
+        return runtime(caps)
+
+    @classmethod
+    def _server_binary(cls):
         from engines.audiocpp import bootstrap
 
-        binary = bootstrap.resolve_server_binary()
-        legacy = bootstrap.legacy_runtime_version(binary)
-        if legacy in bootstrap.PRE_DRAMA3_VERSIONS:
-            return False, (
-                f"{cls._package().label} requires audio.cpp {bootstrap.VERSION} "
-                f"(found legacy {legacy}) — install {bootstrap.VERSION} in Settings."
-            )
-        return ok, reason
-
-    def _ensure_loaded(self) -> None:
-        from engines.audiocpp import bootstrap
-
-        binary = bootstrap.resolve_server_binary()
+        binary = super()._server_binary()
         legacy = bootstrap.legacy_runtime_version(binary)
         if legacy in bootstrap.PRE_DRAMA3_VERSIONS:
             raise RuntimeError(
-                f"{self._package().label} requires audio.cpp {bootstrap.VERSION} "
+                f"{bootstrap.DRAMA3.label} requires audio.cpp {bootstrap.VERSION} "
                 f"(found legacy {legacy}) — install {bootstrap.VERSION} in Settings."
             )
-        super()._ensure_loaded()
+        return binary
 
     @property
     def supported_languages(self) -> list[str]:

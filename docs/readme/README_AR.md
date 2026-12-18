@@ -151,6 +151,8 @@
 
 تدعم محركات GGUF الأصلية أيضًا تسريع Vulkan الخاص بكل محرك على وحدات معالجة الرسومات AMD وIntel وNVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). يختار OmniVoice GGUF وحدة معالجة الرسومات وحجم النموذج تلقائيًا على Windows وLinux. عند تعطل الفحص المخفي، تعيد عملية اكتشاف Vulkan المحاولة باستخدام ملخص أصلي؛ وتفشل عمليات بناء سطح المكتب لـWindows وLinux بدلًا من إصدار نسخة تفتقر إلى وحدة Vulkan بصمت.
 
+[استنساخ الصوت على بطاقات Radeon](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) يعمل عبر Vulkan من دون الحاجة إلى ROCm. اختر **الإعدادات ← الأداء ← جهاز الحوسبة ← تلقائي (مستحسن)**، ثم **الإعدادات ← النماذج ← OmniVoice (GGUF)**. نزّل ملفات النموذج المقترحة عند الحاجة، ثم اختر **التفاصيل التقنية ← اختبار ذاتي**. إذا استُخدم Vulkan، فستظهر تسمية بطاقة الرسومات التي شغّلت النموذج. تستهدف إصدارات Linux x64 مكتبة glibc 2.35.
+
 <a id="install-macos"></a>
 
 <details>

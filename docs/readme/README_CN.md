@@ -152,6 +152,8 @@
 
 原生 GGUF 引擎还支持在 AMD、Intel 和 NVIDIA GPU 上使用引擎专属的 Vulkan 加速（[OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)）。OmniVoice GGUF 会在 Windows 和 Linux 上自动选择 GPU 和模型大小。如果隐藏探测卡住，Vulkan 检测会改用原生摘要重试；Windows 和 Linux 桌面构建在缺少 Vulkan 模块时会失败，避免悄悄发布不含该模块的版本。
 
+[使用 Radeon 克隆声音](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine)时，Vulkan 无需 ROCm 即可运行。先选择 **设置 → 性能 → 处理设备 → 自动（推荐）**，再选择 **设置 → 模型 → OmniVoice (GGUF)**。如有需要，下载推荐的模型权重，然后运行 **技术详情 → 自检**。使用 Vulkan 时，结果会显示运行该模型的显卡名称。Linux x64 版本以 glibc 2.35 为兼容基准。
+
 <a id="install-macos"></a>
 
 <details>

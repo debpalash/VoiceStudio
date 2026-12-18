@@ -17,6 +17,9 @@ runtime source.
 """
 from __future__ import annotations
 
-from .backend import OmniVoiceGGUFBackend  # re-export for _LAZY_REGISTRY
+from . import backend, compute
+
+compute.bind_runtime(backend)
+OmniVoiceGGUFBackend = backend.OmniVoiceGGUFBackend
 
 __all__ = ["OmniVoiceGGUFBackend"]

@@ -9,9 +9,13 @@
 SPIRV_HEADERS_TAG="vulkan-sdk-1.4.309.0"
 SPIRV_HEADERS_COMMIT="09913f088a1197aba4aefd300a876b2ebbaa3391"
 ensure_spirv_headers_config() {
+    local sep=:
+    case "$OSTYPE" in
+        msys*|cygwin*|win32*) sep=';' ;;
+    esac
     # Tests and unusual hosts can supply a prefix that already has the config.
     if [[ -n "${OMNIVOICE_SPIRV_HEADERS_PREFIX:-}" ]]; then
-        export CMAKE_PREFIX_PATH="$OMNIVOICE_SPIRV_HEADERS_PREFIX${CMAKE_PREFIX_PATH:+;$CMAKE_PREFIX_PATH}"
+        export CMAKE_PREFIX_PATH="$OMNIVOICE_SPIRV_HEADERS_PREFIX${CMAKE_PREFIX_PATH:+$sep$CMAKE_PREFIX_PATH}"
         return 0
     fi
     local src="$WORK/spirv-headers-src" prefix="$WORK/spirv-headers-prefix" actual
@@ -27,12 +31,14 @@ ensure_spirv_headers_config() {
     cmake --install "$WORK/spirv-headers-build" --config Release || return 1
     # Native cmake wants a Windows path; MSYS does not convert inside a list.
     prefix="$(cygpath -m "$prefix" 2>/dev/null || printf '%s' "$prefix")"
-    export CMAKE_PREFIX_PATH="$prefix${CMAKE_PREFIX_PATH:+;$CMAKE_PREFIX_PATH}"
+    export CMAKE_PREFIX_PATH="$prefix${CMAKE_PREFIX_PATH:+$sep$CMAKE_PREFIX_PATH}"
 }
 
 # Optional GPU module: the executable can still start without a Vulkan driver.
 try_vulkan_build() {
-    if [[ "$PLATFORM" == windows-* ]]; then
+    # The LunarG SDK (Windows, and Linux x64 on Jammy) ships headers but no
+    # SPIRV-Headers CMake config, so both take the pinned config below.
+    if [[ "$PLATFORM" == windows-* || -n "${VULKAN_SDK:-}" ]]; then
         if [[ -z "${VULKAN_SDK:-}" ]] && ! command -v glslc >/dev/null 2>&1; then
             return 1
         fi

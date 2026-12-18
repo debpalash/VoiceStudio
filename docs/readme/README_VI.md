@@ -151,6 +151,8 @@ Chọn hệ thống của bạn, sau đó mở rộng phương pháp cài đặt
 
 Các bộ máy GGUF gốc cũng hỗ trợ tăng tốc Vulkan riêng cho từng bộ máy trên GPU AMD, Intel và NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF tự động chọn GPU và kích thước mô hình trên Windows và Linux. Nếu phép kiểm tra ẩn bị treo, quá trình phát hiện Vulkan thử lại bằng bản tóm tắt gốc; các bản dựng máy tính Windows và Linux sẽ thất bại thay vì âm thầm được phát hành mà thiếu mô-đun Vulkan.
 
+[Nhân bản giọng nói trên Radeon](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) có thể dùng Vulkan mà không cần ROCm. Chọn **Cài đặt → Hiệu suất → Thiết bị tính toán → Tự động (khuyên dùng)**, rồi chọn **Cài đặt → Mô hình → OmniVoice (GGUF)**. Nếu cần, hãy tải trọng số mô hình được đề xuất rồi chạy **Chi tiết kỹ thuật → Tự kiểm tra**. Khi dùng Vulkan, kết quả sẽ hiển thị tên GPU đã chạy mô hình. Phiên bản Linux x64 được biên dịch cho glibc 2.35.
+
 <a id="install-macos"></a>
 
 <details>

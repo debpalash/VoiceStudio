@@ -151,6 +151,8 @@
 
 नेटिव GGUF इंजन AMD, Intel और NVIDIA GPU पर इंजन-विशिष्ट Vulkan त्वरण का भी समर्थन करते हैं ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md))। OmniVoice GGUF, Windows और Linux पर GPU और मॉडल का आकार अपने आप चुनता है। छिपी हुई जाँच अटकने पर Vulkan पहचान नेटिव सारांश के साथ दोबारा प्रयास करती है; Windows और Linux डेस्कटॉप बिल्ड Vulkan मॉड्यूल के बिना चुपचाप जारी होने के बजाय विफल हो जाते हैं।
 
+[Radeon पर आवाज़ की क्लोनिंग](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) के लिए Vulkan का इस्तेमाल करें। इसके लिए ROCm की ज़रूरत नहीं है। पहले **सेटिंग्स → प्रदर्शन → कंप्यूट डिवाइस → Auto (अनुशंसित)** और फिर **सेटिंग्स → मॉडल → OmniVoice (GGUF)** चुनें। ज़रूरत हो तो सुझाए गए मॉडल वेट डाउनलोड करें और **तकनीकी विवरण → स्व-परीक्षण** चलाएँ। Vulkan का इस्तेमाल होने पर नतीजे में उस GPU का नाम दिखेगा जिस पर मॉडल चला। Linux x64 संस्करण glibc 2.35 के लिए बनाया गया है।
+
 <a id="install-macos"></a>
 
 <details>

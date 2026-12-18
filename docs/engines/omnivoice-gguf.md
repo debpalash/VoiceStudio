@@ -9,8 +9,8 @@ with nothing to configure, and the quant is sized to the GPU it will use.
 ## When to pick it
 
 - Your GPU is below the default engine's 6 GB VRAM floor.
-- An AMD Radeon or Intel Arc GPU (or a Ryzen AI / Core Ultra iGPU), which
-  PyTorch on Windows cannot use but this engine reaches through Vulkan.
+- An AMD Radeon or Intel Arc GPU (or a Ryzen AI / Core Ultra iGPU), even
+  when the installed PyTorch build uses the CPU.
 - CPU-only machines that still want OmniVoice's voice and language coverage.
 - You want generation isolated in a separate process (a crash or leak never
   takes the app down — the runtime always runs outside the app).
@@ -160,7 +160,8 @@ Select the engine via **Model Catalogue** (TTS tab → **Use**) or
 **Self-test.** Settings › Models › OmniVoice GGUF → **Self-test** runs one
 short real synthesis with installed weights (it never downloads them) and,
 when the runtime used Vulkan, names the GPU, for example `Vulkan 1: AMD Radeon
-RX 5500M`; the name comes from that run's own log, so a CPU run shows none.
+RX 5500M`. The test matches the model's actual Vulkan backend number to
+that run's device list. A CPU run can list a Radeon without using it.
 **Details** opens the runtime's device log, with folder paths removed. When
 resident mode already has the model loaded, the test runs on it instead of
 loading a second copy, and never stops it; if it still holds a different
@@ -169,7 +170,11 @@ quant than the one selected, run one generation first. A single time limit
 including any wait for a previous test to finish, and stops the one-shot
 runtime when it runs out.
 
-**GPU offer.** When Compute device is Auto, PyTorch has no GPU, and the bundled
+**GPU offer.** Auto checks the installed runtime's capabilities. The Windows
+and Linux x64 bundles include Vulkan. On Apple silicon the shipped runtime
+uses Metal automatically, so there is no Vulkan prompt.
+When Processing device is Auto, PyTorch has no usable GPU
+(including a failed ROCm self-test unless GPU use is forced), and the bundled
 runtime with its Vulkan module finds a GPU, VoiceStudio asks once: *Use your
 GPU for faster speech?* The prompt names the GPU, the quant it would run and
 the download size, and says that the GGUF model is licensed for noncommercial
@@ -188,6 +193,11 @@ reports unavailable with instructions
 failing at spawn time; build one with
 `scripts/build-omnivoice-tts.sh --platform <slug>` or use the default
 in-process engine.
+
+**Linux system libraries:** the bundled Linux x64 binary is built on Ubuntu
+22.04 and needs glibc 2.35 or newer, so it runs on Ubuntu 22.04 and 24.04,
+Debian 12 and other current distributions. The release build checks this
+floor ([#4780](https://github.com/debpalash/VoiceStudio/issues/4780)).
 
 **x86-64 CPUs:** Windows, Linux and Intel Mac builds compile every ggml CPU
 variant (`GGML_CPU_ALL_VARIANTS`) and pick the best one this processor supports
@@ -231,12 +241,15 @@ will open without PyTorch:
    heap as a 64-bit byte count. If it fails or takes longer than 10 seconds,
    `vulkaninfo --summary` runs instead (3 seconds); it has no memory heaps, so
    the OS GPU list fills in each GPU's memory for quant sizing (see below).
-2. Without it, the OS GPU list is used when the Vulkan loader is installed:
-   the 64-bit `HardwareInformation.qwMemorySize` registry value on Windows, or
-   DRM sysfs on Linux. WMI's `AdapterRAM` is never used; it is 32-bit and
-   reports an 8 GB card as 4 GB or less. This list only sizes the quant: it
-   does not prove the driver can open the GPU, so without `vulkaninfo` the
-   engine keeps the CPU time budget and the GPU offer is not shown.
+2. If Vulkan Tools is missing or fails, VoiceStudio asks the checksum-verified
+   GGML Vulkan module to list devices in a separate process with a four-second
+   timeout. This check needs no model weights. A complete device list can
+   qualify the machine for the GPU offer.
+3. If both probes fail, the OS inventory can still help size the model when
+   the Vulkan loader is installed. VoiceStudio reads the 64-bit
+   `HardwareInformation.qwMemorySize` registry value on Windows or DRM sysfs
+   on Linux. The runtime keeps the CPU time budget and the automatic GPU
+   offer stays off until a native probe succeeds.
 
 A hidden Windows full report can stall while checking display surfaces. VoiceStudio
 retries with the surface-free `vulkaninfo --summary` after a bounded timeout.
@@ -297,6 +310,24 @@ of an explicit CPU run are reported unchanged. To skip the GPU attempt on every
 start, set `OMNIVOICE_GGUF_BACKEND=cpu`.
 
 ## Checking Vulkan on your machine
+
+Start with **Settings → Performance → Processing device → Auto**. Restart the
+app after changing it. The **Auto** picker under OmniVoice GGUF controls
+model size. If it says **CPU**, look below it for the setting or environment
+variable that pins the device. VoiceStudio respects that choice.
+
+**Performance → GPU acceleration** lists the cards Windows or Linux sees,
+the installed PyTorch build and the adapter Vulkan detected for OmniVoice GGUF.
+The source is `vulkaninfo` or the bundled `ggml-vulkan` module. A card listed
+only by the operating system still needs a Vulkan check. **Active (PyTorch)**
+can say **CPU** while OmniVoice GGUF generates speech on a Radeon.
+
+Under **Settings → Models → OmniVoice (GGUF) → Technical details**, download
+the suggested weights if needed, then run **Self-test**. Open **Details**.
+`LM backend: Vulkan0` means the model ran on the first Vulkan GPU.
+`LM backend: CPU` means it ran on the CPU, even if a GPU is listed above.
+
+For further diagnosis:
 
 1. **Driver.** Run `vulkaninfo --summary` (installed with the GPU driver on
    Windows; `vulkan-tools` on Linux). It should list your GPU with
