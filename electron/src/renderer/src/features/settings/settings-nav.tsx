@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
@@ -32,9 +32,9 @@ import {
 } from './settings-search';
 
 const navItemClass =
-  'group h-9 min-w-0 rounded-lg font-normal transition-colors hover:bg-[var(--sidebar-row-hover)] aria-[current=page]:bg-[var(--sidebar-row-active)] aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-foreground';
+  'group h-8 min-w-0 rounded-lg font-normal transition-colors hover:bg-[var(--sidebar-row-hover)] aria-[current=page]:bg-[var(--sidebar-row-active)] aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-foreground aria-[current=page]:inset-ring aria-[current=page]:inset-ring-primary/20';
 const navIconClass =
-  'size-4 shrink-0 text-muted-foreground transition-[color,filter] duration-150 group-hover:text-sidebar-foreground group-hover:drop-shadow-[0_1px_3px_rgb(0_0_0/20%)]';
+  'size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-sidebar-foreground group-aria-[current=page]:text-primary';
 
 const fieldTargets: Record<string, string> = {
   theme: 'theme-label',
@@ -73,7 +73,7 @@ export type SettingsLocation =
 
 function NavLabel({ children }: { children: ReactNode }) {
   return (
-    <span data-slot="settings-nav-label" className="min-w-0 flex-1 truncate text-left">
+    <span data-slot="settings-nav-label" className="min-w-0 flex-1 truncate text-start">
       {children}
     </span>
   );
@@ -125,6 +125,7 @@ export function SettingsNav({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const results = useRef<HTMLElement>(null);
   const [query, setQuery] = useState('');
   const needle = normalizeSettingsQuery(query);
   const sections = preferenceSections.filter((section) => sectionMatches(t, section, needle));
@@ -174,8 +175,8 @@ export function SettingsNav({
           {t('nav.settings')}
         </h2>
       </div>
-      <div className="studio-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 [scrollbar-gutter:stable]">
-        <div className="sticky top-0 z-10 flex h-9 shrink-0 items-center gap-2 rounded-full border border-sidebar-border bg-sidebar px-3 transition-[border-color,background-color,box-shadow] focus-within:border-primary/30 focus-within:bg-background/55 focus-within:ring-2 focus-within:ring-ring/20">
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <div className="mx-3 mt-2 flex h-9 shrink-0 items-center gap-2 rounded-xl border border-sidebar-border bg-muted/30 px-3 transition-[border-color,background-color,box-shadow] focus-within:border-primary/30 focus-within:bg-background/55 focus-within:ring-2 focus-within:ring-ring/20">
           <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
           <Input
             type="search"
@@ -184,6 +185,13 @@ export function SettingsNav({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' && !event.nativeEvent.isComposing) {
+                const first = results.current?.querySelector<HTMLElement>('a[href], button:enabled');
+                if (first) {
+                  event.preventDefault();
+                  first.focus();
+                }
+              }
               if (event.key === 'Escape' && query) {
                 event.stopPropagation();
                 setQuery('');
@@ -192,7 +200,11 @@ export function SettingsNav({
             className="h-auto min-w-0 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
         </div>
-        <nav aria-label={t('nav.settings')} className="flex flex-col gap-0.5">
+        <nav
+          ref={results}
+          aria-label={t('nav.settings')}
+          className="studio-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 py-1 [scrollbar-gutter:stable] [&>*]:shrink-0"
+        >
           {sections.map((section) => (
             <div key={section} className="flex flex-col gap-0.5">
               <NavLink
@@ -210,7 +222,7 @@ export function SettingsNav({
                       variant="ghost"
                       className={cn(
                         navItemClass,
-                        'justify-start pl-8 text-xs text-muted-foreground',
+                        'justify-start ps-8 text-xs text-muted-foreground',
                       )}
                       onClick={() => {
                         onTarget(fieldTargets[field]);
@@ -229,11 +241,11 @@ export function SettingsNav({
             <div
               role="group"
               aria-label={t('preferences.audio_tools_origin_system')}
-              className="mt-3 flex flex-col gap-0.5 border-t border-sidebar-border/50 pt-2"
+              className="mt-3 flex flex-col gap-0.5"
             >
               <p
                 aria-hidden="true"
-                className="px-2 py-1 text-xs font-semibold text-muted-foreground"
+                className="px-2 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground"
               >
                 {t('preferences.audio_tools_origin_system')}
               </p>
@@ -255,7 +267,7 @@ export function SettingsNav({
                     label={t('engineSidebar.' + family)}
                     Icon={familyIcons[family]}
                     current={onModels && location.family === family}
-                    className="pl-7 text-muted-foreground"
+                    className="ps-7 text-muted-foreground"
                   />
                 ))}
               {system.map(link)}
@@ -273,11 +285,11 @@ export function SettingsNav({
             <div
               role="group"
               aria-label={t('about.diagnostics')}
-              className="mt-3 flex flex-col gap-0.5 border-t border-sidebar-border/50 pt-2"
+              className="mt-3 flex flex-col gap-0.5"
             >
               <p
                 aria-hidden="true"
-                className="px-2 py-1 text-xs font-semibold text-muted-foreground"
+                className="px-2 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground"
               >
                 {t('about.diagnostics')}
               </p>
@@ -292,12 +304,12 @@ export function SettingsNav({
               {diagnostics.map(link)}
             </div>
           )}
+          {nothing && (
+            <p role="status" className="px-2 py-6 text-center text-xs text-muted-foreground">
+              {t('preferences.no_matches')}
+            </p>
+          )}
         </nav>
-        {nothing && (
-          <p role="status" className="px-2 py-6 text-center text-xs text-muted-foreground">
-            {t('preferences.no_matches')}
-          </p>
-        )}
       </div>
       <div className="shrink-0 space-y-1.5 border-t border-sidebar-border/50 bg-background/15 p-3">
         <Link

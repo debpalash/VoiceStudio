@@ -1,3 +1,4 @@
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,7 @@ function Preview({ audio, title }: { audio: Blob; title: string }) {
   useEffect(() => {
     const src = URL.createObjectURL(audio);
     setUrl(src);
-    return () => URL.revokeObjectURL(src);
+    return () => revokeObjectUrl(src);
   }, [audio]);
   return url ? <WaveformPlayer src={url} source="tools" continueAs={{ title }} height={44} /> : null;
 }
@@ -81,7 +82,7 @@ export function AudioFileTool({ tool }: { tool: keyof typeof audioSessions }) {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-2xl studio-panel p-4 @min-[36rem]:p-6 space-y-5">
       <p className="text-sm text-muted-foreground">{t('tools.' + tool + '_desc')}</p>
       <MediaInput
         label={t('clone.upload_audio')}

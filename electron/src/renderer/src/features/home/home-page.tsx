@@ -31,7 +31,7 @@ import {
 import { formatClock } from '@/components/media-clock';
 import { dubInputSelection, useHasStagedDubInputs } from '@/features/dub/dub-input-selection';
 import { dubSession, openDubProject } from '@/features/dub/dub-session';
-import { timestamp, type DubProject } from '@/features/projects/project-format';
+import { projectDisplayName, timestamp, type DubProject } from '@/features/projects/project-format';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { apiJson, describeError, profileAudioUrl } from '@/lib/api/client';
@@ -185,7 +185,8 @@ export function HomePage() {
       }
     : project
       ? {
-          title: project.project.name,
+          title:
+            project.kind === 'dub' ? projectDisplayName(project.project.name) : project.project.name,
           kind: t(
             project.kind === 'dub'
               ? 'dubWorkspace.title'
@@ -193,7 +194,10 @@ export function HomePage() {
                 ? 'nav.stories'
                 : 'audiobook.title',
           ),
-          detail: '',
+          detail:
+            project.kind === 'dub' && project.project.duration
+              ? formatClock(project.project.duration)
+              : '',
           date: project.updatedAt,
         }
       : null;
@@ -342,7 +346,23 @@ export function HomePage() {
               <section aria-labelledby="home-continue" className="home-launcher-column">
                 <HomeSectionHeader id="home-continue" title={t('homeUi.continueWorking')} />
                 <div className="home-resume">
-                  <div className="my-auto min-w-0 py-4">
+                  <svg
+                    className="home-resume-art"
+                    aria-hidden="true"
+                    viewBox="0 0 360 180"
+                    preserveAspectRatio="xMaxYMid slice"
+                  >
+                    {Array.from({ length: 23 }, (_, i) => (
+                      <path
+                        key={i}
+                        d={`M0 130 C140 ${260 - i * 6} 222 ${-150 + i * 14} 380 ${78 + i * 3}`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                      />
+                    ))}
+                  </svg>
+                  <div className="my-auto min-w-0 py-2">
                     <p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
                       {take ? <AudioLinesIcon size={16} /> : <FolderOpenIcon size={16} />}
                       {featured.kind}
@@ -350,8 +370,9 @@ export function HomePage() {
                     </p>
                     <h3
                       id="home-latest-title"
+                      title={!take && project?.kind === 'dub' ? project.project.name : undefined}
                       dir="auto"
-                      className="line-clamp-3 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]"
+                      className="line-clamp-3 text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]"
                     >
                       {featured.title}
                     </h3>

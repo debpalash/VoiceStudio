@@ -147,14 +147,14 @@ export function ScriptPanel({
   }, [insertOpen]);
 
   return (
-    <section className="flex min-h-64 flex-1 flex-col">
+    <section className="flex min-h-64 flex-1 flex-col rounded-2xl border border-border/60 bg-card/45 p-3 focus-within:border-ring/60 @lg:p-4">
       <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionLabel>
             <AlignLeftIcon aria-hidden="true" />
             {t('clone.text_label')}
           </SectionLabel>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <input
               ref={importRef}
               type="file"
@@ -380,7 +380,7 @@ export function ScriptPanel({
           }}
           spellCheck
         />
-        <div className="flex justify-end">
+        <div className="flex justify-end border-t border-border/50 pt-2">
           <span className="text-[length:var(--text-label)] text-muted-foreground tabular-nums">
             {t('clone.characters', { count: text.length })}
           </span>

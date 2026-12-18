@@ -371,11 +371,11 @@ export function StoryEditor({
       )}
 
       {draft.lines.length === 0 && (
-        <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-border/60 px-6 text-center">
-          <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-border/60 bg-linear-to-b from-primary/8 to-card/40 px-5 py-8 text-center">
+          <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-4 ring-primary/5">
             <BookOpenTextIcon className="size-5" />
           </div>
-          <h3 className="text-sm font-semibold">{t('stories.newStory')}</h3>
+          <h3 className="text-lg font-semibold tracking-tight">{t('stories.newStory')}</h3>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
             {t('stories.emptyText')}
           </p>
@@ -389,7 +389,7 @@ export function StoryEditor({
               <SparklesIcon />
               {t('audiobook.load_sample')}
             </Button>
-            <Button variant="outline" disabled={disabled} onClick={() => add()}>
+            <Button disabled={disabled} onClick={() => add()}>
               <PlusIcon />
               {t('stories.addFirst')}
             </Button>
@@ -402,10 +402,10 @@ export function StoryEditor({
           data-slot="story-workspace"
           className="@min-[40rem]/editor:grid @min-[40rem]/editor:grid-cols-[minmax(0,1fr)_15rem] @min-[40rem]/editor:items-start @min-[60rem]/editor:grid-cols-[minmax(0,1fr)_18rem]"
         >
-          <div className="min-w-0 space-y-4">
+          <div className="@container/script min-w-0 space-y-4 @min-[40rem]/editor:pe-3">
             <div
               data-slot="story-script"
-              className="space-y-px"
+              className="space-y-1"
               onFocus={(event) => {
                 const id = (event.target as HTMLElement)
                   .closest<HTMLElement>('[data-line-id]')
@@ -516,7 +516,7 @@ export function StoryEditor({
           <aside
             aria-label={t('stories.inspector')}
             data-slot="story-inspector"
-            className="sticky top-0 hidden max-h-[calc(100vh-7rem)] overflow-y-auto border-s border-border/50 ps-4 pe-1 pt-1 @min-[40rem]/editor:block"
+            className="studio-scrollbar sticky top-0 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl border border-border/50 bg-card/50 p-3 @min-[40rem]/editor:block"
           >
             <StoryInspector
               draft={draft}

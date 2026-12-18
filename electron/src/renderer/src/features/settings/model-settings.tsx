@@ -67,7 +67,7 @@ function FamilyIndex() {
         {needle ? (
           <div className="divide-y divide-border/50">
             {catalogue.isError ? (
-              <div role="alert" className="flex items-center justify-between p-3 text-sm">
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 {t('modelSettings.failed')}
                 <Button size="sm" variant="outline" onClick={() => void catalogue.refetch()}>
                   {t('backend.retry')}
@@ -86,7 +86,7 @@ function FamilyIndex() {
             )}
           </div>
         ) : (
-          <div className="grid gap-1 p-2 @xs:grid-cols-2 @2xl:grid-cols-3">
+          <div className="grid gap-2 p-3 @md:grid-cols-2 @3xl:grid-cols-3">
             {modelFamilies.map((family) => {
               const Icon = familyIcons[family];
               return (
@@ -94,15 +94,15 @@ function FamilyIndex() {
                   key={family}
                   to="/settings/models/$family"
                   params={{ family }}
-                  className="group flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-ring"
+                  className="group flex min-w-0 items-center gap-2.5 rounded-xl border border-border/50 bg-muted/20 p-3 text-sm font-medium transition-colors hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-ring"
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-foreground">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
                     <Icon aria-hidden="true" className="size-4" />
                   </span>
-                  <span className="min-w-0 flex-1">{t('engineSidebar.' + family)}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t('engineSidebar.' + family)}</span>
                   <ChevronRightIcon
                     aria-hidden="true"
-                    className="size-3.5 shrink-0 text-muted-foreground"
+                    className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary rtl:rotate-180"
                   />
                 </Link>
               );

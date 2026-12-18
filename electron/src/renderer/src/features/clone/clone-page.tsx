@@ -1,3 +1,4 @@
+import { VoiceStrip } from '@/features/clone/voice-strip';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { EditProfile } from './edit-profile';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -188,7 +189,7 @@ export function ClonePage() {
               )}
             </div>
           </WorkspaceHeader>
-          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-5 overflow-y-auto px-6 pt-6 pb-4">
+          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col studio-scrollbar gap-4 overflow-y-auto px-3 pt-4 pb-4 @lg:px-6">
             {/* With the composer on screen, its primary action is the setup instead. */}
             {(choosingVoice || savingUpload || demo) && !isGenerating && (
               <EngineSetupNotice setup={setup} />
@@ -218,7 +219,7 @@ export function ClonePage() {
             ) : (
               <>
                 {!presetOnly && (
-                  <div className="flex items-center justify-between gap-3">
+                  <VoiceStrip>
                     <Button
                       variant="ghost"
                       aria-description={t('cloneFlow.change_voice')}
@@ -243,6 +244,7 @@ export function ClonePage() {
                       variant="ghost"
                       size="sm"
                       className="font-normal text-muted-foreground hover:text-foreground"
+                      title={t('cloneFlow.voice_sample')}
                       aria-expanded={panel === 'voice'}
                       onClick={() => {
                         openTake(null);
@@ -251,9 +253,9 @@ export function ClonePage() {
                       }}
                     >
                       <AudioLinesIcon />
-                      {t('cloneFlow.voice_sample')}
+                      <span className="@max-[40rem]:sr-only">{t('cloneFlow.voice_sample')}</span>
                     </Button>
-                  </div>
+                  </VoiceStrip>
                 )}
                 <ScriptPanel
                   voiceName={presetOnly ? undefined : selectedVoice?.name}

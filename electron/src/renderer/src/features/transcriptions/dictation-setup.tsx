@@ -182,9 +182,9 @@ export function DictationSetup({
   }
 
   return (
-    <div className="w-full min-w-0 space-y-3 text-left">
+    <div className="w-full min-w-0 space-y-3 text-start">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-48 flex-1">
+        <div className="min-w-[min(12rem,100%)] flex-1">
           <SearchableSelect
             menuPortal
             ariaLabel={t('sidebarTools.modelLabel')}
@@ -207,8 +207,10 @@ export function DictationSetup({
                 : []),
             ]}
             renderValue={() => (
-              <span className="flex flex-col gap-1">
-                <span className="font-medium text-sm">{primary.label}</span>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span title={primary.label} className="truncate text-sm font-medium">
+                  {primary.label}
+                </span>
                 {(!compact || importing || !primary.installed) && (
                   <span className="whitespace-normal text-xs font-normal text-muted-foreground">
                     {importing ? t('preferences.loading') : describe(primary)}
@@ -217,7 +219,7 @@ export function DictationSetup({
               </span>
             )}
             renderOption={(option: { label: string; detail: string }) => (
-              <span className="flex flex-col gap-0.5 py-1">
+              <span className="flex min-w-0 flex-col gap-0.5 py-1 [overflow-wrap:anywhere]">
                 <span>{option.label}</span>
                 <span className="whitespace-normal text-xs text-muted-foreground">
                   {option.detail}

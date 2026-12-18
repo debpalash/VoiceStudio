@@ -106,7 +106,7 @@ export function CompareVoices() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-4xl studio-panel p-4 @min-[36rem]:p-6 space-y-5">
       <label className="block space-y-2 text-sm">
         <span className="block">{t('compare.test_phrase')}</span>
         <textarea
@@ -119,9 +119,9 @@ export function CompareVoices() {
           className="w-full resize-y rounded-field border border-input bg-card p-3 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
-      <div className="grid grid-cols-2 gap-3 sm:gap-5">
+      <div className="grid gap-4 @min-[37rem]:grid-cols-2">
         {[0, 1].map((side) => (
-          <section key={side} className="min-w-0 space-y-3">
+          <section key={side} className="min-w-0 space-y-3 rounded-xl border border-border/60 bg-background/50 p-3">
             <h2 className="text-sm font-medium">
               {t(side === 0 ? 'compare.voice_a' : 'compare.voice_b')}
             </h2>

@@ -72,11 +72,11 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
     >
       <header
         data-dock-handle=""
-        className="flex min-h-10 items-center gap-2 border-b border-border/50 bg-card/50 px-3 py-1"
+        className="flex min-h-10 items-center gap-2 border-b border-border/50 bg-card/35 px-3 py-1"
       >
-        <h2 className="me-auto flex items-center gap-2 text-sm font-semibold">
-          <FilmIcon className="size-4 text-muted-foreground" />
-          {t('dub.preview')}
+        <h2 className="me-auto flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <FilmIcon className="size-4 shrink-0 text-primary" />
+          <span className="truncate">{t('dub.preview')}</span>
         </h2>
         <div
           className="flex min-w-0 items-center gap-1 overflow-x-auto rounded-md bg-muted/40 p-0.5"

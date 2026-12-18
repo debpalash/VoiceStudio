@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Disc3Icon, StarIcon } from 'lucide-react';
+import { Disc3Icon, LoaderCircleIcon, StarIcon } from 'lucide-react';
 import { useHistory, useToggleStarred } from '@/hooks/use-history';
 import { apiPath, describeError } from '@/lib/api/client';
 import { WaveformPlayer } from '@/components/waveform-player';
@@ -10,6 +10,23 @@ import { formatRelative } from '@/features/clone/format';
 import { Link } from '@tanstack/react-router';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
+
+// The same track keeps its sleeve as the history order changes.
+function RecordSleeve({ id, large = false }: { id: string; large?: boolean }) {
+  const hue = Array.from(id).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 0);
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center overflow-hidden shadow-sm ${large ? 'size-14 rounded-xl' : 'size-10 rounded-lg'}`}
+      style={{ background: `linear-gradient(135deg, hsl(${hue} 62% 76%), hsl(${hue + 48} 48% 36%))` }}
+    >
+      <span
+        className="size-4/5 rounded-full shadow-sm"
+        style={{ background: 'radial-gradient(circle, #171523 5%, #ffdc9b 6% 28%, transparent 29%), repeating-radial-gradient(circle, #191722 0 2px, #383540 2px 3px)' }}
+      />
+    </span>
+  );
+}
 
 export function MusicGallery() {
   const { t, i18n } = useTranslation();
@@ -27,13 +44,16 @@ export function MusicGallery() {
     );
   if (!track)
     return (
-      <div className="flex flex-col items-center gap-4 py-24 text-muted-foreground">
-        <Disc3Icon className="size-14" />
+      <div className="mx-auto flex max-w-4xl flex-col items-center gap-4 rounded-2xl border border-dashed bg-card/40 py-20 text-center text-muted-foreground">
         {history.isPending ? (
-          t('preferences.loading')
+          <span role="status" className="flex items-center gap-2">
+            <LoaderCircleIcon aria-hidden className="size-5 motion-safe:animate-spin" />
+            {t('preferences.loading')}
+          </span>
         ) : (
           <>
-            <p>{t('common.empty')}</p>
+            <Disc3Icon aria-hidden className="size-16 rounded-2xl bg-primary/10 p-3 text-primary" />
+            <h2 className="text-lg font-semibold text-foreground">{t('common.empty')}</h2>
             <Link to="/music/create" className={buttonVariants()}>
               {t('music.make')}
             </Link>
@@ -44,10 +64,10 @@ export function MusicGallery() {
   const url = apiPath('/audio/' + encodeURIComponent(track.audio_path));
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <section className="space-y-4 rounded-2xl border bg-card p-5">
+      <section className="studio-panel space-y-4 bg-linear-to-br from-primary/10 to-transparent p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <Disc3Icon className="size-10 text-primary" />
-          <div className="me-auto">
+          <RecordSleeve id={track.id} large />
+          <div className="me-auto min-w-0 wrap-anywhere">
             <h2 className="font-semibold">ACE Music v1 Flash</h2>
             <span className="text-xs text-muted-foreground">
               {formatRelative(track.created_at, i18n.language)}{' '}
@@ -72,8 +92,8 @@ export function MusicGallery() {
           </Button>
           <SaveAudioButton url={url} suggestedName={'voicestudio-music-' + track.id + '.wav'} />
         </div>
-        <p dir="auto" className="max-h-36 overflow-auto text-sm leading-6 wrap-anywhere">
-          {track.text}
+        <p dir="auto" className="studio-scrollbar max-h-36 overflow-auto text-sm leading-6 wrap-anywhere">
+          {track.text?.trim() || track.audio_path || track.id}
         </p>
         <WaveformPlayer
           key={track.id}
@@ -90,12 +110,12 @@ export function MusicGallery() {
             type="button"
             onClick={() => setSelected(item.id)}
             aria-pressed={track.id === item.id}
-            className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm hover:bg-muted aria-pressed:bg-primary/10"
+            className="flex w-full items-center gap-3 rounded-xl border border-transparent p-3 text-start text-sm transition-colors hover:bg-muted focus-visible:outline-ring aria-pressed:border-primary/25 aria-pressed:bg-primary/10"
           >
-            <Disc3Icon className="size-6 shrink-0 text-primary" />
+            <RecordSleeve id={item.id} />
             <span className="min-w-0 flex-1">
-              <span dir="auto" className="block truncate">
-                {item.text}
+              <span dir="auto" className="block truncate font-medium">
+                {item.text?.trim() || item.audio_path || item.id}
               </span>
               <span className="text-xs text-muted-foreground">
                 {formatRelative(item.created_at, i18n.language)}

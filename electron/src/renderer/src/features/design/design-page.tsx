@@ -1,3 +1,4 @@
+import { VoiceStrip } from '@/features/clone/voice-strip';
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { VoicesSidebar } from '@/features/clone/voices-sidebar';
 import { WandSparklesIcon } from 'lucide-react';
@@ -468,8 +469,8 @@ export function DesignPage() {
           </form>
         </SecondarySidebar>
         <section className="flex min-w-0 flex-1 flex-col">
-          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-4 overflow-y-auto px-6 pt-5 pb-4">
-            <div className="flex min-w-0 items-center justify-between gap-3">
+          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col studio-scrollbar gap-4 overflow-y-auto px-3 pt-4 pb-4 @lg:px-6">
+            <VoiceStrip>
               <Button
                 variant="ghost"
                 disabled={generation.isGenerating || designProfiles.length === 0}
@@ -514,7 +515,7 @@ export function DesignPage() {
                   <span className="@max-[48rem]:sr-only">{t('clone.history_title')}</span>
                 </Button>
               )}
-            </div>
+            </VoiceStrip>
             <DemoPresets
               initialOpen={!draft.text.trim()}
               disabled={generation.isGenerating}
@@ -531,7 +532,7 @@ export function DesignPage() {
             />
             <div
               data-slot="design-script"
-              className="flex min-h-52 flex-1 flex-col border-t border-border pt-3"
+              className="flex min-h-52 flex-1 flex-col rounded-2xl border border-border/60 bg-card/45 p-3 focus-within:border-ring/60 @lg:p-4"
             >
               <label
                 htmlFor="design-script"
@@ -552,7 +553,7 @@ export function DesignPage() {
                   }))
                 }
               />
-              <span className="self-end px-1 pb-2.5 text-xs tabular-nums text-muted-foreground">
+              <span className="border-t border-border/50 pt-2 text-end text-xs tabular-nums text-muted-foreground">
                 {t('clone.characters', { count: draft.text.length })}
               </span>
             </div>

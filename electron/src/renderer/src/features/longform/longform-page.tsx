@@ -306,27 +306,36 @@ export function LongformPage({ mode }: { mode: Mode }) {
             />
           </SettingsSection>
         </SecondarySidebar>
-        <section className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <section className="studio-scrollbar @container/manuscript flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           {/* Grows to fill the pane but never shrinks below its content: the
               editor keeps its height and the notes below it stay in normal flow,
               so a short window scrolls the pane instead of stacking them. */}
           <div
             className={cn(
-              'mx-auto flex w-full flex-[1_0_auto] flex-col gap-4 px-6 py-5',
+              'mx-auto flex w-full flex-[1_0_auto] flex-col gap-4 px-3 py-4 @min-[33rem]/manuscript:px-6 @min-[33rem]/manuscript:py-5',
               mode === 'stories' ? 'max-w-[112rem]' : 'max-w-6xl',
             )}
           >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <div className="min-w-0 grow basis-64">
-                <h2 className="flex items-center gap-2 text-sm font-medium">
-                  <BookOpenTextIcon className="size-4 text-muted-foreground" />
+              <div className="min-w-0 grow basis-32">
+                <h2 className="flex items-center gap-2.5 text-base font-semibold tracking-tight">
+                  <span
+                    className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+                    aria-hidden="true"
+                  >
+                    {mode === 'stories' ? (
+                      <AudioLinesIcon className="size-4" />
+                    ) : (
+                      <BookOpenTextIcon className="size-4" />
+                    )}
+                  </span>
                   {t('clone.script')}
                   <InfoTip
                     text={t(mode === 'stories' ? 'stories.scriptSubtitle' : 'audiobook.subtitle')}
                   />
                 </h2>
               </div>
-              <div className="flex min-w-0 flex-wrap items-center gap-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-1 rounded-xl border border-border/50 bg-card/60 p-1">
                 <Tooltip>
                   <TooltipTrigger
                     render={
@@ -394,7 +403,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 />
                 {mode === 'audiobook' && !draft.script.trim() && (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     title={t('audiobook.load_sample_hint')}
                     disabled={locked}
@@ -414,7 +423,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                   disabled={locked}
                   setText={(script) => set({ script })}
                 />
-                <div className="flex min-h-64 flex-1 flex-col gap-3 lg:flex-row">
+                <div className="flex min-h-64 flex-1 flex-col gap-3 @min-[42rem]/manuscript:flex-row">
                   <ChapterOutline
                     script={draft.script}
                     caret={scriptCaret}
@@ -426,7 +435,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                     dir="auto"
                     ref={audiobookInput}
                     aria-label={t('clone.script')}
-                    className="min-h-64 min-w-0 flex-1 resize-none bg-transparent text-base leading-7 outline-none"
+                    className="studio-scrollbar min-h-64 min-w-0 flex-1 resize-none rounded-xl border border-border/60 bg-card/60 p-4 text-base leading-7 outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/15 @min-[32rem]/manuscript:p-6"
                     value={draft.script}
                     placeholder={t('audiobook.script_placeholder')}
                     disabled={locked}
@@ -452,7 +461,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 onImportFile={(file) => void importFile(file)}
               />
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="px-1 text-xs text-muted-foreground tabular-nums">
               {t('audiobook.stats', {
                 count: stats.chapters,
                 words: stats.words,

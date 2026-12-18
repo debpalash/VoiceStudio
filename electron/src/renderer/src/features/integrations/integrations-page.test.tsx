@@ -92,3 +92,14 @@ it('names every card button itself, so off-screen cards keep a name', () => {
     expect(card.getAttribute('aria-label')).toBe(card.querySelector('h3')?.textContent);
   }
 });
+
+it('clears a failed integration search and returns focus to the search field', async () => {
+  const { container } = render(<IntegrationsPage />);
+  const search = screen.getByRole('textbox', { name: 'common.search' });
+  fireEvent.change(search, { target: { value: 'no-results-xyz' } });
+  await screen.findByText('common.no_matches');
+  fireEvent.click(screen.getByRole('button', { name: 'languagePicker.clearSearch' }));
+  expect(search).toHaveFocus();
+  expect(search).toHaveValue('');
+  await waitFor(() => expect(container.querySelector('.integration-card')).toBeTruthy());
+});

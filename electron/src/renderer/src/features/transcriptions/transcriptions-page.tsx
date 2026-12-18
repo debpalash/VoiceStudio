@@ -327,12 +327,15 @@ export function TranscriptionsPage() {
                         className={cn(
                           'w-full rounded-lg ps-3 pe-9 py-2.5 text-start text-sm transition-colors hover:bg-accent/60',
                           selectedId === entry.id &&
-                            'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)]',
+                            'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)] rtl:shadow-[inset_-2px_0_0_var(--primary)]',
                         )}
                         aria-pressed={selectedId === entry.id}
                         onClick={() => setSelectedId(entry.id)}
                       >
-                        <p className="line-clamp-2 text-[13px] leading-5 font-medium" dir="auto">
+                        <p
+                          className="line-clamp-2 text-[13px] leading-5 font-medium [overflow-wrap:anywhere]"
+                          dir="auto"
+                        >
                           <HistoryPreview entry={entry} query={query} />
                         </p>
                         <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
@@ -414,8 +417,8 @@ export function TranscriptionsPage() {
             <div
               className={
                 welcome
-                  ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-10'
-                  : 'max-h-[45%] shrink-0 overflow-y-auto border-b border-border/40 px-5 py-4'
+                  ? 'studio-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 @min-[32rem]/reader:px-6 @min-[32rem]/reader:py-10'
+                  : 'studio-scrollbar max-h-[45%] shrink-0 overflow-y-auto border-b border-border/40 px-3 py-3 @min-[32rem]/reader:px-5 @min-[32rem]/reader:py-4'
               }
             >
               <div
@@ -454,7 +457,7 @@ export function TranscriptionsPage() {
                 )}
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   {mode === 'fast' && (
-                    <div className="min-w-52 flex-1 @max-[32rem]/reader:basis-full">
+                    <div className="min-w-[min(13rem,100%)] flex-1 @max-[32rem]/reader:basis-full">
                       <DictationSetup
                         compact={!welcome}
                         currentId={dictation.data?.model?.id}
@@ -703,7 +706,10 @@ export function TranscriptionsPage() {
               />
             )}
             {entries.length > 0 && (
-              <div ref={detailRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+              <div
+                ref={detailRef}
+                className="studio-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-2 @min-[32rem]/reader:px-6 @min-[32rem]/reader:py-5"
+              >
                 {selected ? (
                   <article className="mx-auto max-w-3xl space-y-6 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -791,7 +797,7 @@ export function TranscriptionsPage() {
                       </div>
                     </div>
                     <p
-                      className="select-text text-lg leading-8 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                      className="select-text text-base leading-7 whitespace-pre-wrap [overflow-wrap:anywhere] @min-[32rem]/reader:text-lg @min-[32rem]/reader:leading-8"
                       dir="auto"
                     >
                       {preferredTranscript(selected)}

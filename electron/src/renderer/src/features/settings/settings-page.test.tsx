@@ -54,3 +54,12 @@ it('waits for accounts to load before redirecting an unsupported deep link', () 
   rerender(<SettingsPage />);
   expect(screen.getByText('Redirect /settings/general')).toBeInTheDocument();
 });
+
+it('moves from the Settings search field to the first matching destination with ArrowDown', () => {
+  render(<SettingsPage />);
+  const search = screen.getByRole('searchbox');
+  search.focus();
+  fireEvent.change(search, { target: { value: 'Appearance' } });
+  fireEvent.keyDown(search, { key: 'ArrowDown' });
+  expect(screen.getByRole('link', { name: 'Appearance' })).toHaveFocus();
+});

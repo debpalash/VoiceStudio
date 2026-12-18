@@ -87,8 +87,10 @@ function Pane({
       )}
     >
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border/50 px-4">
-        <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+          <Icon aria-hidden="true" className="size-4" />
+        </span>
+        <h2 title={title} className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">{title}</h2>
         {actions}
       </header>
       {children}
@@ -100,9 +102,11 @@ function EmptyCall() {
   const { t } = useTranslation();
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-      <PhoneCallIcon aria-hidden="true" className="size-8 text-muted-foreground/60" />
-      <p className="text-sm font-medium">{t('calls.no_call_title')}</p>
-      <p className="max-w-sm text-sm text-muted-foreground">{t('calls.no_call_body')}</p>
+      <span className="mb-2 grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <PhoneCallIcon aria-hidden="true" className="size-6" />
+      </span>
+      <p className="text-base font-semibold tracking-tight">{t('calls.no_call_title')}</p>
+      <p className="max-w-xs text-pretty text-sm leading-relaxed text-muted-foreground">{t('calls.no_call_body')}</p>
     </div>
   );
 }
@@ -330,7 +334,7 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
         onValueChange={(value) => setTab(value as typeof tab)}
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
-        <div className="shrink-0 border-b border-border/50 px-4 py-2">
+        <div className="studio-scrollbar shrink-0 overflow-x-auto border-b border-border/50 px-4 py-2">
           <TabsList aria-label={t('calls.title')}>
             {tabs.map((value) => (
               <TabsTrigger key={value} value={value} disabled={value === 'call' && !selectedId} className="px-3">
@@ -346,14 +350,14 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
           </TabsList>
         </div>
         {layout === 'one' && (
-          <TabsContent value="history" className="flex min-h-0 flex-col">
+          <TabsContent value="history" className="flex min-h-0 min-w-0 flex-col">
             {history}
           </TabsContent>
         )}
-        <TabsContent value="new" className="flex min-h-0 flex-col">
+        <TabsContent value="new" className="flex min-h-0 min-w-0 flex-col">
           {form}
         </TabsContent>
-        <TabsContent value="call" className="flex min-h-0 flex-col">
+        <TabsContent value="call" className="flex min-h-0 min-w-0 flex-col">
           {callPane(true)}
         </TabsContent>
       </Tabs>

@@ -57,7 +57,7 @@ export function WorkspaceHeader({
         className={cn(
           'flex min-w-0 flex-1 items-center gap-3',
           // One title style and place on every page: the h1 always leads, top left.
-          '[&>h1]:min-w-0 [&>h1]:truncate [&>h1]:text-[13px] [&>h1]:font-medium [&>h1]:text-foreground/90',
+          '[&>h1]:min-w-0 [&>h1]:truncate [&>h1]:text-sm [&>h1]:font-semibold [&>h1]:tracking-tight [&>h1]:text-foreground',
         )}
       >
         {children}

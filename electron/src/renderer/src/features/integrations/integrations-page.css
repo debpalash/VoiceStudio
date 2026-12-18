@@ -18,7 +18,7 @@
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 34px clamp(18px, 4vw, 58px) 48px;
+  padding: 20px clamp(18px, 3cqi, 40px) 48px;
 }
 .integrations-hero {
   display: flex;
@@ -84,7 +84,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  color: var(--foreground);
+  font-size: 15px;
   font-weight: 600;
 }
 .integrations-section-heading h2 svg {
@@ -115,7 +116,7 @@
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  text-align: left;
+  text-align: start;
   transition:
     background-color 150ms,
     border-color 150ms;
@@ -160,23 +161,26 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  padding-block: 0 6px;
 }
 .integrations-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 220px;
+  position: relative;
+  min-width: min(220px, 100%);
   flex: 1;
   color: var(--muted-foreground);
 }
 .integrations-search svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  pointer-events: none;
   width: 16px;
   height: 16px;
 }
 .integrations-search input {
+  padding-inline-start: 36px;
   height: 36px;
   border-radius: 9px;
 }
@@ -191,7 +195,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .integrations-filters button[aria-pressed='true'] {
@@ -204,7 +208,7 @@
   color: var(--foreground);
 }
 .integrations-section {
-  padding-top: 18px;
+  padding-top: 22px;
 }
 .integrations-section .integrations-section-heading {
   margin-bottom: 0;
@@ -295,7 +299,13 @@
 }
 .integrations-empty {
   grid-column: 1/-1;
-  padding: 30px;
+  margin-top: 20px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 44px 16px;
+  border-radius: var(--studio-panel-radius);
+  border: 1px dashed var(--border);
   text-align: center;
   color: var(--muted-foreground);
 }
@@ -329,10 +339,10 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 18px;
-  padding: 22px 24px;
+  padding: clamp(16px, 3cqi, 28px);
   border: 1px solid var(--border);
   border-radius: var(--studio-panel-radius);
-  background: var(--card);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--primary) 10%, var(--card)), var(--card) 70%);
 }
 .integration-detail-logo {
   display: grid;
@@ -362,7 +372,8 @@
 }
 .integration-detail-hero h1 {
   margin-top: 4px;
-  font-size: clamp(26px, 4vw, 38px);
+  font-size: clamp(23px, 4cqi, 32px);
+  overflow-wrap: anywhere;
   font-weight: 650;
   letter-spacing: -0.045em;
 }
@@ -383,6 +394,7 @@
   line-height: 1.5;
 }
 .integration-detail-hero-actions {
+  margin-top: 12px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -556,7 +568,7 @@
   align-content: center;
   gap: 14px;
 }
-@media (max-width: 600px) {
+@container integrations (max-width: 600px) {
   .integrations-container {
     padding-inline: 16px;
   }
@@ -574,8 +586,7 @@
     flex-direction: column;
   }
   .integrations-filters {
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    gap: 2px;
   }
   .integration-detail-hero {
     align-items: flex-start;

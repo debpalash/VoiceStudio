@@ -239,6 +239,7 @@ function WorkflowCanvas({
                 key={item.id}
                 type="button"
                 disabled={running}
+                title={item.name}
                 aria-current={item.id === document.id ? 'true' : undefined}
                 className={`workflow-library-item${item.id === document.id ? ' is-active' : ''}`}
                 onClick={() => {

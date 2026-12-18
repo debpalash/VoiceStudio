@@ -1,4 +1,4 @@
-import { UploadIcon } from 'lucide-react';
+import { UploadIcon, FileCheckIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 
@@ -25,9 +25,15 @@ export function MediaInput({
   const accept = AUDIO + (video ? VIDEO : '');
   function choose(next?: File) {
     if (!next || disabled) return;
-    const supported = next.size > 0 && accept.split(',').some((type) =>
-      type.startsWith('.') ? next.name.toLowerCase().endsWith(type) : next.type.startsWith(type.slice(0, -1)),
-    );
+    const supported =
+      next.size > 0 &&
+      accept
+        .split(',')
+        .some((type) =>
+          type.startsWith('.')
+            ? next.name.toLowerCase().endsWith(type)
+            : next.type.startsWith(type.slice(0, -1)),
+        );
     setInvalid(!supported);
     if (supported) onFile(next);
   }
@@ -35,14 +41,19 @@ export function MediaInput({
   return (
     <div className="space-y-2">
       <label
-        className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed bg-card p-5 text-center text-sm hover:border-primary focus-within:ring-2 focus-within:ring-ring has-disabled:cursor-default has-disabled:opacity-60"
+        className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-primary/35 bg-primary/5 px-4 py-6 hover:bg-primary/10 text-center text-sm hover:border-primary focus-within:ring-2 focus-within:ring-ring has-disabled:cursor-default has-disabled:opacity-60"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
           choose(event.dataTransfer.files[0]);
         }}
       >
-        <UploadIcon className="size-5 text-primary" aria-hidden="true" />
+        <span
+          className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"
+          aria-hidden="true"
+        >
+          {file ? <FileCheckIcon className="size-5" /> : <UploadIcon className="size-5" />}
+        </span>
         <span>{hint}</span>
         <input
           type="file"
@@ -55,7 +66,13 @@ export function MediaInput({
             event.target.value = '';
           }}
         />
-        <span role="status" className="break-all text-muted-foreground empty:hidden">{file?.name}</span>
+        <span
+          role="status"
+          className="max-w-full truncate font-medium text-primary empty:hidden"
+          title={file?.name}
+        >
+          {file?.name}
+        </span>
       </label>
       {invalid && (
         <p role="alert" className="text-sm text-destructive">

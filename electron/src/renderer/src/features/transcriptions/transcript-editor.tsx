@@ -64,7 +64,7 @@ export function TranscriptEditor({
           </Button>
         </div>
         {searching && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 p-2">
             <Input
               autoFocus
               className="min-w-32 flex-1"
@@ -96,13 +96,13 @@ export function TranscriptEditor({
         )}
         <div className={compare ? 'grid gap-3 sm:grid-cols-2' : ''}>
           {compare && (
-            <section className="min-w-0">
+            <section aria-label={t('transcriptions.original_transcript')} className="min-w-0">
               <p className="mb-2 text-xs text-muted-foreground">
                 {t('transcriptions.original_transcript')}
               </p>
               <p
                 dir="auto"
-                className="studio-scrollbar h-[42dvh] overflow-auto rounded-lg bg-muted/50 p-4 text-base leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                className="studio-scrollbar max-h-[20dvh] overflow-auto rounded-lg bg-muted/50 sm:h-[42dvh] sm:max-h-none p-4 text-base leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]"
               >
                 {entry.text}
               </p>
@@ -115,8 +115,9 @@ export function TranscriptEditor({
             <Textarea
               autoFocus
               aria-label={t('clone.edit')}
+              dir="auto"
               value={draft}
-              className="studio-scrollbar h-[42dvh] overflow-auto p-4 text-base leading-7 [field-sizing:fixed]"
+              className="studio-scrollbar h-[36dvh] overflow-auto p-4 text-base leading-7 [field-sizing:fixed] [overflow-wrap:anywhere] sm:h-[42dvh]"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -127,7 +128,7 @@ export function TranscriptEditor({
             />
           </label>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="sticky -bottom-1 flex flex-wrap items-center gap-2 bg-background py-1">
           <Button
             variant="ghost"
             className="me-auto"

@@ -138,7 +138,10 @@ it('compares, replaces literal text and saves a correction without changing the 
   render(<TranscriptionsPage />);
   fireEvent.click(await screen.findByRole('button', { name: 'clone.edit' }, { timeout: 500 }));
   fireEvent.click(screen.getByRole('button', { name: 'compare.compare_btn' }));
-  expect(screen.getByRole('dialog')).toHaveTextContent('um rough');
+  expect(
+    screen.getByRole('region', { name: 'transcriptions.original_transcript' }),
+  ).toHaveTextContent('um rough');
+  expect(screen.getByRole('textbox', { name: 'clone.edit' })).toHaveAttribute('dir', 'auto');
   fireEvent.click(screen.getByRole('button', { name: 'segment.search_placeholder' }));
   fireEvent.change(screen.getByPlaceholderText('segment.search_placeholder'), {
     target: { value: 'A.b' },

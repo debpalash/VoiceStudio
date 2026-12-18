@@ -108,12 +108,12 @@ export function DubEmptyState({
   );
   if (!session.jobId)
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-5 px-1 pb-6 pt-[clamp(1rem,6vh,4rem)]">
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-1 pb-6 pt-[clamp(0.75rem,4vh,3rem)]">
         <header className="flex items-center gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
-            <FilmIcon aria-hidden="true" className="size-6" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+            <FilmIcon aria-hidden="true" className="size-5" />
           </span>
-          <h2 className="text-2xl font-semibold tracking-tight">{t('dub.video_dubbing_studio')}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{t('dub.video_dubbing_studio')}</h2>
         </header>
         {preparation}
         {demo && (
@@ -126,7 +126,7 @@ export function DubEmptyState({
                   .forEach((media) => media.pause());
             }}
           >
-            <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-medium focus-visible:outline-ring">
+            <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-medium hover:bg-muted/40 focus-visible:outline-ring">
               {t('demo.dubbing_title')}
             </summary>
             <div className="px-2 pb-2">{demo}</div>

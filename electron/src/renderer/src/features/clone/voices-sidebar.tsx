@@ -199,8 +199,13 @@ export function SavedVoices({
   return (
     <>
       {showLibraryTools ? (
-        <div className="sticky top-0 z-20 space-y-2 bg-sidebar/95 px-2 pt-1 pb-2 backdrop-blur-xl">
-          <div className="relative">
+        <div
+          className={cn(
+            'sticky top-0 z-30 bg-sidebar/95 px-2 backdrop-blur-xl',
+            library ? 'flex flex-wrap items-center gap-3 py-4' : 'space-y-2 pt-1 pb-2',
+          )}
+        >
+          <div className={library ? 'relative min-w-0 flex-1 basis-48' : 'relative'}>
             <SearchIcon
               className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -269,7 +274,9 @@ export function SavedVoices({
                 key={profile.id}
                 className={cn(
                   'group/profile relative flex items-center gap-2 rounded-lg px-2 transition-[background-color,box-shadow,backdrop-filter] duration-150 hover:bg-sidebar-accent/70 hover:shadow-[inset_0_1px_0_rgb(255_255_255/8%),0_6px_18px_rgb(0_0_0/10%)] hover:ring-1 hover:ring-inset hover:ring-sidebar-border/60 hover:backdrop-blur-xl',
-                  library ? 'py-3' : 'h-9',
+                  library
+                    ? 'flex-wrap gap-3 rounded-2xl border border-border/60 bg-card/60 p-4 hover:border-primary/35'
+                    : 'h-9',
                   row && 'absolute right-2 left-2 top-0',
                   active &&
                     'bg-sidebar-accent/80 shadow-sm ring-1 ring-inset ring-sidebar-border/60',
@@ -293,9 +300,9 @@ export function SavedVoices({
                 <ProfileAvatar
                   name={profile.name}
                   imageUrl={profile.image_url}
-                  className={cn('pointer-events-none shrink-0', library ? 'size-9' : 'size-6')}
+                  className={cn('pointer-events-none shrink-0', library ? 'size-11' : 'size-6')}
                 />
-                <div className="pointer-events-none min-w-0 flex-1">
+                <div className={cn('pointer-events-none min-w-0 flex-1', library && 'basis-28')}>
                   <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
                     <span className="truncate">{profile.name}</span>
                     <span
@@ -320,7 +327,14 @@ export function SavedVoices({
                     </p>
                   )}
                 </div>
-                <div className="absolute right-2 z-20 flex items-center gap-0.5 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity duration-150 group-hover/profile:opacity-100 group-focus-within/profile:opacity-100">
+                <div
+                  className={cn(
+                    'z-10 flex items-center gap-0.5',
+                    library
+                      ? 'w-full justify-end border-t border-border/50 pt-2 text-muted-foreground'
+                      : 'absolute right-2 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity duration-150 group-hover/profile:opacity-100 group-focus-within/profile:opacity-100',
+                  )}
+                >
                   {profile.ref_audio_path ||
                   profile.locked_audio_path ||
                   profile.kind === 'design' ? (

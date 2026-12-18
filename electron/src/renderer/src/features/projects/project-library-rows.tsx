@@ -119,13 +119,16 @@ export function ProjectLibraryRows({
             >
               <div
                 className={cn(
-                  'flex min-w-0 flex-1 items-center gap-3',
-                  view === 'list' && 'basis-48',
+                  'min-w-0 flex-1 items-center gap-3',
+                  view === 'list' ? 'flex basis-48' : 'grid grid-cols-[1fr_auto] content-start',
                 )}
               >
                 <input
                   type="checkbox"
-                  className="size-4 shrink-0 accent-primary"
+                  className={cn(
+                    'size-4 shrink-0 accent-primary',
+                    view === 'grid' && 'col-start-2 row-start-1',
+                  )}
                   disabled={locked}
                   aria-label={t('projects.select_item', { name: row.name })}
                   checked={selected.has(row.key)}
@@ -167,10 +170,10 @@ export function ProjectLibraryRows({
                     )}
                   </div>
                 )}
-                <div className="min-w-0 flex-1">
+                <div className={cn('min-w-0 flex-1', view === 'grid' && 'col-span-2')}>
                   {row.projectKind ? (
                     <Button
-                      className="h-auto max-w-full justify-start p-0 text-left font-medium whitespace-normal hover:bg-transparent"
+                      className="h-auto max-w-full justify-start p-0 text-start font-medium whitespace-normal hover:bg-transparent"
                       variant="ghost"
                       disabled={locked}
                       onClick={() =>
@@ -186,9 +189,14 @@ export function ProjectLibraryRows({
                       </span>
                     </Button>
                   ) : (
-                    <h2 className="line-clamp-2 text-sm font-medium">{row.name}</h2>
+                    <h2
+                      dir="auto"
+                      className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]"
+                    >
+                      {row.name}
+                    </h2>
                   )}
-                  <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                     <span>{typeLabel}</span>
                     {row.subtitle && <span>{row.subtitle}</span>}
                     {row.updatedAt > 0 && (
@@ -201,7 +209,7 @@ export function ProjectLibraryRows({
                   {row.render ? <RenderDisclosure render={row.render} /> : null}
                 </div>
               </div>
-              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 text-muted-foreground">
+              <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1 text-muted-foreground">
                 {row.profile && (
                   <Button size="sm" variant="outline" onClick={() => void useProfile(row.profile!)}>
                     {t('clone.select_profile')}

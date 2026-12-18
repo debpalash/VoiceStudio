@@ -80,7 +80,7 @@ export function Music() {
     <div className="@container mx-auto w-full max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Disc3Icon className="size-10 text-primary" />
+          <Disc3Icon className="size-12 shrink-0 rounded-2xl bg-primary/10 p-2 text-primary" />
           <div>
             <h2 className="text-xl font-semibold tracking-tight">
               <a
@@ -127,7 +127,7 @@ export function Music() {
             <MusicPresets prompt={prompt} choose={choose} />
           </div>
           <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-            <label className="block space-y-2 p-4">
+            <label className="block space-y-2 p-4 transition-colors focus-within:bg-primary/5">
               <span className="flex items-center justify-between gap-2 text-xs tabular-nums">
                 <span className="flex items-center gap-2 text-sm font-medium">
                   <AudioLinesIcon className="size-4 text-primary" />
@@ -145,7 +145,7 @@ export function Music() {
                 onChange={(e) => patch({ prompt: e.target.value })}
               />
             </label>
-            <div className="space-y-2 border-t p-4">
+            <div className="space-y-2 border-t p-4 transition-colors focus-within:bg-primary/5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <label htmlFor="ace-lyrics" className="me-auto flex items-center gap-2 font-medium">
                   <MusicIcon className="size-4 text-primary" />
@@ -196,7 +196,7 @@ export function Music() {
               </div>
               <input
                 id="ace-duration"
-                className="block w-full accent-primary"
+                className="block h-6 w-full cursor-pointer accent-primary"
                 type="range"
                 min={1}
                 max={600}
@@ -249,7 +249,7 @@ export function Music() {
         </div>
       </form>
       {take && (
-        <section className="space-y-3 border-t pt-4">
+        <section className="studio-panel space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <span>
               {t('sfx.duration', { seconds: take.duration_s })} · {t('clone.seed_label')}{' '}

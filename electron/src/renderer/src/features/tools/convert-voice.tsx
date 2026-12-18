@@ -146,7 +146,7 @@ export function ConvertVoice() {
     }
   };
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">
       <div>
         <p className="mt-1 text-sm text-muted-foreground">{t('convert.need_source_and_voice')}</p>
       </div>

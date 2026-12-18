@@ -59,3 +59,12 @@ it('keeps non-music history out of an empty music gallery', () => {
   expect(screen.queryByTestId('player')).toBeNull();
   expect(screen.getByRole('link', { name: 'Make Music' })).toHaveAttribute('href', '/music/create');
 });
+
+it('identifies tracks with empty prompts by their saved filename', () => {
+  history.mockReturnValue({
+    data: [{ mode: 'music', id: 'c', text: '   ', audio_path: 'evening.wav', duration_seconds: 8 }],
+  });
+  render(<MusicGallery />);
+  expect(screen.getByRole('button', { name: /evening\.wav/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByTestId('player')).toHaveAttribute('title', 'evening.wav');
+});

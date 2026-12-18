@@ -139,7 +139,7 @@ export function ImportsView() {
       />
     );
   return (
-    <section className="min-h-0 flex-1 overflow-y-auto p-6">
+    <section className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
       <div className="mx-auto max-w-5xl space-y-5">
         <p className="text-sm leading-6 text-muted-foreground">{t('gallery.import_explainer')}</p>
         <form
@@ -237,7 +237,7 @@ export function ImportsView() {
                 className="space-y-3 rounded-lg border border-border/50 p-3"
               >
                 <div className="flex items-center gap-3">
-                  <span className="min-w-0 flex-1 text-sm">{result.title}</span>
+                  <span className="min-w-0 flex-1 text-sm wrap-anywhere">{result.title}</span>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -290,13 +290,13 @@ export function ImportsView() {
         {voices.isPending ? (
           <p role="status">{t('common.loading')}</p>
         ) : voices.data?.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed bg-card/30 px-4 py-12 text-center text-sm text-muted-foreground">
             {t('gallery.no_imports')}
           </p>
         ) : null}
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(24rem,100%),1fr))] gap-3">
           {voices.data?.map((voice) => (
-            <article key={voice.id} className="space-y-3 rounded-xl border border-border/50 p-4">
+            <article key={voice.id} className="space-y-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50">
               <div className="flex items-center gap-3">
                 <AudioPreviewButton
                   src={apiPath('/gallery/voices/' + encodeURIComponent(voice.id) + '/preview')}
@@ -345,7 +345,7 @@ export function ImportsView() {
                   </Button>
                 </div>
               ) : (
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   {' '}
                   <Button
                     size="sm"

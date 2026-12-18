@@ -237,6 +237,10 @@
   background: transparent;
   color: var(--toolbar-foreground);
 }
+/* A pane named in the title bar only needs space for its collapse button. */
+[data-slot='secondary-sidebar-header'][data-compact] {
+  height: 2.125rem;
+}
 .setup-window-header {
   height: auto;
 }
@@ -309,6 +313,7 @@ body:has(.setup-community-footer) {
    headings, and stronger contrast only on the control currently in use. */
 .secondary-sidebar,
 .workspace-pane {
+  background-color: color-mix(in srgb, var(--card) 42%, var(--background));
   color: color-mix(in srgb, var(--foreground) 94%, var(--muted-foreground));
 }
 .secondary-sidebar > :where(:not(.workspace-titlebar, .workspace-resize-handle)),

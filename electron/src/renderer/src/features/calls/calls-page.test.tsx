@@ -308,12 +308,16 @@ it('keeps a failed history request distinct from a genuinely empty list and retr
   expect(screen.queryByText(/No calls yet/)).toBeNull();
   server.historyUnavailable = false;
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByText(/No calls yet/)).toBeVisible();
+  const empty = await screen.findByText(/No calls yet/);
+  expect(empty).toBeVisible();
+  expect(empty.closest('[role="status"]')).toBeInTheDocument();
 });
 
 it('shows a single empty history alongside New call before the first call', async () => {
   renderPage();
-  expect(await screen.findByText(/No calls yet/)).toBeVisible();
+  const empty = await screen.findByText(/No calls yet/);
+  expect(empty).toBeVisible();
+  expect(empty.closest('[role="status"]')).toBeInTheDocument();
   expect(screen.queryByText('No call selected')).toBeNull();
   expect(screen.getByRole('form', { name: 'New call' })).toBeVisible();
 });

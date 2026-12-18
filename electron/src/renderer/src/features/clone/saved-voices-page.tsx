@@ -27,7 +27,9 @@ export function SavedVoicesPage() {
               size="sm"
               variant="ghost"
               title={t('clone.title')}
-              onClick={() => runRendererTask('Open voice cloning', () => navigate({ to: '/clone' }))}
+              onClick={() =>
+                runRendererTask('Open voice cloning', () => navigate({ to: '/clone' }))
+              }
             >
               <FingerprintIcon />
               <span className="sr-only @3xl:not-sr-only">{t('clone.title')}</span>
@@ -36,7 +38,9 @@ export function SavedVoicesPage() {
               size="sm"
               variant="ghost"
               title={t('designWorkspace.title')}
-              onClick={() => runRendererTask('Open voice design', () => navigate({ to: '/design' }))}
+              onClick={() =>
+                runRendererTask('Open voice design', () => navigate({ to: '/design' }))
+              }
             >
               <WandSparklesIcon />
               <span className="sr-only @3xl:not-sr-only">{t('designWorkspace.title')}</span>
@@ -45,7 +49,7 @@ export function SavedVoicesPage() {
         )}
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1">
-        <div className="@container/library min-h-0 min-w-0 flex-1 overflow-y-auto p-4">
+        <div className="@container/library studio-scrollbar mx-auto min-h-0 min-w-0 max-w-6xl flex-1 overflow-y-auto px-2 pb-4 @lg:px-5">
           <SavedVoices library onSelected={closeEditor} />
         </div>
         {editing && (

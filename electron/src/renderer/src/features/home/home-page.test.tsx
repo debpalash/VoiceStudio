@@ -309,6 +309,16 @@ it('keeps the working draft and stays on Home when the project open is cancelled
   expect(longformSession.state.drafts.audiobook.script).toBe(before);
 });
 
+it('uses compact YouTube titles in both resume and recent project actions', () => {
+  projects.dubs = [
+    { id: 'latest', name: 'https://www.youtube.com/watch?v=pf5tXJZM1Rw', updated_at: 1735689600 },
+    { id: 'prior', name: 'https://youtu.be/abcdefghijk', updated_at: 1735689500 },
+  ];
+  render(<HomePage />);
+  expect(screen.getByRole('button', { name: /YouTube · pf5tXJZM1Rw/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /YouTube · abcdefghijk/ })).toBeInTheDocument();
+});
+
 it('warns before a saved dub replaces staged input and keeps it if canceled', async () => {
   projects.dubs = [{ id: 'saved', name: 'Saved dub', updated_at: 1735689600 }];
   const media = new File(['audio'], 'new.wav', { type: 'audio/wav' });

@@ -194,7 +194,7 @@ export function GalleryPage() {
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('nav.gallery')}</h1>
       </WorkspaceHeader>
-      <div className="flex shrink-0 items-center gap-2 px-4 pb-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3">
         <div
           role="group"
           aria-label={t('nav.gallery')}
@@ -215,7 +215,7 @@ export function GalleryPage() {
           ))}
         </div>
         {zone === 'archetypes' && !loading && !requestError && (
-          <span className="text-xs text-muted-foreground tabular-nums" role="status">
+          <span className="rounded-md bg-muted/60 px-2 py-1 text-xs text-muted-foreground tabular-nums" role="status">
             {favoritesOnly ? items.length : catalogue.data?.pages[0]?.total ?? items.length}
           </span>
         )}
@@ -321,7 +321,7 @@ export function GalleryPage() {
               {t('gallery.reset')}
             </Button>
           </SecondarySidebar>
-          <section className="min-w-0 flex-1 overflow-y-auto p-6">
+          <section className="studio-scrollbar min-w-0 flex-1 overflow-y-auto p-4 lg:p-6">
             <div className="mx-auto max-w-6xl space-y-5">
               {items.length > 0 && !favoritesOnly && !filtered && (
                 <p className="text-sm text-muted-foreground">{t('gallery.subtitle')}</p>
@@ -379,9 +379,10 @@ export function GalleryPage() {
                     <Skeleton key={item.id} aria-hidden="true" className="h-40" />
                   ))}
                 {cardsReady && items.map((item) => (
-                  <article key={item.id} className="flex flex-col gap-3 studio-panel p-4">
+                  <article key={item.id} className="flex min-w-0 flex-col gap-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50">
                     <div className="flex items-center gap-3">
                       <ProfileAvatar name={item.name} />
+                      <h2 className="min-w-0 flex-1 truncate text-sm font-semibold" title={item.name}>{item.name}</h2>
                       <Button
                         variant="ghost"
                         size="icon-xs"
@@ -393,12 +394,11 @@ export function GalleryPage() {
                           className={favorites.includes(item.id) ? 'fill-primary text-primary' : ''}
                         />
                       </Button>
-                      <h2 className="min-w-0 truncate text-sm font-medium">{item.name}</h2>
                     </div>
-                    <p className="flex-1 text-xs leading-5 text-muted-foreground">
+                    <p className="flex-1 text-xs leading-5 wrap-anywhere text-muted-foreground">
                       {item.instruct}
                     </p>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <AudioPreviewButton
                         src={apiPath('/archetypes/' + encodeURIComponent(item.id) + '/preview')}
                         fallbackSrc={apiPath(

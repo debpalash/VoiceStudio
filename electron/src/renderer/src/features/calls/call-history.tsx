@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { PhoneIncomingIcon, PhoneOutgoingIcon } from 'lucide-react';
+import { HistoryIcon, PhoneIncomingIcon, PhoneOutgoingIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { callTime, type CallRecord } from '@/lib/api/calls';
 import { cn } from '@/lib/utils';
@@ -29,9 +29,14 @@ export function CallHistory({
     );
   if (!calls.length)
     return (
-      <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-        {t('calls.history_empty')}
-      </p>
+      <div role="status" className="mx-3 my-4 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/70 bg-muted/15 px-4 py-8 text-center">
+        <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+          <HistoryIcon className="size-5" aria-hidden="true" />
+        </span>
+        <p className="max-w-xs text-pretty text-sm leading-relaxed text-muted-foreground">
+          {t('calls.history_empty')}
+        </p>
+      </div>
     );
   return (
     <ul aria-label={t('calls.history')} className="space-y-1 p-2">
@@ -46,8 +51,8 @@ export function CallHistory({
               aria-current={call.id === selectedId ? 'true' : undefined}
               onClick={() => onSelect(call)}
               className={cn(
-                'w-full space-y-1 rounded-lg px-3 py-2 text-left outline-none transition-colors hover:bg-accent/55 focus-visible:ring-2 focus-visible:ring-ring',
-                call.id === selectedId && 'bg-accent/80 shadow-[inset_2px_0_0_var(--primary)]',
+                'w-full space-y-1.5 rounded-xl border border-transparent px-3 py-3 text-start outline-none transition-colors hover:bg-accent/55 focus-visible:ring-2 focus-visible:ring-ring',
+                call.id === selectedId && 'border-primary/25 bg-primary/10 shadow-[inset_2px_0_0_var(--primary)]',
               )}
             >
               <span className="flex min-w-0 items-center gap-2">
@@ -66,11 +71,11 @@ export function CallHistory({
                 )}
               </span>
               {call.brief && (
-                <span className="line-clamp-2 block text-xs text-muted-foreground">
+                <span className="line-clamp-2 text-xs leading-relaxed [overflow-wrap:anywhere] text-muted-foreground">
                   {call.brief}
                 </span>
               )}
-              <span className="flex gap-2 text-[11px] text-muted-foreground tabular-nums">
+              <span className="flex flex-wrap gap-x-2 text-[11px] text-muted-foreground tabular-nums">
                 {at !== null && <span>{format.format(at)}</span>}
                 {call.duration_s != null && <span>· {formatDuration(call.duration_s)}</span>}
               </span>

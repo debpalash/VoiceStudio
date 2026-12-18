@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { it, expect, vi } from 'vitest';
-import '@/i18n';
+import i18n from '@/i18n';
 import { ToolsPage } from './tools-page';
 vi.mock('@/components/app-shell/workspace-header', () => ({
   WorkspaceHeader: ({ children }: { children: React.ReactNode }) => <header>{children}</header>,
@@ -38,6 +38,7 @@ it('opens on nine tool cards and returns to the picker', async () => {
   });
   render(<RouterProvider router={router} />);
   const effects = await screen.findByRole('button', { name: /sound effects/i });
+  expect(effects).toHaveAccessibleDescription(i18n.t('tools.effects_desc'));
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.getAllByRole('button')).toHaveLength(9);
   fireEvent.click(effects);

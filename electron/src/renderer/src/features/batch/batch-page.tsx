@@ -266,7 +266,7 @@ export function BatchPage() {
             }}
           />
           <section
-            className="space-y-3 studio-panel p-3"
+            className="space-y-3 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-3"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
@@ -393,7 +393,7 @@ export function BatchPage() {
             }}
           />
         </SecondarySidebar>
-        <section className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 @min-[40rem]:p-6">
+        <section className="min-h-0 min-w-0 flex-1 overflow-y-auto studio-scrollbar p-3 @min-[40rem]:p-6">
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <div className="inline-flex min-w-0 flex-wrap gap-1 rounded-xl border border-border/50 bg-muted/20 p-1">
               {['active', 'done', 'failed'].map((value) => (
@@ -413,7 +413,7 @@ export function BatchPage() {
                   )}
                   {t('batch.' + (value === 'done' ? 'completed' : value))}
                   {tab === value && jobs.data && (
-                    <span className="tabular-nums">
+                    <span className="rounded-md bg-background/60 px-1.5 text-xs tabular-nums">
                       {jobs.data.length}{jobs.data.length === jobLimit && '+'}
                     </span>
                   )}
@@ -447,16 +447,16 @@ export function BatchPage() {
           )}
           {jobs.isPending && <p role="status">{t('common.loading')}</p>}
           {jobs.data?.length === 0 && (
-            <div className="flex min-h-[28rem] flex-col items-center justify-center text-center">
+            <div className="flex min-h-[min(50dvh,26rem)] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-4 py-8 text-center">
               <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <LayersIcon className="size-6" />
               </div>
-              <h2 className="text-sm font-semibold">
+              <h2 className="text-base font-semibold tracking-tight">
                 {t('batch.no_' + (tab === 'done' ? 'completed' : tab))}
               </h2>
               {tab === 'active' && (
                 <>
-                  <p className="mt-2 text-sm text-muted-foreground">{t('batch.empty_hint')}</p>
+                  <p className="mt-2 max-w-sm text-balance text-sm leading-relaxed text-muted-foreground">{t('batch.empty_hint')}</p>
                   <Button className="mt-5" onClick={() => input.current?.click()}>
                     <UploadIcon />
                     {t('batch.add_videos')}
@@ -521,13 +521,13 @@ function BatchJobCard({
   const created = formatTimestamp(job.created_at, i18n.resolvedLanguage);
 
   return (
-    <article className="studio-panel p-4 transition-colors hover:border-border">
-      <div className="flex items-center gap-3">
+    <article className="studio-panel p-4 transition-colors hover:border-primary/35">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/35 text-muted-foreground">
           <FilmIcon className="size-4" />
         </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-medium">{job.filename}</h2>
+        <div className="min-w-0 flex-1 basis-36">
+          <h2 title={job.filename} className="truncate text-sm font-medium">{job.filename}</h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className={`inline-flex items-center gap-1.5 ${appearance.className}`}>
               <StatusIcon
@@ -542,7 +542,7 @@ function BatchJobCard({
             </span>
           </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-1">
+        <div className="ms-auto flex max-w-full flex-wrap justify-end gap-1">
           {job.langs.map((lang) => (
             <span
               key={lang}
@@ -555,7 +555,7 @@ function BatchJobCard({
       </div>
       {job.progress && (
         <div role="status" className="mt-4 space-y-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-foreground">
               {t(
                 'batch.stage_' + (job.progress.stage === 'done' ? 'complete' : job.progress.stage),
@@ -570,9 +570,10 @@ function BatchJobCard({
                 })}
               </span>
             )}
-            <span className="ml-auto tabular-nums">{job.progress.percent}%</span>
+            <span className="ms-auto tabular-nums">{job.progress.percent}%</span>
           </div>
           <progress
+            aria-label={job.filename}
             className="h-1.5 w-full accent-primary"
             max={100}
             value={Math.min(100, Math.max(0, job.progress.percent))}

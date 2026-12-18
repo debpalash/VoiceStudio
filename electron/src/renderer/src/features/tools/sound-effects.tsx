@@ -71,7 +71,7 @@ export function SoundEffects() {
     }
   };
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="text-sm text-muted-foreground">{t('tools.effects_desc')}</p>
         {/* Installed: Repair when needed, and Delete to free its ~19 GB (#4490). */}

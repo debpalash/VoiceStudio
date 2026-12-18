@@ -257,6 +257,7 @@ export function SecondarySidebar({
         <div
           ref={headerRef}
           data-slot="secondary-sidebar-header"
+          data-compact={(!collapsed && titleInShell && !headerTabs && !lightsInset && meta == null) || undefined}
           style={lightsInset ? { paddingLeft: lightsInset + 12 } : undefined}
           className={cn(
             'workspace-titlebar flex h-12 shrink-0 items-center gap-2.5',

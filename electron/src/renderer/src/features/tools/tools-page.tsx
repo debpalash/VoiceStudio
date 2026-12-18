@@ -1,3 +1,4 @@
+import { runRendererTask } from '@/lib/global-error-recovery';
 import { AudioFileTool, audioSessions } from './audio-file-tool';
 import { LoaderCircleIcon, ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { ConvertVoice, convertSession } from './convert-voice';
@@ -29,13 +30,51 @@ const tones: Record<ToolId, string> = {
   separate: '[--tone:var(--color-fuchsia-500)] text-fuchsia-700 dark:text-fuchsia-300',
   effects: '[--tone:var(--color-indigo-500)] text-indigo-700 dark:text-indigo-300',
 };
+// Decorative envelopes distinguish the tools, independent of playback state.
+const envelopes: Record<ToolId, string> = {
+  direction: '12358975322467321',
+  'rate-fit': '23579753235797532',
+  probe: '22222346964322222',
+  compare: '12586431113598621',
+  convert: '13587531357875731',
+  cleanup: '58397563745222211',
+  converter: '12345678987654321',
+  separate: '12369721112796321',
+  effects: '12749385729685321',
+};
+
+function ToolEnvelope({ id }: { id: ToolId }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-8 min-w-0 w-20 opacity-40 group-hover:opacity-80"
+      viewBox="0 0 85 40"
+    >
+      {Array.from(envelopes[id], (n, i) => (
+        <rect
+          key={i}
+          x={i * 5}
+          y={20 - Number(n) * 2}
+          width="3"
+          height={Number(n) * 4}
+          rx="1.5"
+          fill="currentColor"
+        />
+      ))}
+    </svg>
+  );
+}
+
 export function ToolsPage() {
   const { t } = useTranslation();
   const { tool: active = null } = useSearch({ from: '/tools' });
   const navigate = useNavigate();
   const setActive = (tool: ToolId | null) =>
-    void navigate({ to: '/tools', search: tool ? { tool } : {} });
+    runRendererTask('Switch audio tool', () =>
+      navigate({ to: '/tools', search: tool ? { tool } : {} }),
+    );
 
+  const current = cards.find((card) => card.id === active);
   const selected = tools.find((tool) => tool.id === active);
   const busy: Partial<Record<ToolId, boolean>> = {
     cleanup: audioSessions.cleanup.useBusy(),
@@ -49,41 +88,59 @@ export function ToolsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
         {active && (
-          <Button variant="ghost" size="icon-sm" title={t('tools.title')} onClick={() => setActive(null)}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={t('tools.title')}
+            onClick={() => setActive(null)}
+          >
             <ArrowLeftIcon className="rtl:rotate-180" />
             <span className="sr-only">{t('tools.title')}</span>
           </Button>
         )}
-        <h1>{t(cards.find((card) => card.id === active)?.label ?? 'tools.title')}</h1>
+        {current && (
+          <span
+            className={
+              'grid size-7 shrink-0 place-items-center rounded-lg bg-(--tone)/10 ' +
+              tones[current.id]
+            }
+          >
+            <current.icon className="size-4" aria-hidden="true" />
+          </span>
+        )}
+        <h1>{t(current?.label ?? 'tools.title')}</h1>
       </WorkspaceHeader>
       <section
         key={active ?? 'picker'}
-        className="@container min-w-0 flex-1 overflow-y-auto px-6 py-8"
+        className="@container studio-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 lg:px-7 lg:py-7"
       >
         {active === null ? (
           <div className="mx-auto max-w-5xl space-y-6">
             <div>
               <p className="mt-1 text-sm text-muted-foreground">{t('tools.desc')}</p>
             </div>
-            <div className="grid auto-rows-fr gap-3 @min-[40rem]:grid-cols-2 @min-[59rem]:grid-cols-3">
+            <div className="grid gap-3 @min-[30rem]:grid-cols-2 @min-[48rem]:grid-cols-3">
               {cards.map(({ id, label, description, icon: Icon }) => (
                 <button
                   key={id}
                   type="button"
                   aria-label={t(label)}
+                  aria-describedby={`tool-hint-${id}`}
                   onClick={() => setActive(id)}
-                  className={'group flex min-w-0 flex-col items-start gap-4 rounded-2xl border border-border bg-card p-5 text-start transition-colors hover:border-(--tone)/50 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ' + tones[id]}
+                  className={
+                    'group flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-border/75 bg-card bg-linear-to-br from-(--tone)/10 to-transparent p-4 text-start transition-colors hover:border-(--tone)/50 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ' +
+                    tones[id]
+                  }
                 >
-                  <span className="flex w-full items-center justify-between">
-                    <span
-                      className="grid size-11 place-items-center rounded-xl bg-(--tone)/15 ring-1 ring-current/15"
-                    >
+                  <span className="flex w-full items-center gap-3">
+                    <span className="me-auto grid size-10 shrink-0 place-items-center rounded-xl bg-(--tone)/15 ring-1 ring-current/15">
                       {busy[id] ? (
                         <LoaderCircleIcon className="motion-safe:animate-spin" />
                       ) : (
                         <Icon className="size-5" />
                       )}
                     </span>
+                    <ToolEnvelope id={id} />
                     <ArrowRightIcon
                       aria-hidden="true"
                       className="size-4 text-muted-foreground rtl:rotate-180 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:rtl:group-hover:-translate-x-1"
@@ -91,7 +148,10 @@ export function ToolsPage() {
                   </span>
                   <span className="w-full space-y-1.5 break-words text-card-foreground">
                     <span className="block text-base font-semibold">{t(label)}</span>
-                    <span className="block min-h-10 text-sm leading-5 text-muted-foreground">
+                    <span
+                      id={`tool-hint-${id}`}
+                      className="block text-sm leading-5 text-muted-foreground"
+                    >
                       {t(description)}
                     </span>
                   </span>
@@ -143,9 +203,14 @@ function ToolForm({ tool }: { tool: Tool }) {
         body.append('media', file);
         data = await apiJson('/tools/inspect', { ...init, body });
       } else {
-        const payload = tool.id === 'direction'
-          ? { text }
-          : { text, slot_seconds: Number(slot), target_lang: LANG_CODES.find((item) => item.label === language)?.code };
+        const payload =
+          tool.id === 'direction'
+            ? { text }
+            : {
+                text,
+                slot_seconds: Number(slot),
+                target_lang: LANG_CODES.find((item) => item.label === language)?.code,
+              };
         data = await apiJson('/tools/' + tool.id, {
           ...init,
           headers: { 'Content-Type': 'application/json' },
@@ -155,8 +220,11 @@ function ToolForm({ tool }: { tool: Tool }) {
       if (!controller.signal.aborted) setResult(data);
     } catch (error) {
       if (!controller.signal.aborted) {
-        setError(tool.id === 'probe' && error instanceof ApiError && error.status === 422
-          ? t('dub.input_issue_unsupported') : describeError(error));
+        setError(
+          tool.id === 'probe' && error instanceof ApiError && error.status === 422
+            ? t('dub.input_issue_unsupported')
+            : describeError(error),
+        );
       }
     } finally {
       if (!controller.signal.aborted) setBusy(false);
@@ -165,7 +233,7 @@ function ToolForm({ tool }: { tool: Tool }) {
   };
   return (
     <form
-      className="mx-auto max-w-3xl space-y-5"
+      className="mx-auto max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
         void run();

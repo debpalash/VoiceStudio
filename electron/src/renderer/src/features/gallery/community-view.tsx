@@ -245,7 +245,7 @@ export function CommunityView({
     [catalogue.data?.pages, search],
   );
   return (
-    <section ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-6">
+    <section ref={scrollRef} className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
       <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-64 flex-1 text-sm leading-6 text-muted-foreground">
@@ -326,7 +326,7 @@ export function CommunityView({
         )}
         {catalogue.isPending && <p role="status">{t('common.loading')}</p>}
         {!catalogue.isPending && !items.length && (
-          <p className="py-12 text-center text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed bg-card/30 px-4 py-12 text-center text-sm text-muted-foreground">
             {t(search.trim() ? 'gallery.no_matches' : 'gallery.community_empty')}
           </p>
         )}
@@ -338,9 +338,9 @@ export function CommunityView({
           columnCount={columns}
           pinnedKeys={pinnedKeys}
           renderCard={(item) => (
-            <article className="flex h-full flex-col gap-3 rounded-xl border border-border/50 p-4">
+            <article className="flex h-full flex-col gap-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50">
               <div className="flex items-center gap-2">
-                <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{item.name}</h2>
+                <h2 className="min-w-0 flex-1 truncate text-sm font-semibold" title={item.name}>{item.name}</h2>
                 {isNewItem(item) && <Badge variant="secondary">{t('gallery.community_new')}</Badge>}
                 <Button
                   variant="ghost"
@@ -356,7 +356,7 @@ export function CommunityView({
                   />
                 </Button>
               </div>
-              <p className="flex-1 text-xs leading-5 text-muted-foreground">
+              <p className="flex-1 text-xs leading-5 wrap-anywhere text-muted-foreground">
                 {item.instruct || item.audio?.ref_text}
               </p>
               <CreditLine item={item} />
