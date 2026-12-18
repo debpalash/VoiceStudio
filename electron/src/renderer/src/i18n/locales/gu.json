@@ -2528,6 +2528,7 @@
     "unit_seconds": "સેકન્ડો"
   },
   "voice_profile": {
+    "copy_id": "અવાજનું ID કૉપિ કરો",
     "persona_export": "વ્યક્તિ નિકાસ કરો",
     "persona_exporting": "વ્યક્તિ બનાવી રહ્યા છીએ…",
     "persona_exported": "Persona નિકાસ થયેલ છે",

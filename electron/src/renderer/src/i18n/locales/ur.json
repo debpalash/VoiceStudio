@@ -2528,6 +2528,7 @@
     "unit_seconds": "ثانيه"
   },
   "voice_profile": {
+    "copy_id": "آواز کی آئی ڈی کاپی کریں",
     "persona_export": "صادرات",
     "persona_exporting": "بنا رہا ہے",
     "persona_exported": "Persona برآمد کیا گیا",

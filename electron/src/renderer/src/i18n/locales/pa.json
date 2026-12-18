@@ -2528,6 +2528,7 @@
     "unit_seconds": "ਸਕਿੰਟ"
   },
   "voice_profile": {
+    "copy_id": "ਆਵਾਜ਼ ਦੀ ਆਈਡੀ ਕਾਪੀ ਕਰੋ",
     "persona_export": "ਆਵਾਜ਼ ਦਾ ਪ੍ਰੋਫ਼ਾਈਲ ਨਿਰਯਾਤ ਕਰੋ",
     "persona_exporting": "ਪਰੋਫਾਇਲ ਬਣਾਓ…",
     "persona_exported": "ਪਰੋਫਾਇਲ ਐਕਸਪੋਰਟ",

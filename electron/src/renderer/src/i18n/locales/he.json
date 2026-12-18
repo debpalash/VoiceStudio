@@ -2545,6 +2545,7 @@
     "unit_seconds": "שניות"
   },
   "voice_profile": {
+    "copy_id": "העתקת מזהה הקול",
     "persona_export": "ייצוא פרופיל קול",
     "persona_exporting": "בונה פרסונה…",
     "persona_exported": "יוצאה פרסונה",

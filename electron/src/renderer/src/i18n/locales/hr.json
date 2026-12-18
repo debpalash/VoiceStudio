@@ -2545,6 +2545,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopiraj ID glasa",
     "persona_export": "Izvezi glasovni profil",
     "persona_exporting": "Izgradnja osobe…",
     "persona_exported": "Izvezena je osoba",

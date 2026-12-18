@@ -2528,6 +2528,7 @@
     "unit_seconds": "సెకనులు"
   },
   "voice_profile": {
+    "copy_id": "వాయిస్ ఐడీని కాపీ చేయండి",
     "persona_export": "వ్యక్తిని ఎగుమతిచేయి",
     "persona_exporting": "పేజీని తయారుచేయుచున్నది…",
     "persona_exported": "పేజెరా ఎగుమతిచేయబడినది",

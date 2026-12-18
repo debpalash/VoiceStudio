@@ -2528,6 +2528,7 @@
     "unit_seconds": "сек"
   },
   "voice_profile": {
+    "copy_id": "Копиране на идентификатора на гласа",
     "persona_export": "Износ на лице",
     "persona_exporting": "Изграждане на персона…",
     "persona_exported": "Експортирана е личност",

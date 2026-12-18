@@ -2562,6 +2562,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopírovat ID hlasu",
     "persona_export": "Exportovat osobu",
     "persona_exporting": "Budování osobnosti…",
     "persona_exported": "Persona exportována",

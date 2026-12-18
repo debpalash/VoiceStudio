@@ -2528,6 +2528,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopyahin ang ID ng boses",
     "persona_export": "Pag-export ng Persona",
     "persona_exporting": "Pagbuo ng persona…",
     "persona_exported": "Persona na-export",

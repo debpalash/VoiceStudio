@@ -2528,6 +2528,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopier stemme-ID",
     "persona_export": "Eksporter stemmeprofil",
     "persona_exporting": "Bygger persona …",
     "persona_exported": "Persona eksportert",

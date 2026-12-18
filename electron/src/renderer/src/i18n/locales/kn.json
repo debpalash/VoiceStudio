@@ -2528,6 +2528,7 @@
     "unit_seconds": "ಸೆಕೆಂಡುಗಳು"
   },
   "voice_profile": {
+    "copy_id": "ಧ್ವನಿಯ ಐಡಿ ನಕಲಿಸಿ",
     "persona_export": "ಧ್ವನಿ ಪ್ರೊಫೈಲ್ ರಫ್ತು ಮಾಡಿ",
     "persona_exporting": "ವ್ಯಕ್ತಿಯನ್ನು ನಿರ್ಮಿಸುತ್ತಿದೆ…",
     "persona_exported": "ಪ್ಯಾನೆಲಾ",
