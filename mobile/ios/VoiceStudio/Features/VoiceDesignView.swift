@@ -88,7 +88,7 @@ struct VoiceDesignView: View {
                 }
             }
         }
-        .navigationTitle(model.t("nav.design")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("nav.design")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t("mobile.speak.generate"),systemImage: "waveform") { generate() }.studioButton(.primary)
                 .disabled(running || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || script.utf16.count > 2000 || engineModel.map(model.phone.ready) != true || categories.isEmpty)

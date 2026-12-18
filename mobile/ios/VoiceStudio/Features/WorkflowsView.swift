@@ -101,7 +101,7 @@ struct WorkflowsView: View {
                 }.disabled(running).frame(minHeight: 44)
             }
         }
-        .navigationTitle(model.t("workflows.title")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("workflows.title")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t("workflowRun.run"),systemImage: "play.fill") { run() }.studioButton(.primary)
                 .disabled(running || !workflow.valid || input.utf16.count > 20000 || !validInput || !needed.allSatisfy(model.phone.ready))

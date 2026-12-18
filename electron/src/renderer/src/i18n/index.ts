@@ -1,35 +1,10 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
-import { matchLocale } from './locale-match';
+import { browserLocale, matchLocale, SUPPORTED_LOCALES, type AppLocale } from './locale-match';
 import { onStorageKey } from '@/lib/storage-events';
 
-export const SUPPORTED_LOCALES = [
-  'en',
-  'zh-CN',
-  'es',
-  'fr',
-  'de',
-  'ja',
-  'pt',
-  'it',
-  'ru',
-  'ko',
-  'hi',
-  'tr',
-  'pl',
-  'nl',
-  'sv',
-  'th',
-  'vi',
-  'id',
-  'uk',
-  'ar',
-  'zh-TW',
-  'gl',
-] as const;
-
-export type AppLocale = (typeof SUPPORTED_LOCALES)[number];
+export { SUPPORTED_LOCALES, type AppLocale };
 
 const LOCALE_KEY = 'voicestudio.locale';
 const localeModules = import.meta.glob<{ default: Record<string, unknown> }>([
@@ -49,13 +24,7 @@ function initialLocale(): AppLocale {
   } catch {
     // Storage can be unavailable in hardened browser contexts.
   }
-  if (typeof navigator !== 'undefined') {
-    for (const candidate of navigator.languages || [navigator.language]) {
-      const locale = normalizeLocale(candidate);
-      if (locale) return locale;
-    }
-  }
-  return 'en';
+  return browserLocale();
 }
 
 async function loadLocale(locale: AppLocale): Promise<void> {
@@ -63,10 +32,15 @@ async function loadLocale(locale: AppLocale): Promise<void> {
   const pending = loading.get(locale);
   if (pending) return pending;
   const load = localeModules[`./locales/${locale}.json`];
-  if (!load) return;
+  if (!load) throw new Error(`Missing UI locale bundle: ${locale}`);
   const promise = load()
     .then((module) => {
       i18next.addResourceBundle(locale, 'translation', module.default, true, true);
+      // On first load, i18next may have resolved English while the requested
+      // language was downloading. Re-resolve only if it is still selected.
+      if (i18next.language === locale && i18next.resolvedLanguage !== locale) {
+        return i18next.changeLanguage(locale).then(() => undefined);
+      }
     })
     .finally(() => loading.delete(locale));
   loading.set(locale, promise);
@@ -102,15 +76,71 @@ i18next.on('languageChanged', (locale) => {
 applyDocumentLanguage(selectedLocale);
 void loadLocale(selectedLocale).catch(() => {});
 
+// Native labels should remain recognizable even on a device without a
+// matching Intl.DisplayNames locale. Distinguish Chinese by script.
+const LANGUAGES: Record<AppLocale, [native: string, english: string]> = {
+  en: ['English', 'English'],
+  af: ['Afrikaans', 'Afrikaans'],
+  ar: ['العربية', 'Arabic'],
+  bn: ['বাংলা', 'Bengali'],
+  bg: ['Български', 'Bulgarian'],
+  ca: ['Català', 'Catalan'],
+  'zh-CN': ['简体中文', 'Chinese (Simplified)'],
+  'zh-TW': ['繁體中文', 'Chinese (Traditional)'],
+  hr: ['Hrvatski', 'Croatian'],
+  cs: ['Čeština', 'Czech'],
+  da: ['Dansk', 'Danish'],
+  nl: ['Nederlands', 'Dutch'],
+  et: ['Eesti', 'Estonian'],
+  fil: ['Filipino', 'Filipino'],
+  fi: ['Suomi', 'Finnish'],
+  fr: ['Français', 'French'],
+  gl: ['Galego', 'Galician'],
+  de: ['Deutsch', 'German'],
+  el: ['Ελληνικά', 'Greek'],
+  gu: ['ગુજરાતી', 'Gujarati'],
+  he: ['עברית', 'Hebrew'],
+  hi: ['हिन्दी', 'Hindi'],
+  hu: ['Magyar', 'Hungarian'],
+  id: ['Bahasa Indonesia', 'Indonesian'],
+  it: ['Italiano', 'Italian'],
+  ja: ['日本語', 'Japanese'],
+  kn: ['ಕನ್ನಡ', 'Kannada'],
+  ko: ['한국어', 'Korean'],
+  ms: ['Bahasa Melayu', 'Malay'],
+  ml: ['മലയാളം', 'Malayalam'],
+  mr: ['मराठी', 'Marathi'],
+  ne: ['नेपाली', 'Nepali'],
+  nb: ['Norsk bokmål', 'Norwegian Bokmål'],
+  fa: ['فارسی', 'Persian'],
+  pl: ['Polski', 'Polish'],
+  pt: ['Português', 'Portuguese'],
+  pa: ['ਪੰਜਾਬੀ', 'Punjabi'],
+  ro: ['Română', 'Romanian'],
+  ru: ['Русский', 'Russian'],
+  sr: ['Српски', 'Serbian'],
+  sk: ['Slovenčina', 'Slovak'],
+  es: ['Español', 'Spanish'],
+  sw: ['Kiswahili', 'Swahili'],
+  sv: ['Svenska', 'Swedish'],
+  ta: ['தமிழ்', 'Tamil'],
+  te: ['తెలుగు', 'Telugu'],
+  th: ['ไทย', 'Thai'],
+  tr: ['Türkçe', 'Turkish'],
+  uk: ['Українська', 'Ukrainian'],
+  ur: ['اردو', 'Urdu'],
+  vi: ['Tiếng Việt', 'Vietnamese'],
+};
+
 export const APP_LANGUAGES = SUPPORTED_LOCALES.map((code) => {
-  try {
-    return { code, label: new Intl.DisplayNames([code], { type: 'language' }).of(code) || code };
-  } catch {
-    return { code, label: code };
-  }
+  const [label, englishLabel] = LANGUAGES[code];
+  return { code, label, englishLabel };
 });
-/** Select `items`: a language picker must show the language name, never its code. */
-export const APP_LANGUAGE_ITEMS = APP_LANGUAGES.map(({ code, label }) => ({ value: code, label }));
+export const APP_LANGUAGE_ITEMS = APP_LANGUAGES.map(({ code, label, englishLabel }) => ({
+  value: code,
+  label,
+  englishLabel,
+}));
 
 let languageRequest = 0;
 

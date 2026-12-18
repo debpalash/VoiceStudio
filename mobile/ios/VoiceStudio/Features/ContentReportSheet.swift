@@ -82,7 +82,7 @@ struct ContentReportSheet: View {
             .disabled(phase == .sending)
             .scrollContentBackground(.hidden).background(theme.color("surfaceOverlay").ignoresSafeArea())
             .keyboardAccessible()
-            .navigationTitle(model.t("mobile.report.title")).navigationBarTitleDisplayMode(.inline)
+            .pageTitle(model.t("mobile.report.title")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(model.t("common.cancel")) { dismiss() } } }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Button { send() } label: {

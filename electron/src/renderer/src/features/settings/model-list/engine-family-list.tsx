@@ -1,10 +1,10 @@
-import { useContext, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
 import { engineFamilyState, useEngines } from '@/hooks/use-engines';
 import { describeError } from '@/lib/api/client';
-import type { EngineBackend, EngineFamilyState } from '@/lib/api/types';
+import type { EngineBackend, EngineFamilyState, TtsEngineJob } from '@/lib/api/types';
 import { EngineInstall } from '../engine-install';
 import { AUDIOCPP_TTS_ENGINES, AudioCppRuntimeInstall } from '../audiocpp-runtime-install';
 import { EngineLicense, licensedEngine } from '../engine-license';
@@ -42,6 +42,13 @@ import {
 import { LocalModelPath } from './local-model-path';
 
 type Family = 'tts' | 'asr';
+
+const JOB_LABELS = {
+  voice_cloning: 'nav.clone',
+  voice_design: 'nav.design',
+  expressive: 'cloneEmotion.title',
+  cpu: 'settings.device_family_cpu',
+} satisfies Record<TtsEngineJob, string>;
 
 interface Context {
   browsing: boolean;
@@ -330,6 +337,16 @@ export function EngineFamilyList({ family, footer }: { family: Family; footer?: 
     engineFamilyState(engines.data, family) ??
     (engines.data ? { active: null, backends: [] } : undefined);
   const models = familyModels(catalogue.data?.models, family);
+  const [selectedJob, setSelectedJob] = useState<TtsEngineJob | null>(null);
+  const availableJobs =
+    family === 'tts'
+      ? (Object.keys(JOB_LABELS) as TtsEngineJob[]).filter((job) =>
+          state?.backends.some((engine) => engine.capabilities?.jobs.includes(job)),
+        )
+      : [];
+  const job = selectedJob && availableJobs.includes(selectedJob) ? selectedJob : null;
+  const jobFilters = browsing && availableJobs.length > 0;
+  const activeJob = jobFilters ? job : null;
   let items: FamilyItem[] | undefined;
   if (state) {
     const ctx: Context = { browsing, family, state, models, ops, select, t };
@@ -337,8 +354,12 @@ export function EngineFamilyList({ family, footer }: { family: Family; footer?: 
       modelsForEngine(engine.id, models, engine.curated_models),
     );
     items = [
-      ...state.backends.map((engine) => engineItem(ctx, engine)),
-      ...unclaimedModels(models, claimed).map((model) => standaloneItem(ctx, model)),
+      ...state.backends
+        .filter((engine) => !activeJob || engine.capabilities?.jobs.includes(activeJob))
+        .map((engine) => engineItem(ctx, engine)),
+      ...(!activeJob
+        ? unclaimedModels(models, claimed).map((model) => standaloneItem(ctx, model))
+        : []),
     ];
   }
   return (
@@ -347,6 +368,23 @@ export function EngineFamilyList({ family, footer }: { family: Family; footer?: 
         title={t('engineSidebar.' + family)}
         icon={familyIcons[family]}
         items={items}
+        header={
+          jobFilters ? (
+            <div className="flex flex-wrap gap-2 px-4 py-2">
+              {availableJobs.map((option) => (
+                <Button
+                  key={option}
+                  size="xs"
+                  variant={activeJob === option ? 'secondary' : 'outline'}
+                  aria-pressed={activeJob === option}
+                  onClick={() => setSelectedJob(activeJob === option ? null : option)}
+                >
+                  {t(JOB_LABELS[option])}
+                </Button>
+              ))}
+            </div>
+          ) : undefined
+        }
         error={
           engines.isError ? (
             <SettingsActionError

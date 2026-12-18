@@ -1,38 +1,19 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const localeRoot = join(root, 'src', 'renderer', 'src', 'i18n', 'locales');
-const locales = [
-  'en',
-  'zh-CN',
-  'es',
-  'fr',
-  'de',
-  'ja',
-  'pt',
-  'it',
-  'ru',
-  'ko',
-  'hi',
-  'tr',
-  'pl',
-  'nl',
-  'sv',
-  'th',
-  'vi',
-  'id',
-  'uk',
-  'ar',
-  'zh-TW',
-  'gl',
-];
-const longStringLocales = ['de', 'fr', 'ru', 'uk', 'hi', 'ar', 'zh-TW'];
+const locales = (await readdir(localeRoot))
+  .filter((file) => file.endsWith('.json'))
+  .map((file) => file.slice(0, -5));
+const rtlLocales = ['ar', 'fa', 'he', 'ur'];
+const longStringLocales = ['de', 'fr', 'ru', 'uk', 'hi', 'ar', 'zh-TW', 'ta', 'ml', 'ur'];
 const routes = ['settings/general', 'settings/performance', 'settings/models', 'clone', 'dub'];
-const baseUrl = process.env.VOICESTUDIO_UI_URL || process.env.VOICESTUDIO_SMOKE_URL || 'http://localhost:3912';
+const baseUrl =
+  process.env.VOICESTUDIO_UI_URL || process.env.VOICESTUDIO_SMOKE_URL || 'http://localhost:3912';
 
 async function catalog(locale) {
   return JSON.parse(await readFile(join(localeRoot, `${locale}.json`), 'utf8'));
@@ -45,7 +26,10 @@ function assertNoHorizontalDocumentOverflow(measurement, context) {
   );
 }
 
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge', headless: true });
+const browser = await chromium.launch({
+  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  headless: true,
+});
 try {
   for (const locale of locales) {
     const expected = await catalog(locale);
@@ -67,7 +51,10 @@ try {
         document.querySelector('main h1')?.textContent?.trim() === heading,
       { language: locale, heading: expected.preferences.general },
     );
-    assert.equal(await page.locator('html').getAttribute('dir'), locale === 'ar' ? 'rtl' : 'ltr');
+    assert.equal(
+      await page.locator('html').getAttribute('dir'),
+      rtlLocales.includes(locale) ? 'rtl' : 'ltr',
+    );
     if (locale === 'en') {
       const picker = page.locator('main .ss-wrap button[aria-haspopup=listbox]').first();
       for (const key of ['Tab', 'Shift+Tab']) {
@@ -75,9 +62,14 @@ try {
         await page.keyboard.press(key);
         const neighbor = await page.evaluateHandle(() => document.activeElement);
         await picker.click();
-        await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'combobox');
+        await page.waitForFunction(
+          () => document.activeElement?.getAttribute('role') === 'combobox',
+        );
         await page.keyboard.press(key);
-        assert(await neighbor.evaluate((el) => el === document.activeElement), key + ' lost the settings row');
+        assert(
+          await neighbor.evaluate((el) => el === document.activeElement),
+          key + ' lost the settings row',
+        );
         await neighbor.dispose();
       }
     }

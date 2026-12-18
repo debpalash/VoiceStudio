@@ -179,7 +179,10 @@ func playbackUsesMinutesAndSeconds(_ sample: (Double, String)) { #expect(Playbac
     // Content reports send the full root version, beta suffix included.
     #expect(info[ContentReportClient.appVersionInfoKey] as? String == rootVersion)
     #expect(ContentReportClient.appVersion(info: info) == rootVersion)
-    for locale in L10n.languages {
+    let languages = try #require(info["CFBundleLocalizations"] as? [String])
+    let sources = try catalogs()
+    #expect(languages == sources.keys.sorted())
+    for locale in languages {
         let strings = try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: output.appendingPathComponent(locale + ".lproj/InfoPlist.strings")), format: nil) as? [String: String])
         #expect(strings["NSMicrophoneUsageDescription"]?.isEmpty == false)
     }
