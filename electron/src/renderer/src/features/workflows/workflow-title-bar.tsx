@@ -1,5 +1,6 @@
+import { Menu } from '@base-ui/react/menu';
 import { useTranslation } from 'react-i18next';
-import { CheckIcon, CircleAlertIcon, CopyIcon, PlayIcon, Trash2Icon } from 'lucide-react';
+import { CheckIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, PlayIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { StepSetupIssue, WorkflowStep } from './workflow-model';
 
@@ -31,6 +32,10 @@ export function WorkflowTitleBar({
   onDelete(): void;
 }) {
   const { t } = useTranslation();
+  const actions = [
+    { label: t('workflows.duplicate'), icon: CopyIcon, disabled: running, run: onDuplicate },
+    { label: t('workflows.delete'), icon: Trash2Icon, disabled: running || !canDelete, run: onDelete },
+  ];
   return (
     <div className="workflow-intro">
       <div className="workflow-intro__title">
@@ -80,14 +85,40 @@ export function WorkflowTitleBar({
           <PlayIcon size={15} aria-hidden="true" />
           {t('workflowRun.run')}
         </Button>
-        <Button size="sm" variant="outline" disabled={running} onClick={onDuplicate}>
-          <CopyIcon size={15} aria-hidden="true" />
-          {t('workflows.duplicate')}
-        </Button>
-        <Button size="sm" variant="outline" onClick={onDelete} disabled={running || !canDelete}>
-          <Trash2Icon size={15} aria-hidden="true" />
-          {t('workflows.delete')}
-        </Button>
+        {actions.map(({ label, icon: Icon, disabled, run }) => (
+          <Button key={label} className="hidden @min-[36rem]:inline-flex" size="sm"
+            variant="outline" disabled={disabled} onClick={run}>
+            <Icon size={15} aria-hidden="true" />
+            {label}
+          </Button>
+        ))}
+        <Menu.Root>
+          <Menu.Trigger
+            render={<Button size="icon-sm" variant="outline" className="@min-[36rem]:hidden" />}
+            disabled={running}
+            aria-label={t('workflows.title') + ' · ' + t('gallery.more_actions')}
+            title={t('gallery.more_actions')}
+          >
+            <EllipsisIcon aria-hidden="true" />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner align="end" sideOffset={4} className="z-50">
+              <Menu.Popup className="min-w-40 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg">
+                {actions.map(({ label, icon: Icon, disabled, run }) => (
+                  <Menu.Item
+                    key={label}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent data-disabled:opacity-50"
+                    disabled={disabled}
+                    onClick={run}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                    {label}
+                  </Menu.Item>
+                ))}
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
       </div>
     </div>
   );

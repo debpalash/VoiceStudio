@@ -1,6 +1,6 @@
 import { ConnectMenu } from './connect-menu';
 import { SupportShortcut } from './support-shortcut';
-import type { ReactNode } from 'react';
+import { type ReactNode, useLayoutEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import { EllipsisIcon, SearchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +30,17 @@ export function WorkspaceHeader({
 }) {
   const { t } = useTranslation();
   const titleInset = usePageTitleInset();
+  const [compact, setCompact] = useState(false);
+  const { ref } = titleInset;
+  useLayoutEffect(() => {
+    const header = ref.current;
+    if (!inlineShortcuts || !header) return;
+    // The content box excludes the window controls, account corner and traffic lights.
+    const observer = new ResizeObserver(([entry]) => setCompact(entry.contentRect.width < 420));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [inlineShortcuts, ref]);
+  const showInline = inlineShortcuts && !compact;
   return (
     <header
       {...titleInset}
@@ -52,7 +63,7 @@ export function WorkspaceHeader({
         {children}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {inlineShortcuts && (
+        {showInline && (
           <>
             <ConnectMenu />
             <SupportShortcut />
@@ -69,7 +80,7 @@ export function WorkspaceHeader({
           <SearchIcon />
           <span className="sr-only">{t('preferences.search')}</span>
         </Button>
-        {!inlineShortcuts && (
+        {!showInline && (
           <Popover>
             <PopoverTrigger
               render={<Button variant="ghost" size="icon-sm" />}

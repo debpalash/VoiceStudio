@@ -174,7 +174,7 @@ it('retains source and target when returning from model settings', () => {
   first.unmount();
   mount();
   expect(screen.getByRole('button', { name: 'Alpha' })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('button', { name: 'source.wav' })).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('source.wav');
   expect(screen.getByRole('button', { name: 'convert.convert' })).toBeEnabled();
 });
 
@@ -209,7 +209,7 @@ it('rechecks engine capability when returning from settings without losing input
   mock.ready = true;
   mount();
   expect(screen.getByRole('button', { name: 'convert.convert' })).toBeEnabled();
-  expect(screen.getByRole('button', { name: 'source.wav' })).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('source.wav');
 });
 
 it('offers retry instead of model guidance when engine lookup fails', () => {

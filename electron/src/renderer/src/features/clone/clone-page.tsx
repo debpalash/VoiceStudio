@@ -45,7 +45,7 @@ export function ClonePage() {
   // One setup for the notice and the composer: choosing a voice swaps one for
   // the other, and a download must keep its progress and Cancel across that.
   const setup = useEngineSetup('clone');
-  const { panel, editingProfileId, libraryTab } = useWorkspace();
+  const { panel, editingProfileId, libraryTab, libraryOpen } = useWorkspace();
   const setPanel = (panel: 'voice' | null) => setWorkspace({ panel });
   const setLibraryTab = (libraryTab: 'voices' | 'takes') => setWorkspace({ libraryTab });
   useEffect(() => {
@@ -155,24 +155,26 @@ export function ClonePage() {
             <div className="ms-auto flex shrink-0 items-center gap-1">
               <Link
                 to="/dub"
-                title={t('dub.import_srt')}
+                title={t('nav.dub')}
                 className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
               >
                 <CaptionsIcon />
-                <span className="sr-only">{t('dub.import_srt')}</span>
+                <span className="sr-only">{t('nav.dub')}</span>
               </Link>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                title={t('clone.history_title')}
-                onClick={() => {
-                  setLibraryTab('takes');
-                  setWorkspace({ libraryOpen: true });
-                }}
-              >
-                <HistoryIcon />
-                <span className="sr-only">{t('clone.history_title')}</span>
-              </Button>
+              {!selectedTake && (!libraryOpen || libraryTab !== 'takes') && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  title={t('clone.history_title')}
+                  onClick={() => {
+                    setLibraryTab('takes');
+                    setWorkspace({ libraryOpen: true });
+                  }}
+                >
+                  <HistoryIcon />
+                  <span className="sr-only">{t('clone.history_title')}</span>
+                </Button>
+              )}
             </div>
           </WorkspaceHeader>
           <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-5 overflow-y-auto px-6 pt-6 pb-4">
@@ -219,9 +221,7 @@ export function ClonePage() {
                       name={selectedVoice?.name ?? ''}
                       imageUrl={selectedVoice?.image_url}
                     />
-                    <span className="shrink-0 font-normal text-muted-foreground">
-                      {t('clone.voice_kicker')} <span aria-hidden="true">·</span>
-                    </span>
+                    <span className="sr-only">{t('clone.voice_kicker')}</span>
                     <span className="max-w-60 truncate font-semibold">
                       {selectedVoice?.name ?? t('cloneFlow.voice_sample')}
                     </span>

@@ -1925,7 +1925,7 @@
     "directorial_ai": "A könyvtár AI",
     "directorial_desc": "Írd le, hogy egy sornak hogyan kell hangzania, és nézd meg, hogy a VoiceStudio hogyan olvassa: stíluscímkék, hangos utasítások, fordítási tipp és tempó.",
     "direction": "Irány",
-    "parse": "Elemzés",
+    "parse": "Utasítás értelmezése",
     "method": "módszer:",
     "tts_instruct": "Beszéd oktatás:",
     "translate_hint": "Fordítási tipp:",
@@ -1943,9 +1943,7 @@
     "result": "Eredmény:",
     "probe_file": "Probe fájl",
     "probe_desc": "Használd a ffprobe-et a codec-ek, streamek, bitmélység és időtartam beolvasásához a fájl megváltoztatása nélkül.",
-    "absolute_path": "Abszolút fájl elérési út",
-    "probe": "Minta",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Vizsgálat",
     "probe_failed": "A médiaellenőrzés sikertelen volt: {{message}}",
     "placeholder_direction": "Például Whisper titokban tartsd, majd hagyd, hogy az izgalom felépüljön.",
     "placeholder_rate_fit": "Illessze be a lefordított sort, hogy ellenőrizze az időzónáját.",
@@ -1960,7 +1958,9 @@
     "changer_desc": "Cserélje le a felvétel hangját.",
     "effects_desc": "Készítsen hangeffekteket leírásból.",
     "converter_desc": "Alakítsa WAV, MP3 vagy FLAC formátumra.",
-    "separate_setup": "A Demucs letöltéséhez futtasson egy szinkront bekapcsolt „{{option}}” beállítással."
+    "separate_setup": "A Demucs letöltéséhez futtasson egy szinkront bekapcsolt „{{option}}” beállítással.",
+    "codec": "Kodek",
+    "sample_rate": "Mintavételi frekvencia"
   },
   "projects": {
     "title": "Projektek",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "Először folytassa vagy szüntesse meg a megszakított lépést.",
     "segments_required": "Először írja át a videót.",
     "text_required": "Enter Néhány szöveg először.",
-    "path_required": "Enter A fájl teljes útvonala először.",
     "slot_required": "Enter egy 0 másodpercnél hosszabb rés.",
     "voices_required": "Válassza ki mindkét hangot először.",
     "generating": "Várjon, amíg a jelenlegi felvétel befejeződik.",

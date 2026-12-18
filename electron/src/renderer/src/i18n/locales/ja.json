@@ -1724,7 +1724,7 @@
     "directorial_ai": "音声演出",
     "directorial_desc": "感情や話し方、速度を指定します。",
     "direction": "方向",
-    "parse": "解析する",
+    "parse": "演出指示を解釈",
     "method": "方法:",
     "tts_instruct": "tts は次のように指示します。",
     "translate_hint": "翻訳のヒント:",
@@ -1742,9 +1742,7 @@
     "result": "結果:",
     "probe_file": "メディア情報",
     "probe_desc": "コーデック、長さ、音声情報を確認します。",
-    "absolute_path": "絶対パス",
-    "probe": "プローブ",
-    "probe_placeholder": "/ユーザー/あなた/映画/sample.mp4",
+    "probe": "調べる",
     "probe_failed": "プローブが失敗しました: {{message}}",
     "placeholder_direction": "例: 秘密のようにささやき、だんだん高揚させて。",
     "placeholder_rate_fit": "翻訳した行を貼り付けて、時間枠と比べます。",
@@ -1759,7 +1757,9 @@
     "changer_desc": "録音した声を別の声に変換します。",
     "effects_desc": "文章から効果音を生成します。",
     "converter_desc": "エクスポート形式 · WAV, MP3, FLAC",
-    "separate_setup": "Demucs をダウンロードするには「{{option}}」を有効にして吹き替えを一度実行してください。"
+    "separate_setup": "Demucs をダウンロードするには「{{option}}」を有効にして吹き替えを一度実行してください。",
+    "codec": "コーデック",
+    "sample_rate": "サンプリング周波数"
   },
   "projects": {
     "title": "プロジェクト",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "まず中断した手順を再開するか取り消してください。",
     "segments_required": "まず動画を文字起こししてください。",
     "text_required": "まずテキストを入力してください。",
-    "path_required": "まずファイルのフルパスを入力してください。",
     "slot_required": "0 秒より長いスロットを入力してください。",
     "voices_required": "まず両方の音声を選んでください。",
     "generating": "現在のテイクが終わるまでお待ちください。",

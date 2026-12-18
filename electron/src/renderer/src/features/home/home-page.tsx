@@ -323,10 +323,11 @@ export function HomePage() {
         </Button>
         <Link
           to="/projects"
-          className=" inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+          title={t('projects.title')}
+          className="inline-flex h-7 min-w-7 items-center justify-center gap-2 text-xs text-muted-foreground hover:text-foreground"
         >
-          <FolderOpenIcon className="size-4" />
-          {t('projects.title')}
+          <FolderOpenIcon className="size-4 shrink-0" />
+          <span className="@max-[40rem]:sr-only">{t('projects.title')}</span>
         </Link>
       </WorkspaceHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">

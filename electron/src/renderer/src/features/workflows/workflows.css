@@ -7,6 +7,7 @@
 }
 .workflow-intro {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -21,7 +22,9 @@
 }
 .workflow-intro__actions {
   display: flex;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   gap: 8px;
 }
 .workflow-workspace {
@@ -305,9 +308,6 @@
     border-top: 1px solid var(--border);
     box-shadow: -10px -10px 30px #0002;
   }
-  .workflow-intro {
-    flex-wrap: wrap;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .workflow-page * {
@@ -436,7 +436,8 @@
 }
 .workflow-run-blocked {
   display: inline-flex;
-  max-width: 240px;
+  max-width: min(240px, 100%);
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 5px;
   padding: 3px 6px;
@@ -617,9 +618,6 @@
   line-height: 1.35;
 }
 @media (max-width: 780px) {
-  .workflow-intro__actions {
-    flex-wrap: wrap;
-  }
   .workflow-saved {
     display: none;
   }

@@ -12,7 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
-import { apiJson, describeError } from '@/lib/api/client';
+import { MediaInput } from './media-input';
+import { MediaSummary } from './media-summary';
+import { ApiError, apiJson, describeError } from '@/lib/api/client';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { LANG_CODES } from '@shared/utils/languages';
 const options = LANG_CODES.map((item) => item.label);
@@ -47,9 +49,9 @@ export function ToolsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
         {active && (
-          <Button variant="ghost" size="sm" onClick={() => setActive(null)}>
-            <ArrowLeftIcon />
-            {t('tools.title')}
+          <Button variant="ghost" size="icon-sm" title={t('tools.title')} onClick={() => setActive(null)}>
+            <ArrowLeftIcon className="rtl:rotate-180" />
+            <span className="sr-only">{t('tools.title')}</span>
           </Button>
         )}
         <h1>{t(cards.find((card) => card.id === active)?.label ?? 'tools.title')}</h1>
@@ -61,7 +63,6 @@ export function ToolsPage() {
         {active === null ? (
           <div className="mx-auto max-w-5xl space-y-6">
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight">{t('tools.title')}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{t('tools.desc')}</p>
             </div>
             <div className="grid auto-rows-fr gap-3 @min-[40rem]:grid-cols-2 @min-[59rem]:grid-cols-3">
@@ -116,6 +117,7 @@ export function ToolsPage() {
 function ToolForm({ tool }: { tool: Tool }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
+  const [file, setFile] = useState<File | null>(null);
   const [slot, setSlot] = useState('2');
   const [language, setLanguage] = useState('English');
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
@@ -124,7 +126,7 @@ function ToolForm({ tool }: { tool: Tool }) {
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   const valid =
-    Boolean(text.trim()) &&
+    (tool.id === 'probe' ? Boolean(file) : Boolean(text.trim())) &&
     (tool.id !== 'rate-fit' || (Number.isFinite(Number(slot)) && Number(slot) > 0));
   const run = async () => {
     if (request.current || !valid) return;
@@ -134,25 +136,28 @@ function ToolForm({ tool }: { tool: Tool }) {
     setError(null);
     setResult(null);
     try {
-      const body =
-        tool.id === 'probe'
-          ? { path: text.trim() }
-          : tool.id === 'direction'
-            ? { text }
-            : {
-                text,
-                slot_seconds: Number(slot),
-                target_lang: LANG_CODES.find((item) => item.label === language)?.code,
-              };
-      const data = await apiJson<Record<string, unknown>>('/tools/' + tool.id, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
+      const init = { method: 'POST', signal: controller.signal };
+      let data: Record<string, unknown>;
+      if (tool.id === 'probe' && file) {
+        const body = new FormData();
+        body.append('media', file);
+        data = await apiJson('/tools/inspect', { ...init, body });
+      } else {
+        const payload = tool.id === 'direction'
+          ? { text }
+          : { text, slot_seconds: Number(slot), target_lang: LANG_CODES.find((item) => item.label === language)?.code };
+        data = await apiJson('/tools/' + tool.id, {
+          ...init,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      }
       if (!controller.signal.aborted) setResult(data);
     } catch (error) {
-      if (!controller.signal.aborted) setError(describeError(error));
+      if (!controller.signal.aborted) {
+        setError(tool.id === 'probe' && error instanceof ApiError && error.status === 422
+          ? t('dub.input_issue_unsupported') : describeError(error));
+      }
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       request.current = null;
@@ -166,33 +171,22 @@ function ToolForm({ tool }: { tool: Tool }) {
         void run();
       }}
     >
-      <div>
-        <h2 className="text-lg font-medium">{t('tools.' + tool.label)}</h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          {t('tools.' + tool.description)}
-        </p>
-      </div>
-      <label className="block space-y-2 text-sm">
-        <span>
-          {t(
-            tool.id === 'probe'
-              ? 'tools.absolute_path'
-              : tool.id === 'direction'
-                ? 'tools.direction'
-                : 'tools.translated_line',
-          )}
-        </span>
-        {tool.id === 'probe' ? (
-          <Input
-            disabled={busy}
-            placeholder={t('tools.probe_placeholder')}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-              setResult(null);
-            }}
-          />
-        ) : (
+      <p className="text-sm leading-6 text-muted-foreground">{t('tools.' + tool.description)}</p>
+      {tool.id === 'probe' ? (
+        <MediaInput
+          label={t('transcriptions.upload_media')}
+          file={file}
+          video
+          disabled={busy}
+          onFile={(next) => {
+            setFile(next);
+            setResult(null);
+            setError(null);
+          }}
+        />
+      ) : (
+        <label className="block space-y-2 text-sm">
+          <span>{t(tool.id === 'direction' ? 'tools.direction' : 'tools.translated_line')}</span>
           <textarea
             dir="auto"
             className="min-h-36 w-full resize-y rounded-field border border-input bg-card p-3 leading-7 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -208,8 +202,8 @@ function ToolForm({ tool }: { tool: Tool }) {
               setResult(null);
             }}
           />
-        )}
-      </label>
+        </label>
+      )}
       {tool.id === 'rate-fit' && (
         // One row of equal-height fields with their labels on the same baseline.
         <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,16rem)] items-start gap-4 max-sm:grid-cols-1">
@@ -243,12 +237,8 @@ function ToolForm({ tool }: { tool: Tool }) {
       )}
       <DisabledReason
         reason={firstReason([
-          [
-            !text.trim(),
-            t(
-              tool.id === 'probe' ? 'disabledReason.path_required' : 'disabledReason.text_required',
-            ),
-          ],
+          [tool.id === 'probe' && !file, t('transcriptions.upload_media')],
+          [tool.id !== 'probe' && !text.trim(), t('disabledReason.text_required')],
           [!valid, t('disabledReason.slot_required')],
         ])}
       >
@@ -268,9 +258,7 @@ function ToolForm({ tool }: { tool: Tool }) {
         <div role="region" aria-label={t('tools.result')} className="studio-panel space-y-4 p-4">
           {Boolean(result.error) && <PipelineFailure fallback={describeError(result.error)} />}
           {tool.id === 'probe' ? (
-            <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">
-              {JSON.stringify(result, null, 2)}
-            </pre>
+            <MediaSummary data={result} />
           ) : (
             <>
               <dl className="space-y-3 text-sm">

@@ -1725,6 +1725,20 @@
     "title": "Body_inspect_persona_personas_inspect_post",
     "type": "object"
    },
+   "Body_inspect_upload_tools_inspect_post": {
+    "properties": {
+     "media": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Media",
+      "type": "string"
+     }
+    },
+    "required": [
+     "media"
+    ],
+    "title": "Body_inspect_upload_tools_inspect_post",
+    "type": "object"
+   },
    "Body_lock_profile_profiles__profile_id__lock_post": {
     "properties": {
      "history_id": {
@@ -23860,6 +23874,47 @@
      }
     },
     "summary": "Plan Incremental"
+   }
+  },
+  "/tools/inspect": {
+   "post": {
+    "description": "Inspect only the uploaded bytes. Never interpret a client filename as a path.",
+    "operationId": "inspect_upload_tools_inspect_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_inspect_upload_tools_inspect_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Inspect Upload Tools Inspect Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Inspect Upload"
    }
   },
   "/tools/normalize-speech": {

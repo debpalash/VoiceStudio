@@ -213,7 +213,7 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
   );
 
   const form = (
-    <div className="studio-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4">
+    <div className="studio-scrollbar mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-4 py-4">
       <NewCallForm
         draft={effectiveDraft}
         onChange={setDraft}
@@ -278,7 +278,12 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
     );
   } else if (layout === 'three') {
     body = (
-      <div className="grid min-h-0 flex-1 grid-cols-[300px_minmax(0,1fr)_380px] min-[2560px]:grid-cols-[360px_minmax(0,1fr)_460px]">
+      <div className={cn(
+        'grid min-h-0 flex-1',
+        selectedId
+          ? 'grid-cols-[300px_minmax(0,1fr)_380px] min-[2560px]:grid-cols-[360px_minmax(0,1fr)_460px]'
+          : 'grid-cols-[300px_minmax(0,1fr)]',
+      )}>
         <Pane
           title={t('calls.history')}
           icon={HistoryIcon}
@@ -287,9 +292,11 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
         >
           {history}
         </Pane>
-        <Pane title={t('calls.call')} icon={PhoneCallIcon} className="bg-background">
-          {callPane(false)}
-        </Pane>
+        {selectedId && (
+          <Pane title={t('calls.call')} icon={PhoneCallIcon} className="bg-background">
+            {callPane(false)}
+          </Pane>
+        )}
         <Pane
           title={t(side === 'details' && selectedId ? 'calls.details' : 'calls.new_call')}
           icon={side === 'details' && selectedId ? PhoneIcon : PlusIcon}
@@ -326,7 +333,7 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
         <div className="shrink-0 border-b border-border/50 px-4 py-2">
           <TabsList aria-label={t('calls.title')}>
             {tabs.map((value) => (
-              <TabsTrigger key={value} value={value} className="px-3">
+              <TabsTrigger key={value} value={value} disabled={value === 'call' && !selectedId} className="px-3">
                 {t(
                   value === 'history'
                     ? 'calls.history'
@@ -373,17 +380,26 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
     <div className="flex h-full min-h-0 flex-col" data-layout={layout}>
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('calls.title')}</h1>
-        {onCanvas && <Button size="sm" variant="outline" onClick={onCanvas}><WorkflowIcon aria-hidden="true" />{t('workflows.canvas')}</Button>}
+        {onCanvas && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t('workflows.canvas')}
+            title={t('workflows.canvas')}
+            onClick={onCanvas}
+          >
+            <WorkflowIcon aria-hidden="true" />
+          </Button>
+        )}
         <Button
-          size="sm"
+          size="icon-sm"
           variant="ghost"
-          className="ml-2"
+          title={t('calls.inbound_title')}
           aria-label={t('calls.inbound_title')}
           disabled={unavailable}
           onClick={() => setInboundOpen(true)}
         >
           <PhoneIncomingIcon aria-hidden="true" />
-          <span className="hidden sm:inline">{t('calls.inbound_title')}</span>
         </Button>
       </WorkspaceHeader>
       {!unavailable && readiness.data && (

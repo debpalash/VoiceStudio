@@ -7,7 +7,8 @@ dub pipeline. The Tools page UI consumes these. Headless CLI consumers
 
 Shipped today:
 
-    POST /tools/probe       → ffprobe-style metadata for a file path.
+    POST /tools/probe       → ffprobe-style metadata for a native file path.
+    POST /tools/inspect     → metadata for an explicitly selected upload.
     POST /tools/incremental → plan what segments need regenerating.
     POST /tools/direction   → parse a natural-language direction into tokens.
     POST /tools/rate-fit    → LLM-assisted slot-fit for translated text.
@@ -34,7 +35,7 @@ from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from services import director, speech_rate, incremental
-from services.ffmpeg_utils import find_ffprobe, spawn_subprocess
+from services.ffmpeg_utils import find_ffprobe, run_ffmpeg, spawn_subprocess
 from api.dependencies import require_admin, require_native_access
 from core.path_security import UnsafePath, resolve_within
 
@@ -78,6 +79,40 @@ async def probe(req: ProbeReq):
         return json.loads(stdout.decode("utf-8"))
     except json.JSONDecodeError:
         return {"raw": stdout.decode("utf-8", errors="replace")}
+
+
+@router.post("/tools/inspect", dependencies=[Depends(require_admin)])
+async def inspect_upload(media: UploadFile = File(...)) -> dict:
+    """Inspect only the uploaded bytes. Never interpret a client filename as a path."""
+    ffprobe = find_ffprobe()
+    if not ffprobe:
+        raise HTTPException(501, "ffprobe")
+    with tempfile.TemporaryDirectory(prefix="vs-inspect-") as directory:
+        source = Path(directory) / "media"
+        with source.open("wb") as output:
+            await copy_upload(media, output)
+        # Exclude playlist / redirect demuxers and private tags, including the
+        # temporary filename. The shared runner also limits input protocols.
+        try:
+            rc, data, _ = await run_ffmpeg([
+                ffprobe, "-v", "error", "-print_format", "json",
+                "-format_whitelist",
+                "wav,mp3,flac,ogg,aac,aiff,mov,matroska,webm,avi,asf,mpeg,mpegts,ac3,opus,"
+                "caf,amr,wv,ape,au,flv,mp4,m4a,3gp,3g2,mj2",
+                "-show_entries",
+                "format=format_name,duration,size,bit_rate:"
+                "stream=index,codec_type,codec_name,sample_rate,channels,channel_layout,"
+                "bits_per_sample,width,height,avg_frame_rate,duration,bit_rate",
+                str(source),
+            ], timeout=60)
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(504, "ffprobe") from exc
+    if rc:
+        raise HTTPException(422, "Unsupported media")
+    info = json.loads(data)
+    if not any(s.get("codec_type") in ("audio", "video") for s in info.get("streams", [])):
+        raise HTTPException(422, "Unsupported media")
+    return info
 
 
 # ── Incremental plan (what needs regenerating) ─────────────────────────────

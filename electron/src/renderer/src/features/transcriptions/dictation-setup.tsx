@@ -131,9 +131,9 @@ export function DictationSetup({ onReady }: { onReady: () => void }) {
         <Link
           to="/settings/models/$family"
           params={{ family: 'dictation' }}
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          className={buttonVariants({ size: 'sm' })}
         >
-          {t('nav.settings')}
+          {t('modelSettings.models')}
         </Link>
         <AgentFixButton request="Restore local dictation readiness. Diagnose the unavailable model catalogue or runtime, then install and activate the best supported dictation model through VoiceStudio's supported setup interfaces." />
       </div>

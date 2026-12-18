@@ -31,7 +31,10 @@ export function SettingsSection({
   return (
     <details
       data-slot="settings-section"
-      className={cn('group/section studio-panel', className)}
+      className={cn(
+        'studio-panel open:[&>summary>svg:last-child]:rotate-90 rtl:open:[&>summary>svg:last-child]:rotate-90',
+        className,
+      )}
       open={open}
       onToggle={(event) => onToggle?.(event.currentTarget.open)}
     >
@@ -44,7 +47,7 @@ export function SettingsSection({
           </span>
         )}
         <ChevronRightIcon
-          className="size-3.5 shrink-0 transition-transform group-open/section:rotate-90 rtl:rotate-180 rtl:group-open/section:rotate-90"
+          className="size-3.5 shrink-0 transition-transform rtl:rotate-180"
           aria-hidden="true"
         />
       </summary>

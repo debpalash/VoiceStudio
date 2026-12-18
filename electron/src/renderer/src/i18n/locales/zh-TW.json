@@ -1724,7 +1724,7 @@
     "directorial_ai": "配音指導",
     "directorial_desc": "描述台詞的情緒、語氣與語速。",
     "direction": "方向",
-    "parse": "解析",
+    "parse": "解讀演繹指示",
     "method": "方法：",
     "tts_instruct": "tts 指示：",
     "translate_hint": "翻譯提示：",
@@ -1742,9 +1742,7 @@
     "result": "結果：",
     "probe_file": "媒體檢查",
     "probe_desc": "查看編解碼器、時長與音訊屬性。",
-    "absolute_path": "絕對路徑",
-    "probe": "探針",
-    "probe_placeholder": "/用户/你/电影/sample.mp4",
+    "probe": "檢查",
     "probe_failed": "探測失敗：{{message}}",
     "placeholder_direction": "例如：像說祕密一樣輕聲說，然後逐漸興奮起來。",
     "placeholder_rate_fit": "貼上譯文，與其時段進行比對。",
@@ -1759,7 +1757,9 @@
     "changer_desc": "將錄音中的聲音替換為另一種聲音。",
     "effects_desc": "根據文字描述產生音效。",
     "converter_desc": "導出格式 · WAV, MP3, FLAC",
-    "separate_setup": "啟用「{{option}}」並執行一次配音，即可下載 Demucs。"
+    "separate_setup": "啟用「{{option}}」並執行一次配音，即可下載 Demucs。",
+    "codec": "編解碼器",
+    "sample_rate": "取樣率"
   },
   "projects": {
     "title": "專案",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "請先繼續或取消中斷的步驟。",
     "segments_required": "請先轉寫影片。",
     "text_required": "請先輸入文字。",
-    "path_required": "請先輸入檔案的完整路徑。",
     "slot_required": "請輸入大於 0 秒的時長。",
     "voices_required": "請先選擇兩個聲音。",
     "generating": "請等待目前的生成完成。",

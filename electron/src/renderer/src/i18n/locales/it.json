@@ -1735,7 +1735,7 @@
     "directorial_ai": "Regia vocale",
     "directorial_desc": "Descrivi emozione, tono e ritmo.",
     "direction": "Direzione",
-    "parse": "Analizzare",
+    "parse": "Interpreta le indicazioni",
     "method": "metodo:",
     "tts_instruct": "tts istruisce:",
     "translate_hint": "suggerimento di traduzione:",
@@ -1753,9 +1753,7 @@
     "result": "risultato:",
     "probe_file": "Analisi multimediale",
     "probe_desc": "Controlla codec, durata e proprietà audio.",
-    "absolute_path": "Percorso assoluto",
-    "probe": "Sonda",
-    "probe_placeholder": "/Utenti/tu/Film/sample.mp4",
+    "probe": "Ispeziona",
     "probe_failed": "Sonda fallita: {{message}}",
     "placeholder_direction": "es. Sussurralo come un segreto, poi lascia crescere l’entusiasmo.",
     "placeholder_rate_fit": "Incolla la riga tradotta per confrontarla con la sua durata.",
@@ -1770,7 +1768,9 @@
     "changer_desc": "Cambia la voce di una registrazione.",
     "effects_desc": "Crea effetti sonori da una descrizione.",
     "converter_desc": "Formato di esportazione · WAV, MP3, FLAC",
-    "separate_setup": "Per scaricare Demucs, avvia un doppiaggio con «{{option}}» attivo."
+    "separate_setup": "Per scaricare Demucs, avvia un doppiaggio con «{{option}}» attivo.",
+    "codec": "Codec",
+    "sample_rate": "Frequenza di campionamento"
   },
   "projects": {
     "title": "Progetti",
@@ -4663,7 +4663,6 @@
     "recovery_pending": "Riprendi o annulla prima il passaggio interrotto.",
     "segments_required": "Trascrivi prima il video.",
     "text_required": "Inserisci prima del testo.",
-    "path_required": "Inserisci prima il percorso completo di un file.",
     "slot_required": "Inserisci una durata superiore a 0 secondi.",
     "voices_required": "Scegli prima entrambe le voci.",
     "generating": "Attendi che la ripresa attuale finisca.",

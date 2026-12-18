@@ -1724,7 +1724,7 @@
     "directorial_ai": "Röstregi",
     "directorial_desc": "Beskriv känsla, tonfall och tempo.",
     "direction": "Riktning",
-    "parse": "Analysera",
+    "parse": "Tolka instruktionen",
     "method": "metod:",
     "tts_instruct": "tts instruera:",
     "translate_hint": "översätt tips:",
@@ -1742,9 +1742,7 @@
     "result": "resultat:",
     "probe_file": "Medieinspektör",
     "probe_desc": "Kontrollera kodekar, längd och ljudegenskaper.",
-    "absolute_path": "Absolut väg",
-    "probe": "Sond",
-    "probe_placeholder": "/Users/you/Movies/sample.mp4",
+    "probe": "Granska",
     "probe_failed": "Sond misslyckades: {{message}}",
     "placeholder_direction": "t.ex. Viska det som en hemlighet och låt sedan förväntan växa.",
     "placeholder_rate_fit": "Klistra in den översatta raden för att jämföra med dess tidsfönster.",
@@ -1759,7 +1757,9 @@
     "changer_desc": "Byt röst i en inspelning.",
     "effects_desc": "Skapa ljudeffekter från en beskrivning.",
     "converter_desc": "Exportformat · WAV, MP3, FLAC",
-    "separate_setup": "Kör dubbning en gång med ”{{option}}” aktiverat för att hämta Demucs."
+    "separate_setup": "Kör dubbning en gång med ”{{option}}” aktiverat för att hämta Demucs.",
+    "codec": "Kodek",
+    "sample_rate": "Samplingsfrekvens"
   },
   "projects": {
     "title": "Projekt",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "Återuppta eller avbryt det avbrutna steget först.",
     "segments_required": "Transkribera videon först.",
     "text_required": "Skriv in text först.",
-    "path_required": "Ange först den fullständiga sökvägen till en fil.",
     "slot_required": "Ange ett tidsfönster längre än 0 sekunder.",
     "voices_required": "Välj båda rösterna först.",
     "generating": "Vänta tills den aktuella tagningen är klar.",

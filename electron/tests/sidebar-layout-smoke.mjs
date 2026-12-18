@@ -246,7 +246,7 @@ try {
     await macPage.keyboard.press('Escape');
     const header = macPage.locator('[data-slot=workspace-header]');
     assert.equal(await header.locator('[data-slot=connect-menu], .support-shortcut, .github-star-shortcut').count(), 0);
-    for (const [role, name] of [['link', 'Import .srt'], ['button', 'Recent takes']]) {
+    for (const [role, name] of [['link', 'Dubbing'], ['button', 'Recent takes']]) {
       const action = header.getByRole(role, { name, exact: true });
       assert.ok((await action.boundingBox()).width <= 32, name + ' should be icon-only');
     }

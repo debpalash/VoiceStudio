@@ -183,12 +183,7 @@ export function SettingsRow({
             </details>
           )}
           {description && !descriptionOnDemand && (
-            <div
-              className={cn(
-                'w-full text-xs leading-5 text-muted-foreground',
-                variant === 'card' && '[overflow-wrap:anywhere]',
-              )}
-            >
+            <div className="w-full text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
               {description}
             </div>
           )}

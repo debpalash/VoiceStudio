@@ -108,7 +108,7 @@ export function RemoteBackendSettings({
       >
         <Input
           value={url}
-          className={compact ? 'min-w-0 flex-1 font-mono' : 'min-w-64 font-mono'}
+          className={compact ? 'min-w-0 flex-1 font-mono' : 'w-64 min-w-0 font-mono'}
           aria-label={t('settings.remote_backend_url')}
           placeholder={`http://gpu-box:${DEFAULT_BACKEND_PORT}`}
           autoComplete="off"
@@ -132,7 +132,7 @@ export function RemoteBackendSettings({
         <Input
           type="password"
           value={apiKey}
-          className={compact ? 'min-w-0 flex-1' : 'min-w-64'}
+          className={compact ? 'min-w-0 flex-1' : 'w-64 min-w-0'}
           aria-label={t('settings.remote_backend_key')}
           autoComplete="off"
           disabled={Boolean(busy)}

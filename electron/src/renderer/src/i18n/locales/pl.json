@@ -1746,7 +1746,7 @@
     "directorial_ai": "Reżyseria głosu",
     "directorial_desc": "Opisz emocje, ton i tempo wypowiedzi.",
     "direction": "Kierunek",
-    "parse": "Przeanalizuj",
+    "parse": "Zinterpretuj wskazówkę",
     "method": "metoda:",
     "tts_instruct": "tts instruuje:",
     "translate_hint": "przetłumacz podpowiedź:",
@@ -1764,9 +1764,7 @@
     "result": "wynik:",
     "probe_file": "Inspektor multimediów",
     "probe_desc": "Sprawdź kodeki, czas i właściwości dźwięku.",
-    "absolute_path": "Absolutna ścieżka",
-    "probe": "Sonda",
-    "probe_placeholder": "/Użytkownicy/ty/Filmy/przykład.mp4",
+    "probe": "Sprawdź",
     "probe_failed": "Sonda nie powiodła się: {{message}}",
     "placeholder_direction": "np. Wyszeptaj to jak sekret, a potem pozwól emocjom narastać.",
     "placeholder_rate_fit": "Wklej przetłumaczony wiersz, aby porównać go z przedziałem czasu.",
@@ -1781,7 +1779,9 @@
     "changer_desc": "Zmień głos w nagraniu.",
     "effects_desc": "Twórz efekty dźwiękowe z opisu.",
     "converter_desc": "Format eksportu · WAV, MP3, FLAC",
-    "separate_setup": "Aby pobrać Demucs, wykonaj dubbing z włączoną opcją „{{option}}”."
+    "separate_setup": "Aby pobrać Demucs, wykonaj dubbing z włączoną opcją „{{option}}”.",
+    "codec": "Kodek",
+    "sample_rate": "Częstotliwość próbkowania"
   },
   "projects": {
     "title": "Projekty",
@@ -4689,7 +4689,6 @@
     "recovery_pending": "Najpierw wznów lub anuluj przerwany krok.",
     "segments_required": "Najpierw dokonaj transkrypcji filmu.",
     "text_required": "Najpierw wpisz tekst.",
-    "path_required": "Najpierw wpisz pełną ścieżkę do pliku.",
     "slot_required": "Wpisz przedział dłuższy niż 0 sekund.",
     "voices_required": "Najpierw wybierz oba głosy.",
     "generating": "Poczekaj, aż bieżące nagranie się zakończy.",

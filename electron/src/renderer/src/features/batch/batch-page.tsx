@@ -19,7 +19,7 @@ import {
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { PipelineFailure } from '@/components/pipeline-failure';
-import { EngineNotice } from '@/components/engine-notice';
+import { EngineNotice, SetUpLink } from '@/components/engine-notice';
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { WatchFolder } from './watch-folder';
 import { useEffect, useRef, useState } from 'react';
@@ -45,6 +45,7 @@ import { cachedTtsLanguagesSupported } from '@/lib/language-options';
 import { useTranslationEngines } from '@/features/settings/translation-settings';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
 import { SettingRow, VoicePickerButton } from '@/features/longform/setting-row';
+const jobLimit = 100;
 const languageOptions = TRANSLATION_TARGET_LABELS;
 const exportKey = (job: BatchJob, lang: string) => `${job.id}:${lang}`;
 
@@ -85,7 +86,7 @@ export function BatchPage() {
         '/batch/jobs?' +
           new URLSearchParams({
             status: tab === 'failed' ? 'retryable' : tab,
-            limit: '100',
+            limit: String(jobLimit),
           }),
         { signal },
       ),
@@ -338,6 +339,7 @@ export function BatchPage() {
             {translationEngines.data &&
               !(translationEngine?.ready ?? translationEngine?.installed) && (
                 <PipelineFailure
+                  action={<SetUpLink family="translation" />}
                   fallback={
                     translationEngine?.availability_reason || t('modelSettings.unavailable')
                   }
@@ -383,12 +385,14 @@ export function BatchPage() {
             }}
           />
         </SecondarySidebar>
-        <section className="min-w-0 flex-1 overflow-y-auto p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="inline-flex gap-1 rounded-xl border border-border/50 bg-muted/20 p-1">
+        <section className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 @min-[40rem]:p-6">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <div className="inline-flex min-w-0 flex-wrap gap-1 rounded-xl border border-border/50 bg-muted/20 p-1">
               {['active', 'done', 'failed'].map((value) => (
                 <Button
                   key={value}
+                  size="sm"
+                  aria-pressed={tab === value}
                   variant={tab === value ? 'secondary' : 'ghost'}
                   onClick={() => setTab(value)}
                 >
@@ -400,11 +404,16 @@ export function BatchPage() {
                     <AlertCircleIcon />
                   )}
                   {t('batch.' + (value === 'done' ? 'completed' : value))}
+                  {tab === value && jobs.data && (
+                    <span className="tabular-nums">
+                      {jobs.data.length}{jobs.data.length === jobLimit && '+'}
+                    </span>
+                  )}
                 </Button>
               ))}
             </div>
             <Button
-              className="ml-auto"
+              className="ms-auto"
               variant="ghost"
               size="sm"
               disabled={jobs.isFetching}

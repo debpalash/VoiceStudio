@@ -1925,7 +1925,7 @@
     "directorial_ai": "ڈائريکٹري AI",
     "directorial_desc": "يه لائين کس طرح آواز کر نے کے ليے بيان کريں اور دیکھيں VoiceStudio کس طرح اس کو پڑھتا هے: ستا ئل ٹيگ ، آواز کا اشارہ ، ترجمه کا اشارہ اور رفتار",
     "direction": "سمت",
-    "parse": "تجزیہ کریں",
+    "parse": "ہدایت کی تشریح کریں",
     "method": "طريقہ:",
     "tts_instruct": "شفاعت کا اشارہ:",
     "translate_hint": "ترجمے کی ہدایت:",
@@ -1943,9 +1943,7 @@
     "result": "نتيجہ:",
     "probe_file": "پروب فائلیں",
     "probe_desc": "کوڈکس، اسٹریمز، بٹ گہرائی اور مدت کو فائل کو تبدیل کرنے کے بغیر پڑھنے کے لیے ffprobe استعمال کریں.",
-    "absolute_path": "فائلیں",
-    "probe": "جانچ",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "جانچیں",
     "probe_failed": "میڈیا انکشاف ناکام ہوا: {{message}}",
     "placeholder_direction": "مثال کے طور پر Whisper اسے ایک راز کی طرح، پھر تحریک کو تعمیر کرنے دو.",
     "placeholder_rate_fit": "ترجمہ کي لائين کو پسٹ کريں اس کو وقت کے سستلي سے چيک کريں",
@@ -1960,7 +1958,9 @@
     "changer_desc": "ریکارڈنگ میں آواز بدلیں۔",
     "effects_desc": "تفصیل سے صوتی اثرات بنائیں۔",
     "converter_desc": "WAV، MP3 یا FLAC میں تبدیل کریں۔",
-    "separate_setup": "Demucs ڈاؤن لوڈ کرنے کے لیے “{{option}}” فعال کر کے ایک بار ڈبنگ کریں۔"
+    "separate_setup": "Demucs ڈاؤن لوڈ کرنے کے لیے “{{option}}” فعال کر کے ایک بار ڈبنگ کریں۔",
+    "codec": "کوڈیک",
+    "sample_rate": "نمونہ لینے کی شرح"
   },
   "projects": {
     "title": "پروجيکٹس",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "وقفہ کے قدم کو پہلے جاری کریں یا منسوخ کریں.",
     "segments_required": "ویڈیو کو پہلے نقل کریں.",
     "text_required": "Enter پہلے کچھ تحریریں۔",
-    "path_required": "Enter ایک فائلیں کی پوری راہ پہلے.",
     "slot_required": "Enter0 سیکنڈ سے زیادہ ایک سلاٹ.",
     "voices_required": "دو آوازوں کو اول منتخب کريں",
     "generating": "جاری لینے تک انتظار کریں ختم ہو جاتا ہے.",

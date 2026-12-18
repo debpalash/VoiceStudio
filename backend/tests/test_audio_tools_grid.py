@@ -55,3 +55,29 @@ def test_stems(process, monkeypatch):
         assert archive.read("vocals.wav").startswith(b"RIFF")
         assert archive.read("background.wav") == b"background"
     assert process("unknown").status_code == 422
+
+
+def test_inspect_upload_ignores_filename_and_rejects_non_media(monkeypatch):
+    probe = shutil.which("ffprobe")
+    if not probe:
+        pytest.skip("ffprobe required")
+    monkeypatch.setattr(tools, "find_ffprobe", lambda: probe)
+    app = FastAPI()
+    app.include_router(tools.router)
+    app.dependency_overrides[tools.require_admin] = lambda: True
+    data = io.BytesIO()
+    with wave.open(data, "wb") as wav:
+        wav.setparams((1, 2, 24000, 0, "NONE", ""))
+        wav.writeframes(b"\x10\x00" * 24000)
+    with TestClient(app) as client:
+        path = "/tools/inspect"
+        result = client.post(path, files={"media": ("../test.wav", data.getvalue())})
+        assert result.status_code == 200
+        info = result.json()
+        assert "filename" not in info["format"]
+        assert float(info["format"]["duration"]) == 1
+        assert info["streams"][0]["sample_rate"] == "24000"
+        assert info["streams"][0]["channels"] == 1
+        assert info["streams"][0]["codec_name"] == "pcm_s16le"
+        assert client.post(path, files={"media": ("bad.wav", b"not audio")}).status_code == 422
+        assert client.post(path, json={"path": "/etc/hosts"}).status_code == 422

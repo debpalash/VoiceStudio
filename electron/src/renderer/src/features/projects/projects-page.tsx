@@ -265,7 +265,7 @@ export function ProjectsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('projects.title')}</h1>
-        <div className="ms-auto">
+        <div className="ms-auto shrink-0">
           <ProjectHandoff
             disabled={locked}
             selection={

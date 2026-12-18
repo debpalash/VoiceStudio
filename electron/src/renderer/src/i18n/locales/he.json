@@ -1936,7 +1936,7 @@
     "directorial_ai": "תיקיות AI",
     "directorial_desc": "תיאר איך שורה צריכה להישמע, וראה איך VoiceStudio קוראת אותה: תגיות סגנון, הוראות קול, רמז לתרגום וקצב.",
     "direction": "כיוון",
-    "parse": "ניתוח",
+    "parse": "פירוש ההנחיה",
     "method": "שיטה:",
     "tts_instruct": "הוראות דיבור:",
     "translate_hint": "רמז לתרגום:",
@@ -1954,9 +1954,7 @@
     "result": "תוצאה:",
     "probe_file": "קובץ חקירה",
     "probe_desc": "השתמש בffprobe כדי לקרוא קודקסים, זרם, עומק ביטים, ומשך זמן ללא שינוי בקובץ.",
-    "absolute_path": "נתיב קובץ מוחלט",
     "probe": "בדיקה",
-    "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "בדיקת המדיה נכשלה: {{message}}",
     "placeholder_direction": "לדוגמה, Whisper זה כמו סוד, אז תן להתרגשות לבנות.",
     "placeholder_rate_fit": "הדבק את השורה המתורגמת כדי לבדוק את תאריך הזמן שלה.",
@@ -1971,7 +1969,9 @@
     "changer_desc": "החלפת הקול בהקלטה.",
     "effects_desc": "יצירת אפקטים קוליים מתיאור.",
     "converter_desc": "המרה ל־WAV, MP3 או FLAC.",
-    "separate_setup": "להורדת Demucs יש לבצע דיבוב פעם אחת כשהאפשרות „{{option}}” פעילה."
+    "separate_setup": "להורדת Demucs יש לבצע דיבוב פעם אחת כשהאפשרות „{{option}}” פעילה.",
+    "codec": "מקודד",
+    "sample_rate": "קצב דגימה"
   },
   "projects": {
     "title": "פרויקטים",
@@ -4663,7 +4663,6 @@
     "recovery_pending": "תחילה חזור או בטל את הצעד המופסק.",
     "segments_required": "תכתב את הוידאו קודם.",
     "text_required": "Enter כמה טקסט קודם.",
-    "path_required": "Enter הנתיב המלא לקובץ קודם.",
     "slot_required": "Enter תא ארוך יותר מ-0 שניות.",
     "voices_required": "בחר את שני הקולות קודם.",
     "generating": "חכה עד שהזרם יסתיים.",

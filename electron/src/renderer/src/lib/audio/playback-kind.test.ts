@@ -18,6 +18,7 @@ describe('takePlaybackKind', () => {
     expect(takePlaybackKind('design')).toBe('design');
     expect(takePlaybackKind('clone')).toBe('clone');
     expect(takePlaybackKind('convert')).toBe('convert');
+    expect(takePlaybackKind('sfx')).toBe('effects');
     expect(takePlaybackKind(null)).toBe('clone');
     expect(takePlaybackKind('')).toBe('clone');
     expect(takePlaybackKind('something-new')).toBe('audio');
@@ -32,6 +33,7 @@ describe('playbackKindLabelKey', () => {
     'dub',
     'audiobook',
     'story',
+    'effects',
     'audio',
   ];
 

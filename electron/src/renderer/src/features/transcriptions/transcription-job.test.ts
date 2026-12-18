@@ -129,3 +129,13 @@ it('keeps speaker labels and warns when identification was unavailable', async (
   await job.startTranscription(audio, 'accurate', { diarize: true });
   expect(toast.warning).toHaveBeenCalledOnce();
 });
+
+it('keeps the chosen audio available to retry after model setup', async () => {
+  apiJson.mockResolvedValueOnce({ ready: false });
+  expect(await job.startTranscription(audio, 'fast')).toBe('not-ready');
+  expect(job.transcriptionJob.state.file).toBe(audio);
+  expect(job.transcriptionJob.state.awaitingModel).toBe(true);
+  respond(() => Promise.resolve({ text: 'hi' }));
+  expect(await job.startTranscription(audio, 'fast')).toBe('saved');
+  expect(job.transcriptionJob.state.awaitingModel).toBe(false);
+});

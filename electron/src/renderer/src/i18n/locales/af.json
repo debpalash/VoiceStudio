@@ -1925,7 +1925,7 @@
     "directorial_ai": "Gids AI",
     "directorial_desc": "Beskryf hoe 'n lyn moet klink, en sien hoe VoiceStudio dit lees: styl etikette, stem instruksies, vertaling wenk en tempo.",
     "direction": "Richting",
-    "parse": "Verwerk",
+    "parse": "Vertolk die aanwysing",
     "method": "metode:",
     "tts_instruct": "Speech instruksies:",
     "translate_hint": "Vertaling wenk:",
@@ -1943,9 +1943,7 @@
     "result": "resultaat:",
     "probe_file": "Ondersoek lêer",
     "probe_desc": "Gebruik ffprobe om codecs, strome, bitdiepte en duur te lees sonder om die lêer te verander.",
-    "absolute_path": "Absolute lêerpad",
-    "probe": "Toets",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Inspekteer",
     "probe_failed": "Mediainspeksie het gefaal: {{message}}",
     "placeholder_direction": "bv. Whisper dit as 'n geheim, dan laat die opwinding bou.",
     "placeholder_rate_fit": "Plak die vertaalde lyn om te bevestig teen sy tyd slot.",
@@ -1960,7 +1958,9 @@
     "changer_desc": "Verander die stem in ’n opname.",
     "effects_desc": "Maak klankeffekte uit teks.",
     "converter_desc": "Skakel om na WAV, MP3 of FLAC.",
-    "separate_setup": "Voer oorklanking een keer met “{{option}}” aan uit om Demucs af te laai."
+    "separate_setup": "Voer oorklanking een keer met “{{option}}” aan uit om Demucs af te laai.",
+    "codec": "Kodek",
+    "sample_rate": "Monstertempo"
   },
   "projects": {
     "title": "Projekte",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "Hervat of kanseleer die onderbreek stap eerste.",
     "segments_required": "Transkribeer die video eerste.",
     "text_required": "Enter sommige teks eerste.",
-    "path_required": "Enter die volledige pad na 'n lêer eerste.",
     "slot_required": "Enter 'n gleuf langer as 0 sekondes.",
     "voices_required": "Kies beide stemme eerste.",
     "generating": "Wag totdat die huidige neem eindig.",

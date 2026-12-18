@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { wave } from './test-wave.mjs';
 const browser = await chromium.launch({
-  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  ...(process.env.PLAYWRIGHT_BUNDLED === '1' ? {} : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 try {
@@ -110,6 +110,7 @@ try {
         text: 'um original',
         refined_text: 'Original.',
         language: 'en',
+        timestamps_available: true,
         segments: [{ start: 0, end: 2, text: 'um original' }],
       },
     });
@@ -164,6 +165,14 @@ try {
   await page.getByRole('button', { name: 'Export all', exact: true }).click();
   const output = readFileSync(await (await downloaded).path(), 'utf8');
   assert.match(output, /\(en\)\nOriginal\./);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text) => { window.copiedTranscript = text; } },
+    });
+  });
+  await sidebar.getByRole('button', { name: /^Copy · Original/ }).click();
+  assert.equal(await page.evaluate(() => window.copiedTranscript), 'Original.');
+
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'sample.mp4', mimeType: 'video/mp4', buffer: wave });

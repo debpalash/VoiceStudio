@@ -229,14 +229,15 @@ test('closing the dictation shortcut recorder releases keyboard navigation', asy
 test('routes: every route renders', async (t) => {
   await withApp(t, {}, async ({ page, backend }) => {
     const crashed = [];
+    const accountAvailable = await page.evaluate(async () => (await window.voicestudio.account.get()).available);
     for (const route of ROUTES) {
       await page.evaluate((path) => {
         location.hash = '#' + path;
       }, route);
-      // A route may redirect (e.g. /settings -> /settings/general), so accept any hash that
-      // still sits under the requested path.
+      // Disabled cloud accounts redirect to General, outside the requested path.
+      const expected = route === '/settings/account' && !accountAvailable ? '/settings/general' : route;
       await page
-        .waitForFunction((path) => location.hash.startsWith('#' + path), route, { timeout: 5000 })
+        .waitForFunction((path) => location.hash.startsWith('#' + path), expected, { timeout: 5000 })
         .catch(async () => {
           assert.fail(
             `Route ${route} settled on hash "${await page.evaluate(() => location.hash)}"`,

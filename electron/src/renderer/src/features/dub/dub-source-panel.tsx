@@ -139,7 +139,7 @@ export function DubSourcePanel({
   const canPair = Boolean(media || (session.jobId && !session.subtitleOnly));
   const reselectSubtitles =
     session.skipTranscription && !session.segments.length && session.phase === 'editing';
-  const subtitleFields = <DubSubtitleFields canPair={canPair} locked={locked} />;
+  const subtitleFields = <DubSubtitleFields target={session.target} canPair={canPair} locked={locked} />;
   const pendingSummary = (
     <dl className="space-y-2 text-xs">
       <div>

@@ -15,6 +15,7 @@ export type TranscriptionOutcome = 'saved' | 'not-ready' | 'failed' | 'cancelled
 
 interface JobState {
   running: boolean;
+  awaitingModel: boolean;
   file: File | null;
   error: TranscriptionFailureState | null;
   /** Id of the newest entry this job saved, so a remounted page can select it. */
@@ -28,6 +29,7 @@ interface JobState {
  */
 export const transcriptionJob = new Store<JobState>({
   running: false,
+  awaitingModel: false,
   file: null,
   error: null,
   savedId: null,
@@ -69,7 +71,13 @@ export async function startTranscription(
   const ctl = new AbortController();
   controller = ctl;
   recordActionBreadcrumb(`transcribe:${mode}:start`);
-  transcriptionJob.setState((state) => ({ ...state, running: true, file: audio, error: null }));
+  transcriptionJob.setState((state) => ({
+    ...state,
+    running: true,
+    awaitingModel: false,
+    file: audio,
+    error: null,
+  }));
   const finishActivity = beginAppActivity(mode === 'accurate' ? 'transcription' : 'dictation');
   let outcome: TranscriptionOutcome = 'failed';
   let diagnosticConsent = observeDiagnosticConsent();
@@ -132,6 +140,10 @@ export async function startTranscription(
     );
     finishActivity();
     controller = null;
-    transcriptionJob.setState((state) => ({ ...state, running: false }));
+    transcriptionJob.setState((state) => ({
+      ...state,
+      running: false,
+      awaitingModel: outcome === 'not-ready',
+    }));
   }
 }

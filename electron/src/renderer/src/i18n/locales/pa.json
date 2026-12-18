@@ -1925,7 +1925,7 @@
     "directorial_ai": "ਡਾਇਰੈਕਟਰੀ AI",
     "directorial_desc": "ਇੱਕ ਲਾਈਨ ਨੂੰ ਕਿਵੇਂ ਸੁਣਨਾ ਹੈ, ਅਤੇ ਵੇਖੋ ਕਿ VoiceStudio ਇਸ ਨੂੰ ਕਿਵੇਂ ਪੜ੍ਹਦਾ ਹੈ: ਸਟਾਇਲ ਟੈਗ, ਆਵਾਜ਼ ਨਿਰਦੇਸ਼, ਅਨੁਵਾਦ ਹਦਾਇਤ ਅਤੇ ਗਤੀ ।",
     "direction": "ਦਿਸ਼ਾ",
-    "parse": "ਪਾਰਸ",
+    "parse": "ਹਦਾਇਤ ਦੀ ਵਿਆਖਿਆ ਕਰੋ",
     "method": "ਢੰਗ:",
     "tts_instruct": "ਬੋਲੀ ਇੰਦਰਾਜ਼:",
     "translate_hint": "ਅਨੁਵਾਦ ਹਦਾਇਤ:",
@@ -1943,9 +1943,7 @@
     "result": "ਨਤੀਜਾ:",
     "probe_file": "ਪਰੀਖਿਆ ਫਾਇਲ",
     "probe_desc": "ਕੋਡਕੇਸ, ਸਟਰੀਮ, ਬਿੱਟ ਡੂੰਘਾਈ ਅਤੇ ਫਾਇਲ ਨੂੰ ਬਦਲੇ ਬਿਨਾਂ ਸਮਾਂ ਪੜ੍ਹਨ ਲਈ ffprobe ਵਰਤੋਂ ।",
-    "absolute_path": "ਨਿਸ਼ਚਤ ਫਾਇਲ ਮਾਰਗ",
-    "probe": "ਟੈਸਟ",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "ਜਾਂਚੋ",
     "probe_failed": "ਮੀਡਿਆ ਜਾਂਚ ਫੇਲ੍ਹ: {{message}}",
     "placeholder_direction": "ਉਦਾਹਰਨ ਲਈ Whisper ਇਸ ਨੂੰ ਇੱਕ ਗੁਪਤ ਦੇ ਰੂਪ ਵਿੱਚ ਰੱਖੋ, ਫਿਰ ਉਤਸ਼ਾਹ ਵਧਾਓ।",
     "placeholder_rate_fit": "ਟਰਾਂਸਲੇਸ਼ਨ ਲਾਈਨ ਨੂੰ ਇਸ ਦੇ ਟਾਈਮ- ਸਪੇਸ ਨਾਲ ਚੈੱਕ ਕਰਨ ਲਈ ਚੇਪੋ ।",
@@ -1960,7 +1958,9 @@
     "changer_desc": "ਰਿਕਾਰਡਿੰਗ ਦੀ ਆਵਾਜ਼ ਬਦਲੋ।",
     "effects_desc": "ਵੇਰਵੇ ਤੋਂ ਧੁਨੀ ਪ੍ਰਭਾਵ ਬਣਾਓ।",
     "converter_desc": "WAV, MP3 ਜਾਂ FLAC ਵਿੱਚ ਬਦਲੋ।",
-    "separate_setup": "Demucs ਡਾਊਨਲੋਡ ਕਰਨ ਲਈ “{{option}}” ਚਾਲੂ ਕਰਕੇ ਇੱਕ ਵਾਰ ਡਬਿੰਗ ਕਰੋ।"
+    "separate_setup": "Demucs ਡਾਊਨਲੋਡ ਕਰਨ ਲਈ “{{option}}” ਚਾਲੂ ਕਰਕੇ ਇੱਕ ਵਾਰ ਡਬਿੰਗ ਕਰੋ।",
+    "codec": "ਕੋਡੈਕ",
+    "sample_rate": "ਨਮੂਨਾ ਦਰ"
   },
   "projects": {
     "title": "ਪ੍ਰੋਜੈਕਟ",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "ਪਹਿਲਾਂ ਰੁਕਿਆ ਸਟੈਪ ਮੁੜ- ਚਾਲੂ ਜਾਂ ਰੱਦ ਕਰੋ ।",
     "segments_required": "ਵਿਡੀਓ ਪਹਿਲਾਂ ਟਰਾਂਸਕਰੀਪਟ ਕਰੋ ।",
     "text_required": "Enter ਪਹਿਲਾਂ ਕੁਝ ਟੈਕਸਟ",
-    "path_required": "Enter ਪਹਿਲਾਂ ਫਾਇਲ ਦਾ ਪੂਰਾ ਮਾਰਗ ਦਿਓ ।",
     "slot_required": "Enter0ਸਕਿੰਟ ਤੋਂ ਲੰਮਾ ਇੱਕ ਸਲਾਟ ਹੈ ।",
     "voices_required": "ਪਹਿਲਾਂ ਦੋਵੇਂ ਆਵਾਜ਼ਾਂ ਚੁਣੋ ।",
     "generating": "ਮੌਜੂਦਾ ਟੈਕ ਮੁਕੰਮਲ ਹੋਣ ਤੱਕ ਉਡੀਕੋ ਜੀ ।",

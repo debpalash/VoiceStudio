@@ -27,7 +27,8 @@ import {
   validateScript,
 } from '@shared/utils/audiobookScript';
 import { BookSettings } from './book-settings';
-import { BookBasics } from './book-basics';
+import { SettingsSection } from './settings-section';
+import { BookBasics, BookFormat } from './book-basics';
 import { AudiobookResult, StoriesResultDock } from './longform-result';
 import { useStoryTimeline } from './story-timeline-data';
 import { placeLine } from './story-timeline-model';
@@ -237,7 +238,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
         <SecondarySidebar
-          title={t(mode === 'stories' ? 'nav.stories' : 'audiobook.title')}
+          title={t('dub.project_setup')}
           icon={mode === 'stories' ? AudioLinesIcon : BookOpenTextIcon}
           size="wide"
           variant="controls"
@@ -286,18 +287,24 @@ export function LongformPage({ mode }: { mode: Mode }) {
               onBusy={setImporting}
             />
           )}
-          <ProductionSettings
-            value={draft.overrides}
-            disabled={locked}
-            onChange={(overrides) => set({ overrides })}
-          />
-          <BookSettings
-            draft={draft}
-            disabled={locked}
-            pronunciation={mode === 'audiobook'}
-            onChange={set}
-            onBusy={setImporting}
-          />
+          <SettingsSection
+            title={t('exportModal.export_options')}
+            meta={t('audiobook.format_' + draft.format)}
+          >
+            <BookFormat draft={draft} disabled={locked} onChange={set} />
+            <ProductionSettings
+              value={draft.overrides}
+              disabled={locked}
+              onChange={(overrides) => set({ overrides })}
+            />
+            <BookSettings
+              draft={draft}
+              disabled={locked}
+              pronunciation={mode === 'audiobook'}
+              onChange={set}
+              onBusy={setImporting}
+            />
+          </SettingsSection>
         </SecondarySidebar>
         <section className="flex min-w-0 flex-1 flex-col overflow-y-auto">
           {/* Grows to fill the pane but never shrinks below its content: the

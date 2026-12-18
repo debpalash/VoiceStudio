@@ -65,6 +65,7 @@ function validDiagnosticEvent(value) {
 
 export const DEFAULT_FIXTURES = {
   '/health': { status: 'ok', version: 'native-smoke' },
+  '/system/api-activity': { requests: [] },
   '/setup/status': { models_ready: true, missing: [] },
   '/api/settings/analytics': { available: false, prompted: true, opted_in: false },
   // Route/layout smokes model a returning user who separately kept diagnostics OFF.

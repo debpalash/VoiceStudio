@@ -41,7 +41,6 @@ export function ApiActivityPage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 sm:p-6 lg:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight">{t('api_activity.title')}</h2>
               <p className="mt-1 max-w-xl text-sm text-muted-foreground">
                 {t('api_activity.subtitle')}
               </p>
@@ -58,14 +57,22 @@ export function ApiActivityPage() {
                   )}
                   aria-hidden="true"
                 />
-                {t(updatesPaused ? 'api_activity.paused' : 'api_activity.live')}
+                {t(
+                  !reachable
+                    ? 'modelMaintenance.offline'
+                    : activity.isError
+                      ? 'modelSettings.unavailable'
+                      : paused
+                        ? 'api_activity.paused'
+                        : 'api_activity.live',
+                )}
               </span>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setPaused(!paused)}
                 aria-pressed={paused}
-                disabled={forbidden}
+                disabled={loadFailed}
               >
                 {paused ? <PlayIcon /> : <PauseIcon />}
                 {t(paused ? 'api_activity.resume' : 'api_activity.pause')}
@@ -79,7 +86,7 @@ export function ApiActivityPage() {
                 disabled={activity.isFetching || !reachable}
               >
                 <RefreshCwIcon />
-                {t('api_activity.refresh')}
+                {t(activity.isError && reachable ? 'common.retry' : 'api_activity.refresh')}
               </Button>
             </div>
           </div>
@@ -114,7 +121,7 @@ export function ApiActivityPage() {
               variant="ghost"
               size="sm"
               onClick={() => clear.mutate()}
-              disabled={!finished || clear.isPending || forbidden || !reachable}
+              disabled={!finished || clear.isPending || loadFailed}
             >
               <Trash2Icon />
               {t('api_activity.clear_finished')}
@@ -133,7 +140,7 @@ export function ApiActivityPage() {
               {t(forbidden ? 'api_activity.admin_only' : 'api_activity.load_error')}
             </p>
           )}
-          {!forbidden &&
+          {!forbidden && (!loadFailed || requests.length > 0) &&
             (activity.isPending ? (
               <p role="status" className="py-16 text-center text-sm text-muted-foreground">
                 {t(paused ? 'api_activity.paused' : 'api_activity.loading')}

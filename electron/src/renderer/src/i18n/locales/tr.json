@@ -1724,7 +1724,7 @@
     "directorial_ai": "Ses yönetimi",
     "directorial_desc": "Duyguyu, tonu ve konuşma hızını tarif edin.",
     "direction": "Yön",
-    "parse": "Ayrıştırma",
+    "parse": "Yönergeyi yorumla",
     "method": "yöntem:",
     "tts_instruct": "talimat veriyorum:",
     "translate_hint": "ipucunu tercüme et:",
@@ -1742,9 +1742,7 @@
     "result": "sonuç:",
     "probe_file": "Medya inceleme",
     "probe_desc": "Kodekleri, süreyi ve ses özelliklerini inceleyin.",
-    "absolute_path": "Mutlak yol",
-    "probe": "Prob",
-    "probe_placeholder": "/Kullanıcılar/siz/Filmler/sample.mp4",
+    "probe": "İncele",
     "probe_failed": "Prob başarısız oldu: {{message}}",
     "placeholder_direction": "örn. Bir sır gibi fısılda, sonra heyecanı artır.",
     "placeholder_rate_fit": "Süre aralığıyla karşılaştırmak için çevrilmiş satırı yapıştırın.",
@@ -1759,7 +1757,9 @@
     "changer_desc": "Kayıttaki sesi başka bir sesle değiştirin.",
     "effects_desc": "Metin açıklamasından ses efektleri üretin.",
     "converter_desc": "Dışa aktarma biçimi · WAV, MP3, FLAC",
-    "separate_setup": "Demucs indirmek için “{{option}}” açıkken dublajı bir kez çalıştırın."
+    "separate_setup": "Demucs indirmek için “{{option}}” açıkken dublajı bir kez çalıştırın.",
+    "codec": "Kodek",
+    "sample_rate": "Örnekleme hızı"
   },
   "projects": {
     "title": "Projeler",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "Önce yarıda kalan adımı sürdürün veya iptal edin.",
     "segments_required": "Önce videoyu yazıya dökün.",
     "text_required": "Önce bir metin girin.",
-    "path_required": "Önce bir dosyanın tam yolunu girin.",
     "slot_required": "0 saniyeden uzun bir süre girin.",
     "voices_required": "Önce iki sesi de seçin.",
     "generating": "Geçerli çekim bitene kadar bekleyin.",

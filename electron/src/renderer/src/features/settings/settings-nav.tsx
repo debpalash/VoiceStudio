@@ -162,10 +162,10 @@ export function SettingsNav({
   );
 
   return (
-    <aside className="settings-sidebar flex w-[clamp(11rem,20vw,17rem)] shrink-0 flex-col text-sidebar-foreground">
+    <aside className="settings-sidebar flex w-[clamp(11rem,20vw,17rem)] @max-[40rem]/settings:w-full shrink-0 flex-col text-sidebar-foreground">
       <div
         data-slot="settings-column-header"
-        className="workspace-titlebar flex h-12 shrink-0 items-center gap-2 px-3"
+        className="workspace-titlebar flex h-12 shrink-0 items-center gap-2 px-3 @max-[40rem]/settings:pr-[calc(0.875rem+var(--corner-space,0px)+var(--native-controls-width,0px))]"
       >
         <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/12 text-primary">
           <SettingsIcon aria-hidden="true" className="size-3.5" />
@@ -184,7 +184,10 @@ export function SettingsNav({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Escape') setQuery('');
+              if (event.key === 'Escape' && query) {
+                event.stopPropagation();
+                setQuery('');
+              }
             }}
             className="h-auto min-w-0 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
@@ -211,7 +214,6 @@ export function SettingsNav({
                       )}
                       onClick={() => {
                         onTarget(fieldTargets[field]);
-                        setQuery('');
                         runRendererTask('Open settings search result', () =>
                           navigate({ to: sectionTo(section) }),
                         );

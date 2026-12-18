@@ -1724,7 +1724,7 @@
     "directorial_ai": "Arahan suara",
     "directorial_desc": "Tentukan emosi, nada, dan tempo bicara.",
     "direction": "Arah",
-    "parse": "Mengurai",
+    "parse": "Tafsirkan arahan",
     "method": "metode:",
     "tts_instruct": "ini instruksikan:",
     "translate_hint": "terjemahkan petunjuk:",
@@ -1742,9 +1742,7 @@
     "result": "hasil:",
     "probe_file": "Pemeriksa media",
     "probe_desc": "Periksa kodek, durasi, dan properti audio.",
-    "absolute_path": "Jalan mutlak",
-    "probe": "Selidiki",
-    "probe_placeholder": "/Pengguna/Anda/Film/sample.mp4",
+    "probe": "Periksa",
     "probe_failed": "Pemeriksaan gagal: {{message}}",
     "placeholder_direction": "mis. Bisikkan seperti rahasia, lalu biarkan semangatnya naik.",
     "placeholder_rate_fit": "Tempel baris terjemahan untuk dicek terhadap slot waktunya.",
@@ -1759,7 +1757,9 @@
     "changer_desc": "Ganti suara dalam rekaman.",
     "effects_desc": "Buat efek suara dari deskripsi teks.",
     "converter_desc": "Format ekspor · WAV, MP3, FLAC",
-    "separate_setup": "Untuk mengunduh Demucs, jalankan sulih suara sekali dengan “{{option}}” aktif."
+    "separate_setup": "Untuk mengunduh Demucs, jalankan sulih suara sekali dengan “{{option}}” aktif.",
+    "codec": "Kodek",
+    "sample_rate": "Laju sampel"
   },
   "projects": {
     "title": "Proyek",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "Lanjutkan atau batalkan langkah yang terhenti terlebih dahulu.",
     "segments_required": "Transkripsikan video terlebih dahulu.",
     "text_required": "Masukkan teks terlebih dahulu.",
-    "path_required": "Masukkan jalur lengkap ke sebuah file terlebih dahulu.",
     "slot_required": "Masukkan slot lebih dari 0 detik.",
     "voices_required": "Pilih kedua suara terlebih dahulu.",
     "generating": "Tunggu hingga take saat ini selesai.",

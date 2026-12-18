@@ -1925,7 +1925,7 @@
     "directorial_ai": "संचयीका AI",
     "directorial_desc": "एक ओळ कशी असावी याचा उल्लेख करा, आणि VoiceStudio कशी वाचते ते बघा: शैली टॅग्ज, आवाज निर्देश, अनुवाद सूचक आणि गती.",
     "direction": "दिशा",
-    "parse": "पार्से",
+    "parse": "सूचनेचा अर्थ स्पष्ट करा",
     "method": "पद्धती:",
     "tts_instruct": "वक्तृत्व निर्देश:",
     "translate_hint": "अनुवाद सूचविले:",
@@ -1943,9 +1943,7 @@
     "result": "परिणाम:",
     "probe_file": "प्रोब फाइल",
     "probe_desc": "फाइल बदलविण्याशिवाय codecs, streams, bit depth, आणि duration वाचण्याकरीता ffprobe चा वापर करा.",
-    "absolute_path": "पूर्णतया फाइल मार्ग",
-    "probe": "चाचणी",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "तपासा",
     "probe_failed": "मीडिया तपासणी अपयशी: {{message}}",
     "placeholder_direction": "उदाहरणार्थ Whisper ते गुप्त ठेवा, मग उत्साह निर्माण होऊ द्या.",
     "placeholder_rate_fit": "भाषांतरित ओळ दिलेल्या वेळेत बसते का ते तपासण्यासाठी इथे पेस्ट करा.",
@@ -1960,7 +1958,9 @@
     "changer_desc": "ध्वनिमुद्रणातील आवाज बदला.",
     "effects_desc": "वर्णनावरून ध्वनी परिणाम तयार करा.",
     "converter_desc": "WAV, MP3 किंवा FLAC मध्ये बदला.",
-    "separate_setup": "Demucs डाउनलोड करण्यासाठी “{{option}}” सुरू करून एकदा डबिंग करा."
+    "separate_setup": "Demucs डाउनलोड करण्यासाठी “{{option}}” सुरू करून एकदा डबिंग करा.",
+    "codec": "कोडेक",
+    "sample_rate": "नमुना दर"
   },
   "projects": {
     "title": "प्रकल्प",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "अवरोधित टप्पा प्रथम सुरू करा किंवा रद्द करा.",
     "segments_required": "आधी व्हिडिओचे लिप्यंतरण करा.",
     "text_required": "Enter काही लेख प्रथम.",
-    "path_required": "Enter फाइलचे पूर्ण मार्ग प्रथम.",
     "slot_required": "Enter0सेकंदपेक्षा जास्त लांबीची जागा.",
     "voices_required": "दोन्ही खंड प्रथम प्रकाशित झाले.",
     "generating": "वर्तमान take पूर्ण होईपर्यंत थांबा.",

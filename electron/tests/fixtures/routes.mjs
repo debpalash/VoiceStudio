@@ -13,7 +13,10 @@ export const ROUTES = Object.freeze([
   '/dub',
   '/batch',
   '/projects',
+  '/api-activity',
   '/tools',
+  ...['direction', 'rate-fit', 'probe', 'compare', 'convert', 'effects', 'cleanup', 'converter', 'separate']
+    .map((tool) => `/tools?tool=${tool}`),
   '/integrations',
   ...[
     'twilio',

@@ -1,3 +1,4 @@
+import type { PlatformFamily } from '@/components/bridge';
 import {
   backendEndpoint,
   MCP_CLIENT_ID_HEADER,
@@ -71,7 +72,9 @@ export interface IntegrationSetup {
   /** Link to Settings → Sharing for per-client MCP voice bindings. */
   voiceBindings?: boolean;
   /** Blocks for this backend, or null when the backend URL is unusable for export. */
-  blocks: (baseUrl: string) => SetupBlock[] | null;
+  blocks: (baseUrl: string, platform?: PlatformFamily) => SetupBlock[] | null;
+  /** Group the blocks after the main setup only when they are independent of it. */
+  additionalBlocks?: 'alternatives' | 'examples';
   /**
    * An interactive setup panel for connectors that are configured and run
    * inside VoiceStudio rather than exported as snippets (e.g. Twilio). An
@@ -169,28 +172,30 @@ function container(image: string, docs: string): IntegrationSetup {
     capabilities: ['selfHost', 'speechApi', 'transcriptionApi', 'mcp'],
     taglineKey: 'integrationCatalog.tagline.container',
     docs,
-    blocks: () => [
-      {
+    additionalBlocks: 'alternatives',
+    blocks: (_, platform) => {
+      const shell: SetupBlock = {
         id: 'run',
         titleKey: 'integrationCatalog.block.dockerRun',
-        hintKey: 'integrationCatalog.dockerHint',
         language: 'shell',
         text: dockerRun(image),
-      },
-      {
+      };
+      const powershell: SetupBlock = {
         id: 'run-powershell',
         titleKey: 'integrationCatalog.block.dockerRunPowerShell',
         language: 'powershell',
         text: dockerRunPowerShell(image),
-      },
-      {
+      };
+      const compose: SetupBlock = {
         id: 'compose',
         titleKey: 'integrationCatalog.block.dockerCompose',
         hintKey: 'integrationCatalog.dockerGpuHint',
         language: 'yaml',
         text: dockerCompose(image),
-      },
-    ],
+      };
+      const [primary, other] = platform === 'windows' ? [powershell, shell] : [shell, powershell];
+      return [{ ...primary, hintKey: 'integrationCatalog.dockerHint' }, other, compose];
+    },
   };
 }
 
@@ -201,6 +206,7 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
   cursor: mcpClient('cursor'),
   'codex-cli': mcpClient('codex-cli'),
   'model-context-protocol': {
+    additionalBlocks: 'alternatives',
     capabilities: ['mcp'],
     taglineKey: 'integrationCatalog.tagline.mcp',
     docs: `${REPO_DOCS}/mcp.md`,
@@ -255,6 +261,7 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
     },
   },
   'voicestudio-api': {
+    additionalBlocks: 'examples',
     capabilities: ['speechApi', 'transcriptionApi'],
     taglineKey: 'integrationCatalog.tagline.api',
     docs: `${REPO_DOCS}/api-auth.md`,

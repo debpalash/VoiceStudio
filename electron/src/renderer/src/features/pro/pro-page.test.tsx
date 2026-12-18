@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const locale = vi.hoisted(() => ({ current: 'en' }));
@@ -73,7 +73,10 @@ it('shows pricing followed by Pro features without licence activation', () => {
 
 it('passes the selected user count and total to each website plan', () => {
   render(<ProPage />);
-  const increase = screen.getAllByRole('button', { name: 'proPage.increase_users' });
+  const increase = ['yearly', 'lifetime'].map((plan) =>
+    within(screen.getByRole('group', { name: `proPage.plan_${plan}` }))
+      .getByRole('button', { name: 'proPage.increase_users' }),
+  );
   fireEvent.click(increase[0]);
   expect(screen.getByText('$198')).toBeVisible();
   expect(screen.getByRole('link', { name: /proPage.choose_yearly/ })).toHaveAttribute(

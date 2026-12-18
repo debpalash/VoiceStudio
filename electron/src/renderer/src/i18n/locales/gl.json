@@ -1925,7 +1925,7 @@
     "directorial_ai": "Dirección de voz",
     "directorial_desc": "Indica a emoción, o ton e o ritmo.",
     "direction": "Dirección",
-    "parse": "Analizar",
+    "parse": "Interpretar a indicación",
     "method": "método:",
     "tts_instruct": "Instrución de fala:",
     "translate_hint": "Consello de tradución:",
@@ -1943,9 +1943,7 @@
     "result": "resultado:",
     "probe_file": "Inspector multimedia",
     "probe_desc": "Consulta códecs, duración e propiedades do son.",
-    "absolute_path": "Ruta absoluta do ficheiro",
-    "probe": "Sonda",
-    "probe_placeholder": "/ruta/a/exemplo-video.mp4",
+    "probe": "Inspeccionar",
     "probe_failed": "Produciuse un erro na inspección dos medios: {{message}}",
     "placeholder_direction": "p.ex. Susurralo como un segredo e, a continuación, deixa que a emoción creza.",
     "placeholder_rate_fit": "Pega a liña traducida para comprobar a súa franxa horaria.",
@@ -1960,7 +1958,9 @@
     "changer_desc": "Cambia a voz dunha gravación.",
     "effects_desc": "Xera efectos de son a partir de texto.",
     "converter_desc": "Formato de exportación · WAV, MP3, FLAC",
-    "separate_setup": "Para descargar Demucs, executa unha dobraxe con «{{option}}» activado."
+    "separate_setup": "Para descargar Demucs, executa unha dobraxe con «{{option}}» activado.",
+    "codec": "Códec",
+    "sample_rate": "Frecuencia de mostraxe"
   },
   "projects": {
     "title": "Proxectos",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "Retomar ou cancelar primeiro o paso interrompido.",
     "segments_required": "Primeiro transcribe o vídeo.",
     "text_required": "Introduza primeiro texto.",
-    "path_required": "Introduza primeiro o camiño completo a un ficheiro.",
     "slot_required": "Introduce un espazo de máis de 0 segundos.",
     "voices_required": "Escolla as dúas voces primeiro.",
     "generating": "Agarda ata que remate a toma actual.",

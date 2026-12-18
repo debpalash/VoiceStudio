@@ -1,7 +1,8 @@
 import { createGenerationSession } from './generation-session';
 import { useConversion, setConversion } from './conversion-state';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { MediaInput } from './media-input';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftRightIcon, MicIcon, SquareIcon } from 'lucide-react';
@@ -66,7 +67,6 @@ export function ConvertVoice() {
   const { needsModel, error, request } = convertSession.useSession();
   const busy = !!request;
   const patch = convertSession.patch;
-  const input = useRef<HTMLInputElement>(null);
   const invalidate = () => {
     convertSession.request?.abort();
     patch({ request: null, error: '' });
@@ -148,37 +148,18 @@ export function ConvertVoice() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">{t('convert.convert')}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('convert.need_source_and_voice')}</p>
       </div>
       <section className="space-y-3" aria-label={t('convert.source_kicker')}>
         <h3 className="text-sm font-medium">{t('convert.source_kicker')}</h3>
-        <input
-          ref={input}
-          type="file"
-          accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac,.webm,.mp4,.mov,.m4v,.mkv"
-          className="sr-only"
-          aria-label={t('convert.source_kicker')}
-          onChange={(e) => {
-            const chosen = e.target.files?.[0];
-            if (chosen) ingest(chosen);
-            e.target.value = '';
-          }}
+        <MediaInput
+          file={file}
+          label={t('convert.source_kicker')}
+          hint={t('convert.drop_audio')}
           disabled={recordingBusy}
+          onFile={ingest}
+          video
         />
-        <Button
-          variant="outline"
-          className="h-auto min-h-20 w-full whitespace-normal border-dashed p-4"
-          disabled={recordingBusy}
-          onClick={() => input.current?.click()}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            if (!recordingBusy && e.dataTransfer.files[0]) ingest(e.dataTransfer.files[0]);
-          }}
-        >
-          {file?.name ?? t('convert.drop_audio')}
-        </Button>
         {sourceUrl &&
           (video ? (
             <video

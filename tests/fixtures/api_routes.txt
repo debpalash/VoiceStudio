@@ -382,8 +382,10 @@ POST /system/shutdown-intent
 POST /system/tailscale/disable
 POST /system/tailscale/enable
 POST /tasks/cancel/{task_id}
+POST /tools/audio/{action}
 POST /tools/direction
 POST /tools/incremental
+POST /tools/inspect
 POST /tools/normalize-speech
 POST /tools/probe
 POST /tools/rate-fit

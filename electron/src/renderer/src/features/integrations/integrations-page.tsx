@@ -63,7 +63,9 @@ const IntegrationCard = memo(function IntegrationCard({
           {entry.capabilities.map((key) => t(key)).join(' · ')}
         </p>
       )}
-      <span className="integration-card-url">{entry.url}</span>
+      <span className="integration-card-url" title={entry.url}>
+        {new URL(entry.url).hostname}
+      </span>
     </button>
   );
 });

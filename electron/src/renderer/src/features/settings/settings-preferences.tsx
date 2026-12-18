@@ -57,6 +57,7 @@ export function AppearanceSettings() {
             <MonitorIcon />
             {t('themeAppearance.system')}
           </Button>
+          <AppearanceResetButton />
         </SettingsRow>
         <SettingsRow id="glass-label" title={t('themeAppearance.glass')}>
           <Switch
@@ -125,7 +126,7 @@ export function AppearanceResetButton() {
     <Button
       size="xs"
       variant="ghost"
-      className="ml-auto"
+      className="h-auto min-h-7 whitespace-normal text-muted-foreground"
       onClick={() => {
         appearance.update({ font: 'inter', scale: 100, glass: true });
         updateTheme({ mode: 'dark', light: 'signal', dark: 'signal' });
@@ -163,7 +164,7 @@ export function GeneralSettings() {
           <div
             role="group"
             aria-label={t('settings.review_mode')}
-            className="inline-flex rounded-lg border border-border/60 bg-muted/30 p-0.5"
+            className="inline-flex min-w-0 flex-wrap rounded-lg border border-border/60 bg-muted/30 p-0.5"
           >
             {(['on', 'off'] as const).map((value) => (
               <Button
@@ -172,7 +173,7 @@ export function GeneralSettings() {
                 variant={reviewMode === value ? 'secondary' : 'ghost'}
                 aria-pressed={reviewMode === value}
                 onClick={() => setReviewMode(value)}
-                className="shadow-none"
+                className="h-auto min-h-8 whitespace-normal shadow-none"
               >
                 {value === 'on' && <ClipboardCheckIcon />}
                 {t(`settings.review_mode_${value}`)}

@@ -307,3 +307,9 @@ it('keeps a dropped SRT as the original when its translation is picked next', ()
   expect(dubInputSelection.state.captions).toBe(dropped);
   expect(dubInputSelection.state.translatedCaptions).toBe(translated);
 });
+
+it('explains the two SRT roles before either file is selected', () => {
+  setup();
+  expect(screen.getByLabelText('dub.srt_original_file')).toHaveAccessibleDescription('dub.srt_source_hint');
+  expect(screen.getByLabelText('dub.srt_translated_file')).toHaveAccessibleDescription('dub.srt_target_hint');
+});

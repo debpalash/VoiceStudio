@@ -1925,7 +1925,7 @@
     "directorial_ai": "Yhteistyökumppanit AI",
     "directorial_desc": "Kuvaile, miten rivin pitäisi kuulostaa, ja katso, miten VoiceStudio lukee sen: tyylimerkinnät, ääniohjeet, käännösvihje ja tempo.",
     "direction": "Suunta",
-    "parse": "Jäljitettävä",
+    "parse": "Tulkitse ohje",
     "method": "menetelmä:",
     "tts_instruct": "Puheen opetus:",
     "translate_hint": "Käännösvihje:",
@@ -1943,9 +1943,7 @@
     "result": "Tulos:",
     "probe_file": "Analysoi tiedosto",
     "probe_desc": "Käytä ffprobe lukeaksesi koodekkeja, virtoja, bittisyvyyttä ja kestoa muuttamatta tiedostoa.",
-    "absolute_path": "Absoluuttinen tiedostopolku",
-    "probe": "Näyte",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Tarkista",
     "probe_failed": "Median tarkastus epäonnistui: {{message}}",
     "placeholder_direction": "Esim. Whisper kerro se salaisuutena, sitten anna jännityksen kasvaa.",
     "placeholder_rate_fit": "Liitä käännetty rivi tarkistaaksesi sen ajankohta.",
@@ -1960,7 +1958,9 @@
     "changer_desc": "Vaihda tallenteen puheääni.",
     "effects_desc": "Luo äänitehosteita kuvauksesta.",
     "converter_desc": "Muunna WAV-, MP3- tai FLAC-muotoon.",
-    "separate_setup": "Lataa Demucs suorittamalla dubbaus kerran asetus ”{{option}}” käytössä."
+    "separate_setup": "Lataa Demucs suorittamalla dubbaus kerran asetus ”{{option}}” käytössä.",
+    "codec": "Koodekki",
+    "sample_rate": "Näytteenottotaajuus"
   },
   "projects": {
     "title": "Projektit",
@@ -4637,7 +4637,6 @@
     "recovery_pending": "Jatka tai peruuta ensin keskeytetty vaihe.",
     "segments_required": "Puhtaaksi kirjoita video ensin.",
     "text_required": "Enter Jotain tekstiä ensin.",
-    "path_required": "Enter Tiedoston koko polku ensin.",
     "slot_required": "Enter yli 0 sekuntia pitkä aikaväli.",
     "voices_required": "Valitse ensin molemmat äänet.",
     "generating": "Odota, kunnes nykyinen ottaminen päättyy.",
