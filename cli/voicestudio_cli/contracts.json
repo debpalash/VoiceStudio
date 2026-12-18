@@ -1034,7 +1034,8 @@
     "encoding": "",
     "fields": [],
     "query": [
-      "text_limit"
+      "text_limit",
+      "music_only"
     ],
     "required": [],
     "required_query": []
