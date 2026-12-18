@@ -2456,6 +2456,7 @@
     "attest_clear": "移除確認"
   },
   "nav": {
+    "music": "音樂",
     "api_activity": "API 活動",
     "home": "首頁",
     "voice": "聲音",
@@ -4701,6 +4702,7 @@
     "res_original": "原始"
   },
   "music": {
+    "make": "創作音樂",
     "prompt": "描述音樂",
     "lyrics": "歌詞（選填）",
     "score": "產生樂譜"

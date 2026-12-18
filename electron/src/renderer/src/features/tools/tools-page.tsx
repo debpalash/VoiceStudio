@@ -1,9 +1,7 @@
 import { Store } from '@tanstack/store';
 import { useStore } from '@tanstack/react-store';
-import { Music, musicSession } from './music';
 import {
   LoaderCircleIcon,
-  MusicIcon,
   AudioLinesIcon,
   AudioWaveformIcon,
   GitCompareArrowsIcon,
@@ -50,12 +48,11 @@ const tools = [
   },
 ] as const;
 type Tool = (typeof tools)[number];
-const activeTool = new Store<Tool['id'] | 'music' | 'effects' | 'convert' | 'compare'>(tools[0].id);
+const activeTool = new Store<Tool['id'] | 'effects' | 'convert' | 'compare'>(tools[0].id);
 export function ToolsPage() {
   const { t } = useTranslation();
   const active = useStore(activeTool);
   const selected = tools.find((tool) => tool.id === active) ?? tools[0];
-  const musicBusy = musicSession.useBusy();
   const effectsBusy = effectsSession.useBusy();
   const compareBusy = compareSession.useBusy();
   const convertBusy = convertSession.useBusy();
@@ -122,20 +119,9 @@ export function ToolsPage() {
             )}
             {t('sfx.title')}
           </Button>
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={active === 'music' ? 'secondary' : 'ghost'}
-            aria-pressed={active === 'music'}
-            onClick={() => activeTool.setState(() => 'music')}
-          >
-            {musicBusy ? <LoaderCircleIcon className="motion-safe:animate-spin" /> : <MusicIcon />}
-            ACE Music
-          </Button>
         </SecondarySidebar>
         <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
-          {active === 'music' ? (
-            <Music />
-          ) : active === 'effects' ? (
+          {active === 'effects' ? (
             <SoundEffects />
           ) : active === 'convert' ? (
             <ConvertVoice />

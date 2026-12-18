@@ -355,6 +355,7 @@
     "not_found_body": "Aquesta adreça no coincideix amb cap pàgina de VoiceStudio."
   },
   "nav": {
+    "music": "Música",
     "api_activity": "Activitat de l’API",
     "home": "Inici",
     "voice": "Veu",
@@ -4727,6 +4728,7 @@
     "res_original": "Original"
   },
   "music": {
+    "make": "Crea música",
     "prompt": "Descriu la música",
     "lyrics": "Lletra (opcional)",
     "score": "Genera una partitura"

@@ -39,6 +39,14 @@ const CallsPage = lazyRouteComponent(
   () => import('@/features/workflows/workflows-page'),
   'WorkflowCallsPage',
 );
+const MakeMusicPage = lazyRouteComponent(
+  () => import('@/features/music/music-page'),
+  'MakeMusicPage',
+);
+const MusicGalleryPage = lazyRouteComponent(
+  () => import('@/features/music/music-page'),
+  'MusicGalleryPage',
+);
 const ToolsPage = lazyRouteComponent(() => import('@/features/tools/tools-page'), 'ToolsPage');
 const IntegrationsPage = lazyRouteComponent(
   () => import('@/features/integrations/integrations-page'),
@@ -214,6 +222,16 @@ export const workflowsRoute = createRoute({
   path: '/workflows',
   component: WorkflowsPage,
 });
+export const makeMusicRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/music/create',
+  component: MakeMusicPage,
+});
+export const musicGalleryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/music/gallery',
+  component: MusicGalleryPage,
+});
 export const toolsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/tools',
@@ -367,6 +385,8 @@ export const routeTree = rootRoute.addChildren([
   savedVoicesRoute,
   pronunciationRoute,
   mediaRoute,
+  makeMusicRoute,
+  musicGalleryRoute,
   toolsRoute,
   callsRoute,
   workflowsRoute,

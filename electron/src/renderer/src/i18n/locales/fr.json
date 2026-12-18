@@ -2476,6 +2476,7 @@
     "dubbed_segments_many": "{{count}} segments doublés"
   },
   "nav": {
+    "music": "Musique",
     "api_activity": "Activité de l’API",
     "home": "Accueil",
     "voice": "Voix",
@@ -4727,6 +4728,7 @@
     "res_original": "Originale"
   },
   "music": {
+    "make": "Créer de la musique",
     "prompt": "Décrivez la musique",
     "lyrics": "Paroles (facultatif)",
     "score": "Générer une partition"

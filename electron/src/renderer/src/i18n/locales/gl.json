@@ -351,6 +351,7 @@
     "not_found_body": "Este enderezo non coincide con ningunha páxina de VoiceStudio."
   },
   "nav": {
+    "music": "Música",
     "api_activity": "Actividade da API",
     "home": "Casa",
     "voice": "Voz",
@@ -4701,6 +4702,7 @@
     "res_original": "Orixinal"
   },
   "music": {
+    "make": "Crear música",
     "prompt": "Describe a música",
     "lyrics": "Letra (opcional)",
     "score": "Xerar unha partitura"

@@ -351,6 +351,7 @@
     "not_found_body": "This address doesn't match any page in VoiceStudio."
   },
   "nav": {
+    "music": "Music",
     "api_activity": "API Activity",
     "home": "Home",
     "voice": "Voice",
@@ -4701,6 +4702,7 @@
     "res_original": "Original"
   },
   "music": {
+    "make": "Make Music",
     "prompt": "Describe the music",
     "lyrics": "Lyrics (optional)",
     "score": "Generate a musical score"

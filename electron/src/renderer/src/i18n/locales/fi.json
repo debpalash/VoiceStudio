@@ -351,6 +351,7 @@
     "not_found_body": "Tämä osoite ei vastaa mitään sivua VoiceStudio."
   },
   "nav": {
+    "music": "Musiikki",
     "api_activity": "API-toiminta",
     "home": "Etusivu",
     "voice": "Ääni",
@@ -4701,6 +4702,7 @@
     "res_original": "Alkuperäinen"
   },
   "music": {
+    "make": "Luo musiikkia",
     "prompt": "Kuvaile musiikkia",
     "lyrics": "Sanoitus (valinnainen)",
     "score": "Luo partituuri"

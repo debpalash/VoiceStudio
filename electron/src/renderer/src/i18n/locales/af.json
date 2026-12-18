@@ -351,6 +351,7 @@
     "not_found_body": "Hierdie adres stem nie ooreen met enige bladsy in VoiceStudionie."
   },
   "nav": {
+    "music": "Musiek",
     "api_activity": "API-aktiwiteit",
     "home": "Tuis",
     "voice": "Stem",
@@ -4701,6 +4702,7 @@
     "res_original": "Oorspronklike"
   },
   "music": {
+    "make": "Maak musiek",
     "prompt": "Beskryf die musiek",
     "lyrics": "Liedteks (opsioneel)",
     "score": "Skep ’n partituur"

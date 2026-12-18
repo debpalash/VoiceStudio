@@ -13,6 +13,10 @@ export async function listHistory(): Promise<HistoryItem[]> {
   return apiJson<HistoryItem[]>(`/history?text_limit=${HISTORY_LIST_TEXT_LIMIT}`);
 }
 
+export async function listMusicHistory(): Promise<HistoryItem[]> {
+  return apiJson<HistoryItem[]>('/history?music_only=true');
+}
+
 export async function getHistoryItem(id: string): Promise<HistoryItem> {
   return apiJson<HistoryItem>(`/history/${encodeURIComponent(id)}`);
 }

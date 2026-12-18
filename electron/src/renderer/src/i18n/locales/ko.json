@@ -2456,6 +2456,7 @@
     "unlock_confirm": "잠금을 해제하면 참조 또는 시드가 바뀌므로 이후 오디오를 정확히 재현할 수 없습니다. 계속할까요?"
   },
   "nav": {
+    "music": "음악",
     "api_activity": "API 활동",
     "home": "홈",
     "voice": "음성",
@@ -4701,6 +4702,7 @@
     "res_original": "원본"
   },
   "music": {
+    "make": "음악 만들기",
     "prompt": "음악 설명",
     "lyrics": "가사(선택 사항)",
     "score": "악보 생성"

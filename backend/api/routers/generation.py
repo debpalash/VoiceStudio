@@ -3260,10 +3260,12 @@ def _history_item(row, text_limit: Optional[int] = None) -> dict:
 )
 def list_history(
     text_limit: Annotated[Optional[int], Query(ge=1, le=100_000)] = None,
+    music_only: bool = False,
 ):
     """The newest 50 generations plus every starred take, newest first, kept to
     rows whose audio still exists on disk.
 
+    Music Gallery requests every retained song independently of the recent window.
     Starred takes ride along past the 50-row window so a keeper can never age
     off the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,
     manual cleanup) used to come back anyway and render dead players that 404
@@ -3273,6 +3275,11 @@ def list_history(
         "OR id IN (SELECT id FROM generation_history ORDER BY created_at DESC LIMIT 50) "
         "ORDER BY created_at DESC"
     )
+    if music_only:
+        query = (
+            "SELECT * FROM generation_history WHERE mode='music' "
+            "AND audio_path IS NOT NULL AND audio_path != '' ORDER BY created_at DESC"
+        )
     with db_conn() as conn:
         try:
             rows = conn.execute(query).fetchall()

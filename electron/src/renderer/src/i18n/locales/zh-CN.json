@@ -2456,6 +2456,7 @@
     "used_title": "此声音的使用位置"
   },
   "nav": {
+    "music": "音乐",
     "api_activity": "API 活动",
     "home": "主页",
     "voice": "声音",
@@ -4701,6 +4702,7 @@
     "res_original": "原始"
   },
   "music": {
+    "make": "创作音乐",
     "prompt": "描述音乐",
     "lyrics": "歌词（选填）",
     "score": "生成乐谱"

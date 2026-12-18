@@ -2456,6 +2456,7 @@
     "attest_clear": "Onayı kaldır"
   },
   "nav": {
+    "music": "Müzik",
     "api_activity": "API Etkinliği",
     "home": "Ana sayfa",
     "voice": "Ses",
@@ -4701,6 +4702,7 @@
     "res_original": "Orijinal"
   },
   "music": {
+    "make": "Müzik oluştur",
     "prompt": "Müziği tarif edin",
     "lyrics": "Şarkı sözleri (isteğe bağlı)",
     "score": "Nota oluştur"

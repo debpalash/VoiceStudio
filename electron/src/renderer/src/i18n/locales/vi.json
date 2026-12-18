@@ -2456,6 +2456,7 @@
     "attest_clear": "Gỡ xác nhận"
   },
   "nav": {
+    "music": "Âm nhạc",
     "api_activity": "Hoạt động API",
     "home": "Trang chủ",
     "voice": "Giọng nói",
@@ -4701,6 +4702,7 @@
     "res_original": "Gốc"
   },
   "music": {
+    "make": "Tạo nhạc",
     "prompt": "Mô tả âm nhạc",
     "lyrics": "Lời bài hát (không bắt buộc)",
     "score": "Tạo bản nhạc ký âm"

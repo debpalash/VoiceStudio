@@ -351,6 +351,7 @@
     "not_found_body": "Alamat ini tidak sepadan dengan mana-mana halaman dalam VoiceStudio."
   },
   "nav": {
+    "music": "Muzik",
     "api_activity": "Aktiviti API",
     "home": "Laman utama",
     "voice": "Suara",
@@ -4701,6 +4702,7 @@
     "res_original": "Asal"
   },
   "music": {
+    "make": "Cipta muzik",
     "prompt": "Terangkan muzik",
     "lyrics": "Lirik (pilihan)",
     "score": "Jana skor muzik"

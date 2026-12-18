@@ -351,6 +351,7 @@
     "not_found_body": "Denne adressen samsvarer ikke med noen side i VoiceStudio."
   },
   "nav": {
+    "music": "Musikk",
     "api_activity": "API-aktivitet",
     "home": "Hjem",
     "voice": "Stemme",
@@ -4701,6 +4702,7 @@
     "res_original": "Opprinnelig"
   },
   "music": {
+    "make": "Lag musikk",
     "prompt": "Beskriv musikken",
     "lyrics": "Sangtekst (valgfritt)",
     "score": "Lag et partitur"

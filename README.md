@@ -61,7 +61,7 @@
 ## What you can do
 
 Create local instrumental tracks or songs with [ACE Music](https://acemusic.ai)
-in **Tools → ACE Music**. See the [setup and model terms](docs/engines/ace-music-flash.md).
+in **Music → Make Music**. See the [setup and model terms](docs/engines/ace-music-flash.md).
 
 <table>
   <tr>

@@ -1,4 +1,4 @@
-import { createGenerationSession } from './generation-session';
+import { createGenerationSession } from '../tools/generation-session';
 import { useRef, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';

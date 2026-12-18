@@ -6,7 +6,7 @@ The tool has no voice cloning, audio upload or cover controls.
 
 ## First track
 
-1. Open **Tools → ACE Music**. Read **Model terms**, then choose **Install**.
+1. Open **Music → Make Music**. Read **Model terms**, then choose **Install**.
    Review the licence dialog. If prompted, choose Install again after accepting.
 2. Choose Jazz, Synthwave, Ambient or Soul to load a prompt, then edit it.
    Click the selected preset again to restore your previous custom prompt.
@@ -20,9 +20,15 @@ The tool has no voice cloning, audio upload or cover controls.
 4. Choose **Generate**. Play or save the finished stereo 48 kHz WAV.
    Actual duration can vary. The take is also saved in local history.
 
+## Music gallery
+
+Open **Music → Gallery** to play, star or save songs created on this backend.
+The list includes older tracks still in local history. Star tracks to protect them
+from automatic history pruning. Clearing history also clears the gallery.
+
 ## Switching tabs
 
-You can leave Tools while a track renders. A spinner beside ACE Music marks
+You can leave Music while a track renders. A spinner in the music gallery marks
 the active job. Return to see your draft, settings and finished audio, or
 choose **Cancel** to stop the render. Sound Effects, A/B Voice Comparison
 and Convert also keep running across tab changes. Keep the app open until

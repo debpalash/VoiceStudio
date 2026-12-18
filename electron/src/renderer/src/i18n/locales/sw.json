@@ -351,6 +351,7 @@
     "not_found_body": "Anwani hii hailinganishi ukurasa wowote katika VoiceStudio."
   },
   "nav": {
+    "music": "Muziki",
     "api_activity": "Shughuli za API",
     "home": "Mwanzo",
     "voice": "Sauti",
@@ -4701,6 +4702,7 @@
     "res_original": "Asili"
   },
   "music": {
+    "make": "Tunga muziki",
     "prompt": "Eleza muziki",
     "lyrics": "Maneno ya wimbo (si lazima)",
     "score": "Unda noti za muziki"

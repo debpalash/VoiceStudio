@@ -351,6 +351,7 @@
     "not_found_body": "Ang address na ito ay hindi tumutugma sa anumang pahina sa VoiceStudio."
   },
   "nav": {
+    "music": "Musika",
     "api_activity": "Aktibidad ng API",
     "home": "Pangunahing pahina",
     "voice": "Boses",
@@ -4701,6 +4702,7 @@
     "res_original": "Orihinal"
   },
   "music": {
+    "make": "Gumawa ng musika",
     "prompt": "Ilarawan ang musika",
     "lyrics": "Mga titik ng kanta (opsyonal)",
     "score": "Gumawa ng partitura"

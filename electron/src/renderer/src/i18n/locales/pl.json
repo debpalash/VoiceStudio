@@ -2496,6 +2496,7 @@
     "dubbed_segments_many": "Segmenty z dubbingiem: {{count}}"
   },
   "nav": {
+    "music": "Muzyka",
     "api_activity": "Aktywność API",
     "home": "Strona główna",
     "voice": "Głos",
@@ -4753,6 +4754,7 @@
     "res_original": "Oryginalna"
   },
   "music": {
+    "make": "Twórz muzykę",
     "prompt": "Opisz muzykę",
     "lyrics": "Tekst piosenki (opcjonalnie)",
     "score": "Wygeneruj partyturę"

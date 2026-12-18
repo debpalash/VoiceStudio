@@ -2456,6 +2456,7 @@
     "attest_clear": "確認を取り消す"
   },
   "nav": {
+    "music": "音楽",
     "api_activity": "APIアクティビティ",
     "home": "ホーム",
     "voice": "音声",
@@ -4701,6 +4702,7 @@
     "res_original": "元のまま"
   },
   "music": {
+    "make": "音楽を作成",
     "prompt": "音楽のイメージを説明",
     "lyrics": "歌詞（任意）",
     "score": "楽譜を生成"

@@ -355,6 +355,7 @@
     "not_found_body": "Ova adresa ne odgovara nijednoj stranici u VoiceStudio."
   },
   "nav": {
+    "music": "Glazba",
     "api_activity": "Aktivnost API-ja",
     "home": "Početna",
     "voice": "Glas",
@@ -4727,6 +4728,7 @@
     "res_original": "Izvorni"
   },
   "music": {
+    "make": "Stvori glazbu",
     "prompt": "Opišite glazbu",
     "lyrics": "Tekst pjesme (neobavezno)",
     "score": "Generiraj partituru"

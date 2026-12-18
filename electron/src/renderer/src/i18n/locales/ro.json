@@ -355,6 +355,7 @@
     "not_found_body": "Această adresă nu corespunde niciunei pagini din VoiceStudio."
   },
   "nav": {
+    "music": "Muzică",
     "api_activity": "Activitatea API",
     "home": "Acasă",
     "voice": "Voce",
@@ -4727,6 +4728,7 @@
     "res_original": "Original"
   },
   "music": {
+    "make": "Creează muzică",
     "prompt": "Descrie muzica",
     "lyrics": "Versuri (opțional)",
     "score": "Generează o partitură"

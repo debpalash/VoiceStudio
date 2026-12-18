@@ -19669,7 +19669,7 @@
     "summary": "Clear History"
    },
    "get": {
-    "description": "The newest 50 generations plus every starred take, newest first, kept to\nrows whose audio still exists on disk.\n\nStarred takes ride along past the 50-row window so a keeper can never age\noff the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,\nmanual cleanup) used to come back anyway and render dead players that 404\non every fetch; prune them here so the UI never sees them again.",
+    "description": "The newest 50 generations plus every starred take, newest first, kept to\nrows whose audio still exists on disk.\n\nMusic Gallery requests every retained song independently of the recent window.\nStarred takes ride along past the 50-row window so a keeper can never age\noff the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,\nmanual cleanup) used to come back anyway and render dead players that 404\non every fetch; prune them here so the UI never sees them again.",
     "operationId": "list_history_history_get",
     "parameters": [
      {
@@ -19688,6 +19688,16 @@
         }
        ],
        "title": "Text Limit"
+      }
+     },
+     {
+      "in": "query",
+      "name": "music_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Music Only",
+       "type": "boolean"
       }
      }
     ],

@@ -2476,6 +2476,7 @@
     "dubbed_segments_many": "{{count}} segmenti doppiati"
   },
   "nav": {
+    "music": "Musica",
     "api_activity": "Attività API",
     "home": "Home",
     "voice": "Voce",
@@ -4727,6 +4728,7 @@
     "res_original": "Originale"
   },
   "music": {
+    "make": "Crea musica",
     "prompt": "Descrivi la musica",
     "lyrics": "Testo del brano (facoltativo)",
     "score": "Genera uno spartito"

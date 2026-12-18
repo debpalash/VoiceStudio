@@ -1,4 +1,4 @@
-"""Opt-in music generation for Tools. ACE Music https://acemusic.ai"""
+"""Opt-in music generation for the Music workspace. ACE Music https://acemusic.ai"""
 
 import asyncio
 import contextlib
@@ -65,7 +65,7 @@ async def generate(song: Song, request: Request):
 
     await asyncio.to_thread(ensure_accepted, [ace_music.REPO])
     if not await asyncio.to_thread(ace_music.installed):
-        raise HTTPException(409, "Install ACE Music v1 Flash in Tools first.")
+        raise HTTPException(409, "Install ACE Music v1 Flash in Music first.")
     start = time.time()
     params = song.model_dump()
     if song.seed is None:

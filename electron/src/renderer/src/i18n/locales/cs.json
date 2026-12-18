@@ -359,6 +359,7 @@
     "not_found_body": "Tato adresa neodpovídá žádné stránce v VoiceStudio."
   },
   "nav": {
+    "music": "Hudba",
     "api_activity": "Aktivita API",
     "home": "Domů",
     "voice": "Hlas",
@@ -4753,6 +4754,7 @@
     "res_original": "Originál"
   },
   "music": {
+    "make": "Vytvořit hudbu",
     "prompt": "Popište hudbu",
     "lyrics": "Text písně (volitelné)",
     "score": "Vygenerovat partituru"

@@ -351,6 +351,7 @@
     "not_found_body": "See aadress ei sobi ühelegi leheküljele VoiceStudio."
   },
   "nav": {
+    "music": "Muusika",
     "api_activity": "API tegevus",
     "home": "Avaleht",
     "voice": "Hääl",
@@ -4701,6 +4702,7 @@
     "res_original": "Algne"
   },
   "music": {
+    "make": "Loo muusikat",
     "prompt": "Kirjelda muusikat",
     "lyrics": "Laulusõnad (valikuline)",
     "score": "Loo partituur"

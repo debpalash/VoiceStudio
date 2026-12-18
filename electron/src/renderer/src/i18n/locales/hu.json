@@ -351,6 +351,7 @@
     "not_found_body": "Ez a cím nem egyezik meg egyetlen oldallal sem a VoiceStudio-ban."
   },
   "nav": {
+    "music": "Zene",
     "api_activity": "API-tevékenység",
     "home": "Kezdőlap",
     "voice": "Hang",
@@ -4701,6 +4702,7 @@
     "res_original": "Eredeti"
   },
   "music": {
+    "make": "Zene készítése",
     "prompt": "A zene leírása",
     "lyrics": "Dalszöveg (nem kötelező)",
     "score": "Kotta készítése"

@@ -2456,6 +2456,7 @@
     "attest_clear": "Ta bort bekräftelse"
   },
   "nav": {
+    "music": "Musik",
     "api_activity": "API-aktivitet",
     "home": "Hem",
     "voice": "Röst",
@@ -4701,6 +4702,7 @@
     "res_original": "Original"
   },
   "music": {
+    "make": "Skapa musik",
     "prompt": "Beskriv musiken",
     "lyrics": "Sångtext (valfritt)",
     "score": "Skapa ett partitur"

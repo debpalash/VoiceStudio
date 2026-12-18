@@ -2456,6 +2456,7 @@
     "attest_clear": "Bevestiging verwijderen"
   },
   "nav": {
+    "music": "Muziek",
     "api_activity": "API-activiteit",
     "home": "Start",
     "voice": "Stem",
@@ -4701,6 +4702,7 @@
     "res_original": "Origineel"
   },
   "music": {
+    "make": "Muziek maken",
     "prompt": "Beschrijf de muziek",
     "lyrics": "Songtekst (optioneel)",
     "score": "Partituur maken"
