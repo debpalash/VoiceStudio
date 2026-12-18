@@ -355,3 +355,8 @@ def test_spelled_initials_keep_the_surrounding_voice_context():
     assert [s.text for s in plan_spans("[slow]La [spell]API[/spell][/slow] fin")] == ["La A P I", " fin"]
     spans = plan_spans("La [spell]API[/spell]\n\nfin", JoinOptions(paragraph_gap_ms=200))
     assert [(s.text.strip(), s.pause_ms) for s in spans] == [("La A P I", 200), ("fin", 0)]
+
+
+def test_nested_formatting_does_not_insert_a_spelling_boundary():
+    text = "[fast]inter[emphasis][fast]national[/fast][/emphasis][/fast]"
+    assert "".join(span.text for span in plan_spans(text)) == "international"

@@ -140,6 +140,7 @@ class _SsmlState:
         result = []
         for speed, group in groupby(segs, key=lambda seg: seg["speed"]):
             parts = []
+            previous_spell = False
             for seg in group:
                 raw = seg["text"]
                 spoken = spell_out(raw) if seg["spell"] else raw
@@ -147,9 +148,10 @@ class _SsmlState:
                     spoken = raw[:len(raw) - len(raw.lstrip())] + spoken + raw[len(raw.rstrip()):]
                 elif not spoken:
                     spoken = raw
-                if parts and ends_word(parts[-1]) and spoken[:1].isalnum():
+                if parts and (previous_spell or seg["spell"]) and ends_word(parts[-1]) and spoken[:1].isalnum():
                     parts.append(" ")
                 parts.append(spoken)
+                previous_spell = seg["spell"]
             result.append(("".join(parts), speed))
         return result
 
