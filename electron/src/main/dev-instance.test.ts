@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  applyLocalDevPorts,
   devElectronPids,
   devInstancePorts,
   replacePreviousDevInstance,
@@ -9,6 +10,45 @@ import {
 } from '../../scripts/dev.mjs';
 
 describe('bun dev replaces an earlier dev instance', () => {
+  it('uses checkout-local ports for both cleanup and launch without importing other settings', async () => {
+    const env = {};
+    applyLocalDevPorts(env, () =>
+      [
+        'OMNIVOICE_UI_PORT="3922"',
+        'VOICESTUDIO_ELECTRON_PROXY_PORT=3923 # keep the installed app running',
+        'OMNIVOICE_PORT=3924',
+        'VOICESTUDIO_ALLOW_MULTIPLE_INSTANCES=1',
+        'ELECTRON_EXEC_PATH=other-binary',
+      ].join('\n'),
+    );
+    const clear = vi.fn();
+    await replacePreviousDevInstance(env, clear, vi.fn());
+    expect(clear).toHaveBeenCalledWith([3923, 3922]);
+    expect(env).toEqual({ OMNIVOICE_UI_PORT: '3922', VOICESTUDIO_ELECTRON_PROXY_PORT: '3923' });
+  });
+
+  it('keeps shell overrides, including the renderer alias and an ephemeral proxy', () => {
+    const env = { VOICESTUDIO_UI_PORT: '4102', VOICESTUDIO_ELECTRON_PROXY_PORT: '0' };
+    applyLocalDevPorts(env, () => 'OMNIVOICE_UI_PORT=3922\nVOICESTUDIO_ELECTRON_PROXY_PORT=3923');
+    expect(devInstancePorts(env)).toEqual([4102]);
+    const canonical = { OMNIVOICE_UI_PORT: '4202' };
+    applyLocalDevPorts(canonical, () => 'VOICESTUDIO_UI_PORT=4000');
+    expect(devInstancePorts(canonical)).toEqual([3903, 4202]);
+  });
+
+  it('uses default ports without a local file and reports unreadable overrides', () => {
+    const env = {};
+    applyLocalDevPorts(env, () => {
+      throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+    });
+    expect(devInstancePorts(env)).toEqual([3903, 3902]);
+    expect(() =>
+      applyLocalDevPorts(env, () => {
+        throw Object.assign(new Error('unreadable'), { code: 'EACCES' });
+      }),
+    ).toThrow('unreadable');
+  });
+
   it('clears only the dev proxy and renderer ports, never the backend port', () => {
     expect(devInstancePorts({})).toEqual([3903, 3902]);
     expect(
