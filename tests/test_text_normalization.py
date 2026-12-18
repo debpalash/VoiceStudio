@@ -214,6 +214,23 @@ _CHANGE_CASES = [
     ("Urdu", "[pause 300ms] 42 [voice:Ali]", "[pause 300ms] بیالیس [voice:Ali]"),
     # Urdu (Extended Arabic-Indic) digits are digits too.
     ("Urdu", "سن ۱۹۵۶ میں", "سن انیس سو چھپن میں"),
+    # Bengali goes through the native verbalizer (num2words has no bn locale):
+    # OmniVoice garbled raw digits ("২০২৬ সালের" heard as "দুইজার দজার").
+    ("Bengali", "২০২৬ সালের ১৫ ডিসেম্বর", "দুই হাজার ছাব্বিশ সালের পনেরো ডিসেম্বর"),
+    ("Bengali", "১৯৭১ সালে", "উনিশশো একাত্তর সালে"),
+    ("Bengali", "আমি 25 টাকা দিলাম", "আমি পঁচিশ টাকা দিলাম"),
+    ("Bengali", "দাম ১,২৫,০০০ টাকা", "দাম এক লাখ পঁচিশ হাজার টাকা"),
+    ("Bengali", "দাম 125,000 টাকা", "দাম এক লাখ পঁচিশ হাজার টাকা"),
+    ("Bengali", "১২৩৪৫৬৭৮ টাকা", "এক কোটি তেইশ লাখ পঁয়তাল্লিশ হাজার ছয়শো আটাত্তর টাকা"),
+    ("Bengali", "৫০% ছাড়", "পঞ্চাশ শতাংশ ছাড়"),
+    ("Bengali", "৩.৫ কিলোমিটার", "তিন দশমিক পাঁচ কিলোমিটার"),
+    # Phone numbers and leading-zero codes are read digit by digit.
+    ("Bengali", "ফোন ০১৭১২৩৪৫৬৭৮", "ফোন শূন্য এক সাত এক দুই তিন চার পাঁচ ছয় সাত আট"),
+    ("Bengali", "কোড ০০৭", "কোড শূন্য শূন্য সাত"),
+    ("Bangla", "১০০ জন", "একশো জন"),
+    ("bn", "১০০ জন", "একশো জন"),
+    ("bn-BD", "১০০ জন", "একশো জন"),
+    ("Bengali", "[pause 300ms] ৪২ [voice:Rafi]", "[pause 300ms] বিয়াল্লিশ [voice:Rafi]"),
     # Tilde between two numbers is spoken instead of being swallowed.
     ("Korean", "사과 3~5개 주세요", "사과 3에서 5개 주세요"),
     ("Korean", "가격은 1000~2000원입니다", "가격은 1000에서 2000원입니다"),
@@ -380,6 +397,11 @@ _UNCHANGED_CASES = [
     ("Urdu", "کوڈ ۰۰۷"),                          # native leading-zero code
     ("Urdu", "1234567 نمبر"),                     # 7+ digits: an ID
     ("Urdu", "ورژن 3.5.1"),                       # version string
+    # Bengali native path: ranges, dates, versions and non-grouping commas stay
+    ("Bengali", "তারিখ ১০-১২-২০২৫"),               # hyphenated date
+    ("Bengali", "পৃষ্ঠা ৩-৫ পড়ুন"),                # range
+    ("Bengali", "সংস্করণ ৩.৫.১"),                  # version string
+    ("Bengali", "১০,২০,৩০ নম্বর"),                 # a list, not a grouped amount
     # Arabic num2words must preserve zero-prefixed identifiers.
     ("ar", "رقم الطلب ٠٠٤٢ محفوظ"),
     # Digit-range rule: only a clean tilde between two numbers is rewritten.

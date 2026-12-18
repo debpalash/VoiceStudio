@@ -22,7 +22,7 @@ Design rules (load-bearing):
     display name from electron/src/shared/languages.json or an ISO-ish code — both
     resolve via :func:`_num2words_lang`). A language num2words does not
     know may be listed in ``_NATIVE_VERBALIZERS`` and spoken by its own small
-    module (Malayalam today); any other language keeps its digits.
+    module (Malayalam, Urdu, Bengali); any other language keeps its digits.
     Clock times / ordinals / currency are English and Portuguese (their spoken form is
     language-specific); decimals only for locales whose num2words rendering
     was vetted. CJK scripts pass through the safety filters untouched — no
@@ -84,6 +84,8 @@ _FULL_NAME_TO_CODE = {
     "english": "en",
     "malayalam": "ml",
     "urdu": "ur",
+    "bengali": "bn",
+    "bangla": "bn",
     "german": "de",
     "spanish": "es",
     "french": "fr",
@@ -971,10 +973,25 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
 
 # Urdu (ur) followed for the same reason: OmniVoice read "1956" as "انیس سو سپنس", while
 # the sentence spelled out in Urdu words came back with 0% CER.
+# Bengali (bn) likewise: "২০২৬ সালের" was heard as "দুইজার দজার". Its module also
+# reads comma-grouped amounts and leading-zero phone numbers/codes, which
+# Bangla text writes constantly and the engine garbles as digits.
 _NATIVE_VERBALIZERS = {
     "ml": "services.number_words_ml",
     "ur": "services.number_words_ur",
+    "bn": "services.number_words_bn",
 }
+
+# Optional native steps, used only when the language's module defines the
+# matching function. A comma-grouped amount ("১,২৫,০০০", "125,000"):
+_NATIVE_GROUPED_RE = re.compile(
+    r"(?<![\w.,:/$%-])(\d{1,3}(?:,\d{2,3})+)(?![\w:/%-])(?![.,]\d)"
+)
+# A digit run the integer rule leaves alone: a leading-zero code or phone
+# number ("০১৭১২৩৪৫৬৭৮") or a 7+ digit number.
+_NATIVE_DIGIT_RUN_RE = re.compile(r"(?<![\w.,:/$%-])(\d{2,15})(?![\w:/%-])(?![.,]\d)")
+# Longer runs are identifiers; read them digit by digit rather than as amounts.
+_NATIVE_MAX_CARDINAL_DIGITS = 9
 
 
 def _native_lang(language: Optional[str]) -> Optional[str]:
@@ -1001,14 +1018,32 @@ def _numbers_to_words_native(text: str, lang: str) -> str:
 
         return pattern.sub(one, source)
 
-    # Percentages and decimals first, so the integer pass never sees their digits.
-    steps = (
+    # Grouped amounts, percentages and decimals first, so the integer pass
+    # never sees their digits.
+    steps = []
+    if hasattr(words, "grouped"):
+        steps.append((_NATIVE_GROUPED_RE, lambda m: words.grouped(m.group(1))))
+    steps += [
         (_PERCENT_RE, lambda m: words.percent(m.group(1))),
         (_DECIMAL_RE, lambda m: words.decimal(int(m.group(1)), m.group(2))),
         (_INTEGER_RE, lambda m: words.cardinal(int(m.group(1)))),
-    )
+    ]
     for pattern, speak in steps:
         text = rewrite(pattern, speak, text)
+
+    if hasattr(words, "digit_string"):
+        def digit_run(m: re.Match) -> str:
+            raw = m.group(1)
+            if _glued_to_mark(m):
+                return m.group(0)
+            try:
+                if _leading_zero(raw) or len(raw) > _NATIVE_MAX_CARDINAL_DIGITS:
+                    return words.digit_string(raw)
+                return words.cardinal(int(raw))
+            except Exception:  # noqa: BLE001
+                return m.group(0)
+
+        text = _NATIVE_DIGIT_RUN_RE.sub(digit_run, text)
     return text
 
 
