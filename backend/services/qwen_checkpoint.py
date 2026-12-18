@@ -6,9 +6,8 @@ from pathlib import Path
 VARIANTS = ("base", "voice_design", "custom_voice")
 
 
-def checkpoint_config() -> dict | None:
+def read_checkpoint(path: str | None) -> dict | None:
     """Read the small local metadata file even when a rewrite preserved its timestamps."""
-    path = os.environ.get("VOICESTUDIO_QWEN_CUDA_MODEL")
     if not path:
         # With no override, the managed worker supplies its own Base checkpoint.
         return {}
@@ -22,7 +21,14 @@ def checkpoint_config() -> dict | None:
 def checkpoint_variant() -> str | None:
     """``base`` / ``voice_design`` / ``custom_voice``; ``None`` for a type this
     runtime cannot generate with. A checkpoint that names no type is Base."""
-    config = checkpoint_config()
+    return variant_from_config(checkpoint_config())
+
+
+def checkpoint_config() -> dict | None:
+    return read_checkpoint(os.environ.get("VOICESTUDIO_QWEN_CUDA_MODEL"))
+
+
+def variant_from_config(config: dict | None) -> str | None:
     if config is None:
         return None
     variant = config.get("tts_model_type", "base")

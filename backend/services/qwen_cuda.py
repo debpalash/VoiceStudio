@@ -21,7 +21,7 @@ from threading import Lock
 
 import torch
 
-from services.qwen_checkpoint import checkpoint_config, checkpoint_variant
+from services.qwen_checkpoint import checkpoint_config, checkpoint_variant, read_checkpoint, variant_from_config
 from services.tts_backend import TTSBackend, TTSInputError
 
 _VARIANT_NAMES = {
@@ -33,7 +33,10 @@ _VARIANT_NAMES = {
 
 def checkpoint_speakers() -> list[str]:
     """A CustomVoice checkpoint's preset speakers, in the checkpoint's order."""
-    config = checkpoint_config()
+    return _speakers(checkpoint_config())
+
+
+def _speakers(config: dict | None) -> list[str]:
     if not config or config.get("tts_model_type") != "custom_voice":
         return []
     talker = config.get("talker_config")
@@ -41,8 +44,7 @@ def checkpoint_speakers() -> list[str]:
     return [name for name in speakers if isinstance(name, str)] if isinstance(speakers, dict) else []
 
 
-def _accepts_direction() -> bool:
-    config = checkpoint_config() or {}
+def _accepts_direction(config: dict) -> bool:
     variant = config.get("tts_model_type")
     return variant == "voice_design" or (
         variant == "custom_voice" and config.get("tts_model_size") != "0b6"
@@ -71,7 +73,7 @@ class QwenCUDABackend(TTSBackend):
     supports_cloning = _FromCheckpoint(lambda: checkpoint_variant() == "base")
     supports_voice_design = _FromCheckpoint(lambda: checkpoint_variant() == "voice_design")
     # VoiceDesign and CustomVoice read ``instruct`` as a written direction.
-    instruct_directs_delivery = _FromCheckpoint(_accepts_direction)
+    instruct_directs_delivery = _FromCheckpoint(lambda: _accepts_direction(checkpoint_config() or {}))
     PRESET_VOICES = _FromCheckpoint(checkpoint_speakers)
     DEFAULT_VOICE = _FromCheckpoint(lambda: next(iter(checkpoint_speakers()), None))
     # faster-qwen3-tts has no speed control; [slow]/[fast]/[emphasis] are refused.
@@ -88,7 +90,7 @@ class QwenCUDABackend(TTSBackend):
     def __init__(self):
         self._model = None
         self._prompts = OrderedDict()
-        self._load_lock = Lock()
+        self._loaded_checkpoint = None
         self._lock = Lock()
 
     @property
@@ -111,24 +113,45 @@ class QwenCUDABackend(TTSBackend):
         return True, "ready"
 
     def _ensure_loaded(self):
-        with self._load_lock:
-            if self._model is None:
-                from faster_qwen3_tts import FasterQwen3TTS
+        path = os.environ.get("VOICESTUDIO_QWEN_CUDA_MODEL")
+        config = read_checkpoint(path)
+        if config is None or variant_from_config(config) is None:
+            raise TTSInputError("Unreadable or unsupported Qwen3-TTS checkpoint configuration.")
+        if self._model is not None and self._loaded_checkpoint == (path, config):
+            return
+        if not self._lock.acquire(blocking=False):
+            from services.model_manager import GpuPoolBusyError
 
-                engine = FasterQwen3TTS.from_pretrained(
-                    os.environ["VOICESTUDIO_QWEN_CUDA_MODEL"], local_files_only=True,
-                )
-                model = engine.model.model
-                # The Base prompt encoder receives mel features in the main
-                # model dtype. Keep its convolution weights and biases in that
-                # dtype. VoiceDesign and CustomVoice have no prompt encoder.
-                encoder = getattr(model, "speaker_encoder", None)
-                if encoder is not None:
-                    encoder.to(dtype=model.dtype)
-                self._model = engine
+            raise GpuPoolBusyError(f"{self.display_name} is already generating speech.", retry_after=1)
+        try:
+            self._load_checkpoint(path, config)
+        finally:
+            self._lock.release()
+
+    def _load_checkpoint(self, path: str | None, config: dict):
+        # The generation lock protects both the engine and its prompt cache.
+        if self._model is not None:
+            if self._loaded_checkpoint == (path, config):
+                return
+            self.unload()
+        if not path:
+            raise TTSInputError("Set VOICESTUDIO_QWEN_CUDA_MODEL to a local Qwen3-TTS checkpoint.")
+        from faster_qwen3_tts import FasterQwen3TTS
+
+        engine = FasterQwen3TTS.from_pretrained(path, local_files_only=True)
+        if read_checkpoint(path) != config:
+            raise TTSInputError("Qwen3-TTS checkpoint changed during loading. Retry generation.")
+        model = engine.model.model
+        # Only Base encodes reference prompts, using the main model dtype.
+        encoder = getattr(model, "speaker_encoder", None)
+        if encoder is not None:
+            encoder.to(dtype=model.dtype)
+        self._model = engine
+        self._loaded_checkpoint = (path, config)
 
     def unload(self):
         self._prompts.clear()
+        self._loaded_checkpoint = None
         super().unload()
 
     def can_stream(self, **kw):
@@ -167,11 +190,15 @@ class QwenCUDABackend(TTSBackend):
                      seed=None, **kw):
         import numpy as np
 
-        variant = checkpoint_variant() or "base"
+        path = os.environ.get("VOICESTUDIO_QWEN_CUDA_MODEL")
+        config = read_checkpoint(path)
+        variant = variant_from_config(config)
+        if config is None or variant is None:
+            raise TTSInputError("Unreadable or unsupported Qwen3-TTS checkpoint configuration.")
         instruct = (kw.get("instruct") or "").strip() or None
         if variant != "base" and (ref_audio or ref_text):
             raise TTSInputError("Cloning a saved reference requires Qwen3-TTS Base.")
-        if variant == "custom_voice" and instruct and not self.instruct_directs_delivery:
+        if variant == "custom_voice" and instruct and not _accepts_direction(config):
             raise TTSInputError("This CustomVoice checkpoint cannot apply a delivery direction.")
         speaker = None
         if variant == "base":
@@ -179,7 +206,7 @@ class QwenCUDABackend(TTSBackend):
         elif variant == "voice_design" and not instruct:
             raise TTSInputError("Qwen3-TTS VoiceDesign needs a description of the voice.")
         elif variant == "custom_voice":
-            speakers = checkpoint_speakers()
+            speakers = _speakers(config)
             speaker = kw.get("voice") or next(iter(speakers), None)
             if speaker not in speakers:
                 raise TTSInputError(
@@ -187,7 +214,6 @@ class QwenCUDABackend(TTSBackend):
                     + ", ".join(speakers) + ".")
         code = self._check_language(language)
         language_name = self.languages.get(code, "Auto")
-        self._ensure_loaded()
         # A native response can hold the engine across network writes.
         # Buffered callers must not park the shared GPU worker behind it.
         if not self._lock.acquire(blocking=False):
@@ -195,6 +221,7 @@ class QwenCUDABackend(TTSBackend):
 
             raise GpuPoolBusyError(f"{self.display_name} is already generating speech.", retry_after=1)
         try:
+            self._load_checkpoint(path, config)
             with torch.random.fork_rng(devices=[0], enabled=seed is not None):
                 if seed is not None:
                     torch.manual_seed(seed)

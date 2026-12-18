@@ -7,6 +7,13 @@ import soundfile as sf
 import torch
 
 
+def _current_checkpoint():
+    import os
+    from services.qwen_checkpoint import checkpoint_config
+
+    return os.environ.get("VOICESTUDIO_QWEN_CUDA_MODEL"), checkpoint_config()
+
+
 def test_qwen_cuda_caches_reference_and_owns_streamed_audio(tmp_path):
     from services.qwen_cuda import QwenCUDABackend
 
@@ -31,6 +38,7 @@ def test_qwen_cuda_caches_reference_and_owns_streamed_audio(tmp_path):
         yield buffer, 24000, {}
 
     engine = QwenCUDABackend()
+    engine._loaded_checkpoint = _current_checkpoint()
     engine._model = SimpleNamespace(
         model=SimpleNamespace(create_voice_clone_prompt=create_prompt),
         generate_voice_clone_streaming=generate_stream,
@@ -61,6 +69,7 @@ def test_qwen_cuda_reports_missing_or_unreadable_reference(tmp_path):
         next(engine.stream_audio("Hello.", ref_audio=reference, ref_text="Reference"))
 
     reference.write_bytes(b"invalid audio")
+    engine._loaded_checkpoint = _current_checkpoint()
     engine._model = SimpleNamespace()
     with pytest.raises(TTSInputError, match="could not be decoded"):
         next(engine.stream_audio("Hello.", ref_audio=reference, ref_text="Reference"))
@@ -70,6 +79,7 @@ def test_qwen_cuda_ready_does_not_wait_for_generation_lock():
     from services.qwen_cuda import QwenCUDABackend
 
     engine = QwenCUDABackend()
+    engine._loaded_checkpoint = _current_checkpoint()
     engine._model = SimpleNamespace()
 
     class HeldByStream:
@@ -92,6 +102,7 @@ def test_qwen_cuda_buffered_generation_retries_while_native_stream_holds_engine(
         yield np.ones(2, dtype=np.float32), 24000, {}
 
     engine = QwenCUDABackend()
+    engine._loaded_checkpoint = _current_checkpoint()
     engine._model = SimpleNamespace(
         model=SimpleNamespace(create_voice_clone_prompt=lambda **kwargs: None),
         generate_voice_clone_streaming=generate_stream,
@@ -116,6 +127,7 @@ def _loaded_engine():
             yield np.full(2, value, dtype=np.float32), 24000, {}
 
     engine = QwenCUDABackend()
+    engine._loaded_checkpoint = _current_checkpoint()
     engine._model = SimpleNamespace(
         model=SimpleNamespace(create_voice_clone_prompt=lambda **kwargs: None),
         generate_voice_clone_streaming=generate_stream,
@@ -205,6 +217,7 @@ def test_qwen_cuda_voice_design_passes_the_description(tmp_path, monkeypatch):
     _checkpoint(tmp_path, monkeypatch, tts_model_type="voice_design")
     calls = []
     engine = QwenCUDABackend()
+    engine._loaded_checkpoint = _current_checkpoint()
     engine._model = SimpleNamespace(
         generate_voice_design_streaming=_streaming("design", calls),
         generate_voice_clone_streaming=_streaming("clone", calls),
@@ -225,6 +238,7 @@ def test_qwen_cuda_custom_voice_uses_a_checkpoint_speaker(tmp_path, monkeypatch)
                 talker_config={"spk_id": {"serena": 0, "ryan": 1}})
     calls = []
     engine = QwenCUDABackend()
+    engine._loaded_checkpoint = _current_checkpoint()
     engine._model = SimpleNamespace(generate_custom_voice_streaming=_streaming("custom", calls))
     engine.generate("Hi.", voice="ryan", instruct="Cheerful.")
     engine.generate("Hi.")
@@ -307,3 +321,39 @@ def test_configured_qwen_invalid_metadata_is_not_base(tmp_path, monkeypatch):
         assert QwenCUDABackend.display_name == "Qwen3-TTS"
     config.write_text("{}", encoding="utf-8")
     assert checkpoint_variant() == "base"
+
+
+def test_qwen_reloads_on_checkpoint_change_and_rejects_invalid_config(tmp_path, monkeypatch):
+    import sys
+    from services.qwen_cuda import QwenCUDABackend
+    from services.tts_backend import TTSInputError
+
+    loads = []
+    calls = []
+
+    def load(path, *, local_files_only):
+        assert local_files_only
+        loads.append(path)
+        return SimpleNamespace(
+            model=SimpleNamespace(model=SimpleNamespace()),
+            generate_voice_design_streaming=_streaming("design", calls),
+            generate_custom_voice_streaming=_streaming("custom", calls),
+        )
+
+    monkeypatch.setitem(sys.modules, "faster_qwen3_tts", SimpleNamespace(
+        FasterQwen3TTS=SimpleNamespace(from_pretrained=load),
+    ))
+    engine = QwenCUDABackend()
+    folder = _checkpoint(tmp_path, monkeypatch, tts_model_type="voice_design")
+    engine.generate("Hi.", instruct="Warm")
+    engine.generate("Hello.", instruct="Warm")
+    engine._prompts["old"] = object()
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice",
+                talker_config={"spk_id": {"ryan": 1}})
+    engine.generate("Hello.", voice="ryan")
+    assert loads == [str(folder), str(folder)]
+    assert not engine._prompts
+    (folder / "config.json").write_text("{", encoding="utf-8")
+    with pytest.raises(TTSInputError, match="checkpoint"):
+        engine.generate("Hi.", ref_audio="invalid.wav", ref_text="Hi.")
+    assert len(calls) == 3
