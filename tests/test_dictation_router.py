@@ -195,6 +195,20 @@ def test_import_requires_valid_local_model(client, monkeypatch):
     assert len(list(speech.folder().iterdir())) == 1
 
 
+def test_imported_default_requires_desktop_authority(client, monkeypatch):
+    from api.routers import dictation as dr
+
+    mid = "custom-" + "a" * 64
+    folder = dr.speech_gguf.folder()
+    folder.mkdir()
+    (folder / f"{mid}.gguf").write_bytes(b"GGUFfixture")
+    monkeypatch.setattr(dr, "has_direct_desktop_authority", lambda request: False)
+    response = client.post("/dictation/prefs", json={"model_id": mid, "enabled": False})
+    assert response.status_code == 403
+    assert not client._store
+    assert client.post("/dictation/prefs", json={"model_id": "asr-parakeet-v3"}).status_code == 200
+
+
 def test_missing_worker_only_offers_parakeet(client):
     from services import speech_gguf as speech
     speech.executable().unlink()

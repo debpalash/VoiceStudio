@@ -176,13 +176,16 @@ def set_dictation_prefs(req: DictationPrefsUpdate, request: Request = None):
                 detail=f"prompt must be at most {MAX_PROMPT_CHARS} characters",
             )
     if req.model_id is not None:
-        if not sd.is_sherpa_model(req.model_id):
+        spec = sd.get_spec(req.model_id)
+        if spec is None:
             raise HTTPException(
                 status_code=400,
                 detail=f"unknown dictation model_id {req.model_id!r}",
             )
         # Normalise to the canonical dictation id (accept repo_id too).
-        canonical = sd.get_spec(req.model_id).id
+        canonical = spec.id
+        if canonical.startswith("custom-") and not local:
+            raise HTTPException(status_code=403, detail="desktop origin required")
 
     # Reset before persisting: if the capture service is unavailable, the
     # request fails without claiming that settings which are not active were
