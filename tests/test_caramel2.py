@@ -430,3 +430,23 @@ def test_metal_cancellation_releases_worker(tmp_path):
             worker.generate()
     assert scope.delegate_ident is None
     assert worker.generate() is None
+
+
+def test_caramel_paused_stream_never_blocks_pool(monkeypatch):
+    from services import tts_backend as tts
+
+    engine = tts.Caramel2Backend()
+    monkeypatch.setattr(engine, "_model", object())
+    with tts.engine_in_use(engine, native=True):
+        with pytest.raises(tts.EngineBusyError):
+            engine._ensure_loaded()
+        with pytest.raises(tts.EngineBusyError):
+            engine.generate("Hi.")
+
+
+@pytest.mark.parametrize("options", [{"ref_audio": "saved.wav"}, {"voice": "saved-profile"}])
+def test_caramel_rejects_unsupported_voices(options):
+    from services import tts_backend as tts
+
+    with pytest.raises(tts.TTSInputError):
+        tts.Caramel2Backend._inputs("Hi.", options)

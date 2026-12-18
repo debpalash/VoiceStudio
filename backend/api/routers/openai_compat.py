@@ -729,8 +729,15 @@ async def _native_pcm_stream(backend, text, kw, *, sse, timed=False):
 
     def encode_mlx_next():
         # Reserve a shared GPU slot only while the thread-affine step runs.
-        step = _native_pcm_worker.submit(copy_context().run, encode_next)
         cancellation = current_cancellation()
+
+        def advance():
+            if cancellation is None:
+                return encode_next()
+            with cancellation.activate():
+                return encode_next()
+
+        step = _native_pcm_worker.submit(copy_context().run, advance)
         while not wait((step,), timeout=0.05).done:
             if cancellation is not None and cancellation.cancelled.is_set():
                 # The dedicated worker still owns the iterator. Its queued
@@ -955,7 +962,11 @@ async def create_speech(req: SpeechRequest):
     # engine preset (e.g. KittenTTS).
     voice = req.voice
     pronunciation_profile_id = None
-    if not _name_is_reserved(voice):
+    if backend.id == "caramel-2" and not _name_is_reserved(voice):
+        if voice not in backend.PRESET_VOICES:
+            raise OpenAIError(400, "Caramel-2 requires a built-in preset voice.", param="voice")
+        kw["voice"] = voice
+    elif not _name_is_reserved(voice):
         row = _resolve_voice_profile(voice)
         if row:
             pronunciation_profile_id = row["id"]

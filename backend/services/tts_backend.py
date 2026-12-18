@@ -2728,7 +2728,7 @@ class Caramel2Backend(TTSBackend):
 
     def _ensure_loaded(self):
         # The GPU gateway may prewarm independently of generate/stream_audio.
-        with self._generation_lock:
+        with engine_in_use(self, yield_to_native=True), self._generation_lock:
             self._load_locked()
 
     @staticmethod
@@ -2780,9 +2780,9 @@ class Caramel2Backend(TTSBackend):
 
         if not any(c.isalnum() for c in PAUSE_RE.sub("", text)):
             raise TTSInputError("Caramel-2 requires at least one word.")
-        voice = kw.get("voice")
-        if voice not in cls.PRESET_VOICES:
-            voice = cls.DEFAULT_VOICE
+        voice = kw.get("voice") or cls.DEFAULT_VOICE
+        if voice not in cls.PRESET_VOICES or kw.get("ref_audio") is not None or kw.get("ref_text"):
+            raise TTSInputError("Caramel-2 requires a built-in preset voice.")
         seed = kw.get("seed")
         tone = kw.get("tone", "normal")
         if tone not in cls.emotion_presets:
@@ -2803,9 +2803,11 @@ class Caramel2Backend(TTSBackend):
             raise TTSInputError("Caramel-2 requires 2 to 64 steps.")
         with self._generation_lock:
             self._load_locked()
+            # Keep the same model for the entire stream, even across a manual unload.
+            model = self._model
             for chunk in chunks:
                 self._check_cancelled()
-                for audio in self._model.stream(chunk, voice, seed, tone, steps):
+                for audio in model.stream(chunk, voice, seed, tone, steps):
                     yield torch.from_numpy(audio).view(1, -1)
 
     def generate(self, text: str, **kw) -> torch.Tensor:
@@ -2821,7 +2823,9 @@ class Caramel2Backend(TTSBackend):
         schedule = kw.get("schedule", "cosine125_180")
         if schedule not in SCHEDULES or best_of not in range(1, 5) or steps not in range(2, 65):
             raise TTSInputError("Invalid Caramel-2 sampling settings.")
-        with self._generation_lock:
+        # Native PCM needs the pool again for its next chunk. Never park a
+        # pool worker on the lock held across yields, even after warmup.
+        with engine_in_use(self, yield_to_native=True), self._generation_lock:
             self._load_locked()
             audio = []
             for chunk in chunks:
