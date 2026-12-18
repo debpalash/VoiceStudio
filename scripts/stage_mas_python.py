@@ -15,6 +15,17 @@ import shutil
 import subprocess
 import tempfile
 
+# App Review (guideline 2.5.1) rejects these as non-public API references.
+# Tk links the AppKit one; Accelerate-linked SciPy the BLAS ones (see
+# scripts/mas_openblas_wheels.py). Staging fails if any bundled binary uses one.
+REJECTED_SYMBOLS = frozenset({
+    "_NSWindowDidOrderOnScreenNotification", "_dcabs1_", "_lsame_", "_xerbla_array__",
+})
+# Tcl/Tk and the stdlib modules built on it; the backend never opens a Tk window.
+TK_FILES = ("libtcl*", "libtk*", "tcl[0-9]*", "tk[0-9]*", "itcl[0-9]*", "thread[0-9]*",
+            "_tkinter*", "tkinter", "idlelib", "turtledemo", "turtle.py")
+MACH_O_MAGIC = {bytes.fromhex(m) for m in ("cffaedfe", "cefaedfe", "cafebabe", "feedfacf", "feedface")}
+
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -78,6 +89,26 @@ def packages_inventory(packages: Path, runtime: Path) -> list[dict]:
     return sorted(result, key=lambda item: item["name"].lower())
 
 
+def nm_undefined(path: Path) -> set[str]:
+    result = subprocess.run(["nm", "-u", "-j", "-arch", "all", str(path)], check=True, capture_output=True, text=True)
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+
+
+def rejected_symbol_references(root: Path, undefined=nm_undefined) -> dict[str, list[str]]:
+    """Map each bundled Mach-O file to the App Review-rejected symbols it imports."""
+    found = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        with path.open("rb") as stream:
+            if stream.read(4) not in MACH_O_MAGIC:
+                continue
+        hits = sorted(undefined(path) & REJECTED_SYMBOLS)
+        if hits:
+            found[str(path.relative_to(root))] = hits
+    return found
+
+
 def runtime_files(root: Path) -> dict:
     result = {}
     for path in sorted(root.rglob("*")):
@@ -139,7 +170,8 @@ def stage_phonemizer(runtime: Path, packages: Path) -> list[dict]:
              "patchedSha256": sha256(api), "reason": "Use signed espeak instance images without runtime code copies"}]
 
 
-def stage_runtime(base: Path, packages: Path, output: Path, lock: Path, version: str, arch: str) -> dict:
+def stage_runtime(base: Path, packages: Path, output: Path, lock: Path, version: str, arch: str,
+                  undefined=nm_undefined) -> dict:
     if output.exists():
         raise FileExistsError(f"Refusing to replace an existing runtime: {output}")
     if not base.is_dir() or not packages.is_dir():
@@ -158,7 +190,7 @@ def stage_runtime(base: Path, packages: Path, output: Path, lock: Path, version:
             source = base / name
             if source.is_dir():
                 shutil.copytree(source, scratch / name, symlinks=True,
-                                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "site-packages"))
+                                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "site-packages", *TK_FILES))
             elif source.is_file():
                 shutil.copy2(source, scratch / name)
         destination_packages = scratch / "lib" / f"python{minor}" / "site-packages"
@@ -173,6 +205,9 @@ def stage_runtime(base: Path, packages: Path, output: Path, lock: Path, version:
         customization.write_text(runtime_customization(), encoding="utf-8")
         patches = stage_phonemizer(scratch, destination_packages)
         check_tree(scratch)
+        rejected = rejected_symbol_references(scratch, undefined)
+        if rejected:
+            raise ValueError(f"Bundled binaries use symbols App Review rejects: {rejected}")
         manifest = {
             "schemaVersion": 1, "python": executable, "version": version,
             "arch": arch, "lockSha256": sha256(lock),

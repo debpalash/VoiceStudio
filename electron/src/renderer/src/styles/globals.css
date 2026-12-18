@@ -281,8 +281,8 @@ body:has(.setup-community-footer) {
   opacity: 0.8;
 }
 .native-controls-right {
-  /* + the top-right corner (account and notifications, account-corner.tsx). */
-  padding-right: calc(148px + var(--corner-space, 0px));
+  /* Web deployments have no native window buttons. All hosts reserve the measured corner. */
+  padding-right: calc(var(--native-controls-width, 148px) + var(--corner-space, 0px));
 }
 /* A side pane's header is on the left, never under the account corner. */
 .macos-notification-safe-area main .workspace-titlebar:not([data-slot='secondary-sidebar-header']),

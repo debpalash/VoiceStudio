@@ -75,7 +75,7 @@ struct GalleryView: View {
                 if player.file != nil { AudioPlayerView(player: player) }
             }
         }
-        .navigationTitle(model.t("nav.gallery")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("nav.gallery")).navigationBarTitleDisplayMode(.inline)
         .task { await model.phone.refresh() }
         .task(id: location) { if location == "computer", items.isEmpty, model.connection.client != nil { await load() } }
         .refreshable { if location == "computer" { items = []; await load() } else { await model.phone.refresh() } }

@@ -53,6 +53,7 @@ import NL from 'country-flag-icons/react/3x2/NL';
 import NO from 'country-flag-icons/react/3x2/NO';
 import NP from 'country-flag-icons/react/3x2/NP';
 import NZ from 'country-flag-icons/react/3x2/NZ';
+import PH from 'country-flag-icons/react/3x2/PH';
 import PK from 'country-flag-icons/react/3x2/PK';
 import PL from 'country-flag-icons/react/3x2/PL';
 import PT from 'country-flag-icons/react/3x2/PT';
@@ -106,6 +107,7 @@ export const LANGUAGE_FLAGS = {
   nl: NL,
   en: GB,
   et: EE,
+  fil: PH,
   fi: FI,
   fr: FR,
   gl: ES,
@@ -142,6 +144,7 @@ export const LANGUAGE_FLAGS = {
   mr: IN,
   mn: MN,
   ne: NP,
+  nb: NO,
   no: NO,
   ps: AF,
   fa: IR,

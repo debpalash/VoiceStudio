@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import en from './locales/en.json';
-import i18n, { APP_LANGUAGES, SUPPORTED_LOCALES } from './index';
+import i18n, { APP_LANGUAGES, APP_LANGUAGE_ITEMS, SUPPORTED_LOCALES } from './index';
 
 const catalogs = import.meta.glob<{ default: Record<string, unknown> }>('./locales/*.json', {
   eager: true,
@@ -11,6 +11,23 @@ describe('selectable UI languages', () => {
     expect(SUPPORTED_LOCALES[0]).toBe('en');
     expect(APP_LANGUAGES.map(({ code }) => code)).toEqual([...SUPPORTED_LOCALES]);
     expect(APP_LANGUAGES.every(({ label }) => label.trim().length > 0)).toBe(true);
+    expect(
+      new Set(SUPPORTED_LOCALES.map((code) => new Intl.Locale(code).language)).size,
+    ).toBeGreaterThanOrEqual(50);
+    for (const { value, label, englishLabel } of APP_LANGUAGE_ITEMS) {
+      expect(label, value).not.toBe(value);
+      expect(englishLabel, value).toMatch(/[a-z]/i);
+    }
+    expect(APP_LANGUAGE_ITEMS).toContainEqual({
+      value: 'bn',
+      label: 'বাংলা',
+      englishLabel: 'Bengali',
+    });
+    expect(APP_LANGUAGE_ITEMS).toContainEqual({
+      value: 'zh-TW',
+      label: '繁體中文',
+      englishLabel: 'Chinese (Traditional)',
+    });
   });
 
   it('ships a catalog file for each supported locale', () => {
@@ -25,11 +42,14 @@ describe('document direction follows the active locale', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('switching to Arabic sets <html dir="rtl" lang="ar">', async () => {
-    await i18n.changeLanguage('ar');
-    expect(document.documentElement.dir).toBe('rtl');
-    expect(document.documentElement.lang).toBe('ar');
-  });
+  it.each(['ar', 'he', 'fa', 'ur'])(
+    'switching to %s updates the language and direction',
+    async (locale) => {
+      await i18n.changeLanguage(locale);
+      expect(document.documentElement.dir).toBe('rtl');
+      expect(document.documentElement.lang).toBe(locale);
+    },
+  );
 
   it('switching back to English restores <html dir="ltr" lang="en">', async () => {
     await i18n.changeLanguage('ar');

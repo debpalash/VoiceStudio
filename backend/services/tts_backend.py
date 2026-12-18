@@ -36,7 +36,7 @@ from typing import Literal, Optional
 import torch
 
 from services.instruct_safety import tag_safe_instruct
-from services.expression import COSYVOICE_INLINE_TAGS, OMNIVOICE_INLINE_TAGS, expression_caps
+from services.expression import COSYVOICE_INLINE_TAGS, COSYVOICE_LANGUAGE_CODES, OMNIVOICE_INLINE_TAGS, expression_caps
 
 logger = logging.getLogger("omnivoice.tts")
 
@@ -365,6 +365,9 @@ class TTSBackend(ABC):
     #: (e.g. ``{"en": "English"}``); an empty dict means the engine falls back
     #: to the raw ISO / display token as the language picker renders it.
     language_display_names: dict[str, str] = {}
+    # A finite, adapter-wide vector for discovery without creating the adapter.
+    # None deliberately leaves dynamic/model-specific coverage unspecified.
+    catalogue_language_codes: tuple[str, ...] | None = None
 
     @classmethod
     def configured_identity(cls) -> Optional[str]:
@@ -2421,14 +2424,16 @@ class VoxCPM2Backend(TTSBackend):
     def sample_rate(self) -> int:
         return self._DEFAULT_SAMPLE_RATE
 
+    # 30 langs per model card.
+    catalogue_language_codes = (
+        "ar", "my", "zh", "da", "nl", "en", "fi", "fr", "de", "el",
+        "he", "hi", "id", "it", "ja", "km", "ko", "lo", "ms", "no",
+        "pl", "pt", "ru", "es", "sw", "sv", "tl", "th", "tr", "vi",
+    )
+
     @property
     def supported_languages(self) -> list[str]:
-        # 30 langs per model card.
-        return [
-            "ar", "my", "zh", "da", "nl", "en", "fi", "fr", "de", "el",
-            "he", "hi", "id", "it", "ja", "km", "ko", "lo", "ms", "no",
-            "pl", "pt", "ru", "es", "sw", "sv", "tl", "th", "tr", "vi",
-        ]
+        return list(self.catalogue_language_codes)
 
     def _ensure_loaded(self):
         if self._model is not None:
@@ -2583,12 +2588,14 @@ class MossTTSNanoBackend(TTSBackend):
     def sample_rate(self) -> int:
         return self._DEFAULT_SAMPLE_RATE  # native stereo 48 kHz
 
+    catalogue_language_codes = (
+        "zh", "en", "de", "es", "fr", "ja", "it", "he", "ko", "ru",
+        "fa", "ar", "pl", "pt", "cs", "da", "sv", "hu", "el", "tr",
+    )
+
     @property
     def supported_languages(self) -> list[str]:
-        return [
-            "zh", "en", "de", "es", "fr", "ja", "it", "he", "ko", "ru",
-            "fa", "ar", "pl", "pt", "cs", "da", "sv", "hu", "el", "tr",
-        ]
+        return list(self.catalogue_language_codes)
 
     def _ensure_loaded(self):
         if self._model is not None:
@@ -2694,9 +2701,11 @@ class KittenTTSBackend(TTSBackend):
         # KittenTTS emits 24 kHz mono per its ONNX model config.
         return self._DEFAULT_SAMPLE_RATE
 
+    catalogue_language_codes = ("en",)
+
     @property
     def supported_languages(self) -> list[str]:
-        return ["en"]
+        return list(self.catalogue_language_codes)
 
     def _ensure_loaded(self):
         if self._model is not None:
@@ -3735,9 +3744,11 @@ class CosyVoiceBackend(TTSBackend):
             return self._model.sample_rate
         return 24000  # v3 default
 
+    catalogue_language_codes = COSYVOICE_LANGUAGE_CODES
+
     @property
     def supported_languages(self) -> list[str]:
-        return ["zh", "en", "ja", "ko", "yue", "de", "es", "fr", "it", "ru"]
+        return list(self.catalogue_language_codes)
 
     @staticmethod
     def _resolved_model_dir() -> str:
@@ -3956,9 +3967,11 @@ class GPTSoVITSBackend(TTSBackend):
     def sample_rate(self) -> int:
         return 32000  # GPT-SoVITS outputs 32 kHz
 
+    catalogue_language_codes = ("zh", "en", "ja", "yue", "ko")
+
     @property
     def supported_languages(self) -> list[str]:
-        return ["zh", "en", "ja", "yue", "ko"]
+        return list(self.catalogue_language_codes)
 
     def generate(self, text: str, **kw) -> torch.Tensor:
         language = self._check_language(kw.get("language"))
@@ -4541,6 +4554,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
                                                     #   model-dependent (property, e.g. mlx-audio)
           "instruct_vocabulary": "tags" | "freeform",  # how ``instruct`` is read: closed OmniVoice
                                                     #   attribute list vs text used as written
+          "supports_instruct": bool,              # separately declared text instructions
           "expression_caps": {"emotion": "graded" | "direction" | "none",
                               "tags": list[str]},   # inline reaction tags it renders (#3422)
           "supports_voice_design": Optional[bool],  # False = needs a reference clip;
@@ -4662,6 +4676,11 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
         out.append({
             "id": bid,
             "display_name": cls.display_name,
+            "catalogue_language_codes": (
+                list(cls.catalogue_language_codes)
+                if getattr(cls, "catalogue_language_codes", None) is not None
+                else None
+            ),
             "available": ok,
             "reason": None if ok else _mask_hf_tokens(msg),
             # Available-but-has-advice (e.g. VoxCPM2's ">=2.0.3 recommended"
@@ -4674,6 +4693,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
             # panel's engine gate. Class attr, defaults False.
             "supports_emotion": bool(getattr(cls, "supports_emotion", False)),
             "instruct_vocabulary": getattr(cls, "instruct_vocabulary", "freeform"),
+            "supports_instruct": getattr(cls, "supports_instruct", False) is True,
             # Emotion mechanism + inline reaction tags the engine renders (#3422).
             "expression_caps": expression_caps(cls),
             # Voice Design gate: False hides Design for reference-only engines.

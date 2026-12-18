@@ -24,6 +24,7 @@ class QwenCUDABackend(TTSBackend):
     languages = dict(en="English", de="German", fr="French", es="Spanish",
                      it="Italian", pt="Portuguese", ru="Russian", zh="Chinese",
                      ja="Japanese", ko="Korean")
+    catalogue_language_codes = tuple(languages)
 
     def __init__(self):
         self._model = None
@@ -33,7 +34,7 @@ class QwenCUDABackend(TTSBackend):
 
     @property
     def supported_languages(self):
-        return list(self.languages)
+        return list(self.catalogue_language_codes)
 
     @classmethod
     def is_available(cls):
