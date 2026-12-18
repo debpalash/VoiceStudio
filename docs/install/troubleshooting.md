@@ -176,6 +176,21 @@ Another program holds the engine's port. See [Backend cannot bind its local port
 
 An AMD GPU needs ROCm, which is missing or incomplete. See [Windows ROCm](windows-rocm.md) or the [Linux guide](linux.md).
 
+## `bun dev` refuses to stop an unrelated process
+
+The development renderer uses port 3902 and its proxy uses 3903. An older
+installed VoiceStudio app can also use 3902. To keep both apps running, pick
+two free ports and add them to `.env.local` in the repository root.
+
+```dotenv
+OMNIVOICE_UI_PORT=3922
+VOICESTUDIO_ELECTRON_PROXY_PORT=3923
+```
+
+Run `bun dev` again. The launcher uses these ports during cleanup and startup.
+Values set in the shell take precedence, including the older
+`VOICESTUDIO_UI_PORT` name. These settings leave the API port unchanged.
+
 ## Backend cannot bind its local port
 
 Windows can reserve port ranges even when no process is listening. If the OS
