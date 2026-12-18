@@ -313,7 +313,6 @@ body:has(.setup-community-footer) {
    headings, and stronger contrast only on the control currently in use. */
 .secondary-sidebar,
 .workspace-pane {
-  background-color: transparent;
   color: color-mix(in srgb, var(--foreground) 94%, var(--muted-foreground));
 }
 .secondary-sidebar > :where(:not(.workspace-titlebar, .workspace-resize-handle)),
