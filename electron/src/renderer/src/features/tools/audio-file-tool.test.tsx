@@ -40,14 +40,17 @@ it.each([
   expect(saveLocalFile).toHaveBeenCalledWith(result, 'sample-' + tool + '.' + ext);
 });
 
-it('explains missing separation weights without offering a download of the input', async () => {
-  vi.mocked(apiFetch).mockRejectedValue(new ApiError(409, 'Demucs'));
+it.each([
+  ['Demucs', 'Not installed'],
+  ['Demucs (htdemucs)', 'Keep music and ambience'],
+])('explains missing %s without offering a download of the input', async (detail, hint) => {
+  vi.mocked(apiFetch).mockRejectedValue(new ApiError(409, detail));
   render(<AudioFileTool tool="separate" />);
   fireEvent.change(screen.getByLabelText('Upload audio'), {
     target: { files: [new File(['input'], 'sample.wav')] },
   });
   fireEvent.click(screen.getByText('Separate'));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Keep music and ambience');
+  expect(await screen.findByRole('alert')).toHaveTextContent(hint);
   expect(screen.queryByText('Save as…')).toBeNull();
 });
 
