@@ -1,6 +1,9 @@
+import { VoiceTraits } from './voice-traits';
 import { LibraryEmptyState } from '@/components/library-empty-state';
 import {
   AudioLinesIcon,
+  UsersIcon,
+  FolderInputIcon,
   ChevronRightIcon,
   Grid2X2Icon,
   ListFilterIcon,
@@ -13,7 +16,6 @@ import {
   TvIcon,
   MegaphoneIcon,
   GraduationCapIcon,
-  ArrowUpRightIcon,
   TagIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -217,18 +219,25 @@ export function GalleryPage() {
         <div
           role="group"
           aria-label={t('nav.gallery')}
-          className="flex min-w-0 flex-wrap items-center gap-4"
+          className="flex min-w-0 flex-wrap items-center gap-1"
         >
           {(['archetypes', 'community', 'imports'] as const).map((value) => (
             <Button
               key={value}
               size="sm"
               variant="ghost"
-              className="h-auto min-h-9 max-w-full whitespace-normal rounded-none px-0 text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:shadow-[inset_0_-2px_var(--primary)]"
+              className="h-auto min-h-9 max-w-full whitespace-normal rounded-lg px-2 text-muted-foreground hover:bg-accent/40 aria-pressed:bg-transparent aria-pressed:text-foreground relative after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full aria-pressed:after:bg-primary aria-pressed:[&_svg]:text-primary"
               aria-pressed={zone === value}
               disabled={saving !== null}
               onClick={() => setZone(value)}
             >
+              {value === 'archetypes' ? (
+                <AudioLinesIcon aria-hidden="true" />
+              ) : value === 'community' ? (
+                <UsersIcon aria-hidden="true" />
+              ) : (
+                <FolderInputIcon aria-hidden="true" />
+              )}
               {t('gallery.zone_' + value)}
             </Button>
           ))}
@@ -462,24 +471,19 @@ export function GalleryPage() {
                       <h2 className="text-base font-semibold tracking-tight wrap-anywhere">
                         {item.name}
                       </h2>
-                      <p className="mt-1 flex-1 text-[13px] leading-5 text-balance wrap-anywhere text-muted-foreground first-letter:uppercase">
-                        {item.instruct
-                          .split(',')
-                          .map((part) => part.trim())
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between gap-2">
+                      <VoiceTraits item={item} />
+                      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                         <Button
                           size="sm"
                           variant="secondary"
-                          className="-ms-2 bg-transparent text-primary hover:bg-primary/10"
+                          aria-label={t(
+                            saving === item.id ? 'gallery.saving' : 'gallery.use_voice',
+                          )}
                           disabled={Boolean(saving)}
                           onClick={() => void useVoice(item.id)}
                         >
                           {saving === item.id && <LoaderCircleIcon className="animate-spin" />}
-                          {t(saving === item.id ? 'gallery.saving' : 'gallery.use_voice')}
-                          {saving !== item.id && <ArrowUpRightIcon />}
+                          {t(saving === item.id ? 'gallery.saving' : 'gallery.use')}
                         </Button>
                         <VoiceDestinations
                           disabled={Boolean(saving)}

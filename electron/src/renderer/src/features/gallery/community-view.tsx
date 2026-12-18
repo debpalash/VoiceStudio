@@ -1,5 +1,4 @@
 import { VoiceCover, voiceCard } from './voice-cover';
-import { ArrowUpRightIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -390,12 +389,14 @@ export function CommunityView({
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="me-auto -ms-2 bg-transparent text-primary hover:bg-primary/10"
+                    className="me-auto"
+                    aria-label={t(
+                      busy === communityKey(item) ? 'gallery.saving' : 'gallery.use_voice',
+                    )}
                     disabled={Boolean(busy)}
                     onClick={() => void use(item)}
                   >
-                    {t(busy === communityKey(item) ? 'gallery.saving' : 'gallery.use_voice')}
-                    <ArrowUpRightIcon />
+                    {t(busy === communityKey(item) ? 'gallery.saving' : 'gallery.use')}
                   </Button>{' '}
                   {item.type === 'preset' && item.instruct && (
                     <Button

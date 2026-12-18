@@ -6,7 +6,7 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
-Choose **Archetypes**, **Community** or **My Imports** at the top of Gallery. Each card has a decorative ribbon and a preview button. Drawing the ribbon requires no audio download. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, choose **Hear demo** above the script to browse examples.
+Choose **Archetypes**, **Community** or **My Imports** at the top of Gallery. The preview ribbon moves during playback and settles when you pause. Reduced motion keeps the ribbon still. Flags represent accents. Hover over or focus the voice details for age and pitch. Choose **Use** to select a voice. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, choose **Hear demo** above the script to browse examples.
 
 In Archetypes, search by name or open **Filters** for categories, age, gender, pitch, accent, language and whisper. Escape closes the panel and keeps the selected filters. The search field shows the result count. Reset clears search and filters together and returns focus to search.
 Star voices to keep local favorites; Favorites searches all matching catalogue

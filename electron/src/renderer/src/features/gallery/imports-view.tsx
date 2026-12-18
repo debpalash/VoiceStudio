@@ -1,5 +1,4 @@
 import { VoiceCover, voiceCard } from './voice-cover';
-import { ArrowUpRightIcon } from 'lucide-react';
 import { TrimAudio } from './trim-audio';
 import { VoiceDestinations } from './voice-destinations';
 import { placeLongformVoice } from './place-voice';
@@ -356,12 +355,12 @@ export function ImportsView() {
                     <Button
                       size="sm"
                       variant="secondary"
-                      className="me-auto -ms-2 bg-transparent text-primary hover:bg-primary/10"
+                      className="me-auto"
+                      aria-label={t('gallery.use_voice')}
                       disabled={busy}
                       onClick={() => void useVoice(voice)}
                     >
-                      {t('gallery.use_voice')}
-                      <ArrowUpRightIcon />
+                      {t('gallery.use')}
                     </Button>
                     <Button
                       size="sm"

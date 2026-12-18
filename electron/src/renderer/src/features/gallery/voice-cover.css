@@ -1,0 +1,85 @@
+.gallery-ribbon {
+  transition:
+    opacity 850ms ease,
+    transform 850ms ease;
+}
+.gallery-voice:is(:hover, :focus-within) .gallery-ribbon {
+  opacity: 0.45;
+}
+.gallery-cover [data-preview-state] {
+  transition:
+    background-color 200ms,
+    box-shadow 200ms,
+    transform 200ms;
+}
+.gallery-cover [data-preview-state]:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background-color: color-mix(in srgb, currentColor 15%, var(--card));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, currentColor 38%, transparent),
+    0 0 18px color-mix(in srgb, currentColor 16%, transparent);
+}
+.gallery-voice .gallery-cover:has([data-preview-state='playing']) .gallery-ribbon {
+  opacity: 1;
+  transition-duration: 220ms;
+  filter: saturate(1.4);
+}
+.gallery-cover:has([data-preview-state='error']) .gallery-ribbon {
+  color: var(--destructive);
+  opacity: 0.35;
+}
+.gallery-cover:has([data-preview-state='ended']) .gallery-ribbon,
+.gallery-cover:has([data-preview-state='paused']) .gallery-ribbon {
+  opacity: 0.22;
+  transform: scaleY(0.68);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gallery-cover:has([data-preview-state='playing']) .gallery-ribbon path {
+    transform-origin: center;
+    animation: voice-swell 1.6s ease-in-out infinite alternate;
+  }
+  .gallery-cover:has([data-preview-state='playing']) .gallery-ribbon path:nth-child(even) {
+    animation-duration: 1.1s;
+    animation-delay: -0.65s;
+  }
+  .gallery-cover:has([data-preview-state='loading']) .gallery-ribbon {
+    animation: voice-breathe 1s ease-in-out infinite alternate;
+  }
+  .gallery-voice button svg {
+    transition: transform 180ms ease;
+  }
+  .gallery-voice button:hover svg:not(.animate-spin) {
+    transform: scale(1.12);
+  }
+  .gallery-cover > div > button[aria-pressed='true'] svg {
+    animation: voice-star 320ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-ribbon,
+  .gallery-cover [data-preview-state] {
+    transition: none;
+  }
+}
+@keyframes voice-swell {
+  from {
+    transform: translateX(-5%) scaleY(0.55);
+  }
+  to {
+    transform: translateX(5%) scaleY(1.28);
+  }
+}
+@keyframes voice-breathe {
+  from {
+    opacity: 0.2;
+    transform: scaleY(0.45);
+  }
+  to {
+    opacity: 0.65;
+    transform: scaleY(0.85);
+  }
+}
+@keyframes voice-star {
+  50% {
+    transform: scale(1.35) rotate(-12deg);
+  }
+}

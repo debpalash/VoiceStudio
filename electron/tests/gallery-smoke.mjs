@@ -117,8 +117,12 @@ try {
 
   await page.getByRole('button', { name: 'Preview voice', exact: true }).first().click();
   await page.waitForFunction(() =>
-    [...document.querySelectorAll('audio')].some((audio) => !audio.paused && audio.currentTime > 0),
+    [...document.querySelectorAll('audio')].some((audio) => !audio.paused && audio.currentTime > 0.25),
   );
+  const preview = page.locator('article').first().locator('[data-preview-state]');
+  assert.equal(await preview.getAttribute('data-preview-state'), 'playing');
+  await preview.click();
+  await page.locator('[data-preview-state=paused]').waitFor({timeout: 3000});
   await page.getByRole('button', { name: 'Use voice', exact: true }).first().click();
   await page.waitForURL('**/#/design');
   assert.equal(uses, 1);
