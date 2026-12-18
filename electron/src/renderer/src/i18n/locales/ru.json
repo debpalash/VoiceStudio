@@ -2461,10 +2461,7 @@
     "fit_selection": "Выбор подгонки (конец)",
     "fit_sel_btn": "По выделению",
     "length_label": "Длина",
-    "too_long": ">{{max}}с",
     "loop_preview": "Предварительный просмотр цикла",
-    "pause": "Пауза",
-    "cancel": "Отмена",
     "use_trimmed": "Используйте обрезанные",
     "audio_load_failed": "Не удалось загрузить аудио.",
     "unit_seconds": "с"

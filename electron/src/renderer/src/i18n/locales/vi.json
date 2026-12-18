@@ -2427,10 +2427,7 @@
     "fit_selection": "Lựa chọn phù hợp (Kết thúc)",
     "fit_sel_btn": "Vừa vùng chọn",
     "length_label": "Chiều dài",
-    "too_long": ">{{max}}s",
     "loop_preview": "Xem trước vòng lặp",
-    "pause": "Tạm dừng",
-    "cancel": "Hủy bỏ",
     "use_trimmed": "Sử dụng cắt tỉa",
     "audio_load_failed": "Tải âm thanh không thành công",
     "unit_seconds": "s"

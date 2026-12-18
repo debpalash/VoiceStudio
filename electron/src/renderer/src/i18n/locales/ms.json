@@ -2535,10 +2535,7 @@
     "fit_selection": "Pemilihan",
     "fit_sel_btn": "Pemilihan",
     "length_label": "Panjang",
-    "too_long": ">{{max}}s",
     "loop_preview": "Pralihat",
-    "pause": "Jeda",
-    "cancel": "Batal",
     "use_trimmed": "Gunakan dipotong",
     "audio_load_failed": "Gagal memuatkan audio",
     "unit_seconds": "s"

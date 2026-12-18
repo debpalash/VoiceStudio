@@ -2535,10 +2535,7 @@
     "fit_selection": "انتخاب را در نظر بگیرید) پایان (",
     "fit_sel_btn": "تنظیم گزینش",
     "length_label": "طول",
-    "too_long": ">{{max}}ثانیه",
     "loop_preview": "پیش‌نمایش حلقه",
-    "pause": "مکث",
-    "cancel": "لغو",
     "use_trimmed": "استفاده از فشرده",
     "audio_load_failed": "بارگذاری صوتی شکست خورد",
     "unit_seconds": "ثانیه"

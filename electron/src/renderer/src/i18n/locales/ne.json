@@ -2535,10 +2535,7 @@
     "fit_selection": "चयन मिलाउनुहोस् (अन्त)",
     "fit_sel_btn": "चयन मिलाउनुहोस्",
     "length_label": "लम्बाइ",
-    "too_long": ">{{max}}सेकेन्ड",
     "loop_preview": "लूप पूर्वावलोकन",
-    "pause": "एकछिन रोक्नुहोस्",
-    "cancel": "रद्द गर्नुहोस्",
     "use_trimmed": "काटिएको प्रयोग गर्नुहोस्",
     "audio_load_failed": "अडियो लोड असफल भयो",
     "unit_seconds": "सेकेन्ड"

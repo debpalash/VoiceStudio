@@ -2535,10 +2535,7 @@
     "fit_selection": "Избор на приспособление (край)",
     "fit_sel_btn": "Избор на прилягане",
     "length_label": "Дължина",
-    "too_long": ">{{max}}с",
     "loop_preview": "Преглед на цикъла",
-    "pause": "Постави на пауза",
-    "cancel": "Отказ",
     "use_trimmed": "Използвайте подстриган",
     "audio_load_failed": "Зареждането на аудиото не успя",
     "unit_seconds": "сек"

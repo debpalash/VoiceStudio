@@ -2535,10 +2535,7 @@
     "fit_selection": "Fit kiválasztás (vég)",
     "fit_sel_btn": "Fit kiválasztása",
     "length_label": "Hossz",
-    "too_long": ">{{max}}s",
     "loop_preview": "Loop előnézet",
-    "pause": "Szüneteltetés",
-    "cancel": "Mégse",
     "use_trimmed": "Használja a trimmelt",
     "audio_load_failed": "A betöltés sikertelen",
     "unit_seconds": "s"

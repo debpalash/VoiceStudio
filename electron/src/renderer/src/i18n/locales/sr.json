@@ -2552,10 +2552,7 @@
     "fit_selection": "Прилагођавање избора (крај)",
     "fit_sel_btn": "Прилагодити избор",
     "length_label": "Дужина",
-    "too_long": ">{{max}}с",
     "loop_preview": "Преглед петље",
-    "pause": "Паузирај",
-    "cancel": "Откажи",
     "use_trimmed": "Користи обрезане",
     "audio_load_failed": "Неуспех учитавања аудио- фајла",
     "unit_seconds": "с"

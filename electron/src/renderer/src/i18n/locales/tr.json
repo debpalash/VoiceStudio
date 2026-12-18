@@ -2427,10 +2427,7 @@
     "fit_selection": "Seçimi sığdır (Son)",
     "fit_sel_btn": "Seçime sığdır",
     "length_label": "Uzunluk",
-    "too_long": ">{{max}}s",
     "loop_preview": "Döngü önizlemesi",
-    "pause": "Duraklat",
-    "cancel": "İptal",
     "use_trimmed": "Kırpılmış kullanın",
     "audio_load_failed": "Ses yüklemesi başarısız oldu",
     "unit_seconds": "s"

@@ -2535,10 +2535,7 @@
     "fit_selection": "Fit pagpili (End)",
     "fit_sel_btn": "Pagpili ng Pakikipag-ugnayan",
     "length_label": "haba",
-    "too_long": ">{{max}}s",
     "loop_preview": "Pag-preview ng loop",
-    "pause": "I-pause",
-    "cancel": "Kanselahin",
     "use_trimmed": "Gamitin ang trimming",
     "audio_load_failed": "Ang pag-load ng audio ay nabigo",
     "unit_seconds": "s"

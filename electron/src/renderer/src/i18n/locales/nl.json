@@ -2427,10 +2427,7 @@
     "fit_selection": "Passende selectie (Einde)",
     "fit_sel_btn": "Selectie passend maken",
     "length_label": "Lengte",
-    "too_long": ">{{max}}s",
     "loop_preview": "Lusvoorbeeld",
-    "pause": "Pauze",
-    "cancel": "Annuleer",
     "use_trimmed": "Gebruik bijgesneden",
     "audio_load_failed": "Audio laden mislukt",
     "unit_seconds": "s"

@@ -2427,10 +2427,7 @@
     "fit_selection": "フィット選択(終了)",
     "fit_sel_btn": "選択範囲に合わせる",
     "length_label": "長さ",
-    "too_long": ">{{max}}s",
     "loop_preview": "ループプレビュー",
-    "pause": "一時停止",
-    "cancel": "キャンセル",
     "use_trimmed": "トリミングして使用する",
     "audio_load_failed": "オーディオのロードに失敗しました",
     "unit_seconds": "s"

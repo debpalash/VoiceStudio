@@ -2427,10 +2427,7 @@
     "fit_selection": "Pilihan pas (Akhir)",
     "fit_sel_btn": "Paskan pilihan",
     "length_label": "Panjangnya",
-    "too_long": ">{{max}}s",
     "loop_preview": "Pratinjau lingkaran",
-    "pause": "Jeda",
-    "cancel": "Batalkan",
     "use_trimmed": "Gunakan dipangkas",
     "audio_load_failed": "Gagal memuat audio",
     "unit_seconds": "s"

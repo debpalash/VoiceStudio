@@ -2535,10 +2535,7 @@
     "fit_selection": "Valg af tilpasning (Slut)",
     "fit_sel_btn": "Valg af pasform",
     "length_label": "Længde",
-    "too_long": ">{{max}}s",
     "loop_preview": "Eksempel på sløjfe",
-    "pause": "Sæt på pause",
-    "cancel": "Annuller",
     "use_trimmed": "Brug trimning",
     "audio_load_failed": "Lydindlæsning mislykkedes",
     "unit_seconds": "s"

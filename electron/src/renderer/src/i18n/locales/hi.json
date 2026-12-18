@@ -2427,10 +2427,7 @@
     "fit_selection": "फ़िट चयन (अंत)",
     "fit_sel_btn": "चयन पर फ़िट करें",
     "length_label": "लंबाई",
-    "too_long": ">{{max}}s",
     "loop_preview": "लूप पूर्वावलोकन",
-    "pause": "विराम",
-    "cancel": "रद्द करें",
     "use_trimmed": "छंटाई का उपयोग करें",
     "audio_load_failed": "ऑडियो लोड विफल रहा",
     "unit_seconds": "एस"

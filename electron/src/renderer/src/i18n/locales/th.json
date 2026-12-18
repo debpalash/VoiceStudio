@@ -2427,10 +2427,7 @@
     "fit_selection": "การเลือกความพอดี (จบ)",
     "fit_sel_btn": "พอดีกับส่วนที่เลือก",
     "length_label": "ความยาว",
-    "too_long": ">{{max}}วิ",
     "loop_preview": "ดูตัวอย่างวง",
-    "pause": "หยุดชั่วคราว",
-    "cancel": "ยกเลิก",
     "use_trimmed": "ใช้ตัดแต่ง",
     "audio_load_failed": "โหลดเสียงล้มเหลว",
     "unit_seconds": "ส"

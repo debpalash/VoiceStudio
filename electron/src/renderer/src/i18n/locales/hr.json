@@ -2552,10 +2552,7 @@
     "fit_selection": "Odabir prilagodbe (kraj)",
     "fit_sel_btn": "Prilagodi prikaz odabiru",
     "length_label": "Duljina",
-    "too_long": ">{{max}}s",
     "loop_preview": "Pregled petlje",
-    "pause": "Pauziraj",
-    "cancel": "Odustani",
     "use_trimmed": "Koristi skraćeni isječak",
     "audio_load_failed": "Učitavanje audio datoteke nije uspjelo",
     "unit_seconds": "s"

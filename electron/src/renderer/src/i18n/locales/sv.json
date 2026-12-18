@@ -2427,10 +2427,7 @@
     "fit_selection": "Anpassningsval (slut)",
     "fit_sel_btn": "Anpassa till markering",
     "length_label": "Längd",
-    "too_long": ">{{max}}s",
     "loop_preview": "Förhandsvisning av loop",
-    "pause": "Pausa",
-    "cancel": "Avbryt",
     "use_trimmed": "Använd trimmad",
     "audio_load_failed": "Ljudladdning misslyckades",
     "unit_seconds": "s"

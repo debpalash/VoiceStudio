@@ -2495,10 +2495,7 @@
     "fit_selection": "اختيار الملاءمة (النهاية)",
     "fit_sel_btn": "ملاءمة التحديد",
     "length_label": "الطول",
-    "too_long": ">{{max}}s",
     "loop_preview": "معاينة الحلقة",
-    "pause": "وقفة",
-    "cancel": "إلغاء",
     "use_trimmed": "استخدام قلصت",
     "audio_load_failed": "فشل تحميل الصوت",
     "unit_seconds": "ق"

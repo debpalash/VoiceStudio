@@ -2427,10 +2427,7 @@
     "fit_selection": "適合選擇（完）",
     "fit_sel_btn": "符合選取範圍",
     "length_label": "長度",
-    "too_long": ">{{max}}s",
     "loop_preview": "循環預覽",
-    "pause": "暫停",
-    "cancel": "取消",
     "use_trimmed": "使用修剪過的",
     "audio_load_failed": "音訊加載失敗",
     "unit_seconds": "s"

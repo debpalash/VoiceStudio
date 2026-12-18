@@ -2535,10 +2535,7 @@
     "fit_selection": "પસંદગીને બંધબેસાડો (અંત)",
     "fit_sel_btn": "પસંદગીને બંધબેસાડો",
     "length_label": "લંબાઈ",
-    "too_long": ">{{max}}સેકન્ડો",
     "loop_preview": "લુપ પૂર્વદર્શન",
-    "pause": "થોડી વાર થોભાવો",
-    "cancel": "રદ કરો",
     "use_trimmed": "કાપેલ વાપરો",
     "audio_load_failed": "ઓડિયો લાવી શક્યા નહિં",
     "unit_seconds": "સેકન્ડો"

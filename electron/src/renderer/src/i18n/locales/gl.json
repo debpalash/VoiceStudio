@@ -2535,10 +2535,7 @@
     "fit_selection": "Axustar selección (Fin)",
     "fit_sel_btn": "Selección de axuste",
     "length_label": "Lonxitude",
-    "too_long": ">{{max}}s",
     "loop_preview": "Vista previa do bucle",
-    "pause": "Pausa",
-    "cancel": "Cancelar",
     "use_trimmed": "Use recortado",
     "audio_load_failed": "Fallou a carga de audio",
     "unit_seconds": "s"

@@ -2569,10 +2569,7 @@
     "fit_selection": "Výběr přizpůsobení (konec)",
     "fit_sel_btn": "Výběr fit",
     "length_label": "Délka",
-    "too_long": ">{{max}}s",
     "loop_preview": "Náhled smyčky",
-    "pause": "Pozastavit",
-    "cancel": "Zrušit",
     "use_trimmed": "Použití trimované",
     "audio_load_failed": "Načtení zvuku se nezdařilo",
     "unit_seconds": "s"

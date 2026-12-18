@@ -2444,10 +2444,7 @@
     "fit_selection": "Seleção de ajuste (Fim)",
     "fit_sel_btn": "Ajustar à seleção",
     "length_label": "Comprimento",
-    "too_long": ">{{max}}s",
     "loop_preview": "Pré-visualização do loop",
-    "pause": "Pausa",
-    "cancel": "Cancelar",
     "use_trimmed": "Use aparado",
     "audio_load_failed": "Falha ao carregar áudio",
     "unit_seconds": "é"

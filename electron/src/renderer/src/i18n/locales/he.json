@@ -2552,10 +2552,7 @@
     "fit_selection": "התאמה לבחירה (סוף)",
     "fit_sel_btn": "התאמה לבחירה",
     "length_label": "אורך",
-    "too_long": ">{{max}}שניות",
     "loop_preview": "תצוגת מקדימה של לולאה",
-    "pause": "השהיה",
-    "cancel": "ביטול",
     "use_trimmed": "השתמש בקיצור",
     "audio_load_failed": "טעינת אודיו נכשלה",
     "unit_seconds": "שניות"

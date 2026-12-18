@@ -2552,10 +2552,7 @@
     "fit_selection": "Ajusta la selecció (final)",
     "fit_sel_btn": "Ajusta la selecció",
     "length_label": "Longitud",
-    "too_long": ">{{max}}s",
     "loop_preview": "Vista prèvia del bucle",
-    "pause": "Posa en pausa",
-    "cancel": "Cancel·la",
     "use_trimmed": "Usa el tallat",
     "audio_load_failed": "Ha fallat en carregar l' àudio",
     "unit_seconds": "s"

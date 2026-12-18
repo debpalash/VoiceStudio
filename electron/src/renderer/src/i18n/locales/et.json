@@ -2535,10 +2535,7 @@
     "fit_selection": "Sobitamise valik (lõp)",
     "fit_sel_btn": "Sobivuse valik",
     "length_label": "Pikkus",
-    "too_long": ">{{max}}s",
     "loop_preview": "Silmuse eelvaade",
-    "pause": "Pane pausile",
-    "cancel": "Loobu",
     "use_trimmed": "Kasutage trimmitud",
     "audio_load_failed": "Heli laadimine nurjus",
     "unit_seconds": "s"

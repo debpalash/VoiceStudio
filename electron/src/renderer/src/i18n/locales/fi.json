@@ -2535,10 +2535,7 @@
     "fit_selection": "Sovituksen valinta (Loppu)",
     "fit_sel_btn": "Sovi valinta",
     "length_label": "Pituus",
-    "too_long": ">{{max}}s",
     "loop_preview": "Silmukan esikatselu",
-    "pause": "Keskeytä",
-    "cancel": "Peruuta",
     "use_trimmed": "Käytä trimmattu",
     "audio_load_failed": "Äänen lataus epäonnistui",
     "unit_seconds": "s"

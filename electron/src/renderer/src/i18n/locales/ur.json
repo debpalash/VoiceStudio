@@ -2535,10 +2535,7 @@
     "fit_selection": "انتخاب ٹھیک کریں (آخر)",
     "fit_sel_btn": "انتخاب ٹھیک ہے",
     "length_label": "طول و عرض",
-    "too_long": ">{{max}}سیکنڈ",
     "loop_preview": "لوپ پیش نگا",
-    "pause": "عارضی طور پر روکیں",
-    "cancel": "منسوخ کریں",
     "use_trimmed": "ترمیم استعمال کریں",
     "audio_load_failed": "آڈیو لوڈ نہیں ہوسکا",
     "unit_seconds": "ثانيه"

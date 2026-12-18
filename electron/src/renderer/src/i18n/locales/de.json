@@ -2427,10 +2427,7 @@
     "fit_selection": "Auswahl anpassen (Ende)",
     "fit_sel_btn": "Auswahl einpassen",
     "length_label": "Länge",
-    "too_long": ">{{max}}s",
     "loop_preview": "Loop-Vorschau",
-    "pause": "Pause",
-    "cancel": "Abbrechen",
     "use_trimmed": "Beschnitten verwenden",
     "audio_load_failed": "Das Laden der Audiodaten ist fehlgeschlagen",
     "unit_seconds": "s"

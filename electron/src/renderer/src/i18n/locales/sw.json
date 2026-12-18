@@ -2535,10 +2535,7 @@
     "fit_selection": "Fit uteuzi (Kumaliza)",
     "fit_sel_btn": "Kuchagua",
     "length_label": "Urefu",
-    "too_long": ">{{max}}s",
     "loop_preview": "Preview",
-    "pause": "Sitisha",
-    "cancel": "Ghairi",
     "use_trimmed": "Matumizi ya kukata",
     "audio_load_failed": "Kupakia sauti kushindwa",
     "unit_seconds": "s"

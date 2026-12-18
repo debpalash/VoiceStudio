@@ -2552,10 +2552,7 @@
     "fit_selection": "Selectarea potrivirii (sfârșit)",
     "fit_sel_btn": "Selectarea de potrivire",
     "length_label": "Lungime",
-    "too_long": ">{{max}}s",
     "loop_preview": "Previzualizare buclă",
-    "pause": "Pune pe pauză",
-    "cancel": "Anulează",
     "use_trimmed": "Utilizați tăiat",
     "audio_load_failed": "Încărcarea audio a eșuat",
     "unit_seconds": "s"

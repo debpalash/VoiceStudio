@@ -2535,10 +2535,7 @@
     "fit_selection": "ਚੋਣ ਫਿੱਟ (ਅਖੀਰ)",
     "fit_sel_btn": "ਚੋਣ ਫਿੱਟ",
     "length_label": "ਲੰਬਾਈ",
-    "too_long": ">{{max}}ਸਕਿੰਟ",
     "loop_preview": "ਲੂਪ ਝਲਕ",
-    "pause": "ਥੋੜ੍ਹੀ ਦੇਰ ਲਈ ਰੋਕੋ",
-    "cancel": "ਰੱਦ ਕਰੋ",
     "use_trimmed": "ਕੱਟਿਆ ਵਰਤੋਂ",
     "audio_load_failed": "ਆਡੀਓ ਲੋਡ ਕਰਨ ਲਈ ਫੇਲ੍ਹ",
     "unit_seconds": "ਸਕਿੰਟ"

@@ -2535,10 +2535,7 @@
     "fit_selection": "Tilpass utvalg (slutt)",
     "fit_sel_btn": "Tilpass utvalg",
     "length_label": "Lengde",
-    "too_long": ">{{max}}sek",
     "loop_preview": "Forhåndsvisning av løkke",
-    "pause": "Sett på pause",
-    "cancel": "Avbryt",
     "use_trimmed": "Bruk trim",
     "audio_load_failed": "Lydinnlasting mislyktes",
     "unit_seconds": "s"

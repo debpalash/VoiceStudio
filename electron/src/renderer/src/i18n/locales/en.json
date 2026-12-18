@@ -2535,10 +2535,7 @@
     "fit_selection": "Fit selection (End)",
     "fit_sel_btn": "Fit selection",
     "length_label": "Length",
-    "too_long": ">{{max}}s",
     "loop_preview": "Loop preview",
-    "pause": "Pause",
-    "cancel": "Cancel",
     "use_trimmed": "Use trimmed",
     "audio_load_failed": "Audio load failed",
     "unit_seconds": "s"

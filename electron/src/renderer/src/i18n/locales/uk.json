@@ -2461,10 +2461,7 @@
     "fit_selection": "Підібрати вибір (кінець)",
     "fit_sel_btn": "За виділенням",
     "length_label": "Довжина",
-    "too_long": ">{{max}}с",
     "loop_preview": "Попередній перегляд циклу",
-    "pause": "Пауза",
-    "cancel": "Скасувати",
     "use_trimmed": "Використовуйте обрізані",
     "audio_load_failed": "Помилка завантаження аудіо",
     "unit_seconds": "с"

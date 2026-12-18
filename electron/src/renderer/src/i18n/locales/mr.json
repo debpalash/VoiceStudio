@@ -2535,10 +2535,7 @@
     "fit_selection": "निवड सुसंगत करा (अंत)",
     "fit_sel_btn": "निवड सुसंगत करा",
     "length_label": "लांबी",
-    "too_long": ">{{max}}सेकंद",
     "loop_preview": "लूप पूर्वदृश्य",
-    "pause": "विराम द्या",
-    "cancel": "रद्द करा",
     "use_trimmed": "ट्रिम्ड वापरा",
     "audio_load_failed": "ऑडिओ दाखलन अपयशी",
     "unit_seconds": "सेकंद"

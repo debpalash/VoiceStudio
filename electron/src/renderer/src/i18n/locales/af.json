@@ -2535,10 +2535,7 @@
     "fit_selection": "Pas Keuse (Einde)",
     "fit_sel_btn": "Pas keuse in",
     "length_label": "Lengte",
-    "too_long": ">{{max}}s",
     "loop_preview": "Lusvoorskou",
-    "pause": "Onderbreek",
-    "cancel": "Kanselleer",
     "use_trimmed": "Gebruik afgekap",
     "audio_load_failed": "Oudio laai het gefaal",
     "unit_seconds": "s"
