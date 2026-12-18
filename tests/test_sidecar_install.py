@@ -1425,8 +1425,8 @@ def test_verify_probe_runs_in_the_engines_venv_and_compiles(monkeypatch, engine_
 @pytest.mark.parametrize(
     ("family", "platform", "machine", "expected"),
     [
-        ("cuda", "linux", "x86_64", {"moss-tts-v15", "ming-tts", "dots-tts", "pockettts", "voxcpm2", "moss-tts-nano", "cosyvoice"}),
-        ("cuda", "win32", "AMD64", {"moss-tts-v15", "pockettts", "voxcpm2", "moss-tts-nano", "cosyvoice"}),
+        ("cuda", "linux", "x86_64", {"moss-tts-v15", "ming-tts", "dots-tts", "pockettts", "voxcpm2", "moss-tts-nano", "cosyvoice", "qwen3-tts"}),
+        ("cuda", "win32", "AMD64", {"moss-tts-v15", "pockettts", "voxcpm2", "moss-tts-nano", "cosyvoice", "qwen3-tts"}),
         ("cpu", "win32", "AMD64", {"pockettts", "voxcpm2", "moss-tts-nano", "cosyvoice"}),
         ("mps", "darwin", "arm64", {"dots-tts", "pockettts", "voxcpm2", "moss-tts-nano", "cosyvoice"}),
         # Intel Mac: PyTorch publishes no build PocketTTS, VoxCPM2,
@@ -1439,6 +1439,7 @@ def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, m
     from core import device_caps
 
     monkeypatch.setattr(si, "_host_family", lambda: family)
+    monkeypatch.setattr(si, "_nvidia_compute_major", lambda: 8)
     monkeypatch.setattr(device_caps, "detect_host_caps", lambda: SimpleNamespace(family=family))
     monkeypatch.setattr(si.sys, "platform", platform)
     monkeypatch.setattr(platform_mod, "machine", lambda: machine)

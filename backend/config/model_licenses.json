@@ -2732,6 +2732,48 @@
       }
     },
     {
+      "id": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "license": "apache-2.0",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "Qwen/Qwen3-TTS-12Hz-1.7B-Base (Alibaba Qwen team)",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "evidence_url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/blob/fd4b254389122332181a7c3db7f27e918eec64e3/README.md",
+      "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+      "engines": [
+        "qwen3-tts"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Apache-2.0 is the model card's licence metadata for the weights; it is not verified permission for this distribution. The repository bundles the Qwen3-TTS 12 Hz speech tokenizer, whose component terms and attribution text require review.",
+      "runtime_revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms of the bundled speech tokenizer at the installed revision",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
       "id": "OpenMOSS-Team/MOSS-SoundEffect-v2.0",
       "license": "apache-2.0",
       "commercial_use": false,

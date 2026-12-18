@@ -153,10 +153,10 @@ For Qwen3-TTS Base, requests to `/v1/audio/speech` with
 the model is generating. Use a saved reference with a transcript and the
 default speed and duration. The stream is mono, signed 16-bit PCM at 24 kHz.
 
-The optional, manually provisioned CUDA adapter uses model ID `qwen3-tts`. It is available when
-`faster-qwen3-tts` is installed in the backend environment, CUDA is available,
-and `VOICESTUDIO_QWEN_CUDA_MODEL` points at a local Qwen3-TTS 0.6B Base
-checkpoint. Both engines use the same VoiceStudio voice library and speech API.
+On NVIDIA GPUs the CUDA engine uses model ID `qwen3-tts`. Install it and its
+weights from Model Catalogue; it runs in its own environment. See
+[Qwen3-TTS on CUDA](qwen3-tts.md). Both engines use the same VoiceStudio voice
+library and speech API.
 
 
 VoiceStudio's `/ws/tts` endpoint can also deliver native Qwen Base chunks during
