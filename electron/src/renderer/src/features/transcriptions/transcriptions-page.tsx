@@ -1,5 +1,7 @@
 import { focusSidebarControl, SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
+import { HistoryPreview, historyMatch } from './history-preview';
+import { TranscriptEditor } from './transcript-editor';
 import { TranscriptSegments } from './transcript-segments';
 import { LiveDictation } from './live-dictation';
 import { DictationSetup } from './dictation-setup';
@@ -23,6 +25,8 @@ import {
   PlayIcon,
   XIcon,
   CopyIcon,
+  PencilIcon,
+  SearchIcon,
   DownloadIcon,
   FileTextIcon,
   GaugeIcon,
@@ -154,8 +158,7 @@ export function TranscriptionsPage() {
     if (outcome === 'not-ready') void fileReadiness.refetch();
   };
   const recording = useRecording((audio) => void transcribe(audio));
-  const capturing =
-    liveBusy || recording.isStarting || recording.isRecording;
+  const capturing = liveBusy || recording.isStarting || recording.isRecording;
   useEffect(() => {
     setTranscriptionsViewing(true);
     const unsubscribe = subscribeTranscriptions(setEntries);
@@ -179,15 +182,20 @@ export function TranscriptionsPage() {
   }, [file]);
   const historyRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
+  const [editing, setEditing] = useState<TranscriptEntry | null>(null);
+  const query = search.trim();
   const visible = useMemo(
-    () =>
-      entries.filter((entry) =>
-        (preferredTranscript(entry) + ' ' + entry.text + ' ' + entry.language)
-          .toLocaleLowerCase()
-          .includes(search.trim().toLocaleLowerCase()),
-      ),
-    [entries, search],
+    () => (query ? entries.filter((entry) => historyMatch(entry, query)) : entries),
+    [entries, query],
   );
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(t('transcriptions.copied'));
+    } catch {
+      toast.error(t('transcriptions.copy_failed'));
+    }
+  };
   const selected = visible.find((entry) => entry.id === selectedId);
   const subtitlesAvailable = useMemo(
     () => !!selected && canExportTranscriptSubtitles(selected),
@@ -247,6 +255,9 @@ export function TranscriptionsPage() {
     }, recording.selectedInputId || undefined);
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {editing && (
+        <TranscriptEditor entry={editing} copy={copyText} close={() => setEditing(null)} />
+      )}
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('nav.transcribe')}</h1>
       </WorkspaceHeader>
@@ -257,16 +268,37 @@ export function TranscriptionsPage() {
             icon={HistoryIcon}
             variant="library"
             className="flex flex-col"
-            meta={entries.length}
+            meta={query ? visible.length : entries.length}
           >
-            <Input
-              ref={searchInput}
-              aria-label={t('transcriptions.search_placeholder')}
-              placeholder={t('transcriptions.search_placeholder')}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <div ref={historyRef} className="mt-3 min-h-0 flex-1 overflow-y-auto">
+            <div className="relative">
+              <SearchIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                ref={searchInput}
+                className="ps-8 pe-9"
+                aria-label={t('transcriptions.search_placeholder')}
+                placeholder={t('transcriptions.search_placeholder')}
+                value={search}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && !event.nativeEvent.isComposing) setSearch('');
+                }}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              {search && visible.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="absolute end-1 top-1/2 -translate-y-1/2"
+                  aria-label={t('languagePicker.clearSearch')}
+                  onClick={() => {
+                    setSearch('');
+                    searchInput.current?.focus();
+                  }}
+                >
+                  <XIcon />
+                </Button>
+              )}
+            </div>
+            <div ref={historyRef} className="studio-scrollbar mt-3 min-h-0 flex-1 overflow-y-auto">
               <VirtualList
                 items={visible}
                 scrollRef={historyRef}
@@ -275,39 +307,52 @@ export function TranscriptionsPage() {
                 estimateSize={72}
                 rowClassName="pb-1"
                 renderRow={(entry) => (
-                  <button
-                    key={entry.id}
-                    className={cn(
-                      'w-full rounded-xl border border-transparent px-3 py-2.5 text-left text-sm transition-[color,background-color,border-color,box-shadow] hover:border-border/55 hover:bg-accent/60',
-                      selectedId === entry.id &&
-                        'border-primary/20 bg-primary/[0.07] shadow-[inset_2px_0_0_var(--primary)]',
-                    )}
-                    aria-pressed={selectedId === entry.id}
-                    onClick={() => setSelectedId(entry.id)}
-                  >
-                    <p className="line-clamp-2 text-[13px] leading-5 font-medium" dir="auto">
-                      {preferredTranscript(entry)}
-                    </p>
-                    <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                      <span className="inline-flex min-w-0 items-center gap-1">
-                        <Clock3Icon className="size-3 shrink-0" aria-hidden="true" />
-                        <span className="truncate">
-                          {formatRelative(entry.timestamp, i18n.language)}
-                        </span>
-                      </span>
-                      {entry.language && entry.language !== 'unknown' && (
+                  <div className="group/entry relative">
+                    <button
+                      className={cn(
+                        'w-full rounded-xl border border-transparent ps-3 pe-9 py-2.5 text-start text-sm transition-[color,background-color,border-color,box-shadow] hover:border-border/55 hover:bg-accent/60',
+                        selectedId === entry.id &&
+                          'border-primary/20 bg-primary/[0.07] shadow-[inset_2px_0_0_var(--primary)]',
+                      )}
+                      aria-pressed={selectedId === entry.id}
+                      onClick={() => setSelectedId(entry.id)}
+                    >
+                      <p className="line-clamp-2 text-[13px] leading-5 font-medium" dir="auto">
+                        <HistoryPreview entry={entry} query={query} />
+                      </p>
+                      <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                         <span className="inline-flex min-w-0 items-center gap-1">
-                          <LanguagesIcon className="size-3 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{entry.language}</span>
+                          <Clock3Icon className="size-3 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {formatRelative(entry.timestamp, i18n.language)}
+                          </span>
                         </span>
-                      )}
-                      {Number(entry.duration_s) > 0 && (
-                        <span className="shrink-0 tabular-nums">
-                          {Number(entry.duration_s).toFixed(1)}s
-                        </span>
-                      )}
-                    </div>
-                  </button>
+                        {entry.language && entry.language !== 'unknown' && (
+                          <span className="inline-flex min-w-0 items-center gap-1">
+                            <LanguagesIcon className="size-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{entry.language}</span>
+                          </span>
+                        )}
+                        {Number(entry.duration_s) > 0 && (
+                          <span className="shrink-0 tabular-nums">
+                            {Number(entry.duration_s).toFixed(1)}s
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={
+                        t('transcriptions.copy') + ' · ' + preferredTranscript(entry).slice(0, 60)
+                      }
+                      title={t('transcriptions.copy')}
+                      className="absolute end-1 top-1.5 text-muted-foreground transition-opacity [@media(hover:hover)]:opacity-0 group-hover/entry:opacity-100 group-focus-within/entry:opacity-100"
+                      onClick={() => void copyText(preferredTranscript(entry))}
+                    >
+                      <CopyIcon />
+                    </Button>
+                  </div>
                 )}
               />
             </div>
@@ -423,10 +468,7 @@ export function TranscriptionsPage() {
                   <Button
                     variant={recording.isRecording ? 'destructive' : 'outline'}
                     disabled={
-                      busy ||
-                      liveBusy ||
-                      recording.isStarting ||
-                      !fileReadiness.data?.ready
+                      busy || liveBusy || recording.isStarting || !fileReadiness.data?.ready
                     }
                     onClick={() =>
                       recording.isRecording ? recording.stop() : void recording.start()
@@ -606,7 +648,7 @@ export function TranscriptionsPage() {
           <div ref={detailRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
             {selected ? (
               <article className="mx-auto max-w-4xl space-y-5">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
                       <Clock3Icon className="size-3" aria-hidden="true" />
@@ -620,15 +662,14 @@ export function TranscriptionsPage() {
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-1">
+                    <Button variant="outline" size="sm" onClick={() => setEditing(selected)}>
+                      <PencilIcon />
+                      {t('clone.edit')}
+                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() =>
-                        void navigator.clipboard
-                          .writeText(preferredTranscript(selected))
-                          .then(() => toast.success(t('transcriptions.copied')))
-                          .catch(() => toast.error(t('transcriptions.copy_failed')))
-                      }
+                      onClick={() => void copyText(preferredTranscript(selected))}
                     >
                       <CopyIcon />
                       {t('transcriptions.copy')}
@@ -676,7 +717,7 @@ export function TranscriptionsPage() {
                 <p className="whitespace-pre-wrap text-base leading-7" dir="auto">
                   {preferredTranscript(selected)}
                 </p>
-                {selected.refined_text && selected.refined_text.trim() !== selected.text.trim() ? (
+                {preferredTranscript(selected).trim() !== selected.text.trim() ? (
                   <details className="rounded-lg border border-border/50 p-4">
                     <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
                       {t('transcriptions.original_transcript')}
@@ -684,16 +725,7 @@ export function TranscriptionsPage() {
                     <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
                       {selected.text}
                     </p>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        void navigator.clipboard
-                          .writeText(selected.text)
-                          .then(() => toast.success(t('transcriptions.copied')))
-                          .catch(() => toast.error(t('transcriptions.copy_failed')))
-                      }
-                    >
+                    <Button size="sm" variant="ghost" onClick={() => void copyText(selected.text)}>
                       <CopyIcon />
                       {t('transcriptions.copy')}
                     </Button>

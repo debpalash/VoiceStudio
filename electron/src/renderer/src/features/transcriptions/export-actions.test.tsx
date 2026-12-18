@@ -128,3 +128,23 @@ it('keeps cancellation quiet and reports actual save failures without losing the
   await waitFor(() => expect(mocks.error).toHaveBeenCalledOnce());
   expect(screen.getByText('Keep me')).toBeVisible();
 });
+
+it('compares, replaces literal text and saves a correction without changing the recording', async () => {
+  addTranscription({ text: 'um rough', refined_text: 'A.b and A.b' });
+  render(<TranscriptionsPage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'clone.edit' }, { timeout: 500 }));
+  fireEvent.click(screen.getByRole('button', { name: 'compare.compare_btn' }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('um rough');
+  fireEvent.change(screen.getByPlaceholderText('segment.search_placeholder'), {
+    target: { value: 'A.b' },
+  });
+  fireEvent.change(screen.getByPlaceholderText('segment.replace_placeholder'), {
+    target: { value: '$&' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /segment.replace_all/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  fireEvent.click(screen.getByRole('button', { name: 'transcriptions.export_plain' }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(new TextDecoder().decode(mocks.save.mock.calls[0][0].data)).toBe('$& and $&\n');
+});

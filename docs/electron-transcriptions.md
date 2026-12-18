@@ -26,6 +26,17 @@ copy or export text, delete an entry, and send text to the cloning script.
 The secondary pane is labeled **History** so its saved-result list stays distinct
 from the Transcribe workspace and its recording actions.
 
+Search looks through the original, cleaned and edited versions. Each matching
+row highlights the matching passage. Escape clears the search. Hover over a row
+or tab to its Copy button to copy the current version without changing selection.
+
+Choose **Edit** to correct a transcript. **Compare** shows the original alongside
+the draft. **Replace all** matches literal, case-sensitive text. **Copy** puts
+the draft on the clipboard without saving it. **Reset** returns to the automatic
+cleanup result, or the original if no cleanup ran. Choose **Save** or press
+Cmd/Ctrl+Enter to keep changes locally for Projects, text exports and voice
+cloning. **Cancel** leaves the stored version untouched.
+
 For a selected result, **Save plain text** saves the full displayed transcript
 without dates, language headers or timestamps. **Save SRT** saves UTF-8 SubRip
 captions from the original recognition segments, preserving their real timings.

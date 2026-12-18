@@ -8,6 +8,7 @@ export interface TranscriptEntry {
   id: number;
   text: string;
   refined_text?: string;
+  edited_text?: string;
   language: string;
   duration_s: number;
   segments: TranscriptSegment[];
@@ -22,3 +23,4 @@ export function loadTranscriptions(): TranscriptEntry[];
 export function addTranscription(entry: Partial<TranscriptEntry>): TranscriptEntry;
 export function subscribeTranscriptions(listener: (entries: TranscriptEntry[]) => void): () => void;
 export function removeTranscription(id: number): void;
+export function saveTranscriptEdit(entry: TranscriptEntry, text: string): void;
