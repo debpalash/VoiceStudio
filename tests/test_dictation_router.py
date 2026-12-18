@@ -244,6 +244,11 @@ while size := source.read(4):
     assert result["segments"][0]["words"] == [{"word": "VoiceStudio", "start": 0.1, "end": 0.8}]
     assert backend._decode_offline(np.zeros(16000), 16000, "VoiceStudio") == "VoiceStudio"
     assert backend._rec.proc is process
+    process.kill()
+    process.wait()
+    assert backend._decode_offline(np.zeros(16000), 16000, "VoiceStudio") == "VoiceStudio"
+    assert backend._rec.proc is not process
+    process = backend._rec.proc
     backend.unload()
     assert process.poll() is not None
     monkeypatch.setitem(speech.CATALOG[spec.id], "sha256", "0" * 64)
@@ -257,3 +262,29 @@ def test_managed_runtime_uses_bundled_worker(monkeypatch, tmp_path):
     directory = tmp_path / "VoiceStudio Resources" / "tools" / "asr"
     monkeypatch.setenv("OMNIVOICE_ASR_BIN_DIR", str(directory))
     assert speech.executable() == directory / ("vs-asr.exe" if os.name == "nt" else "vs-asr")
+
+
+def test_custom_weights_only_resolve_imported_files(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from services import speech_gguf as speech
+
+    monkeypatch.setattr(speech, "folder", lambda: tmp_path)
+    (tmp_path / "custom-incomplete.gguf").write_bytes(b"GGUF")
+    (tmp_path / ("custom-" + "a" * 64 + ".gguf")).mkdir()
+    assert speech.weights(SimpleNamespace(id="custom-incomplete")) is None
+    assert speech.imported() == []
+
+
+@pytest.mark.parametrize("saved", [False, True])
+def test_installed_whisper_remains_available(client, monkeypatch, saved):
+    from services import asr_backend, sherpa_dictation as sd
+
+    tiny = "sherpa-whisper-tiny"
+    monkeypatch.delenv("OMNIVOICE_SHERPA_ASR_MODEL", raising=False)
+    monkeypatch.setattr(sd, "is_installed", lambda spec: spec.id == tiny)
+    if saved:
+        client._store["dictation.model_id"] = tiny
+    assert client.get("/dictation/prefs").json()["model_id"] == tiny
+    assert tiny in {m["id"] for m in client.get("/dictation/models").json()["models"]}
+    assert asr_backend.dictation_model_id() == tiny
+    assert asr_backend.sherpa_engine_model_id() == tiny

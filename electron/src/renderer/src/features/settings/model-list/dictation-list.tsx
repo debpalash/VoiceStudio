@@ -8,7 +8,7 @@ import { useModelCatalogue } from '../model-catalogue-query';
 import { familyIcons } from '../model-family';
 import { SettingsRow } from '../settings-layout';
 import { SettingsActionError } from '../settings-action-error';
-import { familyModels } from './linking';
+import { familyModels, unclaimedModels } from './linking';
 import { useModelOps } from './model-ops';
 import { SelectButton, modelFamilyItem } from './model-line';
 import { ActiveBadge, StatusBadge } from './badges';
@@ -137,6 +137,9 @@ export function DictationList() {
           rank: { active, ready: installed, recommended: false },
         };
       }),
+      ...unclaimedModels(models, claimed)
+        .filter((model) => model.installed)
+        .map((model) => modelFamilyItem({ model, ops })),
     ];
   }
   const canEnable =

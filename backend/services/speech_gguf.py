@@ -13,6 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from core import config
+from services.dictation_common import SherpaModelSpec, _installed_snapshot, _sherpa_result
 from services.model_catalogue import KNOWN_MODELS
 
 CATALOG = {
@@ -34,17 +35,19 @@ def folder() -> Path:
     return Path(config.DATA_DIR) / "speech-gguf"
 
 
-def imported() -> list[str]:
-    return [
-        p.stem
+def _imported_paths() -> dict[str, Path]:
+    return {
+        p.stem: p
         for p in sorted(folder().glob("custom-*.gguf"))
-        if re.fullmatch(r"custom-[0-9a-f]{64}", p.stem) and not p.is_symlink()
-    ]
+        if re.fullmatch(r"custom-[0-9a-f]{64}", p.stem) and not p.is_symlink() and p.is_file()
+    }
+
+
+def imported() -> list[str]:
+    return list(_imported_paths())
 
 
 def spec_for(mid):
-    from services.sherpa_dictation import SherpaModelSpec
-
     if not isinstance(mid, str):
         return None
     model = CATALOG.get(mid)
@@ -61,8 +64,8 @@ def spec_for(mid):
             recommended=mid == "asr-parakeet-v3",
         )
     if re.fullmatch(r"custom-[0-9a-f]{64}", mid):
-        path = folder() / (mid + ".gguf")
-        if path.is_file() and not path.is_symlink():
+        path = _imported_paths().get(mid)
+        if path is not None:
             return SherpaModelSpec(
                 mid,
                 "local/" + mid,
@@ -77,11 +80,8 @@ def spec_for(mid):
 
 
 def weights(spec) -> Path | None:
-    from services.sherpa_dictation import _installed_snapshot
-
     if spec.id.startswith("custom-"):
-        path = folder() / (spec.id + ".gguf")
-        return path if path.is_file() and not path.is_symlink() else None
+        return _imported_paths().get(spec.id)
     base = _installed_snapshot(spec)
     if base:
         path = Path(base) / spec.files["weights"]
@@ -199,8 +199,6 @@ class Session:
                         )
             finally:
                 timer.cancel()
-        from services.asr_backend import _sherpa_result
-
         result = _sherpa_result(text, samples, 16000)
         result["language"] = language or "auto"
         if words and text:
@@ -210,18 +208,6 @@ class Session:
             result["chunks"][0]["timestamp"] = (words[0]["start"], words[-1]["end"])
             result["timestamps_available"] = True
         return result
-
-
-def picker_specs():
-    from services.sherpa_dictation import get_spec
-
-    if not executable().is_file():
-        return [get_spec("sherpa-parakeet-tdt-v3"), get_spec("sherpa-parakeet-tdt-v2")]
-    return [spec for mid in [*CATALOG, *imported()] if (spec := spec_for(mid))]
-
-
-def picker_default():
-    return "asr-parakeet-v3" if executable().is_file() else "sherpa-parakeet-tdt-v3"
 
 
 def validate_file(path):

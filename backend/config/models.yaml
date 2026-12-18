@@ -248,6 +248,7 @@ models:
     curated_on: [all]
     size_gb: 0.6887
     languages: "25"
+    language_codes: ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"]
     allow_patterns: ["parakeet-tdt-0.6b-v3-Q8_0.gguf"]
     required_files: ["parakeet-tdt-0.6b-v3-Q8_0.gguf"]
     required_file_min_bytes: {"parakeet-tdt-0.6b-v3-Q8_0.gguf": 739508576}
@@ -261,6 +262,7 @@ models:
     dictation_id: asr-cohere-2
     size_gb: 2.1908
     languages: "14"
+    language_codes: ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"]
     allow_patterns: ["cohere-transcribe-2.0-Q8_0.gguf"]
     required_files: ["cohere-transcribe-2.0-Q8_0.gguf"]
     required_file_min_bytes: {"cohere-transcribe-2.0-Q8_0.gguf": 2352361856}
@@ -274,6 +276,7 @@ models:
     dictation_id: asr-whisper-turbo
     size_gb: 0.8255
     languages: "99"
+    language_codes: ["en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it", "id", "hi", "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur", "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk", "te", "fa", "lv", "bn", "sr", "az", "sl", "kn", "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw", "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha", "ba", "jw", "su", "yue"]
     allow_patterns: ["whisper-large-v3-turbo-Q8_0.gguf"]
     required_files: ["whisper-large-v3-turbo-Q8_0.gguf"]
     required_file_min_bytes: {"whisper-large-v3-turbo-Q8_0.gguf": 886381824}
@@ -287,6 +290,7 @@ models:
     dictation_id: asr-qwen-06
     size_gb: 0.7920
     languages: "30"
+    language_codes: ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "hu", "mk", "ro"]
     allow_patterns: ["Qwen3-ASR-0.6B-Q8_0.gguf"]
     required_files: ["Qwen3-ASR-0.6B-Q8_0.gguf"]
     required_file_min_bytes: {"Qwen3-ASR-0.6B-Q8_0.gguf": 850423456}
@@ -299,7 +303,8 @@ models:
     engine: transcribe-cpp
     dictation_id: asr-nemotron-35
     size_gb: 0.6995
-    languages: "27"
+    languages: "28"
+    language_codes: ["en", "es", "fr", "it", "pt", "nl", "de", "tr", "ru", "ar", "hi", "ja", "ko", "vi", "uk", "pl", "sv", "cs", "nb", "da", "bg", "fi", "hr", "sk", "zh", "hu", "ro", "et"]
     allow_patterns: ["nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"]
     required_files: ["nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"]
     required_file_min_bytes: {"nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf": 751094240}
@@ -313,6 +318,7 @@ models:
     dictation_id: asr-granite-5
     size_gb: 0.4709
     languages: "7"
+    language_codes: ["en", "fr", "de", "es", "pt", "it", "ja"]
     allow_patterns: ["granite-speech-5.0-470m-turboctc-multilingual-Q8_0.gguf"]
     required_files: ["granite-speech-5.0-470m-turboctc-multilingual-Q8_0.gguf"]
     required_file_min_bytes: {"granite-speech-5.0-470m-turboctc-multilingual-Q8_0.gguf": 505663136}
@@ -326,6 +332,7 @@ models:
     dictation_id: asr-ivrit
     size_gb: 0.8255
     languages: "he"
+    language_codes: ["he"]
     allow_patterns: ["ivrit-whisper-large-v3-turbo-Q8_0.gguf"]
     required_files: ["ivrit-whisper-large-v3-turbo-Q8_0.gguf"]
     required_file_min_bytes: {"ivrit-whisper-large-v3-turbo-Q8_0.gguf": 886381536}
@@ -339,6 +346,7 @@ models:
     dictation_id: asr-gigaam-v3
     size_gb: 0.2549
     languages: "ru"
+    language_codes: ["ru"]
     allow_patterns: ["gigaam-v3-e2e-rnnt-Q8_0.gguf"]
     required_files: ["gigaam-v3-e2e-rnnt-Q8_0.gguf"]
     required_file_min_bytes: {"gigaam-v3-e2e-rnnt-Q8_0.gguf": 273724832}
@@ -352,6 +360,7 @@ models:
     dictation_id: asr-nb-whisper
     size_gb: 0.5022
     languages: "no"
+    language_codes: ["no", "nb", "nn"]
     allow_patterns: ["ggml-model-q5_0.bin"]
     required_files: ["ggml-model-q5_0.bin"]
     required_file_min_bytes: {"ggml-model-q5_0.bin": 539212484}
@@ -365,6 +374,7 @@ models:
     dictation_id: asr-kb-whisper
     size_gb: 0.5022
     languages: "sv"
+    language_codes: ["sv"]
     allow_patterns: ["ggml-model-q5_0.bin"]
     required_files: ["ggml-model-q5_0.bin"]
     required_file_min_bytes: {"ggml-model-q5_0.bin": 539212484}
@@ -378,6 +388,7 @@ models:
     dictation_id: asr-qwencleo
     size_gb: 2.0350
     languages: "ar-EG"
+    language_codes: ["ar"]
     allow_patterns: ["QwenCleo-ASR-1.7B-Q8_0.gguf"]
     required_files: ["QwenCleo-ASR-1.7B-Q8_0.gguf"]
     required_file_min_bytes: {"QwenCleo-ASR-1.7B-Q8_0.gguf": 2185030816}
@@ -391,6 +402,7 @@ models:
     dictation_id: asr-parakeet-v2
     size_gb: 0.6795
     languages: "en"
+    language_codes: ["en"]
     allow_patterns: ["parakeet-tdt-0.6b-v2-Q8_0.gguf"]
     required_files: ["parakeet-tdt-0.6b-v2-Q8_0.gguf"]
     required_file_min_bytes: {"parakeet-tdt-0.6b-v2-Q8_0.gguf": 729574912}
@@ -404,6 +416,7 @@ models:
     dictation_id: asr-bark-3
     size_gb: 0.6887
     languages: "en"
+    language_codes: ["en"]
     allow_patterns: ["underdog-bark-3.0-pro-Q8_0.gguf"]
     required_files: ["underdog-bark-3.0-pro-Q8_0.gguf"]
     required_file_min_bytes: {"underdog-bark-3.0-pro-Q8_0.gguf": 739508480}

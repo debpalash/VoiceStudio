@@ -407,7 +407,7 @@ def _installed_dictation(monkeypatch, *specs):
     from services import asr_backend, sherpa_dictation
 
     monkeypatch.setattr(asr_backend, "_locale_language", lambda: "en")
-    monkeypatch.setattr("services.speech_gguf.picker_specs", lambda: list(specs))
+    monkeypatch.setattr("services.sherpa_dictation.picker_specs", lambda: list(specs))
     monkeypatch.setattr(sherpa_dictation, "is_installed", lambda spec: True)
     monkeypatch.setattr(sherpa_dictation, "is_demoted", lambda model_id: False)
 
@@ -445,3 +445,16 @@ def test_asr_prefers_models_whose_licence_needs_no_prompt(monkeypatch):
     _licence_state(monkeypatch, {open_["repo_id"]})
 
     assert profiles._installed_asr_models() == [("faster-whisper", open_)]
+
+
+def test_native_dictation_profiles_match_language_codes():
+    from services.speech_gguf import CATALOG, spec_for
+
+    supports = profiles._dictation_supports_locale
+    granite = spec_for("asr-granite-5")
+    assert not supports(granite, "hi")
+    assert all(supports(granite, code) for code in ("en", "fr", "de", "es", "pt", "it", "ja"))
+    for mid in CATALOG:
+        spec = spec_for(mid)
+        assert not supports(spec, "zz")
+        assert supports(spec, CATALOG[mid]["language_codes"][0])

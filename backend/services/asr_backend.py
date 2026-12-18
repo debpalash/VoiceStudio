@@ -38,6 +38,7 @@ import time
 import weakref
 from urllib.parse import urlsplit
 from core import import_probe
+from services.dictation_common import _sherpa_result
 from utils.containment import contain_system_exit
 from core.asr_budget import transcribe_budget_s
 
@@ -2770,6 +2771,7 @@ class SherpaDictationBackend(ASRBackend):
 
     def _decode_offline(self, samples, sr, hint="") -> str:
         if self._spec.kind == "transcribe-cpp":
+            self._ensure_rec()
             return self._rec.decode(samples, sr, hint)["text"]
         s = self._rec.create_stream()
         s.accept_waveform(sr, samples)
@@ -2793,23 +2795,6 @@ class SherpaDictationBackend(ASRBackend):
         self._rec = None
         import gc
         gc.collect()
-
-
-def _sherpa_result(text: str, samples, sr) -> dict:
-    """Normalise a sherpa decode to VoiceStudio's ``{chunks, segments, language,
-    text}`` contract. sherpa gives plain text (no VAD split), so emit a single
-    segment spanning the buffer — same shape Moonshine uses."""
-    text = (text or "").strip()
-    try:
-        duration = round(len(samples) / float(sr), 3)
-    except Exception:
-        duration = None
-    segments = []
-    if text:
-        segments.append({"text": text, "start": 0.0, "end": duration, "words": []})
-    chunks = [{"text": s["text"], "timestamp": (s["start"], s["end"])} for s in segments]
-    return {"chunks": chunks, "segments": segments, "language": "auto", "text": text,
-            "timestamps_available": False}
 
 
 # ── Registry ────────────────────────────────────────────────────────────────
@@ -4628,10 +4613,10 @@ def sherpa_engine_model_id() -> str:
         from core import prefs
         mid = prefs.get("dictation.model_id")
     except Exception:  # noqa: BLE001 — prefs store unavailable → default
-        return _sd.DEFAULT_MODEL_ID
+        return _sd.picker_default()
     if _sd.is_sherpa_model(mid) and not _sd.is_demoted(mid):
         return _sd.get_spec(mid).id
-    return _sd.DEFAULT_MODEL_ID
+    return _sd.picker_default()
 
 
 def dictation_model_id() -> str | None:
@@ -4648,8 +4633,8 @@ def dictation_model_id() -> str | None:
     except Exception:
         return None
     from services.sherpa_dictation import is_demoted, is_sherpa_model
-    if not mid or mid == "sherpa-whisper-tiny":
-        from services.speech_gguf import picker_default
+    if not mid:
+        from services.sherpa_dictation import picker_default
         from services.sherpa_dictation import is_installed, get_spec
         default = picker_default()
         mid = default if is_installed(get_spec(default)) else None
@@ -5209,6 +5194,10 @@ def _recommended_asr_model(
             return False
         if sherpa and m.get("dictation_id") == excluded_sherpa_model_id:
             return False
+        if m.get("engine") == "transcribe-cpp":
+            from services.speech_gguf import executable
+            if not executable().is_file():
+                return False
         return _model_supported(m)
 
     if purpose != "dictation":

@@ -121,7 +121,10 @@ export function CompareVoices() {
       </label>
       <div className="grid gap-4 @min-[37rem]:grid-cols-2">
         {[0, 1].map((side) => (
-          <section key={side} className="min-w-0 space-y-3 rounded-xl border border-border/60 bg-background/50 p-3">
+          <section
+            key={side}
+            className="min-w-0 space-y-3 rounded-xl border border-border/60 bg-background/50 p-3"
+          >
             <h2 className="text-sm font-medium">
               {t(side === 0 ? 'compare.voice_a' : 'compare.voice_b')}
             </h2>
@@ -219,12 +222,7 @@ export function CompareVoices() {
           {t('preferences.loading')}
         </p>
       )}
-      {error && (
-        <PipelineFailure
-          fallback={error || t('profileIdentity.generation_failed')}
-          onDismiss={() => patch({ error: '' })}
-        />
-      )}
+      {error && <PipelineFailure fallback={error} onDismiss={() => patch({ error: '' })} />}
     </div>
   );
 }

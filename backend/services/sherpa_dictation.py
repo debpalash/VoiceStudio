@@ -24,7 +24,10 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass, field
+
+from services.dictation_common import (
+    SherpaModelSpec, _installed_snapshot, _live_hub_cache_dir, _usable_model_file,
+)
 
 logger = logging.getLogger("omnivoice.asr.sherpa")
 
@@ -74,33 +77,6 @@ def _endpoint_rules() -> tuple[float, float]:
             return default
     return (_f("OMNIVOICE_DICTATION_ENDPOINT_R1", 1.0),
             _f("OMNIVOICE_DICTATION_ENDPOINT_R2", 0.6))
-
-
-@dataclass(frozen=True)
-class SherpaModelSpec:
-    """One downloadable sherpa-onnx dictation model.
-
-    ``files`` maps a logical role (encoder/decoder/joiner/tokens) to the EXACT
-    asset filename in the HF repo. ``kind`` selects the recognizer factory:
-    ``offline-transducer`` | ``offline-whisper`` | ``online-transducer`` |
-    ``online-paraformer``. ``tag`` is the frontend-facing "offline"/"streaming".
-    """
-    id: str
-    repo_id: str
-    label: str
-    tag: str            # "offline" | "streaming"
-    kind: str           # recognizer factory selector
-    size_gb: float     # on-disk download size, measured — see _MODELS header
-    languages: str
-    files: dict[str, str]
-    recommended: bool = False
-    heavy: bool = False             # 0.6B-class: more decode threads (_threads_for)
-    model_type: str = ""           # offline transducer only (nemo_transducer)
-    extra: dict = field(default_factory=dict)
-
-    @property
-    def streaming(self) -> bool:
-        return self.tag == "streaming"
 
 
 # ── The 7 models (HF repo ids under csukuangfj/, filenames VERIFIED against the
@@ -242,6 +218,30 @@ def list_specs() -> list[SherpaModelSpec]:
     return list(_MODELS.values())
 
 
+def picker_specs() -> list[SherpaModelSpec]:
+    from services import speech_gguf
+
+    if speech_gguf.executable().is_file():
+        ids = [*speech_gguf.CATALOG, *speech_gguf.imported()]
+        choices = [spec for mid in ids if (spec := speech_gguf.spec_for(mid))]
+    else:
+        choices = [_MODELS[DEFAULT_MODEL_ID], _MODELS["sherpa-parakeet-tdt-v2"]]
+    return choices + [spec for spec in list_specs() if spec not in choices and is_installed(spec)]
+
+
+def picker_default() -> str:
+    """Keep the previous installed default on upgrades without a saved choice."""
+    from services.speech_gguf import executable
+
+    preferred = "asr-parakeet-v3" if executable().is_file() else DEFAULT_MODEL_ID
+    if is_installed(get_spec(preferred)):
+        return preferred
+    for mid in (DEFAULT_MODEL_ID, "sherpa-whisper-tiny"):
+        if is_installed(_MODELS[mid]) and not is_demoted(mid):
+            return mid
+    return preferred
+
+
 def get_spec(model_id: str) -> SherpaModelSpec | None:
     """Look up a spec by its dictation id OR its HF repo_id."""
     if model_id in _MODELS:
@@ -274,13 +274,6 @@ def sherpa_available() -> tuple[bool, str]:
         # capture_ws.ws_transcribe calls that without a guard, so an unexpected
         # type here took the WebSocket down instead of falling back (#1610).
         return False, f"sherpa-onnx unavailable ({type(e).__name__}): {e}"
-
-
-def _usable_model_file(path: str) -> bool:
-    try:
-        return os.path.isfile(path) and os.path.getsize(path) > 0
-    except OSError:
-        return False
 
 
 def _resolve_model_dir(spec: SherpaModelSpec, *, download: bool = True) -> str:
@@ -357,35 +350,6 @@ def _resolve_model_dir(spec: SherpaModelSpec, *, download: bool = True) -> str:
         f"{', '.join(missing)}. Cache repair failed: {detail}. Reinstall this "
         "model from Model Catalogue."
     )
-
-
-def _live_hub_cache_dir() -> str:
-    """The effective hub root, evaluated after Settings restores the env."""
-    direct = os.environ.get("HF_HUB_CACHE") or os.environ.get("HUGGINGFACE_HUB_CACHE")
-    if direct:
-        return os.path.expanduser(direct)
-    home = os.environ.get("HF_HOME") or os.path.expanduser("~/.cache/huggingface")
-    return os.path.join(os.path.expanduser(home), "hub")
-
-
-def _installed_snapshot(spec: SherpaModelSpec) -> str | None:
-    """Complete snapshot for the recorded revision in the live cache."""
-    from services.hf_revisions import installed_revision
-
-    cache_dir = _live_hub_cache_dir()
-    revision = installed_revision(spec.repo_id, cache_dir)
-    snapshot = os.path.join(
-        cache_dir,
-        "models--" + spec.repo_id.replace("/", "--"),
-        "snapshots",
-        revision,
-    )
-    if all(
-        _usable_model_file(os.path.join(snapshot, filename))
-        for filename in spec.files.values()
-    ):
-        return snapshot
-    return None
 
 
 def is_installed(spec: SherpaModelSpec) -> bool:

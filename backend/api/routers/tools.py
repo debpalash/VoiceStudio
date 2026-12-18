@@ -42,6 +42,11 @@ from core.path_security import UnsafePath, resolve_within
 logger = logging.getLogger("omnivoice.tools")
 router = APIRouter()
 
+_UPLOAD_FORMATS = (
+    "wav,mp3,flac,ogg,aac,aiff,mov,matroska,webm,avi,asf,mpeg,mpegts,ac3,opus,"
+    "caf,amr,wv,ape,au,flv,mp4,m4a,3gp,3g2,mj2"
+)
+
 
 # ── Probe (ffprobe wrapper) ────────────────────────────────────────────────
 
@@ -93,16 +98,17 @@ async def inspect_upload(media: UploadFile = File(...)) -> dict:
             await copy_upload(media, output)
         # Exclude playlist / redirect demuxers and private tags, including the
         # temporary filename. The shared runner also limits input protocols.
+        entries = (
+            "format=format_name,duration,size,bit_rate:"
+            "stream=index,codec_type,codec_name,sample_rate,channels,channel_layout,"
+            "bits_per_sample,width,height,avg_frame_rate,duration,bit_rate"
+        )
         try:
             rc, data, _ = await run_ffmpeg([
                 ffprobe, "-v", "error", "-print_format", "json",
                 "-format_whitelist",
-                "wav,mp3,flac,ogg,aac,aiff,mov,matroska,webm,avi,asf,mpeg,mpegts,ac3,opus,"
-                "caf,amr,wv,ape,au,flv,mp4,m4a,3gp,3g2,mj2",
-                "-show_entries",
-                "format=format_name,duration,size,bit_rate:"
-                "stream=index,codec_type,codec_name,sample_rate,channels,channel_layout,"
-                "bits_per_sample,width,height,avg_frame_rate,duration,bit_rate",
+                _UPLOAD_FORMATS,
+                "-show_entries", entries,
                 str(source),
             ], timeout=60)
         except asyncio.TimeoutError as exc:
@@ -349,8 +355,7 @@ async def process_audio(
         source = root / "upload"
         with source.open("wb") as output:
             await copy_upload(audio, output)
-        extension = "wav" if action in ("cleanup", "separate") else action
-        result = root / f"track.{extension}"
+        result = root / {"mp3": "track.mp3", "flac": "track.flac"}.get(action, "track.wav")
         options = {
             "cleanup": ["-af", "highpass=f=70,afftdn=nr=12:tn=1,dynaudnorm"],
             "separate": ["-ac", "2", "-ar", "44100"],
@@ -358,7 +363,8 @@ async def process_audio(
         }
         try:
             rc, _, _ = await run_ffmpeg([
-                ffmpeg, "-nostdin", "-loglevel", "error", "-i", str(source),
+                ffmpeg, "-nostdin", "-loglevel", "error",
+                "-format_whitelist", _UPLOAD_FORMATS, "-i", str(source),
                 "-map", "0:a:0", "-map_metadata", "-1", *options.get(action, []), str(result),
             ])
         except asyncio.TimeoutError as exc:

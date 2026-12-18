@@ -14,6 +14,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+@pytest.fixture(autouse=True)
+def bundled_worker(monkeypatch, tmp_path):
+    worker = tmp_path / "vs-asr"
+    worker.touch()
+    monkeypatch.setattr("services.speech_gguf.executable", lambda: worker)
+
+
 @pytest.fixture(scope="module")
 def client():
     from main import app
@@ -109,3 +116,10 @@ def test_cpu_preset_lists_the_light_whisper_before_the_heavy_ones(client):
         assert small < asr.index(heavy), asr
     # The required TTS entry still leads the whole preset.
     assert models[0]["repo_id"] == "k2-fsa/OmniVoice"
+
+
+def test_missing_speech_worker_curates_onnx(client, monkeypatch, tmp_path):
+    monkeypatch.setattr("services.speech_gguf.executable", lambda: tmp_path / "missing")
+    ids = _ids(_recommend(client, ["linux", "linux-x86_64", "cpu"]))
+    assert "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8" in ids
+    assert "handy-computer/parakeet-tdt-0.6b-v3-gguf" not in ids

@@ -129,6 +129,10 @@ def _model_curated(model: dict, tags: "set[str] | None" = None) -> bool:
     """
     if model.get("required"):
         return True
+    if model.get("dictation_id") in {"asr-parakeet-v3", "sherpa-parakeet-tdt-v3"}:
+        from services.speech_gguf import executable
+
+        return (model["dictation_id"] == "asr-parakeet-v3") == executable().is_file()
     curated_on = model.get("curated_on") or []
     if "all" in curated_on:
         return True

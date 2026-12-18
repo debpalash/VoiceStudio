@@ -68,9 +68,9 @@ def dictation_transcribe_kwargs(backend, *, vocabulary: Vocabulary | None = None
 
 
 def _read_prefs(*, include_vocabulary: bool = False) -> dict:
-    mid = prefs.get(PREF_MODEL_ID, speech_gguf.picker_default())
-    if not sd.is_sherpa_model(mid) or mid == "sherpa-whisper-tiny":
-        mid = speech_gguf.picker_default()
+    mid = prefs.get(PREF_MODEL_ID)
+    if not sd.is_sherpa_model(mid):
+        mid = sd.picker_default()
     mode = prefs.get(PREF_MODE, _DEFAULT_MODE)
     if mode not in _VALID_MODES:
         mode = _DEFAULT_MODE
@@ -97,7 +97,7 @@ def list_dictation_models():
     """
     available, reason = sd.sherpa_available()
     out = []
-    for spec in speech_gguf.picker_specs():
+    for spec in sd.picker_specs():
         out.append({
             "id": spec.id,
             "repo_id": spec.repo_id,
@@ -114,7 +114,7 @@ def list_dictation_models():
         "can_import": speech_gguf.executable().is_file(),
         "engine_available": available,
         "engine_reason": None if available else public_unavailability(reason),
-        "default_model_id": speech_gguf.picker_default(),
+        "default_model_id": sd.picker_default(),
     }
 
 
