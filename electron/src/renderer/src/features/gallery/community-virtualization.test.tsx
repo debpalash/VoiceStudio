@@ -355,12 +355,13 @@ it('does not correct a stale scroll offset when pointer focus mounts a measured 
   ) {
     return this.tagName === 'SECTION' ? 480 : 178;
   });
+  const favorite = within(later).getByRole('button', { name: /^gallery\.favorites:/ });
   scrollTo.mockClear();
-  act(() => within(later).getAllByRole('button')[0]!.focus());
+  act(() => favorite.focus());
   expect(scrollTo).not.toHaveBeenCalled();
   expect(scroller.scrollTop).toBe(29141);
   fireEvent.scroll(scroller);
   await waitFor(() => expect(scrollTo).toHaveBeenCalled());
-  fireEvent.click(within(later).getAllByRole('button')[0]!);
-  expect(within(later).getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(favorite);
+  expect(favorite).toHaveAttribute('aria-pressed', 'true');
 });

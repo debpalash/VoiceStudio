@@ -1,0 +1,60 @@
+import { memo, type ReactNode } from 'react';
+
+// A decorative print, stable across sorting. No audio is fetched to draw it.
+const Ribbon = memo(function Ribbon({ id }: { id: string }) {
+  let seed = 2166136261;
+  for (const char of id) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
+  const a = 65 + (seed % 75);
+  const b = 170 + ((seed >>> 8) % 70);
+  const flip = seed & 1;
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 300 74"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-0 size-full"
+    >
+      <g
+        transform={flip ? 'translate(0 74) scale(1 -1)' : undefined}
+        fill="none"
+        stroke="currentColor"
+      >
+        {Array.from({ length: 23 }, (_, i) => (
+          <path
+            key={i}
+            opacity={0.18 + i * 0.019}
+            strokeWidth="0.85"
+            d={`M-10 ${36 + i * 2} C${a} ${-80 + 5 * i} ${b} ${155 - 7 * i} 310 ${12 + i * 2.4}`}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+});
+
+const colors = [
+  'text-teal-700 dark:text-teal-300',
+  'text-violet-700 dark:text-violet-300',
+  'text-amber-700 dark:text-amber-300',
+  'text-sky-700 dark:text-sky-300',
+  'text-rose-700 dark:text-rose-300',
+  'text-indigo-700 dark:text-indigo-300',
+];
+
+export function VoiceCover({ id, children }: { id: string; children: ReactNode }) {
+  let index = 0;
+  for (const char of id) index = (index * 31 + char.charCodeAt(0)) % colors.length;
+  return (
+    <div
+      className={`relative isolate flex h-18 shrink-0 items-center justify-between rounded-t-2xl bg-linear-to-br from-current/15 to-transparent px-4 ${colors[index]}`}
+    >
+      <Ribbon id={id} />
+      <div className="relative flex w-full items-center justify-between [&>span>button]:size-10 [&>span>button]:rounded-full [&>span>button]:bg-card [&>span>button]:text-current [&>span>button]:shadow-sm [&>span>button:hover]:scale-105 [&>span>button[aria-pressed=true]]:ring-2 [&>span>button_svg]:size-4 [&>button]:rounded-full [&>button]:bg-card/90 [&>button]:text-foreground/75">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export const voiceCard =
+  'group flex min-w-0 flex-col rounded-2xl bg-card/60 ring-1 ring-border/55 transition-colors hover:bg-card hover:ring-primary/35 focus-within:ring-primary/50';

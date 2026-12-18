@@ -1,4 +1,5 @@
-import { VoiceAvatar } from '@/components/voice-avatar';
+import { VoiceCover, voiceCard } from './voice-cover';
+import { ArrowUpRightIcon } from 'lucide-react';
 import { TrimAudio } from './trim-audio';
 import { VoiceDestinations } from './voice-destinations';
 import { placeLongformVoice } from './place-voice';
@@ -297,15 +298,12 @@ export function ImportsView() {
         ) : null}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(24rem,100%),1fr))] gap-3">
           {voices.data?.map((voice) => (
-            <article key={voice.id} className="space-y-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50">
-              <div className="flex items-center gap-3">
-                <VoiceAvatar id={voice.id} name={voice.name} />
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-medium">{voice.name}</h3>
-                  <p className="text-xs tabular-nums text-muted-foreground">
-                    {voice.duration.toFixed(1)}s
-                  </p>
-                </div>
+            <article key={voice.id} className={voiceCard}>
+              <VoiceCover id={voice.id}>
+                <AudioPreviewButton
+                  src={apiPath('/gallery/voices/' + encodeURIComponent(voice.id) + '/preview')}
+                  source={'import:' + voice.id}
+                />
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -315,62 +313,71 @@ export function ImportsView() {
                 >
                   <Trash2Icon />
                 </Button>
+              </VoiceCover>
+              <div className="flex flex-1 flex-col gap-2 px-4 pb-3 pt-2">
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-semibold tracking-tight wrap-anywhere">
+                      {voice.name}
+                    </h3>
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {voice.duration.toFixed(1)}s
+                    </p>
+                  </div>
+                </div>
+                {deleting === voice.id ? (
+                  <div className="space-y-2">
+                    <p className="text-sm">{t('gallery.confirm_delete', { name: voice.name })}</p>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await importsApi.remove(voice.id);
+                          setDeleting(null);
+                          await refresh();
+                        })
+                      }
+                    >
+                      {t('gallery.delete')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => setDeleting(null)}
+                    >
+                      {t('common.cancel')}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="me-auto -ms-2 bg-transparent text-primary hover:bg-primary/10"
+                      disabled={busy}
+                      onClick={() => void useVoice(voice)}
+                    >
+                      {t('gallery.use_voice')}
+                      <ArrowUpRightIcon />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => setTrimming(voice)}
+                    >
+                      {t('gallery.trim')}
+                    </Button>
+                    <VoiceDestinations
+                      disabled={busy}
+                      onChoose={(target) => void useVoice(voice, target)}
+                    />
+                  </div>
+                )}
               </div>
-              {deleting === voice.id ? (
-                <div className="space-y-2">
-                  <p className="text-sm">{t('gallery.confirm_delete', { name: voice.name })}</p>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        await importsApi.remove(voice.id);
-                        setDeleting(null);
-                        await refresh();
-                      })
-                    }
-                  >
-                    {t('gallery.delete')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => setDeleting(null)}
-                  >
-                    {t('common.cancel')}
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                <AudioPreviewButton
-                  src={apiPath('/gallery/voices/' + encodeURIComponent(voice.id) + '/preview')}
-                  source={'import:' + voice.id}
-                />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="ms-auto bg-primary/10 text-primary hover:bg-primary/20"
-                    disabled={busy}
-                    onClick={() => void useVoice(voice)}
-                  >
-                    {t('gallery.use_voice')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => setTrimming(voice)}
-                  >
-                    {t('gallery.trim')}
-                  </Button>
-                  <VoiceDestinations
-                    disabled={busy}
-                    onChoose={(target) => void useVoice(voice, target)}
-                  />
-                </div>
-              )}
             </article>
           ))}
         </div>

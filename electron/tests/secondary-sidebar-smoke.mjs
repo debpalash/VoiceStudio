@@ -14,6 +14,17 @@ await page.addInitScript(() => {
   localStorage.setItem("voicestudio.setup.complete.v1", "1");
   localStorage.setItem("omni_transcriptions", JSON.stringify([{ id: 1, text: "Saved transcript", timestamp: "2026-01-01T12:00:00Z" }]));
 });
+async function checkGalleryFilters() {
+  const filters = page.getByRole("button", { name: "Filters", exact: true });
+  await filters.click();
+  const popup = page.getByRole("dialog", { name: "Filters" });
+  await popup.waitFor();
+  const box = await popup.boundingBox();
+  assert(box.x >= 0 && box.x + box.width <= page.viewportSize().width);
+  await page.keyboard.press("Escape");
+  await popup.waitFor({ state: "hidden" });
+}
+
 try {
   for (const width of [1920, 1440, 960]) {
     await page.setViewportSize({ width, height: 900 });
@@ -29,6 +40,10 @@ try {
       "transcriptions",
     ]) {
       await page.goto(baseUrl + "/#/" + route);
+      if (route === "gallery") {
+        await checkGalleryFilters();
+        continue;
+      }
       if (route === "tools") {
         const group = page.locator("[data-slot=workspace-navigation]").getByRole("button", { name: "Tools", exact: true });
         await group.waitFor();
@@ -196,6 +211,10 @@ try {
     "transcriptions",
   ]) {
     await page.goto(baseUrl + "/#/" + route);
+    if (route === "gallery") {
+      await checkGalleryFilters();
+      continue;
+    }
     if (route === "tools") {
       const group = page.locator("[data-slot=workspace-navigation]").getByRole("button", { name: "Tools", exact: true });
       await group.waitFor();

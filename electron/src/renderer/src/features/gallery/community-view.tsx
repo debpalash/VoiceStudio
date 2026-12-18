@@ -1,4 +1,5 @@
-import { VoiceAvatar } from '@/components/voice-avatar';
+import { VoiceCover, voiceCard } from './voice-cover';
+import { ArrowUpRightIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -339,31 +340,8 @@ export function CommunityView({
           columnCount={columns}
           pinnedKeys={pinnedKeys}
           renderCard={(item) => (
-            <article className="flex h-full flex-col gap-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50">
-              <div className="flex items-center gap-2">
-                <VoiceAvatar id={communityKey(item)} name={item.name} />
-                <h2 className="min-w-0 flex-1 truncate text-sm font-semibold" title={item.name}>{item.name}</h2>
-                {isNewItem(item) && <Badge variant="secondary">{t('gallery.community_new')}</Badge>}
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={t('gallery.favorites') + ': ' + item.name}
-                  aria-pressed={favorites.includes(communityKey(item))}
-                  onClick={() => toggleFavorite(communityKey(item))}
-                >
-                  <StarIcon
-                    className={
-                      favorites.includes(communityKey(item)) ? 'fill-primary text-primary' : ''
-                    }
-                  />
-                </Button>
-              </div>
-              <p className="flex-1 text-xs leading-5 wrap-anywhere text-muted-foreground">
-                {item.instruct || item.audio?.ref_text}
-              </p>
-              <CreditLine item={item} />
-
-              <div className="flex flex-wrap items-center gap-2">
+            <article className={voiceCard + ' h-full'}>
+              <VoiceCover id={communityKey(item)}>
                 <AudioPreviewButton
                   onInteract={() => setPreviewKey(communityKey(item))}
                   onPlaying={() => setPlayingKey(communityKey(item))}
@@ -377,29 +355,63 @@ export function CommunityView({
                   }
                   source={communityKey(item)}
                 />
-                {item.type === 'preset' && item.instruct && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t('gallery.favorites') + ': ' + item.name}
+                  aria-pressed={favorites.includes(communityKey(item))}
+                  onClick={() => toggleFavorite(communityKey(item))}
+                >
+                  <StarIcon
+                    className={
+                      favorites.includes(communityKey(item)) ? 'fill-primary text-primary' : ''
+                    }
+                  />
+                </Button>
+              </VoiceCover>
+              <div className="flex flex-1 flex-col gap-2 px-4 pb-3 pt-2">
+                <div className="flex items-center gap-2">
+                  <h2
+                    className="min-w-0 flex-1 text-base font-semibold tracking-tight wrap-anywhere"
+                    title={item.name}
+                  >
+                    {item.name}
+                  </h2>
+                  {isNewItem(item) && (
+                    <Badge variant="secondary">{t('gallery.community_new')}</Badge>
+                  )}
+                </div>
+                <p className="flex-1 text-xs leading-5 wrap-anywhere text-muted-foreground">
+                  {item.instruct || item.audio?.ref_text}
+                </p>
+                <CreditLine item={item} />
+
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
+                    className="me-auto -ms-2 bg-transparent text-primary hover:bg-primary/10"
                     disabled={Boolean(busy)}
-                    onClick={() => void design(item)}
+                    onClick={() => void use(item)}
                   >
-                    {t('gallery.open_designer')}
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="ms-auto bg-primary/10 text-primary hover:bg-primary/20"
-                  disabled={Boolean(busy)}
-                  onClick={() => void use(item)}
-                >
-                  {t(busy === communityKey(item) ? 'gallery.saving' : 'gallery.use_voice')}
-                </Button>
-                <VoiceDestinations
-                  disabled={Boolean(busy)}
-                  onChoose={(target) => void use(item, target)}
-                />
+                    {t(busy === communityKey(item) ? 'gallery.saving' : 'gallery.use_voice')}
+                    <ArrowUpRightIcon />
+                  </Button>{' '}
+                  {item.type === 'preset' && item.instruct && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={Boolean(busy)}
+                      onClick={() => void design(item)}
+                    >
+                      {t('gallery.open_designer')}
+                    </Button>
+                  )}
+                  <VoiceDestinations
+                    disabled={Boolean(busy)}
+                    onChoose={(target) => void use(item, target)}
+                  />
+                </div>
               </div>
             </article>
           )}

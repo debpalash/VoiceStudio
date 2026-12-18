@@ -6,16 +6,9 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
-Use the category list and voice filters to narrow the gallery. The result count follows your filters. Reset clears the filters and returns focus to search. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, starting points sit above the script. Choose **Hear demo** to browse examples.
+Choose **Archetypes**, **Community** or **My Imports** at the top of Gallery. Each card has a decorative ribbon and a preview button. Drawing the ribbon requires no audio download. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, choose **Hear demo** above the script to browse examples.
 
-Open VoiceStudio Gallery from the cloning sidebar or command search. Archetypes,
-Community and My Imports switch in the page header, so each section's own filters
-sit directly beneath it. Browse the
-existing local archetype catalogue by category, search it, and load more results.
-Age, gender, pitch, accent, language and whisper filters reuse the Tauri taxonomy.
-Their labels reuse the existing translated voice-design vocabulary, so no internal
-translation keys appear in the filter sidebar.
-An empty Favorites list links back to Archetypes. Reset clears a search and active filters together. Keyboard focus returns to the search field, or to the expand button when the pane is collapsed.
+In Archetypes, search by name or open **Filters** for categories, age, gender, pitch, accent, language and whisper. Escape closes the panel and keeps the selected filters. The search field shows the result count. Reset clears search and filters together and returns focus to search.
 Star voices to keep local favorites; Favorites searches all matching catalogue
 pages, including voices beyond the currently loaded cards.
 Preview playback starts only on click and uses the shared Vidstack player.

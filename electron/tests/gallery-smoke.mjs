@@ -2,7 +2,9 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { wave } from './test-wave.mjs';
 const browser = await chromium.launch({
-  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
+    ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
+    : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 try {
@@ -71,28 +73,25 @@ try {
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
   const empty = page.getByRole('heading', { name: 'No favorites yet' });
   await empty.waitFor();
-  const sidebar = page.locator('[data-slot=secondary-sidebar]');
-  await sidebar.locator('button[aria-expanded=true]').first().click();
   await empty.locator('..').getByRole('button', { name: 'Archetypes' }).press('Enter');
-  const expand = sidebar.locator('[data-slot=secondary-sidebar-expand]');
-  assert.ok(await expand.evaluate((button) => document.activeElement === button));
-  await expand.press('Enter');
+  const search = page.getByRole('searchbox');
+  assert.ok(await search.evaluate((input) => document.activeElement === input));
   await page.getByRole('heading', { name: item.name }).waitFor();
-  const search = sidebar.getByRole('searchbox');
+  const filters = page.getByRole('button', { name: 'Filters', exact: true });
+  const narration = page.getByRole('button', { name: 'Narration', exact: true });
+  assert.equal(await narration.isVisible(), false);
   const noMatches = page.getByRole('heading', { name: 'No voices match these filters.' });
   const reset = noMatches.locator('..').getByRole('button', { name: 'Reset', exact: true });
   await search.fill('unmatched phrase');
   await reset.press('Enter');
   assert.ok(await search.evaluate((input) => document.activeElement === input));
-  await search.fill('unmatched phrase');
-  await noMatches.waitFor();
-  await sidebar.locator('button[aria-expanded=true]').first().click();
-  await reset.press('Enter');
-  assert.ok(await expand.evaluate((button) => document.activeElement === button));
-  await expand.press('Enter');
   assert.equal(uses, 0);
   assert.equal(previews, 0);
-  await page.getByRole('button', { name: 'Narration', exact: true }).click();
+  await filters.press('Enter');
+  await narration.click();
+  await page.keyboard.press('Escape');
+  await narration.waitFor({state: 'hidden'});
+  assert.ok(await filters.evaluate((button) => document.activeElement === button));
   await page.waitForTimeout(250);
   assert(searches.some((params) => params.get('use_case') === 'narration'));
   await page.getByRole('searchbox').fill('Warm');
@@ -108,8 +107,10 @@ try {
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
   await page.getByRole('heading', { name: 'Second narrator' }).waitFor();
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
+  await filters.click();
   await page.locator('summary').filter({ hasText: 'Gender' }).click();
   await page.getByRole('button', { name: 'female', exact: true }).click();
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   assert(searches.some((params) => params.get('gender') === 'female'));
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
