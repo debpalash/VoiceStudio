@@ -3297,12 +3297,20 @@ def _whisper_cpp():
     return WhisperCppBackend
 
 
+def _cohere_transcribe():
+    """Lazy import so listing/selecting the engine doesn't pull the subprocess
+    stack unless it's used."""
+    from services.subprocess_asr import CohereTranscribeBackend
+    return CohereTranscribeBackend
+
+
 class _LazyASRRegistry(dict):
     """Registry with one lazily-resolved entry (Wave 4.2). Mirrors the TTS
     registry's lazy pattern so listing/selecting the crash-isolated ASR
     backend doesn't import the subprocess stack unless it's used."""
 
     _LAZY = {
+        "cohere-transcribe": _cohere_transcribe,
         "faster-whisper-isolated": _isolated_faster_whisper,
         "whisper-cpp": _whisper_cpp,
     }
@@ -3350,6 +3358,7 @@ _REGISTRY: dict[str, type[ASRBackend]] = _LazyASRRegistry({
     "funasr":          FunASRBackend,
     "sherpa-onnx-asr": SherpaDictationBackend,
     "openai-compat-asr": OpenAICompatASRBackend,
+    # "cohere-transcribe": resolved lazily (own-venv subprocess sidecar).
     # "faster-whisper-isolated": resolved lazily (crash-isolated subprocess).
 })
 
@@ -3393,6 +3402,11 @@ _INSTALL_HINTS: dict[str, str] = {
         "to reclaim a hung transcribe and its VRAM (#730). Slightly slower per "
         "call than in-process faster-whisper."
     ),
+    "cohere-transcribe": (
+        "Install from Model Catalogue → Engines (its own sidecar venv, "
+        "transformers>=5.27) and the CohereLabs/cohere-transcribe-2.0-nano "
+        "weights (Apache-2.0). Fast multilingual transcription on CUDA/MPS/CPU."
+    ),
 }
 
 # Most-recent failure per backend, so a transient probe error survives between
@@ -3433,20 +3447,32 @@ def _deep_import_reason(cls: type["ASRBackend"], exc: ImportError) -> str:
     )
 
 
+def _sidecar_installable_ids() -> frozenset[str]:
+    """Engine ids whose sidecar installer can provision them on THIS host.
+    Same deferred, defensive shape as the TTS registry's helper (the
+    EngineInstall button must never take the picker down)."""
+    try:
+        from services.sidecar_install import installable_engine_ids
+        return installable_engine_ids()
+    except Exception:  # pragma: no cover, defensive only
+        return frozenset()
+
+
 def list_backends() -> list[dict]:
     """Enumerate every ASR backend with the **same 11-key shape as TTS** so the
     Engine Compatibility Matrix renders all families uniformly.
 
     Per-entry: id, display_name, available, reason (scrubbed), install_hint,
     last_error, isolation_mode, gpu_compat, effective_device, routing_status,
-    routing_reason. A backend whose ``is_available()`` raises is reported
-    ``available: false`` (never a 500), exactly like TTS.
+    routing_reason, one_click_install. A backend whose ``is_available()``
+    raises is reported ``available: false`` (never a 500), exactly like TTS.
     """
     from core.device_caps import detect_host_caps
     from core.scrub import scrub_text
     from services.engine_evidence import snapshot as execution_snapshot
     from services.engine_routing import runtime_compute_profile
     caps = detect_host_caps()
+    installable = _sidecar_installable_ids()
 
     out: list[dict] = []
     for bid, cls in _REGISTRY.items():
@@ -3497,6 +3523,7 @@ def list_backends() -> list[dict]:
             # pre-existing token-leak gap, matching TTS's redaction guarantee).
             "reason": None if ok else scrub_text(msg),
             "install_hint": _INSTALL_HINTS.get(bid),
+            "one_click_install": bid in installable,
             "last_error": _LAST_ERRORS.get(bid),
             "isolation_mode": isolation,
             "gpu_compat": list(gpu_compat),
@@ -4897,6 +4924,7 @@ ASR_MODEL_MISSING = "asr_model_missing"
 
 _PYTORCH_ASR_DEFAULT = "openai/whisper-large-v3-turbo"
 _FASTER_WHISPER_DEFAULT = "Systran/faster-whisper-large-v3"
+_COHERE_TRANSCRIBE_DEFAULT = "CohereLabs/cohere-transcribe-2.0-nano"
 #: The catalogue's curated PyTorch Whisper checkpoint for AMD GPUs
 #: (backend/config/models.yaml: engines: [pytorch-whisper], curated_on: [rocm]).
 #: The ROCm capture pick loads this one so that installing the model the Model
@@ -5016,6 +5044,17 @@ def faster_whisper_model_id() -> str:
     )
 
 
+def cohere_transcribe_model_id() -> str:
+    """Resolve the Cohere Transcribe model, with env pins authoritative."""
+    from core import prefs
+
+    return str(prefs.resolve(
+        "asr_model_cohere_transcribe",
+        env="ASR_MODEL_COHERE_TRANSCRIBE",
+        default=_COHERE_TRANSCRIBE_DEFAULT,
+    ))
+
+
 def select_faster_whisper_model(repo_id: str) -> None:
     """Persist and apply a CTranslate2 model selection for this process."""
     from core import prefs
@@ -5117,6 +5156,10 @@ def _offline_asr_repo(backend_id: str | None = None) -> str | None:
             return None
     if bid == "pytorch-whisper":
         return os.environ.get("OMNIVOICE_PYTORCH_ASR_MODEL", _PYTORCH_ASR_DEFAULT)
+    if bid == "cohere-transcribe":
+        # Same resolution the backend hands its sidecar (extra_spawn_env),
+        # so the preflight can never name a repo the child will not load.
+        return cohere_transcribe_model_id()
     if bid == "whisper-cpp":
         # The physical target decides the repository: a cached model is a
         # symlink into a content-addressed blob, and the repository holding

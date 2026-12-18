@@ -4496,10 +4496,9 @@ def _sidecar_installable_ids() -> frozenset[str]:
     installer module is tiny, but keeping the import inside the function
     means a broken/absent installer can never take the engine picker down.
 
-    All current sidecar SPECS are TTS engines, so only this registry carries
-    ``one_click_install``; the first non-TTS sidecar engine will need the same
-    field plumbed into asr_backend/llm_backend.list_backends and the Install
-    button into their matrix rows.
+    SPECS span TTS and ASR sidecar engines; asr_backend.list_backends carries
+    the same ``one_click_install`` field so the Install button renders in the
+    ASR matrix rows too (llm_backend has no sidecar engine yet).
     """
     try:
         # Host-aware: an engine whose installer cannot work on THIS machine
