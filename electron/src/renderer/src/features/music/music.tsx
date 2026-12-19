@@ -64,13 +64,17 @@ export function Music() {
     patch({ lyrics: input.value });
     input.focus();
   }
+  const submittedLyrics = lyrics.trim();
   const hasVocals =
-    lyrics.trim() || Object.keys(singerFields).some((key) => Reflect.get(direction, key)?.trim());
+    submittedLyrics || Object.keys(singerFields).some((key) => Reflect.get(direction, key)?.trim());
   const description =
     hasVocals && prompt === presets[0].prompt ? prompt.replace(/^Instrumental, /, '') : prompt;
-  const length = Array.from(
-    [description.trim(), directionText(direction)].filter(Boolean).join('\n') + lyrics.trim(),
-  ).length;
+  const length = Math.max(
+    Array.from(lyrics).length,
+    Array.from(
+      [description.trim(), directionText(direction)].filter(Boolean).join('\n') + submittedLyrics,
+    ).length,
+  );
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -85,11 +89,11 @@ export function Music() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt: description,
+          prompt: description.trim(),
           credits,
           direction,
           parent,
-          lyrics,
+          lyrics: submittedLyrics ? lyrics : '',
           duration,
           score,
           seed: seed ? Number(seed) : null,

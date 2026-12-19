@@ -143,6 +143,20 @@ def test_embedded_music_recovery_and_edits(temp_db, tmp_path, monkeypatch):
     with db_conn() as conn:
         conn.execute("INSERT INTO generation_history (id,mode,audio_path,text,seed) "
                      "VALUES ('song','music','song.wav','Rain',0)")
+    class RejectCommit(sqlite3.Connection):
+        def commit(self):
+            raise sqlite3.OperationalError("simulated commit failure")
+
+    def reject_commit():
+        conn = sqlite3.connect(str(temp_db), factory=RejectCommit)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_db, "get_db", reject_commit)
+        with pytest.raises(sqlite3.OperationalError, match="simulated commit failure"):
+            music.save_lyrics("song", music.TrackLyrics(lyrics="discarded"))
+    assert not generation.get_history_item("song")["music"].get("lyrics")
     music.save_lyrics("song", music.TrackLyrics(lyrics="[Verse]\n雨"))
     music.update_credits("song", music.TrackCredits(title="Sky"))
     with db_conn() as conn:
@@ -152,6 +166,12 @@ def test_embedded_music_recovery_and_edits(temp_db, tmp_path, monkeypatch):
     assert track["credits"]["title"] == "Sky"
     with wave.open(str(path)) as stream:
         assert stream.readframes(12000) == bytes(48000)
+    with db_conn() as conn:
+        conn.execute("DELETE FROM generation_history WHERE id='song'")
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as exc:
+        music.export_source("song")
+    assert exc.value.status_code == 404
 
 
 @pytest.mark.parametrize("fmt", ["wav", "mp3", "flac", "m4a"])
@@ -222,3 +242,14 @@ def test_music_finalization_embeds_original_recipe(temp_db, tmp_path, monkeypatc
     assert data["seed"] == 0 and data["prompt"] == song.prompt
     assert data["model"] == music.ace_music.ENGINE
     assert generation.get_history_item(meta["id"])["music"]["lyrics"] == lyrics
+
+
+def test_music_export_rejects_unknown_format_before_reading_track(monkeypatch):
+    import asyncio
+    from fastapi import HTTPException
+    from api.routers import music
+
+    monkeypatch.setattr(music, "export_source", lambda _: pytest.fail("unexpected file access"))
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(music.export_track("song", "unknown"))
+    assert error.value.status_code == 422

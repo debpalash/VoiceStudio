@@ -9,6 +9,13 @@ import { apiFetch, apiJson, describeError } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query';
 import type { Track } from './music-profile';
 
+function checkReadiness(signal: AbortSignal) {
+  return apiJson<{
+    ready: boolean;
+    missing?: { missing_repo_id?: string; reason?: string } | null;
+  }>('/dictation/readiness?purpose=transcribe', { signal });
+}
+
 export function MissingLyrics({
   track,
   drafts,
@@ -21,11 +28,7 @@ export function MissingLyrics({
   const [text, updateText] = useState(() => drafts.current.get(track.id) ?? '');
   const readiness = useQuery({
     queryKey: ['transcription-readiness', 'accurate'],
-    queryFn: ({ signal }) =>
-      apiJson<{ ready: boolean; missing?: { missing_repo_id?: string; reason?: string } | null }>(
-        '/dictation/readiness?purpose=transcribe',
-        { signal },
-      ),
+    queryFn: ({ signal }) => checkReadiness(signal),
     enabled: !text,
     refetchInterval: (query) => (query.state.data?.ready === false ? 15000 : false),
   });
@@ -47,8 +50,10 @@ export function MissingLyrics({
     setBusy(true);
     setError('');
     try {
-      const ready = await readiness.refetch({ throwOnError: true });
-      if (signal.aborted || !ready.data?.ready) return;
+      const ready = await checkReadiness(signal);
+      if (signal.aborted) return;
+      client.setQueryData(['transcription-readiness', 'accurate'], ready);
+      if (!ready.ready) return;
       const audio = await apiFetch('/audio/' + encodeURIComponent(track.audio_path), { signal });
       const body = new FormData();
       body.set('audio', await audio.blob(), 'track.wav');

@@ -99,7 +99,7 @@ export function TrackDetails({
         body: JSON.stringify(credits),
       });
       await client.invalidateQueries({ queryKey: queryKeys.history });
-      close();
+      setEdit(false);
     } catch (err) {
       setError(describeError(err));
     } finally {
@@ -163,6 +163,7 @@ export function TrackDetails({
             size="icon-sm"
             aria-label={t('audiobook.details')}
             title={t('audiobook.details')}
+            disabled={saving}
             aria-expanded={edit}
             onClick={() => setEdit(!edit)}
           >
@@ -190,7 +191,9 @@ export function TrackDetails({
       >
         {panel === 'details' && edit ? (
           <>
-            <CreditFields credits={credits} change={setCredits} />
+            <fieldset disabled={saving} className="min-w-0">
+              <CreditFields credits={credits} change={setCredits} />
+            </fieldset>
             <Button disabled={saving} onClick={() => void save()}>
               {t('common.save')}
             </Button>

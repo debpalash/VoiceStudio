@@ -168,3 +168,19 @@ it('sends singer direction separately from credits and removes the default instr
   expect(body.credits.title).toBe('Dawn');
   expect(await screen.findByTestId('song')).toHaveAttribute('title', 'Dawn');
 });
+
+it('counts internal lyric line breaks but ignores trailing whitespace for the engine limit', async () => {
+  show(true);
+  await screen.findByText('ace-music-flash');
+  fireEvent.change(screen.getByDisplayValue(/Instrumental/), { target: { value: 'Jazz' } });
+  const input = screen.getByLabelText(/Lyrics/);
+  const generate = screen.getByRole('button', { name: 'Generate' });
+  const words = 'a'.repeat(4092);
+  fireEvent.change(input, { target: { value: words } });
+  expect(generate).toBeEnabled();
+  fireEvent.change(input, { target: { value: words + '\n' } });
+  expect(generate).toBeEnabled();
+  fireEvent.change(input, { target: { value: 'a\n' + words.slice(1) } });
+  expect(generate).toBeDisabled();
+  expect(screen.getByText('4097 / 4096')).toBeTruthy();
+});

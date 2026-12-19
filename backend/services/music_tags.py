@@ -1,4 +1,5 @@
 """Portable Music files. Keep lyrics readable independently of our JSON recipe."""
+from contextlib import contextmanager
 import io
 import json
 import shutil
@@ -113,10 +114,11 @@ def read_wav(path: Path) -> dict:
         return {}
 
 
-def retag_wav(path: Path, data: dict):
+@contextmanager
+def staged_wav(path: Path, data: dict):
     # Publish edits only once the entire copy is tagged.
     with tempfile.TemporaryDirectory(dir=path.parent) as folder:
         copy = Path(folder) / "track.wav"
         shutil.copy(path, copy)
         write_tags(copy, data)
-        copy.replace(path)
+        yield copy

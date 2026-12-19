@@ -241,12 +241,15 @@ def validate_item(raw: dict) -> Optional[dict]:
     it["facets"] = facets
     # Credit fields are rendered and string-matched by every client; a remote
     # number or object here must not reach them as anything but absent.
+    declared = it.get("license")
+    truncated = isinstance(declared, str) and len(declared.strip()) > _MAX_CREDIT_CHARS
     for key in ("author", "license"):
         value = it.pop(key, None)
         if isinstance(value, str) and value.strip():
             it[key] = value.strip()[:_MAX_CREDIT_CHARS]
     # Derive the badge locally. A manifest cannot supply its own classification.
-    it["license_category"] = license_category({"license": it.get("license")})
+    # A truncated display label might omit usage restrictions.
+    it["license_category"] = "unknown" if truncated else license_category({"license": it.get("license")})
     # ``added_at`` drives the gallery's "new" badge. It is remote text, so it
     # survives only as a real ISO date; anything else is dropped, not guessed.
     added_at = it.pop("added_at", None)

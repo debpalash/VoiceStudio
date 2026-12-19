@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 
-from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
+from api.dependencies import consumer_generation, require_consumer_credential, require_consumer_reads_admin_writes
 from core import event_bus
 from core.browser_guard import reject_cross_site_get
 from fastapi.responses import FileResponse
@@ -60,7 +60,7 @@ class Song(BaseModel):
         self.prompt = self.prompt.strip()
         if not self.lyrics.strip():
             self.lyrics = ""
-        if not self.prompt or len(self.render_prompt) + len(self.lyrics) > 4096:
+        if not self.prompt or len(self.render_prompt) + len(self.lyrics.strip()) > 4096:
             raise ValueError(
                 "Provide a description and keep the combined text within 4096 characters."
             )
@@ -103,7 +103,7 @@ def portable_recipe(recipe, prompt, seed):
 
 
 def edit_track(track_id, field, value):
-    from services.music_tags import retag_wav
+    from services.music_tags import staged_wav
 
     with db_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -123,7 +123,18 @@ def edit_track(track_id, field, value):
         )
         path = track_path(row)
         if path:
-            retag_wav(path, portable_recipe(recipe, row["text"], row["seed"]))
+            # Prepare the file first. Failed commits must never leave recoverable
+            # lyrics in a WAV. Recheck after committing in case another writer won.
+            with staged_wav(path, portable_recipe(recipe, row["text"], row["seed"])) as copy:
+                conn.commit()
+                conn.execute("BEGIN IMMEDIATE")
+                current = conn.execute(
+                    "SELECT instruct, audio_path FROM generation_history WHERE id=? AND mode='music'",
+                    (track_id,),
+                ).fetchone()
+                if (current and current["audio_path"] == row["audio_path"]
+                        and read_recipe(current["instruct"]) == recipe):
+                    copy.replace(path)
     event_bus.emit("generation_history", {"action": field, "id": track_id})
 
 
@@ -149,8 +160,6 @@ def save_lyrics(track_id: str, body: TrackLyrics):
 
 
 def export_source(track_id):
-    from services.music_tags import read_wav
-
     with db_conn() as conn:
         row = conn.execute(
             "SELECT * FROM generation_history WHERE id=? AND mode='music'", (track_id,)
@@ -160,24 +169,23 @@ def export_source(track_id):
         path = track_path(row)
         if path:
             return path, portable_recipe(track_recipe(row), row["text"], row["seed"])
-    # A take can survive a failed history insert.
-    path = track_path({"audio_path": track_id + ".wav"})
-    if path:
-        data = read_wav(path)
-        if data.get("model") == ace_music.ENGINE:
-            return path, data
     raise HTTPException(404, "Track not found")
 
 
-MEDIA_TYPES = {"wav": "audio/wav", "flac": "audio/flac", "mp3": "audio/mpeg", "m4a": "audio/mp4"}
+EXPORT_FORMATS = {
+    "wav": ("music.wav", "audio/wav", ()),
+    "flac": ("music.flac", "audio/flac", ("flac",)),
+    "mp3": ("music.mp3", "audio/mpeg", ("libmp3lame", "-q:a", "2")),
+    "m4a": ("music.m4a", "audio/mp4", ("aac", "-b:a", "256k")),
+}
 
 
 @router.get(
     "/tracks/{track_id}/export",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
     response_class=FileResponse,
     responses={200: {"content": {
-        mime: {"schema": {"type": "string", "format": "binary"}} for mime in MEDIA_TYPES.values()
+        mime: {"schema": {"type": "string", "format": "binary"}} for _, mime, _ in EXPORT_FORMATS.values()
     }}},
 )
 async def export_track(track_id: str, format: Literal["wav", "mp3", "flac", "m4a"], strip: bool = False):
@@ -188,9 +196,12 @@ async def export_track(track_id: str, format: Literal["wav", "mp3", "flac", "m4a
     import shutil
     import tempfile
 
+    if format not in EXPORT_FORMATS:
+        raise HTTPException(422, "Unsupported music format")
+    filename, mime, codec = EXPORT_FORMATS[format]
     source, data = await asyncio.to_thread(export_source, track_id)
     folder = tempfile.TemporaryDirectory()
-    dest = Path(folder.name) / ("music." + format)
+    dest = Path(folder.name) / filename
     try:
         if format == "wav":
             await asyncio.to_thread(shutil.copyfile, source, dest)
@@ -200,17 +211,16 @@ async def export_track(track_id: str, format: Literal["wav", "mp3", "flac", "m4a
             ffmpeg = find_ffmpeg()
             if not ffmpeg:
                 raise HTTPException(503, "FFmpeg is required for this format")
-            codecs = {"mp3": ["libmp3lame", "-q:a", "2"], "flac": ["flac"], "m4a": ["aac", "-b:a", "256k"]}
             code, _, _ = await run_ffmpeg([
                 ffmpeg, "-nostdin", "-v", "error", "-f", "wav", "-i", str(source),
-                "-map", "0:a:0", "-map_metadata", "-1", "-c:a", *codecs[format], str(dest),
+                "-map", "0:a:0", "-map_metadata", "-1", "-c:a", *codec, str(dest),
             ])
             if code:
                 raise HTTPException(500, "Music export failed")
         if not strip:
             await asyncio.to_thread(write_tags, dest, data)
         return FileResponse(
-            dest, filename=dest.name, media_type=MEDIA_TYPES[format],
+            dest, filename=dest.name, media_type=mime,
             headers={"Cache-Control": "private, no-store"},
             background=BackgroundTask(folder.cleanup),
         )

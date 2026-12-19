@@ -22,6 +22,7 @@ def test_request_limits():
     from pydantic import ValidationError
 
     assert Song(prompt=" piano ", seed=0).prompt == "piano"
+    assert Song(prompt="p" * 4094, lyrics="a\n\n").lyrics == "a\n\n"
     for extra in (
         {"prompt": "  "},
         {"lyrics": "x" * 4096},
