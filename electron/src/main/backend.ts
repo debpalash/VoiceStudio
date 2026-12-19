@@ -2070,8 +2070,8 @@ export class BackendSupervisor extends EventEmitter<{
 
   /**
    * uv prints nothing while a large wheel downloads, so watch its cache for
-   * in-flight bytes: the setup screen names the source host, and a download
-   * that stops receiving data shows as stalled instead of frozen (#3411).
+   * in-flight bytes. Growth keeps the stall watchdog alive (#3411) and is the
+   * byte count on the setup card when uv prints no received/total line (#4836).
    */
   private watchSetupDownloads(gen: number, signal: AbortSignal): () => void {
     const reporter = new SetupDownloadReporter();
