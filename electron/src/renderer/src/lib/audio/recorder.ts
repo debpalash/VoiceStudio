@@ -1,10 +1,94 @@
 /**
  * Microphone capture helpers behind `useRecording`: device enumeration, the
  * getUserMedia constraint builder, a MediaRecorder container fallback list,
- * an RMS input-level monitor, and the getUserMedia error → i18n key mapping.
+ * an RMS input-level monitor, and the getUserMedia error → i18n key mapping,
+ * plus system-audio (loopback) capture for voice-clone references (#4707).
  */
+import { getBridge } from '@/components/bridge';
 
 export type ChannelMode = 'auto' | 'mono' | 'stereo';
+export type CaptureSource = 'microphone' | 'system';
+
+/**
+ * `supported`, or why system audio is not (#4707): `linux` (no loopback;
+ * route the default input to a monitor source), `macos_version` (needs macOS
+ * 14.2+), or `unavailable` (no display-audio capture here).
+ */
+export type SystemAudioSupport = 'supported' | 'linux' | 'macos_version' | 'unavailable';
+
+/** Asks the desktop shell; a plain browser tab can still share audio through its own picker. */
+export async function loadSystemAudioSupport(): Promise<SystemAudioSupport> {
+  const bridge = getBridge();
+  if (bridge) {
+    try {
+      return (await bridge.recording?.systemAudioSupport()) ?? 'unavailable';
+    } catch {
+      return 'unavailable';
+    }
+  }
+  const mediaDevices = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+  return typeof mediaDevices?.getDisplayMedia === 'function' ? 'supported' : 'unavailable';
+}
+
+/** The i18n key that explains an unavailable system-audio choice. */
+export function systemAudioUnavailableKey(support: SystemAudioSupport): string | null {
+  switch (support) {
+    case 'supported':
+      return null;
+    case 'linux':
+      return 'recording.system_audio_linux';
+    case 'macos_version':
+      return 'recording.system_audio_macos_version';
+    default:
+      return 'recording.system_audio_unsupported';
+  }
+}
+
+/**
+ * Acquire a pure-audio MediaStream of currently playing system/media audio via
+ * `getDisplayMedia`. The desktop shell keeps display capture closed until this
+ * arms it for one request. Chromium and Electron require requesting video
+ * alongside display audio, so any returned video tracks are stopped and
+ * removed immediately before returning. `isCurrent` lets a caller that went
+ * away while arming skip the capture request entirely.
+ */
+export async function acquireSystemAudioStream(
+  isCurrent: () => boolean = () => true,
+): Promise<MediaStream> {
+  const mediaDevices = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+  if (!mediaDevices || typeof mediaDevices.getDisplayMedia !== 'function') {
+    const err = new Error('System audio capture is not supported.');
+    err.name = 'NotSupportedError';
+    throw err;
+  }
+  const recording = getBridge()?.recording;
+  if (recording && !(await recording.armSystemAudio())) {
+    const err = new Error('System audio capture is not supported.');
+    err.name = 'NotSupportedError';
+    throw err;
+  }
+  if (!isCurrent()) {
+    const err = new Error('The recording was cancelled.');
+    err.name = 'AbortError';
+    throw err;
+  }
+  const stream = await mediaDevices.getDisplayMedia({
+    video: true,
+    // Raw like the microphone (#4728): call-style processing muffles a reference.
+    audio: { ...RAW_CAPTURE },
+  });
+  for (const track of stream.getVideoTracks()) {
+    track.stop();
+    stream.removeTrack(track);
+  }
+  if (stream.getAudioTracks().length === 0) {
+    for (const track of stream.getTracks()) track.stop();
+    const err = new Error('No system audio track was returned.');
+    err.name = 'NoAudioTrackError';
+    throw err;
+  }
+  return stream;
+}
 
 const CHANNEL_COUNTS: Record<ChannelMode, number | undefined> = {
   auto: undefined,
@@ -228,6 +312,25 @@ export function startInputLevelMonitor(
 export interface MicErrorDescription {
   key: string;
   params?: Record<string, string>;
+}
+
+/** Map a getDisplayMedia / system-audio rejection to the `recording.*` i18n key. */
+export function describeSystemAudioError(err: unknown): MicErrorDescription {
+  const name = typeof err === 'object' && err !== null ? (err as { name?: unknown }).name : '';
+  switch (name) {
+    case 'NotAllowedError':
+    case 'PermissionDeniedError':
+    case 'SecurityError':
+      return { key: 'recording.system_audio_denied' };
+    case 'NoAudioTrackError':
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+      return { key: 'recording.system_audio_unavailable' };
+    case 'NotSupportedError':
+      return { key: 'recording.system_audio_unsupported' };
+    default:
+      return { key: 'recording.system_audio_error' };
+  }
 }
 
 /** Map a getUserMedia rejection to the `recording.*` i18n key that tells the user what to do. */

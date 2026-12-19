@@ -698,7 +698,17 @@
     "mic_not_found": "No s' ha trobat cap micròfon.",
     "mic_busy": "El micròfon està en ús per una altra aplicació.",
     "mic_error": "No s' ha pogut iniciar la gravació: {{message}}",
-    "recorder_unsupported": "Aquest sistema no pot codificar l' àudio del micròfon."
+    "recorder_unsupported": "Aquest sistema no pot codificar l' àudio del micròfon.",
+    "source": "Font d’àudio",
+    "source_microphone": "Micròfon",
+    "source_system": "Àudio del sistema",
+    "system_audio_hint": "Captura l’àudio que s’està reproduint actualment en aquest dispositiu.",
+    "system_audio_denied": "S’ha denegat o cancel·lat la captura d’àudio del sistema. Comprova els permisos de captura de pantalla o àudio i torna-ho a provar.",
+    "system_audio_unavailable": "No s’ha capturat cap pista d’àudio del sistema. Assegura’t que la compartició d’àudio està activada i hi ha contingut en reproducció.",
+    "system_audio_unsupported": "La captura d’àudio del sistema no és compatible amb aquest entorn.",
+    "system_audio_error": "No s’ha pogut capturar l’àudio del sistema. Comprova els permisos de captura i torna-ho a provar, o canvia al micròfon.",
+    "system_audio_linux": "L’àudio del sistema no està disponible a Linux. Per gravar-lo, defineix la font \"Monitor of …\" com a entrada predeterminada del sistema (per exemple a PulseAudio Volume Control) i tria Predeterminat del sistema com a dispositiu d’entrada.",
+    "system_audio_macos_version": "L’àudio del sistema requereix macOS 14.2 o posterior."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto usa l' idioma del perfil de veu ({{language}}), que aquest motor no accepta. Canvieu l' idioma de perfil, escolliu un idioma acceptat o canvieu de motor.",

@@ -698,7 +698,17 @@
     "mic_not_found": "Nije pronađen mikrofon.",
     "mic_busy": "Mikrofon koristi druga aplikacija.",
     "mic_error": "Nije moguće pokrenuti snimanje: {{message}}",
-    "recorder_unsupported": "Ovaj sustav ne može kodirati zvuk mikrofona."
+    "recorder_unsupported": "Ovaj sustav ne može kodirati zvuk mikrofona.",
+    "source": "Izvor zvuka",
+    "source_microphone": "Mikrofon",
+    "source_system": "Zvuk sustava",
+    "system_audio_hint": "Snima zvuk koji se trenutačno reproducira na ovom uređaju.",
+    "system_audio_denied": "Snimanje zvuka sustava je odbijeno ili otkazano. Provjerite dozvole za snimanje zaslona ili zvuka i pokušajte ponovno.",
+    "system_audio_unavailable": "Nije snimljen nijedan zapis zvuka sustava. Provjerite je li dijeljenje zvuka uključeno i reproducira li se medij.",
+    "system_audio_unsupported": "Snimanje zvuka sustava nije podržano u ovom okruženju.",
+    "system_audio_error": "Nije moguće snimiti zvuk sustava. Provjerite dozvole za snimanje i pokušajte ponovno ili se prebacite na mikrofon.",
+    "system_audio_linux": "Zvuk sustava nije dostupan na Linuxu. Da biste ga snimili, postavite izvor \"Monitor of …\" kao zadani ulaz sustava (npr. u PulseAudio Volume Control), a zatim odaberite Zadano u sustavu kao ulazni uređaj.",
+    "system_audio_macos_version": "Zvuk sustava zahtijeva macOS 14.2 ili noviji."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatski koristi jezik glasovnog profila ({{language}}), koji ovaj motor ne podržava. Promijenite jezik profila, odaberite podržani jezik ili promijenite motore.",

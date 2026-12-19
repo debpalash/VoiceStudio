@@ -693,7 +693,17 @@
     "mic_not_found": "Hakuna maikrofoni iliyopatikana.",
     "mic_busy": "Mikrofoni ni katika matumizi ya maombi mengine.",
     "mic_error": "Hakuweza kuanza kurekodi: {{message}}",
-    "recorder_unsupported": "Mfumo huu hauwezi encode sauti microphone."
+    "recorder_unsupported": "Mfumo huu hauwezi encode sauti microphone.",
+    "source": "Chanzo cha sauti",
+    "source_microphone": "Maikrofoni",
+    "source_system": "Sauti ya mfumo",
+    "system_audio_hint": "Hurekodi sauti inayochezwa kwa sasa kwenye kifaa hiki.",
+    "system_audio_denied": "Urekodiaji wa sauti ya mfumo umekataliwa au kughairiwa. Kagua ruhusa za kurekodi skrini au sauti kisha ujaribu tena.",
+    "system_audio_unavailable": "Hakuna mkondo wa sauti ya mfumo uliorekodiwa. Hakikisha kushiriki sauti kumewashwa na media inacheza.",
+    "system_audio_unsupported": "Kurekodi sauti ya mfumo hakutumiki katika mazingira haya.",
+    "system_audio_error": "Haikuweza kurekodi sauti ya mfumo. Kagua ruhusa zako za kurekodi na ujaribu tena, au badili utumie maikrofoni.",
+    "system_audio_linux": "Sauti ya mfumo haipatikani kwenye Linux. Ili kuirekodi, weka chanzo cha \"Monitor of …\" kuwa ingizo chaguo-msingi la mfumo wako (kwa mfano katika PulseAudio Volume Control), kisha chagua Chaguo-msingi la mfumo kama kifaa cha kuingiza.",
+    "system_audio_macos_version": "Sauti ya mfumo inahitaji macOS 14.2 au toleo jipya zaidi."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto hutumia lugha profile sauti ya ({{language}}, ambayo injini hii haiwezi kuunga mkono. Badilisha lugha profile, kuchagua lugha inayounga mkono, au injini kubadilisha.",

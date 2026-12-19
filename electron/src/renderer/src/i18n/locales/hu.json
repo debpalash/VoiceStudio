@@ -693,7 +693,17 @@
     "mic_not_found": "Nem található mikrofon.",
     "mic_busy": "A mikrofont egy másik alkalmazás használja.",
     "mic_error": "Nem sikerült megkezdeni a felvételt: {{message}}",
-    "recorder_unsupported": "Ez a rendszer nem képes mikrofon hang kódolására."
+    "recorder_unsupported": "Ez a rendszer nem képes mikrofon hang kódolására.",
+    "source": "Hangforrás",
+    "source_microphone": "Mikrofon",
+    "source_system": "Rendszerhang",
+    "system_audio_hint": "Rögzíti az eszközön éppen lejátszott hangot.",
+    "system_audio_denied": "A rendszerhang rögzítése meg lett tagadva vagy megszakadt. Ellenőrizd a képernyő- vagy hangrögzítési engedélyeket, majd próbáld újra.",
+    "system_audio_unavailable": "Nem sikerült rendszerhang-sávot rögzíteni. Győződj meg róla, hogy a hangmegosztás be van kapcsolva, és szól a média.",
+    "system_audio_unsupported": "A rendszerhang rögzítése nem támogatott ebben a környezetben.",
+    "system_audio_error": "Nem sikerült rögzíteni a rendszerhangot. Ellenőrizd a rögzítési engedélyeket és próbáld újra, vagy válts mikrofonra.",
+    "system_audio_linux": "A rendszerhang Linuxon nem érhető el. A rögzítéséhez állítsd be a \"Monitor of …\" forrást alapértelmezett rendszerbemenetként (például a PulseAudio Volume Controlban), majd válaszd a Rendszer alapértelmezett bemeneti eszközt.",
+    "system_audio_macos_version": "A rendszerhanghoz macOS 14.2 vagy újabb szükséges."
   },
   "tts_errors": {
     "profile_language_rejected": "Az Auto a hangprofil nyelvéhez igazodik ({{language}}), amelyet ez a motor nem támogat.Változtassa meg a profil nyelvét, válasszon egy támogatott nyelvet, vagy váltson motort.",
