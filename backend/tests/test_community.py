@@ -743,6 +743,8 @@ def test_noncolliding_legacy_community_profile_is_adopted(client, monkeypatch):
     ("CC-BY-4.0" + " " * 111 + "AND CC-BY-NC-4.0", "unknown"),
     ("CC-BY-4.0 +", "unknown"),
     ("OpenRAIL++", "conditions"),
+    ("MIT,OpenRAIL++", "conditions"),
+    ("MIT (noncommercial only)", "unknown"),
     ("Custom", "unknown"),
     (None, "unknown"),
 ])

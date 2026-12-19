@@ -28,6 +28,7 @@ from api.dependencies import (
     require_consumer_credential,
     require_generated_render_tier,
 )
+from core.auth import principal_for
 from core.db import db_conn, ensure_schema
 from core.config import OUTPUTS_DIR, VOICES_DIR
 from core.path_security import contained_join
@@ -2002,7 +2003,7 @@ async def _finalize_generation(
             logger.warning("history write still failed after schema heal; returning audio anyway: %s", e2)
     except Exception as e:
         logger.warning("generation history write failed; returning audio anyway: %s", e)
-    wav_only = take_mode == "music" and not recorded
+    wav_only = take_mode == "music" and (not recorded or not tagged)
     original_id = audio_id
     if wav_only and tagged:
         # A recovery filename persists across restarts. Never infer eligibility
@@ -2188,6 +2189,7 @@ async def generate_speech(
     # classic flow, so streaming is purely a delivery channel — engine-agnostic
     # (text-level chunking, no per-engine token streaming).
     stream: bool = Form(False),
+    request: Request = None,
 ):
     """Generate a voice take through the selected TTS engine.
 
@@ -2652,7 +2654,10 @@ async def generate_speech(
     # seed / normalization) already ran, so per-chunk jobs spend the generate
     # budget on generation only — and each chunk gets its own budget, so a
     # long script can't time out merely for being long.
-    if stream:
+    # A bare Docker browser can synthesize but cannot fetch stored renders.
+    # Deliver the finished WAV in this response, even on preview requests.
+    stored_access = request is None or principal_for(request).allows("consume")
+    if stream and stored_access:
         from services.chunked_tts import split_text_into_chunks
 
         _segments, _has_pause, _ = _plan_generate(text, joins, effect_preset, duration)
@@ -3087,7 +3092,7 @@ async def generate_speech(
         _resp_headers = {
             "X-Audio-Id": audio_id,
             "X-Gen-Time": str(gen_time),
-            "X-Audio-Path": audio_filename,
+            **({"X-Audio-Path": audio_filename} if stored_access else {}),
             "X-Seed": str(used_seed) if used_seed is not None else "",
             "X-Audio-Duration": str(audio_dur),
             "Content-Length": str(len(wav_bytes)),
@@ -3445,13 +3450,12 @@ def set_history_starred(history_id: str, body: _StarBody):
 
 @router.delete("/history", dependencies=[Depends(require_admin)])
 def clear_history():
-    with _recovery_lock:
-        return _clear_history()
-
-
-def _clear_history():
+    # Snapshot candidates before taking the writer lock. Never hold it over
+    # the history transaction or bulk file deletion.
     recoveries = [recovery_path(p.stem) for p in Path(OUTPUTS_DIR).glob("music-recovery-*.wav")]
-    recoveries.extend(_unrecorded_music_path(p.stem) for p in Path(OUTPUTS_DIR).glob("music-take-*.wav"))
+    candidates = list(Path(OUTPUTS_DIR).glob("music-take-*.wav"))
+    with _recovery_lock:
+        recoveries.extend(_unrecorded_music_path(p.stem) for p in candidates)
     with db_conn() as conn:
         rows = conn.execute("SELECT audio_path FROM generation_history").fetchall()
         conn.execute("DELETE FROM generation_history")
@@ -3459,7 +3463,8 @@ def _clear_history():
     # audio is already gone.
     for recovery in recoveries:
         if recovery:
-            recovery.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):
+                recovery.unlink(missing_ok=True)
     for r in rows:
         p = _safe_output_path(r["audio_path"])
         if p and os.path.exists(p):
@@ -3486,9 +3491,9 @@ def delete_single_history(history_id: str):
     if not row:
         with _recovery_lock:
             fallback = _unrecorded_music_path(history_id)
-            if fallback:
-                with db_conn() as conn:
-                    _remove_wav_if_unreferenced(conn, fallback.name, exclude_ids=(), defer=doomed)
+        if fallback:
+            with db_conn() as conn:
+                _remove_wav_if_unreferenced(conn, fallback.name, defer=doomed)
     _remove_deferred_wavs(doomed)  # after the commit, never before
     event_bus.emit("generation_history", {"action": "deleted", "id": history_id})
     return {"deleted": True}

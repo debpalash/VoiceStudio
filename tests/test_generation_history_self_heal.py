@@ -225,6 +225,9 @@ def test_music_export_tags_and_private_copy(tmp_path, monkeypatch, fmt):
             asyncio.run(result.background())
         assert not Path(result.path).exists()
         assert read_wav(path) == data
+    if fmt == "wav":
+        write_tags(path, {**data, "lyrics": ""})
+        assert not read_wav(path).get("lyrics")
 
 
 def test_music_finalization_embeds_original_recipe(temp_db, tmp_path, monkeypatch):
@@ -312,7 +315,8 @@ def test_output_wav_playback_requires_stored_audio_tier(tmp_path):
 
 
 @pytest.mark.parametrize("clear_all", [False, True])
-def test_music_metadata_failures_leave_the_completed_audio(temp_db, tmp_path, monkeypatch, clear_all):
+@pytest.mark.parametrize("history_failure", [False, True])
+def test_music_metadata_failures_leave_the_completed_audio(temp_db, tmp_path, monkeypatch, clear_all, history_failure):
     import asyncio
     import time
     import torch
@@ -321,9 +325,10 @@ def test_music_metadata_failures_leave_the_completed_audio(temp_db, tmp_path, mo
 
     ensure_schema()
     monkeypatch.setattr(generation, "OUTPUTS_DIR", tmp_path)
-    with db_conn() as conn:
-        conn.execute("CREATE TRIGGER fail_insert BEFORE INSERT ON generation_history "
-                     "BEGIN SELECT RAISE(FAIL, 'cannot record'); END")
+    if history_failure:
+        with db_conn() as conn:
+            conn.execute("CREATE TRIGGER fail_insert BEFORE INSERT ON generation_history "
+                         "BEGIN SELECT RAISE(FAIL, 'cannot record'); END")
 
     def unavailable(*args, **kwargs):
         raise OSError("disk busy")

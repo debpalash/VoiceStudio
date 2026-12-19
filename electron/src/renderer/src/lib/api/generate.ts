@@ -329,6 +329,9 @@ export async function generateCloneStreaming(
       signal: opts.signal,
     });
     const headers = parseGenerateHeaders(response.headers);
+    if (response.headers.get('content-type')?.startsWith('audio/wav')) {
+      return { ...headers, blob: await readAudioBody(response, opts.onProgress) };
+    }
     if (!response.body) throw new StreamingPreviewError('TTS stream has no response body');
     const reader = response.body.getReader();
     const decoder = new TextDecoder();

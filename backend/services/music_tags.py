@@ -113,6 +113,7 @@ def write_tags(path: Path, data: dict):
             tags.delall(key)
             if value:
                 tags.add(id3.Frames[key](encoding=3, text=[value]))
+        tags.delall("USLT")
         if lyrics:
             tags.add(id3.USLT(encoding=3, lang="und", text=lyrics))
         tags.add(id3.TXXX(encoding=3, desc=_LABEL, text=[payload]))

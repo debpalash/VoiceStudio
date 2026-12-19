@@ -22,6 +22,11 @@ function exportMode(filename: string): 'audio' | 'video' | 'file' {
  * open inline media instead of downloading it (#4222).
  */
 async function browserDownload(url: string, suggestedName: string): Promise<SaveAudioResult> {
+  if (url.startsWith('blob:')) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(response.statusText);
+    return saveLocalFile(await response.blob(), suggestedName);
+  }
   const path = API_BASE && url.startsWith(API_BASE) ? url.slice(API_BASE.length) : url;
   const response = await apiFetch(path);
   return saveLocalFile(await response.blob(), suggestedName);

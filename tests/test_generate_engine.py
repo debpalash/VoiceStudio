@@ -125,6 +125,16 @@ def test_generate_honors_settings_selected_engine(client, monkeypatch, no_omnivo
     assert kw.get("language") is None
 
 
+def test_bare_server_returns_playable_wav_without_private_path(client, monkeypatch, no_omnivoice_model):
+    from types import SimpleNamespace
+    from api.routers import generation
+    monkeypatch.setattr(generation, "principal_for", lambda _: SimpleNamespace(allows=lambda _: False), raising=False)
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "fake-engine", _make_fake_engine())
+    res = client.post("/generate", data={"text": "Hello", "engine": "fake-engine", "stream": "true"})
+    assert res.content.startswith(b"RIFF")
+    assert "X-Audio-Path" not in res.headers
+
+
 def test_generate_engine_param_overrides_selection(client, monkeypatch, no_omnivoice_model):
     """Explicit per-request `engine` form field wins, like /ws/tts's `engine`."""
     fake = _make_fake_engine()

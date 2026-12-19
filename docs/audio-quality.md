@@ -86,7 +86,9 @@ postprocessing and the existing provenance watermark setting remain in effect.
 An engine that performs its own mastering continues to skip the app's mastering
 pre-stage.
 
-The final playback response uses the saved WAV itself. Streaming previews still
+The final playback response uses the saved WAV itself. On a bare Docker server,
+a browser without credentials receives its speech WAV directly for playback
+and saving. Streaming previews require access to stored audio and still
 use PCM16; their completed take uses the selected precision. Engines that only
 deliver PCM16 cannot recover extra detail through a larger export.
 OmniVoice and VoxCPM2 subprocesses negotiate float32 transport; legacy PCM16

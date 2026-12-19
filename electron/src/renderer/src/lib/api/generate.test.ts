@@ -482,6 +482,17 @@ describe('generateClone', () => {
   });
 });
 
+it('accepts the completed WAV directly when stored playback needs credentials', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('RIFF', { headers: { 'content-type': 'audio/wav' } })));
+  try {
+    const result = await generateCloneStreaming(BASE_INPUT);
+    expect(result.audioPath).toBeNull();
+    expect(result.blob.size).toBe(4);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('localizes streamed profile language refusals and prevents classic fallback', async () => {
   const translate = vi.spyOn(i18n, 't').mockReturnValue('Localized profile guidance');
   try {
