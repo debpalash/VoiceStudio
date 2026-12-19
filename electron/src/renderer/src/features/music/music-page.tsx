@@ -18,11 +18,11 @@ function MusicPage({ gallery = false }: { gallery?: boolean }) {
           {t('nav.music')} · {t(gallery ? 'nav.gallery' : 'music.make')}
         </h1>
       </WorkspaceHeader>
-      <div className="studio-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="flex min-h-0 flex-1 flex-col px-4 sm:px-5">
         {compact && (
           <nav
             aria-label={t('nav.music')}
-            className="mx-auto mb-5 flex max-w-4xl flex-wrap gap-1 rounded-xl border border-border/50 bg-muted/30 p-1 [&>a]:flex-1 [&>a]:whitespace-normal"
+            className="my-2 flex shrink-0 flex-wrap gap-1 rounded-xl border border-border/50 bg-muted/30 p-1 [&>a]:flex-1 [&>a]:whitespace-normal"
           >
             <Link
               to="/music/create"
@@ -40,7 +40,7 @@ function MusicPage({ gallery = false }: { gallery?: boolean }) {
             </Link>
           </nav>
         )}
-        {gallery ? <MusicGallery /> : <Music />}
+        {gallery ? <MusicGallery compact={compact} /> : <Music />}
       </div>
     </div>
   );

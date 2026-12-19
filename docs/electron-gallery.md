@@ -8,7 +8,9 @@
 
 In **Community**, use **Filters** for packs and languages, **+** to submit a preset or voice, and the card menu to open a preset in Design. In **My Imports**, search saved clips locally by name, character, category, description or tag. Online video search runs separately.
 
-Choose **Archetypes**, **Community** or **My Imports** at the top of Gallery. The preview ribbon moves during playback and settles when you pause. Reduced motion keeps the ribbon still. Flags represent accents. Hover over or focus the voice details for age and pitch. Choose **Use** to select a voice. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, choose **Hear demo** above the script to browse examples.
+A blue check beside a Community voice marks a VoiceStudio starter from the official gallery. A green briefcase indicates commercial use, amber indicates conditions, and a crossed-out briefcase indicates non-commercial use. A question mark means the licence is missing or unrecognized. Hover over or focus the licence to read the summary. It describes the listed item only. Check the full licence for attribution and other obligations. Model terms and voice consent apply separately.
+
+Choose **Archetypes**, **Community** or **My Imports** at the top of Gallery. The preview ribbon moves during playback and settles when you pause. Reduced motion keeps the ribbon still. Archetypes use flags for accents. Community cards show the accent or language as text. Hover over or focus the voice details for age and pitch. Choose **Use** to select a voice. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, choose **Hear demo** above the script to browse examples.
 
 Archetypes and Community fetch more voices as you scroll. Search runs as you type, including voices beyond the loaded pages. The grid keeps only nearby rows and active previews mounted.
 

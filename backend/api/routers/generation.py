@@ -1855,6 +1855,15 @@ def _persist_profile_ref_text(
         )
 
 
+_recovery_lock = threading.Lock()
+_writing_music: set[str] = set()
+
+
+def _finished_writing(track_id):
+    with _recovery_lock:
+        _writing_music.discard(track_id)
+
+
 async def _finalize_generation(
     audio_tensor, sample_rate, *, text, history_mode, ref_audio_path,
     language, instruct, resolved_profile_id, used_seed, start_time,
@@ -1896,24 +1905,41 @@ async def _finalize_generation(
     gen_time = round(time.time() - start_time, 2)
 
     for _ in range(16):
-        audio_id = str(uuid.uuid4())[:8]
+        audio_id = f"music-take-{uuid.uuid4().hex}" if history_mode == "music" else str(uuid.uuid4())[:8]
         audio_filename = f"{audio_id}.wav"
         audio_path = os.path.join(OUTPUTS_DIR, audio_filename)
         try:
-            reservation = os.open(audio_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with _recovery_lock:
+                reservation = os.open(audio_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                if history_mode == "music":
+                    _writing_music.add(audio_id)
         except FileExistsError:
             continue
         os.close(reservation)
         break
     else:
         raise OSError("Could not reserve a unique recording filename")
+    tagged = False
+
     def _save_take():
+        nonlocal tagged
         try:
             save_generation_wav(audio_path, audio_tensor, sample_rate, bits=wav_bits)
+            if history_mode == "music":
+                from services.music_tags import portable_recipe, read_recipe, staged_wav
+
+                try:
+                    data = portable_recipe(read_recipe(instruct), text, used_seed)
+                    with staged_wav(Path(audio_path), data) as copy:
+                        copy.replace(audio_path)
+                    tagged = True
+                except Exception:
+                    logger.warning("Song tagging failed; keeping the original waveform")
             # Capture before creating the history row: concurrent retention cannot
             # see or remove this take yet. Encoding and disk I/O stay off the loop.
             return Path(audio_path).read_bytes() if include_wav_bytes else None
         except Exception:
+            _finished_writing(audio_id)
             Path(audio_path).unlink(missing_ok=True)
             raise
 
@@ -1935,6 +1961,7 @@ async def _finalize_generation(
             saving.result()
         except Exception:
             pass  # Preserve cancellation if the interrupted write also failed.
+        _finished_writing(audio_id)
         Path(audio_path).unlink(missing_ok=True)
         raise
 
@@ -1951,7 +1978,10 @@ async def _finalize_generation(
     # The whole text, not a prefix: a take can become a voice whose reference
     # transcript is this text, and a cut one ends in words the take never
     # finishes, which OmniVoice then speaks at every chunk seam (#3062).
+    recorded = False
+
     def _write_history():
+        nonlocal recorded
         with db_conn() as conn:
             conn.execute(
                 "INSERT INTO generation_history (id, text, mode, language, instruct, profile_id, audio_path, duration_seconds, generation_time, seed, design_recipe, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -1959,6 +1989,8 @@ async def _finalize_generation(
                  language or "Auto", instruct or "", resolved_profile_id,
                  audio_filename, audio_dur, gen_time, used_seed, design_recipe, time.time())
             )
+        recorded = True
+
     try:
         _write_history()
     except sqlite3.OperationalError as e:
@@ -1970,6 +2002,21 @@ async def _finalize_generation(
             logger.warning("history write still failed after schema heal; returning audio anyway: %s", e2)
     except Exception as e:
         logger.warning("generation history write failed; returning audio anyway: %s", e)
+    wav_only = take_mode == "music" and (not recorded or not tagged)
+    original_id = audio_id
+    if wav_only and tagged:
+        # A recovery filename persists across restarts. Never infer eligibility
+        # from an ordinary WAV left behind by a deleted history entry.
+        recovery_id = f"music-recovery-{uuid.uuid4().hex}"
+        recovery_name = recovery_id + ".wav"
+        try:
+            with _recovery_lock:
+                os.replace(audio_path, os.path.join(OUTPUTS_DIR, recovery_name))
+            audio_id, audio_filename = recovery_id, recovery_name
+            wav_only = False
+        except OSError:
+            logger.warning("Recovery publication failed; keeping original WAV download")
+    _finished_writing(original_id)
     # Retention cap: without it, takes (rows + WAVs in OUTPUTS_DIR) grow
     # unbounded forever. Best-effort — a prune failure must never affect
     # the generation that just succeeded.
@@ -2007,6 +2054,7 @@ async def _finalize_generation(
         "filename": audio_filename,
         "duration": audio_dur,
         "gen_time": gen_time,
+        **({"wav_only": True} if wav_only else {}),
         **({"_wav_bytes": response_bytes} if include_wav_bytes else {}),
     }
 
@@ -3139,6 +3187,25 @@ async def generate_speech(
         if cleanup_ref and ref_lease is not None:
             ref_lease.finish_request()
 
+def _unrecorded_music_path(track_id):
+    """Called under _recovery_lock to skip pending writes during deletion."""
+    if track_id in _writing_music or not re.fullmatch(r"music-take-[0-9a-f]{32}", track_id):
+        return None
+    take = uuid.UUID(hex=track_id.removeprefix("music-take-"))
+    return Path(OUTPUTS_DIR) / f"music-take-{take.hex}.wav"
+
+
+def recovery_path(track_id):
+    """Only never-recorded takes have this distinct, durable filename."""
+
+    if not re.fullmatch(r"music-recovery-[0-9a-f]{32}", track_id):
+        return None
+    # Only the parsed UUID contributes to the filename.
+    recovery_id = uuid.UUID(hex=track_id.removeprefix("music-recovery-"))
+    path = Path(OUTPUTS_DIR) / f"music-recovery-{recovery_id.hex}.wav"
+    return path if path.is_file() and not path.is_symlink() else None
+
+
 def _safe_output_path(name):
     if not name:
         return None
@@ -3264,6 +3331,10 @@ def _history_item(row, text_limit: Optional[int] = None) -> dict:
     and ``text_truncated`` set; ``transcript`` is derived from the full text
     first and blanked (``""`` = transcribe the audio) when it would be cut."""
     item = dict(row)
+    if item.get("mode") == "music":
+        from services.music_tags import track_recipe
+        item["music"] = track_recipe(item, _safe_output_path(item.get("audio_path")))
+        item["instruct"] = ""
     # What "save as voice" may use as the take's transcript; ""
     # asks for the take's audio to be transcribed (#3062).
     item["transcript"] = take_reference_transcript(item.get("text"))
@@ -3374,21 +3445,39 @@ def set_history_starred(history_id: str, body: _StarBody):
 
 @router.delete("/history", dependencies=[Depends(require_admin)])
 def clear_history():
+    # Snapshot candidates before taking the writer lock. Never hold it over
+    # the history transaction or bulk file deletion.
+    recoveries = [recovery_path(p.stem) for p in Path(OUTPUTS_DIR).glob("music-recovery-*.wav")]
+    candidates = list(Path(OUTPUTS_DIR).glob("music-take-*.wav"))
+    with _recovery_lock:
+        recoveries.extend(_unrecorded_music_path(p.stem) for p in candidates)
     with db_conn() as conn:
         rows = conn.execute("SELECT audio_path FROM generation_history").fetchall()
         conn.execute("DELETE FROM generation_history")
     # Row deletion committed first: a failed commit must not leave rows whose
     # audio is already gone.
+    failed = False
+    for recovery in recoveries:
+        if recovery:
+            try:
+                recovery.unlink(missing_ok=True)
+            except OSError:
+                failed = True
     for r in rows:
         p = _safe_output_path(r["audio_path"])
         if p and os.path.exists(p):
             with contextlib.suppress(OSError):
                 os.remove(p)
     event_bus.emit("generation_history")
+    if failed:
+        raise HTTPException(500, "Could not remove all music files. Retry clearing history.")
     return {"cleared": True}
 
 @router.delete("/history/{history_id}", dependencies=[Depends(require_admin)])
 def delete_single_history(history_id: str):
+    recovery = recovery_path(history_id)
+    if recovery:
+        recovery.unlink(missing_ok=True)
     doomed: list[str] = []
     with db_conn() as conn:
         row = conn.execute("SELECT audio_path FROM generation_history WHERE id=?", (history_id,)).fetchone()
@@ -3399,6 +3488,12 @@ def delete_single_history(history_id: str):
             _remove_wav_if_unreferenced(
                 conn, row["audio_path"], exclude_ids=(history_id,), defer=doomed
             )
+    if not row:
+        with _recovery_lock:
+            fallback = _unrecorded_music_path(history_id)
+        if fallback:
+            with db_conn() as conn:
+                _remove_wav_if_unreferenced(conn, fallback.name, defer=doomed)
     _remove_deferred_wavs(doomed)  # after the commit, never before
     event_bus.emit("generation_history", {"action": "deleted", "id": history_id})
     return {"deleted": True}

@@ -109,6 +109,7 @@ it('filters by pack on the server and keeps every pack as an option', async () =
   );
   // One language: no point offering a filter.
   expect(screen.queryByLabelText('gallery.community_language')).toBeNull();
+  expect(screen.getByLabelText(/modelLicense.categoryCommercial/)).toHaveTextContent('CC-BY-4.0');
   const author = screen.getByRole('link', { name: 'gallery.community_author_profile' });
   expect(author.getAttribute('href')).toBe('https://github.com/iluucasz');
   fireEvent.click(author);
@@ -178,4 +179,29 @@ describe('community catalogue hygiene', () => {
     expect(matchesCommunitySearch(item, 'spanish')).toBe(true);
     expect(matchesCommunitySearch(item, 'robot')).toBe(false);
   });
+});
+
+it.each([
+  ['debpalash/voicestudio-gallery', 'starter', 'VoiceStudio', true],
+  ['other/gallery', 'starter', 'VoiceStudio', false],
+  ['debpalash/voicestudio-gallery', 'community', 'VoiceStudio', false],
+  ['debpalash/voicestudio-gallery', 'starter', 'iluucasz', false],
+] as const)('checks team origin for %s %s %s', async (_source_repo, source, author, official) => {
+  mocks.api.mockResolvedValueOnce({
+    total: 1,
+    items: [
+      {
+        ...item,
+        _source_repo,
+        source,
+        author,
+        license: 'OpenRAIL-M',
+      },
+    ],
+  });
+  show();
+  await screen.findByRole('heading', { name: item.name });
+  expect(Boolean(screen.queryByLabelText('gallery.community_official'))).toBe(official);
+  if (official) expect(screen.queryByText('VoiceStudio')).toBeNull();
+  expect(screen.getByLabelText(/modelLicense.categoryConditions/)).toHaveTextContent('OpenRAIL-M');
 });
