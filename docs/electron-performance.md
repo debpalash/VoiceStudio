@@ -71,7 +71,7 @@ Lists that grow without a bound mount only the rows in view once they pass 100 i
 
 ### Building the local speech worker
 
-Desktop packaging runs CMake with Git and a C++17 compiler to build the pinned speech runtime. Apple Silicon builds include Metal support. For a source checkout run the following from the repository root before starting the backend.
+Desktop packaging runs CMake with Git and a C++17 compiler to build the pinned speech runtime. Apple Silicon builds include Metal support. Windows ARM64 builds use MSVC’s feature probes with optional ARM instructions disabled so the worker runs across supported devices. Start with a fresh CMake build directory when changing compiler, target architecture or CPU policy. For a source checkout run the following from the repository root before starting the backend.
 
 ```sh
 cmake -S native/speech-recognition -B electron/build/asr-dev -DCMAKE_BUILD_TYPE=Release

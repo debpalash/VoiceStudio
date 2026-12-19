@@ -4,7 +4,7 @@ include(FetchContent)
 set(TRANSCRIBE_BUILD_EXAMPLES OFF CACHE BOOL "")
 set(TRANSCRIBE_BUILD_TESTS OFF CACHE BOOL "")
 set(TRANSCRIBE_X86_CONSERVATIVE ON CACHE BOOL "")
-set(GGML_NATIVE OFF CACHE BOOL "")
+include(cpu-policy.cmake)
 set(GGML_METAL_EMBED_LIBRARY ON CACHE BOOL "")
 FetchContent_Declare(transcription
   GIT_REPOSITORY https://github.com/anomalyco/transcribe.cpp.git
