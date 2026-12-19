@@ -253,3 +253,29 @@ def test_music_export_rejects_unknown_format_before_reading_track(monkeypatch):
     with pytest.raises(HTTPException) as error:
         asyncio.run(music.export_track("song", "unknown"))
     assert error.value.status_code == 422
+
+
+def test_music_export_survives_history_failure(temp_db, tmp_path, monkeypatch):
+    import asyncio
+    import time
+    import torch
+    from api.routers import generation, music
+    from fastapi import HTTPException
+
+    ensure_schema()
+    monkeypatch.setattr(generation, "OUTPUTS_DIR", tmp_path)
+    with db_conn() as conn:
+        conn.execute("CREATE TRIGGER fail_insert BEFORE INSERT ON generation_history "
+                     "BEGIN SELECT RAISE(FAIL, 'cannot record'); END")
+    _, meta = asyncio.run(generation._finalize_generation(
+        torch.zeros(2, 4800), 48000, text="Jazz", history_mode="music",
+        ref_audio_path=None, language=None, resolved_profile_id=None, used_seed=0,
+        instruct='{"lyrics":"Rain"}', already_marked=True, start_time=time.time(),
+    ))
+    source, tags = music.export_source(meta["id"])
+    assert source == tmp_path / meta["filename"]
+    assert tags["lyrics"] == "Rain"
+    source.write_bytes(b"replacement")
+    with pytest.raises(HTTPException) as exc:
+        music.export_source(meta["id"])
+    assert exc.value.status_code == 404

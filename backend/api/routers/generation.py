@@ -1956,7 +1956,10 @@ async def _finalize_generation(
     # The whole text, not a prefix: a take can become a voice whose reference
     # transcript is this text, and a cut one ends in words the take never
     # finishes, which OmniVoice then speaks at every chunk seam (#3062).
+    recorded = False
+
     def _write_history():
+        nonlocal recorded
         with db_conn() as conn:
             conn.execute(
                 "INSERT INTO generation_history (id, text, mode, language, instruct, profile_id, audio_path, duration_seconds, generation_time, seed, design_recipe, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -1964,6 +1967,8 @@ async def _finalize_generation(
                  language or "Auto", instruct or "", resolved_profile_id,
                  audio_filename, audio_dur, gen_time, used_seed, design_recipe, time.time())
             )
+        recorded = True
+
     try:
         _write_history()
     except sqlite3.OperationalError as e:
@@ -1975,6 +1980,9 @@ async def _finalize_generation(
             logger.warning("history write still failed after schema heal; returning audio anyway: %s", e2)
     except Exception as e:
         logger.warning("generation history write failed; returning audio anyway: %s", e)
+    if take_mode == "music" and not recorded:
+        from api.routers.music import remember_unrecorded
+        remember_unrecorded(audio_id, Path(audio_path))
     # Retention cap: without it, takes (rows + WAVs in OUTPUTS_DIR) grow
     # unbounded forever. Best-effort — a prune failure must never affect
     # the generation that just succeeded.

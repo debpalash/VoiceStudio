@@ -6,6 +6,8 @@ import functools
 import json
 import secrets
 import time
+import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -159,7 +161,35 @@ def save_lyrics(track_id: str, body: TrackLyrics):
     return {"id": track_id}
 
 
+# Keep only recent, completed takes whose history insert failed in this process.
+# A deleted library entry never qualifies just because its file survived.
+_unrecorded: OrderedDict[str, tuple[Path, tuple[int, ...]]] = OrderedDict()
+_unrecorded_lock = threading.Lock()
+
+
+def _file_identity(path):
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def remember_unrecorded(track_id, path):
+    with contextlib.suppress(OSError), _unrecorded_lock:
+        _unrecorded[track_id] = (path, _file_identity(path))
+        if len(_unrecorded) > 50:
+            _unrecorded.popitem(last=False)
+
+
 def export_source(track_id):
+    with _unrecorded_lock:
+        pending = _unrecorded.get(track_id)
+    if pending:
+        from services.music_tags import read_wav
+
+        path, identity = pending
+        with contextlib.suppress(OSError):
+            if not path.is_symlink() and _file_identity(path) == identity:
+                return path, read_wav(path)
+
     with db_conn() as conn:
         row = conn.execute(
             "SELECT * FROM generation_history WHERE id=? AND mode='music'", (track_id,)
