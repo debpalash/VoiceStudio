@@ -3,14 +3,20 @@
 import asyncio
 import contextlib
 import functools
+import json
 import secrets
 import time
 from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
+from core import event_bus
+from core.browser_guard import reject_cross_site_get
+from fastapi.responses import FileResponse
+from core.db import db_conn
 from engines import ace_music
 
 router = APIRouter(
@@ -18,22 +24,199 @@ router = APIRouter(
 )
 
 
+ShortText = Annotated[str, Field(max_length=120)]
+DirectionKey = Literal[
+    "genre", "mood", "instruments", "bpm", "key", "language",
+    "gender", "age", "vocal range", "personality", "voice style", "accent",
+]
+
+
+class TrackCredits(BaseModel):
+    title: ShortText = ""
+    artist: ShortText = ""
+    album: ShortText = ""
+    year: ShortText = ""
+    playlist: ShortText = ""
+    cover: int = Field(0, ge=0, le=6)
+
+
 class Song(BaseModel):
+    direction: dict[DirectionKey, ShortText] = Field(default_factory=dict)
+    credits: TrackCredits = Field(default_factory=TrackCredits)
+    parent: ShortText | None = None
     prompt: str = Field(min_length=1, max_length=4096)
     lyrics: str = Field("", max_length=4096)
     duration: int = Field(30, ge=1, le=600)
     seed: int | None = Field(None, ge=0, le=2**32 - 1)
     score: bool = False
 
+    @property
+    def render_prompt(self):
+        notes = ", ".join(f"{key}: {value.strip()}" for key, value in self.direction.items() if value.strip())
+        return f"{self.prompt}\n{notes}" if notes else self.prompt
+
     @model_validator(mode="after")
     def validate_text(self):
         self.prompt = self.prompt.strip()
-        self.lyrics = self.lyrics.strip()
-        if not self.prompt or len(self.prompt) + len(self.lyrics) > 4096:
+        if not self.lyrics.strip():
+            self.lyrics = ""
+        if not self.prompt or len(self.render_prompt) + len(self.lyrics) > 4096:
             raise ValueError(
                 "Provide a description and keep the combined text within 4096 characters."
             )
         return self
+
+
+def read_recipe(value: str | None) -> dict:
+    # Music uses the history instruction field. Older songs have no recipe.
+    try:
+        data = json.loads(value or "{}")
+    except (ValueError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def track_path(row):
+    from api.routers.generation import _safe_output_path
+
+    name = row.get("audio_path")
+    path = _safe_output_path(name) if name and name.endswith(".wav") else None
+    return Path(path) if path and Path(path).is_file() else None
+
+
+def track_recipe(row):
+    recipe = read_recipe(row.get("instruct"))
+    if not recipe.get("lyrics"):
+        path = track_path(row)
+        if path:
+            from services.music_tags import read_wav
+
+            embedded = read_wav(path)
+            for key in ("credits", "direction", "lyrics", "parent", "score", "duration"):
+                if embedded.get(key) is not None and (key not in recipe or key == "lyrics"):
+                    recipe[key] = embedded[key]
+    return recipe
+
+
+def portable_recipe(recipe, prompt, seed):
+    return {**recipe, "prompt": prompt, "seed": seed, "model": ace_music.ENGINE}
+
+
+def edit_track(track_id, field, value):
+    from services.music_tags import retag_wav
+
+    with db_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            "SELECT * FROM generation_history WHERE id=? AND mode='music'", (track_id,)
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "Track not found")
+        row = dict(row)
+        recipe = track_recipe(row)
+        if field == "lyrics" and recipe.get("lyrics"):
+            raise HTTPException(409, "This track already has lyrics")
+        recipe[field] = value
+        conn.execute(
+            "UPDATE generation_history SET instruct=? WHERE id=? AND mode='music'",
+            (json.dumps(recipe, ensure_ascii=False), track_id),
+        )
+        path = track_path(row)
+        if path:
+            retag_wav(path, portable_recipe(recipe, row["text"], row["seed"]))
+    event_bus.emit("generation_history", {"action": field, "id": track_id})
+
+
+@router.put("/tracks/{track_id}/credits")
+def update_credits(track_id: str, credits: TrackCredits):
+    """Edit library fields without changing audio or the original instructions."""
+    edit_track(track_id, "credits", credits.model_dump())
+    return credits
+
+
+class TrackLyrics(BaseModel):
+    lyrics: str = Field(min_length=1, max_length=4096)
+
+
+@router.put("/tracks/{track_id}/lyrics")
+def save_lyrics(track_id: str, body: TrackLyrics):
+    """Attach reviewed lyrics to a track with no saved lyrics."""
+    lyrics = body.lyrics.strip()
+    if not lyrics:
+        raise HTTPException(422, "Lyrics cannot be blank")
+    edit_track(track_id, "lyrics", lyrics)
+    return {"id": track_id}
+
+
+def export_source(track_id):
+    from services.music_tags import read_wav
+
+    with db_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM generation_history WHERE id=? AND mode='music'", (track_id,)
+        ).fetchone()
+    if row:
+        row = dict(row)
+        path = track_path(row)
+        if path:
+            return path, portable_recipe(track_recipe(row), row["text"], row["seed"])
+    # A take can survive a failed history insert.
+    path = track_path({"audio_path": track_id + ".wav"})
+    if path:
+        data = read_wav(path)
+        if data.get("model") == ace_music.ENGINE:
+            return path, data
+    raise HTTPException(404, "Track not found")
+
+
+MEDIA_TYPES = {"wav": "audio/wav", "flac": "audio/flac", "mp3": "audio/mpeg", "m4a": "audio/mp4"}
+
+
+@router.get(
+    "/tracks/{track_id}/export",
+    dependencies=[Depends(reject_cross_site_get)],
+    response_class=FileResponse,
+    responses={200: {"content": {
+        mime: {"schema": {"type": "string", "format": "binary"}} for mime in MEDIA_TYPES.values()
+    }}},
+)
+async def export_track(track_id: str, format: Literal["wav", "mp3", "flac", "m4a"], strip: bool = False):
+    from starlette.background import BackgroundTask
+    from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
+    from services.music_tags import write_tags
+    from mutagen.wave import WAVE
+    import shutil
+    import tempfile
+
+    source, data = await asyncio.to_thread(export_source, track_id)
+    folder = tempfile.TemporaryDirectory()
+    dest = Path(folder.name) / ("music." + format)
+    try:
+        if format == "wav":
+            await asyncio.to_thread(shutil.copyfile, source, dest)
+            if strip:
+                await asyncio.to_thread(lambda: WAVE(dest).delete())
+        else:
+            ffmpeg = find_ffmpeg()
+            if not ffmpeg:
+                raise HTTPException(503, "FFmpeg is required for this format")
+            codecs = {"mp3": ["libmp3lame", "-q:a", "2"], "flac": ["flac"], "m4a": ["aac", "-b:a", "256k"]}
+            code, _, _ = await run_ffmpeg([
+                ffmpeg, "-nostdin", "-v", "error", "-f", "wav", "-i", str(source),
+                "-map", "0:a:0", "-map_metadata", "-1", "-c:a", *codecs[format], str(dest),
+            ])
+            if code:
+                raise HTTPException(500, "Music export failed")
+        if not strip:
+            await asyncio.to_thread(write_tags, dest, data)
+        return FileResponse(
+            dest, filename=dest.name, media_type=MEDIA_TYPES[format],
+            headers={"Cache-Control": "private, no-store"},
+            background=BackgroundTask(folder.cleanup),
+        )
+    except BaseException:
+        folder.cleanup()
+        raise
 
 
 @router.get("/status")
@@ -67,7 +250,9 @@ async def generate(song: Song, request: Request):
     if not await asyncio.to_thread(ace_music.installed):
         raise HTTPException(409, "Install ACE Music v1 Flash in Music first.")
     start = time.time()
-    params = song.model_dump()
+    params = song.model_dump(include={"lyrics", "duration", "score", "seed"})
+    params["lyrics"] = song.lyrics.strip()
+    params["prompt"] = song.render_prompt
     if song.seed is None:
         params["seed"] = secrets.randbits(32)
     job = asyncio.create_task(
@@ -114,7 +299,7 @@ async def generate(song: Song, request: Request):
         history_mode="music",
         ref_audio_path=None,
         language=None,
-        instruct=None,
+        instruct=song.model_dump_json(exclude={"prompt", "seed"}),
         resolved_profile_id=None,
         used_seed=params["seed"],
         start_time=start,

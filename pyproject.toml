@@ -214,6 +214,7 @@ dependencies = [
     "lightning>=2.6.6",
     "pytorch-lightning>=2.6.6",
     "nvidia-ml-py>=13.0",
+    "mutagen>=1.47,<2",
 ]
 
 [project.optional-dependencies]

@@ -87,6 +87,11 @@ be recorded and approved by the owner. This changes no product analytics or
 collection permission. `diagnostics.sessionPings` is default off, requires the
 same separate consent, and is never enabled in release workflow defaults.
 
+## Generation controls
+
+- In Electron generation workspaces, keep Generate and Cancel at the bottom of the active workspace by default. Reuse `electron/src/renderer/src/components/synthesis-dock.tsx` beside a separately scrolling editor. Keep results and secondary controls above the actions, clear of the global player.
+- When adding or changing a generation layout, check the action position with short and overflowing content at desktop and narrow widths in `electron/tests/route-layout-smoke.mjs`.
+
 ## Shared select controls
 
 - Use `electron/src/shared/components/SearchableSelect.jsx` for all new or redesigned select boxes. Reuse `VoiceSelector` for voice choices. Do not introduce native `<select>` controls.

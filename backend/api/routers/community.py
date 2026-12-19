@@ -43,6 +43,7 @@ from core import archetypes
 from core.audio_validation import is_playable_wav, resolve_regular_file
 from core.config import DATA_DIR, VOICES_DIR
 from core.browser_guard import reject_cross_site_get
+from services.model_licenses import license_category
 
 logger = logging.getLogger("omnivoice.community")
 router = APIRouter()
@@ -244,6 +245,8 @@ def validate_item(raw: dict) -> Optional[dict]:
         value = it.pop(key, None)
         if isinstance(value, str) and value.strip():
             it[key] = value.strip()[:_MAX_CREDIT_CHARS]
+    # Derive the badge locally. A manifest cannot supply its own classification.
+    it["license_category"] = license_category({"license": it.get("license")})
     # ``added_at`` drives the gallery's "new" badge. It is remote text, so it
     # survives only as a real ISO date; anything else is dropped, not guessed.
     added_at = it.pop("added_at", None)

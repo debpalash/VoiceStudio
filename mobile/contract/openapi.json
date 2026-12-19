@@ -5104,6 +5104,33 @@
    },
    "Song": {
     "properties": {
+     "credits": {
+      "$ref": "#/components/schemas/TrackCredits"
+     },
+     "direction": {
+      "additionalProperties": {
+       "maxLength": 120,
+       "type": "string"
+      },
+      "propertyNames": {
+       "enum": [
+        "genre",
+        "mood",
+        "instruments",
+        "bpm",
+        "key",
+        "language",
+        "gender",
+        "age",
+        "vocal range",
+        "personality",
+        "voice style",
+        "accent"
+       ]
+      },
+      "title": "Direction",
+      "type": "object"
+     },
      "duration": {
       "default": 30,
       "maximum": 600.0,
@@ -5116,6 +5143,18 @@
       "maxLength": 4096,
       "title": "Lyrics",
       "type": "string"
+     },
+     "parent": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent"
      },
      "prompt": {
       "maxLength": 4096,
@@ -6189,6 +6228,64 @@
      "text"
     ],
     "title": "TextToSpeechRequest",
+    "type": "object"
+   },
+   "TrackCredits": {
+    "properties": {
+     "album": {
+      "default": "",
+      "maxLength": 120,
+      "title": "Album",
+      "type": "string"
+     },
+     "artist": {
+      "default": "",
+      "maxLength": 120,
+      "title": "Artist",
+      "type": "string"
+     },
+     "cover": {
+      "default": 0,
+      "maximum": 6.0,
+      "minimum": 0.0,
+      "title": "Cover",
+      "type": "integer"
+     },
+     "playlist": {
+      "default": "",
+      "maxLength": 120,
+      "title": "Playlist",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "maxLength": 120,
+      "title": "Title",
+      "type": "string"
+     },
+     "year": {
+      "default": "",
+      "maxLength": 120,
+      "title": "Year",
+      "type": "string"
+     }
+    },
+    "title": "TrackCredits",
+    "type": "object"
+   },
+   "TrackLyrics": {
+    "properties": {
+     "lyrics": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Lyrics",
+      "type": "string"
+     }
+    },
+    "required": [
+     "lyrics"
+    ],
+    "title": "TrackLyrics",
     "type": "object"
    },
    "TranscriptSegment": {
@@ -8830,6 +8927,185 @@
      }
     },
     "summary": "Status"
+   }
+  },
+  "/api/music/tracks/{track_id}/credits": {
+   "put": {
+    "description": "Edit library fields without changing audio or the original instructions.",
+    "operationId": "update_credits_api_music_tracks__track_id__credits_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "track_id",
+      "required": true,
+      "schema": {
+       "title": "Track Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrackCredits"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Credits"
+   }
+  },
+  "/api/music/tracks/{track_id}/export": {
+   "get": {
+    "operationId": "export_track_api_music_tracks__track_id__export_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "track_id",
+      "required": true,
+      "schema": {
+       "title": "Track Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": true,
+      "schema": {
+       "enum": [
+        "wav",
+        "mp3",
+        "flac",
+        "m4a"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "strip",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Strip",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "audio/flac": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       },
+       "audio/mp4": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       },
+       "audio/mpeg": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       },
+       "audio/wav": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Track"
+   }
+  },
+  "/api/music/tracks/{track_id}/lyrics": {
+   "put": {
+    "description": "Attach reviewed lyrics to a track with no saved lyrics.",
+    "operationId": "save_lyrics_api_music_tracks__track_id__lyrics_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "track_id",
+      "required": true,
+      "schema": {
+       "title": "Track Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrackLyrics"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Lyrics"
    }
   },
   "/api/settings/analytics": {

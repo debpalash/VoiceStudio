@@ -60,17 +60,19 @@ After each take the app remembers, on this computer only, the script length,
 audio length, render time and refinement used, per engine and device. Nothing
 is sent anywhere. From those measurements it estimates the next take. When the
 estimate is at least 45 seconds, or at least 15 seconds and three times longer
-than the audio, a note by **Generate** shows the expected time and a faster
-option, for example "About 2 min at best quality · Faster: about 40 s ·
-Refinement 32 → 16". The same note follows a take that was that slow.
+than the audio, a clock and lightning bolt below **Generate** compare the current
+and faster render times. After a slow take, the first time is the measured
+duration. Open the chevron beside **Use faster settings** to compare render times
+with proportional bars and see how much refinement would change.
 
 The faster option halves refinement (32 → 16 → 8; Supertonic-3 12 → 6 → 5) and
 picks the mildest step that ends the slow wait, using the measured scaling of
 your own renders. It is offered only when it saves at least a quarter of the
 time and five seconds. Volume balancing, cleanup and export format are never
-lowered. Settings change only when you click **Use faster settings**; **Keep
-best quality** hides the note for this session and **Don't ask again** turns it
-off for that engine. Takes that waited for a model to load are not measured.
+lowered. **Use faster settings** (**Faster** in narrow panels) applies the
+change. **×** keeps the current settings and hides the suggestion for this
+session. **Don't ask again** in the chevron menu turns it off for that engine.
+Takes that waited for a model to load are not measured.
 Resetting UI preferences (Reset & remove) clears the measurements and the
 don't-ask choices.
 

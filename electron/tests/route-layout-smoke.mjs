@@ -89,6 +89,28 @@ try {
         0,
         `${route} rendered the route recovery view at ${viewport.width}px`,
       );
+      if (route === '/music/create') {
+        const music = page.locator(selector).locator('[data-slot=workspace-content]:visible');
+        const lyrics = music.locator('#ace-lyrics');
+        await lyrics.waitFor();
+        const generate = music.locator('[data-slot=synthesis-dock] button[type=submit]');
+        const editor = music.locator('[data-slot=music-editor]');
+        const bounds = await music.boundingBox();
+        for (const edge of [0, 1]) {
+          await editor.evaluate((el, end) => { el.scrollTop = end * el.scrollHeight; }, edge);
+          const button = await generate.boundingBox();
+          const gap = bounds.y + bounds.height - button.y - button.height;
+          assert.ok(gap >= 0 && gap < 56, `Generate must stay at the workspace bottom (gap ${gap}px)`);
+        }
+        const prompt = await music.locator('textarea[required]').boundingBox();
+        const words = await lyrics.boundingBox();
+        if (viewport.width === 1440) {
+          assert.ok(words.x >= prompt.x + prompt.width, 'Wide music editors should share a row');
+          assert.ok(words.x + words.width >= viewport.width - 72, 'Music should fill the workspace');
+        }
+        if (viewport.width === 640)
+          assert.ok(words.y >= prompt.y + prompt.height, 'Narrow music editors should stack');
+      }
       if (route === '/settings/models/tts') {
         const heading = page.getByRole('heading', { name: engineName, exact: true });
         await heading.waitFor();

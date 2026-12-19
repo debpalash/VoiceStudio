@@ -4,13 +4,16 @@
 tracks in the desktop app. It runs locally under VoiceStudio’s backend.
 The tool has no voice cloning, audio upload or cover controls.
 
+The editor scrolls independently. Duration, Advanced and Generate stay at the bottom of the workspace, with the latest take above them.
+
 ## First track
 
 1. Choose **Make Music** from Home or the Music menu. Read **Model terms**, then choose **Install**.
    Review the licence dialog. If prompted, choose Install again after accepting.
 2. Choose Jazz, Synthwave, Ambient or Soul to load a prompt, then edit it.
    Click the selected preset again to restore your previous custom prompt.
-   The tempo is a suggestion to the model.
+   The tempo is a suggestion to the model. On wide screens the description and lyrics
+   sit side by side. Narrow windows put lyrics below the description.
    For an instrumental, include “instrumental” and leave the lyrics blank.
    For vocals, describe the singer and add your own lines. Use the buttons to insert section tags such as
    `[Verse]` and `[Chorus]`. Both fields together allow 4,096 characters.
@@ -20,10 +23,59 @@ The tool has no voice cloning, audio upload or cover controls.
 4. Choose **Generate**. Play or save the finished stereo 48 kHz WAV.
    Actual duration can vary. The take is also saved in local history.
 
+## Shape a song
+
+Open **Direction** for genre, mood, instruments, BPM, key and language.
+Open **Singer** for personality, age, vocal range, style, gender and accent.
+These optional instructions count toward the 4,096-character limit along with
+the description and lyrics. For example, try a playful alto with a warm,
+breathy delivery. The engine interprets these requests. It does not measure
+a singer’s age or guarantee the same voice on another take.
+
+**Cover & details** lets you name the song, choose a cover color, credit an
+artist and enter an album, year or playlist. These fields stay out of the
+render prompt. Give tracks the same album or playlist name to group them.
+
 ## Music gallery
 
 Open **Music → Gallery** to play, star or save songs created on this backend.
-An empty gallery links to **Make Music**. The player keeps the original prompt when you switch pages.
+Search by title, lyrics, artist, prompt or vocal direction. Choose a collection,
+filter favorites, sort alphabetically or switch between covers and a list.
+The bottom player follows the filtered order. Playing audio continues in
+the global player when you leave the gallery.
+
+Choose **Lyrics** in the player to read or export the lyrics alongside the
+library. For a song without saved lyrics, paste the words or choose **Transcribe**
+to draft them using the configured speech-to-text engine. If the model is
+missing, choose **Install speech-to-text model**. The notification bell shows
+progress and lets you cancel or retry even after you leave Gallery. When
+installation finishes, choose **Transcribe**. Singing can be hard
+to recognize. Review the text before choosing **Save**. Drafts stay in memory
+while the gallery is mounted. Saving attaches text without changing the audio.
+
+New WAVs store the submitted lyrics, including section markers, in an ID3
+lyrics tag. The library reads its saved lyrics first and checks the WAV if
+they are missing. Saving reviewed lyrics or editing credits updates both.
+The embedded VoiceStudio field includes the prompt, model, seed, settings,
+credits and musical and vocal direction. The cover is a record illustration
+using the selected color. Anyone who receives the original file can read its tags.
+
+Use **Save as…** in Make Music or Gallery to export WAV, MP3, FLAC or M4A.
+The last three require FFmpeg. For a private copy, select **Strip lyrics and
+all song metadata** before saving. This leaves the library original intact.
+The sung words remain audible. The option applies only to that audio export.
+
+**Details** opens a side panel with the prompt, seed and related takes.
+The pencil edits credits. **More actions** contains JSON export and deletion.
+On narrow screens, close the panel to see the grid again.
+**Singer** lets you reuse just the vocal direction in the current draft.
+**Make Music** in the panel restores
+the full draft including seed. Clear the seed for a fresh variation. **Undo**
+returns to the previous draft. Reusing settings does not start a render.
+
+Earlier tracks keep their original prompts. Lyrics and singer settings that
+were never recorded cannot be recovered from those prompts.
+
 The list includes older tracks still in local history. Star tracks to protect them
 from automatic history pruning. Clearing history also clears the gallery.
 
@@ -56,7 +108,10 @@ No separate ACE server, account or API key is required.
 
 The desktop backend exposes `GET /api/music/status` and
 `POST /api/music/generate`. The latter accepts `prompt`, optional `lyrics`,
-`seed`, `duration` and `score`. It returns a local audio URL, ID, seed and duration.
+`seed`, `duration`, `score`, `direction`, `credits` and `parent` (original track ID).
+It returns a local audio URL, ID, seed and duration. History exposes the
+saved settings under `music`. Administrators can replace credits with
+`PUT /api/music/tracks/{track_id}/credits`.
 
 ## Terms and upstream
 

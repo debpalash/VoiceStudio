@@ -55,6 +55,7 @@ async def test_music_render(monkeypatch):
 
     async def finalize(audio, rate, **kw):
         assert kw["already_marked"] and kw["history_mode"] == "music"
+        assert music.read_recipe(kw["instruct"])["lyrics"] == "[Verse]\nRain"
         assert audio.shape == (2, 4800) and audio.min() > 0
         return audio, dict(id="test", filename="test.wav", duration=0.1, gen_time=1)
 
@@ -67,7 +68,7 @@ async def test_music_render(monkeypatch):
     request = AsyncMock()
     request.is_disconnected.return_value = False
     result = await music.generate(song, request)
-    assert calls == [[ace_music.REPO], song.model_dump()]
+    assert calls == [[ace_music.REPO], song.model_dump(exclude={"direction", "credits", "parent"})]
     assert result["audio_url"] == "/audio/test.wav"
 
 
@@ -143,3 +144,13 @@ def test_missing_nested_weights_require_repair(tmp_path, monkeypatch):
     assert si._weights_present(spec)
     path.write_bytes(b"x")
     assert not si._weights_present(spec)
+
+
+def test_music_direction_and_limits():
+    from api.routers.music import Song
+    from pydantic import ValidationError
+
+    song = Song(prompt="Slow waltz", direction={"age": "40", "personality": "shy"})
+    assert song.render_prompt == "Slow waltz\nage: 40, personality: shy"
+    with pytest.raises(ValidationError):
+        Song(prompt="x" * 4090, direction={"genre": "Classical"})

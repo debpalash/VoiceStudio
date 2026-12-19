@@ -1910,6 +1910,11 @@ async def _finalize_generation(
     def _save_take():
         try:
             save_generation_wav(audio_path, audio_tensor, sample_rate, bits=wav_bits)
+            if history_mode == "music":
+                from api.routers.music import portable_recipe, read_recipe
+                from services.music_tags import write_tags
+
+                write_tags(Path(audio_path), portable_recipe(read_recipe(instruct), text, used_seed))
             # Capture before creating the history row: concurrent retention cannot
             # see or remove this take yet. Encoding and disk I/O stay off the loop.
             return Path(audio_path).read_bytes() if include_wav_bytes else None
@@ -3264,6 +3269,10 @@ def _history_item(row, text_limit: Optional[int] = None) -> dict:
     and ``text_truncated`` set; ``transcript`` is derived from the full text
     first and blanked (``""`` = transcribe the audio) when it would be cut."""
     item = dict(row)
+    if item.get("mode") == "music":
+        from api.routers.music import track_recipe
+        item["music"] = track_recipe(item)
+        item["instruct"] = ""
     # What "save as voice" may use as the take's transcript; ""
     # asks for the take's audio to be transcribed (#3062).
     item["transcript"] = take_reference_transcript(item.get("text"))
