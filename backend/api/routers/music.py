@@ -6,7 +6,6 @@ import functools
 import json
 import secrets
 import time
-import re
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -19,6 +18,7 @@ from core.browser_guard import reject_cross_site_get
 from fastapi.responses import FileResponse
 from core.db import db_conn
 from engines import ace_music
+from services.music_tags import portable_recipe, read_recipe, track_recipe
 
 router = APIRouter(
     prefix="/api/music", dependencies=[Depends(require_consumer_reads_admin_writes)]
@@ -68,39 +68,12 @@ class Song(BaseModel):
         return self
 
 
-def read_recipe(value: str | None) -> dict:
-    # Music uses the history instruction field. Older songs have no recipe.
-    try:
-        data = json.loads(value or "{}")
-    except (ValueError, TypeError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def track_path(row):
     from api.routers.generation import _safe_output_path
 
     name = row.get("audio_path")
     path = _safe_output_path(name) if name and name.endswith(".wav") else None
     return Path(path) if path and Path(path).is_file() else None
-
-
-def track_recipe(row):
-    recipe = read_recipe(row.get("instruct"))
-    if not recipe.get("lyrics"):
-        path = track_path(row)
-        if path:
-            from services.music_tags import read_wav
-
-            embedded = read_wav(path)
-            for key in ("credits", "direction", "lyrics", "parent", "score", "duration"):
-                if embedded.get(key) is not None and (key not in recipe or key == "lyrics"):
-                    recipe[key] = embedded[key]
-    return recipe
-
-
-def portable_recipe(recipe, prompt, seed):
-    return {**recipe, "prompt": prompt, "seed": seed, "model": ace_music.ENGINE}
 
 
 def edit_track(track_id, field, value):
@@ -114,7 +87,8 @@ def edit_track(track_id, field, value):
         if not row:
             raise HTTPException(404, "Track not found")
         row = dict(row)
-        recipe = track_recipe(row)
+        path = track_path(row)
+        recipe = track_recipe(row, path)
         if field == "lyrics" and recipe.get("lyrics"):
             raise HTTPException(409, "This track already has lyrics")
         recipe[field] = value
@@ -122,7 +96,6 @@ def edit_track(track_id, field, value):
             "UPDATE generation_history SET instruct=? WHERE id=? AND mode='music'",
             (json.dumps(recipe, ensure_ascii=False), track_id),
         )
-        path = track_path(row)
         if path:
             # Prepare the file first. Failed commits must never leave recoverable
             # lyrics in a WAV. Recheck after committing in case another writer won.
@@ -170,17 +143,9 @@ def save_lyrics(track_id: str, body: TrackLyrics):
     return {"id": track_id}
 
 
-def recovery_path(track_id):
-    """Only never-recorded takes have this distinct, durable filename."""
-    from api.routers.generation import OUTPUTS_DIR
-
-    if not re.fullmatch(r"music-recovery-[0-9a-f]{32}", track_id):
-        return None
-    path = Path(OUTPUTS_DIR) / (track_id + ".wav")
-    return path if path.is_file() and not path.is_symlink() else None
-
-
 def export_source(track_id):
+    from api.routers.generation import recovery_path
+
     path = recovery_path(track_id)
     if path:
         from services.music_tags import read_wav
@@ -196,7 +161,7 @@ def export_source(track_id):
         row = dict(row)
         path = track_path(row)
         if path:
-            return path, portable_recipe(track_recipe(row), row["text"], row["seed"])
+            return path, portable_recipe(track_recipe(row, path), row["text"], row["seed"])
     raise HTTPException(404, "Track not found")
 
 

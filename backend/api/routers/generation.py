@@ -1911,8 +1911,7 @@ async def _finalize_generation(
         try:
             save_generation_wav(audio_path, audio_tensor, sample_rate, bits=wav_bits)
             if history_mode == "music":
-                from api.routers.music import portable_recipe, read_recipe
-                from services.music_tags import write_tags
+                from services.music_tags import portable_recipe, read_recipe, write_tags
 
                 write_tags(Path(audio_path), portable_recipe(read_recipe(instruct), text, used_seed))
             # Capture before creating the history row: concurrent retention cannot
@@ -3156,6 +3155,17 @@ async def generate_speech(
         if cleanup_ref and ref_lease is not None:
             ref_lease.finish_request()
 
+def recovery_path(track_id):
+    """Only never-recorded takes have this distinct, durable filename."""
+
+    if not re.fullmatch(r"music-recovery-[0-9a-f]{32}", track_id):
+        return None
+    # Only the parsed UUID contributes to the filename.
+    recovery_id = uuid.UUID(hex=track_id.removeprefix("music-recovery-"))
+    path = Path(OUTPUTS_DIR) / f"music-recovery-{recovery_id.hex}.wav"
+    return path if path.is_file() and not path.is_symlink() else None
+
+
 def _safe_output_path(name):
     if not name:
         return None
@@ -3282,8 +3292,8 @@ def _history_item(row, text_limit: Optional[int] = None) -> dict:
     first and blanked (``""`` = transcribe the audio) when it would be cut."""
     item = dict(row)
     if item.get("mode") == "music":
-        from api.routers.music import track_recipe
-        item["music"] = track_recipe(item)
+        from services.music_tags import track_recipe
+        item["music"] = track_recipe(item, _safe_output_path(item.get("audio_path")))
         item["instruct"] = ""
     # What "save as voice" may use as the take's transcript; ""
     # asks for the take's audio to be transcribed (#3062).
@@ -3395,8 +3405,6 @@ def set_history_starred(history_id: str, body: _StarBody):
 
 @router.delete("/history", dependencies=[Depends(require_admin)])
 def clear_history():
-    from api.routers.music import recovery_path
-
     recoveries = [recovery_path(p.stem) for p in Path(OUTPUTS_DIR).glob("music-recovery-*.wav")]
     with db_conn() as conn:
         rows = conn.execute("SELECT audio_path FROM generation_history").fetchall()
@@ -3416,8 +3424,6 @@ def clear_history():
 
 @router.delete("/history/{history_id}", dependencies=[Depends(require_admin)])
 def delete_single_history(history_id: str):
-    from api.routers.music import recovery_path
-
     recovery = recovery_path(history_id)
     if recovery:
         recovery.unlink(missing_ok=True)

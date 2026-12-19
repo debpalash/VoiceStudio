@@ -15,6 +15,32 @@ _LABEL = "VoiceStudio"
 _COLORS = ("#885d96", "#ba535f", "#a87332", "#2c847a", "#4463af", "#7046ab", "#ae497d")
 
 
+def read_recipe(value: str | None) -> dict:
+    # Music uses the history instruction field. Older songs have no recipe.
+    try:
+        data = json.loads(value or "{}")
+    except (ValueError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def track_recipe(row, path):
+    recipe = read_recipe(row.get("instruct"))
+    if not recipe.get("lyrics"):
+        if path:
+            embedded = read_wav(path)
+            for key in ("credits", "direction", "lyrics", "parent", "score", "duration"):
+                if embedded.get(key) is not None and (key not in recipe or key == "lyrics"):
+                    recipe[key] = embedded[key]
+    return recipe
+
+
+def portable_recipe(recipe, prompt, seed):
+    from engines import ace_music
+
+    return {**recipe, "prompt": prompt, "seed": seed, "model": ace_music.ENGINE}
+
+
 def artwork(index: int) -> bytes:
     from PIL import Image, ImageDraw
 
