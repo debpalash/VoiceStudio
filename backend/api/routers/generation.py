@@ -1856,6 +1856,12 @@ def _persist_profile_ref_text(
 
 
 _recovery_lock = threading.Lock()
+_writing_music: set[str] = set()
+
+
+def _finished_writing(track_id):
+    with _recovery_lock:
+        _writing_music.discard(track_id)
 
 
 async def _finalize_generation(
@@ -1899,11 +1905,14 @@ async def _finalize_generation(
     gen_time = round(time.time() - start_time, 2)
 
     for _ in range(16):
-        audio_id = str(uuid.uuid4())[:8]
+        audio_id = f"music-take-{uuid.uuid4().hex}" if history_mode == "music" else str(uuid.uuid4())[:8]
         audio_filename = f"{audio_id}.wav"
         audio_path = os.path.join(OUTPUTS_DIR, audio_filename)
         try:
-            reservation = os.open(audio_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with _recovery_lock:
+                reservation = os.open(audio_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                if history_mode == "music":
+                    _writing_music.add(audio_id)
         except FileExistsError:
             continue
         os.close(reservation)
@@ -1930,6 +1939,7 @@ async def _finalize_generation(
             # see or remove this take yet. Encoding and disk I/O stay off the loop.
             return Path(audio_path).read_bytes() if include_wav_bytes else None
         except Exception:
+            _finished_writing(audio_id)
             Path(audio_path).unlink(missing_ok=True)
             raise
 
@@ -1951,6 +1961,7 @@ async def _finalize_generation(
             saving.result()
         except Exception:
             pass  # Preserve cancellation if the interrupted write also failed.
+        _finished_writing(audio_id)
         Path(audio_path).unlink(missing_ok=True)
         raise
 
@@ -1992,6 +2003,7 @@ async def _finalize_generation(
     except Exception as e:
         logger.warning("generation history write failed; returning audio anyway: %s", e)
     wav_only = take_mode == "music" and not recorded
+    original_id = audio_id
     if wav_only and tagged:
         # A recovery filename persists across restarts. Never infer eligibility
         # from an ordinary WAV left behind by a deleted history entry.
@@ -2004,6 +2016,7 @@ async def _finalize_generation(
             wav_only = False
         except OSError:
             logger.warning("Recovery publication failed; keeping original WAV download")
+    _finished_writing(original_id)
     # Retention cap: without it, takes (rows + WAVs in OUTPUTS_DIR) grow
     # unbounded forever. Best-effort — a prune failure must never affect
     # the generation that just succeeded.
@@ -3174,6 +3187,14 @@ async def generate_speech(
         if cleanup_ref and ref_lease is not None:
             ref_lease.finish_request()
 
+def _unrecorded_music_path(track_id):
+    """Called under _recovery_lock to skip pending writes during deletion."""
+    if track_id in _writing_music or not re.fullmatch(r"music-take-[0-9a-f]{32}", track_id):
+        return None
+    take = uuid.UUID(hex=track_id.removeprefix("music-take-"))
+    return Path(OUTPUTS_DIR) / f"music-take-{take.hex}.wav"
+
+
 def recovery_path(track_id):
     """Only never-recorded takes have this distinct, durable filename."""
 
@@ -3430,6 +3451,7 @@ def clear_history():
 
 def _clear_history():
     recoveries = [recovery_path(p.stem) for p in Path(OUTPUTS_DIR).glob("music-recovery-*.wav")]
+    recoveries.extend(_unrecorded_music_path(p.stem) for p in Path(OUTPUTS_DIR).glob("music-take-*.wav"))
     with db_conn() as conn:
         rows = conn.execute("SELECT audio_path FROM generation_history").fetchall()
         conn.execute("DELETE FROM generation_history")
@@ -3461,6 +3483,12 @@ def delete_single_history(history_id: str):
             _remove_wav_if_unreferenced(
                 conn, row["audio_path"], exclude_ids=(history_id,), defer=doomed
             )
+    if not row:
+        with _recovery_lock:
+            fallback = _unrecorded_music_path(history_id)
+            if fallback:
+                with db_conn() as conn:
+                    _remove_wav_if_unreferenced(conn, fallback.name, exclude_ids=(), defer=doomed)
     _remove_deferred_wavs(doomed)  # after the commit, never before
     event_bus.emit("generation_history", {"action": "deleted", "id": history_id})
     return {"deleted": True}

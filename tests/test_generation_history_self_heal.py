@@ -300,7 +300,7 @@ def test_output_wav_playback_requires_stored_audio_tier(tmp_path):
     app.mount("/audio", OutputMediaFiles(directory=tmp_path))
     local = TestClient(app, client=("127.0.0.1", 50000))
     remote = TestClient(app, client=("192.0.2.50", 50000))
-    for filename in ("1234abcd.wav", "music-recovery-" + "a" * 32 + ".wav"):
+    for filename in ("1234abcd.wav", "music-take-" + "a" * 32 + ".wav", "music-recovery-" + "a" * 32 + ".wav"):
         (tmp_path / filename).write_bytes(b"song")
         assert remote.get("/audio/" + filename).status_code == 403
         assert local.get("/audio/" + filename).content == b"song"
@@ -311,7 +311,8 @@ def test_output_wav_playback_requires_stored_audio_tier(tmp_path):
     assert remote.get("/audio/story_export.wav").content == b"book"
 
 
-def test_music_metadata_failures_leave_the_completed_audio(temp_db, tmp_path, monkeypatch):
+@pytest.mark.parametrize("clear_all", [False, True])
+def test_music_metadata_failures_leave_the_completed_audio(temp_db, tmp_path, monkeypatch, clear_all):
     import asyncio
     import time
     import torch
@@ -336,3 +337,8 @@ def test_music_metadata_failures_leave_the_completed_audio(temp_db, tmp_path, mo
     ))
     assert (tmp_path / meta["filename"]).read_bytes().startswith(b"RIFF")
     assert meta["wav_only"]
+    if clear_all:
+        generation.clear_history()
+    else:
+        generation.delete_single_history(meta["id"])
+    assert not (tmp_path / meta["filename"]).exists()
