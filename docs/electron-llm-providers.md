@@ -24,6 +24,11 @@ API Route uses `https://global.api-route.com/v1`, with `deepseek-v4.1-flash`
 as its default model. Select API Route and enter a key from
 [api-route.com](https://www.api-route.com); `API_ROUTE_API_KEY`,
 `API_ROUTE_BASE_URL` and `API_ROUTE_MODEL` also configure this entry.
+Nodecode uses `https://api.nodecode.ai/v1`, with `nodecode-cyber-v1` as its
+default model. Select Nodecode and enter a key from
+[nodecode.ai/zero-data-retention](https://nodecode.ai/zero-data-retention);
+`NODECODE_API_KEY`, `NODECODE_BASE_URL` and `NODECODE_MODEL` also configure
+this entry.
 
 Model IDs vary by account; native SDK and CLI entries use manual model entry,
 while compatible endpoints offer model discovery. The generic LiteLLM entry
