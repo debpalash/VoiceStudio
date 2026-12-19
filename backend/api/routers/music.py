@@ -236,7 +236,7 @@ def status():
     }
 
 
-@router.post("/generate")
+@router.post("/generate", dependencies=[Depends(require_consumer_credential)])
 @consumer_generation
 async def generate(song: Song, request: Request):
     """Generate stereo music locally with ACE Music https://acemusic.ai."""
@@ -311,6 +311,7 @@ async def generate(song: Song, request: Request):
     )
     return {
         "id": meta["id"],
+        **({"wav_only": True} if meta.get("wav_only") else {}),
         "audio_url": f"/audio/{meta['filename']}",
         "duration_s": meta["duration"],
         "seed": params["seed"],

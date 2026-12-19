@@ -10,6 +10,7 @@ import { SynthesisDock } from '@/components/synthesis-dock';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PipelineFailure } from '@/components/pipeline-failure';
+import { SaveAudioButton } from '@/components/save-audio-button';
 import { MusicExport } from './music-export';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { EngineInstall } from '@/features/settings/engine-install';
@@ -261,7 +262,15 @@ export function Music() {
                       {t('sfx.duration', { seconds: take.duration_s })} · {t('clone.seed_label')}{' '}
                       {take.seed}
                     </span>
-                    <MusicExport id={take.id} />
+                    {take.wav_only ? (
+                      <SaveAudioButton
+                        url={apiPath(take.audio_url)}
+                        suggestedName={'voicestudio-music-' + take.id + '.wav'}
+                        label={t('clone.download_wav')}
+                      />
+                    ) : (
+                      <MusicExport id={take.id} />
+                    )}
                   </div>
                   <WaveformPlayer
                     src={apiPath(take.audio_url)}

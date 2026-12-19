@@ -60,9 +60,11 @@ The embedded VoiceStudio field includes the prompt, model, seed, settings,
 credits and musical and vocal direction. The cover is a record illustration
 using the selected color. Anyone who receives the original file can read its tags.
 
-Remote playback of generated WAVs and music exports requires the same
+Remote music generation, playback of generated WAVs and music exports require the same
 credentials as the library. If writing history fails, the result can still
 be exported from Make Music. Clearing history also removes these recovery files.
+If the recovery file cannot be created either, Make Music offers the original
+WAV only. It can contain private tags. Keep that copy private.
 
 Use **Save as…** in Make Music or Gallery to export WAV, MP3, FLAC or M4A.
 The last three require FFmpeg. For a private copy, select **Strip lyrics and

@@ -250,7 +250,9 @@ def validate_item(raw: dict) -> Optional[dict]:
     # Derive the badge locally. A manifest cannot supply its own classification.
     # A truncated display label or missing operand might omit restrictions.
     label = it.get("license", "")
-    operands = re.split(r"[;,+]|(?<!\S)(?:and|or|with)(?!\S)", label, flags=re.I)
+    # The two suffix signs in OpenRAIL++ belong to the ID, even in a list.
+    expression = re.sub(r"(?<!\S)openrail\+\+(?=\s|[;,]|$)", "openrail", label, flags=re.I)
+    operands = re.split(r"[;,+]|(?<!\S)(?:and|or|with)(?!\S)", expression, flags=re.I)
     complete = not truncated and all(part.strip() for part in operands)
     it["license_category"] = license_category({"license": label}) if complete else "unknown"
     # ``added_at`` drives the gallery's "new" badge. It is remote text, so it

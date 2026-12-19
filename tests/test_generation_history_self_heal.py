@@ -304,5 +304,35 @@ def test_output_wav_playback_requires_stored_audio_tier(tmp_path):
         (tmp_path / filename).write_bytes(b"song")
         assert remote.get("/audio/" + filename).status_code == 403
         assert local.get("/audio/" + filename).content == b"song"
+    (tmp_path / "stage").mkdir()
+    (tmp_path / "stage" / "track.wav").write_bytes(b"pending")
+    assert remote.get("/audio/stage/track.wav").status_code == 404
     (tmp_path / "story_export.wav").write_bytes(b"book")
     assert remote.get("/audio/story_export.wav").content == b"book"
+
+
+def test_music_metadata_failures_leave_the_completed_audio(temp_db, tmp_path, monkeypatch):
+    import asyncio
+    import time
+    import torch
+    from api.routers import generation
+    from services import music_tags
+
+    ensure_schema()
+    monkeypatch.setattr(generation, "OUTPUTS_DIR", tmp_path)
+    with db_conn() as conn:
+        conn.execute("CREATE TRIGGER fail_insert BEFORE INSERT ON generation_history "
+                     "BEGIN SELECT RAISE(FAIL, 'cannot record'); END")
+
+    def unavailable(*args, **kwargs):
+        raise OSError("disk busy")
+
+    monkeypatch.setattr(music_tags, "write_tags", unavailable)
+    monkeypatch.setattr(generation.os, "replace", unavailable)
+    _, meta = asyncio.run(generation._finalize_generation(
+        torch.zeros(2, 4800), 48000, text="Jazz", history_mode="music",
+        ref_audio_path=None, language=None, resolved_profile_id=None, used_seed=0,
+        instruct='{"lyrics":"Rain"}', already_marked=True, start_time=time.time(),
+    ))
+    assert (tmp_path / meta["filename"]).read_bytes().startswith(b"RIFF")
+    assert meta["wav_only"]

@@ -53,6 +53,10 @@ class OutputMediaFiles(SafeMediaFiles):
         from api.dependencies import require_consumer_credential
 
         name = Path(path).name.rstrip(" .").lower()
+        if name == "track.wav" and len(Path(path).parts) > 1:
+            # Private, proposed metadata must never be published from staging.
+            from starlette.exceptions import HTTPException
+            raise HTTPException(404)
         if re.fullmatch(r"(?:[0-9a-f]{8}|music-recovery-[0-9a-f]{32})[.]wav", name):
             await require_consumer_credential(Request(scope))
         return await super().get_response(path, scope)
