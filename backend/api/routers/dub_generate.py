@@ -922,7 +922,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         from services.pronunciation import speech_text_preparer
 
         def _spoken(rows):
-            prepare_text = speech_text_preparer()
+            prepare_text = speech_text_preparer(engine=active_backend_id())
             return {issue["segment"] for issue in rows
                     if prepare_text(req.segments[issue["segment"]].text,
                                     req.segments[issue["segment"]].target_lang or req.language,
@@ -1019,7 +1019,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         from services.pronunciation import speech_text_preparer
 
         def _prepare_segments():
-            prepare_text = speech_text_preparer()
+            prepare_text = speech_text_preparer(engine=backend or engine_id)
             return [
                 # Edge space is outside the take's fingerprint, so keep it
                 # away from the engine's duration estimate too.
@@ -3067,6 +3067,7 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
     spoken_text = await asyncio.to_thread(
         prepare_speech_text, req.text, lang,
         profile_id=None if req.voice_match == "source_slice" else req.profile_id,
+        engine=backend,
     )
 
     own_ref = None

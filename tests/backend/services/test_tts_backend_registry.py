@@ -209,6 +209,8 @@ def test_list_backends_shape(registry_sandbox):
         # Finite adapter-wide language coverage, or None when dynamic.
         "catalogue_language_codes",
         "expression_caps",
+        # Phoneme notations the engine lowers natively (e.g. ["cmu"] on OmniVoice).
+        "phoneme_formats",
         # Reference-length truth (#2281): seconds of a clone clip the engine
         # uses and how it picks them; None when not verified in-repo.
         "max_ref_seconds", "ref_strategy", "preset_voices", "default_voice",
@@ -242,6 +244,8 @@ def test_list_backends_shape(registry_sandbox):
         # #1208: supports_emotion is always a concrete bool (never a descriptor).
         assert isinstance(entry["supports_emotion"], bool)
         assert isinstance(entry["supports_voice_conversion"], bool)
+        assert isinstance(entry["phoneme_formats"], list)
+        assert all(isinstance(fmt, str) for fmt in entry["phoneme_formats"])
         assert isinstance(entry["supports_instruct"], bool)
         codes = entry["catalogue_language_codes"]
         assert codes is None or (isinstance(codes, list) and all(isinstance(code, str) for code in codes))

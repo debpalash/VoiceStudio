@@ -595,6 +595,7 @@ async def convert_speech(
         language = cond["language"]
         text = await asyncio.to_thread(
             prepare_speech_text, text, language, profile_id=profile_id,
+            engine=backend,
         )
 
         used_seed = cond["seed"]
