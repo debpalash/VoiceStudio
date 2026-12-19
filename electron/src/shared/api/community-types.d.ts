@@ -11,6 +11,7 @@ export interface CommunityItem {
   audio?: { url: string; ref_text?: string; duration?: number; sha256?: string };
   author?: string;
   license?: string;
+  license_category?: string;
   source?: string;
   _source_repo?: string;
   is_community?: boolean;

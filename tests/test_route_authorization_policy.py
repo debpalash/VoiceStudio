@@ -400,6 +400,7 @@ def _mutating_keys(route: dict) -> list[str]:
 #: `require_generated_render_tier` instead, which applies the tier only when
 #: `audio_id` is a generated render id.
 _STORED_AUDIO_READS: dict[str, str] = {
+    "GET /api/music/tracks/{track_id}/export": "require_consumer_credential",
     "GET /audio/{audio_id}.mp3": "require_generated_render_tier",
     "GET /audio/{audio_id}.ogg": "require_generated_render_tier",
     "GET /audio/{audio_id}.opus": "require_generated_render_tier",

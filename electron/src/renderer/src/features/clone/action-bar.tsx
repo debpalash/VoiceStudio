@@ -421,7 +421,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
       </div>
       {!demo && <GenerationQueue className="mt-4" />}
       {!demo && !needsSetup && (
-        <QualityOffer text={script} isGenerating={isGenerating} className="mt-2 justify-end" />
+        <QualityOffer text={script} isGenerating={isGenerating} />
       )}
     </section>
   );

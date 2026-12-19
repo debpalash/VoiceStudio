@@ -929,9 +929,9 @@ def _phase_a_finalize() -> None:
             )
 
     # User and engine files: never served as a page (core/safe_static.py).
-    from core.safe_static import SafeMediaFiles
+    from core.safe_static import OutputMediaFiles, SafeMediaFiles
 
-    app.mount("/audio", SafeMediaFiles(directory=OUTPUTS_DIR), name="audio")
+    app.mount("/audio", OutputMediaFiles(directory=OUTPUTS_DIR), name="audio")
     app.mount("/voice_audio", SafeMediaFiles(directory=VOICES_DIR), name="voice_audio")
     # Bundled demo assets — read-only, ships with the app, no network.
     _demo_dir = os.path.join(os.path.dirname(__file__), "assets", "samples")
