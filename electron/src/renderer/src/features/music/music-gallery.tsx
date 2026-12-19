@@ -18,9 +18,8 @@ import {
   StarIcon,
 } from 'lucide-react';
 import { useHistory, useToggleStarred } from '@/hooks/use-history';
-import { apiPath, describeError } from '@/lib/api/client';
-import { WaveformPlayer } from '@/components/waveform-player';
-import { MusicExport } from './music-export';
+import { describeError } from '@/lib/api/client';
+import { MusicExport, MusicPlayer } from './music-export';
 import { formatClock } from '@/components/media-clock';
 import { formatRelative } from '@/features/clone/format';
 import { Link } from '@tanstack/react-router';
@@ -140,7 +139,7 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
         )}
       </div>
     );
-  const url = apiPath('/audio/' + encodeURIComponent(track.audio_path));
+  const url = '/audio/' + encodeURIComponent(track.audio_path);
   const title = trackTitle(track);
   const collections = new Map<string, string>();
   for (const item of tracks) {
@@ -405,7 +404,7 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
           >
             <SkipBackIcon />
           </Button>
-          <WaveformPlayer
+          <MusicPlayer
             key={track.id}
             playerRef={player}
             className="min-w-0 flex-1 basis-48 @max-[32rem]:order-first @max-[32rem]:basis-full"

@@ -11,8 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { SaveAudioButton } from '@/components/save-audio-button';
-import { MusicExport } from './music-export';
-import { WaveformPlayer } from '@/components/waveform-player';
+import { MusicExport, MusicPlayer } from './music-export';
 import { EngineInstall } from '@/features/settings/engine-install';
 import { apiJson, apiPath, describeError } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query';
@@ -272,8 +271,9 @@ export function Music() {
                       <MusicExport id={take.id} />
                     )}
                   </div>
-                  <WaveformPlayer
-                    src={apiPath(take.audio_url)}
+                  <MusicPlayer
+                    key={take.id}
+                    src={take.audio_url}
                     source="music-result"
                     height={56}
                     continueAs={{ title: takePrompt, kind: 'music' }}

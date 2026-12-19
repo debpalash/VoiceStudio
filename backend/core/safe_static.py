@@ -44,7 +44,7 @@ class SafeMediaFiles(StaticFiles):
 
 
 class OutputMediaFiles(SafeMediaFiles):
-    """Protect original generated WAVs, including embedded song metadata."""
+    """Protect tagged song originals without intercepting unrelated renders."""
 
     async def get_response(self, path: str, scope: Scope):
         import re
@@ -57,6 +57,6 @@ class OutputMediaFiles(SafeMediaFiles):
             # Private, proposed metadata must never be published from staging.
             from starlette.exceptions import HTTPException
             raise HTTPException(404)
-        if re.fullmatch(r"(?:[0-9a-f]{8}|music-(?:take|recovery)-[0-9a-f]{32})[.]wav", name):
+        if re.fullmatch(r"music-(?:take|recovery)-[0-9a-f]{32}[.]wav", name):
             await require_consumer_credential(Request(scope))
         return await super().get_response(path, scope)

@@ -60,7 +60,12 @@ The embedded VoiceStudio field includes the prompt, model, seed, settings,
 credits and musical and vocal direction. The cover is a record illustration
 using the selected color. Anyone who receives the original file can read its tags.
 
-Remote music generation, playback of generated WAVs and music exports require the same
+Edits to older tracks stay in the library and tagged exports. Their original
+files remain unchanged because older playback links lack access controls.
+If tagging a WAV export fails, Save delivers audio without the tags.
+Before rolling back to an older server, move tagged music files out of its
+output folder. Older servers serve files from that directory without credentials.
+Remote music generation, playback of new music WAVs and music exports require the same
 credentials as the library. If writing history fails, the result can still
 be exported from Make Music. Clearing history also removes these recovery files.
 If the recovery file cannot be created either, Make Music offers the original

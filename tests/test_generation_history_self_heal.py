@@ -111,7 +111,7 @@ def test_music_credits_preserve_recipe_and_ignore_speech(temp_db):
     assert generation.get_history_item("speech")["instruct"] == "quiet"
 
 
-def test_attach_reviewed_lyrics_only_to_music_without_words(temp_db):
+def test_attach_reviewed_lyrics_only_to_music_without_words(temp_db, tmp_path, monkeypatch):
     from api.routers import generation, music
     from fastapi import HTTPException
 
@@ -119,9 +119,14 @@ def test_attach_reviewed_lyrics_only_to_music_without_words(temp_db):
     with db_conn() as conn:
         conn.executemany("INSERT INTO generation_history (id, mode, created_at) VALUES (?, ?, 1)",
                          [("old", "music"), ("voice", "clone")])
+        conn.execute("UPDATE generation_history SET audio_path='1234abcd.wav' WHERE id='old'")
+    monkeypatch.setattr(generation, "OUTPUTS_DIR", tmp_path)
+    legacy = tmp_path / "1234abcd.wav"
+    legacy.write_bytes(b"public original")
     music.update_credits("old", music.TrackCredits(title="Sky"))
     body = music.TrackLyrics(lyrics="Blue skies")
     music.save_lyrics("old", body)
+    assert legacy.read_bytes() == b"public original"
     recipe = generation.get_history_item("old")["music"]
     assert recipe["lyrics"] == "Blue skies" and recipe["credits"]["title"] == "Sky"
     for key, code in (("voice", 404), ("old", 409)):
@@ -136,13 +141,13 @@ def test_embedded_music_recovery_and_edits(temp_db, tmp_path, monkeypatch):
 
     monkeypatch.setattr(generation, "OUTPUTS_DIR", tmp_path)
     ensure_schema()
-    path = tmp_path / "song.wav"
+    path = tmp_path / ("music-take-" + "b" * 32 + ".wav")
     with wave.open(str(path), "wb") as stream:
         stream.setparams((2, 2, 48000, 0, "NONE", ""))
         stream.writeframes(bytes(48000))
     with db_conn() as conn:
         conn.execute("INSERT INTO generation_history (id,mode,audio_path,text,seed) "
-                     "VALUES ('song','music','song.wav','Rain',0)")
+                     "VALUES ('song','music',?,'Rain',0)", (path.name,))
     class RejectCommit(sqlite3.Connection):
         def commit(self):
             raise sqlite3.OperationalError("simulated commit failure")
@@ -228,6 +233,19 @@ def test_music_export_tags_and_private_copy(tmp_path, monkeypatch, fmt):
     if fmt == "wav":
         write_tags(path, {**data, "lyrics": ""})
         assert not read_wav(path).get("lyrics")
+        from services import music_tags
+
+        def broken_tags(dest, data):
+            dest.write_bytes(b"partial")
+            raise OSError("failed")
+
+        monkeypatch.setattr(music_tags, "write_tags", broken_tags)
+        result = asyncio.run(music.export_track("song", fmt, False))
+        try:
+            with wave.open(str(result.path)) as stream:
+                assert stream.readframes(12000) == bytes(48000)
+        finally:
+            asyncio.run(result.background())
 
 
 def test_music_finalization_embeds_original_recipe(temp_db, tmp_path, monkeypatch):
@@ -303,7 +321,9 @@ def test_output_wav_playback_requires_stored_audio_tier(tmp_path):
     app.mount("/audio", OutputMediaFiles(directory=tmp_path))
     local = TestClient(app, client=("127.0.0.1", 50000))
     remote = TestClient(app, client=("192.0.2.50", 50000))
-    for filename in ("1234abcd.wav", "music-take-" + "a" * 32 + ".wav", "music-recovery-" + "a" * 32 + ".wav"):
+    (tmp_path / "1234abcd.wav").write_bytes(b"speech")
+    assert remote.get("/audio/1234abcd.wav").content == b"speech"
+    for filename in ("music-take-" + "a" * 32 + ".wav", "music-recovery-" + "a" * 32 + ".wav"):
         (tmp_path / filename).write_bytes(b"song")
         assert remote.get("/audio/" + filename).status_code == 403
         assert local.get("/audio/" + filename).content == b"song"

@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import functools
 import json
+import re
 import secrets
 import time
 from pathlib import Path
@@ -96,7 +97,9 @@ def edit_track(track_id, field, value):
             "UPDATE generation_history SET instruct=? WHERE id=? AND mode='music'",
             (json.dumps(recipe, ensure_ascii=False), track_id),
         )
-        if path:
+        # Old releases served eight-digit paths as public media. Never add
+        # private tags to those files. Exports still use the updated recipe.
+        if path and re.fullmatch(r"music-take-[0-9a-f]{32}[.]wav", path.name):
             # Prepare the file first. Failed commits must never leave recoverable
             # lyrics in a WAV. Recheck after committing in case another writer won.
             with staged_wav(path, portable_recipe(recipe, row["text"], row["seed"])) as copy:
@@ -211,7 +214,15 @@ async def export_track(track_id: str, format: Literal["wav", "mp3", "flac", "m4a
             if code:
                 raise HTTPException(500, "Music export failed")
         if not strip:
-            await asyncio.to_thread(write_tags, dest, data)
+            try:
+                await asyncio.to_thread(write_tags, dest, data)
+            except Exception:
+                if format != "wav":
+                    raise
+                # A tag writer may have partially changed the copy. Recover
+                # audio from the original and omit potentially stale metadata.
+                await asyncio.to_thread(shutil.copyfile, source, dest)
+                await asyncio.to_thread(lambda: WAVE(dest).delete())
         return FileResponse(
             dest, filename=dest.name, media_type=mime,
             headers={"Cache-Control": "private, no-store"},

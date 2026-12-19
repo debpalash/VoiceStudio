@@ -28,7 +28,6 @@ from api.dependencies import (
     require_consumer_credential,
     require_generated_render_tier,
 )
-from core.auth import principal_for
 from core.db import db_conn, ensure_schema
 from core.config import OUTPUTS_DIR, VOICES_DIR
 from core.path_security import contained_join
@@ -2189,7 +2188,6 @@ async def generate_speech(
     # classic flow, so streaming is purely a delivery channel — engine-agnostic
     # (text-level chunking, no per-engine token streaming).
     stream: bool = Form(False),
-    request: Request = None,
 ):
     """Generate a voice take through the selected TTS engine.
 
@@ -2654,10 +2652,7 @@ async def generate_speech(
     # seed / normalization) already ran, so per-chunk jobs spend the generate
     # budget on generation only — and each chunk gets its own budget, so a
     # long script can't time out merely for being long.
-    # A bare Docker browser can synthesize but cannot fetch stored renders.
-    # Deliver the finished WAV in this response, even on preview requests.
-    stored_access = request is None or principal_for(request).allows("consume")
-    if stream and stored_access:
+    if stream:
         from services.chunked_tts import split_text_into_chunks
 
         _segments, _has_pause, _ = _plan_generate(text, joins, effect_preset, duration)
@@ -3092,7 +3087,7 @@ async def generate_speech(
         _resp_headers = {
             "X-Audio-Id": audio_id,
             "X-Gen-Time": str(gen_time),
-            **({"X-Audio-Path": audio_filename} if stored_access else {}),
+            "X-Audio-Path": audio_filename,
             "X-Seed": str(used_seed) if used_seed is not None else "",
             "X-Audio-Duration": str(audio_dur),
             "Content-Length": str(len(wav_bytes)),
@@ -3461,16 +3456,21 @@ def clear_history():
         conn.execute("DELETE FROM generation_history")
     # Row deletion committed first: a failed commit must not leave rows whose
     # audio is already gone.
+    failed = False
     for recovery in recoveries:
         if recovery:
-            with contextlib.suppress(OSError):
+            try:
                 recovery.unlink(missing_ok=True)
+            except OSError:
+                failed = True
     for r in rows:
         p = _safe_output_path(r["audio_path"])
         if p and os.path.exists(p):
             with contextlib.suppress(OSError):
                 os.remove(p)
     event_bus.emit("generation_history")
+    if failed:
+        raise HTTPException(500, "Could not remove all music files. Retry clearing history.")
     return {"cleared": True}
 
 @router.delete("/history/{history_id}", dependencies=[Depends(require_admin)])

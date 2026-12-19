@@ -1,10 +1,43 @@
 import { DownloadIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import { SaveAudioButton } from '@/components/save-audio-button';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { apiPath } from '@/lib/api/client';
+import { apiFetch, apiPath } from '@/lib/api/client';
+import { createObjectUrl, revokeObjectUrl } from '@/lib/audio/object-url';
+import { WaveformPlayer, type WaveformPlayerProps } from '@/components/waveform-player';
+
+// Browser media elements cannot attach the share PIN or bearer headers.
+export function MusicPlayer({ src, ...props }: WaveformPlayerProps) {
+  const { t } = useTranslation();
+  const protectedSong = __WEB_DEPLOYMENT__ && src.startsWith('/audio/music-');
+  const [loaded, setLoaded] = useState<{ path: string; url: string | null }>();
+  useEffect(() => {
+    if (!protectedSong) return;
+    const controller = new AbortController();
+    let url: string | null = null;
+    void apiFetch(src, { signal: controller.signal })
+      .then((response) => response.blob())
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        url = createObjectUrl(blob);
+        setLoaded({ path: src, url });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoaded({ path: src, url: null });
+      });
+    return () => {
+      controller.abort();
+      revokeObjectUrl(url);
+    };
+  }, [protectedSong, src]);
+
+  if (!protectedSong) return <WaveformPlayer {...props} src={apiPath(src)} />;
+  if (loaded?.path !== src) return <div aria-busy="true" className={props.className} />;
+  if (!loaded.url) return <span role="alert">{t('trimmer.audio_load_failed')}</span>;
+  return <WaveformPlayer {...props} src={loaded.url} />;
+}
 
 export function MusicExport({ id, iconOnly = false }: { id: string; iconOnly?: boolean }) {
   const { t } = useTranslation();
