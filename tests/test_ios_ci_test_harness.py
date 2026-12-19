@@ -132,3 +132,13 @@ def test_watchdog_stack_sampling_reports_failures_and_keeps_to_its_budget(monkey
     calls.clear()
     watchdog.dump_stacks([21, 22], out, budget=90.0, clock=lambda: next(ticks))
     assert calls == [60] and b"skipped pid 22" in out.getvalue()
+
+
+def test_ios_build_finishes_before_booting_simulator():
+    build = _ios_step("Build app and UI tests (simulator)")
+    smoke = _ui_smoke_step()["run"]
+    assert "simctl boot" not in build["run"]
+    assert "-jobs 2" in build["run"]
+    assert "build-for-testing" in build["run"]
+    assert 0 < build["timeout-minutes"] < 60
+    assert smoke.index('simctl bootstatus "$SIM_UDID" -b') < smoke.index("test-without-building")

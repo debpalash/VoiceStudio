@@ -280,6 +280,9 @@ jobs:
           xcodegen generate --spec mobile/ios/VoiceStudio/project.yml
 
       - name: Build app and UI tests (simulator)
+        # A cold Xcode compile and a running simulator compete for the
+        # hosted runner's memory. Boot only once the build has finished.
+        timeout-minutes: 35
         if: steps.pass.outputs.hit != 'true'
         run: |
           # First available iPhone simulator; runner images change names over time.
@@ -288,13 +291,8 @@ jobs:
           devs = json.load(sys.stdin)["devices"]
           print(next(d["udid"] for rt, ds in devs.items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")))')
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
-          # Boot and wait before testing: a runner that starts XCTest against a
-          # still-booting simulator fails with "test runner failed to initialize
-          # for UI testing" (kAXErrorCannotComplete).
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
           xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
-            -scheme VoiceStudio -destination "id=$UDID" \
+            -jobs 2 -scheme VoiceStudio -destination "id=$UDID" \
             CODE_SIGNING_ALLOWED=NO build-for-testing
 
       - name: UI smoke test
@@ -306,6 +304,11 @@ jobs:
         # moves on; the step cap bounds anything the allowance cannot.
         timeout-minutes: 60
         run: |
+          # Boot and wait before testing: a runner that starts XCTest against a
+          # still-booting simulator fails with "test runner failed to initialize
+          # for UI testing" (kAXErrorCannotComplete).
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
           xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
             -scheme VoiceStudio -destination "id=$SIM_UDID" \
