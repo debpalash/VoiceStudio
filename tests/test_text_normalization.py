@@ -276,6 +276,13 @@ def test_normalizes(language, raw, expected):
         ("R$ 1 250", "mil, duzentos e cinquenta reais"),
         # A complete grouped amount glued to an asterisk stays untouched.
         ("R$ 1 250*3", "R$ 1 250*3"),
+        # ... with cents or more groups too, never just its first groups.
+        ("R$ 1 250,00*3", "R$ 1 250,00*3"),
+        ("R$ 1 250 300*3", "R$ 1 250 300*3"),
+        ("R$ 1 250 000*3", "R$ 1 250 000*3"),
+        ("R$ 1 250 000,00*3", "R$ 1 250 000,00*3"),
+        # An ungrouped amount does not take the next number as its group.
+        ("R$ 1250 300*3", "mil, duzentos e cinquenta reais 300*3"),
     ],
 )
 def test_brl_currency_boundary_cases_are_idempotent(raw, expected):

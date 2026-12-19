@@ -678,8 +678,10 @@ _PT_TIME_RE = re.compile(
 
 # Brazilian Real: R$ 1.250,00, R$ 50,00, R$ 5. '.' (or space/NBSP) thousands grouping and ',' cents.
 # A following scale word (mil, milhões, ...) is captured like the dollar rule's.
+# A grouped amount glued to `*` is rejected whole, so no shorter part of it matches.
 _BRL_CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?![.\u00a0\u202f ]\d{3}\*)(?:,(\d{2}))?(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
+    _AMOUNT_START + r"R\$\s*(?!\d{1,3}(?:[.\u00a0\u202f ]\d{3})+(?:,\d+)?\*)"
+    r"(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))" + _SCALE_END
     + r"(?:" + _SOFT_GAP + r"(?:(?i:de)" + _SOFT_GAP + r")?(?i:reais)(?!\w))?)?"
 )
