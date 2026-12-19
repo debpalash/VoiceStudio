@@ -49,7 +49,7 @@ function mount() {
 it('opens the paired inbox only on request and sends an explicit voice-permission choice with file imports', async () => {
   mount();
   expect(mocks.json).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText('mobile.handoff.title'));
+  fireEvent.click(screen.getByRole('button', { name: 'mobile.handoff.title' }));
   await waitFor(() =>
     expect(mocks.json).toHaveBeenCalledWith('/project-bundles', expect.anything()),
   );
@@ -74,7 +74,7 @@ it('opens the paired inbox only on request and sends an explicit voice-permissio
 });
 it('does not grant voice permission when the checkbox is left off', async () => {
   mount();
-  fireEvent.click(screen.getByText('mobile.handoff.title'));
+  fireEvent.click(screen.getByRole('button', { name: 'mobile.handoff.title' }));
   fireEvent.change(document.querySelector('input[type=file]')!, {
     target: { files: [new File(['archive'], 'book.vsproject')] },
   });

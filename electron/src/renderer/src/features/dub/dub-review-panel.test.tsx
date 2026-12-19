@@ -91,3 +91,15 @@ it('shows an all-clear when the chosen list is empty', () => {
   expect(screen.getByText('dub.review_clear')).toBeVisible();
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
 });
+
+it('cycles through review filters with a single tab stop', () => {
+  render(<DubReviewPanel session={dub} code="es" selectedId={null} onOpen={vi.fn()} />);
+  const [issues, untranslated, unchecked] = screen.getAllByRole('radio');
+  expect(untranslated.tabIndex).toBe(-1);
+  fireEvent.keyDown(issues, { key: 'ArrowUp' });
+  expect(unchecked).toHaveFocus();
+  expect(unchecked).toHaveAttribute('aria-checked', 'true');
+  fireEvent.keyDown(unchecked, { key: 'ArrowRight' });
+  expect(issues).toHaveFocus();
+  expect(issues.tabIndex).toBe(0);
+});

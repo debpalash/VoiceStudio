@@ -21,7 +21,12 @@ import { isMac } from '@/components/bridge';
 import { KeyboardCheatsheet } from '@/components/keyboard-cheatsheet';
 import { useTheme } from '@/hooks/use-theme';
 import { formatRelative } from '@/features/clone/format';
-import { matchingCommands, recentTakes, takeLength, type CommandItem } from './command-palette-items';
+import {
+  matchingCommands,
+  recentTakes,
+  takeLength,
+  type CommandItem,
+} from './command-palette-items';
 import { CommandPaletteSearchStatus } from './command-palette-search-status';
 import {
   AudioLinesIcon,
@@ -37,6 +42,8 @@ import {
   LibraryIcon,
   ListPlusIcon,
   MicIcon,
+  MusicIcon,
+  Disc3Icon,
   MoonIcon,
   PhoneCallIcon,
   PlayIcon,
@@ -204,6 +211,22 @@ export function CommandPaletteDialog({
       keywords: ['projects', 'new project'],
       icon: FolderIcon,
       run: () => navigate({ to: '/projects' }),
+    },
+    {
+      id: 'make-music',
+      label: t('music.make'),
+      group: workspaceGroup,
+      icon: MusicIcon,
+      keywords: ['ACE Music', 'song', 'lyrics'],
+      run: () => navigate({ to: '/music/create' }),
+    },
+    {
+      id: 'music-gallery',
+      label: `${t('nav.music')} · ${t('nav.gallery')}`,
+      group: workspaceGroup,
+      icon: Disc3Icon,
+      keywords: ['ACE Music', 'songs', 'history'],
+      run: () => navigate({ to: '/music/gallery' }),
     },
     {
       id: 'tools',
@@ -416,7 +439,9 @@ export function CommandPaletteDialog({
                 const forward = event.key === 'ArrowDown';
                 const next =
                   active < 0
-                    ? (forward ? 0 : items.length - 1)
+                    ? forward
+                      ? 0
+                      : items.length - 1
                     : (active + (forward ? 1 : -1) + items.length) % items.length;
                 setActive(next);
                 document

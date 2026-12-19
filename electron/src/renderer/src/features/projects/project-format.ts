@@ -125,9 +125,10 @@ export function projectPayload(session: DubSession, name: string) {
             karaokeSubs: session.exportOptions.karaoke,
             exportTracks: session.exportOptions.excluded
               ? Object.fromEntries(
-                  ['original', ...session.tracks, ...session.exportOptions.excluded].map(
-                    (code) => [code, !session.exportOptions?.excluded?.includes(code)],
-                  ),
+                  ['original', ...session.tracks, ...session.exportOptions.excluded].map((code) => [
+                    code,
+                    !session.exportOptions?.excluded?.includes(code),
+                  ]),
                 )
               : undefined,
           }
@@ -163,4 +164,21 @@ export function projectPayload(session: DubSession, name: string) {
       subtitleTargetLang: session.subtitleTargetLang,
     },
   };
+}
+
+// Keep source URLs intact for search, rename and handoff. Never fetch a remote title.
+export function projectDisplayName(name: string): string {
+  if (!/^https?:\/\/\S+$/i.test(name)) return name;
+  try {
+    const url = new URL(name);
+    const id =
+      url.hostname === 'youtu.be'
+        ? url.pathname.slice(1)
+        : /^(?:(?:www|m)\.)?youtube\.com$/.test(url.hostname) && url.pathname === '/watch'
+          ? url.searchParams.get('v')
+          : null;
+    return id && /^[\w-]{11}$/.test(id) ? `YouTube · ${id}` : name;
+  } catch {
+    return name;
+  }
 }

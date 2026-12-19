@@ -126,7 +126,7 @@ export function UploadZone({
         className={cn(
           'flex w-full cursor-pointer rounded-2xl border border-border/70 outline-none transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring',
           compact
-            ? 'items-start gap-3 bg-card/50 p-4 text-start'
+            ? 'items-start gap-3 border-primary/30 bg-primary/5 p-4 text-start hover:bg-primary/10'
             : 'min-h-36 flex-col items-center justify-center gap-2 border-dashed bg-muted/30 px-4 py-6 text-center',
           dragging && 'border-primary bg-primary/10',
         )}

@@ -38,6 +38,7 @@ import time
 import weakref
 from urllib.parse import urlsplit
 from core import import_probe
+from services.dictation_common import _sherpa_result
 from utils.containment import contain_system_exit
 from core.asr_budget import transcribe_budget_s
 
@@ -2736,6 +2737,12 @@ class SherpaDictationBackend(ASRBackend):
         self._ensure_rec()
 
     def _ensure_rec(self):
+        if self._spec.kind == "transcribe-cpp":
+            from services.speech_gguf import Session
+            with self._rec_lock:
+                if self._rec is None or self._rec.proc.poll() is not None:
+                    self._rec = Session(self._spec)
+            return
         if self._rec is not None:
             return
         with self._rec_lock:
@@ -2747,20 +2754,25 @@ class SherpaDictationBackend(ASRBackend):
             else:
                 self._rec = _sd.build_offline_recognizer(self._spec)
 
-    def transcribe(self, audio_path: str, *, word_timestamps: bool = True) -> dict:
+    def transcribe(self, audio_path: str, *, word_timestamps: bool = True, initial_prompt: str | None = None) -> dict:
         self._ensure_rec()
         logger.info(
             "sherpa-onnx dictation transcribing %s (model=%s, kind=%s)",
             audio_path, self._spec.id, self._spec.kind,
         )
         samples, sr = _load_audio_16k_mono_f32(audio_path)
+        if self._spec.kind == "transcribe-cpp":
+            return self._rec.decode(samples, sr, initial_prompt or "")
         if self._spec.streaming:
             text = self._decode_online_oneshot(samples, sr)
         else:
             text = self._decode_offline(samples, sr)
         return _sherpa_result(text, samples, sr)
 
-    def _decode_offline(self, samples, sr) -> str:
+    def _decode_offline(self, samples, sr, hint="") -> str:
+        if self._spec.kind == "transcribe-cpp":
+            self._ensure_rec()
+            return self._rec.decode(samples, sr, hint)["text"]
         s = self._rec.create_stream()
         s.accept_waveform(sr, samples)
         self._rec.decode_stream(s)
@@ -2783,23 +2795,6 @@ class SherpaDictationBackend(ASRBackend):
         self._rec = None
         import gc
         gc.collect()
-
-
-def _sherpa_result(text: str, samples, sr) -> dict:
-    """Normalise a sherpa decode to VoiceStudio's ``{chunks, segments, language,
-    text}`` contract. sherpa gives plain text (no VAD split), so emit a single
-    segment spanning the buffer — same shape Moonshine uses."""
-    text = (text or "").strip()
-    try:
-        duration = round(len(samples) / float(sr), 3)
-    except Exception:
-        duration = None
-    segments = []
-    if text:
-        segments.append({"text": text, "start": 0.0, "end": duration, "words": []})
-    chunks = [{"text": s["text"], "timestamp": (s["start"], s["end"])} for s in segments]
-    return {"chunks": chunks, "segments": segments, "language": "auto", "text": text,
-            "timestamps_available": False}
 
 
 # ── Registry ────────────────────────────────────────────────────────────────
@@ -3978,7 +3973,10 @@ def release_transcription_backend(
     with _transcribe_backend_lock:
         if _transcribe_backend is None or now - _transcribe_last_used < idle_s:
             return False
-        keeping = keep is not None and _transcribe_backend is keep
+        # On Windows ROCm the worker requests eviction on behalf of its cached owner.
+        keeping = keep is not None and (
+            _transcribe_backend is keep or getattr(_transcribe_backend, "_rocm_asr_proxy", None) is keep
+        )
         if not keeping:
             backend = _transcribe_backend
             _transcribe_backend, _transcribe_backend_key = None, None
@@ -4615,10 +4613,10 @@ def sherpa_engine_model_id() -> str:
         from core import prefs
         mid = prefs.get("dictation.model_id")
     except Exception:  # noqa: BLE001 — prefs store unavailable → default
-        return _sd.DEFAULT_MODEL_ID
+        return _sd.picker_default()
     if _sd.is_sherpa_model(mid) and not _sd.is_demoted(mid):
         return _sd.get_spec(mid).id
-    return _sd.DEFAULT_MODEL_ID
+    return _sd.picker_default()
 
 
 def dictation_model_id() -> str | None:
@@ -4635,6 +4633,11 @@ def dictation_model_id() -> str | None:
     except Exception:
         return None
     from services.sherpa_dictation import is_demoted, is_sherpa_model
+    if not mid:
+        from services.sherpa_dictation import picker_default
+        from services.sherpa_dictation import is_installed, get_spec
+        default = picker_default()
+        mid = default if is_installed(get_spec(default)) else None
     if not is_sherpa_model(mid):
         return None
     if is_demoted(mid):
@@ -5187,10 +5190,14 @@ def _recommended_asr_model(
     exact = by_id.get(missing_repo) if missing_repo else None
 
     def _eligible(m: dict, *, sherpa: bool) -> bool:
-        if (m.get("engine") == "sherpa-onnx") != sherpa:
+        if bool(m.get("dictation_id")) != sherpa:
             return False
         if sherpa and m.get("dictation_id") == excluded_sherpa_model_id:
             return False
+        if m.get("engine") == "transcribe-cpp":
+            from services.speech_gguf import executable
+            if not executable().is_file():
+                return False
         return _model_supported(m)
 
     if purpose != "dictation":

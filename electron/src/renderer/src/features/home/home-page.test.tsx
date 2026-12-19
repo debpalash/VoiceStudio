@@ -243,7 +243,7 @@ it('gives velixio the same hover card as the creator', async () => {
   );
 });
 
-it('separates three primary creation actions and describes all nine destinations', () => {
+it('separates three primary creation actions and describes all ten destinations', () => {
   render(<HomePage />);
   const clone = screen.getByRole('link', { name: /nav.clone/ });
   const primary = clone.parentElement!;
@@ -252,9 +252,10 @@ it('separates three primary creation actions and describes all nine destinations
     '/design',
     '/dub',
   ]);
-  expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(6);
+  expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(7);
   const icons = document.querySelectorAll('svg.home-feature-svg');
-  expect(icons).toHaveLength(9);
+  expect(icons).toHaveLength(10);
+  expect(screen.getByRole('link', { name: /music.make/ })).toHaveAttribute('href', '/music/create');
   icons.forEach((icon) => expect(icon).toHaveAttribute('aria-hidden', 'true'));
   for (const key of ['design', 'dub', 'stories', 'audiobook', 'transcribe']) {
     expect(screen.getByText('homeUi.' + key)).toBeVisible();
@@ -306,6 +307,16 @@ it('keeps the working draft and stays on Home when the project open is cancelled
   await waitFor(() => expect(screen.queryByText('projectActions.open')).toBeNull());
   expect(projects.navigate).not.toHaveBeenCalled();
   expect(longformSession.state.drafts.audiobook.script).toBe(before);
+});
+
+it('uses compact YouTube titles in both resume and recent project actions', () => {
+  projects.dubs = [
+    { id: 'latest', name: 'https://www.youtube.com/watch?v=pf5tXJZM1Rw', updated_at: 1735689600 },
+    { id: 'prior', name: 'https://youtu.be/abcdefghijk', updated_at: 1735689500 },
+  ];
+  render(<HomePage />);
+  expect(screen.getByRole('button', { name: /YouTube · pf5tXJZM1Rw/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /YouTube · abcdefghijk/ })).toBeInTheDocument();
 });
 
 it('warns before a saved dub replaces staged input and keeps it if canceled', async () => {

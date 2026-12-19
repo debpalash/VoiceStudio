@@ -1081,6 +1081,11 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 # minutes apart on slow hardware).
                 _beat = _MODEL_LOAD_ACTIVITY.get(_ident_box.get("ident"))
                 _last, _grace = _beat if _beat else (None, 0.0)
+                # Patches arrive much more frequently than complete text chunks.
+                patch = cancellation.last_patch
+                patch_grace = min(30.0, GENERATE_PROGRESS_GRACE_S)
+                if patch is not None and (_last is None or patch + patch_grace > _last + _grace):
+                    _last, _grace = patch, patch_grace
                 if (_last is None
                         or _now - _last > _grace
                         or _now >= _hard):
@@ -1117,6 +1122,14 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         fut.add_done_callback(_swallow_abandoned)
         raise
     except _ExecutionDeadlineExceeded as timeout_exc:
+        delegate = cancellation.delegate_ident
+        if delegate is not None:
+            try:
+                from core.failure import sanitize
+                logger.warning("%s inference worker stack at timeout:\n%s",
+                               _log_safe(what), sanitize(_thread_stack_text(delegate)))
+            except Exception:  # Never expose raw paths or interfere with cancellation.
+                logger.warning("Could not capture sanitized inference worker stack")
         # Parity with the old wait_for semantics: cancel the asyncio wrapper;
         # the worker thread keeps going regardless. Consume whatever it
         # eventually produces.
@@ -1155,6 +1168,11 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 f"{what} was abandoned after {timeout:.0f}s while it was still "
                 "loading the model, and that load cannot be interrupted. Restart "
                 "the backend (Settings → Logs → Restart backend), then try again."
+            ) from timeout_exc
+        if delegate is not None:
+            raise GpuJobTimeoutError(
+                f"{what} exceeded its time budget while waiting for the inference worker. "
+                "The worker may still be finishing. Wait before retrying or reduce the sampling steps."
             ) from timeout_exc
         raise GpuJobTimeoutError(
             _timeout_guidance(

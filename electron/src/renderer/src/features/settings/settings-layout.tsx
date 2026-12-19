@@ -31,7 +31,7 @@ export function SettingsContent({
     <div
       className={cn(
         '@container min-h-0 min-w-0 flex-1',
-        fullBleed ? 'overflow-hidden' : 'overflow-y-auto [scrollbar-gutter:stable]',
+        fullBleed ? 'overflow-hidden' : 'studio-scrollbar overflow-y-auto overscroll-contain [scrollbar-gutter:stable]',
       )}
     >
       <div
@@ -39,7 +39,7 @@ export function SettingsContent({
           'flex w-full min-w-0 flex-col',
           fullBleed
             ? 'h-full min-h-0'
-            : 'mx-auto max-w-6xl gap-5 px-4 pt-4 pb-12 @xl:px-6 @4xl:px-10',
+            : 'mx-auto max-w-6xl gap-6 px-4 pt-4 pb-12 @xl:px-6 @xl:pt-5 @4xl:px-10',
         )}
       >
         {children}
@@ -77,17 +77,17 @@ export function SettingsSection({
         onToggle={(event) => {
           if (event.target === event.currentTarget && !event.currentTarget.open) onCollapse?.();
         }}
-        className="group/section min-w-0 border-b border-border/50 open:pb-2"
+        className="group/section min-w-0 rounded-xl border border-border/50 bg-card/40 open:bg-card"
       >
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted/30 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          {Icon && <Icon aria-hidden="true" className="size-4 text-muted-foreground" />}
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-xl px-4 text-sm hover:bg-muted/40 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+          {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />}
           <h2 className="min-w-0 flex-1 font-medium">{title}</h2>
           <ChevronRightIcon
             aria-hidden="true"
-            className="size-4 text-muted-foreground group-open/section:rotate-90"
+            className="size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-open/section:rotate-90 rtl:-scale-x-100"
           />
         </summary>
-        <div className="mx-1 mb-1 min-w-0 divide-y divide-border/45 rounded-xl border border-border/50 bg-card px-1 py-1 @xl:mx-2 @xl:px-2">
+        <div className="min-w-0 divide-y divide-border/45 border-t border-border/50">
           {children}
         </div>
       </details>
@@ -101,7 +101,7 @@ export function SettingsSection({
             : 'flex min-h-7 items-center gap-2 px-1 text-ui font-semibold text-foreground'
         }
       >
-        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />}
         {title}
       </h2>
       <div
@@ -144,7 +144,7 @@ export function SettingsRow({
       data-slot="settings-row"
       data-active={active || undefined}
       className={cn(
-        'px-3.5 py-2.5',
+        'min-w-0 px-3.5 py-3 @xl:px-4',
         variant === 'card' &&
           'glass-panel min-h-40 rounded-panel border border-border bg-card transition-[border-color,background-color,box-shadow] duration-200 hover:border-foreground/25 data-[active]:border-primary/60 data-[active]:bg-primary/[0.055] data-[active]:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_12%,transparent),0_12px_30px_-24px_var(--primary)] motion-reduce:transition-none',
         className,
@@ -154,15 +154,20 @@ export function SettingsRow({
         className={cn(
           'flex min-w-0 flex-col items-stretch gap-2',
           variant === 'row'
-            ? '@2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-x-8'
+            ? '@2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:justify-between @2xl:gap-x-6'
             : 'h-full',
         )}
       >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5',
+            variant === 'row' && !titleHidden && '@2xl:basis-56',
+          )}
+        >
           <h3
             tabIndex={-1}
             id={id}
-            className={titleHidden ? 'sr-only' : 'min-h-5 text-sm font-medium tracking-[-0.005em]'}
+            className={titleHidden ? 'sr-only' : 'min-h-5 text-sm font-medium tracking-[-0.005em] [overflow-wrap:anywhere]'}
           >
             {title}
           </h3>
@@ -177,18 +182,13 @@ export function SettingsRow({
                   {t('common.more_info')}
                 </span>
               </summary>
-              <div className="w-full pt-1 text-xs leading-5 text-muted-foreground">
+              <div className="w-full pt-1 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
                 {description}
               </div>
             </details>
           )}
           {description && !descriptionOnDemand && (
-            <div
-              className={cn(
-                'w-full text-xs leading-5 text-muted-foreground',
-                variant === 'card' && '[overflow-wrap:anywhere]',
-              )}
-            >
+            <div className="w-full text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
               {description}
             </div>
           )}

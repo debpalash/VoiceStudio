@@ -96,6 +96,16 @@ under a [custom licence agreement](store/mac-app-store-eula.md): their licences
 prevail over App Store terms, and their corresponding source is available on
 request.
 
+### Caramel-2
+
+Caramel-2 was developed by [Cloudy](https://cloudy.so), copyright 2026
+Cloudy Softwares Inc., and distilled from VoxCPM2 by OpenBMB. VoiceStudio
+includes modified versions of the [MLX inference code](https://github.com/naklecha/caramel-2/tree/f44268ee688ffb1d857c65905e0e35a5e5dd30f8)
+and the [PyTorch inference port](https://github.com/sanjeevafk/caramel-2-torch/tree/22ec0c6609e78f2d3fd9ad9d6b336f2b4432227a).
+The [Apache License 2.0](backend/services/caramel2/LICENSE) and
+[NOTICE](backend/services/caramel2/NOTICE) accompany the code. Model weights
+are downloaded separately on request.
+
 ### Reference
 
 The full canonical text of the GNU Affero General Public License, Version 3 is

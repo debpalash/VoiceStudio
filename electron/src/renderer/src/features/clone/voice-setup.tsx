@@ -1,3 +1,4 @@
+import { VoiceStrip } from '@/features/clone/voice-strip';
 import { ArrowLeftIcon, CheckIcon, PencilIcon, SearchIcon } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
@@ -180,7 +181,7 @@ export function VoiceSetup({ onChosen, onBack }: { onChosen: () => void; onBack:
       data-slot="voice-chooser"
       className="@container mx-auto flex w-full max-w-3xl flex-col gap-7"
     >
-      <div className="flex items-center gap-3">
+      <VoiceStrip>
         <Button
           variant="ghost"
           size="icon"
@@ -191,17 +192,17 @@ export function VoiceSetup({ onChosen, onBack }: { onChosen: () => void; onBack:
         >
           <ArrowLeftIcon />
         </Button>
-        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+        <h2 className="min-w-0 flex-1 py-2 text-xl font-semibold tracking-tight @md:text-2xl">
           {t('cloneFlow.choose_voice')}
         </h2>
-      </div>
+      </VoiceStrip>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="me-auto text-lg font-semibold tracking-tight">
             {t('clone.saved_profiles')}
           </h3>
           {eligibleVoices.length > SEARCH_ABOVE && (
-            <div className="relative w-full sm:w-56">
+            <div className="relative w-full @md:w-56">
               <SearchIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
@@ -238,7 +239,7 @@ export function VoiceSetup({ onChosen, onBack }: { onChosen: () => void; onBack:
             </div>
           )}
         </div>
-        <div ref={scrollRef} className="-m-1 max-h-[19rem] overflow-y-auto p-1">
+        <div ref={scrollRef} className="-m-1 studio-scrollbar max-h-[19rem] overflow-y-auto p-1">
           {eligibleVoices.length === 0 ? (
             !profiles.isPending && (
               <p className="text-sm text-muted-foreground">{t('cloneFlow.choose_hint')}</p>

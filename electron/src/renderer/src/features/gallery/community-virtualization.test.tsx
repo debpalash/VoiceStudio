@@ -46,7 +46,7 @@ vi.mock('@/components/media-player', async () => {
 import { CommunityView, communityKey } from './community-view';
 
 let viewport = 900;
-const mediaListeners = new Set<() => void>();
+const resizeListeners = new Set<() => void>();
 const clients: QueryClient[] = [];
 const voices = (count: number, offset = 0): CommunityItem[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -66,14 +66,24 @@ beforeEach(() => {
   mocks.mounts = 0;
   mocks.live = null;
   mocks.players.clear();
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    get matches() {
-      return viewport >= (query.includes('80rem') ? 1280 : 768);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private callback: ResizeObserverCallback) {}
+      private notify = () =>
+        this.callback([{ contentRect: { width: viewport - 240 } } as ResizeObserverEntry], this);
+      observe(node: Element) {
+        if (node.getAttribute('role') === 'list') resizeListeners.add(this.notify);
+      }
+      unobserve() {
+        resizeListeners.delete(this.notify);
+      }
+      disconnect() {
+        this.unobserve();
+      }
     },
-    addEventListener: (_: string, fn: () => void) => mediaListeners.add(fn),
-    removeEventListener: (_: string, fn: () => void) => mediaListeners.delete(fn),
-  }));
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => viewport - 48);
+  );
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => viewport - 240);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
     this: HTMLElement,
   ) {
@@ -100,7 +110,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   clients.splice(0).forEach((client) => client.clear());
-  mediaListeners.clear();
+  resizeListeners.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -115,7 +125,7 @@ function show(count: number, total = count) {
     limit: 100,
     items: items.slice(i * 100, (i + 1) * 100),
   }));
-  client.setQueryData(['community-gallery', '*', '*'], {
+  client.setQueryData(['community-gallery', '*', '*', ''], {
     pages,
     pageParams: pages.map((page) => page.offset),
   });
@@ -139,15 +149,15 @@ function show(count: number, total = count) {
 function resize(width: number) {
   act(() => {
     viewport = width;
-    for (const notify of mediaListeners) notify();
+    for (const notify of resizeListeners) notify();
     fireEvent.resize(window);
   });
 }
 
-it('keeps all 100 cards of a short catalogue', () => {
+it('windows the first page before further pages arrive', () => {
   const view = show(100);
-  expect(view.container.querySelectorAll('article')).toHaveLength(100);
-  expect(screen.getByRole('heading', { name: 'Fixture voice 99' })).toBeInTheDocument();
+  expect(view.container.querySelectorAll('article').length).toBeLessThan(60);
+  expect(screen.queryByRole('heading', { name: 'Fixture voice 99' })).toBeNull();
   expect(mocks.api).not.toHaveBeenCalled();
 });
 
@@ -199,7 +209,7 @@ it('preserves a real active preview through scrolling and responsive columns', a
   expect(mocks.live?.sourceKey).toBe(source);
   expect(within(first).getByRole('button', { name: 'player.pause' })).toBeInTheDocument();
   for (const [width, columns] of [
-    [1400, 3],
+    [1400, 4],
     [700, 1],
     [900, 2],
   ]) {
@@ -221,19 +231,35 @@ it('preserves a real active preview through scrolling and responsive columns', a
   expect(within(first).getByRole('button', { name: 'clone.preview_voice' })).toBeInTheDocument();
 });
 
-it('keeps a loading preview mounted when Load more crosses the virtual threshold', async () => {
+it('keeps a loading preview mounted when the scroll sentinel requests the next page', async () => {
   mocks.api.mockImplementation(async (path: string) => {
     expect(path).toContain('offset=100');
     return { total: 200, offset: 100, limit: 100, items: voices(100, 100) };
   });
+  let intersect: () => void;
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: IntersectionObserverCallback) {
+        intersect = () =>
+          callback(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
   const view = show(100, 200);
   const first = screen.getByRole('heading', { name: 'Fixture voice 0' }).closest('article')!;
   fireEvent.click(within(first).getByRole('button', { name: 'clone.preview_voice' }));
   await waitFor(() => expect(mocks.mounts).toBe(1));
-  fireEvent.click(screen.getByRole('button', { name: 'gallery.load_more' }));
-  await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'gallery.load_more' })).toBeNull(),
-  );
+  act(() => {
+    intersect();
+    intersect();
+  });
+  await waitFor(() => expect(view.container.querySelector('[aria-setsize="200"]')).not.toBeNull());
   expect(mocks.api).toHaveBeenCalledTimes(1);
   expect(mocks.mounts).toBe(1);
   expect(mocks.live?.sourceKey).toBe(communityKey(voices(1)[0]!));
@@ -355,12 +381,13 @@ it('does not correct a stale scroll offset when pointer focus mounts a measured 
   ) {
     return this.tagName === 'SECTION' ? 480 : 178;
   });
+  const favorite = within(later).getByRole('button', { name: /^gallery\.favorites:/ });
   scrollTo.mockClear();
-  act(() => within(later).getAllByRole('button')[0]!.focus());
+  act(() => favorite.focus());
   expect(scrollTo).not.toHaveBeenCalled();
   expect(scroller.scrollTop).toBe(29141);
   fireEvent.scroll(scroller);
   await waitFor(() => expect(scrollTo).toHaveBeenCalled());
-  fireEvent.click(within(later).getAllByRole('button')[0]!);
-  expect(within(later).getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(favorite);
+  expect(favorite).toHaveAttribute('aria-pressed', 'true');
 });

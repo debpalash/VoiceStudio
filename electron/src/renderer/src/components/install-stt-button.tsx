@@ -20,25 +20,32 @@ interface RecommendedModel {
  * host's curated preset lists and follows it inline; with nothing left to
  * install it opens the speech-to-text models, where one can be selected.
  */
-export function InstallSttButton() {
+export function InstallSttButton({ repoId, onReady }: { repoId?: string; onReady?: () => void }) {
   const { t } = useTranslation();
   const [resolving, setResolving] = useState(false);
-  const install = useModelInstall(undefined, {
-    onReady: () => toast.success(t('modelInstall.ready')),
+  const install = useModelInstall(repoId, {
+    onReady: () => {
+      toast.success(t('modelInstall.ready'));
+      onReady?.();
+    },
   });
   const begin = async () => {
     setResolving(true);
     try {
-      const { models } = await apiJson<{ models: RecommendedModel[] }>('/setup/recommendations');
-      const missing = models.find(
-        (model) => model.role.toLowerCase() === 'asr' && !model.installed,
-      );
-      if (!missing) {
-        const { router } = await import('@/router');
-        await router.navigate({ to: '/settings/models/$family', params: { family: 'asr' } });
-        return;
+      let target = repoId;
+      if (!target) {
+        const { models } = await apiJson<{ models: RecommendedModel[] }>('/setup/recommendations');
+        const missing = models.find(
+          (model) => model.role.toLowerCase() === 'asr' && !model.installed,
+        );
+        if (!missing) {
+          const { router } = await import('@/router');
+          await router.navigate({ to: '/settings/models/$family', params: { family: 'asr' } });
+          return;
+        }
+        target = missing.repo_id;
       }
-      if ((await install.start(missing.repo_id)) === 'started')
+      if ((await install.start(target)) === 'started')
         toast.success(t('models.started_downloading', { count: 1 }));
     } catch (error) {
       toast.error(describeError(error));
@@ -63,6 +70,7 @@ export function InstallSttButton() {
     <Button
       type="button"
       size="sm"
+      className="max-w-full h-auto whitespace-normal"
       disabled={resolving || install.busy}
       onClick={() => void begin()}
     >

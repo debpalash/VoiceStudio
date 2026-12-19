@@ -1,3 +1,4 @@
+import { cards, type ToolId } from '@/features/tools/tool-catalogue';
 import { createRootRoute, createRoute, lazyRouteComponent, redirect } from '@tanstack/react-router';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { readLastSettingsRoute } from '@/lib/settings-route';
@@ -39,6 +40,14 @@ const CallsPage = lazyRouteComponent(
   () => import('@/features/workflows/workflows-page'),
   'WorkflowCallsPage',
 );
+const MakeMusicPage = lazyRouteComponent(
+  () => import('@/features/music/music-page'),
+  'MakeMusicPage',
+);
+const MusicGalleryPage = lazyRouteComponent(
+  () => import('@/features/music/music-page'),
+  'MusicGalleryPage',
+);
 const ToolsPage = lazyRouteComponent(() => import('@/features/tools/tools-page'), 'ToolsPage');
 const IntegrationsPage = lazyRouteComponent(
   () => import('@/features/integrations/integrations-page'),
@@ -76,6 +85,8 @@ export const PAGES = [
   GalleryPage,
   WorkflowsPage,
   CallsPage,
+  MakeMusicPage,
+  MusicGalleryPage,
   ToolsPage,
   IntegrationsPage,
   IntegrationDetailPage,
@@ -214,9 +225,23 @@ export const workflowsRoute = createRoute({
   path: '/workflows',
   component: WorkflowsPage,
 });
+export const makeMusicRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/music/create',
+  component: MakeMusicPage,
+});
+export const musicGalleryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/music/gallery',
+  component: MusicGalleryPage,
+});
 export const toolsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/tools',
+  validateSearch: (search: Record<string, unknown>): { tool?: ToolId } => {
+    const tool = cards.find((card) => card.id === search.tool);
+    return tool ? { tool: tool.id } : {};
+  },
   component: ToolsPage,
 });
 export const integrationsRoute = createRoute({
@@ -367,6 +392,8 @@ export const routeTree = rootRoute.addChildren([
   savedVoicesRoute,
   pronunciationRoute,
   mediaRoute,
+  makeMusicRoute,
+  musicGalleryRoute,
   toolsRoute,
   callsRoute,
   workflowsRoute,

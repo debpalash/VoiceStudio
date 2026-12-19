@@ -12,11 +12,11 @@ export function NotFoundPage() {
       <WorkspaceHeader>
         <h1>{t('app.not_found_title')}</h1>
       </WorkspaceHeader>
-      <div className="grid flex-1 place-items-center p-6">
-        <div className="flex max-w-sm flex-col items-center gap-3 text-center">
-          <CompassIcon className="size-6 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm text-muted-foreground">{t('app.not_found_body')}</p>
-          <Link to="/" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+      <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-6">
+        <div className="studio-panel flex max-w-sm flex-col items-center gap-5 p-8 text-center">
+          <CompassIcon className="size-14 rounded-2xl bg-primary/10 p-3 text-primary" aria-hidden="true" />
+          <p className="text-sm leading-relaxed text-balance text-muted-foreground">{t('app.not_found_body')}</p>
+          <Link to="/" className={buttonVariants({ variant: 'default' })}>
             {t('nav.home')}
           </Link>
         </div>

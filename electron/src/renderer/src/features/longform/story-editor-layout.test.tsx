@@ -4,7 +4,7 @@ import '@/i18n';
 
 vi.mock('@/components/waveform-player', () => ({ WaveformPlayer: () => null }));
 vi.mock('./story-preview', () => ({ previewStoryLine: vi.fn() }));
-vi.mock('./story-stems', () => ({ StoryStems: () => null }));
+vi.mock('./story-stems', () => ({ StoryStems: () => <div data-testid="stems" /> }));
 vi.mock('@/components/pipeline-failure', () => ({ PipelineFailure: () => null }));
 
 import { StoryEditor } from './story-editor';
@@ -34,4 +34,14 @@ it('shows the inspector by the editor width, not the window width', () => {
   const inspector = container.querySelector('[data-slot="story-inspector"]');
   expect(inspector).toHaveClass('@min-[40rem]/editor:block');
   expect(inspector?.className).not.toMatch(/(^|\s)xl:/);
+});
+
+it('only offers stems once a story has lines', () => {
+  const draft = blankLongformDraft();
+  const props = { profiles: [], disabled: false, onChange: () => {} };
+  const view = render(<StoryEditor draft={{ ...draft, lines: [] }} {...props} />);
+  expect(view.queryByTestId('stems')).toBeNull();
+  const lines = [{ id: 'first', text: 'Hello', profileId: null }];
+  view.rerender(<StoryEditor draft={{ ...draft, lines }} {...props} />);
+  expect(view.getByTestId('stems')).toBeVisible();
 });

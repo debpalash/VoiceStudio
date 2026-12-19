@@ -41,7 +41,7 @@ try {
   });
   await page.setViewportSize({ width: 640, height: 540 });
   await page.goto(`${BASE}/#/personas`);
-  await page.locator('[data-slot="workspace-header"]').getByRole('button', { name: 'Design', exact: true }).click({ timeout: 4500 });
+  await page.locator('[data-slot="workspace-content"]:visible').getByRole('button', { name: 'Design', exact: true }).click({ timeout: 4500 });
   await page.waitForURL('**/#/design');
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.getByRole('textbox', { name: 'Profile name' }).fill('Release voice');

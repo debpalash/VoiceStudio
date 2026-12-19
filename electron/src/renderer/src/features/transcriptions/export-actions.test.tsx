@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   idle: { stage: 'idle', text: '', paused: false },
-  job: { running: false, error: null, file: null, savedId: null },
+  job: { running: false, error: null, file: null, saved: null },
 }));
 vi.mock('@/components/bridge', () => ({ getBridge: () => ({ files: { saveData: mocks.save } }) }));
 vi.mock('sonner', () => ({ toast: { success: mocks.success, error: mocks.error } }));
@@ -66,6 +66,7 @@ it('saves the full displayed plain text and timed SRT through native Save As', a
     segments: [{ start: 0.1, end: 1.5, text: 'Original words' }],
   });
   render(<TranscriptionsPage />);
+  await openExport();
   fireEvent.click(await screen.findByRole('button', { name: 'transcriptions.export_plain' }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
   const plain = mocks.save.mock.calls[0][0];
@@ -84,6 +85,7 @@ it('saves the full displayed plain text and timed SRT through native Save As', a
 it('explains unavailable timings and still saves plain text when captions are impossible', async () => {
   addTranscription({ text: 'Without timings', segments: [] });
   render(<TranscriptionsPage />);
+  await openExport();
   const srt = await screen.findByRole('button', { name: 'transcriptions.export_srt' });
   expect(srt).toBeDisabled();
   expect(srt).toHaveAccessibleDescription('transcriptions.timestamps_unavailable');
@@ -102,6 +104,9 @@ it.each([false, undefined])(
       segments: [{ start: 0, end: 600, text: 'Long clip' }],
     });
     render(<TranscriptionsPage />);
+    if (available === undefined)
+      expect(screen.getByText('transcriptions.segments_title')).toBeInTheDocument();
+    await openExport();
     const srt = await screen.findByRole('button', { name: 'transcriptions.export_srt' });
     expect(srt).toBeDisabled();
     expect(srt).toHaveAccessibleDescription('transcriptions.timestamps_unavailable');
@@ -119,6 +124,7 @@ it('keeps cancellation quiet and reports actual save failures without losing the
     .mockResolvedValueOnce({ canceled: true })
     .mockRejectedValueOnce(new Error('disk full'));
   render(<TranscriptionsPage />);
+  await openExport();
   const save = await screen.findByRole('button', { name: 'transcriptions.export_plain' });
   fireEvent.click(save);
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
@@ -128,3 +134,34 @@ it('keeps cancellation quiet and reports actual save failures without losing the
   await waitFor(() => expect(mocks.error).toHaveBeenCalledOnce());
   expect(screen.getByText('Keep me')).toBeVisible();
 });
+
+it('compares, replaces literal text and saves a correction without changing the recording', async () => {
+  addTranscription({ text: 'um rough', refined_text: 'A.b and A.b' });
+  render(<TranscriptionsPage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'clone.edit' }, { timeout: 500 }));
+  fireEvent.click(screen.getByRole('button', { name: 'compare.compare_btn' }));
+  expect(
+    screen.getByRole('region', { name: 'transcriptions.original_transcript' }),
+  ).toHaveTextContent('um rough');
+  expect(screen.getByRole('textbox', { name: 'clone.edit' })).toHaveAttribute('dir', 'auto');
+  fireEvent.click(screen.getByRole('button', { name: 'segment.search_placeholder' }));
+  fireEvent.change(screen.getByPlaceholderText('segment.search_placeholder'), {
+    target: { value: 'A.b' },
+  });
+  fireEvent.change(screen.getByPlaceholderText('segment.replace_placeholder'), {
+    target: { value: '$&' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /segment.replace_all/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await openExport();
+  fireEvent.click(screen.getByRole('button', { name: 'transcriptions.export_plain' }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(new TextDecoder().decode(mocks.save.mock.calls[0][0].data)).toBe('$& and $&\n');
+});
+
+async function openExport() {
+  const button = await screen.findByRole('button', { name: 'transcriptions.export' });
+  expect(screen.queryByRole('button', { name: 'transcriptions.export_plain' })).toBeNull();
+  fireEvent.click(button);
+}

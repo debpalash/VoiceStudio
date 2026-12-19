@@ -9,6 +9,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packageNativeHelper } from './native-helper-build.mjs';
 import { packageCli } from './cli-bundle.mjs';
+import { packageSpeechWorker } from './asr-bundle.mjs';
 import { debMaintainerScripts } from './packaging/deb-scripts.mjs';
 import { assertBundleSymlinks } from './packaging/bundle-symlinks.mjs';
 import { finalizeOmnivoiceTts, omnivoiceTtsResources, signMac } from './omnivoice-tts-bundle.mjs';
@@ -252,6 +253,7 @@ export default {
   asar: true,
   afterPack: async (context) => {
     await packageCli(context);
+    packageSpeechWorker(context);
     await packageNativeHelper(context);
     finalizeOmnivoiceTts(context);
     // Before signing: a broken or escaping link fails here with its name.

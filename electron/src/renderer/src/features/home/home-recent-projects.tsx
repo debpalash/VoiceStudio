@@ -1,7 +1,7 @@
 import { ArrowRightIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { LongformProject } from '@/features/longform/project-library';
-import type { DubProject } from '@/features/projects/project-format';
+import { projectDisplayName, type DubProject } from '@/features/projects/project-format';
 import { HomeFeatureBadge } from './home-feature-icon';
 import { HomeSectionHeader } from './home-section-header';
 
@@ -42,7 +42,9 @@ export function HomeRecentProjects({
             >
               <HomeFeatureBadge destination={destination} size="sm" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{item.project.name}</span>
+                <span className="block truncate text-sm font-medium" title={item.project.name}>
+                  {item.kind === 'dub' ? projectDisplayName(item.project.name) : item.project.name}
+                </span>
                 <span className="mt-0.5 block truncate text-xs text-muted-foreground">{label}</span>
               </span>
               <ArrowRightIcon className="home-destination-arrow" aria-hidden="true" />

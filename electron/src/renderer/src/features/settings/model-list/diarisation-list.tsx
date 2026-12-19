@@ -1,3 +1,4 @@
+import { audioRuntimeId, engineInstallQuery, trackEngine } from '@/lib/install-activity';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,13 +32,6 @@ interface DiarisationOption {
   reason?: string | null;
 }
 
-interface RuntimeStatus {
-  installed: boolean;
-  supported: boolean;
-  install_allowed?: boolean;
-  job?: { state: string; progress: number; error?: string | null };
-}
-
 const SORTFORMER = 'audiocpp-sortformer';
 
 /** Settings -> Models -> Diarisation: each option with its weights and runtime. */
@@ -59,10 +53,12 @@ export function DiarisationSettings() {
       apiJson<{ active: string; options: DiarisationOption[] }>('/engines/diarisation'),
   });
   const runtime = useQuery({
-    queryKey: ['audiocpp-runtime-install'],
-    queryFn: () => apiJson<RuntimeStatus>('/engines/audiocpp/runtime/install/status'),
+    ...engineInstallQuery(audioRuntimeId),
     refetchInterval: (state) => (state.state.data?.job?.state === 'running' ? 1_500 : 10_000),
   });
+  useEffect(() => {
+    if (runtime.data?.job?.state === 'running') trackEngine(audioRuntimeId, 'audio.cpp');
+  }, [runtime.data?.job?.state]);
   useEffect(() => {
     if (!runtime.data?.installed) return;
     void Promise.all([
@@ -78,7 +74,9 @@ export function DiarisationSettings() {
     setRuntimeFailed(null);
     try {
       await apiJson('/engines/audiocpp/runtime/install', { method: 'POST' });
-      await runtime.refetch();
+      const refreshed = await runtime.refetch();
+      if (refreshed.data?.job?.state === 'running' || refreshed.isError)
+        trackEngine(audioRuntimeId, 'audio.cpp');
     } catch (error) {
       setRuntimeFailed(describeError(error));
     } finally {
@@ -148,9 +146,7 @@ export function DiarisationSettings() {
               onClick={() => void installRuntime()}
             >
               <DownloadIcon />
-              {runtimeRunning
-                ? `${t('modelMaintenance.installing')} ${Math.round((runtime.data.job?.progress || 0) * 100)}%`
-                : t('modelMaintenance.install')}
+              {runtimeRunning ? t('backend.installing') : t('modelMaintenance.install')}
             </Button>
           )}
           {controls?.header}

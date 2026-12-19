@@ -1,9 +1,10 @@
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { ChevronRightIcon, SearchIcon } from 'lucide-react';
-import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { directoryEntries, type DirectoryEntry } from './directory';
 import { integrationSetup } from './setup-registry';
@@ -63,7 +64,9 @@ const IntegrationCard = memo(function IntegrationCard({
           {entry.capabilities.map((key) => t(key)).join(' · ')}
         </p>
       )}
-      <span className="integration-card-url">{entry.url}</span>
+      <span className="integration-card-url" title={entry.url}>
+        {new URL(entry.url).hostname}
+      </span>
     </button>
   );
 });
@@ -73,6 +76,7 @@ export function IntegrationsPage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
+  const search = useRef<HTMLInputElement>(null);
   const deferredQuery = useDeferredValue(query);
   // Every logo opens its in-app page; vendor websites are only on its Website card.
   const openIntegration = useMemo(
@@ -129,6 +133,7 @@ export function IntegrationsPage() {
             <label className="integrations-search">
               <SearchIcon aria-hidden="true" />
               <Input
+                ref={search}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('common.search')}
@@ -170,6 +175,7 @@ export function IntegrationsPage() {
                 {section.heading && (
                   <div className="integrations-section-heading">
                     <h2 id={`integrations-${section.id}`}>{t(section.heading)}</h2>
+                    <span>{section.entries.length}</span>
                   </div>
                 )}
                 <div className="integrations-grid">
@@ -180,7 +186,20 @@ export function IntegrationsPage() {
               </section>
             ))}
             {filtered.length === 0 && (
-              <p className="integrations-empty">{t('common.no_matches')}</p>
+              <div className="integrations-empty">
+                <SearchIcon aria-hidden="true" className="size-6 text-primary" />
+                <p>{t('common.no_matches')}</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setQuery('');
+                    search.current?.focus();
+                  }}
+                >
+                  {t('languagePicker.clearSearch')}
+                </Button>
+              </div>
             )}
           </div>
         </div>

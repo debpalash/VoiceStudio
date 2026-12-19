@@ -157,6 +157,12 @@ def test_manifest_endpoint_from_cache(client):
     assert "debpalash/voicestudio-gallery" in body["sources"]
 
 
+def test_search_matches_metadata_before_paging(client):
+    result = client.get("/community/items", params={"q": "LOW pitch", "limit": 1}).json()
+    assert [item["id"] for item in result["items"]] == ["p1"]
+    assert client.get("/community/items", params={"q": "english", "limit": 1}).json()["total"] == 2
+
+
 def test_items_filter_by_type(client):
     body = client.get("/community/items", params={"type": "voice"}).json()
     assert [i["id"] for i in body["items"]] == ["v1"]
@@ -728,3 +734,21 @@ def test_noncolliding_legacy_community_profile_is_adopted(client, monkeypatch):
     assert adopted["kind"] == "design"
     assert adopted["ref_audio_path"] == f"{legacy_id}.wav"
     assert (Path(VOICES_DIR) / adopted["ref_audio_path"]).is_file()
+
+
+@pytest.mark.parametrize(("license_id", "expected"), [
+    ("CC-BY-4.0", "commercial"),
+    ("OpenRAIL-M", "conditions"),
+    ("CC-BY-NC-SA-4.0", "noncommercial"),
+    ("CC-BY-4.0" + " " * 111 + "AND CC-BY-NC-4.0", "unknown"),
+    ("CC-BY-4.0 +", "unknown"),
+    ("OpenRAIL++", "conditions"),
+    ("MIT,OpenRAIL++", "conditions"),
+    ("OpenRAIL+++CC-BY-NC-4.0", "noncommercial"),
+    ("MIT (noncommercial only)", "unknown"),
+    ("Custom", "unknown"),
+    (None, "unknown"),
+])
+def test_gallery_derives_usage_from_declared_license(license_id, expected):
+    raw = {**_FIXTURE["items"][0], "license": license_id, "license_category": "commercial"}
+    assert community.validate_item(raw)["license_category"] == expected

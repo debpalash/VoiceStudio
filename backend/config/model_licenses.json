@@ -8,7 +8,7 @@
       "license": "CC-BY-NC (version unspecified); Higgs Audio 2; Meta Llama 3",
       "commercial_use": false,
       "review_status": "noncommercial",
-      "credit": "OmniVoice \u2014 Han Zhu and coauthors; tokenizer by Boson AI / Meta",
+      "credit": "OmniVoice — Han Zhu and coauthors; tokenizer by Boson AI / Meta",
       "source_url": "https://huggingface.co/k2-fsa/OmniVoice",
       "evidence_url": "https://huggingface.co/k2-fsa/OmniVoice/blob/c5fdb5ccb189668d56333f77ba2629f4cd7535f4/README.md",
       "revision": "c5fdb5ccb189668d56333f77ba2629f4cd7535f4",
@@ -1180,7 +1180,7 @@
       "license": "CC-BY-NC-4.0",
       "commercial_use": false,
       "review_status": "noncommercial",
-      "credit": "NLLB-200 \u2014 Meta AI",
+      "credit": "NLLB-200 — Meta AI",
       "source_url": "https://huggingface.co/facebook/nllb-200-distilled-600M",
       "evidence_url": "https://huggingface.co/facebook/nllb-200-distilled-600M/blob/f8d333a098d19b4fd9a8b18f94170487ad3f821d/README.md",
       "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
@@ -1407,6 +1407,129 @@
           "pytorch_model.bin",
           "text tokenizer.model",
           "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano separately downloaded; missing registry row"
+        ]
+      }
+    },
+    {
+      "id": "naklecha/caramel-2",
+      "license": "apache-2.0",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "Cloudy Softwares Inc. (https://cloudy.so)",
+      "source_url": "https://huggingface.co/naklecha/caramel-2",
+      "evidence_url": "https://huggingface.co/naklecha/caramel-2/blob/c9d3330b16626cbbf49339387c67386326aed792/README.md",
+      "revision": "c9d3330b16626cbbf49339387c67386326aed792",
+      "engines": [
+        "caramel-2"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Pinned Apache-2.0 LICENSE and NOTICE match the files bundled with the adapted inference code. Cloudy requests attribution. Preset voice rights remain unreviewed.",
+      "runtime_revision": "c9d3330b16626cbbf49339387c67386326aed792",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [
+        {
+          "id": "license",
+          "title": "Caramel-2 LICENSE",
+          "source_url": "https://huggingface.co/naklecha/caramel-2/blob/c9d3330b16626cbbf49339387c67386326aed792/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "text": "\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n",
+          "redistribution": "permitted",
+          "agreement_required": false
+        },
+        {
+          "id": "notice",
+          "title": "Caramel-2 NOTICE",
+          "source_url": "https://huggingface.co/naklecha/caramel-2/blob/c9d3330b16626cbbf49339387c67386326aed792/NOTICE",
+          "sha256": "fbcaaf333db910e44f017df16ef68cc35e75f0e822a4a09b4f06dd9e67404ce1",
+          "text": "Caramel-2\nCopyright 2026 Cloudy Softwares Inc. (https://cloudy.so)\n\nThis product includes the Caramel-2 model weights and inference code developed by\nCloudy (https://cloudy.so).\n\nLicensed under the Apache License, Version 2.0. Any redistribution, modification,\nfine-tune, or commercial deployment of Caramel-2 or its derivatives must retain\nthis NOTICE file and credit Cloudy (https://cloudy.so) as required by Section 4(d)\nof the Apache License, Version 2.0.\n\nDistilled from VoxCPM2 by OpenBMB (Apache License 2.0).\n",
+          "redistribution": "permitted",
+          "agreement_required": false
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "config.json",
+          "sha256": "8e1d5c0363d9cc824d7ac4030c7e67234c4a518566d9ad15b9275b634d2b937e",
+          "size_bytes": 4171,
+          "document_ids": [
+            "license",
+            "notice"
+          ]
+        },
+        {
+          "path": "tokenizer.json",
+          "sha256": "f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20",
+          "size_bytes": 3676772,
+          "document_ids": [
+            "license",
+            "notice"
+          ]
+        },
+        {
+          "path": "model.safetensors",
+          "sha256": "8b450164f911c252e4bf3c6814acc4baf7c1c77d9c991fa0c129da07a87ff08a",
+          "size_bytes": 2201743416,
+          "document_ids": [
+            "license",
+            "notice"
+          ]
+        },
+        {
+          "path": "vocoder.safetensors",
+          "sha256": "ca9f684d651c06ce388a091300afac81675102c10a11b39f4454adc721fe1e73",
+          "size_bytes": 182957428,
+          "document_ids": [
+            "license",
+            "notice"
+          ]
+        },
+        {
+          "path": "voices.safetensors",
+          "sha256": "d7d9b56e15e1a2be6a4200cfae415a86f3c91ef6122a85a1a35ff747dd6f76f1",
+          "size_bytes": 1789343,
+          "document_ids": [
+            "license",
+            "notice"
+          ]
+        }
+      ],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "upstream_permits_commercial_use",
+          "scope": "Selected weight/component; all required components and intended use must be assessed.",
+          "summary": "The pinned model card permits commercial use and requests retention of LICENSE, NOTICE and Cloudy attribution."
+        },
+        "output_terms": {
+          "status": "upstream_permits_sale_of_outputs",
+          "summary": "The model card permits selling outputs. Third-party rights in voices and content remain unreviewed.",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [
+          {
+            "url": "https://huggingface.co/naklecha/caramel-2/tree/c9d3330b16626cbbf49339387c67386326aed792",
+            "checked_at": "2026-12-17",
+            "method": "read_primary_source"
+          },
+          {
+            "url": "https://huggingface.co/naklecha/caramel-2/blob/c9d3330b16626cbbf49339387c67386326aed792/README.md",
+            "checked_at": "2026-12-17",
+            "method": "read_primary_source"
+          }
+        ],
+        "open_questions": [
+          "Preset voice consent and provenance",
+          "Third-party rights in inputs and outputs"
+        ],
+        "identified_components": [
+          "model.safetensors and vocoder.safetensors",
+          "voices.safetensors",
+          "sanjeevafk/caramel-2-torch"
         ]
       }
     },
@@ -2139,7 +2262,7 @@
       "license": "CC-BY-NC-4.0; Higgs Audio 2; Meta Llama 3",
       "commercial_use": false,
       "review_status": "noncommercial",
-      "credit": "OmniVoice \u2014 Han Zhu and coauthors; GGUF conversion by Serveurperso; tokenizer by Boson AI / Meta",
+      "credit": "OmniVoice — Han Zhu and coauthors; GGUF conversion by Serveurperso; tokenizer by Boson AI / Meta",
       "source_url": "https://huggingface.co/Serveurperso/OmniVoice-GGUF",
       "evidence_url": "https://huggingface.co/Serveurperso/OmniVoice-GGUF/blob/017094167b5c9ed565a5076ac9b3b93c5ecf5c73/README.md",
       "revision": "017094167b5c9ed565a5076ac9b3b93c5ecf5c73",
@@ -2732,6 +2855,48 @@
       }
     },
     {
+      "id": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "license": "apache-2.0",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "Qwen/Qwen3-TTS-12Hz-1.7B-Base (Alibaba Qwen team)",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "evidence_url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/blob/fd4b254389122332181a7c3db7f27e918eec64e3/README.md",
+      "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+      "engines": [
+        "qwen3-tts"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Apache-2.0 is the model card's licence metadata for the weights; it is not verified permission for this distribution. The repository bundles the Qwen3-TTS 12 Hz speech tokenizer, whose component terms and attribution text require review.",
+      "runtime_revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms of the bundled speech tokenizer at the installed revision",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
       "id": "OpenMOSS-Team/MOSS-SoundEffect-v2.0",
       "license": "apache-2.0",
       "commercial_use": false,
@@ -3073,7 +3238,7 @@
       "license": "mit",
       "commercial_use": false,
       "review_status": "unreviewed",
-      "credit": "OpenAI \u2014 Whisper large-v3-turbo",
+      "credit": "OpenAI — Whisper large-v3-turbo",
       "source_url": "https://huggingface.co/openai/whisper-large-v3-turbo",
       "evidence_url": "https://huggingface.co/openai/whisper-large-v3-turbo/blob/41f01f3fe87f28c78e2fbf8b568835947dd65ed9/README.md",
       "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
@@ -3791,7 +3956,7 @@
       "license": "fish-audio-community-license-v1.0",
       "commercial_use": false,
       "review_status": "noncommercial",
-      "credit": "Built with Fish Audio \u2014 fishaudio/drama-3 (GGUF repack: Jmica/Drama-3-GGUF)",
+      "credit": "Built with Fish Audio — fishaudio/drama-3 (GGUF repack: Jmica/Drama-3-GGUF)",
       "source_url": "https://huggingface.co/Jmica/Drama-3-GGUF/blob/060acc8e5d9e5d16baf647c775dfe1a1438f5f35/drama-3-backbone-8bit-experts-Q3_K_S.gguf",
       "evidence_url": "https://huggingface.co/fishaudio/drama-3/blob/78e5ab79e49aa9a25abe8799eff2c4d73a1c3216/LICENSE",
       "revision": "060acc8e5d9e5d16baf647c775dfe1a1438f5f35",
@@ -3833,6 +3998,595 @@
       "artifacts": [],
       "required_components": [],
       "upstream_access": "unknown"
+    },
+    {
+      "id": "ACE-Music/ACE-Music-V1-Flash",
+      "license": "ACE Music v1 Flash Community License Agreement",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "ACE Music — TimeDomain, Inc. https://acemusic.ai",
+      "source_url": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash",
+      "evidence_url": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/24af681c6be59f85cca8213a898de2e0b854ea04/LICENSE",
+      "revision": "24af681c6be59f85cca8213a898de2e0b854ea04",
+      "engines": [],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Community terms include attribution, use and training restrictions, a revenue threshold and separate terms for music generation services. Review the full agreement and acceptable use policy.",
+      "runtime_revision": "24af681c6be59f85cca8213a898de2e0b854ea04",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties"
+        ],
+        "identified_components": [
+          "Looped Qwen3.5 language model",
+          "DiT",
+          "Audio decoder"
+        ]
+      }
+    },
+    {
+      "id": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "source_url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/tree/85ac09ea12fc4b1112fa76810059364bc6adc9de",
+      "revision": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/cohere-transcribe-2.0-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/cohere-transcribe-2.0-gguf",
+      "source_url": "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/tree/c5ee570b152bafdede71a08da15a10526d889209",
+      "revision": "c5ee570b152bafdede71a08da15a10526d889209",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "c5ee570b152bafdede71a08da15a10526d889209",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/whisper-large-v3-turbo-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/whisper-large-v3-turbo-gguf",
+      "source_url": "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/tree/d222c9f621c1128299248f2ded4d8a1820519780",
+      "revision": "d222c9f621c1128299248f2ded4d8a1820519780",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "d222c9f621c1128299248f2ded4d8a1820519780",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/Qwen3-ASR-0.6B-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/Qwen3-ASR-0.6B-gguf",
+      "source_url": "https://huggingface.co/handy-computer/Qwen3-ASR-0.6B-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/Qwen3-ASR-0.6B-gguf/tree/e4e16599b900eb0cb36e524514756bb92eb092b7",
+      "revision": "e4e16599b900eb0cb36e524514756bb92eb092b7",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "e4e16599b900eb0cb36e524514756bb92eb092b7",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+      "source_url": "https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/tree/53ce288f69326b415aeef030cfcb02a08a8096dd",
+      "revision": "53ce288f69326b415aeef030cfcb02a08a8096dd",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "53ce288f69326b415aeef030cfcb02a08a8096dd",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF",
+      "source_url": "https://huggingface.co/17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF",
+      "evidence_url": "https://huggingface.co/17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF/tree/62f64d9d5ad35989b06caf199cafe7155944a22b",
+      "revision": "62f64d9d5ad35989b06caf199cafe7155944a22b",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "62f64d9d5ad35989b06caf199cafe7155944a22b",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "adolan/ivrit-whisper-large-v3-turbo-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "adolan/ivrit-whisper-large-v3-turbo-gguf",
+      "source_url": "https://huggingface.co/adolan/ivrit-whisper-large-v3-turbo-gguf",
+      "evidence_url": "https://huggingface.co/adolan/ivrit-whisper-large-v3-turbo-gguf/tree/a12befaff80add995ac6a8fe10cbb7f38438c7b5",
+      "revision": "a12befaff80add995ac6a8fe10cbb7f38438c7b5",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "a12befaff80add995ac6a8fe10cbb7f38438c7b5",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/gigaam-v3-e2e-rnnt-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/gigaam-v3-e2e-rnnt-gguf",
+      "source_url": "https://huggingface.co/handy-computer/gigaam-v3-e2e-rnnt-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/gigaam-v3-e2e-rnnt-gguf/tree/3efd5b39882ceadca5570a8fb9fa1a2c801d6d6d",
+      "revision": "3efd5b39882ceadca5570a8fb9fa1a2c801d6d6d",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "3efd5b39882ceadca5570a8fb9fa1a2c801d6d6d",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "NbAiLab/nb-whisper-medium",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "NbAiLab/nb-whisper-medium",
+      "source_url": "https://huggingface.co/NbAiLab/nb-whisper-medium",
+      "evidence_url": "https://huggingface.co/NbAiLab/nb-whisper-medium/tree/0ed074d5985bd56ca4140159a9dbffbc3fb5117e",
+      "revision": "0ed074d5985bd56ca4140159a9dbffbc3fb5117e",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "0ed074d5985bd56ca4140159a9dbffbc3fb5117e",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "KBLab/kb-whisper-medium",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "KBLab/kb-whisper-medium",
+      "source_url": "https://huggingface.co/KBLab/kb-whisper-medium",
+      "evidence_url": "https://huggingface.co/KBLab/kb-whisper-medium/tree/0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
+      "revision": "0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "reomar15/QwenCleo-ASR-transcribe-cpp-GGUF",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "reomar15/QwenCleo-ASR-transcribe-cpp-GGUF",
+      "source_url": "https://huggingface.co/reomar15/QwenCleo-ASR-transcribe-cpp-GGUF",
+      "evidence_url": "https://huggingface.co/reomar15/QwenCleo-ASR-transcribe-cpp-GGUF/tree/08c66976a0496e1e3f1a88965eea123631e634fa",
+      "revision": "08c66976a0496e1e3f1a88965eea123631e634fa",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "08c66976a0496e1e3f1a88965eea123631e634fa",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "source_url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/tree/07cee0616125a08ef619729bb47f40ef747e4bc4",
+      "revision": "07cee0616125a08ef619729bb47f40ef747e4bc4",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "07cee0616125a08ef619729bb47f40ef747e4bc4",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "joshthomasdev/underdog-bark-3.0-pro-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "joshthomasdev/underdog-bark-3.0-pro-gguf",
+      "source_url": "https://huggingface.co/joshthomasdev/underdog-bark-3.0-pro-gguf",
+      "evidence_url": "https://huggingface.co/joshthomasdev/underdog-bark-3.0-pro-gguf/tree/5c10586263806666c0a8b4905a3346a7c679803e",
+      "revision": "5c10586263806666c0a8b4905a3346a7c679803e",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "5c10586263806666c0a8b4905a3346a7c679803e",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
     }
   ],
   "dynamic_assets": [

@@ -36,6 +36,16 @@ _DEMO_DESCRIPTION = (
     "to hear how the engine sounds on your machine, then replace it with your "
     "own recording when you're ready."
 )
+# Earlier bundled texts. A demo row still carrying one of them gets the
+# current text; anything else was written by the user (#4701) and is kept.
+_LEGACY_DEMO_DESCRIPTIONS = (
+    "A neutral reference voice bundled with VoiceStudio. Clone it to hear how "
+    "the engine sounds on your machine, then replace it with your own "
+    "recording when you're ready.",
+    "A neutral reference voice bundled with OmniVoice. Clone it to hear how "
+    "the engine sounds on your machine, then replace it with your own "
+    "recording when you're ready.",
+)
 
 
 def _backfill_demo_metadata(conn):
@@ -44,13 +54,20 @@ def _backfill_demo_metadata(conn):
     is_demo=0 on that row. Backfill on every boot — cheap, idempotent."""
     try:
         conn.execute(
-            "UPDATE voice_profiles SET description=?, is_demo=1, ref_text=? "
-            "WHERE id=? AND (is_demo=0 OR description!=? OR ref_text!=?)",
+            # Fill an empty or previously bundled description only: users
+            # can write their own (#4701), and a boot must never overwrite it.
+            "UPDATE voice_profiles SET "
+            "description=CASE WHEN COALESCE(description, '') IN ('', ?, ?) "
+            "THEN ? ELSE description END, "
+            "is_demo=1, ref_text=? "
+            "WHERE id=? AND (is_demo=0 OR COALESCE(description, '') IN ('', ?, ?) "
+            "OR ref_text!=?)",
             (
+                *_LEGACY_DEMO_DESCRIPTIONS,
                 _DEMO_DESCRIPTION,
                 DEMO_REF_TEXT,
                 DEMO_PROFILE_ID,
-                _DEMO_DESCRIPTION,
+                *_LEGACY_DEMO_DESCRIPTIONS,
                 DEMO_REF_TEXT,
             ),
         )

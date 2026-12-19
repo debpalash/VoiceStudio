@@ -87,3 +87,24 @@ export function removeTranscription(id) {
   localStorage.setItem(TRANSCRIPTIONS_KEY, JSON.stringify(entries));
   window.dispatchEvent(new CustomEvent(TRANSCRIPTION_EVENT));
 }
+
+/** Save against the snapshot the editor opened. Keep recognition and cleanup intact. */
+export function saveTranscriptEdit(snapshot, text) {
+  const entries = JSON.parse(localStorage.getItem(TRANSCRIPTIONS_KEY) || '[]');
+  const entry = entries.find((item) => item?.id === snapshot.id);
+  if (
+    !entry ||
+    entry.timestamp !== snapshot.timestamp ||
+    entry.text !== snapshot.text ||
+    entry.refined_text !== snapshot.refined_text ||
+    entry.edited_text !== snapshot.edited_text
+  ) {
+    throw new Error('Transcript changed while editing');
+  }
+  const value = text.trim();
+  if (!value) throw new Error('Empty transcript');
+  if (value === (entry.refined_text?.trim() || entry.text.trim())) delete entry.edited_text;
+  else entry.edited_text = value;
+  localStorage.setItem(TRANSCRIPTIONS_KEY, JSON.stringify(entries));
+  window.dispatchEvent(new CustomEvent(TRANSCRIPTION_EVENT));
+}

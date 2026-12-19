@@ -1,3 +1,5 @@
+import { VoiceCover, voiceCard } from '@/features/gallery/voice-cover';
+import { VoiceAvatar } from '@/components/voice-avatar';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { PlayInDockButton } from '@/components/now-playing-dock';
 import { SaveAudioButton } from '@/components/save-audio-button';
@@ -7,6 +9,9 @@ import { setWorkspace } from '@/lib/store/workspace';
 import { openTake, reuseTake, useSelectedTake } from '@/lib/store/takes';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
+  ArrowDownAZIcon,
+  LayoutGridIcon,
+  ListIcon,
   FingerprintIcon,
   PencilIcon,
   HistoryIcon,
@@ -17,7 +22,7 @@ import {
   WandSparklesIcon,
   UsersRoundIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -57,16 +62,19 @@ import {
   profileListPresentation,
   selectedVoiceId,
 } from './saved-voice-parts';
+import { profileMatchesQuery } from './profile-search';
 
 // ── Saved voices ────────────────────────────────────────────────────────────
 
 export function SavedVoices({
   onSelected,
   library = false,
+  actions,
   scrollRef,
 }: {
   onSelected?: () => void;
   library?: boolean;
+  actions?: ReactNode;
   scrollRef?: RefObject<HTMLDivElement | null>;
 }) {
   const navigate = useNavigate();
@@ -84,21 +92,24 @@ export function SavedVoices({
   const [kind, setKind] = useState<'all' | Profile['kind']>('all');
 
   const allItems = profiles.data ?? [];
-  const items = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
-    return allItems.filter(
-      (profile) =>
-        (kind === 'all' || profile.kind === kind) &&
-        (!normalized ||
-          `${profile.name} ${profile.instruct ?? ''} ${profile.ref_text ?? ''}`
-            .toLocaleLowerCase()
-            .includes(normalized)),
-    );
-  }, [allItems, kind, query]);
-  const showLibraryTools = library || allItems.length > 4;
+  const [grid, setGrid] = useState(true);
+  const [alphabetical, setAlphabetical] = useState(false);
   const hasBothKinds =
     allItems.some((profile) => profile.kind === 'clone') &&
     allItems.some((profile) => profile.kind === 'design');
+  const filter = hasBothKinds ? kind : 'all';
+  const items = useMemo(() => {
+    const filtered = allItems.filter(
+      (profile) =>
+        (filter === 'all' || profile.kind === filter) && profileMatchesQuery(profile, query),
+    );
+    if (alphabetical)
+      filtered.sort((a, b) =>
+        a.name.localeCompare(b.name, i18n.language, { numeric: true, sensitivity: 'base' }),
+      );
+    return filtered;
+  }, [allItems, filter, query, alphabetical, i18n.language]);
+  const showLibraryTools = library || allItems.length > 4;
   const presentation = profileListPresentation(items.length, library);
   const virtualizer = useVirtualizer({
     count: presentation === 'virtual' ? items.length : 0,
@@ -204,8 +215,59 @@ export function SavedVoices({
   return (
     <>
       {showLibraryTools ? (
-        <div className="sticky top-0 z-20 space-y-2 bg-sidebar/95 px-2 pt-1 pb-2 backdrop-blur-xl">
-          <div className="relative">
+        <div
+          className={cn(
+            'sticky top-0 z-30 px-2 backdrop-blur-xl',
+            library
+              ? 'flex flex-wrap items-center justify-between gap-3 bg-background/85 py-4'
+              : 'flex flex-col gap-2 bg-sidebar/95 pt-1 pb-2',
+          )}
+        >
+          {actions}
+          {hasBothKinds ? (
+            <div className={library ? 'flex items-center' : 'order-last'}>
+              <ToggleGroup
+                value={[filter]}
+                onValueChange={(value) => {
+                  const next = value[0];
+                  if (next === 'all' || next === 'clone' || next === 'design') setKind(next);
+                }}
+                size="sm"
+                aria-label={t('clone.saved_profiles')}
+              >
+                <ToggleGroupItem value="all">{t('clone.history_all')}</ToggleGroupItem>
+                <ToggleGroupItem
+                  value="clone"
+                  aria-label={t('clone.title')}
+                  title={t('clone.title')}
+                >
+                  <FingerprintIcon />
+                  {library && (
+                    <span className="hidden @min-[36rem]/library:inline">{t('clone.title')}</span>
+                  )}
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="design"
+                  aria-label={t('designWorkspace.title')}
+                  title={t('designWorkspace.title')}
+                >
+                  <WandSparklesIcon />
+                  {library && (
+                    <span className="hidden @min-[36rem]/library:inline">
+                      {t('designWorkspace.title')}
+                    </span>
+                  )}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+          ) : null}
+          <div
+            className={
+              library
+                ? 'relative ms-auto min-w-0 flex-1 basis-36 @min-[42rem]/library:max-w-xs'
+                : 'relative'
+            }
+          >
             <SearchIcon
               className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -218,29 +280,29 @@ export function SavedVoices({
               className="h-8 bg-sidebar-accent/25 pl-8"
             />
           </div>
-          {hasBothKinds ? (
-            <ToggleGroup
-              value={[kind]}
-              onValueChange={(value) => {
-                const next = value[0];
-                if (next === 'all' || next === 'clone' || next === 'design') setKind(next);
-              }}
-              size="sm"
-              aria-label={t('clone.saved_profiles')}
-            >
-              <ToggleGroupItem value="all">{t('clone.history_all')}</ToggleGroupItem>
-              <ToggleGroupItem value="clone" aria-label={t('clone.title')} title={t('clone.title')}>
-                <FingerprintIcon />
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value="design"
-                aria-label={t('designWorkspace.title')}
-                title={t('designWorkspace.title')}
+          {library && (
+            <div className="flex items-center gap-1">
+              <Button
+                size="icon-sm"
+                variant={alphabetical ? 'secondary' : 'ghost'}
+                aria-label={t('cloneFlow.sort_name')}
+                title={t(alphabetical ? 'cloneFlow.sort_recent' : 'cloneFlow.sort_name')}
+                aria-pressed={alphabetical}
+                onClick={() => setAlphabetical(!alphabetical)}
               >
-                <WandSparklesIcon />
-              </ToggleGroupItem>
-            </ToggleGroup>
-          ) : null}
+                <ArrowDownAZIcon />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t(grid ? 'segmentEditing.view_list' : 'projects.card_grid')}
+                title={t(grid ? 'segmentEditing.view_list' : 'projects.card_grid')}
+                onClick={() => setGrid(!grid)}
+              >
+                {grid ? <ListIcon /> : <LayoutGridIcon />}
+              </Button>
+            </div>
+          )}
         </div>
       ) : null}
       {items.length === 0 ? (
@@ -251,7 +313,9 @@ export function SavedVoices({
         <ul
           className={
             presentation === 'grid'
-              ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3 p-2'
+              ? grid
+                ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 px-2 pt-1'
+                : 'flex flex-col divide-y divide-border/60 px-2'
               : presentation === 'virtual'
                 ? 'relative w-full py-1'
                 : 'flex flex-col gap-0.5 px-2 py-1'
@@ -269,12 +333,130 @@ export function SavedVoices({
           ).map(({ profile, row }) => {
             const design = profile.kind === 'design';
             const active = profile.id === activeId;
+            const preview =
+              profile.ref_audio_path || profile.locked_audio_path || profile.kind === 'design' ? (
+                <PreviewButton
+                  profile={profile}
+                  ttsBlocker={ttsBlocker}
+                  disabledLabel={t('engines.none_ready_title')}
+                />
+              ) : null;
+            const edit = (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t('paneActions.edit')}
+                title={t('paneActions.edit')}
+                onClick={() => {
+                  openTake(null);
+                  setWorkspace({
+                    editingProfileId: profile.id,
+                    panel: null,
+                  });
+                  if (!library)
+                    runRendererTask('Use saved voice in cloning', () => navigate({ to: '/clone' }));
+                }}
+              >
+                <PencilIcon />
+              </Button>
+            );
+            const remove = (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground hover:text-destructive"
+                onClick={() => setPendingDelete(profile)}
+                title={t('clone.delete_profile')}
+                aria-label={t('clone.delete_profile')}
+              >
+                <Trash2Icon />
+              </Button>
+            );
+            const type = t(design ? 'projects.designed_voice' : 'projects.cloned_voice');
+            const icon = design ? (
+              <WandSparklesIcon className="size-3 shrink-0" aria-hidden="true" />
+            ) : (
+              <FingerprintIcon className="size-3 shrink-0" aria-hidden="true" />
+            );
+            const date = formatRelative(profile.created_at, i18n.language);
+            const note = profile.description?.trim();
+            if (library) {
+              const useVoice = (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="max-w-full"
+                  aria-label={[t('gallery.use_voice'), profile.name].join(' · ')}
+                  aria-description={type}
+                  aria-pressed={active}
+                  onClick={() => void select(profile)}
+                >
+                  <span className="truncate">{t('gallery.use_voice')}</span>
+                </Button>
+              );
+              return (
+                <li
+                  key={profile.id}
+                  className={cn(
+                    grid
+                      ? voiceCard
+                      : 'flex min-w-0 flex-wrap items-center gap-3 rounded-lg p-2 hover:bg-muted/40',
+                    active && 'bg-primary/5 ring-1 ring-primary/40',
+                  )}
+                >
+                  {grid ? (
+                    <VoiceCover id={profile.id}>
+                      {preview ?? <span />}
+                      {edit}
+                    </VoiceCover>
+                  ) : (
+                    preview
+                  )}
+                  <div
+                    className={cn(
+                      'flex min-w-0 flex-1 items-start gap-3',
+                      grid ? 'px-4 pt-1 pb-3' : 'basis-40',
+                    )}
+                  >
+                    <VoiceAvatar id={profile.id} name={profile.name} imageUrl={profile.image_url} />
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        title={profile.name}
+                        className="block max-w-full truncate rounded text-start text-base font-semibold tracking-tight hover:text-primary focus-visible:ring-2"
+                        onClick={() => void select(profile)}
+                      >
+                        {profile.name}
+                      </button>
+                      <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                        {icon}
+                        <span className="truncate">{[type, date].filter(Boolean).join(' · ')}</span>
+                      </div>
+                      {note && (
+                        <p title={note} className="mt-1.5 truncate text-sm text-muted-foreground">
+                          {note}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div
+                    className={cn(
+                      'flex items-center gap-1',
+                      grid ? 'mx-4 justify-between border-t border-border/50 py-2.5' : 'ms-auto',
+                    )}
+                  >
+                    {useVoice}
+                    {!grid && edit}
+                    {remove}
+                  </div>
+                </li>
+              );
+            }
             return (
               <li
                 key={profile.id}
                 className={cn(
-                  'group/profile relative flex items-center gap-2 rounded-lg px-2 transition-[background-color,box-shadow,backdrop-filter] duration-150 hover:bg-sidebar-accent/70 hover:shadow-[inset_0_1px_0_rgb(255_255_255/8%),0_6px_18px_rgb(0_0_0/10%)] hover:ring-1 hover:ring-inset hover:ring-sidebar-border/60 hover:backdrop-blur-xl',
-                  library ? 'py-3' : 'h-9',
+                  'group/profile relative flex h-9 items-center gap-2 rounded-lg px-2 hover:bg-sidebar-accent/70',
                   row && 'absolute right-2 left-2 top-0',
                   active &&
                     'bg-sidebar-accent/80 shadow-sm ring-1 ring-inset ring-sidebar-border/60',
@@ -284,7 +466,7 @@ export function SavedVoices({
                 <button
                   type="button"
                   className="absolute inset-0 z-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  title={profile.name + ' · ' + formatRelative(profile.created_at, i18n.language)}
+                  title={[profile.name, date, note].filter(Boolean).join(' · ')}
                   aria-label={profile.name}
                   aria-pressed={active}
                   onClick={() => void select(profile)}
@@ -292,66 +474,18 @@ export function SavedVoices({
                 <ProfileAvatar
                   name={profile.name}
                   imageUrl={profile.image_url}
-                  className={cn('pointer-events-none shrink-0', library ? 'size-9' : 'size-6')}
+                  className="pointer-events-none size-6"
                 />
-                <div className="pointer-events-none min-w-0 flex-1">
-                  <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
-                    <span className="truncate">{profile.name}</span>
-                    <span
-                      className="shrink-0 text-muted-foreground"
-                      title={t(design ? 'projects.designed_voice' : 'projects.cloned_voice')}
-                    >
-                      {design ? (
-                        <WandSparklesIcon className="size-3" aria-hidden="true" />
-                      ) : (
-                        <FingerprintIcon className="size-3" aria-hidden="true" />
-                      )}
-                    </span>
-                  </p>
-                  {library && (
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {formatRelative(profile.created_at, i18n.language)}
-                    </p>
-                  )}
-                </div>
-                <div className="absolute right-2 z-20 flex items-center gap-0.5 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity duration-150 group-hover/profile:opacity-100 group-focus-within/profile:opacity-100">
-                  {profile.ref_audio_path ||
-                  profile.locked_audio_path ||
-                  profile.kind === 'design' ? (
-                    <PreviewButton
-                      profile={profile}
-                      ttsBlocker={ttsBlocker}
-                      disabledLabel={t('engines.none_ready_title')}
-                    />
-                  ) : null}
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={t('paneActions.edit')}
-                    title={t('paneActions.edit')}
-                    onClick={() => {
-                      openTake(null);
-                      setWorkspace({
-                        editingProfileId: profile.id,
-                        panel: null,
-                      });
-                      if (!library)
-                        runRendererTask('Use saved voice in cloning', () =>
-                          navigate({ to: '/clone' }),
-                        );
-                    }}
-                  >
-                    <PencilIcon />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    className="text-muted-foreground hover:text-destructive"
-                    onClick={() => setPendingDelete(profile)}
-                    aria-label={t('clone.delete_profile')}
-                  >
-                    <Trash2Icon />
-                  </Button>
+                <p className="pointer-events-none flex min-w-0 flex-1 items-center gap-1 text-sm font-medium">
+                  <span className="truncate">{profile.name}</span>
+                  <span className="text-muted-foreground" title={type}>
+                    {icon}
+                  </span>
+                </p>
+                <div className="absolute right-2 z-10 flex items-center gap-0.5 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity duration-150 group-hover/profile:opacity-100 group-focus-within/profile:opacity-100">
+                  {preview}
+                  {edit}
+                  {remove}
                 </div>
               </li>
             );
@@ -666,7 +800,10 @@ export function VoicesSidebar({
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <div className="px-2 py-2">
-          <TabsList variant="line" className="flex w-full min-w-0 justify-start gap-1 border-b border-border bg-transparent p-0">
+          <TabsList
+            variant="line"
+            className="flex w-full min-w-0 justify-start gap-1 border-b border-border bg-transparent p-0"
+          >
             <TabsTrigger
               value="voices"
               title={t('clone.saved_profiles')}

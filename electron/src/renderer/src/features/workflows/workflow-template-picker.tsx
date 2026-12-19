@@ -106,7 +106,7 @@ export function WorkflowTemplatePicker({
   const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg" style={{ background: 'var(--popover)' }}>
+      <DialogContent className="sm:max-w-2xl" style={{ background: 'var(--popover)' }}>
         <DialogHeader>
           <DialogTitle>{t('workflows.template_title')}</DialogTitle>
           <DialogDescription>{t('workflows.template_hint')}</DialogDescription>

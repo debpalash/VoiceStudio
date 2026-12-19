@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { wave } from './test-wave.mjs';
 const browser = await chromium.launch({
-  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  ...(process.env.PLAYWRIGHT_BUNDLED === '1' ? {} : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 try {
@@ -67,7 +67,7 @@ try {
   await page.goto(
     new URL('/#/personas', process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902').href,
   );
-  const profileButton = page.getByRole('button', { name: profile.name, exact: true }).first();
+  const profileButton = page.getByRole('button', { name: `Use voice · ${profile.name}`, exact: true }).first();
   await profileButton.waitFor({ timeout: 15_000 }).catch(async (error) => {
     throw new Error(
       `Saved profile did not render at ${page.url()}: ${(await page.locator('body').innerText()).slice(0, 500)}`,

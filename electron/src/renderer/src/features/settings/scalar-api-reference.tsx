@@ -78,6 +78,20 @@ export default function ScalarApiReference({ spec }: { spec: Record<string, unkn
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    // Scalar marks its collapsed mobile header as a scroll header. The expanded
+    // menu has a Close button but no Escape handler of its own.
+    const closeMenu = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !(event.target instanceof Element)) return;
+      if (event.target.closest('input, textarea, [role=dialog], [role=menu]')) return;
+      const menu = event.target.closest('.t-doc__header:not([data-scalar-scroll-header])');
+      const toggle = menu?.querySelector<HTMLButtonElement>(':scope > header button');
+      if (!toggle) return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggle.click();
+      toggle.focus();
+    };
+    root.addEventListener('keydown', closeMenu);
     const labelEmbeddedContent = () => {
       // The settings shell yields its main landmark to the reference once it mounts.
       if (root.querySelector('main')) root.removeAttribute('role');
@@ -102,7 +116,10 @@ export default function ScalarApiReference({ spec }: { spec: Record<string, unkn
     labelEmbeddedContent();
     const observer = new MutationObserver(labelEmbeddedContent);
     observer.observe(root, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      root.removeEventListener('keydown', closeMenu);
+    };
   }, [t]);
   return <div ref={rootRef} data-slot="scalar-reference" className="contents" />;
 }

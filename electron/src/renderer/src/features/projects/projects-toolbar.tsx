@@ -1,3 +1,4 @@
+import { ProjectLauncher } from './project-launcher';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { Profile, HistoryItem } from '@/lib/api/types';
 import type { DubProject } from './project-format';
@@ -7,7 +8,14 @@ import { type ExportRecord, type LibraryRow } from './project-actions';
 import { LibraryEmptyState } from '@/components/library-empty-state';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { Link } from '@tanstack/react-router';
-import { FolderOpenIcon, Grid2X2Icon, ListIcon, SearchIcon, TrashIcon } from 'lucide-react';
+import {
+  FolderOpenIcon,
+  Grid2X2Icon,
+  ListChecksIcon,
+  ListIcon,
+  SearchIcon,
+  TrashIcon,
+} from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Filter } from './library-filter';
@@ -89,17 +97,29 @@ export function ProjectsToolbar({
   filterItems,
   filter,
 }: ProjectsToolbarProps) {
+  const overview = filter === 'all' && !search.trim();
   return (
     <>
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
+      {overview && <ProjectLauncher />}
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="flex min-w-0 basis-full items-center gap-2 text-lg font-semibold tracking-tight @min-[36rem]/library:mr-auto @min-[36rem]/library:basis-auto">
+          <span className="truncate">
+            {overview && visible.length
+              ? t('homeUi.continueWorking')
+              : filterItems.find((item) => item.id === filter)?.label}
+          </span>
+          <span className="rounded-md bg-muted/60 px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+            {visible.length}
+          </span>
+        </h2>
+        <div className="relative min-w-0 flex-1 @min-[36rem]/library:max-w-xs">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
             className="pl-9"
             ref={searchInput}
             aria-label={t('projects.search_placeholder')}
-            placeholder={t('projects.search_placeholder')}
+            placeholder={t('common.search')}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -107,6 +127,18 @@ export function ProjectsToolbar({
             }}
           />
         </div>
+        {visible.length > 0 && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t('projects.select_visible')}
+            title={t('projects.select_visible')}
+            disabled={locked}
+            onClick={() => setSelected(new Set(visible.map((row) => row.key)))}
+          >
+            <ListChecksIcon />
+          </Button>
+        )}
         <div className="flex rounded-lg border border-border/50 bg-muted/20 p-0.5">
           <Button
             size="icon-sm"
@@ -128,37 +160,25 @@ export function ProjectsToolbar({
           </Button>
         </div>
       </div>
-      {visible.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+      {selectedRows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl bg-primary/5 p-2">
           <Button
             size="sm"
             variant="ghost"
             disabled={locked}
-            onClick={() => setSelected(new Set(visible.map((row) => row.key)))}
+            onClick={() => setSelected(new Set())}
           >
-            {t('projects.select_visible')}
+            {t('common.clear')}
           </Button>
-          {selectedRows.length > 0 && (
-            <>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={locked}
-                onClick={() => setSelected(new Set())}
-              >
-                {t('common.clear')}
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                disabled={locked}
-                onClick={() => requestDelete(selectedRows)}
-              >
-                <TrashIcon />
-                {t('projects.delete_selected', { count: selectedRows.length })}
-              </Button>
-            </>
-          )}
+          <Button
+            size="sm"
+            variant="destructive"
+            disabled={locked}
+            onClick={() => requestDelete(selectedRows)}
+          >
+            <TrashIcon />
+            {t('projects.delete_selected', { count: selectedRows.length })}
+          </Button>
         </div>
       )}
       {deletedCount > 0 && (
@@ -220,6 +240,7 @@ export function ProjectsToolbar({
               {t('languagePicker.clearSearch')}
             </Button>
           ) : (
+            !overview &&
             EMPTY_DESTINATIONS[filter].map(({ to, label }) => (
               <Link key={to} to={to} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                 {t(label)}

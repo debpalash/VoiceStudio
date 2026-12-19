@@ -103,7 +103,7 @@ export function DubReviewPanel({
   const scroller = useRef<HTMLDivElement>(null);
   const progress = t('segmentEditing.review_progress', { done, total: spoken });
   return (
-    <div data-slot="dub-review" className="flex min-h-0 flex-1 flex-col">
+    <div data-slot="dub-review" className="@container/review flex min-h-0 flex-1 flex-col">
       {/* The name and the checked progress share the header row. */}
       <DubPanelHeader icon={ListChecksIcon} title={t('dub.review_panel')}>
         <div className="flex min-w-0 flex-1 items-center gap-2 ps-2" title={progress}>
@@ -129,9 +129,9 @@ export function DubReviewPanel({
         <div
           role="radiogroup"
           aria-label={t('dub.review_panel')}
-          className="grid grid-cols-3 gap-1"
+          className="grid grid-cols-1 gap-1 @min-[20rem]/review:grid-cols-3"
         >
-          {FILTERS.map((name) => {
+          {FILTERS.map((name, index) => {
             const Icon = FILTER_ICON[name];
             const count = lists[name].length;
             const label = t(`dub.review_${name}`);
@@ -144,13 +144,27 @@ export function DubReviewPanel({
                 aria-label={`${label} · ${count}`}
                 title={label}
                 data-review-filter={name}
+                tabIndex={filter === name ? 0 : -1}
+                onKeyDown={(event) => {
+                  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  const previous = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+                  if (!previous && event.key !== 'ArrowDown' && event.key !== 'ArrowRight') return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const next =
+                    FILTERS[(index + (previous ? -1 : 1) + FILTERS.length) % FILTERS.length];
+                  setChosen(next);
+                  event.currentTarget.parentElement
+                    ?.querySelector<HTMLButtonElement>(`[data-review-filter="${next}"]`)
+                    ?.focus();
+                }}
                 onClick={() => setChosen(name)}
                 className={cn(
-                  'flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg ring-1 ring-border/60 outline-none transition-[background-color,box-shadow,scale] duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
-                  filter === name && 'bg-primary/12 ring-primary/50',
+                  'flex min-h-8 min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-start @min-[20rem]/review:flex-col @min-[20rem]/review:justify-center @min-[20rem]/review:gap-1 @min-[20rem]/review:text-center outline-none transition-[background-color,box-shadow,scale] duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
+                  filter === name && 'bg-primary/12 text-primary ring-1 ring-primary/40',
                 )}
               >
-                <span className="flex items-center gap-1">
+                <span className="flex shrink-0 items-center gap-1.5">
                   <Icon
                     aria-hidden="true"
                     className={cn(
@@ -160,7 +174,7 @@ export function DubReviewPanel({
                   />
                   <span className="text-sm font-semibold tabular-nums">{count}</span>
                 </span>
-                <span className="w-full truncate px-1 text-[10.5px] leading-none text-muted-foreground">
+                <span className="min-w-0 text-xs leading-tight [overflow-wrap:anywhere]">
                   {label}
                 </span>
               </button>
@@ -173,12 +187,12 @@ export function DubReviewPanel({
           <VirtualList
             // A new list fades in instead of swapping in place.
             key={filter}
-            className="animate-in duration-200 fade-in"
+            className="motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in"
             items={items}
             scrollRef={scroller}
             getKey={(item) => item.segment.id}
             activeKey={selectedId ?? undefined}
-            estimateSize={28}
+            estimateSize={32}
             aria-label={t(`dub.review_${filter}`)}
             renderRow={(item) => (
               <ReviewRow
@@ -229,7 +243,7 @@ function ReviewRow({
       title={problem ?? item.segment.text}
       onClick={() => onOpen(item.segment.id)}
       className={cn(
-        'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-start shadow-[inset_2px_0_0_transparent] outline-none transition-[background-color,box-shadow,scale] duration-200 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985]',
+        'flex w-full min-w-0 items-center gap-2 min-h-8 rounded-md px-2 py-1 text-start shadow-[inset_2px_0_0_transparent] outline-none transition-[background-color,box-shadow,scale] duration-200 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985]',
         active && 'bg-accent shadow-[inset_2px_0_0_var(--primary)]',
       )}
     >
@@ -240,7 +254,7 @@ function ReviewRow({
         {item.index + 1}
       </span>
       <span className="min-w-0 flex-1 truncate text-xs">{problem ?? item.segment.text}</span>
-      <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground/70 tabular-nums">
+      <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
         {formatTimestamp(item.segment.start, { decimals: 1 })}
       </span>
     </button>

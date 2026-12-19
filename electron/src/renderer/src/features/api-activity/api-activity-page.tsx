@@ -37,18 +37,17 @@ export function ApiActivityPage() {
       <WorkspaceHeader>
         <h1>{t('api_activity.title')}</h1>
       </WorkspaceHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 sm:p-6 lg:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="@container/activity min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 @min-[42rem]/activity:p-6 @min-[58rem]/activity:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card/60 p-4">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight">{t('api_activity.title')}</h2>
-              <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+              <p className="max-w-xl text-sm leading-relaxed">
                 {t('api_activity.subtitle')}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="mr-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground"
+                className="me-1 inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium"
                 role="status"
               >
                 <span
@@ -58,14 +57,22 @@ export function ApiActivityPage() {
                   )}
                   aria-hidden="true"
                 />
-                {t(updatesPaused ? 'api_activity.paused' : 'api_activity.live')}
+                {t(
+                  !reachable
+                    ? 'modelMaintenance.offline'
+                    : activity.isError
+                      ? 'modelSettings.unavailable'
+                      : paused
+                        ? 'api_activity.paused'
+                        : 'api_activity.live',
+                )}
               </span>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setPaused(!paused)}
                 aria-pressed={paused}
-                disabled={forbidden}
+                disabled={loadFailed}
               >
                 {paused ? <PlayIcon /> : <PauseIcon />}
                 {t(paused ? 'api_activity.resume' : 'api_activity.pause')}
@@ -79,7 +86,7 @@ export function ApiActivityPage() {
                 disabled={activity.isFetching || !reachable}
               >
                 <RefreshCwIcon />
-                {t('api_activity.refresh')}
+                {t(activity.isError && reachable ? 'common.retry' : 'api_activity.refresh')}
               </Button>
             </div>
           </div>
@@ -89,7 +96,7 @@ export function ApiActivityPage() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
-              className="flex flex-wrap gap-1"
+              className="flex min-w-0 flex-wrap gap-1 rounded-xl bg-muted/40 p-1"
               aria-label={t('api_activity.status')}
               role="group"
             >
@@ -102,7 +109,7 @@ export function ApiActivityPage() {
                   onClick={() => setFilter(value)}
                 >
                   {t(`api_activity.${value}`)}{' '}
-                  <span className="ml-1 text-xs tabular-nums text-muted-foreground">
+                  <span className="ms-1 rounded-md bg-background/70 px-1.5 text-xs tabular-nums text-muted-foreground">
                     {value === 'all'
                       ? requests.length
                       : requests.filter((request) => request.status === value).length}
@@ -114,7 +121,7 @@ export function ApiActivityPage() {
               variant="ghost"
               size="sm"
               onClick={() => clear.mutate()}
-              disabled={!finished || clear.isPending || forbidden || !reachable}
+              disabled={!finished || clear.isPending || loadFailed}
             >
               <Trash2Icon />
               {t('api_activity.clear_finished')}
@@ -133,7 +140,7 @@ export function ApiActivityPage() {
               {t(forbidden ? 'api_activity.admin_only' : 'api_activity.load_error')}
             </p>
           )}
-          {!forbidden &&
+          {!forbidden && (!loadFailed || requests.length > 0) &&
             (activity.isPending ? (
               <p role="status" className="py-16 text-center text-sm text-muted-foreground">
                 {t(paused ? 'api_activity.paused' : 'api_activity.loading')}
@@ -143,7 +150,7 @@ export function ApiActivityPage() {
                 className="overflow-hidden rounded-xl border border-border/70"
                 aria-label={t('api_activity.request')}
               >
-                <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_9rem_5rem] gap-4 border-b border-border/70 bg-muted/30 px-4 py-2 text-[11px] font-medium text-muted-foreground sm:grid">
+                <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_9rem_5rem] gap-4 border-b border-border/70 bg-muted/30 px-4 py-2 text-[11px] font-medium text-muted-foreground @min-[42rem]/activity:grid">
                   <span>{t('api_activity.request')}</span>
                   <span>{t('api_activity.engine')}</span>
                   <span>{t('api_activity.status')}</span>
@@ -164,7 +171,7 @@ export function ApiActivityPage() {
               !loadFailed && (
                 <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-4 py-16 text-center">
                   <ActivityIcon
-                    className="mb-4 size-7 text-muted-foreground/60"
+                    className="mb-4 size-12 rounded-2xl bg-primary/10 p-3 text-primary"
                     aria-hidden="true"
                   />
                   <h3 className="text-sm font-medium">

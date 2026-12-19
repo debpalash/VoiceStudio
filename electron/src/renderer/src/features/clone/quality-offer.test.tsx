@@ -113,7 +113,7 @@ it('suggests after a slow take with the measured time', () => {
   expect(screen.getByRole('status')).toHaveTextContent('"from":32,"to":16');
 });
 
-it('"Keep best quality" dismisses for the session; "Don\'t ask again" persists per engine', () => {
+it('"Keep best quality" dismisses for the session; "Don\'t ask again" persists per engine', async () => {
   seed(120);
   const view = render(<QualityOffer text={text} isGenerating={false} />);
   fireEvent.click(screen.getByRole('button', { name: 'cloneQuality.keepBest' }));
@@ -121,6 +121,14 @@ it('"Keep best quality" dismisses for the session; "Don\'t ask again" persists p
   expect(cloneSettingsStore.state.steps).toBeNull();
 
   act(() => qualityOfferStore.setState((prev) => ({ ...prev, dismissed: [] })));
+  expect(screen.queryByText('cloneQuality.dontAsk')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'segmentEditing.more' }));
+  const details = await screen.findByRole('dialog');
+  expect(details).toHaveTextContent('cloneQuality.best');
+  expect(details).toHaveTextContent('cloneQuality.faster');
+  expect(details).toHaveTextContent('≈2 min');
+  expect(details).toHaveTextContent('"from":32,"to":8');
+  expect(cloneSettingsStore.state.steps).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'cloneQuality.dontAsk' }));
   expect(view.container).toBeEmptyDOMElement();
   expect(JSON.parse(localStorage.getItem(QUALITY_OFFER_STORAGE_KEY)!)).toEqual({

@@ -1,4 +1,6 @@
 const featureTones: Record<string, string> = {
+  '/music/create':
+    'bg-orange-100 text-orange-700 ring-orange-300/60 dark:bg-orange-400/15 dark:text-orange-300 dark:ring-orange-300/30',
   '/clone':
     'bg-sky-100 text-sky-700 ring-sky-300/60 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-300/30',
   '/design':
@@ -40,6 +42,14 @@ export function HomeFeatureBadge({
 export function HomeFeatureIcon({ destination }: { destination: string }) {
   const artwork = (() => {
     switch (destination) {
+      case '/music/create':
+        return (
+          <g className="home-svg-tilt">
+            <path d="M11 23V8l15-4v15M11 12l15-4" />
+            <ellipse cx="7" cy="23" rx="4" ry="3" />
+            <ellipse cx="22" cy="19" rx="4" ry="3" />
+          </g>
+        );
       case '/clone':
         return (
           <>

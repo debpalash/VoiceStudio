@@ -124,7 +124,11 @@ export function ProPage() {
                     </div>
                     <p>{t(`proPage.${plan.detail}`)}</p>
                     {plan.id !== 'enterprise' && (
-                      <div className="pro-seat-picker">
+                      <div
+                        className="pro-seat-picker"
+                        role="group"
+                        aria-label={t(`proPage.plan_${plan.id}`)}
+                      >
                         <div>
                           <span>{t('proPage.users')}</span>
                           <strong aria-live="polite">{quantity}</strong>

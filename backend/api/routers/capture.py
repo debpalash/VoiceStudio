@@ -179,9 +179,9 @@ async def transcribe_audio(
 
         from services.asr_backend import saved_vocabulary
         from services.asr_vocabulary import Vocabulary, local_prompt
-        vocabulary = (await asyncio.to_thread(saved_vocabulary)
-                      if has_direct_desktop_authority(request) else Vocabulary())
-        apply_hint = _truthy(dictation) and requested_mode != "reference"
+        desktop = has_direct_desktop_authority(request)
+        vocabulary = await asyncio.to_thread(saved_vocabulary) if desktop else Vocabulary()
+        apply_hint = desktop and _truthy(dictation) and requested_mode != "reference"
 
         def _hint_kwargs(backend) -> dict:
             if apply_hint:
@@ -368,14 +368,17 @@ async def transcribe_audio(
         # socket applies. Saved literal corrections also apply to file and
         # reference transcription, separately from optional LLM refinement.
         from services.text_polish import polish_text
+        from services.word_replacements import apply_replacements, replace_segments, transcript_entries
+
+        entries = transcript_entries() if desktop else []
         if _truthy(dictation) and requested_mode != "reference":
-            from services.dictation_cleanup import polish_dictation
-            full_text = await asyncio.to_thread(
-                polish_dictation, full_text, result.get("language") or language,
-                vocabulary=vocabulary,
+            from services.dictation_cleanup import clean_dictation
+            original = await asyncio.to_thread(
+                clean_dictation, full_text, result.get("language") or language, vocabulary=vocabulary,
             )
         else:
-            full_text = polish_text(full_text if reference_fallback else vocabulary.correct(full_text))
+            original = polish_text(full_text if reference_fallback else vocabulary.correct(full_text))
+        full_text = apply_replacements(original, entries)
 
         # Calculate audio duration from segments if available. A segment whose
         # timing the engine could not determine carries end=None (sherpa's
@@ -396,30 +399,35 @@ async def transcribe_audio(
         refined_text = None
         if _truthy(refine) and full_text:
             from services.refinement import maybe_refine
-            refined = await asyncio.to_thread(maybe_refine, full_text)
+            refined = await asyncio.to_thread(maybe_refine, original)
             if refined:
                 # Polish the refined text too, so both surfaced strings read as
                 # typed text (mirrors the raw-vs-refined contract of the WS).
-                refined = polish_text(refined)
+                refined = apply_replacements(polish_text(refined), entries)
                 if refined != full_text:
                     refined_text = refined
 
         logger.info(
             "Capture transcription done: engine=%s, elapsed=%.2fs, duration=%.1fs, mode=%s, refined=%s",
-            engine_id, elapsed, duration, requested_mode if use_active_asr else "fast",
+            engine_id, elapsed, duration, "accurate" if use_accurate else "reference" if use_active_asr else "fast",
             refined_text is not None,
         )
 
+        # Segments get the same word replacements as the text (#4751), so an
+        # exported subtitle spells a name the way the transcript does. Timings
+        # are untouched.
+        cue_texts = replace_segments([vocabulary.correct(s.get("text", "").strip()) for s in segments], entries)
         out_segments = [
             {
                 "start": _timing(s.get("start", 0)),
                 "end": _timing(s.get("end", 0)),
-                # Keep segment boundaries authoritative. A phrase spanning
-                # segments can change the aggregate text, but not move words
-                # to a different timestamp or rewrite parts in isolation.
-                "text": vocabulary.correct(s.get("text", "").strip()),
+                "text": cue_texts[i],
+                # Native word boundaries belong to the original transcript.
+                # Replacements can change the number and content of words.
+                **({"words": s["words"]} if engine_id == "sherpa-onnx-asr"
+                   and s.get("words") and cue_texts[i] == s.get("text", "").strip() else {}),
             }
-            for s in segments
+            for i, s in enumerate(segments)
         ]
         speakers: list[str] = []
         diarization_error = None

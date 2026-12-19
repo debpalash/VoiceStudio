@@ -600,3 +600,16 @@ it('sends the saved profile and its reference text on the streaming route', asyn
   expect(form.get('profile_id')).toBe('saved-voice');
   expect(form.get('ref_text')).toBe('Reference words');
 });
+
+it('sends Caramel delivery settings only to the pinned engine', () => {
+  const caramel = { tone: 'thinking', bestOf: 2, schedule: 'flat125' };
+  const input = { ...BASE_INPUT, engine: 'caramel-2', seed: 0, caramel };
+  const form = toGenerateForm(input, 'omnivoice');
+  expect(form.get('emotion')).toBe('thinking');
+  expect(form.get('caramel_best_of')).toBe('2');
+  expect(form.get('caramel_schedule')).toBe('flat125');
+  expect(form.get('seed')).toBe('0');
+  const other = toGenerateForm({ ...input, engine: 'kittentts' }, 'caramel-2');
+  for (const key of ['emotion', 'caramel_best_of', 'caramel_schedule'])
+    expect(other.has(key)).toBe(false);
+});

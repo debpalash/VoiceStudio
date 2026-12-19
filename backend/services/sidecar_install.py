@@ -63,6 +63,7 @@ from typing import Callable, Iterable, NamedTuple, Optional
 
 from core.config import DATA_DIR, get_engines_dir
 from core.contained_subprocess import OwnedPopen, WindowsJobPopen, spawn_owned
+from engines import ace_music
 
 logger = logging.getLogger("omnivoice.sidecar_install")
 
@@ -196,6 +197,8 @@ class SidecarSpec:
     # Download only these files of the weights repo (huggingface_hub
     # allow_patterns). Empty downloads the whole repository.
     weights_allow_patterns: tuple[str, ...] = ()
+    # Exact files for a platform-specific selection, also checked offline on reuse.
+    weights_manifest: tuple[tuple[str, int], ...] = ()
     # Require the completion marker the import probe writes. Only IndexTTS,
     # installed before the marker existed, opts out.
     requires_install_marker: bool = True
@@ -457,6 +460,43 @@ def _no_intel_mac(message: str) -> Callable[[], tuple[bool, str]]:
     return gate
 
 
+def _nvidia_compute_major() -> Optional[int]:
+    """Device 0's CUDA compute-capability major, or None when it can't be read."""
+    try:
+        import torch
+        if torch.cuda.is_available():
+            return int(torch.cuda.get_device_capability(0)[0])
+    except Exception:  # noqa: BLE001 — a probe failure must not break installs
+        pass
+    return None
+
+
+def _qwen3_tts_host() -> tuple[bool, str]:
+    # The engine and its venv's torch run on NVIDIA CUDA only (services.qwen_cuda
+    # gpu_compat); the cu128 index carries the pinned torch for Linux and Windows.
+    # That build has no kernels for pre-Volta cards (Maxwell/Pascal, compute
+    # capability below 7.0), and this engine has no CPU path, so an install there
+    # would report ready while every generation fails.
+    if _host_family() == "cuda" and sys.platform in ("linux", "win32"):
+        major = _nvidia_compute_major()
+        if major is not None and major < 7:
+            return False, (
+                "Qwen3-TTS Base needs an NVIDIA GPU of the Volta generation or "
+                "newer (RTX 20-series and later); its CUDA 12.8 PyTorch has no "
+                "kernels for this card. Pick another engine on this machine."
+            )
+        return True, ""
+    return False, (
+        "Qwen3-TTS Base's one-click install needs an NVIDIA GPU on Linux or "
+        "Windows. On other machines pick another engine (Apple Silicon has the "
+        "MLX Qwen3-TTS models)."
+    )
+
+
+def _own_venv_installed(env_var: str) -> bool:
+    return engine_venv_python(env_var) is not None
+
+
 def _in_app_env(module: str) -> Callable[[], bool]:
     """An install made with ``uv sync --extra`` lives in the app's own
     environment. It counts as installed, so the installer never provisions a
@@ -644,6 +684,34 @@ SPECS: dict[str, SidecarSpec] = {
         invalidate=_ming_invalidate,
         installed_probe=_ming_installed,
     ),
+    "ace-music-flash": SidecarSpec(
+        engine_id="ace-music-flash",
+        display_name="ACE Music v1 Flash",
+        repo_url="https://github.com/ACE-Music/ACE-Music-V1-Flash.git",
+        tarball_url="https://github.com/ACE-Music/ACE-Music-V1-Flash/archive/929bfb7546387d5b4a5ef3135612af0c768a3977.tar.gz",
+        checkout_dirname="ACE-Music-V1-Flash",
+        env_var="OMNIVOICE_ACE_MUSIC_DIR",
+        probe_module="acemusic.generate",
+        source_revision="929bfb7546387d5b4a5ef3135612af0c768a3977",
+        source_required_path="acemusic/generate.py",
+        venv_args=("--python", "3.12"),
+        install_args=("-e", "{checkout}[mlx]") if ace_music.MLX else ("-e", "{checkout}", "torch>=2.14"),
+        weights_repo_id=ace_music.REPO,
+        weights_manifest=tuple(ace_music.WEIGHTS),
+        weights_revision="24af681c6be59f85cca8213a898de2e0b854ea04",
+        weights_config_names=("config.json",),
+        weights_allow_patterns=("LICENSE", "LICENSE-APACHE-2.0.txt", "config.json",
+                                "decoder/*", "dit/*", f"{ace_music.LM}/*"),
+        docs_path="docs/engines/ace-music-flash.md",
+        host_supported=_no_intel_mac(
+            "ACE Music v1 Flash needs a PyTorch version that has no Intel Mac build."
+        ),
+        required_bytes=(13 if ace_music.MLX else 21) * _GIB,
+        weights_bytes=sum(size for _, size in ace_music.WEIGHTS),
+        dependency_bytes=(2 if ace_music.MLX else 8) * _GIB,
+        temporary_free_bytes=2 * _GIB,
+        disk_confidence="estimated",
+    ),
     # MOSS-SoundEffect v2.0 (#3577): text to sound effects, not speech. Upstream
     # pins numpy==1.26.4 / transformers==4.57.1 and CUDA 12.8 torch 2.9.0, so it
     # gets its own Python 3.12 venv; the weights are the diffusers-style v2.0
@@ -747,6 +815,37 @@ SPECS: dict[str, SidecarSpec] = {
         host_supported=_no_intel_mac(
             "VoxCPM2 needs a PyTorch version that has no Intel Mac build."
         ),
+    ),
+    # Qwen3-TTS Base on CUDA (#4694). faster-qwen3-tts pins transformers>=5.15.1
+    # and accelerate==1.12.0 through qwen-tts-hf; the server's newer
+    # transformers fails to load the checkpoint (`_from_auto`), so the engine
+    # gets its own venv instead of shadowing the app's packages. The 4.3 GB
+    # Base checkpoint is its own Model Catalogue row; generation never downloads.
+    "qwen3-tts": SidecarSpec(
+        engine_id="qwen3-tts",
+        display_name="Qwen3-TTS Base (CUDA)",
+        repo_url="",
+        tarball_url="",
+        checkout_dirname="qwen3-tts",
+        env_var="OMNIVOICE_QWEN3_TTS_DIR",
+        probe_module="faster_qwen3_tts",
+        has_source=False,
+        venv_args=("--python", "3.11"),
+        install_args=(
+            "faster-qwen3-tts==0.5.4", "qwen-tts-hf==0.1.1.post1",
+            "transformers==5.15.1", "accelerate==1.12.0",
+        ),
+        torch_pins=("torch==2.10.0", "torchaudio==2.10.0"),
+        host_supported=_qwen3_tts_host,
+        docs_path="docs/engines/qwen3-tts.md",
+        # CUDA torch (~5 GB unpacked) + transformers + gradio/librosa.
+        required_bytes=10 * _GIB,
+        dependency_bytes=8 * _GIB,
+        disk_confidence="estimated",
+        # Only the engine's own venv counts: a manual install in the app's
+        # environment is what this installer replaces, so it must not hide the
+        # Install button (the in-process engine still serves it meanwhile).
+        installed_probe=lambda: _own_venv_installed("OMNIVOICE_QWEN3_TTS_DIR"),
     ),
     # Upstream is unpinned and its entry point has moved before (#1287), so the
     # install pins a reviewed commit (2026-09-06) and the sidecar drives the
@@ -1121,7 +1220,7 @@ def disk_free_bytes(path: Path) -> int:
         return 0
 
 
-def disk_space_error(spec: SidecarSpec) -> Optional[str]:
+def disk_space_error(spec: SidecarSpec, *, job: Optional[dict] = None) -> Optional[str]:
     """Actionable message when the estimated remaining install won't fit
     (needs X + headroom Y, have Z — same shape as the model-install guard);
     ``None`` when it fits or the volume can't be probed."""
@@ -1153,6 +1252,9 @@ def disk_space_error(spec: SidecarSpec) -> Optional[str]:
     required = remaining + MIN_FREE_GB * _GIB
     if free >= required:
         return None
+
+    if job is not None:
+        job["disk_space"] = {"required": required, "free": free}
 
     def _gb(n: int) -> str:
         return f"{n / _GIB:.1f} GB"
@@ -1341,6 +1443,24 @@ def _has_entries(path: Path) -> bool:
         return False
 
 
+def _manifest_download_bytes(root: Path, manifest: tuple[tuple[str, int], ...]) -> int:
+    """Estimate local progress when the Hub callback only reports the initial zero."""
+    total = 0
+    pending = set()
+    for name, size in manifest:
+        try:
+            total += min(size, (root / name).stat().st_size)
+        except OSError:
+            pending.add(Path(name).parent)
+    for folder in pending:
+        try:
+            for part in (root / ".cache/huggingface/download" / folder).glob("*.incomplete"):
+                total += part.stat().st_size
+        except OSError:
+            continue  # A file can be renamed during polling.
+    return total
+
+
 def get_status(engine_id: str) -> dict:
     """Install state + last/current job for one engine. Cheap (file probes)."""
     spec = get_spec(engine_id)
@@ -1351,6 +1471,14 @@ def get_status(engine_id: str) -> dict:
     installed = _healthy(spec, check_rocm=False)
     repair_available = installed and not _healthy(spec)
     checkout = managed_checkout(spec)
+    if spec.weights_manifest and job and job["state"] == "running" and job.get("weights_progress"):
+        total = sum(size for _, size in spec.weights_manifest)
+        done = min(
+            total, _manifest_download_bytes(checkout / spec.weights_subdir, spec.weights_manifest)
+        )
+        job["weights_progress"] = {
+            "filename": "download", "downloaded": done, "total": total, "pct": done / total,
+        }
     env_dir = os.environ.get(spec.env_var)
     return {
         "engine_id": engine_id,
@@ -1713,7 +1841,7 @@ def _step_preflight(spec: SidecarSpec, job: dict) -> None:
             "Install uv from https://docs.astral.sh/uv/ and relaunch VoiceStudio, or "
             "set OMNIVOICE_BUNDLED_UV to the absolute path of a uv binary.",
         )
-    err = disk_space_error(spec)
+    err = disk_space_error(spec, job=job)
     if err:
         raise _StepError(err, "Free up disk space (or move VoiceStudio's data directory "
                               "to a larger volume) and retry.")
@@ -2263,11 +2391,13 @@ def _weights_present(spec: SidecarSpec) -> bool:
     actual = marker[:2] if len(marker) >= 2 else marker + [""]
     if actual != expected:
         return False
+    if spec.weights_manifest:
+        return not _missing_weight_files(wdir, spec.weights_manifest)
     return _weights_floor_ok(wdir, config_names=spec.weights_config_names)
 
 
 def _missing_weight_files(
-    wdir: Path, expected: "list[tuple[str, int]]",
+    wdir: Path, expected: Iterable[tuple[str, int]],
 ) -> "list[str]":
     """Names of expected files that are absent, empty, or the wrong size.
 
@@ -2378,7 +2508,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         # run, which can report an older local file's size. A failed listing
         # (offline, restricted mirror) is not proof either, so the size floor
         # below remains the documented fallback.
-        expected = hf_revisions.fetch_revision_files(**kwargs)
+        expected = spec.weights_manifest or hf_revisions.fetch_revision_files(**kwargs)
         for attempt in range(2):
             try:
                 snapshot_download(**kwargs)  # nosec B615 — deliberate default-branch policy, see above

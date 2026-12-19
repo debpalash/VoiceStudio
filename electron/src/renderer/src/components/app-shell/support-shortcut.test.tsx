@@ -47,7 +47,7 @@ it('offers Get Pro to a signed-out user, linking to the plans page', async () =>
   await show({ available: true, accountEnabled: true, signedIn: false, plan: null });
   expect(screen.getAllByLabelText('supportPlans.get_pro').length).toBeGreaterThan(0);
   expect(screen.queryByLabelText('supportPlans.get_pro_app')).toBeNull();
-  // The visible label is the Pro mark and the word alone.
+  // The full action stays accessible behind the compact badge.
   expect(screen.getByText('supportPlans.pro')).toBeTruthy();
 });
 

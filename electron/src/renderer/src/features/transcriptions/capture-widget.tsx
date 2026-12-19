@@ -198,7 +198,7 @@ export function CaptureWidget() {
   }
   return (
     <main
-      className="flex h-screen flex-col gap-3 rounded-xl border border-border bg-background p-4 text-foreground"
+      className="flex h-screen flex-col gap-3 rounded-2xl border border-border/70 bg-background p-4 text-foreground"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) cancel();
       }}
@@ -219,10 +219,13 @@ export function CaptureWidget() {
           <XIcon />
         </Button>
       </div>
-      <p className="min-h-0 flex-1 overflow-auto text-sm leading-relaxed text-muted-foreground">
+      <p
+        dir="auto"
+        className="studio-scrollbar min-h-0 flex-1 select-text overflow-auto text-base leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]"
+      >
         {state.text}
       </p>
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-2 border-t border-border/40 pt-2">
         {state.text && (
           <Button
             size="icon-sm"

@@ -137,17 +137,9 @@ export function DictationList() {
           rank: { active, ready: installed, recommended: false },
         };
       }),
-      ...unclaimedModels(models, claimed).map((model) => {
-        const active = data.model_id === model.dictation_id;
-        return modelFamilyItem({
-          model,
-          ops,
-          active,
-          select: model.dictation_id
-            ? selectFor(model.dictation_id, model.installed, active)
-            : undefined,
-        });
-      }),
+      ...unclaimedModels(models, claimed)
+        .filter((model) => model.installed)
+        .map((model) => modelFamilyItem({ model, ops })),
     ];
   }
   const canEnable =

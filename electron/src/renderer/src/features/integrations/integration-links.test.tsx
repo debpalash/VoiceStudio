@@ -20,6 +20,7 @@ vi.mock('@/hooks/use-backend-status', () => ({
 }));
 const bridge = vi.hoisted(() => ({ openExternal: vi.fn() }));
 vi.mock('@/components/bridge', () => ({
+  platformFamily: () => 'linux',
   getBridge: () => ({ files: { openExternal: bridge.openExternal } }),
 }));
 afterEach(() => {

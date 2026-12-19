@@ -62,8 +62,18 @@ for your engine below.
 
 Clients read the same answer from `GET /engines/tts`: each engine carries
 `expression_caps` — `emotion` is `graded` (IndexTTS2), `direction` (written
-`instruct` steers a cloned voice: CosyVoice 3, VoxCPM2) or `none`, and `tags`
-lists the reaction tags its tokenizer renders.
+`instruct` steers a cloned voice: CosyVoice 3, VoxCPM2), `preset` ([Caramel-2](engines/caramel-2.md) lists six tones in `presets`) or `none`, and `tags`
+lists the reaction or pause tags its tokenizer renders.
+
+`GET /v1/audio/capabilities` carries the full dialect per engine under
+`tts_engines.<id>.inline_tags`: `pause`, the span tags it accepts (`markup`,
+for example `["slow", "fast", "emphasis", "spell"]`), its `reactions`, what
+each tag does (`semantics`), and `unknown: "spoken"` — unrecognized tags are read aloud.
+Recognized controls can be refused by an engine that lacks support.
+Span and pause planning applies to `/generate` and MCP `generate_speech`.
+The OpenAI speech endpoint does not expand those controls. Qwen3-TTS on CUDA lists only `spell`, because it refuses speed
+changes ([#4693](https://github.com/debpalash/VoiceStudio/issues/4693)).
+
 
 Clients can also discover the Generate dialect in `features.inline_tags`
 on `GET /v1/audio/capabilities` and `GET /.well-known/voicestudio-speech`.
@@ -90,9 +100,13 @@ the engine and may be spoken. The descriptor covers `/generate` and MCP
   (1.15×), `[emphasis]…[/emphasis]` (a gentle 0.92× slow-down) and
   `[spell]…[/spell]` (letter by letter) work on the Voice page, `/generate`,
   MCP `generate_speech`, Audiobook and Stories. The speed multiplies the take's
-  own speed. A tagged run is its own engine call, joined with no gap, so tag a
-  whole phrase or sentence rather than one word inside it. Tags are never read
-  aloud.
+  own speed. Speed changes split the audio into separate engine calls joined
+  with no gap. Tags are never read aloud.
+
+For initials in a sentence, try `La [spell]API[/spell] funciona.` on the
+Voice page. Generate sends `La A P I funciona.` to the engine in one request
+so the letters keep the surrounding language context. A pause or speed
+change still splits the audio. The engine determines how each letter sounds.
 
 ### Paragraph gaps
 

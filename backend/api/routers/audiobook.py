@@ -647,6 +647,8 @@ def _build_synth(
         if voice_id not in token_cache:
             token_cache[voice_id] = _map_span_voice(voice_id, default_voice, voice_map)
         key = token_cache[voice_id]
+        if key and engine_id == "caramel-2":
+            raise ValueError("Caramel-2 cannot narrate a saved voice profile.")
         if key not in cache:
             cache[key] = _resolve_voice(key)
             voice_leases.hold(lease, cache[key].get("ref_audio"))

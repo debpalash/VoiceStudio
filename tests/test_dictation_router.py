@@ -12,7 +12,7 @@ os.environ.setdefault("OMNIVOICE_DISABLE_FILE_LOG", "1")
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
     # Import the app first (it pulls in core.prefs for real), then patch the
@@ -26,6 +26,10 @@ def client(monkeypatch):
     from api.routers import dictation as dr
     monkeypatch.setattr(dr.prefs, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(dr.prefs, "set_", lambda k, v: store.__setitem__(k, v))
+    worker = tmp_path / "worker"
+    worker.touch()
+    monkeypatch.setattr(dr.speech_gguf, "executable", lambda: worker)
+    monkeypatch.setattr(dr.speech_gguf, "folder", lambda: tmp_path / "models")
     c = TestClient(app, client=("127.0.0.1", 50000), base_url="http://localhost")
     c._store = store
     return c
@@ -35,15 +39,17 @@ def test_list_models_shape(client):
     r = client.get("/dictation/models")
     assert r.status_code == 200
     body = r.json()
-    assert body["default_model_id"] == "sherpa-whisper-tiny"
-    assert len(body["models"]) == 7
+    assert body["default_model_id"] == "asr-parakeet-v3"
+    assert len(body["models"]) == 13
+    assert body["can_import"]
+    assert all(m["kind"] == "transcribe-cpp" for m in body["models"])
     keys = {"id", "repo_id", "label", "tag", "recommended", "size_gb",
             "languages", "kind", "installed"}
     for m in body["models"]:
         assert keys <= set(m), f"missing keys in {m}"
         assert m["tag"] in ("offline", "streaming")
     rec = [m for m in body["models"] if m["recommended"]]
-    assert [m["id"] for m in rec] == ["sherpa-whisper-tiny"]
+    assert [m["id"] for m in rec] == ["asr-parakeet-v3"]
 
 
 def test_list_models_omits_probe_diagnostic(client, monkeypatch):
@@ -64,21 +70,21 @@ def test_get_prefs_defaults(client):
     assert r.status_code == 200
     body = r.json()
     assert body == {"enabled": True, "mode": "toggle",
-                    "model_id": "sherpa-whisper-tiny", "prompt": "", "asr_vocabulary": ""}
+                    "model_id": "asr-parakeet-v3", "prompt": "", "asr_vocabulary": ""}
 
 
 def test_set_prefs_persists_and_validates(client):
     r = client.post("/dictation/prefs", json={
-        "enabled": False, "mode": "hold", "model_id": "sherpa-whisper-tiny"})
+        "enabled": False, "mode": "hold", "model_id": "asr-parakeet-v3"})
     assert r.status_code == 200
     body = r.json()
     assert body == {"enabled": False, "mode": "hold",
-                    "model_id": "sherpa-whisper-tiny", "prompt": "", "asr_vocabulary": ""}
+                    "model_id": "asr-parakeet-v3", "prompt": "", "asr_vocabulary": ""}
     # Persistence: a follow-up GET sees the written values (round-trips through
     # the store the handler actually used — robust to prefs-reference swaps).
     got = client.get("/dictation/prefs").json()
     assert got == {"enabled": False, "mode": "hold",
-                   "model_id": "sherpa-whisper-tiny", "prompt": "", "asr_vocabulary": ""}
+                   "model_id": "asr-parakeet-v3", "prompt": "", "asr_vocabulary": ""}
 
     # Bad mode rejected.
     assert client.post("/dictation/prefs", json={"mode": "nope"}).status_code == 400
@@ -126,10 +132,10 @@ def test_only_non_hint_updates_unload_the_capture_engine(client):
 
 def test_set_prefs_accepts_repo_id_and_normalizes(client):
     r = client.post("/dictation/prefs",
-                    json={"model_id": "csukuangfj/sherpa-onnx-whisper-tiny"})
+                    json={"model_id": "handy-computer/parakeet-tdt-0.6b-v3-gguf"})
     assert r.status_code == 200
     # Stored as the canonical dictation id, not the repo_id.
-    assert r.json()["model_id"] == "sherpa-whisper-tiny"
+    assert r.json()["model_id"] == "asr-parakeet-v3"
 
 
 def test_reset_failure_does_not_persist_new_preferences(monkeypatch):
@@ -162,7 +168,7 @@ def test_readiness_uses_capture_preflight(client, monkeypatch, missing):
     response = client.get('/dictation/readiness')
     assert response.status_code == 200
     assert response.json() == {'ready': missing is None, 'missing': missing}
-    assert calls == [{'purpose': 'dictation', 'sherpa_model_id': 'sherpa-whisper-tiny'}]
+    assert calls == [{'purpose': 'dictation', 'sherpa_model_id': 'asr-parakeet-v3'}]
 
 
 def test_readiness_honors_recorder_model_override(client, monkeypatch):
@@ -171,3 +177,128 @@ def test_readiness_honors_recorder_model_override(client, monkeypatch):
     monkeypatch.setattr(asr_backend, 'asr_model_missing_error', lambda **kw: calls.append(kw))
     assert client.get('/dictation/readiness?model_id=sherpa-zipformer-en-20m').status_code == 200
     assert calls == [{'purpose': 'dictation', 'sherpa_model_id': 'sherpa-zipformer-en-20m'}]
+
+
+def test_import_requires_valid_local_model(client, monkeypatch):
+    from services import speech_gguf as speech
+    assert client.post("/dictation/import", content=b"bogus").status_code == 422
+    assert not list(speech.folder().iterdir())
+    monkeypatch.setattr(speech, "validate_file", lambda path: path.read_bytes() == b"GGUFfixture")
+    response = client.post("/dictation/import", content=b"GGUFfixture")
+    assert response.status_code == 200
+    mid = response.json()["id"]
+    assert speech.imported() == [mid]
+    assert client.get("/dictation/models").json()["models"][-1]["installed"]
+    assert client.post("/dictation/prefs", json={"model_id": mid}).json()["model_id"] == mid
+    monkeypatch.setattr(speech, "MAX_BYTES", 4)
+    assert client.post("/dictation/import", content=b"GGUFfixture").status_code == 413
+    assert len(list(speech.folder().iterdir())) == 1
+
+
+def test_imported_default_requires_desktop_authority(client, monkeypatch):
+    from api.routers import dictation as dr
+
+    mid = "custom-" + "a" * 64
+    folder = dr.speech_gguf.folder()
+    folder.mkdir()
+    (folder / f"{mid}.gguf").write_bytes(b"GGUFfixture")
+    monkeypatch.setattr(dr, "has_direct_desktop_authority", lambda request: False)
+    response = client.post("/dictation/prefs", json={"model_id": mid, "enabled": False})
+    assert response.status_code == 403
+    assert not client._store
+    assert client.post("/dictation/prefs", json={"model_id": "asr-parakeet-v3"}).status_code == 200
+
+
+def test_missing_worker_only_offers_parakeet(client):
+    from services import speech_gguf as speech
+    speech.executable().unlink()
+    data = client.get("/dictation/models").json()
+    assert not data["can_import"]
+    assert [m["id"] for m in data["models"]] == ["sherpa-parakeet-tdt-v3", "sherpa-parakeet-tdt-v2"]
+
+
+def test_speech_worker_reuses_session_and_preserves_word_timing(tmp_path, monkeypatch):
+    import hashlib
+    import sys
+
+    import numpy as np
+    from services import asr_backend, speech_gguf as speech
+
+    # Exercise the real pipe protocol without downloading or running any weights.
+    worker = tmp_path / "worker.py"
+    worker.write_text("""
+import struct, sys
+source = sys.stdin.buffer
+def send(data):
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+def number(value):
+    return struct.pack('<I', value)
+def text(value):
+    return number(len(value)) + value
+send(number(1))
+while size := source.read(4):
+    hint = source.read(struct.unpack('<I', size)[0])
+    assert hint == b'VoiceStudio'
+    count = struct.unpack('<I', source.read(4))[0]
+    assert count == 16000 and len(source.read(count * 4)) == count * 4
+    send(number(0) + text(hint) + text(b'en') + number(1) + number(100) + number(800) + text(hint))
+""")
+    spec = speech.spec_for("asr-whisper-turbo")
+    monkeypatch.setattr(speech, "weights", lambda _: worker)
+    monkeypatch.setitem(speech.CATALOG[spec.id], "sha256", hashlib.sha256(worker.read_bytes()).hexdigest())
+    monkeypatch.setattr(speech, "executable", lambda: sys.executable)
+    backend = asr_backend.SherpaDictationBackend(spec.id)
+    monkeypatch.setattr(asr_backend, "_load_audio_16k_mono_f32", lambda _: (np.zeros(16000), 16000))
+    result = backend.transcribe("test.wav", initial_prompt="VoiceStudio")
+    process = backend._rec.proc
+    assert result["text"] == "VoiceStudio"
+    assert result["language"] == "en"
+    assert result["timestamps_available"]
+    assert result["segments"][0]["words"] == [{"word": "VoiceStudio", "start": 0.1, "end": 0.8}]
+    assert backend._decode_offline(np.zeros(16000), 16000, "VoiceStudio") == "VoiceStudio"
+    assert backend._rec.proc is process
+    process.kill()
+    process.wait()
+    assert backend._decode_offline(np.zeros(16000), 16000, "VoiceStudio") == "VoiceStudio"
+    assert backend._rec.proc is not process
+    process = backend._rec.proc
+    backend.unload()
+    assert process.poll() is not None
+    monkeypatch.setitem(speech.CATALOG[spec.id], "sha256", "0" * 64)
+    with pytest.raises(ValueError, match="checksum"):
+        backend.ensure_loaded()
+
+
+def test_managed_runtime_uses_bundled_worker(monkeypatch, tmp_path):
+    from services import speech_gguf as speech
+
+    directory = tmp_path / "VoiceStudio Resources" / "tools" / "asr"
+    monkeypatch.setenv("OMNIVOICE_ASR_BIN_DIR", str(directory))
+    assert speech.executable() == directory / ("vs-asr.exe" if os.name == "nt" else "vs-asr")
+
+
+def test_custom_weights_only_resolve_imported_files(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from services import speech_gguf as speech
+
+    monkeypatch.setattr(speech, "folder", lambda: tmp_path)
+    (tmp_path / "custom-incomplete.gguf").write_bytes(b"GGUF")
+    (tmp_path / ("custom-" + "a" * 64 + ".gguf")).mkdir()
+    assert speech.weights(SimpleNamespace(id="custom-incomplete")) is None
+    assert speech.imported() == []
+
+
+@pytest.mark.parametrize("saved", [False, True])
+def test_installed_whisper_remains_available(client, monkeypatch, saved):
+    from services import asr_backend, sherpa_dictation as sd
+
+    tiny = "sherpa-whisper-tiny"
+    monkeypatch.delenv("OMNIVOICE_SHERPA_ASR_MODEL", raising=False)
+    monkeypatch.setattr(sd, "is_installed", lambda spec: spec.id == tiny)
+    if saved:
+        client._store["dictation.model_id"] = tiny
+    assert client.get("/dictation/prefs").json()["model_id"] == tiny
+    assert tiny in {m["id"] for m in client.get("/dictation/models").json()["models"]}
+    assert asr_backend.dictation_model_id() == tiny
+    assert asr_backend.sherpa_engine_model_id() == tiny

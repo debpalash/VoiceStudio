@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { wave } from './test-wave.mjs';
 import assert from 'node:assert/strict';
 
 const baseUrl = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3912';
@@ -47,7 +48,7 @@ try {
     '/transcriptions',
   ]) {
     await page.goto(baseUrl + '/#' + path);
-    await page.waitForURL(`**/#${path}`);
+    await page.locator(`[data-workspace-route="${path}"] [data-slot=workspace-content]:visible`).waitFor();
     assert.equal(await nav.count(), 1, `Navigation disappeared on ${path}`);
     assert.ok(
       await nav.evaluate((el) => el === window.originalWorkspaceNavigation),
@@ -80,6 +81,24 @@ try {
     await expandedSidebar.getByRole('navigation', { name: 'Workspaces', exact: true }).count(),
     1,
   );
+  const name = 'Long saved voice name '.repeat(5).trim();
+  await page.route('**/api/profiles', (route) =>
+    route.fulfill({ json: [{ id: 'long', name, kind: 'clone', ref_audio_path: 'sample.wav' }] }),
+  );
+  await page.route('**/api/profiles/long/audio', (route) =>
+    route.fulfill({ contentType: 'audio/wav', body: wave }),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Use voice: ' + name }).click({ timeout: 5000 });
+  const sample = page.getByTitle('Voice sample', { exact: true });
+  await sample.click({ timeout: 5000 });
+  await page.locator('[data-slot=workspace-pane]').waitFor();
+  await page.setViewportSize({ width: 1024, height: 720 });
+  assert.ok(await sample.evaluate((button) => {
+    const strip = button.parentElement.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    return box.left >= strip.left && box.right <= strip.right;
+  }), 'Long saved voice clipped the sample button');
   assert.deepEqual(errors, [], `Workspace routes emitted renderer errors:\n${errors.join('\n')}`);
   console.log(
     'Shared compact rail stays mounted across all nine secondary workspaces; Clone keeps it beside the library and one click opens the full navigation.',

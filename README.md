@@ -60,6 +60,9 @@
 
 ## What you can do
 
+Create local instrumental tracks or songs with [ACE Music](https://acemusic.ai)
+in **Music → Make Music**. See the [setup and model terms](docs/engines/ace-music-flash.md).
+
 <table>
   <tr>
     <td width="50%" valign="top">

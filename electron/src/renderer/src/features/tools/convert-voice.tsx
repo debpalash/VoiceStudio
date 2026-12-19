@@ -1,6 +1,8 @@
+import { createGenerationSession } from './generation-session';
 import { useConversion, setConversion } from './conversion-state';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { MediaInput } from './media-input';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftRightIcon, MicIcon, SquareIcon } from 'lucide-react';
@@ -26,6 +28,8 @@ import { revokeObjectUrl } from '@/lib/audio/object-url';
 // Containers the backend can swap the voice in (#3750). WebM stays audio.
 const VIDEO_PATTERN = /\.(mp4|mov|m4v|mkv)$/i;
 const isVideoFile = (file: File | null) => !!file && VIDEO_PATTERN.test(file.name);
+
+export const convertSession = createGenerationSession({ needsModel: false });
 
 export function ConvertVoice() {
   const { t } = useTranslation();
@@ -60,18 +64,14 @@ export function ConvertVoice() {
   const setLanguage = (value: string) => setConversion('language', value);
   const setResult = (value: ConvertResult | null) => setConversion('result', value);
   const [sourceUrl, setSourceUrl] = useState('');
-  const [error, setError] = useState('');
-  const [needsModel, setNeedsModel] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const request = useRef<AbortController | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const { needsModel, error, request } = convertSession.useSession();
+  const busy = !!request;
+  const patch = convertSession.patch;
   const invalidate = () => {
-    request.current?.abort();
-    request.current = null;
-    setBusy(false);
+    convertSession.request?.abort();
+    patch({ request: null, error: '' });
     setResult(null);
-    setError('');
-    setNeedsModel(false);
+    patch({ needsModel: false });
   };
   const ingest = (next: File) => {
     if (
@@ -79,10 +79,10 @@ export function ConvertVoice() {
       !(
         next.type.startsWith('audio/') ||
         isVideoFile(next) ||
-        /\.(mp3|wav|m4a|flac|ogg|aac|webm)$/i.test(next.name)
+        /\.(mp3|wav|m4a|flac|ogg|opus|aac|aiff|webm)$/i.test(next.name)
       )
     ) {
-      setError(t('clone.unsupported_audio'));
+      patch({ error: t('clone.unsupported_audio') });
       return;
     }
     invalidate();
@@ -97,7 +97,6 @@ export function ConvertVoice() {
       if (url) revokeObjectUrl(url);
     };
   }, [file]);
-  useEffect(() => () => request.current?.abort(), []);
   // Match the backend's profile conditioning: designs use their saved sample
   // or instructions; clones need a reference (a locked take takes precedence).
   // Keep my delivery converts into a recording, so a design without a saved
@@ -110,14 +109,12 @@ export function ConvertVoice() {
   );
   const valid = ready && file && voices.some((p) => p.id === voice) && !recordingBusy;
   const run = async () => {
-    if (!valid || request.current) return;
+    if (!valid || convertSession.request) return;
     const controller = new AbortController();
-    request.current = controller;
+    convertSession.start(controller);
     const finishTranscription = beginAppActivity('transcription');
     const finishSynthesis = beginAppActivity('synthesis');
-    setBusy(true);
-    setError('');
-    setNeedsModel(false);
+    patch({ needsModel: false });
     setResult(null);
     try {
       const converted = await convertSpeech(
@@ -137,52 +134,32 @@ export function ConvertVoice() {
         const detail = e instanceof ApiError ? e.payload?.detail : null;
         const code =
           detail && typeof detail === 'object' && 'error' in detail ? detail.error : null;
-        setNeedsModel(code === 'asr_model_missing' || code === 'voice_conversion_engine_missing');
-        setError(describeError(e));
+        patch({
+          needsModel: code === 'asr_model_missing' || code === 'voice_conversion_engine_missing',
+        });
+        patch({ error: describeError(e) });
       }
     } finally {
       finishTranscription();
       finishSynthesis();
-      if (request.current === controller) {
-        request.current = null;
-        setBusy(false);
-      }
+      convertSession.finish(controller);
     }
   };
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">{t('convert.convert')}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('convert.need_source_and_voice')}</p>
       </div>
       <section className="space-y-3" aria-label={t('convert.source_kicker')}>
         <h3 className="text-sm font-medium">{t('convert.source_kicker')}</h3>
-        <input
-          ref={input}
-          type="file"
-          accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac,.webm,.mp4,.mov,.m4v,.mkv"
-          className="sr-only"
-          aria-label={t('convert.source_kicker')}
-          onChange={(e) => {
-            const chosen = e.target.files?.[0];
-            if (chosen) ingest(chosen);
-            e.target.value = '';
-          }}
+        <MediaInput
+          file={file}
+          label={t('convert.source_kicker')}
+          hint={t('convert.drop_audio')}
           disabled={recordingBusy}
+          onFile={ingest}
+          video="conversion"
         />
-        <Button
-          variant="outline"
-          className="h-auto min-h-20 w-full whitespace-normal border-dashed p-4"
-          disabled={recordingBusy}
-          onClick={() => input.current?.click()}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            if (!recordingBusy && e.dataTransfer.files[0]) ingest(e.dataTransfer.files[0]);
-          }}
-        >
-          {file?.name ?? t('convert.drop_audio')}
-        </Button>
         {sourceUrl &&
           (video ? (
             <video
@@ -338,7 +315,7 @@ export function ConvertVoice() {
       {error && (
         <PipelineFailure
           fallback={error}
-          onDismiss={() => setError('')}
+          onDismiss={() => patch({ error: '' })}
           action={
             needsModel ? (
               <div className="flex shrink-0 items-center gap-2">

@@ -543,6 +543,9 @@ try {
     await page.getByRole('button', { name: /project setup/i }).first().click();
     await page.setViewportSize({ width: 1400, height: 600 });
     const slot = (id) => page.locator(`[data-dock-slot="${id}"]`);
+    await page.getByRole('button', { name: 'Layout', exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Review' }).click();
+    await page.keyboard.press('Escape');
     await page.waitForFunction(() => {
       const picture = document.querySelector('[data-dock-panel="preview"] [data-slot="dub-monitor-picture"]');
       const video = picture?.querySelector('video');

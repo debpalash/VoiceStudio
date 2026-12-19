@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -72,4 +72,21 @@ it('keeps the reference attached when the theme changes', async () => {
   expect(remove).not.toHaveBeenCalled();
   expect(view.container.textContent).toContain('reference');
   remove.mockRestore();
+});
+
+it('closes the narrow reference menu on Escape and restores toggle focus', async () => {
+  const { container } = render(<ScalarApiReference spec={{ openapi: '3.1.0' }} />);
+  const menu = document.createElement('div');
+  menu.className = 't-doc__header';
+  menu.innerHTML = '<header><button>toggle</button></header><a href="#">endpoint</a>';
+  container.querySelector('[data-slot=scalar-reference]')!.appendChild(menu);
+  const toggle = menu.querySelector('button')!;
+  const close = vi.fn();
+  toggle.onclick = close;
+  fireEvent.keyDown(menu.querySelector('a')!, { key: 'Escape' });
+  expect(close).toHaveBeenCalledOnce();
+  expect(toggle).toHaveFocus();
+  menu.setAttribute('data-scalar-scroll-header', '');
+  fireEvent.keyDown(toggle, { key: 'Escape' });
+  expect(close).toHaveBeenCalledOnce();
 });

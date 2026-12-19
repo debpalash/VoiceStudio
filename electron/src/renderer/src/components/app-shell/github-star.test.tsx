@@ -31,7 +31,7 @@ it('keeps the preview badge offline when requested', async () => {
   const fetchCount = vi.fn();
   vi.stubGlobal('fetch', fetchCount);
   const client = mount();
-  expect(screen.getByText('43.6K')).toBeVisible();
+  expect(document.querySelector('.github-star-count')).toBeNull();
   expect(fetchCount).not.toHaveBeenCalled();
   client.clear();
 });
@@ -45,7 +45,7 @@ it('shows an exact live count and refreshes it every 20 minutes', async () => {
   vi.useFakeTimers();
   const client = mount();
 
-  expect(screen.getByText('43.6K')).toBeVisible();
+  expect(document.querySelector('.github-star-count')).toBeNull();
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
@@ -95,13 +95,13 @@ it('keeps the last live count when a later request fails', async () => {
   client.clear();
 });
 
-it('shows the bundled count if the first request is offline', async () => {
+it('omits the count if the first request is offline', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
   vi.useFakeTimers();
   const client = mount();
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
-  expect(screen.getByText('43.6K')).toBeVisible();
+  expect(document.querySelector('.github-star-count')).toBeNull();
   client.clear();
 });

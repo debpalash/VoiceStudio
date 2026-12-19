@@ -85,13 +85,13 @@ export function LogSettings() {
     <section className="flex h-full min-h-0 min-w-0 flex-col" aria-label={t('settings.logs')}>
       <CrashDetails />
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/50 px-3 py-2">
-        <div className="inline-flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5">
+        <div className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-muted/60 p-0.5">
           {(['backend', 'frontend'] as const).map((item) => (
             <Button
               key={item}
               size="sm"
               variant={source === item ? 'secondary' : 'ghost'}
-              className="h-7 rounded-md px-2.5 text-xs"
+              className="min-h-7 h-auto max-w-full whitespace-normal rounded-md px-2.5 py-1 text-xs"
               aria-pressed={source === item}
               onClick={() => {
                 setSource(item);
@@ -105,7 +105,7 @@ export function LogSettings() {
             </Button>
           ))}
         </div>
-        <label className="flex h-8 min-w-36 flex-1 items-center gap-2 rounded-full border border-border/60 px-2.5 focus-within:border-ring">
+        <label className="flex h-8 min-w-36 flex-1 items-center gap-2 rounded-lg border border-border/60 px-2.5 focus-within:border-ring">
           <SearchIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
           <Input
             type="search"
@@ -125,7 +125,7 @@ export function LogSettings() {
             className="h-7 min-w-0 border-0 bg-transparent p-0 text-xs shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
         </label>
-        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        <div className="ms-auto flex max-w-full flex-wrap items-center gap-0.5">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -190,14 +190,14 @@ export function LogSettings() {
       </div>
       {confirmClear && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-warning/20 bg-warning/5 px-4 py-2 text-sm">
-          <p className="mr-auto">
+          <p className="me-auto">
             {t(
               source === 'frontend'
                 ? 'settings.clear_frontend_confirm'
                 : 'settings.clear_backend_confirm',
             )}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={busy} onClick={() => void clear()}>
               {t('common.clear')}
             </Button>

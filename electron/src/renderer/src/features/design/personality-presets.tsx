@@ -35,7 +35,7 @@ export { PRESET_ICONS, presetIcon } from '@/lib/voice-presets';
 
 /** One chip style for personalities and presets: a calm, evenly sized grid cell. */
 export const STARTING_POINT_CHIP =
-  'h-8 w-full min-w-0 justify-start gap-2 rounded-lg border border-border/35 bg-background/25 px-2.5 font-normal text-foreground/90 hover:border-border/60 hover:bg-accent/50 aria-pressed:border-primary/35 aria-pressed:bg-primary/10 aria-pressed:text-foreground [&>span]:truncate [&>svg]:text-muted-foreground aria-pressed:[&>svg]:text-primary';
+  'h-8 w-full min-w-0 justify-start gap-2 rounded-lg border border-border/35 bg-card/65 px-2.5 font-normal text-foreground/90 hover:border-border/60 hover:bg-accent/50 aria-pressed:border-primary/35 aria-pressed:bg-primary/10 aria-pressed:text-foreground [&>span]:truncate [&>svg]:text-primary/80 aria-pressed:[&>svg]:text-primary';
 
 export function sameRecipe(
   current: Record<string, string>,

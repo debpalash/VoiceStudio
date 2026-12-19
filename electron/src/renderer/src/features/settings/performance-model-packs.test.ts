@@ -22,7 +22,7 @@ describe('performance model packs', () => {
       [
         model('k2-fsa/OmniVoice', 2.4, true),
         model('Systran/faster-whisper-base', 0.15),
-        model('csukuangfj/sherpa-onnx-whisper-tiny', 0.104),
+        model('handy-computer/parakeet-tdt-0.6b-v3-gguf', 0.104),
         model('facebook/nllb-200-distilled-600M', 2.4),
       ],
       'fast',
@@ -31,7 +31,7 @@ describe('performance model packs', () => {
     expect(pack.models.map((item) => item.repo_id)).toEqual([
       'k2-fsa/OmniVoice',
       'Systran/faster-whisper-base',
-      'csukuangfj/sherpa-onnx-whisper-tiny',
+      'handy-computer/parakeet-tdt-0.6b-v3-gguf',
     ]);
     expect(pack.missing).toHaveLength(2);
     expect(pack.downloadGb).toBeCloseTo(0.254);
@@ -41,8 +41,8 @@ describe('performance model packs', () => {
     const repos = [
       model('k2-fsa/OmniVoice', 2.4, true),
       model('Systran/faster-whisper-large-v3', 2.9),
-      model('csukuangfj/sherpa-onnx-whisper-tiny', 0.104),
-      model('csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8', 0.67),
+      model('handy-computer/parakeet-tdt-0.6b-v3-gguf', 0.104),
+      model('handy-computer/cohere-transcribe-2.0-gguf', 0.67),
       model('facebook/nllb-200-distilled-600M', 2.4),
     ];
     const pack = resolvePerformanceModelPack(repos, 'quality');
@@ -56,7 +56,7 @@ describe('performance model packs', () => {
       [
         model('k2-fsa/OmniVoice', 2.4, true),
         model('Systran/faster-whisper-base', 0.15, false, false),
-        model('csukuangfj/sherpa-onnx-whisper-tiny', 0.104),
+        model('handy-computer/parakeet-tdt-0.6b-v3-gguf', 0.104),
       ],
       'fast',
     );
@@ -68,9 +68,9 @@ describe('performance model packs', () => {
     const catalogue = [
       model('k2-fsa/OmniVoice', 2.4),
       model('Systran/faster-whisper-base', 0.15),
-      model('csukuangfj/sherpa-onnx-whisper-tiny', 0.1),
+      model('handy-computer/parakeet-tdt-0.6b-v3-gguf', 0.1),
       model('deepdml/faster-whisper-large-v3-turbo-ct2', 1.6),
-      model('csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8', 0.7),
+      model('handy-computer/cohere-transcribe-2.0-gguf', 0.7),
       model('Systran/faster-whisper-large-v3', 3.1),
       model('facebook/nllb-200-distilled-600M', 2.4),
     ];

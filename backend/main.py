@@ -872,6 +872,7 @@ def _phase_a_build_inner() -> None:
         media_tools as media_tools_router,  # Audio tools: ffmpeg/ffprobe/yt-dlp
         auth as auth_router,
         voice_convert,  # Studio Convert: speech-to-speech via ASR → TTS
+        music,
         sfx,  # Tools > Sound effects (#3577): opt-in MOSS-SoundEffect sidecar
     )
     from api.routers import mcp_bindings as _mcp_bindings_router  # noqa: E402
@@ -880,7 +881,7 @@ def _phase_a_build_inner() -> None:
     from api.routers import cloud_sync as _cloud_sync_router  # noqa: E402
     _router_modules.extend([
         api_activity,
-        system, profiles, profile_images, exports, generation, voice_convert, sfx, dub_core, dub_generate,
+        system, profiles, profile_images, exports, generation, voice_convert, sfx, music, dub_core, dub_generate,
         dub_export, dub_translate, projects, glossary, engines, tools,
         stories, setup, gallery, demo_assets_router, archetypes, describe_voice, community,
         batch, watermark, events, capture, capture_ws, speech_platform, dictation,
@@ -928,9 +929,9 @@ def _phase_a_finalize() -> None:
             )
 
     # User and engine files: never served as a page (core/safe_static.py).
-    from core.safe_static import SafeMediaFiles
+    from core.safe_static import OutputMediaFiles, SafeMediaFiles
 
-    app.mount("/audio", SafeMediaFiles(directory=OUTPUTS_DIR), name="audio")
+    app.mount("/audio", OutputMediaFiles(directory=OUTPUTS_DIR), name="audio")
     app.mount("/voice_audio", SafeMediaFiles(directory=VOICES_DIR), name="voice_audio")
     # Bundled demo assets — read-only, ships with the app, no network.
     _demo_dir = os.path.join(os.path.dirname(__file__), "assets", "samples")

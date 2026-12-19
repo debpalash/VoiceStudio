@@ -769,6 +769,10 @@ function childEnv(
   if (app.isPackaged && process.resourcesPath && !env.OMNIVOICE_FRONTEND_DIST?.trim()) {
     env.OMNIVOICE_FRONTEND_DIST = bundledWebUiPath();
   }
+  // The managed Python project contains backend/ but no packaged executables.
+  if (app.isPackaged && process.resourcesPath) {
+    env.OMNIVOICE_ASR_BIN_DIR = join(process.resourcesPath, 'tools', 'asr');
+  }
   // #4051: the managed runtime runs a copy of backend/ staged in the runtime
   // folder, which has no bin/, so the GGUF engine's `<root>/bin` lookup found
   // no runtime there. Point it at the one shipped in this version's resources.

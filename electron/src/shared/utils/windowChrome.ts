@@ -19,9 +19,8 @@ export const MAC_TRAFFIC_LIGHTS_HEIGHT = 22;
 export const MAC_TRAFFIC_LIGHTS_GAP = 8;
 
 /**
- * Height of the strip that belongs to the traffic lights. Sidebar content
- * starts below it, in its own row, instead of sharing vertical space with the
- * lights.
+ * Height reserved above the compact rail, which is too narrow for the
+ * brand to sit beside the lights.
  */
 export const MAC_TRAFFIC_LIGHTS_BAND =
   MAC_TRAFFIC_LIGHTS.y + MAC_TRAFFIC_LIGHTS_HEIGHT + MAC_TRAFFIC_LIGHTS_GAP;
