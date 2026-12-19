@@ -58,7 +58,7 @@
 .site-browser-navigation form {
   flex: 1;
   min-width: 0;
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 .site-browser-navigation input {
   width: 100%;
@@ -84,9 +84,13 @@
   padding: 12px 0 2px;
 }
 .site-browser-error {
-  font-size: 12px;
-  margin-top: 9px;
-  color: var(--destructive);
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--destructive) 9%, transparent);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .site-browser-progress {
   position: absolute;

@@ -1,0 +1,77 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import '@/i18n';
+import { apiFetch, ApiError } from '@/lib/api/client';
+import { saveLocalFile } from '@/lib/local-export';
+import { AudioFileTool, audioSessions } from './audio-file-tool';
+
+vi.mock('@/lib/api/client', async (load) => ({
+  ...(await load<typeof import('@/lib/api/client')>()),
+  apiFetch: vi.fn(),
+}));
+vi.mock('@/lib/local-export', () => ({ saveLocalFile: vi.fn() }));
+vi.mock('@/components/waveform-player', () => ({ WaveformPlayer: () => null }));
+
+afterEach(() => {
+  for (const session of Object.values(audioSessions)) session.reset();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+it.each([
+  ['cleanup', 'Denoise', 'cleanup', 'wav'],
+  ['converter', 'Convert', 'flac', 'flac'],
+  ['separate', 'Separate', 'separate', 'zip'],
+] as const)('processes and saves %s with the right extension', async (tool, label, action, ext) => {
+  const result = new Blob(['result']);
+  vi.mocked(apiFetch).mockResolvedValue({ blob: async () => result } as Response);
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:result', revokeObjectURL: vi.fn() });
+  render(<AudioFileTool tool={tool} />);
+  const submit = screen.getByRole('button', { name: label });
+  expect(submit).toBeDisabled();
+  const file = new File(['input'], 'sample.wav');
+  fireEvent.change(screen.getByLabelText('Upload audio'), { target: { files: [file] } });
+  if (tool === 'converter') fireEvent.click(screen.getByText('FLAC'));
+  fireEvent.click(screen.getByRole('button', { name: label }));
+  fireEvent.click(await screen.findByText('Save as…'));
+  const [path, init] = vi.mocked(apiFetch).mock.calls[0];
+  expect(path).toBe('/tools/audio/' + action);
+  expect((init?.body as FormData).get('audio')).toBe(file);
+  expect(saveLocalFile).toHaveBeenCalledWith(result, 'sample-' + tool + '.' + ext);
+});
+
+it.each([
+  ['Demucs', 'Not installed'],
+  ['Demucs (htdemucs)', 'Keep music and ambience'],
+])('explains missing %s without offering a download of the input', async (detail, hint) => {
+  vi.mocked(apiFetch).mockRejectedValue(new ApiError(409, detail));
+  render(<AudioFileTool tool="separate" />);
+  fireEvent.change(screen.getByLabelText('Upload audio'), {
+    target: { files: [new File(['input'], 'sample.wav')] },
+  });
+  fireEvent.click(screen.getByText('Separate'));
+  expect(await screen.findByRole('alert')).toHaveTextContent(hint);
+  expect(screen.queryByText('Save as…')).toBeNull();
+});
+
+it('announces dropped and replaced files and clears the previous result', async () => {
+  vi.mocked(apiFetch).mockResolvedValue({ blob: async () => new Blob(['stems']) } as Response);
+  render(<AudioFileTool tool="separate" />);
+  const input = screen.getByLabelText('Upload audio');
+  const run = screen.getByRole('button', { name: 'Separate' });
+  expect(run).toHaveAccessibleDescription();
+  fireEvent.drop(input.closest('label')!, {
+    dataTransfer: { files: [new File(['voice'], 'first.wav', { type: 'audio/wav' })] },
+  });
+  expect(screen.getByRole('status')).toHaveTextContent('first.wav');
+  fireEvent.click(screen.getByRole('button', { name: 'Separate' }));
+  await screen.findByText('Save as…');
+  fireEvent.change(input, { target: { files: [new File(['new'], 'new.wav')] } });
+  expect(screen.getByRole('status')).toHaveTextContent('new.wav');
+  expect(screen.queryByText('Save as…')).toBeNull();
+  fireEvent.drop(input.closest('label')!, {
+    dataTransfer: { files: [new File(['bad'], 'bad.txt', { type: 'text/plain' })] },
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent(/supported audio/);
+  expect(screen.getByRole('status')).toHaveTextContent('new.wav');
+});

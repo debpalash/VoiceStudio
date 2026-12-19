@@ -1,3 +1,4 @@
+import { argosInstall } from '@/lib/install-activity';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -21,7 +22,6 @@ vi.mock('./dub-session', () => ({
 import { unfoldTo, useDubWorkflowActions } from './use-dub-workflow-actions';
 
 const t = (key: string) => key;
-const setInstalling = vi.fn();
 const input = () =>
   ({
     session: { quality: 'agent' },
@@ -34,8 +34,6 @@ const input = () =>
     target: 'es',
     t,
     missingArgosPacks: [{ source_lang: 'en', target_lang: 'es', installed: false }],
-    installingArgosPacks: false,
-    setInstallingArgosPacks: setInstalling,
     argosPackRequest: { target_langs: ['es'] },
     queryClient: { invalidateQueries: vi.fn() },
     guide: {},
@@ -71,7 +69,7 @@ it('shows a localized message, not raw exception text, when a pack install fails
   const { result } = renderHook(() => useDubWorkflowActions(input()));
   await act(() => result.current.installArgosLanguagePacks());
   expect(mocks.error).toHaveBeenCalledWith('dub.argos_install_failed');
-  expect(setInstalling).toHaveBeenLastCalledWith(false);
+  expect(argosInstall.state).toBe('');
 });
 
 it('unfolds every Advanced group around a guide target', () => {
@@ -82,4 +80,23 @@ it('unfolds every Advanced group around a guide target', () => {
   expect((document.getElementById('inner') as HTMLDetailsElement).open).toBe(true);
   unfoldTo(null);
   document.body.innerHTML = '';
+});
+
+it('keeps the Argos notification across navigation and prevents duplicate installs', async () => {
+  let finish!: () => void;
+  mocks.install.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const first = renderHook(() => useDubWorkflowActions(input()));
+  const pending = first.result.current.installArgosLanguagePacks();
+  first.unmount();
+  expect(argosInstall.state).toBe('en → es');
+  const next = renderHook(() => useDubWorkflowActions(input()));
+  await next.result.current.installArgosLanguagePacks();
+  expect(mocks.install).toHaveBeenCalledTimes(1);
+  finish();
+  await pending;
+  expect(argosInstall.state).toBe('');
 });

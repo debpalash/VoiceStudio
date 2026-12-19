@@ -50,6 +50,9 @@ def test_every_engine_adapter_is_listed():
     engines = REPO / "backend" / "engines"
     actual = {p.name for p in engines.iterdir() if (p / "__init__.py").is_file()}
     text = STRUCTURE.read_text(encoding="utf-8")
-    listed = text[text.index("per-engine adapters:") :][:400]
+    start = text.index("per-engine adapters:")
+    # The list ends at the next tree entry; a fixed character window silently
+    # drops the last names once the list grows a line.
+    listed = text[start : text.index("├──", start)]
     missing = sorted(name for name in actual if name not in listed)
     assert not missing, f"docs/STRUCTURE.md does not list engine adapter(s): {missing}"

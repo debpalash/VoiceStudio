@@ -229,22 +229,19 @@ test('closing the dictation shortcut recorder releases keyboard navigation', asy
 test('routes: every route renders', async (t) => {
   await withApp(t, {}, async ({ page, backend }) => {
     const crashed = [];
+    const accountAvailable = await page.evaluate(async () => (await window.voicestudio.account.get()).available);
     for (const route of ROUTES) {
       await page.evaluate((path) => {
         location.hash = '#' + path;
       }, route);
-      // A route may redirect (e.g. /settings -> /settings/general), so accept any hash that
-      // still sits under the requested path.
-      await page
-        .waitForFunction((path) => location.hash.startsWith('#' + path), route, { timeout: 5000 })
-        .catch(async () => {
-          assert.fail(
-            `Route ${route} settled on hash "${await page.evaluate(() => location.hash)}"`,
-          );
-        });
-      // A crashed route replaces the shell with the error boundary's alert.
-      await page.locator('main, [role=alert]').first().waitFor();
-      if (await page.getByText('This tab hit a snag.', { exact: true }).count()) {
+      // Disabled cloud accounts redirect to General, outside the requested path.
+      const expected = route === '/settings/account' && !accountAvailable ? '/settings/general' : route;
+      const selector = route === '/settings'
+        ? '[data-workspace-route^="/settings/"]'
+        : `[data-workspace-route="${expected}"]`;
+      const crashedView = page.getByText('This tab hit a snag.', { exact: true });
+      await page.locator(`${selector} [data-slot=workspace-content]:visible`).or(crashedView).first().waitFor();
+      if (await crashedView.isVisible()) {
         crashed.push(route);
         // The boundary outlives route changes; reload so later routes are judged on their own.
         await page.reload();

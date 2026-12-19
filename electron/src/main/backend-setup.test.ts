@@ -791,7 +791,9 @@ it('clean retry refuses an environment the Electron app does not own', async () 
   const supervisor = new BackendSupervisor();
   await supervisor.start();
   (supervisor as unknown as { runtimeProject: string }).runtimeProject = '/shared/tauri/project';
-  await expect(supervisor.cleanSetupRuntime()).rejects.toThrow('unowned');
+  await expect(supervisor.cleanSetupRuntime()).rejects.toMatchObject({
+    message: 'Runtime cleanup refused for an unowned environment',
+  });
   expect(mocks.rm).not.toHaveBeenCalled();
   await supervisor.shutdown();
 });
@@ -1270,6 +1272,7 @@ it('points the GGUF engine at the runtime packaged with this app version', () =>
 
   const { env } = managedBackendSpawnOptions(3900);
 
+  expect(env.OMNIVOICE_ASR_BIN_DIR).toBe(join('/opt', 'VoiceStudio', 'resources', 'tools', 'asr'));
   expect(env.OMNIVOICE_GGUF_BIN_DIR).toBe(join('/opt', 'VoiceStudio', 'resources', 'bin'));
   expect(bundledGgufBinPath()).toBe(env.OMNIVOICE_GGUF_BIN_DIR);
 });

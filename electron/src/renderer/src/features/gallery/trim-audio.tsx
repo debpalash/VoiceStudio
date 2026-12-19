@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import WaveSurfer from 'wavesurfer.js';
 import Regions, { type Region } from 'wavesurfer.js/dist/plugins/regions.esm.js';
-import { ArrowLeftIcon, MaximizeIcon, RepeatIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
+import {
+  ScissorsIcon,
+  ArrowLeftIcon,
+  MaximizeIcon,
+  RepeatIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PipelineFailure } from '@/components/pipeline-failure';
@@ -168,9 +175,9 @@ export function TrimAudio({
         }
       }}
       tabIndex={-1}
-      className="min-h-0 flex-1 overflow-y-auto p-6"
+      className="studio-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6"
     >
-      <div className="mx-auto max-w-5xl space-y-5">
+      <div className="mx-auto max-w-5xl space-y-4 studio-panel p-4">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -181,9 +188,11 @@ export function TrimAudio({
           >
             <ArrowLeftIcon />
           </Button>
-          <div>
-            <h2 className="text-sm font-medium">{t('trimmer.title')}</h2>
-            <p className="text-xs text-muted-foreground">{name}</p>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">{t('trimmer.title')}</h2>
+            <p className="truncate text-xs text-muted-foreground" title={name}>
+              {name}
+            </p>
           </div>
         </div>
         {saveError && (
@@ -208,7 +217,7 @@ export function TrimAudio({
         />
         {duration > 0 && (
           <>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -257,7 +266,7 @@ export function TrimAudio({
             <div className="flex flex-wrap items-end gap-4">
               {(['start', 'end'] as const).map((key) => (
                 <label key={key} className="flex flex-col gap-2 text-xs">
-                  <span>{t('trimmer.' + key + '_label')}</span>
+                  <span>{t(key === 'start' ? 'dubWorkspace.start' : 'dubWorkspace.end')}</span>
                   <Input
                     type="number"
                     min={0}
@@ -300,6 +309,7 @@ export function TrimAudio({
                 {t('common.cancel')}
               </Button>
               <Button disabled={busy || !preview || Boolean(error)} onClick={save}>
+                <ScissorsIcon />
                 {t(busy ? 'common.loading' : 'trimmer.use_trimmed')}
               </Button>
             </div>

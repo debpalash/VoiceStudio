@@ -8,7 +8,6 @@ import { SAMPLE_STORY_CAST, SAMPLE_STORY_LINES, SAMPLE_STORY_NAME } from '@share
 import { useTranslation } from 'react-i18next';
 import {
   BookmarkPlusIcon,
-  BookOpenTextIcon,
   PlusIcon,
   SparklesIcon,
   UsersIcon,
@@ -371,11 +370,34 @@ export function StoryEditor({
       )}
 
       {draft.lines.length === 0 && (
-        <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-border/60 px-6 text-center">
-          <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <BookOpenTextIcon className="size-5" />
-          </div>
-          <h3 className="text-sm font-semibold">{t('stories.newStory')}</h3>
+        <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-border/60 bg-linear-to-b from-primary/8 to-card/40 px-5 py-8 text-center">
+          <svg aria-hidden="true" viewBox="0 0 164 80" className="mb-4 w-40 max-w-full">
+            {(
+              [
+                [12, 5, 'text-primary', [5, 12, 20, 9, 14, 6, 10, 4]],
+                [62, 39, 'text-teal-600 dark:text-teal-300', [8, 14, 6, 11, 19, 12, 7, 4]],
+              ] as const
+            ).map(([x, y, color, levels]) => (
+              <g key={x} transform={`translate(${x} ${y})`} className={color}>
+                <rect width="90" height="34" rx="17" fill="currentColor" fillOpacity=".1" />
+                <circle cx="17" cy="17" r="11" fill="currentColor" fillOpacity=".22" />
+                <circle cx="17" cy="14" r="3" fill="currentColor" />
+                <path d="M11 23a6 5 0 0 1 12 0Z" fill="currentColor" />
+                {levels.map((height, index) => (
+                  <rect
+                    key={index}
+                    x={36 + index * 6}
+                    y={17 - height / 2}
+                    width="3"
+                    height={height}
+                    rx="1.5"
+                    fill="currentColor"
+                  />
+                ))}
+              </g>
+            ))}
+          </svg>
+          <h3 className="text-lg font-semibold tracking-tight">{t('stories.newStory')}</h3>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
             {t('stories.emptyText')}
           </p>
@@ -389,7 +411,7 @@ export function StoryEditor({
               <SparklesIcon />
               {t('audiobook.load_sample')}
             </Button>
-            <Button variant="outline" disabled={disabled} onClick={() => add()}>
+            <Button disabled={disabled} onClick={() => add()}>
               <PlusIcon />
               {t('stories.addFirst')}
             </Button>
@@ -402,10 +424,10 @@ export function StoryEditor({
           data-slot="story-workspace"
           className="@min-[40rem]/editor:grid @min-[40rem]/editor:grid-cols-[minmax(0,1fr)_15rem] @min-[40rem]/editor:items-start @min-[60rem]/editor:grid-cols-[minmax(0,1fr)_18rem]"
         >
-          <div className="min-w-0 space-y-4">
+          <div className="@container/script min-w-0 space-y-4 @min-[40rem]/editor:pe-3">
             <div
               data-slot="story-script"
-              className="space-y-px"
+              className="space-y-1"
               onFocus={(event) => {
                 const id = (event.target as HTMLElement)
                   .closest<HTMLElement>('[data-line-id]')
@@ -516,7 +538,7 @@ export function StoryEditor({
           <aside
             aria-label={t('stories.inspector')}
             data-slot="story-inspector"
-            className="sticky top-0 hidden max-h-[calc(100vh-7rem)] overflow-y-auto border-s border-border/50 ps-4 pe-1 pt-1 @min-[40rem]/editor:block"
+            className="studio-scrollbar sticky top-0 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl border border-border/50 bg-card/50 p-3 @min-[40rem]/editor:block"
           >
             <StoryInspector
               draft={draft}
@@ -538,12 +560,14 @@ export function StoryEditor({
           </aside>
         </div>
       )}
-      <StoryStems
-        draft={draft}
-        profiles={profiles}
-        disabled={disabled || !canSynthesize}
-        onBusy={onBusy}
-      />
+      {draft.lines.length > 0 && (
+        <StoryStems
+          draft={draft}
+          profiles={profiles}
+          disabled={disabled || !canSynthesize}
+          onBusy={onBusy}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,8 @@
+import { historyMatch } from './history-preview';
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
   addTranscription,
+  saveTranscriptEdit,
   loadTranscriptions,
   TRANSCRIPTIONS_KEY,
   TRANSCRIPTION_EVENT,
@@ -65,4 +67,39 @@ it('keeps the cleaned transcript in the export when speaker labels exist', () =>
   });
   const out = formatTranscriptExport([entry]);
   expect(out).toContain('Cleaned A B.\n\nSpeaker 1: a\nSpeaker 2: b');
+});
+
+it('preserves source versions, speaker labels and subtitles across edits and reset', () => {
+  const entry = addTranscription({
+    text: 'raw',
+    refined_text: 'Cleaned.',
+    timestamps_available: true,
+    segments: [{ start: 0, end: 2, text: 'raw', speaker: 'Speaker 1' }],
+  });
+  const subtitles = formatTranscriptExport([entry], { format: 'srt' });
+  saveTranscriptEdit(entry, 'Corrected.');
+  const [edited] = loadTranscriptions();
+  expect(edited).toEqual({ ...entry, edited_text: 'Corrected.' });
+  expect(formatTranscriptExport([edited])).toContain('Corrected.\n\nSpeaker 1: raw');
+  expect(formatTranscriptExport([edited], { format: 'srt' })).toBe(subtitles);
+  expect(() => saveTranscriptEdit(entry, 'Stale')).toThrow();
+  expect(() => saveTranscriptEdit(edited, '  ')).toThrow();
+  saveTranscriptEdit(edited, 'Cleaned.');
+  expect(loadTranscriptions()).toEqual([entry]);
+});
+
+it('does not recreate deleted entries or discard newly arrived dictations', () => {
+  const old = addTranscription({ text: 'First' });
+  const next = addTranscription({ text: 'Second' });
+  saveTranscriptEdit(old, 'Revised');
+  expect(loadTranscriptions()[0]).toEqual(next);
+  localStorage.setItem(TRANSCRIPTIONS_KEY, '[]');
+  expect(() => saveTranscriptEdit(next, 'Deleted')).toThrow();
+  expect(loadTranscriptions()).toEqual([]);
+});
+
+it('reports the original transcript boundaries after a casing expansion', () => {
+  const entry = addTranscription({ text: '\u0130 cats.' });
+  expect(historyMatch(entry, 'CATS.')).toMatchObject({ index: 2, end: 7 });
+  expect(historyMatch(entry, 'cats?')).toBeNull();
 });

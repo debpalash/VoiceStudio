@@ -681,7 +681,8 @@
     "body_required": true,
     "encoding": "multipart/form-data",
     "fields": [
-      "file"
+      "file",
+      "subtitles_in_target"
     ],
     "query": [],
     "required": [
@@ -1033,7 +1034,8 @@
     "encoding": "",
     "fields": [],
     "query": [
-      "text_limit"
+      "text_limit",
+      "music_only"
     ],
     "required": [],
     "required_query": []
@@ -1747,6 +1749,7 @@
     "body_required": true,
     "encoding": "multipart/form-data",
     "fields": [
+      "description",
       "instruct",
       "language",
       "name",
@@ -1780,6 +1783,7 @@
     "body_required": true,
     "encoding": "application/json",
     "fields": [
+      "description",
       "instruct",
       "language",
       "name",

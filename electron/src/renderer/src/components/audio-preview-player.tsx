@@ -21,6 +21,21 @@ export default function AudioPreviewPlayer({
       viewType="audio"
       load="eager"
       autoPlay
+      onLoadedMetadata={() => {
+        // Preview endpoints can return a complete clip without a seekable range.
+        // Vidstack otherwise treats the zero-length range as an immediate end.
+        const player = props.playerRef.current;
+        const provider = player?.provider;
+        if (!player || !provider || !('media' in provider)) return;
+        const media = provider.media;
+        if (
+          media instanceof HTMLAudioElement &&
+          Number.isFinite(media.duration) &&
+          media.duration > 0
+        ) {
+          player.duration = media.duration;
+        }
+      }}
       className="hidden"
     >
       <MediaProvider loaders={audioLoaders} className="hidden" />

@@ -212,8 +212,17 @@ def polish_dictation(
     text: str, language: str | None = None, *, spoken_punctuation: bool | None = None,
     vocabulary: Vocabulary | None = None,
 ) -> str:
-    """Cleanup + polish for one dictation final. ``spoken_punctuation=None``
-    reads the saved setting (Settings → Models → Dictation)."""
+    """Apply replacements once after punctuation and capitalization."""
+    from services.word_replacements import apply_saved
+
+    return apply_saved(clean_dictation(text, language, spoken_punctuation=spoken_punctuation, vocabulary=vocabulary))
+
+
+def clean_dictation(
+    text: str, language: str | None = None, *, spoken_punctuation: bool | None = None,
+    vocabulary: Vocabulary | None = None,
+) -> str:
+    """Prepare text before optional refinement and word replacement."""
     if spoken_punctuation is None:
         spoken_punctuation = _spoken_punctuation_enabled()
     out, spoken_end = _clean(text, language, spoken_punctuation)

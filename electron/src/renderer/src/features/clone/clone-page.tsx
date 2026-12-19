@@ -1,16 +1,17 @@
-import { ConnectMenu } from '@/components/app-shell/connect-menu';
-import { SupportShortcut } from '@/components/app-shell/support-shortcut';
+import { VoiceStrip } from '@/features/clone/voice-strip';
+import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { EditProfile } from './edit-profile';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
 import { useReferenceTranscript } from '@/hooks/use-reference-transcript';
+import { syncCaramelSample } from '@/lib/store/caramel-sample';
+import { isPresetOnly } from '@/hooks/use-tts-readiness';
 import { useEngines } from '@/hooks/use-engines';
 import { engineTrimsReference } from '@/lib/reference-usage';
 import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
 import { openTake, useSelectedTake } from '@/lib/store/takes';
 import { TakeDetails } from './take-details';
 import { useEffect, useRef, useState } from 'react';
-import { usePageTitleInset } from '@/hooks/use-traffic-light-inset';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
@@ -19,10 +20,7 @@ import {
   ChevronDownIcon,
   HistoryIcon,
   PencilIcon,
-  SearchIcon,
 } from 'lucide-react';
-import { isMac } from '@/components/bridge';
-import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { WorkspacePane } from '@/components/workspace-pane';
 import { useProfiles } from '@/hooks/use-profiles';
@@ -43,7 +41,6 @@ const DEMO_PROMPTED_KEY = 'omnivoice.demoClonePrompted';
 
 export function ClonePage() {
   const { t } = useTranslation();
-  const titleInset = usePageTitleInset();
   const navigate = useNavigate();
   const selectedTake = useSelectedTake();
   const { generate, isGenerating } = useGenerateClone();
@@ -51,7 +48,7 @@ export function ClonePage() {
   // One setup for the notice and the composer: choosing a voice swaps one for
   // the other, and a download must keep its progress and Cancel across that.
   const setup = useEngineSetup('clone');
-  const { panel, editingProfileId, libraryTab } = useWorkspace();
+  const { panel, editingProfileId, libraryTab, libraryOpen } = useWorkspace();
   const setPanel = (panel: 'voice' | null) => setWorkspace({ panel });
   const setLibraryTab = (libraryTab: 'voices' | 'takes') => setWorkspace({ libraryTab });
   useEffect(() => {
@@ -64,7 +61,12 @@ export function ClonePage() {
   const text = useCloneSetting('text');
   const reference = useReference();
   const { activeTts } = useEngines();
-  const transcription = useReferenceTranscript(selectedId ? null : reference.file, {
+  const presetOnly = isPresetOnly(activeTts);
+  // Also handle an engine restored on startup or selected by a remote client.
+  useEffect(() => {
+    if (activeTts?.id) syncCaramelSample(activeTts.id);
+  }, [activeTts?.id]);
+  const transcription = useReferenceTranscript(presetOnly || selectedId ? null : reference.file, {
     skip: engineTrimsReference(activeTts, reference.durationSeconds),
   });
   const selectedVoice = profiles.data?.find(
@@ -75,11 +77,16 @@ export function ClonePage() {
   const [showDemoCoachmark, setShowDemoCoachmark] = useState(false);
   const [skippedFile, setSkippedFile] = useState<File | null>(null);
   const savingUpload =
-    !selectedId && Boolean(reference.file) && reference.file !== skippedFile && !changingVoice;
-  const choosingVoice = !hasVoice || changingVoice;
+    !presetOnly &&
+    !selectedId &&
+    Boolean(reference.file) &&
+    reference.file !== skippedFile &&
+    !changingVoice;
+  const choosingVoice = !presetOnly && (!hasVoice || changingVoice);
+  const showVoicePane = !presetOnly && !editingProfile && panel && !choosingVoice && !savingUpload;
 
   useEffect(() => {
-    if (selectedId !== DEMO_PROFILE_ID) {
+    if (presetOnly || selectedId !== DEMO_PROFILE_ID) {
       setShowDemoCoachmark(false);
       return;
     }
@@ -91,7 +98,7 @@ export function ClonePage() {
     } catch {
       // The current session still receives guidance when storage is unavailable.
     }
-  }, [selectedId, t, text]);
+  }, [presetOnly, selectedId, t, text]);
   const previousVoice = useRef({
     id: selectedId,
     file: reference.file,
@@ -154,56 +161,36 @@ export function ClonePage() {
     >
       <div className="flex min-w-0 flex-1 rtl:flex-row-reverse">
         <section className="flex min-w-0 flex-1 flex-col">
-          <header
-            {...titleInset}
-            className={cn(
-              // A container: in a narrow pane the actions drop to icons so the title stays.
-              '@container/clone-header workspace-titlebar flex shrink-0 items-center justify-between gap-3 px-5',
-              !editingProfile &&
-                !selectedTake &&
-                (!panel || choosingVoice) &&
-                !isMac() &&
-                'native-controls-right',
-            )}
+          <WorkspaceHeader
+            reserveWindowControls={!editingProfile && !selectedTake && !showVoicePane}
           >
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <ConnectMenu labelClassName="@max-lg/clone-header:sr-only" />
-              <SupportShortcut labelClassName="@max-lg/clone-header:sr-only" />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('preferences.search')}
-                title="Ctrl/Cmd + K"
-                onClick={() => window.dispatchEvent(new Event('voicestudio:commands'))}
-              >
-                <SearchIcon />
-              </Button>
+            <h1>{t('clone.title')}</h1>
+            <div className="ms-auto flex shrink-0 items-center gap-1">
               <Link
                 to="/dub"
-                title={t('dub.import_srt')}
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                title={t('nav.dub')}
+                className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
               >
-                <CaptionsIcon data-icon="inline-start" />
-                <span className="@max-lg/clone-header:sr-only">{t('dub.import_srt')}</span>
+                <CaptionsIcon />
+                <span className="sr-only">{t('nav.dub')}</span>
               </Link>
-              <Button
-                variant="ghost"
-                size="sm"
-                title={t('clone.history_title')}
-                onClick={() => {
-                  setLibraryTab('takes');
-                  setWorkspace({ libraryOpen: true });
-                }}
-              >
-                <HistoryIcon data-icon="inline-start" />
-                <span className="@max-lg/clone-header:sr-only">{t('clone.history_title')}</span>
-              </Button>
+              {!selectedTake && (!libraryOpen || libraryTab !== 'takes') && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  title={t('clone.history_title')}
+                  onClick={() => {
+                    setLibraryTab('takes');
+                    setWorkspace({ libraryOpen: true });
+                  }}
+                >
+                  <HistoryIcon />
+                  <span className="sr-only">{t('clone.history_title')}</span>
+                </Button>
+              )}
             </div>
-          </header>
-          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-5 overflow-y-auto px-6 pt-6 pb-4">
+          </WorkspaceHeader>
+          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col studio-scrollbar gap-4 overflow-y-auto px-3 pt-4 pb-4 @lg:px-6">
             {/* With the composer on screen, its primary action is the setup instead. */}
             {(choosingVoice || savingUpload || demo) && !isGenerating && (
               <EngineSetupNotice setup={setup} />
@@ -232,46 +219,47 @@ export function ClonePage() {
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between gap-3">
-                  <Button
-                    variant="ghost"
-                    aria-description={t('cloneFlow.change_voice')}
-                    className="h-12 min-w-0 justify-start gap-2.5 px-0 hover:bg-transparent"
-                    onClick={() => {
-                      openTake(null);
-                      setChangingVoice(true);
-                      setPanel(null);
-                    }}
-                  >
-                    <ProfileAvatar
-                      name={selectedVoice?.name ?? ''}
-                      imageUrl={selectedVoice?.image_url}
-                    />
-                    <span className="shrink-0 font-normal text-muted-foreground">
-                      {t('clone.voice_kicker')} <span aria-hidden="true">·</span>
-                    </span>
-                    <span className="max-w-60 truncate font-semibold">
-                      {selectedVoice?.name ?? t('cloneFlow.voice_sample')}
-                    </span>
-                    <ChevronDownIcon className="text-muted-foreground" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="font-normal text-muted-foreground hover:text-foreground"
-                    aria-expanded={panel === 'voice'}
-                    onClick={() => {
-                      openTake(null);
-                      setWorkspace({ editingProfileId: null });
-                      setPanel(panel === 'voice' ? null : 'voice');
-                    }}
-                  >
-                    <AudioLinesIcon />
-                    {t('cloneFlow.voice_sample')}
-                  </Button>
-                </div>
+                {!presetOnly && (
+                  <VoiceStrip>
+                    <Button
+                      variant="ghost"
+                      aria-description={t('cloneFlow.change_voice')}
+                      className="h-12 min-w-0 shrink justify-start gap-2.5 px-0 hover:bg-transparent"
+                      onClick={() => {
+                        openTake(null);
+                        setChangingVoice(true);
+                        setPanel(null);
+                      }}
+                    >
+                      <ProfileAvatar
+                        name={selectedVoice?.name ?? ''}
+                        imageUrl={selectedVoice?.image_url}
+                      />
+                      <span className="sr-only">{t('clone.voice_kicker')}</span>
+                      <span className="max-w-60 truncate font-semibold">
+                        {selectedVoice?.name ?? t('cloneFlow.voice_sample')}
+                      </span>
+                      <ChevronDownIcon className="text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="font-normal text-muted-foreground hover:text-foreground"
+                      title={t('cloneFlow.voice_sample')}
+                      aria-expanded={panel === 'voice'}
+                      onClick={() => {
+                        openTake(null);
+                        setWorkspace({ editingProfileId: null });
+                        setPanel(panel === 'voice' ? null : 'voice');
+                      }}
+                    >
+                      <AudioLinesIcon />
+                      <span className="@max-[40rem]:sr-only">{t('cloneFlow.voice_sample')}</span>
+                    </Button>
+                  </VoiceStrip>
+                )}
                 <ScriptPanel
-                  voiceName={selectedVoice?.name}
+                  voiceName={presetOnly ? undefined : selectedVoice?.name}
                   coachmark={showDemoCoachmark ? t('demo.clone_coachmark') : undefined}
                   onUserEdit={() => setShowDemoCoachmark(false)}
                 />
@@ -307,7 +295,7 @@ export function ClonePage() {
             <TakeDetails item={selectedTake} />
           </WorkspacePane>
         )}
-        {!editingProfile && panel && !choosingVoice && !savingUpload && (
+        {showVoicePane && (
           <WorkspacePane
             collapsible
             title={t('cloneFlow.voice_sample')}

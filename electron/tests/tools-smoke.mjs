@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({
-  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  ...(process.env.PLAYWRIGHT_BUNDLED === '1' ? {} : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 try {
@@ -12,7 +12,7 @@ try {
   const requests = [];
   await page.route('**/api/tools/*', (route) => {
     const path = new URL(route.request().url()).pathname;
-    const body = route.request().postDataJSON();
+    const body = path.endsWith('/inspect') ? route.request().postData() : route.request().postDataJSON();
     requests.push({ path, body });
     return route.fulfill({
       json: path.endsWith('direction')
@@ -26,15 +26,17 @@ try {
           }
         : path.endsWith('rate-fit')
           ? { method: 'heuristic', text: 'Fitted line', ratio: 1, attempts: 1 }
-          : { format: { duration: '4', format_name: 'wav' } },
+          : { format: { duration: '4', format_name: 'wav' }, streams: [{ codec_type: 'audio', codec_name: 'pcm_s16le', sample_rate: '24000', channels: 1 }] },
     });
   });
   await page.goto((process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902') + '/#/tools');
-  assert(await page.getByRole('button', { name: 'Parse', exact: true }).isDisabled());
+  await page.getByRole('button', { name: 'Voice Director', exact: true }).click();
+  assert(await page.getByRole('button', { name: 'Interpret direction', exact: true }).isDisabled());
   await page.getByRole('textbox', { name: 'Direction', exact: true }).fill('urgent and surprised');
-  await page.getByRole('button', { name: 'Parse', exact: true }).click();
+  await page.getByRole('button', { name: 'Interpret direction', exact: true }).click();
   await page.getByText('urgent', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Speech-rate fit', exact: true }).click();
+  await page.locator('[data-slot=workspace-header]').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Match Duration', exact: true }).click();
   await page.getByRole('textbox', { name: 'Translated line', exact: true }).fill('A line');
   await page.getByRole('spinbutton', { name: 'Slot (seconds)', exact: true }).fill('0');
   assert(await page.getByRole('button', { name: 'Fit', exact: true }).isDisabled());
@@ -42,13 +44,18 @@ try {
   await page.getByRole('button', { name: 'Fit', exact: true }).click();
   await page.getByText('Fitted line', { exact: true }).waitFor();
   assert.deepEqual(requests.at(-1).body, { text: 'A line', slot_seconds: 2.5, target_lang: 'en' });
-  await page.getByRole('button', { name: 'Probe file', exact: true }).click();
-  await page
-    .getByRole('textbox', { name: 'Absolute file path', exact: true })
-    .fill('/fixture/sample.wav');
-  await page.getByRole('button', { name: 'Probe', exact: true }).click();
+  await page.locator('[data-slot=workspace-header]').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Media Inspector', exact: true }).click();
+  await page.locator('main input[type=file]').setInputFiles({
+    name: 'sample.wav', mimeType: 'audio/wav', buffer: Buffer.from('test'),
+  });
+  await page.getByRole('button', { name: 'Inspect', exact: true }).click();
+  await page.getByText('pcm_s16le', { exact: true }).waitFor();
+  await page.getByText('24 kHz', { exact: true }).waitFor();
+  assert.ok(await page.getByText(/format_name/).isHidden());
+  await page.locator('main summary').click();
   await page.getByText(/format_name/).waitFor();
-  assert.equal(requests.at(-1).body.path, '/fixture/sample.wav');
+  assert.match(requests.at(-1).body, /name="media"; filename="sample.wav"/);
   console.log(
     'PASS: direction parser, rate-fit validation/request/result, and file metadata probe',
   );

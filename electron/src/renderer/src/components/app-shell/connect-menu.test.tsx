@@ -82,3 +82,10 @@ it('More integrations opens the directory', async () => {
   fireEvent.click(await screen.findByRole('menuitem', { name: 'connectMenu.more' }));
   expect(navigate).toHaveBeenCalledWith({ to: '/integrations' });
 });
+
+it('only hides inline Connect on narrow screens', () => {
+  const { container, rerender } = render(<ConnectMenu />);
+  expect(container.firstElementChild).toHaveClass('max-md:hidden');
+  rerender(<ConnectMenu overflow />);
+  expect(container.firstElementChild).not.toHaveClass('max-md:hidden');
+});

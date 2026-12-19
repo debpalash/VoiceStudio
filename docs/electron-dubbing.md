@@ -39,6 +39,10 @@ ready. After the current audio is generated, use **Skip to export** to open
 the export controls. Both shortcuts only navigate; they do not generate or
 save anything and never skip an unfinished requirement.
 
+On wide screens, choose **Layout → Review** to show the optional review pane.
+It starts hidden and the app remembers your choice. Install missing Argos
+language pairs from the translation panel and check progress in Notifications.
+
 The Transcript toolbar is one row. Type a cue number in the field beside the
 title and press Enter to jump to it. The search icon (or Ctrl+F, Command+F on
 macOS) opens the transcript search in a slim row above the cue list; Enter and
@@ -172,7 +176,7 @@ voice is needed to generate speech because subtitles contain no voice reference.
 
 ### Clone from an original and a translated SRT
 
-From **Voice cloning**, choose **Import .srt** to open Dubbing. Select the
+From **Voice cloning**, choose **Dubbing** to open the subtitle workspace. Select the
 original recording, choose the source and target languages, and use the two
 separate **Original SRT** and **Translated SRT** file inputs. With a recording,
 either subtitle file can be selected first. A translated SRT by itself is
@@ -184,9 +188,12 @@ timestamps. Within each file, keep cues in time order without overlaps. Cue numb
 Review both filenames before preparing the project. If you reload after media
 preparation, reselect both SRTs to continue with the existing recording.
 
-VoiceStudio uses the original timestamps and transcript to cut a voice
-reference for each eligible line (3–15 seconds). For other lines, choose a
-saved voice in the editor. You can edit a line, audition it and regenerate it
+For source subtitles, VoiceStudio cuts a reference from the original audio
+for each eligible line (3–15 seconds). Other lines can borrow the speaker's
+best clip. Paired SRTs start with every cue assigned to **Speaker 1**. Check
+the speaker assignments before using those clips. Target-only imports keep
+existing references and do not extract new clips. Choose a saved voice in
+the editor if the reference is missing or belongs to someone else. You can edit a line, audition it and regenerate it
 individually. Once the language has a dubbed track, each line’s **Regenerate
 this segment…** button renders that line and keeps the take; the headphones
 audition is not saved, and **Play generated audio** replays a saved take. Open the line’s **More** menu and choose **Choose take for clip export** to
@@ -401,6 +408,9 @@ generation actions.
 
 Import .srt replaces the current segment text and timings after source preparation.
 The backend retains voice references only where their timing overlaps the new cues.
+A new cue with no retained reference gets its own clip cut from the original
+audio (3–15 seconds), and every cue whose speaker has a clip starts with that
+speaker's voice from the original audio rather than the default voice.
 Malformed, overlapping, or duration-clamped cue counts remain visible in the sidebar.
 Timestamp millisecond fields longer than three digits are skipped and counted as
 malformed, rather than truncated; one- and two-digit millisecond fields remain accepted.
@@ -633,6 +643,13 @@ modes they do not recut previously extracted voice-cloning reference clips;
 with **Voice match → Source slice** the next generation cuts the edited range
 afresh as that line's reference (see `docs/dub-audio-generation.md`). The chosen view is remembered on
 this device.
+
+**Segment timeline** under the preview shows every line on one horizontal
+timeline over the source audio's waveform, for a prepared recording. Drag a
+line's edges to take in a word its clip missed, drag its middle to move it, and
+play a line from its block; zoom in and out or fit the whole recording. The
+button beside the review controls shows or hides it, and the choice is
+remembered on this device.
 
 Segment checkboxes now enable one bulk edit surface without changing the selected
 line. A single operation applies a saved voice, per-segment target
@@ -927,7 +944,10 @@ current audio generated, and audio exported. The steps are one row of icons
 (a check once done, a ring on the next step, a spinner while it runs) with a
 one-word label each; the full name and state are in the tooltip and accessible
 name. The header shows the next step, its how-to in an info tip, and progress as
-n/5. A blocked audio step shows its reason as one warning line.
+n/5. A blocked audio step shows its reason as one warning line. Once the
+target text is ready and only casting is left, **Skip to audio** beside
+Continue opens **Review generation** directly with each line's current voice;
+the Voice step stays available for anyone who wants it.
 It highlights the next action and links back to the relevant controls. Target text requires every spoken line,
 not merely one translation anywhere. Text availability does not claim a human
 review. A prior track or partial take does not certify a current final render;

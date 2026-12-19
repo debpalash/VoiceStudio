@@ -97,3 +97,22 @@ it('notifies the virtual owner only for user interaction, not playback events or
   fireEvent.click(screen.getByRole('button'));
   expect(onInteract).toHaveBeenCalledTimes(2);
 });
+
+it('keeps preview feedback in sync with the player across retry, pause and completion', async () => {
+  render(<AudioPreviewButton src="/a" source="s" />);
+  const button = screen.getByRole('button');
+  const state = (value: string) => expect(button).toHaveAttribute('data-preview-state', value);
+  state('idle');
+  await start(button);
+  state('loading');
+  fire('onError');
+  state('error');
+  await start(button);
+  fire('onPlaying');
+  state('playing');
+  fire('onPause');
+  state('paused');
+  fire('onPlaying');
+  fire('onEnded');
+  state('ended');
+});

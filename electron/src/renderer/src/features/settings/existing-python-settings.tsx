@@ -238,7 +238,7 @@ export function ExistingPythonSettings({
           ? t('settings.python_runtime_managed_help') + ' ' + t('settings.python_runtime_search_scope')
           : t('settings.python_runtime_managed_help'))}
       >
-        <div className="flex flex-wrap items-center justify-end gap-1.5">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 [&_button]:h-auto [&_button]:min-h-8 [&_button]:whitespace-normal">
           {selection && <CheckCircle2Icon aria-label={t('settings.python_runtime_valid')} className="size-4 text-emerald-600" />}
           <Button data-testid="python-runtime-quick-search" size="sm" variant="outline"
             aria-label={t(searching ? 'settings.python_runtime_searching' : 'settings.python_runtime_quick_search')}

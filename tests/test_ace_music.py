@@ -1,0 +1,157 @@
+import pytest
+
+
+def test_offline_install_and_platform_recipe():
+    from services import sidecar_install as si, hf_revisions
+    from engines.ace_music import ENGINE, REPO, installed
+
+    spec = si.SPECS[ENGINE]
+    assert spec.weights_revision == hf_revisions.revision_for(REPO)
+    assert (
+        "dit/*" in spec.weights_allow_patterns
+        and "decoder/*" in spec.weights_allow_patterns
+    )
+    assert ("lm-mlx-4bit/*" in spec.weights_allow_patterns) != (
+        "lm/*" in spec.weights_allow_patterns
+    )
+    assert isinstance(installed(), bool)
+
+
+def test_request_limits():
+    from api.routers.music import Song
+    from pydantic import ValidationError
+
+    assert Song(prompt=" piano ", seed=0).prompt == "piano"
+    assert Song(prompt="p" * 4094, lyrics="a\n\n").lyrics == "a\n\n"
+    for extra in (
+        {"prompt": "  "},
+        {"lyrics": "x" * 4096},
+        {"duration": 601},
+        {"seed": -1},
+    ):
+        with pytest.raises(ValidationError):
+            Song.model_validate({"prompt": "jazz", **extra})
+
+
+@pytest.mark.asyncio
+async def test_music_render(monkeypatch):
+    import torch
+    from api.routers import music, generation
+    from services import model_acceptance, watermark
+    from engines import ace_music
+
+    calls = []
+    monkeypatch.setattr(
+        model_acceptance, "ensure_accepted", lambda ids: calls.append(list(ids))
+    )
+    monkeypatch.setattr(ace_music, "installed", lambda: True)
+
+    def render(**kw):
+        calls.append(kw)
+        return torch.zeros((2, 4800))
+
+    async def mark(audio, rate, **kw):
+        assert rate == 48000
+        return audio + 0.1
+
+    async def finalize(audio, rate, **kw):
+        assert kw["already_marked"] and kw["history_mode"] == "music"
+        assert music.read_recipe(kw["instruct"])["lyrics"] == "[Verse]\nRain"
+        assert audio.shape == (2, 4800) and audio.min() > 0
+        return audio, dict(id="test", filename="test.wav", duration=0.1, gen_time=1)
+
+    monkeypatch.setattr(ace_music, "render", render)
+    monkeypatch.setattr(watermark, "mark_synthetic_async", mark)
+    monkeypatch.setattr(generation, "_finalize_generation", finalize)
+    song = music.Song(prompt="jazz", lyrics="[Verse]\nRain", seed=0, duration=30)
+    from unittest.mock import AsyncMock
+
+    request = AsyncMock()
+    request.is_disconnected.return_value = False
+    result = await music.generate(song, request)
+    assert calls == [[ace_music.REPO], song.model_dump(exclude={"direction", "credits", "parent"})]
+    assert result["audio_url"] == "/audio/test.wav"
+
+
+def test_install_checks_terms_before_start(monkeypatch):
+    from api.routers import engines
+    from engines import ace_music
+    from services import model_acceptance, sidecar_install
+
+    def refuse(ids):
+        assert ids == [ace_music.REPO]
+        raise PermissionError("terms")
+
+    monkeypatch.setattr(model_acceptance, "ensure_accepted", refuse)
+    monkeypatch.setattr(
+        sidecar_install, "start_install", lambda _: pytest.fail("download")
+    )
+    with pytest.raises(PermissionError):
+        engines.install_sidecar_engine(ace_music.ENGINE)
+
+
+def test_managed_worker_stereo_and_privacy(monkeypatch, tmp_path):
+    import sys
+    from pathlib import Path
+    from core import contained_subprocess
+    from engines import ace_music
+    from services import sidecar_install
+
+    script = tmp_path / "fixture.py"
+    script.write_text("""
+import json, pathlib, wave
+song = json.loads(pathlib.Path("input.json").read_text(encoding="utf-8"))
+assert song["prompt"] == "private prompt" and song["lyrics"] == "private lyrics"
+pathlib.Path("take").mkdir()
+with wave.open("take/music.wav", "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    w.writeframes(bytes([0, 32, 0, 64]) * 4800)
+""")
+    spawn = contained_subprocess.spawn_owned
+    dirs = []
+
+    def fixture(cmd, **kwargs):
+        assert "private" not in cmd
+        assert kwargs["env"]["HF_HUB_OFFLINE"] == "1"
+        dirs.append(Path(kwargs["cwd"]))
+        return spawn([sys.executable, str(script)], **kwargs)
+
+    monkeypatch.setattr(sidecar_install, "managed_checkout", lambda _: tmp_path)
+    monkeypatch.setattr(contained_subprocess, "spawn_owned", fixture)
+    audio = ace_music.render(prompt="private prompt", lyrics="private lyrics")
+    assert audio.shape == (2, 4800)
+    assert audio[:, 0].tolist() == [0.25, 0.5]
+    assert not dirs[0].exists()
+
+
+def test_missing_nested_weights_require_repair(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from services import sidecar_install as si
+    from engines import ace_music
+
+    spec = replace(
+        si.SPECS[ace_music.ENGINE],
+        weights_manifest=(("lm/loop/weights.safetensors", 5),),
+    )
+    monkeypatch.setattr(si, "managed_checkout", lambda _: tmp_path)
+    root = tmp_path / spec.weights_subdir
+    path = root / "lm/loop/weights.safetensors"
+    path.parent.mkdir(parents=True)
+    (root / si._WEIGHTS_COMPLETE_MARKER).write_text(
+        f"{spec.weights_repo_id}\n{spec.weights_revision}\n"
+    )
+    assert not si._weights_present(spec)
+    path.write_bytes(b"short")
+    assert si._weights_present(spec)
+    path.write_bytes(b"x")
+    assert not si._weights_present(spec)
+
+
+def test_music_direction_and_limits():
+    from api.routers.music import Song
+    from pydantic import ValidationError
+
+    song = Song(prompt="Slow waltz", direction={"age": "40", "personality": "shy"})
+    assert song.render_prompt == "Slow waltz\nage: 40, personality: shy"
+    with pytest.raises(ValidationError):
+        Song(prompt="x" * 4090, direction={"genre": "Classical"})

@@ -8,6 +8,93 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+### Changed
+
+- Saved voices gains compact browsing, and Music keeps lyrics, vocal direction and export settings with each track (#4874)
+- Start making music from Home or an empty gallery and keep the track name visible during playback (#4869)
+- The store apps are now named "VoiceStudio: AI Voice & Dub", with the App Store subtitle "Clone, Dub & Create Voices" (#4826)
+
+### Added
+
+- Home brings recent work and saved voices into view, Transcribe adds GGUF import and transcript editing, and workspaces adapt to smaller windows (#4867)
+- Open nine audio tools from the Tools page or directly from the sidebar (#4865)
+- Create songs with ACE Music V1 Flash and revisit them in the Music gallery (#4862)
+- Caramel-2 adds two offline English voices, six tones and Metal acceleration on Apple Silicon (#4855)
+- Added Copy voice ID to saved voice profiles for use with speech clients (#4807)
+- /v1/audio/capabilities lists every TTS engine's languages, modes, inline-tag dialect and hardware, Qwen3-TTS on CUDA runs VoiceDesign and CustomVoice checkpoints, and the bundled GGUF engine starts on Ubuntu 24.04 again (#4788) — thanks @nklowns and @SugarRayLua!
+- Dubbing can use eligible source clips for imported cues and adds Skip to audio, separate SRT inputs and a segment timeline (#4787) — thanks @kingrootkingroot363-code!
+- A **Word replacements** list fixes names and terms the speech recognizer gets wrong in dictation, Transcribe and saved reference transcripts, with every engine and offline (#4784) — thanks @Olaf2Olaf2323!
+
+### Fixed
+
+- Windows ARM64 installers build the local speech recognition worker with MSVC. (#4877)
+- Keep workspace actions reachable on narrow screens and inspect media directly from a selected file (#4868)
+- Respect local development port settings when an installed app is already using the default port (#4813)
+- Kept spelled initials in the surrounding sentence when generating speech at the same speed (#4809)
+- Fixed Windows ROCm reloading the transcription model between consecutive requests (#4806)
+- Qwen3-TTS Base on NVIDIA GPUs is in Model Catalogue: its 1.7B Base weights row and a one-click install into its own environment, so it no longer has to be pip-installed over the server's packages (#4790) — thanks @nklowns!
+- Diagnostics opens from the browser UI with an admin sign-in instead of failing with 403, and saved voices get a description you can edit, search and see in the library — thanks @nklowns and @mehdic! (#4783)
+
+### CI
+
+- Store releases resubmit a rejected App Store submission with the new build instead of failing (#4822)
+
+## [0.6.2-beta.1] — 2026-12-19
+
+**Highlights**
+
+- Create songs locally with ACE Music, keep your lyrics and singer direction, and export tracks with or without metadata
+- Preview, search and sort saved voices in grid or list view, and check usage terms on community voices
+- Edit transcripts, import GGUF speech models and correct recurring dictation mistakes with word replacements
+- Match imported subtitles to source clips and review dubbed segments on a timeline
+- Try two offline English voices with Caramel-2 and six delivery styles
+
+![Music Gallery with local tracks and playback controls](https://raw.githubusercontent.com/debpalash/VoiceStudio/v0.6.2-beta.1/docs/assets/releases/0.6.2-beta.1-music.png)
+
+
+### Changed
+
+- Saved voices gains compact browsing, and Music keeps lyrics, vocal direction and export settings with each track (#4874)
+- Start making music from Home or an empty gallery and keep the track name visible during playback (#4869)
+- The store apps are now named "VoiceStudio: AI Voice & Dub", with the App Store subtitle "Clone, Dub & Create Voices" (#4826)
+
+### Added
+
+- Home brings recent work and saved voices into view, Transcribe adds GGUF import and transcript editing, and workspaces adapt to smaller windows (#4867)
+- Open nine audio tools from the Tools page or directly from the sidebar (#4865)
+- Create songs with ACE Music V1 Flash and revisit them in the Music gallery (#4862)
+- Caramel-2 adds two offline English voices, six tones and Metal acceleration on Apple Silicon (#4855)
+- Added Copy voice ID to saved voice profiles for use with speech clients (#4807)
+- /v1/audio/capabilities lists every TTS engine's languages, modes, inline-tag dialect and hardware, Qwen3-TTS on CUDA runs VoiceDesign and CustomVoice checkpoints, and the bundled GGUF engine starts on Ubuntu 24.04 again (#4788) — thanks @nklowns and @SugarRayLua!
+- Dubbing can use eligible source clips for imported cues and adds Skip to audio, separate SRT inputs and a segment timeline (#4787) — thanks @kingrootkingroot363-code!
+- A **Word replacements** list fixes names and terms the speech recognizer gets wrong in dictation, Transcribe and saved reference transcripts, with every engine and offline (#4784) — thanks @Olaf2Olaf2323!
+
+### Fixed
+
+- Windows ARM64 installers build the local speech recognition worker with MSVC. (#4877)
+- Keep workspace actions reachable on narrow screens and inspect media directly from a selected file (#4868)
+- Respect local development port settings when an installed app is already using the default port (#4813)
+- Kept spelled initials in the surrounding sentence when generating speech at the same speed (#4809)
+- Fixed Windows ROCm reloading the transcription model between consecutive requests (#4806)
+- Qwen3-TTS Base on NVIDIA GPUs is in Model Catalogue: its 1.7B Base weights row and a one-click install into its own environment, so it no longer has to be pip-installed over the server's packages (#4790) — thanks @nklowns!
+- Diagnostics opens from the browser UI with an admin sign-in instead of failing with 403, and saved voices get a description you can edit, search and see in the library — thanks @nklowns and @mehdic! (#4783)
+
+### CI
+
+- Store releases resubmit a rejected App Store submission with the new build instead of failing (#4822)
+
+### Contributors
+
+- @debpalash and @velixio
+
+### Bug reports
+
+- @velixio (#4694, #4699, #4701), @SugarRayLua (#4780) and @Olaf2Olaf2323 (#4751)
+
+### Feature requests
+
+- @kingrootkingroot363-code (#4717, #4718, #4719, #4720)
+
 ## [0.6.1] — 2026-12-12
 
 **Highlights**

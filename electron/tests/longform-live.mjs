@@ -40,6 +40,7 @@ try {
     .fill(
       '# Verification\nThis is a short VoiceStudio audiobook test.\n\n# Conclusion\nThis second chapter completes our test.',
     );
+  await page.getByText('Export options', { exact: true }).click();
   await page.getByText('Production overrides', { exact: true }).click();
   await page.getByLabel('Seed', { exact: true }).fill('0');
   await page.getByRole('button', { name: 'Preview plan', exact: true }).click();

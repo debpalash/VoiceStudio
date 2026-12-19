@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { wave } from './test-wave.mjs';
 const browser = await chromium.launch({
-  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  ...(process.env.PLAYWRIGHT_BUNDLED === '1' ? {} : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 try {
@@ -72,6 +72,7 @@ try {
     route.fulfill({
       json: {
         engine_available: true,
+        can_import: true,
         models: [
           {
             id: 'fixture-dictation',
@@ -110,6 +111,7 @@ try {
         text: 'um original',
         refined_text: 'Original.',
         language: 'en',
+        timestamps_available: true,
         segments: [{ start: 0, end: 2, text: 'um original' }],
       },
     });
@@ -118,7 +120,23 @@ try {
   // Hash navigation reuses the Settings QueryClient. Reload so this workflow
   // exercises the readiness fixtures as a fresh app mount.
   await page.reload();
-  await page.getByText('No speech-to-text model is installed', { exact: false }).waitFor();
+  await page.getByRole('button', { name: /Download Fixture dictation/ }).waitFor();
+  assert.equal(await page.getByText('No transcripts saved yet').count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Start dictation' }).count(), 0);
+  assert.equal(await page.getByText('Input device', { exact: true }).count(), 0);
+  await page.route('**/api/dictation/readiness?purpose=transcribe', (route) =>
+    route.fulfill({ json: { ready: true } }),
+  );
+  await page.getByRole('button', { name: 'Accurate', exact: true }).click({ timeout: 3000 });
+  await page.getByRole('button', { name: 'Upload audio or video', exact: true }).click({ trial: true });
+  await page.getByRole('button', { name: 'Fast', exact: true }).click();
+  assert.equal(await page.getByText('Fixture dictation', { exact: true }).count(), 1);
+  assert.equal(installs.length, 0);
+  await page.getByText('Fixture dictation', { exact: true }).click();
+  const fileChoice = page.getByRole('option', { name: /Add model file/ });
+  await fileChoice.waitFor();
+  assert.equal(await page.getByText('Whisper Tiny', {exact:true}).count(), 0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Download Fixture dictation/ }).click();
   await page.getByRole('button', { name: 'Upload audio or video', exact: true }).click({ trial: true });
   assert.deepEqual(installs, [{ repo_id: 'fixture/dictation' }]);
@@ -164,6 +182,36 @@ try {
   await page.getByRole('button', { name: 'Export all', exact: true }).click();
   const output = readFileSync(await (await downloaded).path(), 'utf8');
   assert.match(output, /\(en\)\nOriginal\./);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text) => { window.copiedTranscript = text; } },
+    });
+  });
+  await sidebar.getByRole('button', { name: /^Copy · Original/ }).click();
+  assert.equal(await page.evaluate(() => window.copiedTranscript), 'Original.');
+  await page.getByRole('article').getByRole('button', { name: 'Edit', exact: true }).click();
+  const editor = page.getByRole('dialog');
+  await editor.getByRole('button', { name: 'Compare', exact: true }).click();
+  await editor.getByText('um original', { exact: true }).waitFor();
+  await editor.getByRole('button', {name:'Search text…'}).click();
+  await editor.getByPlaceholder('Search text…').fill('Original');
+  await editor.getByPlaceholder('Replace with…').fill('A corrected line');
+  await editor.getByRole('button', { name: /Replace all/ }).click();
+  await editor.getByRole('button', { name: 'Copy', exact: true }).click();
+  assert.equal(await page.evaluate(() => window.copiedTranscript), 'A corrected line.');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('omni_transcriptions'))[0].edited_text), undefined);
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.reload();
+  await page.getByRole('article').getByText('A corrected line.', { exact: true }).waitFor();
+  await search.fill('um original');
+  assert.equal(await sidebar.locator('mark').innerText(), 'um original');
+  await search.press('Escape');
+  assert.equal(await search.inputValue(), '');
+  const edited = await page.evaluate(() => JSON.parse(localStorage.getItem('omni_transcriptions'))[0]);
+  assert.equal(edited.refined_text, 'Original.');
+  assert.equal(edited.text, 'um original');
+  assert.deepEqual(edited.segments, stored[0].segments);
+
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'sample.mp4', mimeType: 'video/mp4', buffer: wave });

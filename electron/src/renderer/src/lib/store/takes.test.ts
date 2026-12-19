@@ -36,6 +36,10 @@ describe('take metadata', () => {
       instruct: '',
       selectedProfileId: 'voice',
       refText: '',
+      caramelTone: 'normal',
+      caramelBestOf: 4,
+      caramelSchedule: 'cosine125_180',
+      caramelSeed: '',
       emotionMode: 'none',
       emotionText: '',
       emotionAlpha: 0.6,
@@ -197,6 +201,10 @@ describe('take metadata', () => {
   });
   it('restores every generation control the clone form stores', () => {
     const changed: CloneSettings = {
+      caramelTone: 'thinking',
+      caramelBestOf: 2,
+      caramelSchedule: 'flat125',
+      caramelSeed: '0',
       text: 'ignored: history text wins',
       language: 'ignored',
       refText: 'reference words',

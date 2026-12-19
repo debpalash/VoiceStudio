@@ -63,11 +63,11 @@ export function ActivityRow({
   ];
   return (
     <li className="border-b border-border/60 last:border-b-0">
-      <details className="group">
-        <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-4 outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_9rem_5rem] [&::-webkit-details-marker]:hidden">
+      <details className="group open:bg-primary/5">
+        <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @min-[42rem]/activity:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_9rem_5rem] [&::-webkit-details-marker]:hidden">
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="rounded border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+              <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 font-mono text-[10px] font-semibold">
                 {request.method}
               </span>
               <span className="truncate font-mono text-xs" title={request.path}>
@@ -78,7 +78,7 @@ export function ActivityRow({
               {t(`api_activity.source_${request.source}`)}
             </span>
           </div>
-          <div className="col-start-1 row-start-2 min-w-0 text-xs sm:col-auto sm:row-auto">
+          <div className="col-start-1 row-start-2 min-w-0 text-xs @min-[42rem]/activity:col-auto @min-[42rem]/activity:row-auto">
             <span className="block truncate font-medium" title={request.engine ?? undefined}>
               {request.engine ?? t('api_activity.unknown')}
             </span>
@@ -88,7 +88,7 @@ export function ActivityRow({
               </span>
             )}
           </div>
-          <div className="col-start-2 row-start-1 text-right text-xs sm:col-auto sm:row-auto">
+          <div className="col-start-2 row-start-1 text-right text-xs @min-[42rem]/activity:col-auto @min-[42rem]/activity:row-auto">
             <span
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-medium',
@@ -112,7 +112,7 @@ export function ActivityRow({
               </span>
             )}
           </div>
-          <div className="col-start-2 row-start-2 flex items-center justify-end gap-3 text-xs text-muted-foreground sm:col-auto sm:row-auto">
+          <div className="col-start-2 row-start-2 flex items-center justify-end gap-3 text-xs text-muted-foreground @min-[42rem]/activity:col-auto @min-[42rem]/activity:row-auto">
             <span className="tabular-nums">{duration(elapsed, i18n.language)}</span>
             <ChevronRightIcon
               className="size-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
@@ -122,11 +122,11 @@ export function ActivityRow({
           </div>
         </summary>
         <div className="border-t border-border/40 bg-muted/20 px-4 py-4">
-          <dl className="grid gap-x-6 gap-y-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid gap-x-6 gap-y-3 text-xs @min-[42rem]/activity:grid-cols-2 @min-[58rem]/activity:grid-cols-3">
             {fields.map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className="mt-1 break-words font-mono text-[11px]">{value}</dd>
+                <dd className="mt-1 [overflow-wrap:anywhere] font-mono text-[11px]">{value}</dd>
               </div>
             ))}
           </dl>

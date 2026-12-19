@@ -41,3 +41,22 @@ class SafeMediaFiles(StaticFiles):
             headers["content-type"] = "application/octet-stream"
             headers["content-disposition"] = "attachment"
         return response
+
+
+class OutputMediaFiles(SafeMediaFiles):
+    """Protect tagged song originals without intercepting unrelated renders."""
+
+    async def get_response(self, path: str, scope: Scope):
+        import re
+        from pathlib import Path
+        from starlette.requests import Request
+        from api.dependencies import require_consumer_credential
+
+        name = Path(path).name.rstrip(" .").lower()
+        if name == "track.wav" and len(Path(path).parts) > 1:
+            # Private, proposed metadata must never be published from staging.
+            from starlette.exceptions import HTTPException
+            raise HTTPException(404)
+        if re.fullmatch(r"music-(?:take|recovery)-[0-9a-f]{32}[.]wav", name):
+            await require_consumer_credential(Request(scope))
+        return await super().get_response(path, scope)

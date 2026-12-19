@@ -27,10 +27,12 @@ try {
   });
 
   await page.goto(ui + '/#/transcriptions');
-  await page.getByRole('button', { name: 'Upload audio or video', exact: true }).waitFor();
+  const accurate = page.getByRole('button', { name: 'Accurate', exact: true });
+  await accurate.waitFor();
   const history = page.getByRole('complementary', { name: 'History', exact: true });
   assert.equal(await history.count(), 0);
-  await page.getByRole('button', { name: 'Accurate', exact: true }).click();
+  await accurate.click();
+  await page.getByRole('button', { name: 'Upload audio or video', exact: true }).click({ trial: true });
   const responsePromise = page.waitForResponse(
     (response) =>
       response.url().endsWith('/api/transcribe') && response.request().method() === 'POST',
@@ -61,7 +63,9 @@ try {
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'History · TXT' }).click();
   const download = await downloadPromise;
+  await page.keyboard.press('Escape');
   assert.match(download.suggestedFilename(), /^transcriptions_\d{4}-\d{2}-\d{2}\.txt$/);
   const exported = readFileSync(await download.path(), 'utf8');
   assert.match(exported, new RegExp(`\\(${result.language}\\)`));
@@ -82,7 +86,7 @@ try {
   await page.goto(ui + '/#/transcriptions');
   await page.getByText(result.text, { exact: true }).first().waitFor();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('heading', { name: 'No transcripts saved yet', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Turn recordings into text.', exact: true }).waitFor();
   assert.equal(await page.locator('[data-slot=secondary-sidebar]').count(), 0);
   assert.deepEqual(
     await page.evaluate(() => JSON.parse(localStorage.getItem('omni_transcriptions') || '[]')),

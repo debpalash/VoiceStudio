@@ -649,6 +649,43 @@ def set_dictation_refinement(body: _RefinementBody):
     return _refinement_state()
 
 
+# ── Word replacements for transcripts (#4751) ──────────────────────────────
+
+
+class _WordReplacement(BaseModel):
+    # `from` is a Python keyword; the wire name stays "from".
+    model_config = {"populate_by_name": True}
+
+    source: str = Field(..., alias="from", min_length=1, max_length=200)
+    to: str = Field("", max_length=200)
+
+
+class _WordReplacementsBody(BaseModel):
+    entries: list[_WordReplacement] = Field(default_factory=list, max_length=500)
+
+
+@router.get("/word-replacements")
+def get_word_replacements():
+    """The saved find-and-replace list applied to transcripts."""
+    from services.word_replacements import get_entries
+
+    return {"entries": get_entries()}
+
+
+@router.put("/word-replacements")
+def set_word_replacements(body: _WordReplacementsBody):
+    """Replace the whole list. Entries are trimmed; a repeated phrase keeps
+    the last replacement."""
+    from services.word_replacements import set_entries
+
+    try:
+        entries = set_entries([e.model_dump(by_alias=True) for e in body.entries])
+    except Exception:
+        logger.exception("set_word_replacements failed")
+        raise HTTPException(status_code=500, detail="Failed to persist setting")
+    return {"entries": entries}
+
+
 # ── LLM endpoint (parity program Wave 2.4 / §R2 rung 4) ───────────────────
 # Focused configuration for the OpenAI-compatible LLM endpoint that powers
 # cinematic translate, glossary auto-extract, and dictation refinement.

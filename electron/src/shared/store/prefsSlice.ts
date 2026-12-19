@@ -19,7 +19,7 @@ type DictationMode = 'toggle' | 'hold';
 /** Default sherpa dictation model id — matches the backend
  * `sherpa_dictation.DEFAULT_MODEL_ID`. Used only as the pre-hydration seed;
  * the authoritative value comes from `GET /dictation/prefs`. */
-const DEFAULT_DICTATION_MODEL_ID = 'sherpa-whisper-tiny';
+const DEFAULT_DICTATION_MODEL_ID = 'asr-parakeet-v3';
 
 /**
  * Global UI font. Applied app-wide by overriding the `--font-sans` CSS custom
@@ -222,7 +222,7 @@ export interface PrefsSlice {
    *   • dictationMode     — 'toggle' (press to start, press to stop) | 'hold'
    *                          (record while the key is held).
    *   • dictationModelId  — the selected sherpa-onnx model id (e.g.
-   *                          'sherpa-whisper-tiny'); drives `?model=` on the
+   *                          'asr-parakeet-v3'); drives `?model=` on the
    *                          live `/ws/transcribe` socket.
    */
   dictationEnabled: boolean;

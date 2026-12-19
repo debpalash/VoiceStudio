@@ -63,6 +63,10 @@ export function takeSettings(item: HistoryItem): Partial<TakeSettings> {
     refText: '',
   };
   const neutralEmotion = {
+    caramelTone: DEFAULT_CLONE_SETTINGS.caramelTone,
+    caramelBestOf: DEFAULT_CLONE_SETTINGS.caramelBestOf,
+    caramelSchedule: DEFAULT_CLONE_SETTINGS.caramelSchedule,
+    caramelSeed: DEFAULT_CLONE_SETTINGS.caramelSeed,
     emotionMode: DEFAULT_CLONE_SETTINGS.emotionMode,
     emotionText: DEFAULT_CLONE_SETTINGS.emotionText,
     emotionAlpha: DEFAULT_CLONE_SETTINGS.emotionAlpha,

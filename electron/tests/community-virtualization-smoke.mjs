@@ -28,13 +28,15 @@ async function catalogue() {
     fixtures,
     handle(route, request, path) {
       if (path === '/api/community/items') {
-        const offset = Number(new URL(request.url()).searchParams.get('offset'));
+        const params = new URL(request.url()).searchParams;
+        const offset = Number(params.get('offset'));
+        const matches = voices.filter((voice) => voice.name.includes(params.get('q') ?? ''));
         return route.fulfill({
           json: {
-            total: voices.length,
+            total: matches.length,
             offset,
             limit: 100,
-            items: voices.slice(offset, offset + 100),
+            items: matches.slice(offset, offset + 100),
           },
         });
       }
@@ -62,17 +64,16 @@ async function catalogue() {
   await page.goto(base + '/#/gallery');
   await page.getByRole('button', { name: 'Community', exact: true }).click();
   await page.getByRole('heading', { name: voices[0].name, exact: true }).waitFor();
+  const scroller = page.locator('section').filter({ has: page.locator('article') });
+  assert((await page.locator('article').count()) < 70);
+  await page.getByRole('searchbox').fill(voices[999].name);
+  await card(page, 999).waitFor();
+  await page.getByRole('searchbox').fill('');
+  await card(page, 0).waitFor();
   for (let offset = 100; offset < 1000; offset += 100) {
-    const loaded = page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return (
-        url.pathname === '/api/community/items' && url.searchParams.get('offset') === String(offset)
-      );
-    });
-    await page.getByRole('button', { name: 'Load more', exact: true }).click();
-    await loaded;
+    await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await scroller.locator(`[aria-setsize="${offset + 100}"]`).first().waitFor({state:'attached', timeout: 5000});
   }
-  const scroller = page.locator('section').filter({ has: page.getByRole('searchbox') });
   await scroller.evaluate((element) => {
     element.scrollTop = 0;
   });
@@ -120,8 +121,8 @@ try {
       assert(await endOfRow.evaluate((element) => document.activeElement === element));
       await page.keyboard.press('Tab');
       assert.equal(
-        await page.evaluate(() => document.activeElement?.getAttribute('aria-label')),
-        'Favorites: ' + voices[3].name,
+        await card(page, 3).getByRole('button', { name: 'Preview voice' }).evaluate(el => el === document.activeElement),
+        true,
         'Tab skipped the next logical row after scrolling away from the focused row',
       );
       await scrollFar(page, scroller);
@@ -222,10 +223,9 @@ try {
       await card(page, 999).waitFor();
       assert.equal(await page.locator('article').count(), 1);
       await page.getByRole('searchbox').fill('');
-      await page.getByRole('button', { name: 'Load more', exact: true }).click();
-      await page
-        .getByRole('button', { name: 'Load more', exact: true })
-        .waitFor({ state: 'detached' });
+      await card(page, 0).waitFor();
+      await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      await scroller.locator('[aria-setsize="1100"]').first().waitFor({state:'attached'});
       await scroller.evaluate((element) => {
         element.scrollTop = element.scrollHeight;
       });

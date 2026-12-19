@@ -135,8 +135,13 @@ it('lists projects under All projects and keeps exports in their own list', asyn
   expect(screen.queryByRole('checkbox', { name: 'Select Exported audio' })).toBeNull();
   expect(screen.getByRole('button', { name: /^All projects\s*2$/ })).toBeTruthy();
   expect(screen.getByText('Library')).toBeTruthy();
+  expect(screen.getAllByText('Dubbing Projects')).toHaveLength(2);
   // The type label already names the kind; no "Stories Stories".
-  expect(screen.getAllByText('Stories').length).toBe(2);
+  expect(
+    within(
+      screen.getByRole('checkbox', { name: 'Select Saved story' }).closest('article')!,
+    ).getAllByText('Stories'),
+  ).toHaveLength(1);
   showFilter(/^Exports/);
   expect(await screen.findByRole('checkbox', { name: 'Select Exported audio' })).toBeTruthy();
   expect(screen.queryByRole('checkbox', { name: 'Select Dub project' })).toBeNull();
@@ -355,4 +360,16 @@ it('links an empty transcripts library to its workspace', async () => {
     'href',
     '/transcriptions',
   );
+});
+
+it('offers the three project workspaces only on the unfiltered overview', async () => {
+  await mount();
+  expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/dub',
+    '/stories',
+    '/audiobook',
+  ]);
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Dub project' } });
+  expect(screen.queryByText('Start creating')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Dub project' })).toBeTruthy();
 });

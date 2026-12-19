@@ -30,7 +30,7 @@ function flush() {
 describe('dictation prefs store wiring', () => {
   it('seeds the cross-platform default before backend hydration', () => {
     const slice = createPrefsSlice(vi.fn() as any, vi.fn() as any, {} as any);
-    expect(slice.dictationModelId).toBe('sherpa-whisper-tiny');
+    expect(slice.dictationModelId).toBe('asr-parakeet-v3');
   });
 
   beforeEach(() => {
