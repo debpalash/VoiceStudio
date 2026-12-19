@@ -6,14 +6,17 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.parametrize("compiler,arch,native", [
-    ("MSVC", "ARM64", "ON"),
-    ("MSVC", "AMD64", "OFF"),
-    ("Clang", "ARM64", "OFF"),
-    ("AppleClang", "arm64", "OFF"),
-    ("GNU", "x86_64", "OFF"),
+@pytest.mark.parametrize("compiler,arch,target,native", [
+    ("MSVC", "ARM64", "ARM64", "ON"),
+    ("MSVC", "AMD64", "", "OFF"),
+    ("MSVC", "ARM64", "x64", "OFF"),
+    ("MSVC", "AMD64", "ARM64", "ON"),
+    ("MSVC", "ARM64", "", "ON"),
+    ("Clang", "ARM64", "", "OFF"),
+    ("AppleClang", "arm64", "", "OFF"),
+    ("GNU", "x86_64", "", "OFF"),
 ])
-def test_speech_cpu_policy(tmp_path, compiler, arch, native):
+def test_speech_cpu_policy(tmp_path, compiler, arch, target, native):
     cmake = shutil.which("cmake")
     if not cmake:
         pytest.skip("CMake unavailable")
@@ -25,6 +28,7 @@ def test_speech_cpu_policy(tmp_path, compiler, arch, native):
 cmake_minimum_required(VERSION 3.20)
 set(CMAKE_C_COMPILER_ID "{compiler}")
 set(CMAKE_SYSTEM_PROCESSOR "{arch}")
+set(CMAKE_GENERATOR_PLATFORM "{target}")
 set(GGML_NATIVE OFF CACHE BOOL "")
 include("{source.as_posix()}/cpu-policy.cmake")
 if(NOT GGML_NATIVE STREQUAL "{native}")
