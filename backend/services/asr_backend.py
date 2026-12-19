@@ -544,6 +544,42 @@ def whisper_request_options(language, initial_prompt, temperature, task) -> dict
     return opts
 
 
+# Batched Whisper decoding (WhisperX, faster-whisper's BatchedInferencePipeline)
+# decodes each VAD chunk once, with no seek-and-continue, and stops at 224 text
+# tokens (half of Whisper's 448-token context). Scripts that Whisper's
+# byte-level BPE splits finely fill that budget long before the default 30 s
+# chunk ends, and the rest of the chunk's speech is silently dropped: Bengali
+# speech runs about 29 tokens per second, so every 30 s chunk stopped near the
+# 8 s mark, mid-character. Values are tokens for the same sentence relative to
+# English (large-v3 tokenizer, measured per language). Real speech runs about
+# 4.2 tokens per second per unit of density, so 43 / density seconds keeps a
+# chunk near 180 tokens, leaving room for fast speakers. Languages not listed
+# (Latin-script and other compact ones) keep the default 30 s.
+WHISPER_TOKEN_DENSITY = {
+    "bo": 13.8, "my": 15.1, "lo": 12.4, "ka": 11.6, "or": 9.5, "km": 9.4,
+    "gu": 9.3, "ml": 9.1, "pa": 7.6, "as": 7.5, "te": 7.5, "bn": 7.0,
+    "am": 7.0, "si": 6.5, "kn": 6.2, "hy": 5.6, "mr": 4.5, "hi": 4.4,
+    "ne": 4.3, "th": 3.6, "yi": 3.6, "ta": 3.4, "mn": 3.3, "ps": 3.2,
+    "sd": 3.2, "el": 2.9, "kk": 2.9, "fa": 2.7, "ur": 2.4, "sr": 2.4,
+    "uk": 2.1, "ar": 2.0, "vi": 1.9, "bg": 1.9, "he": 1.8, "ko": 1.6,
+    "ru": 1.6, "zh": 1.5,
+}
+WHISPER_DEFAULT_CHUNK_SECONDS = 30
+WHISPER_MIN_CHUNK_SECONDS = 3
+_WHISPER_CHUNK_TOKEN_SECONDS = 43  # ~180 tokens / 4.2 tokens per second per density unit
+
+
+def whisper_chunk_seconds(language: str | None) -> int:
+    """Longest batched-decode chunk, in seconds, that stays under Whisper's
+    output token limit for ``language`` (an ISO code such as "bn" or "bn-BD")."""
+    code = (language or "").strip().lower().replace("_", "-").split("-", 1)[0]
+    density = WHISPER_TOKEN_DENSITY.get(code)
+    if not density:
+        return WHISPER_DEFAULT_CHUNK_SECONDS
+    return max(WHISPER_MIN_CHUNK_SECONDS,
+               min(WHISPER_DEFAULT_CHUNK_SECONDS, int(_WHISPER_CHUNK_TOKEN_SECONDS / density)))
+
+
 def whisper_checkpoint_translates(model_name: str | None) -> bool:
     """Whether a Whisper checkpoint was trained for speech→English translation.
 
@@ -1374,9 +1410,18 @@ class WhisperXBackend(ASRBackend):
         # "ffmpeg" PATH lookup which yields [WinError 193] -> "no segments" on
         # Windows (#479). Same 16 kHz mono s16le array whisperx expects.
         audio = _decode_audio_16k_mono(audio_path)
+        if not language:
+            # Detect first so the chunk size fits the spoken language (and so a
+            # cached tokenizer from an earlier request never stands in for
+            # detection).
+            try:
+                language = self._asr.detect_language(audio)
+            except Exception as e:  # noqa: BLE001 — whisperx detects again itself
+                logger.debug("whisperx language pre-detection failed: %s", e)
         try:
             result = self._asr.transcribe(
                 audio,
+                chunk_size=whisper_chunk_seconds(language),
                 **whisper_request_options(language, None, None, task),
             )
         except IndexError:
@@ -1643,8 +1688,20 @@ class FasterWhisperBackend(ASRBackend):
                 with _BATCHED_DECODE_LOCK:
                     segments_iter, info = pipeline.transcribe(
                         audio_path, batch_size=whisper_batch_size(),
-                        without_timestamps=False, **decode_kwargs)
+                        without_timestamps=False,
+                        chunk_length=whisper_chunk_seconds(language), **decode_kwargs)
                     segments_iter = list(segments_iter)
+                    detected = getattr(info, "language", None)
+                    if (not language and detected
+                            and whisper_chunk_seconds(detected) < WHISPER_DEFAULT_CHUNK_SECONDS):
+                        # Auto-detected a dense script: the 30 s chunks above may
+                        # have hit the token limit, so decode again sized for it.
+                        decode_kwargs["language"] = detected
+                        segments_iter, info = pipeline.transcribe(
+                            audio_path, batch_size=whisper_batch_size(),
+                            without_timestamps=False,
+                            chunk_length=whisper_chunk_seconds(detected), **decode_kwargs)
+                        segments_iter = list(segments_iter)
                 # The batched decoder (faster-whisper 1.2.x) skips the sequential
                 # path's no-speech rejection; apply the same rule (defaults:
                 # no_speech_threshold 0.6, log_prob_threshold -1.0).
