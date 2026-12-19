@@ -310,7 +310,7 @@ jobs:
           xcrun simctl boot "$SIM_UDID" || true
           xcrun simctl bootstatus "$SIM_UDID" -b
           xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
+            -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
             -scheme VoiceStudio -destination "id=$SIM_UDID" \
             -resultBundlePath "$RUNNER_TEMP/ui.xcresult" \
             CODE_SIGNING_ALLOWED=NO test-without-building
@@ -319,7 +319,7 @@ jobs:
         if: steps.pass.outputs.hit != 'true'
         run: |
           xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
-            -scheme VoiceStudioNative -destination "id=$SIM_UDID" \
+            -jobs 2 -scheme VoiceStudioNative -destination "id=$SIM_UDID" \
             '-only-testing:VoiceStudioKitTests/phoneVideoMuxPreservesOrientationAndMarksPlayableAudio()' \
             '-only-testing:VoiceStudioKitTests/phoneDubPlaybackRestoresPlaybackAfterDictation()' \
             '-only-testing:VoiceStudioKitTests/phoneDictationConverterKeepsRightStereoChannel()' \
@@ -359,7 +359,8 @@ jobs:
       - name: Unsigned iPhone build
         if: steps.pass.outputs.hit != 'true'
         run: |
-          xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
+          xcrun simctl shutdown "$SIM_UDID"
+          xcodebuild -jobs 2 -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
             -scheme VoiceStudio -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build

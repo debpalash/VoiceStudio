@@ -137,6 +137,10 @@ def test_watchdog_stack_sampling_reports_failures_and_keeps_to_its_budget(monkey
 def test_ios_build_finishes_before_booting_simulator():
     build = _ios_step("Build app and UI tests (simulator)")
     smoke = _ui_smoke_step()["run"]
+    assert "-parallel-testing-enabled NO" in smoke
+    device = _ios_step("Unsigned iPhone build")["run"]
+    assert device.index('simctl shutdown "$SIM_UDID"') < device.index("xcodebuild")
+    assert "-jobs 2" in device
     assert "simctl boot" not in build["run"]
     assert "-jobs 2" in build["run"]
     assert "build-for-testing" in build["run"]
