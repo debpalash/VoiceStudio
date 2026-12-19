@@ -1981,8 +1981,12 @@ async def _finalize_generation(
     except Exception as e:
         logger.warning("generation history write failed; returning audio anyway: %s", e)
     if take_mode == "music" and not recorded:
-        from api.routers.music import remember_unrecorded
-        remember_unrecorded(audio_id, Path(audio_path))
+        # A recovery filename persists across restarts. Never infer eligibility
+        # from an ordinary WAV left behind by a deleted history entry.
+        recovery_id = f"music-recovery-{uuid.uuid4().hex}"
+        recovery_name = recovery_id + ".wav"
+        os.replace(audio_path, os.path.join(OUTPUTS_DIR, recovery_name))
+        audio_id, audio_filename = recovery_id, recovery_name
     # Retention cap: without it, takes (rows + WAVs in OUTPUTS_DIR) grow
     # unbounded forever. Best-effort — a prune failure must never affect
     # the generation that just succeeded.
@@ -3391,11 +3395,17 @@ def set_history_starred(history_id: str, body: _StarBody):
 
 @router.delete("/history", dependencies=[Depends(require_admin)])
 def clear_history():
+    from api.routers.music import recovery_path
+
+    recoveries = [recovery_path(p.stem) for p in Path(OUTPUTS_DIR).glob("music-recovery-*.wav")]
     with db_conn() as conn:
         rows = conn.execute("SELECT audio_path FROM generation_history").fetchall()
         conn.execute("DELETE FROM generation_history")
     # Row deletion committed first: a failed commit must not leave rows whose
     # audio is already gone.
+    for recovery in recoveries:
+        if recovery:
+            recovery.unlink(missing_ok=True)
     for r in rows:
         p = _safe_output_path(r["audio_path"])
         if p and os.path.exists(p):
@@ -3406,6 +3416,11 @@ def clear_history():
 
 @router.delete("/history/{history_id}", dependencies=[Depends(require_admin)])
 def delete_single_history(history_id: str):
+    from api.routers.music import recovery_path
+
+    recovery = recovery_path(history_id)
+    if recovery:
+        recovery.unlink(missing_ok=True)
     doomed: list[str] = []
     with db_conn() as conn:
         row = conn.execute("SELECT audio_path FROM generation_history WHERE id=?", (history_id,)).fetchone()

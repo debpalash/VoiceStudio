@@ -248,8 +248,11 @@ def validate_item(raw: dict) -> Optional[dict]:
         if isinstance(value, str) and value.strip():
             it[key] = value.strip()[:_MAX_CREDIT_CHARS]
     # Derive the badge locally. A manifest cannot supply its own classification.
-    # A truncated display label might omit usage restrictions.
-    it["license_category"] = "unknown" if truncated else license_category({"license": it.get("license")})
+    # A truncated display label or missing operand might omit restrictions.
+    label = it.get("license", "")
+    operands = re.split(r"[;,+]|(?<!\S)(?:and|or|with)(?!\S)", label, flags=re.I)
+    complete = not truncated and all(part.strip() for part in operands)
+    it["license_category"] = license_category({"license": label}) if complete else "unknown"
     # ``added_at`` drives the gallery's "new" badge. It is remote text, so it
     # survives only as a real ISO date; anything else is dropped, not guessed.
     added_at = it.pop("added_at", None)

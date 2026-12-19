@@ -6,8 +6,7 @@ import functools
 import json
 import secrets
 import time
-import threading
-from collections import OrderedDict
+import re
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -136,7 +135,17 @@ def edit_track(track_id, field, value):
                 ).fetchone()
                 if (current and current["audio_path"] == row["audio_path"]
                         and read_recipe(current["instruct"]) == recipe):
-                    copy.replace(path)
+                    try:
+                        copy.replace(path)
+                    except OSError:
+                        # The write lock and equality check above ensure we undo
+                        # only this edit. A retry may then attach the lyrics.
+                        conn.execute(
+                            "UPDATE generation_history SET instruct=? WHERE id=?",
+                            (row["instruct"], track_id),
+                        )
+                        conn.commit()
+                        raise
     event_bus.emit("generation_history", {"action": field, "id": track_id})
 
 
@@ -161,35 +170,24 @@ def save_lyrics(track_id: str, body: TrackLyrics):
     return {"id": track_id}
 
 
-# Keep only recent, completed takes whose history insert failed in this process.
-# A deleted library entry never qualifies just because its file survived.
-_unrecorded: OrderedDict[str, tuple[Path, tuple[int, ...]]] = OrderedDict()
-_unrecorded_lock = threading.Lock()
+def recovery_path(track_id):
+    """Only never-recorded takes have this distinct, durable filename."""
+    from api.routers.generation import OUTPUTS_DIR
 
-
-def _file_identity(path):
-    stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
-
-
-def remember_unrecorded(track_id, path):
-    with contextlib.suppress(OSError), _unrecorded_lock:
-        _unrecorded[track_id] = (path, _file_identity(path))
-        if len(_unrecorded) > 50:
-            _unrecorded.popitem(last=False)
+    if not re.fullmatch(r"music-recovery-[0-9a-f]{32}", track_id):
+        return None
+    path = Path(OUTPUTS_DIR) / (track_id + ".wav")
+    return path if path.is_file() and not path.is_symlink() else None
 
 
 def export_source(track_id):
-    with _unrecorded_lock:
-        pending = _unrecorded.get(track_id)
-    if pending:
+    path = recovery_path(track_id)
+    if path:
         from services.music_tags import read_wav
 
-        path, identity = pending
-        with contextlib.suppress(OSError):
-            if not path.is_symlink() and _file_identity(path) == identity:
-                return path, read_wav(path)
-
+        data = read_wav(path)
+        if data.get("model") == ace_music.ENGINE:
+            return path, data
     with db_conn() as conn:
         row = conn.execute(
             "SELECT * FROM generation_history WHERE id=? AND mode='music'", (track_id,)

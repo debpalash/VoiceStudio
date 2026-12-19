@@ -92,6 +92,7 @@ export function TrackDetails({
   const hasSinger = Object.keys(singerFields).some((key) => Reflect.get(direction, key));
   async function save() {
     setSaving(true);
+    setError('');
     try {
       await apiJson('/api/music/tracks/' + encodeURIComponent(track.id) + '/credits', {
         method: 'PUT',

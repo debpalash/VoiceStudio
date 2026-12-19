@@ -41,3 +41,18 @@ class SafeMediaFiles(StaticFiles):
             headers["content-type"] = "application/octet-stream"
             headers["content-disposition"] = "attachment"
         return response
+
+
+class OutputMediaFiles(SafeMediaFiles):
+    """Protect original generated WAVs, including embedded song metadata."""
+
+    async def get_response(self, path: str, scope: Scope):
+        import re
+        from pathlib import Path
+        from starlette.requests import Request
+        from api.dependencies import require_consumer_credential
+
+        name = Path(path).name.rstrip(" .").lower()
+        if re.fullmatch(r"(?:[0-9a-f]{8}|music-recovery-[0-9a-f]{32})[.]wav", name):
+            await require_consumer_credential(Request(scope))
+        return await super().get_response(path, scope)

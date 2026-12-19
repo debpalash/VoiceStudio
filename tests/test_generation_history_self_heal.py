@@ -157,6 +157,14 @@ def test_embedded_music_recovery_and_edits(temp_db, tmp_path, monkeypatch):
         with pytest.raises(sqlite3.OperationalError, match="simulated commit failure"):
             music.save_lyrics("song", music.TrackLyrics(lyrics="discarded"))
     assert not generation.get_history_item("song")["music"].get("lyrics")
+    from pathlib import Path
+    def fail_replace(*args):
+        raise PermissionError("file busy")
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", fail_replace)
+        with pytest.raises(PermissionError):
+            music.save_lyrics("song", music.TrackLyrics(lyrics="busy"))
+    assert not generation.get_history_item("song")["music"].get("lyrics")
     music.save_lyrics("song", music.TrackLyrics(lyrics="[Verse]\n雨"))
     music.update_credits("song", music.TrackCredits(title="Sky"))
     with db_conn() as conn:
@@ -275,7 +283,26 @@ def test_music_export_survives_history_failure(temp_db, tmp_path, monkeypatch):
     source, tags = music.export_source(meta["id"])
     assert source == tmp_path / meta["filename"]
     assert tags["lyrics"] == "Rain"
+    generation.delete_single_history(meta["id"])
+    assert not source.exists()
     source.write_bytes(b"replacement")
     with pytest.raises(HTTPException) as exc:
         music.export_source(meta["id"])
     assert exc.value.status_code == 404
+
+
+def test_output_wav_playback_requires_stored_audio_tier(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from core.safe_static import OutputMediaFiles
+
+    app = FastAPI()
+    app.mount("/audio", OutputMediaFiles(directory=tmp_path))
+    local = TestClient(app, client=("127.0.0.1", 50000))
+    remote = TestClient(app, client=("192.0.2.50", 50000))
+    for filename in ("1234abcd.wav", "music-recovery-" + "a" * 32 + ".wav"):
+        (tmp_path / filename).write_bytes(b"song")
+        assert remote.get("/audio/" + filename).status_code == 403
+        assert local.get("/audio/" + filename).content == b"song"
+    (tmp_path / "story_export.wav").write_bytes(b"book")
+    assert remote.get("/audio/story_export.wav").content == b"book"
