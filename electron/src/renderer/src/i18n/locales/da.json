@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Stemmedesign",
     "takes_show": "Vis seneste optagelser",
-    "saved_empty": "Gemte designs vises her.",
     "engine_cannot_design": "{{engine}} kan ikke designe stemmer, fordi den har brug for et referenceklip. Skift til en motor, der understøtter Voice Design, såsom OmniVoice, eller klon en stemme i stedet.",
     "engine_cannot_reuse_sample": "{{engine}} kan ikke bruge referencelyd, så den kan ikke genfremstille denne gemte stemme fra dens sample. Skift til en motor, der understøtter stemmekloning, såsom OmniVoice."
   },

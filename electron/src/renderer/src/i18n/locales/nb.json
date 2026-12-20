@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Utforming",
     "takes_show": "Vis nylige opptak",
-    "saved_empty": "Lagrede design vises her.",
     "engine_cannot_design": "{{engine}} kan ikke designe stemmer fordi den trenger et referanseklipp. Bytt til en motor som støtter Voice Design, for eksempel OmniVoice, eller klone en stemme i stedet.",
     "engine_cannot_reuse_sample": "{{engine}} kan ikke bruke referanselyd, så den kan ikke gjengi denne lagrede stemmen fra prøven. Bytt til en motor som støtter stemmekloning, for eksempel OmniVoice."
   },

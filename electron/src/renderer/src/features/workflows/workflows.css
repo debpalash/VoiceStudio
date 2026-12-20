@@ -83,14 +83,14 @@
   display: flex;
   min-width: 0;
   width: 100%;
-  min-height: 36px;
+  min-height: 46px;
   align-items: center;
   gap: 9px;
-  padding: 0 8px;
+  padding: 8px;
   border: 1px solid transparent;
   border-radius: 8px;
   color: var(--muted-foreground);
-  text-align: left;
+  text-align: start;
   font-size: 12px;
   transition:
     background 0.16s ease,
@@ -113,7 +113,7 @@
   box-shadow: inset 2px 0 0 color-mix(in srgb, var(--primary) 86%, transparent);
   color: var(--foreground);
 }
-.workflow-palette-icon,
+.workflow-library-icon,
 .workflow-node__icon {
   display: grid;
   flex: none;
@@ -121,14 +121,34 @@
   height: 26px;
   place-items: center;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--primary) 8%, transparent);
-  color: color-mix(in srgb, var(--muted-foreground) 78%, var(--primary));
 }
-.workflow-node--start .workflow-node__icon,
-.workflow-node--end .workflow-node__icon,
-.workflow-node.is-selected .workflow-node__icon {
-  background: color-mix(in srgb, var(--primary) 14%, transparent);
-  color: var(--primary);
+/* Keep the same operation recognizable at all three scales. */
+.workflow-tone--call,
+.workflow-tone--start {
+  --operation: var(--success-foreground);
+}
+.workflow-tone--audio,
+.workflow-tone--transcribe {
+  --operation: var(--info-foreground);
+}
+.workflow-tone--translate,
+.workflow-tone--convert {
+  --operation: var(--warning-foreground);
+}
+.workflow-tone--agent,
+.workflow-tone--condition {
+  --operation: var(--chart-4, var(--accent-text));
+}
+.workflow-library-icon,
+.workflow-template-card__icon,
+.workflow-node__icon {
+  background: color-mix(in srgb, var(--operation, var(--primary)) 11%, transparent);
+  color: var(--operation, var(--accent-text));
+}
+.workflow-library-item:focus-visible,
+.workflow-step-palette__button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 .workflow-stage {
   position: relative;
@@ -136,7 +156,11 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--primary) 5%, transparent), transparent 72%);
+  background: radial-gradient(
+    ellipse at top,
+    color-mix(in srgb, var(--primary) 5%, transparent),
+    transparent 72%
+  );
 }
 .workflow-stage .react-flow {
   flex: 1;
@@ -222,7 +246,7 @@
   border-radius: var(--studio-field-radius);
   background: var(--card);
   box-shadow: 0 3px 14px color-mix(in srgb, var(--foreground) 4%, transparent);
-  text-align: left;
+  text-align: start;
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease;
@@ -243,7 +267,9 @@
 }
 .workflow-node.is-selected {
   border-color: var(--ring);
-  box-shadow: 0 0 0 1px var(--ring), 0 0 0 5px color-mix(in srgb, var(--primary) 10%, transparent);
+  box-shadow:
+    0 0 0 1px var(--ring),
+    0 0 0 5px color-mix(in srgb, var(--primary) 10%, transparent);
 }
 .workflow-node__body {
   display: grid;
@@ -454,7 +480,7 @@
   border-radius: 6px;
   color: var(--muted-foreground);
   font-size: 12px;
-  text-align: left;
+  text-align: start;
 }
 .workflow-run-blocked > svg {
   flex: none;
@@ -507,7 +533,7 @@
   height: 30px;
   place-items: center;
   border-radius: 8px;
-  color: color-mix(in srgb, var(--muted-foreground) 78%, var(--primary));
+  color: var(--operation, var(--accent-text));
   cursor: grab;
   transition:
     background 0.16s ease,
@@ -515,8 +541,11 @@
 }
 .workflow-step-palette__button:hover,
 .workflow-step-palette__button:focus-visible {
-  background: var(--accent);
-  color: var(--primary);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.workflow-step-palette__button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .workflow-step-palette__divider {
   flex: none;
@@ -599,7 +628,7 @@
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   border-radius: 12px;
   color: var(--foreground);
-  text-align: left;
+  text-align: start;
   transition:
     background 0.16s ease,
     border-color 0.16s ease;
@@ -620,8 +649,6 @@
   height: 28px;
   place-items: center;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
 }
 .workflow-template-card__text {
   display: grid;

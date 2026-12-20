@@ -80,7 +80,7 @@ export function StepCard({ data, selected }: NodeProps<CanvasNode>) {
       {!['start', 'audio'].includes(data.step.kind) && (
         <Handle type="target" position={Position.Left} />
       )}
-      <span className="workflow-node__icon">
+      <span className={`workflow-node__icon workflow-tone--${data.step.kind}`}>
         <Icon size={18} aria-hidden="true" />
       </span>
       <span className="workflow-node__body">

@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Äänen suunnittelu",
     "takes_show": "Näytä viimeaikaiset otteet",
-    "saved_empty": "Tallennetut mallit näkyvät tässä.",
     "engine_cannot_design": "{{engine}} ei voi suunnitella ääniä, koska se tarvitsee referenssileikkeen. Vaihda moottoriin, joka tukee Voice Designia, kuten OmniVoice, tai kloonaa ääni sen sijaan.",
     "engine_cannot_reuse_sample": "{{engine}} ei voi käyttää referenssiääntä, joten se ei voi tehdä tätä tallennettua ääntä uudelleen näytteestään. Vaihda moottoriin, joka tukee äänen kloonausta, kuten OmniVoice."
   },

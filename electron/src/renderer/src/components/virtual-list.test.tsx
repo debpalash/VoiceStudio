@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { VirtualGrid, VirtualList, gridColumns } from './virtual-list';
 
@@ -162,4 +162,42 @@ it('keeps the list classes whether or not it virtualizes', () => {
     expect(screen.getByRole('list', { name: 'rows' })).toHaveClass('fade-in');
     unmount();
   }
+});
+
+it('lets a pinned grid change its visible rows during layout without a nested flush', async () => {
+  mockSizes();
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(10000);
+  const errors = vi.spyOn(console, 'error');
+  function Grid({ offset }: { offset: number }) {
+    const ref = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+      if (!offset || !ref.current) return;
+      const list = ref.current.querySelector<HTMLElement>('[role="list"]')!;
+      vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -offset, 300, 10000));
+      ref.current.scrollTop = offset;
+      ref.current.dispatchEvent(new Event('scroll'));
+    }, [offset]);
+    return (
+      <div ref={ref}>
+        <VirtualGrid
+          aria-label="integrations"
+          threshold={12}
+          items={Array.from({ length: 100 }, (_, id) => id)}
+          scrollRef={ref}
+          getKey={(id) => id}
+          columnCount={1}
+          pinnedKeys={[0]}
+          gap={0}
+          estimateRowSize={100}
+          renderCard={(id) => <span>Integration {id}</span>}
+        />
+      </div>
+    );
+  }
+  const { rerender } = render(<Grid offset={0} />);
+  await screen.findByText('Integration 1');
+  rerender(<Grid offset={2000} />);
+  await screen.findByText('Integration 20');
+  expect(screen.getByText('Integration 0')).toBeTruthy();
+  expect(errors.mock.calls.flat().join(' ')).not.toContain('flushSync');
 });

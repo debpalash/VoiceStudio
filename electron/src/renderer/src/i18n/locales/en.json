@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Design",
     "takes_show": "Show recent takes",
-    "saved_empty": "Saved designs appear here.",
     "engine_cannot_design": "{{engine}} can't design voices because it needs a reference clip. Switch to an engine that supports Voice Design, such as OmniVoice, or clone a voice instead.",
     "engine_cannot_reuse_sample": "{{engine}} can't use reference audio, so it can't re-render this saved voice from its sample. Switch to an engine that supports voice cloning, such as OmniVoice."
   },

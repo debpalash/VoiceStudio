@@ -1010,7 +1010,6 @@
   "designWorkspace": {
     "title": "Disseny de veu",
     "takes_show": "Mostra les preses recents",
-    "saved_empty": "Aquí apareixen els dissenys desats.",
     "engine_cannot_design": "{{engine}} no pot dissenyar veus perquè necessita un clip de referència. Canvieu a un motor que permeti el disseny de veus, com ara OmniVoice, o cloneu una veu.",
     "engine_cannot_reuse_sample": "{{engine}} no pot usar l' àudio de referència, per tant no pot tornar a renderitzar aquesta veu desada des de la seva mostra. Canvieu a un motor que permeti el clonatge de veu, com ara OmniVoice."
   },

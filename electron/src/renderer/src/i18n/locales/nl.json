@@ -747,7 +747,6 @@
   "designWorkspace": {
     "title": "Ontwerpen",
     "takes_show": "Recente opnames tonen",
-    "saved_empty": "Opgeslagen ontwerpen verschijnen hier.",
     "engine_cannot_design": "{{engine}} kan geen stemmen ontwerpen, omdat het een referentieclip nodig heeft. Kies een engine die stemontwerp ondersteunt, zoals OmniVoice, of kloon in plaats daarvan een stem.",
     "engine_cannot_reuse_sample": "{{engine}} kan geen referentieaudio gebruiken en deze opgeslagen stem dus niet opnieuw maken uit het voorbeeld. Kies een engine die stemklonen ondersteunt, zoals OmniVoice."
   },

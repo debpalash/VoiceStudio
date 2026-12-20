@@ -20,59 +20,6 @@
   margin: 0 auto;
   padding: 20px clamp(18px, 3cqi, 40px) 48px;
 }
-.integrations-hero {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 82px;
-  margin: 4px 0 30px;
-  padding: 8px 0;
-}
-.integrations-hero-icon {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  flex: 0 0 58px;
-  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
-  border-radius: 17px;
-  background: color-mix(in srgb, var(--primary) 9%, var(--background));
-  color: var(--accent-text);
-}
-.integrations-hero-icon svg {
-  width: 28px;
-  height: 28px;
-  stroke-width: 1.5;
-}
-.integrations-hero h2 {
-  font-size: clamp(26px, 3vw, 38px);
-  font-weight: 650;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-}
-.integrations-hero-copy {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-}
-.integrations-hero-title-row {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-}
-.integrations-hero p {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 13px;
-}
-.integrations-hero-notice {
-  font-size: 11px !important;
-  opacity: 0.75;
-}
-.integrations-featured {
-  margin-bottom: 28px;
-}
 .integrations-section-heading {
   display: flex;
   align-items: center;
@@ -104,198 +51,122 @@
   color: var(--accent-text);
   font-size: 11px;
 }
-.integrations-featured-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 8px;
+
+.integrations-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 10px;
+  margin-top: -10px;
+  background: var(--background);
 }
-.integration-featured-card,
+.integrations-search {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.integrations-search > svg,
+.integrations-search button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+}
+.integrations-search > svg {
+  inset-inline-start: 12px;
+  pointer-events: none;
+  width: 16px;
+}
+.integrations-search button {
+  inset-inline-end: 4px;
+}
+.integrations-search input {
+  padding-inline: 36px;
+  height: 36px;
+}
+.integrations-category {
+  flex: 0 1 230px;
+  min-width: 0;
+}
+.integrations-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  margin: 4px 0 16px;
+}
+.integrations-summary span {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.integrations-section + .integrations-section {
+  margin-top: 28px;
+}
 .integration-card {
-  overflow: hidden;
-  cursor: pointer;
-  border: 1px solid var(--border);
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  min-height: 82px;
+  scroll-margin-top: 70px;
+  border-radius: var(--studio-panel-radius);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   background: var(--card);
-  color: var(--foreground);
   text-align: start;
+  cursor: pointer;
   transition:
     background-color 150ms,
     border-color 150ms;
 }
-.integration-featured-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 10px 12px;
-  border-radius: var(--studio-field-radius);
-}
-.integration-featured-card img {
-  width: 27px;
-  height: 27px;
-  object-fit: contain;
-}
-.integration-featured-card strong {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-}
-.integration-featured-card span {
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  padding: 3px 6px;
-  color: var(--accent-text);
-  font-size: var(--text-caption);
-}
-.integration-featured-card > svg,
-.integration-card-top > svg {
-  width: 13px;
-  height: 13px;
-  flex: 0 0 auto;
-  color: var(--muted-foreground);
-}
-.integrations-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-block: 0 6px;
-}
-.integrations-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  position: relative;
-  min-width: min(220px, 100%);
-  flex: 1;
-  color: var(--muted-foreground);
-}
-.integrations-search svg {
-  position: absolute;
-  inset-inline-start: 12px;
-  pointer-events: none;
-  width: 16px;
-  height: 16px;
-}
-.integrations-search input {
-  padding-inline-start: 36px;
-  height: 36px;
-  border-radius: 9px;
-}
-.integrations-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.integrations-filters button {
-  min-height: 34px;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  cursor: pointer;
-}
-.integrations-filters button[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
-  background: color-mix(in srgb, var(--primary) 10%, var(--background));
-  color: var(--accent-text);
-}
-.integrations-filters button:hover {
-  background: var(--accent);
-  color: var(--foreground);
-}
-.integrations-section {
-  padding-top: 22px;
-}
-.integrations-section .integrations-section-heading {
-  margin-bottom: 0;
-}
-.integrations-grid {
+.integration-logo {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
-  gap: 10px;
-  padding-top: 12px;
+  place-items: center;
+  height: 40px;
+  background: color-mix(in srgb, var(--background) 70%, transparent);
+  border-radius: 12px;
 }
-.integration-card {
-  /* 200+ cards: skip layout and paint for off-screen ones; the reserved size
-     matches min-height so the scrollbar stays steady. */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 172px;
-  display: flex;
-  min-height: 172px;
-  flex-direction: column;
-  gap: 11px;
-  padding: 16px;
-  border-radius: var(--studio-panel-radius);
-}
-.integration-card:hover,
-.integration-featured-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-  background: color-mix(in srgb, var(--primary) 5%, var(--card));
-}
-.integration-card:focus-visible,
-.integration-featured-card:focus-visible,
-.integrations-filters button:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-/* content-visibility clips paint to the card, so its focus ring sits inside. */
-.integration-card:focus-visible {
-  outline-offset: -2px;
-}
-.integration-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 32px;
-}
-.integration-card-top img {
-  width: auto;
-  max-width: 125px;
-  height: 31px;
+.integration-logo img {
+  width: 28px;
+  height: 28px;
   object-fit: contain;
 }
-.integration-card-title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.integration-card-title h3 {
-  font-size: 15px;
+.integration-card h3 {
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.integration-badge {
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  padding: 2px 6px;
-  color: var(--muted-foreground);
-  font-size: var(--text-caption);
-}
-.integration-badge--featured {
-  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--accent-text);
-}
-.integration-badge--works {
-  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
-  color: var(--accent-text);
+  overflow-wrap: anywhere;
 }
 .integration-card p {
-  min-height: 34px;
   color: var(--muted-foreground);
   font-size: 12px;
-  line-height: 1.45;
-}
-.integration-card-url {
-  margin-top: auto;
-  color: var(--muted-foreground);
-  font-size: var(--text-caption);
+  margin-top: 3px;
   overflow-wrap: anywhere;
+}
+.integration-badge--featured {
+  font-size: var(--text-caption);
+  color: var(--accent-text);
+}
+.integration-card > svg {
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+.integration-card:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+.integration-card:is(:hover, :focus-visible) > svg {
+  color: var(--accent-text);
+  opacity: 1;
+}
+.integration-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .integrations-empty {
   grid-column: 1/-1;
@@ -338,25 +209,29 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 18px;
-  padding: clamp(16px, 3cqi, 28px);
+  gap: 14px;
+  padding: clamp(14px, 2cqi, 22px);
   border: 1px solid var(--border);
   border-radius: var(--studio-panel-radius);
-  background: linear-gradient(115deg, color-mix(in srgb, var(--primary) 10%, var(--card)), var(--card) 70%);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--primary) 10%, var(--card)),
+    var(--card) 70%
+  );
 }
 .integration-detail-logo {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
-  flex: 0 0 72px;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--background);
 }
 .integration-detail-logo img {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
 }
 .integration-detail-kicker {
@@ -372,7 +247,7 @@
 }
 .integration-detail-hero h1 {
   margin-top: 4px;
-  font-size: clamp(23px, 4cqi, 32px);
+  font-size: clamp(20px, 3cqi, 26px);
   overflow-wrap: anywhere;
   font-weight: 650;
   letter-spacing: -0.045em;
@@ -572,21 +447,11 @@
   .integrations-container {
     padding-inline: 16px;
   }
-  .integrations-hero {
-    align-items: flex-start;
+  .integrations-category {
+    flex: 1 1 200px;
   }
-  .integrations-hero-icon {
-    width: 46px;
-    height: 46px;
-    flex-basis: 46px;
-    border-radius: var(--studio-panel-radius);
-  }
-  .integrations-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .integrations-filters {
-    gap: 2px;
+  .integration-card {
+    scroll-margin-top: 118px;
   }
   .integration-detail-hero {
     align-items: flex-start;

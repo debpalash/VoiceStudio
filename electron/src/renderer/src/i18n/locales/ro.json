@@ -1010,7 +1010,6 @@
   "designWorkspace": {
     "title": "Proiectare",
     "takes_show": "Afișează înregistrările recente",
-    "saved_empty": "Designurile salvate apar aici.",
     "engine_cannot_design": "{{engine}} nu poate proiecta voci deoarece are nevoie de un clip de referință.Comutați la un motor care suportă Voice Design, cum ar fi OmniVoice, sau clonați o voce în schimb.",
     "engine_cannot_reuse_sample": "{{engine}} nu poate folosi audio de referință, deci nu poate re-rendera această voce salvată din sample-ul său.Comutați la un motor care suportă clonarea vocii, cum ar fi OmniVoice."
   },

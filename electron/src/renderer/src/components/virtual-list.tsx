@@ -216,6 +216,8 @@ export function VirtualGrid<T>({
   );
   const virtualizer = useVirtualizer({
     count: virtual ? rowCount : 0,
+    // Pinned grids measure cards during layout. Let React batch any resulting scroll updates.
+    useFlushSync: !controlled,
     getScrollElement: () => (mounted ? scrollRef.current : null),
     estimateSize: () => estimateRowSize,
     overscan: 3,

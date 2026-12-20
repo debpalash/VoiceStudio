@@ -97,7 +97,11 @@ describe('API activity', () => {
     expect(screen.getByText('api_activity.session_note')).toBeInTheDocument();
     expect(screen.getByText('Dropped: 3')).toBeInTheDocument();
     const details = screen.getByText('/v1/audio/speech').closest('details');
-    expect(details?.querySelector('summary')).toBeInTheDocument();
+    const summary = details?.querySelector('summary');
+    expect(summary).toBeInTheDocument();
+    expect(summary).not.toHaveTextContent('openbmb/VoxCPM2');
+    expect(summary).not.toHaveTextContent('api_activity.source_openai');
+    expect(screen.getByText('api_activity.session_note')).not.toBeVisible();
     expect(details?.querySelector('dd')?.textContent).toBe('request-one');
     expect(document.querySelector('audio')).toBeNull();
     expect(apiJson).toHaveBeenCalledWith('/system/api-activity', {
@@ -463,4 +467,15 @@ describe('API activity', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
+});
+
+it('searches request metadata locally and resets without refetching', async () => {
+  mount({ requests: [request()], dropped: 0, limit: 200 });
+  await screen.findByText('/v1/audio/speech');
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: 'no-match' } });
+  expect(screen.getByText('api_activity.no_matches')).toBeInTheDocument();
+  fireEvent.change(search, { target: { value: 'VOXCPM' } });
+  expect(screen.getByText('/v1/audio/speech')).toBeInTheDocument();
+  expect(apiJson).toHaveBeenCalledTimes(1);
 });

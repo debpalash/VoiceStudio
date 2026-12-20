@@ -1017,7 +1017,6 @@
   "designWorkspace": {
     "title": "Návrh hlasu",
     "takes_show": "Zobrazit nedávné snímky",
-    "saved_empty": "Zde se zobrazí uložené návrhy.",
     "engine_cannot_design": "{{engine}} nemůže navrhovat hlasy, protože potřebuje referenční klip.Přepněte na engine, který podporuje Voice Design, jako je OmniVoice, nebo místo toho naklonujte hlas.",
     "engine_cannot_reuse_sample": "{{engine}} nemůže použít referenční zvuk, takže nemůže znovu vykreslit tento uložený hlas ze svého vzorku.Přepněte na engine, který podporuje klonování hlasu, jako je OmniVoice."
   },

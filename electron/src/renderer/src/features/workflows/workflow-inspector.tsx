@@ -45,7 +45,7 @@ export function WorkflowInspector({
     >
       <div className="workflow-panel-heading">
         <span className="flex min-w-0 items-center gap-2">
-          <span className={`workflow-palette-icon workflow-palette-icon--${step.kind}`}>
+          <span className={`workflow-library-icon workflow-tone--${step.kind}`}>
             <Icon size={14} aria-hidden="true" />
           </span>
           <span className="truncate">{t(`workflows.step_${step.kind}`)}</span>

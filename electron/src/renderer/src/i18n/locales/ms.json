@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Reka Bentuk",
     "takes_show": "Papar tangkapan terkini",
-    "saved_empty": "Reka bentuk yang disimpan muncul di sini.",
     "engine_cannot_design": "{{engine}} tidak boleh reka suara kerana ia memerlukan klip rujukan. Tukar ke enjin yang menyokong Reka Suara, seperti OmniVoice, atau klon suara sebagai gantinya.",
     "engine_cannot_reuse_sample": "{{engine}} tidak boleh menggunakan audio rujukan, jadi ia tidak boleh mengeres semula suara yang disimpan ini dari sampelnya. Tukar ke enjin yang menyokong klon suara, seperti OmniVoice."
   },

@@ -25,7 +25,10 @@ vi.mock('@/features/clone/engine-language-picker', () => ({
 vi.mock('@/features/clone/quality-controls', () => ({
   QualityControls: () => <button type="button">Standard</button>,
 }));
-vi.mock('@/features/clone/quality-offer', () => ({ QualityOffer: () => null }));
+vi.mock('@/features/clone/quality-offer', () => ({
+  useQualityOfferView: () => ({ kind: 'applied' }),
+  QualityOffer: () => <span>Speed options</span>,
+}));
 vi.mock('@/features/clone/action-bar', () => ({
   VoiceControls: () => <button type="button">Voice controls</button>,
 }));
@@ -95,4 +98,11 @@ it('shows cancel and elapsed time inside the bar while rendering', () => {
   expect(screen.getByRole('button', { name: 'Cancel generation' })).toBeEnabled();
   act(() => elapsedStore.set(2.5));
   expect(screen.getByText('2.5s')).toBeInTheDocument();
+});
+
+it('keeps speed suggestions out of the script until requested', async () => {
+  renderComposer(null);
+  expect(screen.queryByText('Speed options')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Restore best quality' }));
+  expect(await screen.findByText('Speed options')).toBeVisible();
 });

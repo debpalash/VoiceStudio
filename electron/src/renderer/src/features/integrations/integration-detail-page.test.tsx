@@ -70,6 +70,9 @@ it('exports the n8n workflow only on request and handles canceled saves', async 
   render(<IntegrationDetailPage />);
   expect(screen.getByText(/Import this workflow into n8n/)).toBeInTheDocument();
   const preview = screen.getByRole('button', { name: 'n8n workflow' });
+  expect(preview).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('group', { name: 'n8n workflow' })).toHaveTextContent('manualTrigger');
+  fireEvent.click(preview);
   expect(preview).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('group', { name: 'n8n workflow' })).toBeNull();
   fireEvent.click(preview);

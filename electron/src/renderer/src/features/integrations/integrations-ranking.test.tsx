@@ -11,7 +11,14 @@ vi.mock('@/components/app-shell/workspace-header', () => ({
   WorkspaceHeader: ({ children }: { children: ReactNode }) => <header>{children}</header>,
 }));
 const row = (name: string, slug: string, priority?: number, category = 'agents') =>
-  ({ name, slug, priority, category, url: `https://${slug}.example`, logoUrl: `/${slug}.svg` }) as DirectoryEntry;
+  ({
+    name,
+    slug,
+    priority,
+    category,
+    url: `https://${slug}.example`,
+    logoUrl: `/${slug}.svg`,
+  }) as DirectoryEntry;
 vi.mock('./directory', () => ({
   directoryEntries: () => [
     row('Alpha Top', 'alpha-top', 1),
@@ -44,8 +51,13 @@ it('drops the headings and keeps rank order when searching or filtering', () => 
   });
   expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
   expect(names(container)).toEqual(['Alpha Top', 'Beta Top']);
-  fireEvent.change(screen.getByRole('textbox', { name: 'common.search' }), { target: { value: '' } });
-  fireEvent.click(screen.getByRole('button', { name: 'integrationCatalog.category.automation' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'common.search' }), {
+    target: { value: '' },
+  });
+  HTMLElement.prototype.scrollIntoView ??= vi.fn();
+  fireEvent.click(screen.getByRole('button', { name: 'integrationCatalog.categoryFilter' }));
+  fireEvent.click(screen.getByRole('option', { name: 'integrationCatalog.category.automation' }));
+
   expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
   expect(names(container)).toEqual(['Beta Top', 'Zebra']);
 });
