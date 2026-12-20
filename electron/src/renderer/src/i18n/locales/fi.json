@@ -2211,6 +2211,10 @@
     "nextLine": "Seuraava rivi (↓)"
   },
   "audiobook": {
+    "check_narration": "Tarkista kerronta",
+    "retry_mismatch": "Äänitä poikkeavat rivit kerran uudelleen",
+    "retaken": "Äänitetty uudelleen",
+    "skipped": "Ohitettu",
     "cast": "Roolitus",
     "cast_hint": "Määritä jokainen [voice:NAME] käsikirjoituksessasi ääneen.",
     "cast_empty": "Lisää [voice:NAME]-tunnisteita skriptiisi, jotta voit käyttää useita ääniä.",

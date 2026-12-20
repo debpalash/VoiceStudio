@@ -2211,6 +2211,10 @@
     "nextLine": "Neste linje (↓)"
   },
   "audiobook": {
+    "check_narration": "Sjekk opplesningen",
+    "retry_mismatch": "Ta opp avvikende linjer på nytt én gang",
+    "retaken": "Tatt opp på nytt",
+    "skipped": "Hoppet over",
     "cast": "Rollebesetning",
     "cast_hint": "Kartlegg hver [voice:NAME] i skriptet ditt til en stemme.",
     "cast_empty": "Legg til [voice:NAME] tagger i skriptet for å kaste flere stemmer.",

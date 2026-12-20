@@ -638,6 +638,16 @@
       "title": "Vary Repeats",
       "type": "boolean"
      },
+     "verification": {
+      "default": "off",
+      "enum": [
+       "off",
+       "check",
+       "retake"
+      ],
+      "title": "Verification",
+      "type": "string"
+     },
      "voice_map": {
       "anyOf": [
        {
@@ -3915,6 +3925,16 @@
       "default": false,
       "title": "Vary Repeats",
       "type": "boolean"
+     },
+     "verification": {
+      "default": "off",
+      "enum": [
+       "off",
+       "check",
+       "retake"
+      ],
+      "title": "Verification",
+      "type": "string"
      },
      "voice_map": {
       "anyOf": [

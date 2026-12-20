@@ -2223,6 +2223,10 @@
     "autocastDone_few": "Distribuire automată · {{count}} voci · Replici: {{lines}}"
   },
   "audiobook": {
+    "check_narration": "Verifică narațiunea",
+    "retry_mismatch": "Reînregistrează o dată rândurile diferite",
+    "retaken": "Reînregistrate",
+    "skipped": "Omise",
     "cast": "Distribuție",
     "cast_hint": "Mapează fiecare [voice:NAME] din scriptul tău la o voce.",
     "cast_empty": "Adaugă [voice:NAME] etichete la scriptul tău pentru a transmite mai multe voci.",

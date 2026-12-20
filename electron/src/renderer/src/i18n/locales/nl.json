@@ -2022,6 +2022,10 @@
     "nextLine": "Volgende regel (↓)"
   },
   "audiobook": {
+    "check_narration": "Vertelling controleren",
+    "retry_mismatch": "Afwijkende regels één keer opnieuw opnemen",
+    "retaken": "Opnieuw opgenomen",
+    "skipped": "Overgeslagen",
     "cast": "Cast",
     "cast_hint": "Koppel elke [voice:NAME] in je script aan een stem.",
     "cast_empty": "Voeg [voice:NAME]-tags aan je script toe om meerdere stemmen te casten.",

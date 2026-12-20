@@ -44,7 +44,7 @@ def _stub_build_synth(*, fail_on=None, exc=None):
     `exc` overrides what is raised (an engine can fail with an exception whose
     ``str()`` is empty — see the StopIteration case below)."""
     def _factory(default_voice=None, language=None, opts=None, voice_map=None, lease=None):
-        def synth(text, voice_id, speed=None):
+        def synth(text, voice_id, speed=None, *, retake=False):
             if fail_on is not None and fail_on(text):
                 raise exc if exc is not None else RuntimeError("stub synth deliberately failed")
             return 0.1 * torch.sin(torch.arange(2400) * (2 * torch.pi * 440 / 24000))
@@ -842,3 +842,45 @@ def test_done_summary_from_old_manifest_is_strict_json(tmp_path, monkeypatch):
                              opts=ExpressiveOptions(emo_vector=(float("nan"),) * 8))
     assert events[-1]["type"] == "done"
     json.dumps(events[-1], allow_nan=False)
+
+
+@pytest.mark.parametrize("mode", ["story", "audiobook"])
+def test_verified_render_reuses_good_spans_and_keeps_original_cache(tmp_path, monkeypatch, mode):
+    from services import asr_backend
+    from services.audiobook import Span
+
+    plan = _plan(("Chapter", "Meet me at seven."))
+    plan.chapters[0].spans.append(Span(text="Bring 45 copies.", voice_id=None))
+    out = tmp_path / "outputs"
+    original = _collect_events(plan, monkeypatch, out, job_type=mode)
+    assert original[-1]["type"] == "done"
+    heard = iter(["Meet me at seven!", "Bring 15 copies", "Bring 45 copies"])
+
+    class Recognizer:
+        id = "faster-whisper"
+
+        def transcribe(self, path, **kwargs):
+            assert Path(path).is_file()
+            return {"segments": [{"text": next(heard)}]}
+
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "faster-whisper")
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda **kw: Recognizer())
+    calls = []
+    events = _collect_events(plan, monkeypatch, out, job_type=mode,
+                             verification="retake", fail_on=lambda text: calls.append(text))
+    assert events[-1]["type"] == "done"
+    assert calls == ["Bring 45 copies."]
+    report = next(e["verification"] for e in events if e["type"] == "chapter")
+    assert (report["checked"], report["replaced"], report["flagged"]) == (2, 1, 0)
+    assert (out / original[-1]["output"]).is_file()
+    heard = iter(["Meet me at seven!", "Bring 15 copies"])
+    checked = _collect_events(plan, monkeypatch, out, job_type=mode, verification="check",
+                              fail_on=lambda text: calls.append(text))
+    assert checked[-1]["type"] == "done"
+    assert calls == ["Bring 45 copies."]
+    example = next(e["verification"] for e in checked if e["type"] == "chapter")["examples"][0]
+    assert example["start_s"] == pytest.approx(0.1)
+    assert example["heard"] == "Bring 15 copies"
+    assert not list(out.rglob("retake-*.wav"))
+    regular = _collect_events(plan, monkeypatch, out, job_type=mode)
+    assert regular[-1]["cached_chapters"] == 1

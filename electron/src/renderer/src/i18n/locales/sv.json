@@ -2022,6 +2022,10 @@
     "nextLine": "Nästa rad (↓)"
   },
   "audiobook": {
+    "check_narration": "Kontrollera uppläsningen",
+    "retry_mismatch": "Spela in avvikande rader på nytt en gång",
+    "retaken": "Ominspelade",
+    "skipped": "Överhoppade",
     "cast": "Rollbesättning",
     "cast_hint": "Koppla varje [voice:NAME] i ditt manus till en röst.",
     "cast_empty": "Lägg till [voice:NAME]-taggar i manuset för att använda flera röster.",

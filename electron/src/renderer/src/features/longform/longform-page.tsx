@@ -1,3 +1,6 @@
+import type { MediaPlayerInstance } from '@/components/media-player';
+import { NarrationSettings, NarrationReview } from './narration-check';
+import type { Verification } from './longform-session';
 import { readTextFile } from '@shared/utils/readTextFile';
 import { BookOpenTextIcon, ImportIcon, Redo2Icon, Trash2Icon, Undo2Icon } from 'lucide-react';
 import { useStoryHistory } from './story-history';
@@ -112,7 +115,9 @@ export function LongformPage({ mode }: { mode: Mode }) {
     (mode === 'stories'
       ? storyVoicesReady(draft, profiles)
       : profiles.some((profile) => profile.id === draft.voice));
-  const { activeTts } = useEngines();
+  const { activeTts, data: engines } = useEngines();
+  const resultPlayer = useRef<MediaPlayerInstance>(null);
+  const [verification, setVerification] = useState<Verification>('off');
   // Name the engine only when it skips [emotion:] (#3422), so the warning can say so.
   const emotionIgnoredBy =
     activeTts && expressionCaps(activeTts).emotion === 'none'
@@ -143,7 +148,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
     duplicateLexicon: duplicateWords(draft.lexicon),
   });
   const resumeRender = (jobId: string) => void renderLongform(mode, jobId);
-  const startRender = () => void renderLongform(mode);
+  const startRender = () => void renderLongform(mode, undefined, verification);
   // One element, rendered either pinned in the setup pane or, once that is folded away, over the editor.
   const generatePanel = (
     <div className="flex min-h-0 flex-col gap-2">
@@ -286,6 +291,23 @@ export function LongformPage({ mode }: { mode: Mode }) {
               disabled={locked}
               canPreview={ttsBlocker === null && voicesReady && !duplicateWords(draft.lexicon)}
               onBusy={setImporting}
+            />
+          )}
+          <NarrationSettings
+            mode={verification}
+            onChange={setVerification}
+            disabled={locked}
+            remote={engines?.asr?.active === 'openai-compat-asr'}
+          />
+          {draft.output && (
+            <NarrationReview
+              chapters={draft.outputChapters}
+              onPlay={(seconds) => {
+                const player = resultPlayer.current;
+                if (!player) return;
+                player.currentTime = seconds;
+                void player.play().catch((error) => setLocalError(describeError(error)));
+              }}
             />
           )}
           <SettingsSection
@@ -504,6 +526,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
               >
                 {mode === 'stories' && (
                   <StoriesResultDock
+                    playerRef={resultPlayer}
                     draft={draft}
                     canSaveCues={downloadableCues !== null}
                     exporting={exporting}
@@ -526,6 +549,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
             )}
             {draft.output && mode === 'audiobook' && (
               <AudiobookResult
+                playerRef={resultPlayer}
                 draft={draft}
                 canSaveCues={downloadableCues !== null}
                 exporting={exporting}

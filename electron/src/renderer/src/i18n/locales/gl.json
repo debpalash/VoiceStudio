@@ -2211,6 +2211,10 @@
     "nextLine": "Liña seguinte (↓)"
   },
   "audiobook": {
+    "check_narration": "Comprobar a narración",
+    "retry_mismatch": "Volver gravar unha vez as liñas distintas",
+    "retaken": "Gravadas de novo",
+    "skipped": "Omitidas",
     "cast": "Cast",
     "cast_hint": "Asigna cada [voice:NAME] do teu guión a unha voz.",
     "cast_empty": "Engade etiquetas [voice:NAME] ao teu guión para emitir varias voces.",

@@ -2022,6 +2022,10 @@
     "nextLine": "次の行 (↓)"
   },
   "audiobook": {
+    "check_narration": "ナレーションを確認",
+    "retry_mismatch": "一致しない行を一度だけ再生成",
+    "retaken": "再生成済み",
+    "skipped": "スキップ",
     "cast": "キャスト",
     "cast_hint": "スクリプト内の各 [voice:NAME] に声を割り当てます。",
     "cast_empty": "複数の声を割り当てるには、スクリプトに [voice:NAME] タグを追加します。",

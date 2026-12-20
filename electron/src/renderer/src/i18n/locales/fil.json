@@ -2211,6 +2211,10 @@
     "nextLine": "Susunod na linya (↓)"
   },
   "audiobook": {
+    "check_narration": "Suriin ang pagsasalaysay",
+    "retry_mismatch": "Ulitin nang isang beses ang mga linyang hindi tugma",
+    "retaken": "Inulit",
+    "skipped": "Nilaktawan",
     "cast": "Pag-cast",
     "cast_hint": "I-map ang bawat [voice:NAME] sa iyong script sa isang boses.",
     "cast_empty": "Magdagdag ng [voice:NAME] mga tags sa iyong script upang mag-cast ng maraming boses.",

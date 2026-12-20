@@ -2223,6 +2223,10 @@
     "autocastDone_two": "ליהוק אוטומטי עבור {{lines}} שורות עם {{count}} קולות"
   },
   "audiobook": {
+    "check_narration": "בדיקת הקריינות",
+    "retry_mismatch": "הקלטה חוזרת אחת לשורות שלא התאימו",
+    "retaken": "הוקלטו מחדש",
+    "skipped": "דולגו",
     "cast": "ליהוק",
     "cast_hint": "מיפו כל [voice:NAME] בתסריט שלך לקול.",
     "cast_empty": "הוסף תגים [voice:NAME] לתסריט שלך כדי להשמיע קולות רבים.",

@@ -1,0 +1,73 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@/i18n';
+import { NarrationReview, NarrationSettings } from './narration-check';
+
+afterEach(cleanup);
+
+it('requires a separate opt-in before making retakes', () => {
+  const onChange = vi.fn();
+  const client = new QueryClient();
+  client.setQueryData(['transcription-readiness', 'accurate'], { ready: true });
+  const settings = (mode: 'off' | 'check') => (
+    <QueryClientProvider client={client}>
+      <NarrationSettings mode={mode} onChange={onChange} disabled={false} remote={false} />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(settings('off'));
+  fireEvent.click(screen.getByRole('switch'));
+  expect(onChange).toHaveBeenCalledWith('check');
+  rerender(settings('check'));
+  fireEvent.click(screen.getByRole('switch', { name: 'Retake mismatched lines once' }));
+  expect(onChange).toHaveBeenLastCalledWith('retake');
+});
+
+it('plays the mismatch at its position in the finished book, skipping failed chapters', () => {
+  const onPlay = vi.fn();
+  render(
+    <NarrationReview
+      onPlay={onPlay}
+      chapters={[
+        {
+          title: 'One',
+          status: 'done',
+          duration_ms: 60350,
+          verification: { checked: 1, flagged: 0, skipped: 0, replaced: 0 },
+        },
+        { title: 'Two', status: 'failed' },
+        {
+          title: 'Three',
+          status: 'done',
+          verification: {
+            checked: 1,
+            flagged: 1,
+            skipped: 0,
+            replaced: 0,
+            examples: [null, { expected: '40', heard: '14', start_s: 2.8 }],
+          },
+        },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByText(/1 of 2 lines/));
+  fireEvent.click(screen.getByRole('button', { name: /1:03/ }));
+  expect(onPlay).toHaveBeenCalledWith(63.15);
+});
+
+it('does not show a clean verdict when recognition is unavailable', () => {
+  render(
+    <NarrationReview
+      onPlay={vi.fn()}
+      chapters={[
+        {
+          title: 'One',
+          status: 'done',
+          verification: { checked: 0, flagged: 0, skipped: 2, replaced: 0 },
+        },
+      ]}
+    />,
+  );
+  expect(screen.queryByText(/match the script/)).toBeNull();
+  expect(screen.getAllByText(/Skipped 2/).length).toBeGreaterThan(0);
+});

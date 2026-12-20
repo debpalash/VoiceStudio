@@ -6,6 +6,16 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
+### Check narration
+
+In Stories or Audiobook, turn on **Check narration** in the setup sidebar before generating. It uses the installed local speech recognition engine to compare each spoken passage with the script after pronunciation overrides. The check is off by default and adds processing time. If you need a model, use the install button. Remote recognition is excluded.
+
+Expand the result in the sidebar and select a timestamp to listen. The report counts all mismatches and shows up to eight comparisons per chapter. Recognition can mishear names and spell numbers differently. Treat the flags as listening cues. Passages longer than two minutes or 2,048 characters and passages without usable recognition are skipped.
+
+**Retake mismatched lines once** is a separate opt-in. It makes one additional take per mismatch and uses it only if the new transcript is nonempty and closer to the script. A better take can still be flagged. Earlier exports and cached first takes stay intact. Resume uses the original job's choices.
+
+### Working with a script
+
 In Stories, add a line or load the sample to reveal Stems. In Audiobook, the script uses the full editor width until you add a chapter heading. Start a line with `# ` and a title to open the chapter list. Choose a chapter to jump to its heading.
 
 Stories and Audiobook are available from the sidebar and command search. Each keeps a separate draft. In a narrow editor, the script actions wrap below the instructions. Choose a saved default voice, enter or import text, then render. Stories supports per-line voice overrides; chapter headings and pause markup use the same `storyToSpans` compiler as Tauri. Both pages accept `[pause 500ms]` and `[pause 0.5s]`; samples, placeholders and the Insert pause buttons all show the seconds form, and markup in every locale's placeholder stays literal (`[pause 0.5s]`, `[voice:NAME]`). `[emotion:TEXT]` sets a per-line emotion that resets at each `[voice:]` and chapter (each line in Stories); the Audiobook toolbar's **Emotion** button inserts it, grayed with the reason on engines that ignore emotion (see [expressive-speech.md](expressive-speech.md#per-line-emotion-audiobook-and-stories)). Characters the Audiobook script names but has not cast yet get one calm note (they read in the main voice) instead of a warning per name. Audiobook submits the original script to the existing backend parser.

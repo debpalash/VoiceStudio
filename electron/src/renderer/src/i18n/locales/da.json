@@ -2211,6 +2211,10 @@
     "nextLine": "Næste linje (↓)"
   },
   "audiobook": {
+    "check_narration": "Kontrollér oplæsning",
+    "retry_mismatch": "Genindspil afvigelser én gang",
+    "retaken": "Genindspillet",
+    "skipped": "Sprunget over",
     "cast": "Stemmefordeling",
     "cast_hint": "Tilknyt hver [voice:NAME] i dit script til en stemme.",
     "cast_empty": "Tilføj [voice:NAME] tags til dit script for at kaste flere stemmer.",

@@ -2022,6 +2022,10 @@
     "nextLine": "Nächste Zeile (↓)"
   },
   "audiobook": {
+    "check_narration": "Sprechertext prüfen",
+    "retry_mismatch": "Abweichende Stellen einmal neu aufnehmen",
+    "retaken": "Neu aufgenommen",
+    "skipped": "Übersprungen",
     "cast": "Besetzung",
     "cast_hint": "Weisen Sie jedem [voice:NAME] in Ihrem Skript eine Stimme zu.",
     "cast_empty": "Fügen Sie [voice:NAME]-Tags zu Ihrem Skript hinzu, um mehrere Stimmen zu besetzen.",

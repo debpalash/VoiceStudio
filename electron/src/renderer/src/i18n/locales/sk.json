@@ -2235,6 +2235,10 @@
     "autocastDone_many": "Automatické obsadenie · {{count}} hlasu · Počet replík: {{lines}}"
   },
   "audiobook": {
+    "check_narration": "Overiť rozprávanie",
+    "retry_mismatch": "Raz znova nahrať nezhodné riadky",
+    "retaken": "Znova nahraté",
+    "skipped": "Preskočené",
     "cast": "Obsadenie",
     "cast_hint": "Mapujte každý [voice:NAME] vo vašom skripte na hlas.",
     "cast_empty": "Pridajte [voice:NAME] značiek do vášho skriptu pre viacero hlasov.",

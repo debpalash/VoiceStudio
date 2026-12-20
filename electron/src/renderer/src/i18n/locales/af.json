@@ -2211,6 +2211,10 @@
     "nextLine": "Volgende lyn (↓)"
   },
   "audiobook": {
+    "check_narration": "Kontroleer vertelling",
+    "retry_mismatch": "Neem afwykings een keer oor",
+    "retaken": "Oorgeneem",
+    "skipped": "Oorgeslaan",
     "cast": "Stemverdeling",
     "cast_hint": "Kaart elke [voice:NAME] in jou skrip na 'n stem.",
     "cast_empty": "Voeg [voice:NAME] etikette by jou skrip om veelvuldige stemme te laat klink.",

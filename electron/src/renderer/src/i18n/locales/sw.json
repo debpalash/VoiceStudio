@@ -2211,6 +2211,10 @@
     "nextLine": "Mstari wafuatao (↓)"
   },
   "audiobook": {
+    "check_narration": "Kagua usimulizi",
+    "retry_mismatch": "Rekodi tena mistari isiyolingana mara moja",
+    "retaken": "Imerekodiwa tena",
+    "skipped": "Imerukwa",
     "cast": "Kucheza",
     "cast_hint": "Ramani kila [voice:NAME] katika script yako kwa sauti.",
     "cast_empty": "Kuongeza [voice:NAME] tags kwa script yako kutupa sauti nyingi.",

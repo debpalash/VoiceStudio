@@ -397,6 +397,7 @@ def synthesize_chapter(
     trim_edges: bool = False,
     lexicon: Optional[dict] = None,
     segment_cache: Optional["object"] = None,
+    verifier=None,
     on_progress: Optional[Callable[..., None]] = None,
     pause_fill: Optional[str] = None,
 ):
@@ -455,6 +456,7 @@ def synthesize_chapter(
     policy = _JoinPolicy(line_gap_ms, paragraph_gap_ms, pause_fill)
     paragraphs_by_span = [policy.pieces(t) if t else [] for t in texts_by_span]
     policy.enforce_budget(spans, texts_by_span)
+    emitted_samples = 0
     pending_gap_ms = 0  # silence owed before the next piece of audio
     # Per-occurrence index for identical spans (#1208 cache opt-out). The
     # segment cache folds it into its key ONLY when vary_repeats is on (else
@@ -474,7 +476,7 @@ def synthesize_chapter(
         except Exception:  # noqa: BLE001 — progress is advisory
             pass
 
-    for span, paragraphs in zip(spans, paragraphs_by_span):
+    for span, paragraphs, expected in zip(spans, paragraphs_by_span, texts_by_span):
         span_end = progress_done + sum(len(p) for p in paragraphs)
         if span.text:
             occ_key = (span.voice_id, span.text, getattr(span, "speed", None),
@@ -482,11 +484,14 @@ def synthesize_chapter(
             occ = occ_counts.get(occ_key, 0)
             occ_counts[occ_key] = occ + 1
             audio = trace_call("cache", segment_cache.load, span, nonce=occ) if segment_cache is not None else None
-            if audio is None:
+            def render_span(*, retake=False):
+                nonlocal progress_done
                 # Emotion is passed only when set, so a synth without emotion
                 # support (and every untagged book) is called exactly as before.
                 emotion = getattr(span, "emotion", None)
                 direction = {"emotion": emotion} if emotion else {}
+                if retake:
+                    direction["retake"] = True
                 paragraph_renders = []
                 for paragraph in paragraphs:
                     chunks = split_text_into_chunks(paragraph)
@@ -497,6 +502,8 @@ def synthesize_chapter(
                                          **direction)
                         rendered.append(out)
                         _note_chunk_done()
+                        if retake:
+                            continue
                         progress_done = min(span_end, progress_done + len(c))
                         shape = getattr(out, "shape", None)
                         report(progress_done,
@@ -509,7 +516,10 @@ def synthesize_chapter(
                         join_rendered_chunks(rendered, sample_rate,
                                              crossfade_ms=crossfade_ms,
                                              texts=chunks, trim_edges=trim_edges))
-                audio = policy.stitch(paragraph_renders, sample_rate)
+                return policy.stitch(paragraph_renders, sample_rate)
+
+            if audio is None:
+                audio = render_span()
                 if audio is not None and segment_cache is not None:
                     trace_call("cache", segment_cache.store, span, audio, nonce=occ)
                 if span_end > progress_done:
@@ -522,6 +532,10 @@ def synthesize_chapter(
                 report(progress_done, 0.0, True)
             if audio is not None:
                 gap_samples = int(sample_rate * pending_gap_ms / 1000.0)
+                if verifier is not None:
+                    audio = verifier.review(expected, audio, lambda: render_span(retake=True),
+                                            start_s=(emitted_samples + gap_samples) / sample_rate)
+                    emitted_samples += gap_samples + audio.shape[-1]
                 if gap_samples > 0:
                     items.append(("s", gap_samples))
                 items.append(("a", audio))
@@ -532,6 +546,7 @@ def synthesize_chapter(
             n = int(sample_rate * span.pause_ms_after / 1000.0)
             if n > 0:
                 items.append(("s", n))
+                emitted_samples += n
 
     if not items:
         return torch.zeros(0, dtype=torch.float32), 0.0

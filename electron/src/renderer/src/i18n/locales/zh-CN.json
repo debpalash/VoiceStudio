@@ -2022,6 +2022,10 @@
     "nextLine": "下一行 (↓)"
   },
   "audiobook": {
+    "check_narration": "核对旁白",
+    "retry_mismatch": "对不匹配的行重新生成一次",
+    "retaken": "已重新生成",
+    "skipped": "已跳过",
     "cast_hint": "将脚本中的每个 [voice:NAME] 映射到一个声音。",
     "cast_empty": "在脚本中添加 [voice:NAME] 标记即可分配多个声音。",
     "cast_uses_default": "使用默认声音",
