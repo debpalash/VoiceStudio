@@ -87,7 +87,9 @@ try {
   assert.equal(restored.seed, initial.seed);
   assert.deepEqual(JSON.parse(restored.vd_states), JSON.parse(initial.vd_states));
   await pane.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByRole('button', { name: name + ' edited', exact: true }).waitFor();
+  await pane.waitFor({ state: 'hidden' });
+  await page.locator('button[aria-description="Change voice"]').click();
+  await page.locator('[data-slot=popover-content]').getByRole('button', { name: name + ' edited', exact: true }).waitFor();
   const updated = await (await page.request.get('http://127.0.0.1:3900/profiles/' + id)).json();
   assert.equal(updated.seed, initial.seed);
   assert.equal(updated.kind, 'design');
