@@ -9,7 +9,7 @@ clip at most 64 MiB. Drafts, the workflow library, duplication and deletion live
 in browser storage; generated audio and uploaded media are held separately and
 released when the last workflow referencing them is removed.
 
-The library shows the first operations in each saved workflow. The icons match the step palette and canvas. **New** starts a blank workflow and **New
+The library follows connections from the input and shows up to three operations, stopping at a condition. The icons match the step palette and canvas. **New** starts a blank workflow and **New
 from template** opens a picker grouped into Narration, Audio and Calls. The
 workflow name is edited in place in the header, next to a **Saved** indicator
 and the Run, Duplicate and Delete actions. Steps are added from the toolbar on

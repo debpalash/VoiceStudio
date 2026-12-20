@@ -446,3 +446,21 @@ export function removedWorkflowData(before: WorkflowLibrary, after: WorkflowLibr
       .map((document) => document.id),
   };
 }
+
+// Drafts can be incomplete. Preview only the unambiguous prefix before a branch.
+export function librarySteps(document: WorkflowDocument): WorkflowStep[] {
+  const inputs = document.steps.filter(({ kind }) => kind === 'start' || kind === 'audio');
+  if (inputs.length !== 1) return [];
+  const preview: WorkflowStep[] = [];
+  let current = inputs[0];
+  while (preview.length < 3) {
+    const edges = document.connections.filter(({ source }) => source === current.id);
+    if (edges.length !== 1) break;
+    const next = document.steps.find(({ id }) => id === edges[0].target);
+    if (!next || next === inputs[0] || next.kind === 'end' || preview.includes(next)) break;
+    preview.push(next);
+    if (next.kind === 'condition') break;
+    current = next;
+  }
+  return preview;
+}

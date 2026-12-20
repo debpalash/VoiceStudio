@@ -27,6 +27,7 @@ import {
   connectWorkflowSteps,
   duplicateWorkflowName,
   freeOutput,
+  librarySteps,
   makeWorkflow,
   removeWorkflowStep,
   stepSetupIssue,
@@ -241,13 +242,10 @@ function WorkflowCanvas({
           </div>
           <div className="workflow-library-list">
             {library.documents.map((item) => {
-              const steps = item.steps.filter(
-                ({ kind }) => kind !== 'start' && kind !== 'audio' && kind !== 'end',
-              );
+              const steps = librarySteps(item);
               const first = steps[0];
               const Icon = first ? STEP_ICONS[first.kind] : WorkflowIcon;
               const summary = steps
-                .slice(0, 3)
                 .map(({ kind }) => t(`workflows.step_${kind}`))
                 .join(' · ');
               return (

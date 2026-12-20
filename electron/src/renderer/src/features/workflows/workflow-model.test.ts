@@ -5,6 +5,8 @@ import {
   connectWorkflowSteps,
   duplicateWorkflowName,
   makeCallWorkflow,
+  librarySteps,
+  makeProcessingWorkflow,
   makeWorkflow,
   parseWorkflowLibrary,
   repairWorkflowName,
@@ -148,4 +150,20 @@ it('retains queued media deletions across reloads and ignores malformed queue en
   const queued = { media: ['deleted-source'], runs: ['deleted-workflow'] };
   const loaded = parseWorkflowLibrary(JSON.stringify({ version: 1, activeId: document.id, documents: [document], cleanup: [queued, null, { media: [42], runs: [] }] }), 'Untitled');
   expect(loaded.cleanup).toEqual([queued]);
+});
+
+it('shows the connected operations in execution order even in incomplete drafts', () => {
+  const doc = makeProcessingWorkflow('Rewired', ['start', 'translate', 'speak', 'end']);
+  const [start, translate, speak, end] = doc.steps;
+  doc.steps = [start, speak, end, translate];
+  expect(librarySteps(doc)).toEqual([translate, speak]);
+  doc.connections[2].target = translate.id;
+  expect(librarySteps(doc)).toEqual([translate, speak]);
+  doc.connections = [];
+  expect(librarySteps(doc)).toEqual([]);
+});
+
+it('stops the library preview at a choice instead of guessing the branch', () => {
+  const doc = makeProcessingWorkflow('Branch', ['audio', 'transcribe', 'condition', 'speak', 'end']);
+  expect(librarySteps(doc).map((step) => step.kind)).toEqual(['transcribe', 'condition']);
 });
