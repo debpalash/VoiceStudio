@@ -747,7 +747,6 @@
   "designWorkspace": {
     "title": "設計聲音",
     "takes_show": "顯示最近錄音",
-    "saved_empty": "已儲存的設計會顯示在這裡。",
     "engine_cannot_design": "{{engine}} 需要參考音訊片段，無法設計聲音。請切換到支援聲音設計的引擎（例如 OmniVoice），或改為複製聲音。",
     "engine_cannot_reuse_sample": "{{engine}} 無法使用參考音訊，因此不能用樣本重新產生這個已儲存的聲音。請切換到支援聲音複製的引擎（例如 OmniVoice）。"
   },

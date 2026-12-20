@@ -49,7 +49,9 @@ vi.mock('./profile-preview', () => ({ ProfilePreview: () => null }));
 vi.mock('./profile-usage', () => ({ ProfileUsagePanel: () => null }));
 vi.mock('./language-picker', () => ({ LanguagePicker: () => null }));
 vi.mock('./persona-export', () => ({ PersonaExport: () => null }));
-vi.mock('./profile-image-editor', () => ({ ProfileImageEditor: () => null }));
+vi.mock('./profile-image-editor', () => ({
+  ProfileImageEditor: ({ children }: { children: React.ReactNode }) => children,
+}));
 import { EditProfile } from './edit-profile';
 import { transcriptSaveMarker, transcriptSavedSince } from '@/lib/store/transcript-saves';
 

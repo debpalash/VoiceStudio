@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Tervezés",
     "takes_show": "Legutóbbi felvételek megjelenítése",
-    "saved_empty": "Itt jelennek meg a mentett tervek.",
     "engine_cannot_design": "A {{engine}} nem tud hangokat tervezni, mert referenciaklipre van szüksége. Váltson olyan motorra, amely támogatja a Hangtervezést, például az OmniVoice-ra, vagy klónozza a hangot.",
     "engine_cannot_reuse_sample": "A {{engine}} nem használhat referencia hangot, így nem tudja újra renderelni ezt a hangot a minta alapján. Válts olyan motorra, ami támogatja a hangklónozást, mint például a OmniVoice."
   },

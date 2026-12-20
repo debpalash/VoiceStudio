@@ -1,3 +1,4 @@
+import { CallHistory } from './call-history';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -162,9 +163,14 @@ it('offers only verified or designed voices', async () => {
 
 it('prefills a workflow call without bypassing confirmation', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}>
-    <CallsPage initialDraft={{ to: '+15550100199', brief: 'Ask about opening hours' }} onCanvas={() => {}} />
-  </QueryClientProvider>);
+  render(
+    <QueryClientProvider client={client}>
+      <CallsPage
+        initialDraft={{ to: '+15550100199', brief: 'Ask about opening hours' }}
+        onCanvas={() => {}}
+      />
+    </QueryClientProvider>,
+  );
   expect(await screen.findByLabelText('Phone number')).toHaveValue('+15550100199');
   expect(screen.getByDisplayValue('Ask about opening hours')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Canvas' })).toBeVisible();
@@ -298,13 +304,15 @@ it('refreshes the finished record when a terminal status arrives without an ende
   expect(screen.queryByRole('button', { name: 'Hang up' })).not.toBeInTheDocument();
 });
 
-
 it('keeps a failed history request distinct from a genuinely empty list and retries in place', async () => {
   server.historyUnavailable = true;
   renderPage();
   const error = await screen.findByRole('alert', {}, { timeout: 3000 });
   expect(error).toHaveTextContent('Call history service unavailable');
-  expect(screen.getByRole('button', { name: 'Incoming calls' })).toHaveAttribute('aria-label', 'Incoming calls');
+  expect(screen.getByRole('button', { name: 'Incoming calls' })).toHaveAttribute(
+    'aria-label',
+    'Incoming calls',
+  );
   expect(screen.queryByText(/No calls yet/)).toBeNull();
   server.historyUnavailable = false;
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -320,4 +328,17 @@ it('shows a single empty history alongside New call before the first call', asyn
   expect(empty.closest('[role="status"]')).toBeInTheDocument();
   expect(screen.queryByText('No call selected')).toBeNull();
   expect(screen.getByRole('form', { name: 'New call' })).toBeVisible();
+});
+
+it('searches the displayed call brief and masked number without opening the call', () => {
+  const onSelect = vi.fn();
+  render(<CallHistory calls={[call()]} loading={false} selectedId={null} onSelect={onSelect} />);
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: 'unrelated' } });
+  expect(screen.queryByText(/Book a table/)).toBeNull();
+  for (const value of ['TABLE', '0199']) {
+    fireEvent.change(search, { target: { value } });
+    expect(screen.getByText(/Book a table/)).toBeInTheDocument();
+  }
+  expect(onSelect).not.toHaveBeenCalled();
 });

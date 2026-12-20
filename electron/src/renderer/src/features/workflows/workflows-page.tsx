@@ -41,7 +41,7 @@ import { WorkflowDeleteDialog } from './workflow-delete-dialog';
 import { WorkflowInspector } from './workflow-inspector';
 import { WorkflowRunner } from './workflow-runner';
 import { STEP_DRAG_TYPE, WorkflowStepPalette } from './workflow-step-palette';
-import { nodeTypes, stepSummary, type CanvasNode } from './workflow-step-node';
+import { STEP_ICONS, nodeTypes, stepSummary, type CanvasNode } from './workflow-step-node';
 import { WorkflowTemplatePicker } from './workflow-template-picker';
 import { WorkflowTitleBar } from './workflow-title-bar';
 import { FitWorkflowOnOpen, workflowFitPadding, useWorkflowMinZoom } from './workflow-fit';
@@ -180,7 +180,13 @@ function WorkflowCanvas({
       <WorkspaceHeader>
         <WorkflowIcon size={17} className="hidden @min-[36rem]:block" aria-hidden="true" />
         <h1 className="text-sm font-medium">{t('workflows.title')}</h1>
-        <Button size="sm" title={t('calls.title')} variant="outline" disabled={running} onClick={() => onCalls()}>
+        <Button
+          size="sm"
+          title={t('calls.title')}
+          variant="outline"
+          disabled={running}
+          onClick={() => onCalls()}
+        >
           <PhoneCallIcon aria-hidden="true" />
           <span className="@max-[36rem]:sr-only">{t('calls.title')}</span>
         </Button>
@@ -234,23 +240,45 @@ function WorkflowCanvas({
             </Button>
           </div>
           <div className="workflow-library-list">
-            {library.documents.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                disabled={running}
-                title={item.name}
-                aria-current={item.id === document.id ? 'true' : undefined}
-                className={`workflow-library-item${item.id === document.id ? ' is-active' : ''}`}
-                onClick={() => {
-                  setLibrary((current) => ({ ...current, activeId: item.id }));
-                  setSelectedId(null);
-                }}
-              >
-                <WorkflowIcon size={16} aria-hidden="true" />
-                <span>{item.name}</span>
-              </button>
-            ))}
+            {library.documents.map((item) => {
+              const steps = item.steps.filter(
+                ({ kind }) => kind !== 'start' && kind !== 'audio' && kind !== 'end',
+              );
+              const first = steps[0];
+              const Icon = first ? STEP_ICONS[first.kind] : WorkflowIcon;
+              const summary = steps
+                .slice(0, 3)
+                .map(({ kind }) => t(`workflows.step_${kind}`))
+                .join(' · ');
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={running}
+                  title={summary ? item.name + '\n' + summary : item.name}
+                  aria-label={item.name}
+                  aria-description={summary || undefined}
+                  aria-current={item.id === document.id ? 'true' : undefined}
+                  className={`workflow-library-item${item.id === document.id ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setLibrary((current) => ({ ...current, activeId: item.id }));
+                    setSelectedId(null);
+                  }}
+                >
+                  <span
+                    className={`workflow-library-icon workflow-tone--${first?.kind ?? 'start'}`}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                  </span>
+                  <span className="grid gap-0.5">
+                    <span className="font-medium">{item.name}</span>
+                    {summary && (
+                      <span className="text-[11px] text-muted-foreground">{summary}</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <div className="workflow-rail__footer">
             <Button
@@ -439,7 +467,9 @@ export function WorkflowsPage() {
         <WorkflowCanvas
           onCalls={(call) => {
             pendingCallDraft = call ? { to: call.phone, brief: call.text } : undefined;
-            runRendererTask('Open Calls from the workflow canvas', () => navigate({ to: '/calls' }));
+            runRendererTask('Open Calls from the workflow canvas', () =>
+              navigate({ to: '/calls' }),
+            );
           }}
         />
       </ReactFlowProvider>
@@ -457,9 +487,12 @@ export function WorkflowCallsPage() {
   });
   return (
     <div className="h-full min-h-0">
-      <CallsPage initialDraft={draft} onCanvas={() =>
+      <CallsPage
+        initialDraft={draft}
+        onCanvas={() =>
           runRendererTask('Return to the workflow canvas', () => navigate({ to: '/workflows' }))
-        } />
+        }
+      />
     </div>
   );
 }

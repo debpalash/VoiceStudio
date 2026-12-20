@@ -32,7 +32,8 @@ it('opens wired integration cards in-app, never the vendor website', async () =>
   const open = vi.spyOn(window, 'open').mockImplementation(() => null);
   const { container } = render(<IntegrationsPage />);
   expect(container.querySelector('.lucide-external-link')).toBeNull();
-  fireEvent.click(screen.getByRole('heading', { name: 'Twilio' }).closest('button')!);
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Twilio' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Twilio' }));
   await waitFor(() =>
     expect(navigate).toHaveBeenLastCalledWith({
       to: '/integrations/$slug',

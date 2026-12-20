@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronDownIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +34,6 @@ export function DesignDisclosure({
   meta,
   open,
   onToggle,
-  detailsRef,
   children,
   className,
 }: {
@@ -44,13 +43,11 @@ export function DesignDisclosure({
   meta?: string;
   open?: boolean;
   onToggle?: (open: boolean) => void;
-  detailsRef?: Ref<HTMLDetailsElement>;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <details
-      ref={detailsRef}
       open={open}
       onToggle={onToggle ? (event) => onToggle(event.currentTarget.open) : undefined}
       className={cn('group', DESIGN_CARD, 'py-1.5', className)}

@@ -12,6 +12,7 @@ try {
   const page = await openMockedPage(browser, {
     viewport: { width: 1280, height: 860 },
     fixtures: {
+      '/api/personalities': [{ id: 'narrator', name: 'Narrator', instruct: 'low pitch' }],
       '/api/history': [{ id: 'recent', mode: 'design', text: 'Recent take', created_at: 1735689600 }],
       '/api/projects': [],
       '/api/export/history': [],
@@ -44,6 +45,19 @@ try {
   await page.locator('[data-slot="workspace-content"]:visible').getByRole('button', { name: 'Design', exact: true }).click({ timeout: 4500 });
   await page.waitForURL('**/#/design');
   await page.setViewportSize({ width: 1280, height: 860 });
+  const presets = page.locator('details').filter({ hasText: 'Starting points' }).first();
+  await presets.waitFor();
+  assert.equal(await presets.evaluate(el => el.open), false);
+  await presets.locator('summary').click();
+  await presets.getByRole('button', { name: 'Narrator', exact: true }).click();
+  assert.equal(await presets.evaluate(el => el.open), false);
+  await presets.locator('summary').click();
+  await presets.getByRole('button', { name: 'Authoritative', exact: true }).click();
+  assert.equal(await presets.evaluate(el => el.open), false);
+  assert(await page.locator('#design-script').evaluate(el => document.activeElement === el));
+  const gender = page.locator('[data-slot="secondary-sidebar"] fieldset').filter({hasText:'Gender'}).first();
+  await gender.getByRole('button', {name:/^female$/i}).click({timeout:3000});
+  assert.equal(await gender.getByRole('button', {name:/^female$/i}).getAttribute('aria-pressed'), 'true');
   await page.getByRole('textbox', { name: 'Profile name' }).fill('Release voice');
   await page.getByRole('button', { name: 'Save as voice profile' }).click();
   const saving = page.getByRole('button', { name: 'Saving…', exact: true });
@@ -61,11 +75,22 @@ try {
   const changeVoice = page.locator('button[aria-description="Change voice"]');
   await changeVoice.focus();
   await changeVoice.press('Enter');
-  const voice = sidebar.locator('details[open]').getByRole('button', { name: 'Release voice', exact: true });
+  const voice = page.locator('[data-slot=popover-content]').getByRole('button', { name: 'Release voice', exact: true });
   await voice.waitFor({ timeout: 4000 });
   assert(await voice.evaluate((el) => el === document.activeElement), 'Keyboard focus enters the saved voice list');
   await voice.press('Enter');
+  await voice.waitFor({ state: 'hidden' });
+  await changeVoice.press('Enter');
   assert.equal(await voice.getAttribute('aria-pressed'), 'true');
+  await page.getByRole('button', { name: 'Edit voice profile: Release voice' }).click();
+  const editor = page.locator('[data-slot=workspace-pane]');
+  await editor.locator('form input[required]').waitFor();
+  const save = editor.locator('button[type=submit]').last();
+  assert(await save.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  await editor.getByText('Details', { exact: true }).click();
+  assert(await save.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  await editor.getByLabel('Style', { exact: true }).fill('Warm');
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).last().click();
   await page.setViewportSize({ width: 900, height: 720 });
   await page.getByTitle('Show recent takes').click();
   const pane = page.locator('[data-slot=workspace-pane]');

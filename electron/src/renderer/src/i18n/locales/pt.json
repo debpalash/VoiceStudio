@@ -754,7 +754,6 @@
   "designWorkspace": {
     "title": "Desenhar",
     "takes_show": "Mostrar tomadas recentes",
-    "saved_empty": "Os designs salvos aparecem aqui.",
     "engine_cannot_design": "{{engine}} não consegue criar vozes porque precisa de um clipe de referência. Mude para um motor compatível com design de voz, como o OmniVoice, ou clone uma voz.",
     "engine_cannot_reuse_sample": "{{engine}} não consegue usar áudio de referência, por isso não pode gerar novamente esta voz salva a partir da amostra. Mude para um motor compatível com clonagem de voz, como o OmniVoice."
   },

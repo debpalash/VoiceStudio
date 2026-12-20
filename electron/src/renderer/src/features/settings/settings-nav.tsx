@@ -32,9 +32,9 @@ import {
 } from './settings-search';
 
 const navItemClass =
-  'group h-8 min-w-0 rounded-lg font-normal transition-colors hover:bg-[var(--sidebar-row-hover)] aria-[current=page]:bg-[var(--sidebar-row-active)] aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-foreground aria-[current=page]:inset-ring aria-[current=page]:inset-ring-primary/20';
+  'group h-8 min-w-0 rounded-lg font-normal transition-none hover:bg-[var(--sidebar-row-hover)] aria-[current=page]:bg-[var(--sidebar-row-active)] aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-foreground aria-[current=page]:inset-ring aria-[current=page]:inset-ring-primary/20';
 const navIconClass =
-  'size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-sidebar-foreground group-aria-[current=page]:text-primary';
+  'size-4 shrink-0 text-muted-foreground group-hover:text-sidebar-foreground group-aria-[current=page]:text-primary';
 
 const fieldTargets: Record<string, string> = {
   theme: 'theme-label',
@@ -95,7 +95,10 @@ function NavLink({
   className?: string;
 }) {
   return (
+    // Scrolling under a stationary pointer fires intent for each row. These
+    // destinations share the already loaded Settings page.
     <Link
+      preload={false}
       to={to}
       params={params}
       title={label}

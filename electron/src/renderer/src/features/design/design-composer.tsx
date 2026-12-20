@@ -1,4 +1,5 @@
-import { LoaderCircleIcon, PlayIcon, XIcon } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
+import { ZapIcon, LoaderCircleIcon, PlayIcon, XIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
 import { QualityControls } from '@/features/clone/quality-controls';
 import { VoiceControls } from '@/features/clone/action-bar';
-import { QualityOffer } from '@/features/clone/quality-offer';
+import { QualityOffer, useQualityOfferView, formatWait } from '@/features/clone/quality-offer';
 import { GenerationElapsed } from '@/components/generation-elapsed';
 import type { DesignBlocker, UseGenerateClone } from '@/hooks/use-generate';
 import { cn } from '@/lib/utils';
@@ -95,6 +96,7 @@ export function DesignComposer({
           <EngineLanguagePicker operation="tts" />
           <QualityControls size="sm" disabled={isGenerating} />
           <VoiceControls size="icon-sm" />
+          {!needsSetup && !isGenerating && <SpeedSuggestion text={text} />}
         </div>
         <div className="ms-auto flex min-w-0 items-center gap-2 @max-[28rem]/composer:w-full">
           {needsSetup ? (
@@ -183,9 +185,37 @@ export function DesignComposer({
           </div>
         )}
       </div>
-      {!needsSetup && (
-        <QualityOffer text={text} isGenerating={isGenerating} className="mt-2 justify-end px-1" />
-      )}
     </div>
+  );
+}
+
+function SpeedSuggestion({ text }: { text: string }) {
+  const { t, i18n } = useTranslation();
+  const view = useQualityOfferView(text, false);
+  if (!view) return null;
+  const label =
+    view.kind === 'applied'
+      ? t('cloneQuality.restore')
+      : t('cloneQuality.fasterOption', {
+          time: formatWait(view.plan.renderSeconds, i18n.language),
+        });
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={<Button variant="ghost" size="icon-sm" className="text-primary" />}
+        title={label}
+        aria-label={label}
+      >
+        <ZapIcon aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="center"
+        aria-label={t('cloneQuality.title')}
+        className="w-80 max-w-[90vw] bg-popover! p-3"
+      >
+        <QualityOffer text={text} isGenerating={false} className="mt-0 border-0 px-1 pt-0" />
+      </PopoverContent>
+    </Popover>
   );
 }

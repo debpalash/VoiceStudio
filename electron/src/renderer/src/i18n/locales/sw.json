@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Uchoraji",
     "takes_show": "Kuonyesha hatua za hivi karibuni",
-    "saved_empty": "Mawazo ya kuhifadhiwa kuonekana hapa.",
     "engine_cannot_design": "{{engine}} hawezi kubuni sauti kwa sababu inahitaji kumbukumbu clip. kubadili kwa injini ambayo inasaidia Voice Design, kama vile OmniVoice, au kuiga sauti badala yake.",
     "engine_cannot_reuse_sample": "{{engine}} hawezi kutumia kumbukumbu audio, hivyo haiwezi tena-render sauti hii kuokolewa kutoka sampuli yake. Badilisha kwa injini ambayo inasaidia sauti kuiga, kama vile OmniVoice."
   },
