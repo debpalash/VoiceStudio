@@ -1010,7 +1010,6 @@
   "designWorkspace": {
     "title": "Dizajn",
     "takes_show": "Prikaži nedavne snimke",
-    "saved_empty": "Ovdje se pojavljuju spremljeni dizajni.",
     "engine_cannot_design": "{{engine}} ne može dizajnirati glasove jer mu je potreban referentni isječak. Prebacite se na motor koji podržava Voice Design, kao što je OmniVoice, ili umjesto toga klonirati glas.",
     "engine_cannot_reuse_sample": "{{engine}} ne može koristiti referentni audio, tako da ne može ponovno prikazati ovaj spremljeni glas iz svog uzorka. Prebacite se na motor koji podržava kloniranje glasa, kao što je OmniVoice."
   },
@@ -1856,6 +1855,7 @@
     "community_language": "Jezik",
     "community_all_languages": "Svaki jezik",
     "community_new": "Novi",
+    "community_official": "Izradio VoiceStudio",
     "community_author_profile": "{{author}} na GitHub",
     "zone_community": "Zajednica",
     "filters": "Filtri"
@@ -4752,6 +4752,21 @@
     "res_original": "Izvorni"
   },
   "music": {
+    "strip": "Ukloni tekst i sve metapodatke pjesme",
+    "singer": "Pjevač",
+    "personality": "Osobnost",
+    "range": "Vokalni raspon",
+    "mood": "Raspoloženje",
+    "instruments": "Instrumenti",
+    "key": "Tonalitet",
+    "artist": "Izvođač",
+    "album": "Album",
+    "playlist": "Popis pjesama",
+    "words": "Tekst pjesme",
+    "shuffle": "Nasumično",
+    "previous": "Prethodna pjesma",
+    "next": "Sljedeća pjesma",
+    "direction": "Upute",
     "make": "Stvori glazbu",
     "prompt": "Opišite glazbu",
     "lyrics": "Tekst pjesme (neobavezno)",

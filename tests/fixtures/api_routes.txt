@@ -38,6 +38,7 @@ GET /api/cloud-sync/status
 GET /api/integrations/twilio/state
 GET /api/mcp/bindings
 GET /api/music/status
+GET /api/music/tracks/{track_id}/export
 GET /api/settings/analytics
 GET /api/settings/asr-openai-compat
 GET /api/settings/changelog
@@ -404,6 +405,8 @@ PUT /api/cloud-sync/choices
 PUT /api/cloud-sync/local
 PUT /api/integrations/twilio/config
 PUT /api/mcp/bindings
+PUT /api/music/tracks/{track_id}/credits
+PUT /api/music/tracks/{track_id}/lyrics
 PUT /api/settings/analytics
 PUT /api/settings/asr-openai-compat
 PUT /api/settings/compute-device

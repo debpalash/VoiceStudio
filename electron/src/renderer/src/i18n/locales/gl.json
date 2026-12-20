@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Deseño",
     "takes_show": "Mostra tomas recentes",
-    "saved_empty": "Os deseños gardados aparecen aquí.",
     "engine_cannot_design": "{{engine}} non pode deseñar voces porque necesita un clip de referencia. Cambia a un motor que admita Voice Design, como OmniVoice, ou clona unha voz.",
     "engine_cannot_reuse_sample": "{{engine}} non pode usar o audio de referencia, polo que non pode volver renderizar esta voz gardada a partir da súa mostra. Cambia a un motor que admita a clonación de voz, como OmniVoice."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "Linguaxe",
     "community_all_languages": "Cada lingua",
     "community_new": "Novo",
+    "community_official": "Creado por VoiceStudio",
     "community_author_profile": "{{author}} en GitHub",
     "zone_community": "Comunidade",
     "filters": "Filtros"
@@ -4726,6 +4726,21 @@
     "res_original": "Orixinal"
   },
   "music": {
+    "strip": "Eliminar a letra e todos os metadatos da canción",
+    "singer": "Cantante",
+    "personality": "Personalidade",
+    "range": "Rexistro vocal",
+    "mood": "Ambiente",
+    "instruments": "Instrumentos",
+    "key": "Tonalidade",
+    "artist": "Artista",
+    "album": "Álbum",
+    "playlist": "Lista de reprodución",
+    "words": "Letra",
+    "shuffle": "Reprodución aleatoria",
+    "previous": "Pista anterior",
+    "next": "Pista seguinte",
+    "direction": "Indicacións",
     "make": "Crear música",
     "prompt": "Describe a música",
     "lyrics": "Letra (opcional)",

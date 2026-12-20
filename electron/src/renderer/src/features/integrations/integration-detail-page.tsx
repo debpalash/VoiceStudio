@@ -60,7 +60,7 @@ function SetupBlockView({ block }: { block: SetupBlock }) {
   const [saving, setSaving] = useState(false);
   const headingId = `setup-${block.id}`;
   const codeId = `code-${block.id}`;
-  const [expanded, setExpanded] = useState(() => block.text.trimEnd().split('\n').length <= 8);
+  const [expanded, setExpanded] = useState(true);
   // A block may be explanation only (steps or a hint, nothing to copy).
   const hasCode = block.text.trim().length > 0;
   return (

@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Tervezés",
     "takes_show": "Legutóbbi felvételek megjelenítése",
-    "saved_empty": "Itt jelennek meg a mentett tervek.",
     "engine_cannot_design": "A {{engine}} nem tud hangokat tervezni, mert referenciaklipre van szüksége. Váltson olyan motorra, amely támogatja a Hangtervezést, például az OmniVoice-ra, vagy klónozza a hangot.",
     "engine_cannot_reuse_sample": "A {{engine}} nem használhat referencia hangot, így nem tudja újra renderelni ezt a hangot a minta alapján. Válts olyan motorra, ami támogatja a hangklónozást, mint például a OmniVoice."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "Nyelv",
     "community_all_languages": "Minden nyelv",
     "community_new": "Új",
+    "community_official": "Készítette a VoiceStudio",
     "community_author_profile": "{{author}} on GitHub",
     "zone_community": "Közösség",
     "filters": "Szűrők"
@@ -4726,6 +4726,21 @@
     "res_original": "Eredeti"
   },
   "music": {
+    "strip": "Dalszöveg és az összes metaadat eltávolítása",
+    "singer": "Énekes",
+    "personality": "Személyiség",
+    "range": "Hangterjedelem",
+    "mood": "Hangulat",
+    "instruments": "Hangszerek",
+    "key": "Hangnem",
+    "artist": "Előadó",
+    "album": "Album",
+    "playlist": "Lejátszási lista",
+    "words": "Dalszöveg",
+    "shuffle": "Véletlen sorrend",
+    "previous": "Előző szám",
+    "next": "Következő szám",
+    "direction": "Utasítások",
     "make": "Zene készítése",
     "prompt": "A zene leírása",
     "lyrics": "Dalszöveg (nem kötelező)",

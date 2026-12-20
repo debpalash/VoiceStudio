@@ -22,7 +22,7 @@ try {
   id = (await response.json()).id;
   const initial = await (await page.request.get('http://127.0.0.1:3900/profiles/' + id)).json();
   await page.goto('http://localhost:3912/#/design');
-  await page.getByText('Saved voices', { exact: true }).click();
+  await page.locator('button[aria-description="Change voice"]').click();
   await page.getByRole('button', { name: 'Edit voice profile: ' + name, exact: true }).click();
   const pane = page.getByRole('complementary', { name: 'Edit voice profile', exact: true });
   if (process.env.VOICESTUDIO_TEST_PREVIEW === '1') {
@@ -87,7 +87,9 @@ try {
   assert.equal(restored.seed, initial.seed);
   assert.deepEqual(JSON.parse(restored.vd_states), JSON.parse(initial.vd_states));
   await pane.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByRole('button', { name: name + ' edited', exact: true }).waitFor();
+  await pane.waitFor({ state: 'hidden' });
+  await page.locator('button[aria-description="Change voice"]').click();
+  await page.locator('[data-slot=popover-content]').getByRole('button', { name: name + ' edited', exact: true }).waitFor();
   const updated = await (await page.request.get('http://127.0.0.1:3900/profiles/' + id)).json();
   assert.equal(updated.seed, initial.seed);
   assert.equal(updated.kind, 'design');

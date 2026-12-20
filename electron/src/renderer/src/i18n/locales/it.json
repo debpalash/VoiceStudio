@@ -754,7 +754,6 @@
   "designWorkspace": {
     "title": "Progetta",
     "takes_show": "Mostra riprese recenti",
-    "saved_empty": "I design salvati compaiono qui.",
     "engine_cannot_design": "{{engine}} non può progettare voci perché richiede una clip di riferimento. Passa a un motore che supporta il design vocale, come OmniVoice, oppure clona una voce.",
     "engine_cannot_reuse_sample": "{{engine}} non può usare audio di riferimento, quindi non può rigenerare questa voce salvata dal suo campione. Passa a un motore che supporta la clonazione vocale, come OmniVoice."
   },
@@ -1650,6 +1649,7 @@
     "community_language": "Lingua",
     "community_all_languages": "Tutte le lingue",
     "community_new": "Nuovo",
+    "community_official": "Creato da VoiceStudio",
     "community_author_profile": "{{author}} su GitHub",
     "zone_community": "Community",
     "import_persona": "Importa un pacchetto di personaggi .ovsvoice",
@@ -4752,6 +4752,21 @@
     "res_original": "Originale"
   },
   "music": {
+    "strip": "Rimuovi il testo e tutti i metadati del brano",
+    "singer": "Cantante",
+    "personality": "Personalità",
+    "range": "Estensione vocale",
+    "mood": "Atmosfera",
+    "instruments": "Strumenti",
+    "key": "Tonalità",
+    "artist": "Artista",
+    "album": "Album",
+    "playlist": "Playlist",
+    "words": "Testo",
+    "shuffle": "Riproduzione casuale",
+    "previous": "Brano precedente",
+    "next": "Brano successivo",
+    "direction": "Indicazioni",
     "make": "Crea musica",
     "prompt": "Descrivi la musica",
     "lyrics": "Testo del brano (facoltativo)",

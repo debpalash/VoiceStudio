@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "रचना",
     "takes_show": "अलिकडील टॅक्स दर्शवा",
-    "saved_empty": "जतन केलेली डिझाइन इथे दिसतील.",
     "engine_cannot_design": "{{engine}} आवाज रचना करू शकत नाही कारण यास संदर्भ क्लिपची गरज आहे. आवाज रचना समर्थन देणाऱ्या इंजिनवर बदलवा, जसे की OmniVoice, किंवा त्याऐवजी आवाज क्लोन करा.",
     "engine_cannot_reuse_sample": "{{engine}} संदर्भ ऑडिओ वापरू शकत नाही, म्हणून ते या साठवलेल्या आवाजाचे पुन्हा-रेंडरिंग करू शकत नाही. आवाज क्लोन समर्थन देणाऱ्या इंजिनवर बदलवा, जसे की OmniVoice."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "भाषा",
     "community_all_languages": "सर्व भाषा",
     "community_new": "नविन",
+    "community_official": "VoiceStudio ने तयार केले",
     "community_author_profile": "{{author}} वर. GitHub",
     "zone_community": "समुदाय",
     "filters": "फिल्टर"
@@ -4726,6 +4726,21 @@
     "res_original": "मुळ"
   },
   "music": {
+    "strip": "गाण्याचे बोल आणि सर्व मेटाडेटा काढा",
+    "singer": "गायक",
+    "personality": "व्यक्तिमत्त्व",
+    "range": "स्वरमर्यादा",
+    "mood": "भाव",
+    "instruments": "वाद्ये",
+    "key": "सूर",
+    "artist": "कलाकार",
+    "album": "अल्बम",
+    "playlist": "प्लेलिस्ट",
+    "words": "गाण्याचे बोल",
+    "shuffle": "यादृच्छिक क्रम",
+    "previous": "मागील गाणे",
+    "next": "पुढील गाणे",
+    "direction": "सूचना",
     "make": "संगीत तयार करा",
     "prompt": "संगीताचे वर्णन करा",
     "lyrics": "गाण्याचे बोल (ऐच्छिक)",

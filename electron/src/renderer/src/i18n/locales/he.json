@@ -1010,7 +1010,6 @@
   "designWorkspace": {
     "title": "עיצוב",
     "takes_show": "הראה צילום אחרון",
-    "saved_empty": "עיצובים שנשמרו מופיעים כאן.",
     "engine_cannot_design": "{{engine}} לא יכול לעצב קולות כי הוא זקוק לקליפ התייחסות. עבר למנוע שמתמוך בעיצוב קול, כמו OmniVoice, או שיבוט קול במקום.",
     "engine_cannot_reuse_sample": "{{engine}} לא יכול להשתמש בשמע משוב, אז הוא לא יכול להריץ מחדש את הקול הזה מהדגימה שלו. עבר למנוע שמתמוך בשיבוט קול, כמו OmniVoice."
   },
@@ -1856,6 +1855,7 @@
     "community_language": "שפה",
     "community_all_languages": "כל שפה",
     "community_new": "חדש",
+    "community_official": "נוצר על ידי VoiceStudio",
     "community_author_profile": "{{author}} על GitHub",
     "zone_community": "קהילה",
     "filters": "מסננים"
@@ -4752,6 +4752,21 @@
     "res_original": "מקורי"
   },
   "music": {
+    "strip": "הסרת המילים וכל המטא־נתונים של השיר",
+    "singer": "זמר",
+    "personality": "אישיות",
+    "range": "מנעד קולי",
+    "mood": "אווירה",
+    "instruments": "כלי נגינה",
+    "key": "סולם",
+    "artist": "אמן",
+    "album": "אלבום",
+    "playlist": "רשימת השמעה",
+    "words": "מילות השיר",
+    "shuffle": "ניגון אקראי",
+    "previous": "הרצועה הקודמת",
+    "next": "הרצועה הבאה",
+    "direction": "הנחיות",
     "make": "יצירת מוזיקה",
     "prompt": "תיאור המוזיקה",
     "lyrics": "מילות השיר (אופציונלי)",

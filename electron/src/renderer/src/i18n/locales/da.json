@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Stemmedesign",
     "takes_show": "Vis seneste optagelser",
-    "saved_empty": "Gemte designs vises her.",
     "engine_cannot_design": "{{engine}} kan ikke designe stemmer, fordi den har brug for et referenceklip. Skift til en motor, der understøtter Voice Design, såsom OmniVoice, eller klon en stemme i stedet.",
     "engine_cannot_reuse_sample": "{{engine}} kan ikke bruge referencelyd, så den kan ikke genfremstille denne gemte stemme fra dens sample. Skift til en motor, der understøtter stemmekloning, såsom OmniVoice."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "Sprog",
     "community_all_languages": "Alle sprog",
     "community_new": "Ny",
+    "community_official": "Skabt af VoiceStudio",
     "community_author_profile": "{{author}} på GitHub",
     "zone_community": "Fællesskab",
     "filters": "Filtre"
@@ -4726,6 +4726,21 @@
     "res_original": "Original"
   },
   "music": {
+    "strip": "Fjern sangtekst og alle sangens metadata",
+    "singer": "Sanger",
+    "personality": "Personlighed",
+    "range": "Stemmeomfang",
+    "mood": "Stemning",
+    "instruments": "Instrumenter",
+    "key": "Toneart",
+    "artist": "Kunstner",
+    "album": "Album",
+    "playlist": "Afspilningsliste",
+    "words": "Sangtekst",
+    "shuffle": "Bland",
+    "previous": "Forrige nummer",
+    "next": "Næste nummer",
+    "direction": "Instruktioner",
     "make": "Lav musik",
     "prompt": "Beskriv musikken",
     "lyrics": "Sangtekst (valgfri)",

@@ -1017,7 +1017,6 @@
   "designWorkspace": {
     "title": "Návrh hlasu",
     "takes_show": "Zobrazit nedávné snímky",
-    "saved_empty": "Zde se zobrazí uložené návrhy.",
     "engine_cannot_design": "{{engine}} nemůže navrhovat hlasy, protože potřebuje referenční klip.Přepněte na engine, který podporuje Voice Design, jako je OmniVoice, nebo místo toho naklonujte hlas.",
     "engine_cannot_reuse_sample": "{{engine}} nemůže použít referenční zvuk, takže nemůže znovu vykreslit tento uložený hlas ze svého vzorku.Přepněte na engine, který podporuje klonování hlasu, jako je OmniVoice."
   },
@@ -1867,6 +1866,7 @@
     "community_language": "Jazyk",
     "community_all_languages": "Každý jazyk",
     "community_new": "Nové",
+    "community_official": "Vytvořeno týmem VoiceStudio",
     "community_author_profile": "{{author}} on GitHub",
     "zone_community": "Komunita",
     "filters": "Filtry"
@@ -4778,6 +4778,21 @@
     "res_original": "Originál"
   },
   "music": {
+    "strip": "Odstranit text a všechna metadata skladby",
+    "singer": "Zpěvák",
+    "personality": "Osobnost",
+    "range": "Hlasový rozsah",
+    "mood": "Nálada",
+    "instruments": "Nástroje",
+    "key": "Tónina",
+    "artist": "Interpret",
+    "album": "Album",
+    "playlist": "Seznam skladeb",
+    "words": "Text písně",
+    "shuffle": "Náhodné pořadí",
+    "previous": "Předchozí skladba",
+    "next": "Další skladba",
+    "direction": "Pokyny",
     "make": "Vytvořit hudbu",
     "prompt": "Popište hudbu",
     "lyrics": "Text písně (volitelné)",

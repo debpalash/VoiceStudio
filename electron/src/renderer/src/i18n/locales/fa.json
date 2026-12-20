@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "طراحی صدا",
     "takes_show": "نمایش برگه‌های اخیر",
-    "saved_empty": "طرح‌های ذخیره شده در اینجا ظاهر می‌شوند.",
     "engine_cannot_design": "{{engine}} نمی‌تواند صداها را طراحی کند زیرا به یک کلیپ مرجع نیاز دارد. به موتوری که از طراحی صدا پشتیبانی می‌کند، مانند OmniVoice، یا در عوض یک صدا را شبیه‌سازی کنید.",
     "engine_cannot_reuse_sample": "{{engine}} نمی‌تواند از صدای مرجع استفاده کند، بنابراین نمی‌تواند این صدای ذخیره شده را از نمونه خود مجدداً ترسیم کند. به موتوری که از شبیه‌سازی صدا پشتیبانی می‌کند، مانند OmniVoiceتغییر دهید."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "زبان",
     "community_all_languages": "هر زباني",
     "community_new": "جدید",
+    "community_official": "ساختهٔ VoiceStudio",
     "community_author_profile": "{{author}} در GitHub",
     "zone_community": "جامعه",
     "filters": "پالایه"
@@ -4726,6 +4726,21 @@
     "res_original": "اصلی"
   },
   "music": {
+    "strip": "حذف متن ترانه و همهٔ فراداده‌های آهنگ",
+    "singer": "خواننده",
+    "personality": "شخصیت",
+    "range": "گسترهٔ صدا",
+    "mood": "حال‌وهوا",
+    "instruments": "سازها",
+    "key": "گام",
+    "artist": "هنرمند",
+    "album": "آلبوم",
+    "playlist": "فهرست پخش",
+    "words": "متن ترانه",
+    "shuffle": "پخش تصادفی",
+    "previous": "قطعهٔ قبلی",
+    "next": "قطعهٔ بعدی",
+    "direction": "راهنمای اجرا",
     "make": "ساخت موسیقی",
     "prompt": "موسیقی را توصیف کنید",
     "lyrics": "متن ترانه (اختیاری)",

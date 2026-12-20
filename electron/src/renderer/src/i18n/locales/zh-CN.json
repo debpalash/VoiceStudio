@@ -761,7 +761,6 @@
   "designWorkspace": {
     "title": "设计",
     "takes_show": "显示最近录音",
-    "saved_empty": "已保存的设计会显示在这里。",
     "engine_cannot_design": "{{engine}} 需要参考音频片段，无法设计声音。请切换到支持声音设计的引擎（例如 OmniVoice），或改为克隆声音。",
     "engine_cannot_reuse_sample": "{{engine}} 无法使用参考音频，因此不能用样本重新生成这个已保存的声音。请切换到支持声音克隆的引擎（例如 OmniVoice）。"
   },
@@ -1623,6 +1622,7 @@
     "community_all_packs": "全部",
     "community_language": "语言",
     "community_new": "新",
+    "community_official": "由 VoiceStudio 制作",
     "community_author_profile": "{{author}} 的 GitHub",
     "zone_community": "社区",
     "import_persona": "导入 .ovsvoice 角色包",
@@ -4726,6 +4726,21 @@
     "res_original": "原始"
   },
   "music": {
+    "strip": "移除歌词和所有歌曲元数据",
+    "singer": "歌手",
+    "personality": "性格",
+    "range": "音域",
+    "mood": "氛围",
+    "instruments": "乐器",
+    "key": "调性",
+    "artist": "艺人",
+    "album": "专辑",
+    "playlist": "播放列表",
+    "words": "歌词",
+    "shuffle": "随机播放",
+    "previous": "上一首",
+    "next": "下一首",
+    "direction": "创作指导",
     "make": "创作音乐",
     "prompt": "描述音乐",
     "lyrics": "歌词（选填）",

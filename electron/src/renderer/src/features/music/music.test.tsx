@@ -14,7 +14,13 @@ vi.mock('@/features/settings/engine-install', () => ({
   EngineInstall: ({ id }: { id: string }) => <span>{id}</span>,
 }));
 vi.mock('@/components/waveform-player', () => ({
-  WaveformPlayer: ({ src, continueAs }: { src: string; continueAs?: { title: string; kind: string } }) => (
+  WaveformPlayer: ({
+    src,
+    continueAs,
+  }: {
+    src: string;
+    continueAs?: { title: string; kind: string };
+  }) => (
     <audio data-testid="song" src={src} title={continueAs?.title} data-kind={continueAs?.kind} />
   ),
 }));
@@ -144,4 +150,37 @@ it('lets a returning user cancel and retry without accepting the cancelled take'
   });
   fireEvent.click(retry);
   expect((await screen.findByTestId('song')).getAttribute('src')).toBe('/audio/retry.wav');
+});
+
+it('sends singer direction separately from credits and removes the default instrumental cue', async () => {
+  show(true);
+  await screen.findByText('ace-music-flash');
+  api.mockResolvedValueOnce({ id: 'song', audio_url: '/audio/song.wav', duration_s: 30, seed: 9 });
+  fireEvent.click(screen.getByText('Singer'));
+  fireEvent.change(screen.getByLabelText('Vocal range'), { target: { value: 'Alto' } });
+  fireEvent.change(screen.getByLabelText('Personality'), { target: { value: 'Playful' } });
+  fireEvent.click(screen.getByText('Cover & details'));
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Dawn' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+  const body = JSON.parse(api.mock.calls[1][1].body);
+  expect(body.prompt).not.toContain('Instrumental');
+  expect(body.direction).toEqual({ 'vocal range': 'Alto', personality: 'Playful' });
+  expect(body.credits.title).toBe('Dawn');
+  expect(await screen.findByTestId('song')).toHaveAttribute('title', 'Dawn');
+});
+
+it('counts internal lyric line breaks but ignores trailing whitespace for the engine limit', async () => {
+  show(true);
+  await screen.findByText('ace-music-flash');
+  fireEvent.change(screen.getByDisplayValue(/Instrumental/), { target: { value: 'Jazz' } });
+  const input = screen.getByLabelText(/Lyrics/);
+  const generate = screen.getByRole('button', { name: 'Generate' });
+  const words = 'a'.repeat(4092);
+  fireEvent.change(input, { target: { value: words } });
+  expect(generate).toBeEnabled();
+  fireEvent.change(input, { target: { value: words + '\n' } });
+  expect(generate).toBeEnabled();
+  fireEvent.change(input, { target: { value: 'a\n' + words.slice(1) } });
+  expect(generate).toBeDisabled();
+  expect(screen.getByText('4097 / 4096')).toBeTruthy();
 });

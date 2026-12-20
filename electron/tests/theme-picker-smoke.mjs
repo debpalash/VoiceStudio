@@ -67,7 +67,7 @@ try {
   assert.equal(await original.getAttribute('aria-pressed'), 'false');
 
   await page.evaluate(() => { location.hash = '/integrations'; });
-  const badgeContrast = await page.locator('.integration-badge--works').first().evaluate((badge) => {
+  const badgeContrast = await page.locator('.integrations-summary').first().evaluate((badge) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext('2d');
@@ -80,7 +80,7 @@ try {
       });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
-    paint(getComputedStyle(badge.closest('.integration-card')).backgroundColor);
+    paint(getComputedStyle(document.body).backgroundColor);
     const bg = paint(getComputedStyle(badge).backgroundColor);
     const fg = paint(getComputedStyle(badge).color);
     return (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05);

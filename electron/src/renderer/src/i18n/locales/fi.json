@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Äänen suunnittelu",
     "takes_show": "Näytä viimeaikaiset otteet",
-    "saved_empty": "Tallennetut mallit näkyvät tässä.",
     "engine_cannot_design": "{{engine}} ei voi suunnitella ääniä, koska se tarvitsee referenssileikkeen. Vaihda moottoriin, joka tukee Voice Designia, kuten OmniVoice, tai kloonaa ääni sen sijaan.",
     "engine_cannot_reuse_sample": "{{engine}} ei voi käyttää referenssiääntä, joten se ei voi tehdä tätä tallennettua ääntä uudelleen näytteestään. Vaihda moottoriin, joka tukee äänen kloonausta, kuten OmniVoice."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "Kieli",
     "community_all_languages": "Jokainen kieli",
     "community_new": "Uusi",
+    "community_official": "VoiceStudion luoma",
     "community_author_profile": "{{author}} on GitHub",
     "zone_community": "Yhteisö",
     "filters": "Suodattimet"
@@ -4726,6 +4726,21 @@
     "res_original": "Alkuperäinen"
   },
   "music": {
+    "strip": "Poista sanoitukset ja kaikki kappaleen metatiedot",
+    "singer": "Laulaja",
+    "personality": "Persoonallisuus",
+    "range": "Ääniala",
+    "mood": "Tunnelma",
+    "instruments": "Soittimet",
+    "key": "Sävellaji",
+    "artist": "Artisti",
+    "album": "Albumi",
+    "playlist": "Soittolista",
+    "words": "Sanoitus",
+    "shuffle": "Satunnaistoisto",
+    "previous": "Edellinen kappale",
+    "next": "Seuraava kappale",
+    "direction": "Ohjeet",
     "make": "Luo musiikkia",
     "prompt": "Kuvaile musiikkia",
     "lyrics": "Sanoitus (valinnainen)",

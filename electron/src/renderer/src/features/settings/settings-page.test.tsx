@@ -8,7 +8,9 @@ vi.mock('@tanstack/react-router', async (load) => ({
   ...(await load<typeof import('@tanstack/react-router')>()),
   useRouterState: () => route.pathname,
   useNavigate: () => vi.fn(),
-  Link: ({ to, children }: any) => <a href={'#' + to}>{children}</a>,
+  Link: ({ to, children, preload, className }: any) => (
+    <a href={'#' + to} data-preload={String(preload)} className={className}>{children}</a>
+  ),
   Navigate: ({ to }: { to: string }) => <p>Redirect {to}</p>,
 }));
 vi.mock('../account/use-account', () => ({ useAccount: () => ({ loading: route.loading }) }));
@@ -62,4 +64,16 @@ it('moves from the Settings search field to the first matching destination with 
   fireEvent.change(search, { target: { value: 'Appearance' } });
   fireEvent.keyDown(search, { key: 'ArrowDown' });
   expect(screen.getByRole('link', { name: 'Appearance' })).toHaveFocus();
+});
+
+it('avoids speculative navigation and animated hover trails while scrolling settings', () => {
+  render(<SettingsPage />);
+  const nav = screen.getByRole('navigation', { name: 'Settings' });
+  const links = within(nav).getAllByRole('link');
+  expect(links.length).toBeGreaterThan(5);
+  for (const link of links) {
+    expect(link).toHaveAttribute('data-preload', 'false');
+    expect(link).toHaveClass('transition-none');
+    expect(link.querySelector('svg')).not.toHaveClass('transition-colors');
+  }
 });

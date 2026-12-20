@@ -761,7 +761,6 @@
   "designWorkspace": {
     "title": "Projektuj",
     "takes_show": "Pokaż ostatnie ujęcia",
-    "saved_empty": "Zapisane projekty pojawią się tutaj.",
     "engine_cannot_design": "{{engine}} nie może projektować głosów, ponieważ wymaga klipu referencyjnego. Wybierz silnik obsługujący projektowanie głosu, np. OmniVoice, albo sklonuj głos.",
     "engine_cannot_reuse_sample": "{{engine}} nie może używać dźwięku referencyjnego, więc nie odtworzy tego zapisanego głosu z jego próbki. Wybierz silnik obsługujący klonowanie głosu, np. OmniVoice."
   },
@@ -1661,6 +1660,7 @@
     "community_language": "Język",
     "community_all_languages": "Wszystkie języki",
     "community_new": "Nowe",
+    "community_official": "Autorstwa VoiceStudio",
     "community_author_profile": "{{author}} na GitHubie",
     "zone_community": "Społeczność",
     "import_persona": "Zaimportuj pakiet osobowości .ovsvoice",
@@ -4778,6 +4778,21 @@
     "res_original": "Oryginalna"
   },
   "music": {
+    "strip": "Usuń tekst i wszystkie metadane utworu",
+    "singer": "Wokalista",
+    "personality": "Osobowość",
+    "range": "Skala głosu",
+    "mood": "Nastrój",
+    "instruments": "Instrumenty",
+    "key": "Tonacja",
+    "artist": "Wykonawca",
+    "album": "Album",
+    "playlist": "Lista odtwarzania",
+    "words": "Tekst piosenki",
+    "shuffle": "Odtwarzanie losowe",
+    "previous": "Poprzedni utwór",
+    "next": "Następny utwór",
+    "direction": "Wskazówki",
     "make": "Twórz muzykę",
     "prompt": "Opisz muzykę",
     "lyrics": "Tekst piosenki (opcjonalnie)",

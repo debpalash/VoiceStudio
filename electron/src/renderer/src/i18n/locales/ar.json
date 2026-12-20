@@ -775,7 +775,6 @@
   "designWorkspace": {
     "title": "تصميم",
     "takes_show": "إظهار اللقطات الأخيرة",
-    "saved_empty": "تظهر التصاميم المحفوظة هنا.",
     "engine_cannot_design": "لا يستطيع {{engine}} تصميم الأصوات لأنه يحتاج إلى مقطع مرجعي. انتقل إلى محرك يدعم تصميم الصوت، مثل OmniVoice، أو استنسخ صوتًا بدلًا من ذلك.",
     "engine_cannot_reuse_sample": "لا يستطيع {{engine}} استخدام الصوت المرجعي، لذا لا يمكنه إعادة إنشاء هذا الصوت المحفوظ من عينته. انتقل إلى محرك يدعم استنساخ الصوت، مثل OmniVoice."
   },
@@ -1683,6 +1682,7 @@
     "community_language": "اللغة",
     "community_all_languages": "كل اللغات",
     "community_new": "جديد",
+    "community_official": "من إنشاء VoiceStudio",
     "community_author_profile": "{{author}} على GitHub",
     "zone_community": "المجتمع",
     "import_persona": "قم باستيراد حزمة شخصية .ovsvoice",
@@ -4830,6 +4830,21 @@
     "res_original": "الأصلية"
   },
   "music": {
+    "strip": "إزالة الكلمات وجميع البيانات الوصفية للأغنية",
+    "singer": "المغني",
+    "personality": "الشخصية",
+    "range": "النطاق الصوتي",
+    "mood": "المزاج",
+    "instruments": "الآلات",
+    "key": "المقام",
+    "artist": "الفنان",
+    "album": "الألبوم",
+    "playlist": "قائمة التشغيل",
+    "words": "كلمات الأغنية",
+    "shuffle": "تشغيل عشوائي",
+    "previous": "المقطع السابق",
+    "next": "المقطع التالي",
+    "direction": "التوجيه",
     "make": "إنشاء موسيقى",
     "prompt": "صِف الموسيقى",
     "lyrics": "كلمات الأغنية (اختياري)",

@@ -1010,7 +1010,6 @@
   "designWorkspace": {
     "title": "Disseny de veu",
     "takes_show": "Mostra les preses recents",
-    "saved_empty": "Aquí apareixen els dissenys desats.",
     "engine_cannot_design": "{{engine}} no pot dissenyar veus perquè necessita un clip de referència. Canvieu a un motor que permeti el disseny de veus, com ara OmniVoice, o cloneu una veu.",
     "engine_cannot_reuse_sample": "{{engine}} no pot usar l' àudio de referència, per tant no pot tornar a renderitzar aquesta veu desada des de la seva mostra. Canvieu a un motor que permeti el clonatge de veu, com ara OmniVoice."
   },
@@ -1856,6 +1855,7 @@
     "community_language": "Idioma",
     "community_all_languages": "Tots els idiomes",
     "community_new": "Nou",
+    "community_official": "Creat per VoiceStudio",
     "community_author_profile": "{{author}} sobre GitHub",
     "zone_community": "Comunitat",
     "filters": "Filtres"
@@ -4752,6 +4752,21 @@
     "res_original": "Original"
   },
   "music": {
+    "strip": "Elimina la lletra i totes les metadades de la cançó",
+    "singer": "Cantant",
+    "personality": "Personalitat",
+    "range": "Tessitura",
+    "mood": "Ambient",
+    "instruments": "Instruments",
+    "key": "Tonalitat",
+    "artist": "Artista",
+    "album": "Àlbum",
+    "playlist": "Llista de reproducció",
+    "words": "Lletra",
+    "shuffle": "Reproducció aleatòria",
+    "previous": "Pista anterior",
+    "next": "Pista següent",
+    "direction": "Indicacions",
     "make": "Crea música",
     "prompt": "Descriu la música",
     "lyrics": "Lletra (opcional)",

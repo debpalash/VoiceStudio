@@ -1,13 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-  ArrowLeftRightIcon,
-  LanguagesIcon,
-  MessageSquareIcon,
-  MicIcon,
-  PhoneCallIcon,
-  WandSparklesIcon,
-} from 'lucide-react';
+import { STEP_ICONS } from './workflow-step-node';
 import {
   Dialog,
   DialogContent,
@@ -20,13 +13,14 @@ import {
   makeProcessingWorkflow,
   makeSpeechWorkflow,
   type WorkflowDocument,
+  type StepKind,
 } from './workflow-model';
 
 interface Template {
   id: string;
   name: string;
   description: string;
-  icon: typeof MicIcon;
+  kind: StepKind;
   /** Builds the document and names the step whose settings open first. */
   create(): { document: WorkflowDocument; selectIndex: number };
 }
@@ -37,7 +31,7 @@ export function workflowTemplates(t: TFunction): { group: string; items: Templat
     return {
       id: cleanup ? 'clean_recipe' : 'recipe',
       name,
-      icon: cleanup ? WandSparklesIcon : MessageSquareIcon,
+      kind: cleanup ? 'normalize' : 'speak',
       description: t(cleanup ? 'workflows.template_clean_recipe' : 'workflows.template_recipe'),
       create: () => ({
         document: makeSpeechWorkflow(name, t('workflowRun.sample'), cleanup),
@@ -47,7 +41,7 @@ export function workflowTemplates(t: TFunction): { group: string; items: Templat
   };
   const processing = (
     id: 'transcription' | 'conversion' | 'localization',
-    icon: typeof MicIcon,
+    kind: StepKind,
   ): Template => {
     const name = t(`workflowRun.${id}_recipe`);
     const kinds =
@@ -59,7 +53,7 @@ export function workflowTemplates(t: TFunction): { group: string; items: Templat
     return {
       id,
       name,
-      icon,
+      kind,
       description: t(`workflows.template_${id}`),
       create: () => ({ document: makeProcessingWorkflow(name, [...kinds]), selectIndex: 0 }),
     };
@@ -69,7 +63,7 @@ export function workflowTemplates(t: TFunction): { group: string; items: Templat
     return {
       id,
       name,
-      icon: PhoneCallIcon,
+      kind: 'call',
       description: t(`workflows.template_${id}`),
       create: () => ({
         document: makeCallWorkflow(name, t(`calls.example_${id}_brief`)),
@@ -82,9 +76,9 @@ export function workflowTemplates(t: TFunction): { group: string; items: Templat
     {
       group: t('workflows.group_audio'),
       items: [
-        processing('transcription', MicIcon),
-        processing('conversion', ArrowLeftRightIcon),
-        processing('localization', LanguagesIcon),
+        processing('transcription', 'transcribe'),
+        processing('conversion', 'convert'),
+        processing('localization', 'translate'),
       ],
     },
     {
@@ -116,28 +110,33 @@ export function WorkflowTemplatePicker({
             <section key={group} aria-label={group}>
               <h3>{group}</h3>
               <div className="workflow-template-grid">
-                {items.map((template) => (
-                  <button
-                    key={template.id}
-                    type="button"
-                    className="workflow-template-card"
-                    aria-label={template.name}
-                    aria-describedby={`workflow-template-${template.id}`}
-                    onClick={() => {
-                      const { document, selectIndex } = template.create();
-                      onPick(document, selectIndex);
-                      onOpenChange(false);
-                    }}
-                  >
-                    <span className="workflow-template-card__icon">
-                      <template.icon size={16} aria-hidden="true" />
-                    </span>
-                    <span className="workflow-template-card__text">
-                      <strong>{template.name}</strong>
-                      <span id={`workflow-template-${template.id}`}>{template.description}</span>
-                    </span>
-                  </button>
-                ))}
+                {items.map((template) => {
+                  const Icon = STEP_ICONS[template.kind];
+                  return (
+                    <button
+                      key={template.id}
+                      type="button"
+                      className="workflow-template-card"
+                      aria-label={template.name}
+                      aria-describedby={`workflow-template-${template.id}`}
+                      onClick={() => {
+                        const { document, selectIndex } = template.create();
+                        onPick(document, selectIndex);
+                        onOpenChange(false);
+                      }}
+                    >
+                      <span
+                        className={`workflow-template-card__icon workflow-tone--${template.kind}`}
+                      >
+                        <Icon size={16} aria-hidden="true" />
+                      </span>
+                      <span className="workflow-template-card__text">
+                        <strong>{template.name}</strong>
+                        <span id={`workflow-template-${template.id}`}>{template.description}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </section>
           ))}

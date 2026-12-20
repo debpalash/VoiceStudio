@@ -147,8 +147,21 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
         }
       }}
     >
-      <div className="space-y-3 border-b border-border/50 pb-4 @min-[620px]:col-span-2">
-        <ProfileImageEditor profile={{ ...profile, name: draft.name }} />
+      <div className="space-y-1 border-b border-border/50 pb-2 @min-[620px]:col-span-2">
+        <ProfileImageEditor profile={{ ...profile, name: draft.name }}>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${prefix}-name`}>{t('clone.profile_name')}</Label>
+            <Input
+              id={`${prefix}-name`}
+              value={draft.name}
+              disabled={unavailable}
+              required
+              onChange={(event) =>
+                setDraft((previous) => ({ ...previous, name: event.target.value }))
+              }
+            />
+          </div>
+        </ProfileImageEditor>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {Boolean(profile.verified_own_voice) && (
             <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-success">
@@ -197,8 +210,8 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
       </div>
 
       {(profile.ref_audio_path || profile.locked_audio_path || profile.kind === 'design') && (
-        <section className="space-y-2 rounded-lg bg-muted/25 p-3 @min-[620px]:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <section className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/25 px-3 py-2 @min-[620px]:col-span-2">
+          <div className="flex flex-1 basis-auto flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-medium">
               <Volume2Icon className="size-4 text-muted-foreground" />
               {t('clone.reference_audio')}
@@ -228,101 +241,75 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
               </Button>
             )}
           </div>
-          {replacement ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <FileAudioIcon
-                  className="size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {t('clone.new_reference', { name: replacement.file.name })}
-                </span>
-                {replacement.durationSeconds != null ? (
-                  <span className="text-[length:var(--text-caption)] text-muted-foreground tabular-nums">
-                    {t('clone.duration_seconds', {
-                      seconds: replacement.durationSeconds.toFixed(1),
-                    })}
+          <div
+            className={
+              profile.ref_audio_path || profile.locked_audio_path || replacement || choosing
+                ? 'w-full min-w-0'
+                : 'shrink-0'
+            }
+          >
+            {replacement ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <FileAudioIcon
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {t('clone.new_reference', { name: replacement.file.name })}
                   </span>
+                  {replacement.durationSeconds != null ? (
+                    <span className="text-[length:var(--text-caption)] text-muted-foreground tabular-nums">
+                      {t('clone.duration_seconds', {
+                        seconds: replacement.durationSeconds.toFixed(1),
+                      })}
+                    </span>
+                  ) : null}
+                </div>
+                <ReferenceUsageNote durationSeconds={replacement.durationSeconds} />
+                {replacementUrl ? (
+                  <WaveformPlayer
+                    key={replacementUrl}
+                    src={replacementUrl}
+                    source={'profile-editor-replacement-' + profile.id}
+                    height={32}
+                    compact
+                  />
                 ) : null}
               </div>
-              <ReferenceUsageNote durationSeconds={replacement.durationSeconds} />
-              {replacementUrl ? (
-                <WaveformPlayer
-                  key={replacementUrl}
-                  src={replacementUrl}
-                  source={'profile-editor-replacement-' + profile.id}
-                  height={44}
-                  compact
-                />
-              ) : null}
-            </div>
-          ) : profile.ref_audio_path || profile.locked_audio_path ? (
-            <WaveformPlayer
-              key={profile.audio_url ?? profile.id}
-              src={profileAudioUrl(profile.id, profile.audio_url)}
-              source={'profile-editor-' + profile.id}
-              height={44}
-              compact
-            />
-          ) : (
-            <AudioPreviewButton
-              src={profileAudioUrl(profile.id, profile.audio_url)}
-              source={'profile-editor-' + profile.id}
-              activity="synthesis"
-              disabled={Boolean(ttsBlocker)}
-              disabledLabel={t('engines.none_ready_title')}
-              onReady={() => void client.invalidateQueries({ queryKey: queryKeys.profiles })}
-            />
-          )}
-          {choosing && !replacement && (
-            <div className="flex flex-col gap-2">
-              <ReferenceSourcePicker onAccept={acceptReplacement} />
-            </div>
-          )}
-          {(replacement || choosing) && (
-            <p role="note" className="text-xs text-muted-foreground">
-              {t('clone.replace_reference_hint')}
-            </p>
-          )}
+            ) : profile.ref_audio_path || profile.locked_audio_path ? (
+              <WaveformPlayer
+                key={profile.audio_url ?? profile.id}
+                src={profileAudioUrl(profile.id, profile.audio_url)}
+                source={'profile-editor-' + profile.id}
+                height={32}
+                compact
+              />
+            ) : (
+              <AudioPreviewButton
+                src={profileAudioUrl(profile.id, profile.audio_url)}
+                source={'profile-editor-' + profile.id}
+                activity="synthesis"
+                disabled={Boolean(ttsBlocker)}
+                disabledLabel={t('engines.none_ready_title')}
+                onReady={() => void client.invalidateQueries({ queryKey: queryKeys.profiles })}
+              />
+            )}
+            {choosing && !replacement && (
+              <div className="flex flex-col gap-2">
+                <ReferenceSourcePicker onAccept={acceptReplacement} />
+              </div>
+            )}
+            {(replacement || choosing) && (
+              <p role="note" className="text-xs text-muted-foreground">
+                {t('clone.replace_reference_hint')}
+              </p>
+            )}
+          </div>
         </section>
       )}
 
-      <div className="space-y-1.5">
-        <Label htmlFor={`${prefix}-name`}>{t('clone.profile_name')}</Label>
-        <Input
-          id={`${prefix}-name`}
-          value={draft.name}
-          disabled={unavailable}
-          required
-          onChange={(event) => setDraft((previous) => ({ ...previous, name: event.target.value }))}
-        />
-      </div>
-      {(['ref_text', 'instruct', 'description'] as const).map((field) => (
-        <div key={field} className="space-y-1.5">
-          <Label htmlFor={`${prefix}-${field}`}>
-            {t(
-              field === 'ref_text'
-                ? 'clone.transcript'
-                : field === 'instruct'
-                  ? 'clone.style'
-                  : 'clone.profile_description',
-            )}
-          </Label>
-          <Textarea
-            id={`${prefix}-${field}`}
-            rows={3}
-            maxLength={field === 'description' ? 2000 : undefined}
-            value={draft[field]}
-            disabled={unavailable}
-            className="resize-y"
-            onChange={(event) =>
-              setDraft((previous) => ({ ...previous, [field]: event.target.value }))
-            }
-          />
-        </div>
-      ))}
-      <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2 @min-[620px]:col-span-2">
         <p className="text-sm font-medium">{t('clone.language')}</p>
         <LanguagePicker
           value={draft.language}
@@ -330,6 +317,40 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
           onValueChange={(language) => setDraft((previous) => ({ ...previous, language }))}
         />
       </div>
+
+      <details
+        key={replacement ? 'replacement' : 'current'}
+        open={!!replacement}
+        className="min-w-0 border-y border-border/50 py-3 @min-[620px]:col-span-2"
+      >
+        <summary className="cursor-pointer text-sm font-medium">{t('clone.details')}</summary>
+        <div className="grid gap-3 pt-3">
+          {(['ref_text', 'instruct', 'description'] as const).map((field) => (
+            <div key={field} className="space-y-1.5">
+              <Label htmlFor={`${prefix}-${field}`}>
+                {t(
+                  field === 'ref_text'
+                    ? 'clone.transcript'
+                    : field === 'instruct'
+                      ? 'clone.style'
+                      : 'clone.profile_description',
+                )}
+              </Label>
+              <Textarea
+                id={`${prefix}-${field}`}
+                rows={2}
+                maxLength={field === 'description' ? 2000 : undefined}
+                value={draft[field]}
+                disabled={unavailable}
+                className="min-h-14 resize-y"
+                onChange={(event) =>
+                  setDraft((previous) => ({ ...previous, [field]: event.target.value }))
+                }
+              />
+            </div>
+          ))}
+        </div>
+      </details>
       <div className="min-w-0">
         <PersonaExport profile={profile} disabled={unavailable} />
       </div>
@@ -349,9 +370,9 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
       )}
       <div
         className={cn(
-          'flex min-h-10 items-center gap-2 border-t border-border/50 pt-4',
+          'sticky bottom-0 z-10 flex min-h-10 flex-wrap items-center gap-2 border-t border-border/50 bg-background py-3',
           '@min-[620px]:col-span-2',
-          confirmDelete && 'rounded-lg border border-destructive/20 bg-destructive/5 px-3 pb-3',
+          confirmDelete && 'rounded-lg border border-destructive/20 px-3 pb-3',
         )}
       >
         {confirmDelete ? (

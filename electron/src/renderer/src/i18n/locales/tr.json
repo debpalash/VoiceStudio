@@ -747,7 +747,6 @@
   "designWorkspace": {
     "title": "Tasarla",
     "takes_show": "Son çekimleri göster",
-    "saved_empty": "Kaydedilen tasarımlar burada görünür.",
     "engine_cannot_design": "{{engine}} referans klip gerektirdiği için ses tasarlayamaz. OmniVoice gibi ses tasarımını destekleyen bir motora geçin ya da bunun yerine bir ses klonlayın.",
     "engine_cannot_reuse_sample": "{{engine}} referans ses kullanamadığı için kayıtlı bu sesi örneğinden yeniden oluşturamaz. OmniVoice gibi ses klonlamayı destekleyen bir motora geçin."
   },
@@ -1639,6 +1638,7 @@
     "community_language": "Dil",
     "community_all_languages": "Tüm diller",
     "community_new": "Yeni",
+    "community_official": "VoiceStudio tarafından oluşturuldu",
     "community_author_profile": "GitHub'da {{author}}",
     "zone_community": "Topluluk",
     "import_persona": "Bir .ovsvoice kişi paketini içe aktarın",
@@ -4726,6 +4726,21 @@
     "res_original": "Orijinal"
   },
   "music": {
+    "strip": "Şarkı sözlerini ve tüm şarkı üst verilerini kaldır",
+    "singer": "Şarkıcı",
+    "personality": "Kişilik",
+    "range": "Ses aralığı",
+    "mood": "Ruh hâli",
+    "instruments": "Enstrümanlar",
+    "key": "Ton",
+    "artist": "Sanatçı",
+    "album": "Albüm",
+    "playlist": "Çalma listesi",
+    "words": "Şarkı sözleri",
+    "shuffle": "Karıştır",
+    "previous": "Önceki parça",
+    "next": "Sonraki parça",
+    "direction": "Yönergeler",
     "make": "Müzik oluştur",
     "prompt": "Müziği tarif edin",
     "lyrics": "Şarkı sözleri (isteğe bağlı)",

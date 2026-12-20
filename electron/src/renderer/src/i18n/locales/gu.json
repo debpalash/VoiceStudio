@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "અવાજની રચના",
     "takes_show": "તાજેતરના ટેકસ બતાવો",
-    "saved_empty": "સંગ્રહ કરેલ ડિઝાઇનો અહીં દેખાય છે.",
     "engine_cannot_design": "{{engine}} અવાજોને ડિઝાઇન કરી શકતા નથી કારણ કે તેને સંદર્ભ ક્લિપની જરૂર છે. એંજીનમાં બદલો કે જે અવાજ ડિઝાઇને આધાર આપે છે, જેમ કે OmniVoice, અથવા તેની જગ્યાએ અવાજ ક્લોન કરો.",
     "engine_cannot_reuse_sample": "{{engine}} સંદર્ભ ઓડિયો વાપરી શકતું નથી, તેથી તે તેના નમૂનામાંથી આ સંગ્રહાયેલ અવાજને ફરીથી રેન્ડર કરી શકતું નથી. એંજીનમાં બદલો કે જે અવાજ ક્લોનિંગને આધાર આપે છે, જેમ કે OmniVoice."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "ભાષા",
     "community_all_languages": "દરેક ભાષા",
     "community_new": "નવું",
+    "community_official": "VoiceStudio દ્વારા બનાવેલ",
     "community_author_profile": "{{author}} પર GitHub",
     "zone_community": "સમુદાય",
     "filters": "ગાળકો"
@@ -4726,6 +4726,21 @@
     "res_original": "મૂળ"
   },
   "music": {
+    "strip": "ગીતના શબ્દો અને બધો મેટાડેટા દૂર કરો",
+    "singer": "ગાયક",
+    "personality": "વ્યક્તિત્વ",
+    "range": "સ્વર વિસ્તાર",
+    "mood": "ભાવ",
+    "instruments": "વાદ્યો",
+    "key": "સ્વરપટ્ટી",
+    "artist": "કલાકાર",
+    "album": "આલ્બમ",
+    "playlist": "પ્લેલિસ્ટ",
+    "words": "ગીતના શબ્દો",
+    "shuffle": "મિશ્ર ક્રમ",
+    "previous": "પાછલું ગીત",
+    "next": "આગલું ગીત",
+    "direction": "સૂચનાઓ",
     "make": "સંગીત બનાવો",
     "prompt": "સંગીતનું વર્ણન કરો",
     "lyrics": "ગીતના શબ્દો (વૈકલ્પિક)",

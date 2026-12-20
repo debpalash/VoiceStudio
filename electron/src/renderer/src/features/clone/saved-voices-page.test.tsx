@@ -10,7 +10,14 @@ vi.mock('@/lib/store/workspace', () => ({
   setWorkspace: vi.fn(),
   useWorkspace: () => ({ editingProfileId: null }),
 }));
-vi.mock('./voices-sidebar', () => ({ SavedVoices: () => <div>voice library</div> }));
+vi.mock('./voices-sidebar', () => ({
+  SavedVoices: ({ actions }: { actions: ReactNode }) => (
+    <>
+      <div>voice library</div>
+      {actions}
+    </>
+  ),
+}));
 vi.mock('./edit-profile', () => ({ EditProfile: () => null }));
 vi.mock('@/components/app-shell/workspace-header', () => ({
   WorkspaceHeader: ({ children }: { children: ReactNode }) => <header>{children}</header>,
@@ -28,6 +35,8 @@ it('keeps saved profiles as the page content and exposes both creation paths', (
   render(<SavedVoicesPage />);
   expect(screen.getByText('voice library')).toBeInTheDocument();
 
+  expect(screen.getByRole('banner').querySelector('button')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'cloneFlow.add_voice' }));
   fireEvent.click(screen.getByRole('button', { name: 'clone.title' }));
   expect(mocks.navigate).toHaveBeenCalledWith({ to: '/clone' });
 

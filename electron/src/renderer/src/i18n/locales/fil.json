@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Pagdisenyo",
     "takes_show": "Ipakita ang mga kamakailang pag-aari",
-    "saved_empty": "Ang mga naka-save na disenyo ay lilitaw dito.",
     "engine_cannot_design": "{{engine}} hindi maaaring magdisenyo ng mga boses dahil kailangan nito ng isang reference clip. Maglipat sa isang engine na sumusuporta sa Voice Design, tulad ng OmniVoice, o klon ng isang boses sa halip.",
     "engine_cannot_reuse_sample": "{{engine}} hindi maaaring gumamit ng reference audio, kaya hindi ito maaaring muling i-render ang naka-save na boses mula sa sample nito. Maglipat sa isang engine na sumusuporta sa cloning ng boses, tulad ng OmniVoice."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "Wika",
     "community_all_languages": "Ang bawat wika",
     "community_new": "Bago",
+    "community_official": "Ginawa ng VoiceStudio",
     "community_author_profile": "{{author}} sa GitHub",
     "zone_community": "Komunidad",
     "filters": "Mga filter"
@@ -4726,6 +4726,21 @@
     "res_original": "Orihinal"
   },
   "music": {
+    "strip": "Alisin ang liriko at lahat ng metadata ng kanta",
+    "singer": "Mang-aawit",
+    "personality": "Personalidad",
+    "range": "Saklaw ng boses",
+    "mood": "Damdamin",
+    "instruments": "Mga instrumento",
+    "key": "Tono",
+    "artist": "Artista",
+    "album": "Album",
+    "playlist": "Playlist",
+    "words": "Liriko",
+    "shuffle": "Balasahin",
+    "previous": "Nakaraang kanta",
+    "next": "Susunod na kanta",
+    "direction": "Mga tagubilin",
     "make": "Gumawa ng musika",
     "prompt": "Ilarawan ang musika",
     "lyrics": "Mga titik ng kanta (opsyonal)",

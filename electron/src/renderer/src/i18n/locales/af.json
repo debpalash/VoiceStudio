@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "Stemontwerp",
     "takes_show": "Vertoon onlangse take",
-    "saved_empty": "Gestoor ontwerpe verskyn hier.",
     "engine_cannot_design": "{{engine}} kan nie stemme ontwerp nie omdat dit 'n verwysingsklip benodig. Skakel na 'n masjien wat stemontwerp ondersteun, soos OmniVoice, of kloon 'n stem in plaas daarvan.",
     "engine_cannot_reuse_sample": "{{engine}} kan nie verwysings-oudio gebruik nie, dus kan dit nie hierdie gestoorde stem van sy voorbeeld hervertoon nie. Skakel na 'n masjien wat stemklonering ondersteun, soos OmniVoice."
   },
@@ -1845,6 +1844,7 @@
     "community_language": "Taal",
     "community_all_languages": "Elke taal",
     "community_new": "Nuwe",
+    "community_official": "Deur VoiceStudio geskep",
     "community_author_profile": "{{author}} op GitHub",
     "zone_community": "Gemeenskap",
     "filters": "Filters"
@@ -4726,6 +4726,21 @@
     "res_original": "Oorspronklike"
   },
   "music": {
+    "strip": "Verwyder liedteks en alle liedjiemetadata",
+    "singer": "Sanger",
+    "personality": "Persoonlikheid",
+    "range": "Stemomvang",
+    "mood": "Stemming",
+    "instruments": "Instrumente",
+    "key": "Toonsoort",
+    "artist": "Kunstenaar",
+    "album": "Album",
+    "playlist": "Snitlys",
+    "words": "Liedteks",
+    "shuffle": "Skommel",
+    "previous": "Vorige snit",
+    "next": "Volgende snit",
+    "direction": "Aanwysings",
     "make": "Maak musiek",
     "prompt": "Beskryf die musiek",
     "lyrics": "Liedteks (opsioneel)",

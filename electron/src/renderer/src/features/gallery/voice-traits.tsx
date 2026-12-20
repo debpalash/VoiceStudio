@@ -23,7 +23,13 @@ function trait(value: unknown) {
   return typeof value === 'string' && value !== 'Auto' ? value : '';
 }
 
-export function VoiceTraits({ item }: { item: Archetype | CommunityItem }) {
+export function VoiceTraits({
+  item,
+  compact = false,
+}: {
+  item: Archetype | CommunityItem;
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   const gender = trait(item.facets?.gender);
   const accent = trait(item.facets?.accent);
@@ -55,36 +61,49 @@ export function VoiceTraits({ item }: { item: Archetype | CommunityItem }) {
       <TooltipTrigger
         render={<button type="button" />}
         aria-label={description}
-        className="mt-2 flex max-w-full flex-wrap items-center gap-2 self-start rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className={`flex max-w-full flex-wrap items-center self-start rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring ${compact ? 'min-h-6 gap-1.5' : 'mt-2 gap-2'}`}
       >
-        {Gender && (
-          <span
-            className={`grid size-6 place-items-center rounded-full bg-linear-to-br from-current/20 to-current/5 ring-1 ring-inset ring-current/20 ${gender === 'female' ? 'text-fuchsia-700 dark:text-fuchsia-300' : 'text-sky-700 dark:text-sky-300'}`}
-          >
-            <Gender aria-hidden="true" strokeWidth={2.4} className="size-4" />
-          </span>
-        )}
-        {whisper && (
-          <WindIcon
-            aria-hidden="true"
-            className="size-6 rounded-full bg-teal-500/10 p-1 text-teal-700 ring-1 ring-inset ring-current/20 dark:text-teal-300"
-          />
-        )}
-        {region && (
-          <span className="inline-flex items-center gap-2">
-            {Flag ? (
-              <span className="relative size-5 shrink-0 overflow-hidden rounded-full shadow-sm ring-1 ring-foreground/20">
-                <Flag aria-hidden="true" className="size-full" />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-full bg-linear-to-br from-white/25 via-transparent to-black/15 ring-1 ring-inset ring-white/20"
-                />
-              </span>
-            ) : (
-              <GlobeIcon aria-hidden="true" className="size-5 text-teal-700 dark:text-teal-300" />
-            )}
+        {compact ? (
+          <>
+            {Gender && <Gender aria-hidden="true" className="size-4" />}
+            {whisper && <WindIcon aria-hidden="true" className="size-4" />}
             {region}
-          </span>
+          </>
+        ) : (
+          <>
+            {Gender && (
+              <span
+                className={`grid size-6 place-items-center rounded-full bg-linear-to-br from-current/20 to-current/5 ring-1 ring-inset ring-current/20 ${gender === 'female' ? 'text-fuchsia-700 dark:text-fuchsia-300' : 'text-sky-700 dark:text-sky-300'}`}
+              >
+                <Gender aria-hidden="true" strokeWidth={2.4} className="size-4" />
+              </span>
+            )}
+            {whisper && (
+              <WindIcon
+                aria-hidden="true"
+                className="size-6 rounded-full bg-teal-500/10 p-1 text-teal-700 ring-1 ring-inset ring-current/20 dark:text-teal-300"
+              />
+            )}
+            {region && (
+              <span className="inline-flex items-center gap-2">
+                {Flag ? (
+                  <span className="relative size-5 shrink-0 overflow-hidden rounded-full shadow-sm ring-1 ring-foreground/20">
+                    <Flag aria-hidden="true" className="size-full" />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-linear-to-br from-white/25 via-transparent to-black/15 ring-1 ring-inset ring-white/20"
+                    />
+                  </span>
+                ) : (
+                  <GlobeIcon
+                    aria-hidden="true"
+                    className="size-5 text-teal-700 dark:text-teal-300"
+                  />
+                )}
+                {region}
+              </span>
+            )}
+          </>
         )}
         {!region && !Gender && !whisper && details}
       </TooltipTrigger>

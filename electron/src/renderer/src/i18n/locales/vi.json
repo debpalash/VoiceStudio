@@ -747,7 +747,6 @@
   "designWorkspace": {
     "title": "Thiết kế",
     "takes_show": "Hiện các bản gần đây",
-    "saved_empty": "Các thiết kế đã lưu hiển thị ở đây.",
     "engine_cannot_design": "{{engine}} không thể thiết kế giọng nói vì cần một đoạn âm thanh tham chiếu. Hãy chuyển sang công cụ hỗ trợ thiết kế giọng nói, chẳng hạn OmniVoice, hoặc nhân bản một giọng nói.",
     "engine_cannot_reuse_sample": "{{engine}} không thể dùng âm thanh tham chiếu nên không thể tạo lại giọng đã lưu này từ mẫu của nó. Hãy chuyển sang công cụ hỗ trợ nhân bản giọng nói, chẳng hạn OmniVoice."
   },
@@ -1639,6 +1638,7 @@
     "community_language": "Ngôn ngữ",
     "community_all_languages": "Tất cả ngôn ngữ",
     "community_new": "Mới",
+    "community_official": "Do VoiceStudio tạo",
     "community_author_profile": "{{author}} trên GitHub",
     "zone_community": "Cộng đồng",
     "import_persona": "Nhập gói cá nhân .ovsvoice",
@@ -4726,6 +4726,21 @@
     "res_original": "Gốc"
   },
   "music": {
+    "strip": "Xóa lời bài hát và toàn bộ siêu dữ liệu của bài hát",
+    "singer": "Ca sĩ",
+    "personality": "Tính cách",
+    "range": "Âm vực",
+    "mood": "Tâm trạng",
+    "instruments": "Nhạc cụ",
+    "key": "Tông",
+    "artist": "Nghệ sĩ",
+    "album": "Album",
+    "playlist": "Danh sách phát",
+    "words": "Lời bài hát",
+    "shuffle": "Phát ngẫu nhiên",
+    "previous": "Bài trước",
+    "next": "Bài tiếp theo",
+    "direction": "Chỉ dẫn",
     "make": "Tạo nhạc",
     "prompt": "Mô tả âm nhạc",
     "lyrics": "Lời bài hát (không bắt buộc)",

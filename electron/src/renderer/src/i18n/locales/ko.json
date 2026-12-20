@@ -747,7 +747,6 @@
   "designWorkspace": {
     "title": "디자인",
     "takes_show": "최근 테이크 보기",
-    "saved_empty": "저장한 디자인이 여기에 표시됩니다.",
     "engine_cannot_design": "{{engine}}은(는) 참조 클립이 필요해서 음성을 디자인할 수 없습니다. OmniVoice처럼 음성 디자인을 지원하는 엔진으로 전환하거나, 대신 음성을 복제하세요.",
     "engine_cannot_reuse_sample": "{{engine}}은(는) 참조 오디오를 사용할 수 없어 저장된 이 음성을 샘플로 다시 생성할 수 없습니다. OmniVoice처럼 음성 복제를 지원하는 엔진으로 전환하세요."
   },
@@ -1635,6 +1634,7 @@
     "community_language": "언어",
     "community_all_languages": "모든 언어",
     "community_new": "새로움",
+    "community_official": "VoiceStudio 제작",
     "community_author_profile": "GitHub의 {{author}}",
     "zone_community": "커뮤니티",
     "import_persona": ".ovsvoice 페르소나 번들 가져오기",
@@ -4726,6 +4726,21 @@
     "res_original": "원본"
   },
   "music": {
+    "strip": "가사와 모든 곡 메타데이터 삭제",
+    "singer": "가수",
+    "personality": "성격",
+    "range": "음역",
+    "mood": "분위기",
+    "instruments": "악기",
+    "key": "조성",
+    "artist": "아티스트",
+    "album": "앨범",
+    "playlist": "재생목록",
+    "words": "가사",
+    "shuffle": "무작위 재생",
+    "previous": "이전 곡",
+    "next": "다음 곡",
+    "direction": "연출 지시",
     "make": "음악 만들기",
     "prompt": "음악 설명",
     "lyrics": "가사(선택 사항)",

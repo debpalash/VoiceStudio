@@ -1,5 +1,14 @@
+import { VirtualGrid } from '@/components/virtual-list';
 import { runRendererTask } from '@/lib/global-error-recovery';
-import { ChevronRightIcon, SearchIcon } from 'lucide-react';
+// @ts-expect-error shared JSX component has no declaration file
+import SearchableSelect from '@shared/components/SearchableSelect';
+import {
+  BadgeCheckIcon,
+  ChevronRightIcon,
+  SearchIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from 'lucide-react';
 import { memo, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
@@ -27,6 +36,10 @@ function entriesWithCapabilities(): CardEntry[] {
   return cardEntries;
 }
 
+const cardKey = (entry: CardEntry) => entry.slug;
+// Keep the keyboard-focused row mounted, with no additional pinned cards.
+const pinnedKeys = [] as const;
+
 const IntegrationCard = memo(function IntegrationCard({
   entry,
   onOpen,
@@ -36,37 +49,27 @@ const IntegrationCard = memo(function IntegrationCard({
 }) {
   const { t } = useTranslation();
   return (
-    // content-visibility: auto skips off-screen cards, which empties a name
-    // taken from their contents, so name the button explicitly.
     <button
       type="button"
       aria-label={entry.name}
       onClick={() => onOpen(entry.slug)}
       className="integration-card"
     >
-      <div className="integration-card-top">
+      <span className="integration-logo">
         <img src={entry.logoUrl} alt="" loading="lazy" decoding="async" />
-        <ChevronRightIcon aria-hidden="true" />
-      </div>
-      <div className="integration-card-title">
+      </span>
+      <div className="min-w-0">
         <h3>{entry.name}</h3>
-        <span className="integration-badge integration-badge--works">
-          {t('integrationCatalog.worksWith')}
-        </span>
+        <p>
+          {entry.capabilities.length
+            ? entry.capabilities.map((key) => t(key)).join(' · ')
+            : t(integrationCategoryKey(entry.category))}
+        </p>
         {entry.featured && (
-          <span className="integration-badge integration-badge--featured">
-            {t('integrationCatalog.featured')}
-          </span>
+          <span className="integration-badge--featured">{t('integrationCatalog.featured')}</span>
         )}
       </div>
-      {entry.capabilities.length > 0 && (
-        <p className="integration-card-capabilities">
-          {entry.capabilities.map((key) => t(key)).join(' · ')}
-        </p>
-      )}
-      <span className="integration-card-url" title={entry.url}>
-        {new URL(entry.url).hostname}
-      </span>
+      <ChevronRightIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
     </button>
   );
 });
@@ -76,7 +79,13 @@ export function IntegrationsPage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
+  const scroll = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const resetSearch = () => {
+    setQuery('');
+    if (scroll.current) scroll.current.scrollTop = 0;
+    search.current?.focus();
+  };
   const deferredQuery = useDeferredValue(query);
   // Every logo opens its in-app page; vendor websites are only on its Website card.
   const openIntegration = useMemo(
@@ -127,45 +136,64 @@ export function IntegrationsPage() {
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('integrationCatalog.title')}</h1>
       </WorkspaceHeader>
-      <div className="integrations-content">
+      <div className="integrations-content studio-scrollbar" ref={scroll}>
         <div className="integrations-container">
           <div className="integrations-toolbar">
-            <label className="integrations-search">
+            <div className="integrations-search">
               <SearchIcon aria-hidden="true" />
               <Input
                 ref={search}
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  if (scroll.current) scroll.current.scrollTop = 0;
+                }}
                 placeholder={t('common.search')}
                 aria-label={t('common.search')}
               />
-            </label>
-            <div
-              className="integrations-filters"
-              role="group"
-              aria-label={t('integrationCatalog.categoryFilter')}
-            >
-              <button
-                type="button"
-                aria-pressed={category === null}
-                onClick={() => setCategory(null)}
-              >
-                {t('integrationCatalog.category.all')}
-              </button>
-              {categories.map((id) => (
-                <button
-                  type="button"
-                  key={id}
-                  aria-pressed={category === id}
-                  onClick={() => setCategory(category === id ? null : id)}
+              {query && filtered.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('languagePicker.clearSearch')}
+                  onClick={resetSearch}
                 >
-                  {t(integrationCategoryKey(id))}
-                </button>
-              ))}
+                  <XIcon />
+                </Button>
+              )}
+            </div>
+            <div className="integrations-category">
+              <SearchableSelect
+                menuPortal
+                ariaLabel={t('integrationCatalog.categoryFilter')}
+                value={category ?? 'all'}
+                options={[
+                  { value: 'all', label: t('integrationCatalog.category.all') },
+                  ...categories.map((id) => ({ value: id, label: t(integrationCategoryKey(id)) })),
+                ]}
+                buttonClassName="rounded-lg border border-border bg-card px-3 h-9 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                renderValue={({ label }: { label: string }) => (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <SlidersHorizontalIcon
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                    <span className="truncate">{label}</span>
+                  </span>
+                )}
+                onChange={(id: string) => {
+                  setCategory(id === 'all' ? null : id);
+                  if (scroll.current) scroll.current.scrollTop = 0;
+                }}
+              />
             </div>
           </div>
-
-          <div aria-live="polite">
+          <div className="integrations-summary">
+            <BadgeCheckIcon aria-hidden="true" className="size-4 text-primary" />
+            {t('integrationCatalog.worksWith')}
+            <span role="status">{filtered.length.toLocaleString()}</span>
+          </div>
+          <div>
             {sections.map((section) => (
               <section
                 key={section.id}
@@ -178,25 +206,25 @@ export function IntegrationsPage() {
                     <span>{section.entries.length}</span>
                   </div>
                 )}
-                <div className="integrations-grid">
-                  {section.entries.map((entry) => (
-                    <IntegrationCard key={entry.slug} entry={entry} onOpen={openIntegration} />
-                  ))}
-                </div>
+                <VirtualGrid
+                  items={section.entries}
+                  aria-label={t(section.heading ?? 'integrationCatalog.title')}
+                  scrollRef={scroll}
+                  minCardWidth={236}
+                  gap={10}
+                  threshold={12}
+                  estimateRowSize={82}
+                  pinnedKeys={pinnedKeys}
+                  getKey={cardKey}
+                  renderCard={(entry) => <IntegrationCard entry={entry} onOpen={openIntegration} />}
+                />
               </section>
             ))}
             {filtered.length === 0 && (
               <div className="integrations-empty">
                 <SearchIcon aria-hidden="true" className="size-6 text-primary" />
                 <p>{t('common.no_matches')}</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setQuery('');
-                    search.current?.focus();
-                  }}
-                >
+                <Button variant="outline" size="sm" onClick={resetSearch}>
                   {t('languagePicker.clearSearch')}
                 </Button>
               </div>

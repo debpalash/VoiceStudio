@@ -8,14 +8,17 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
-Open Design from the cloning sidebar or command search. Choose a preset or adjust
-voice traits, write a script, and synthesize. The existing Tauri category, conflict
+Open **Voice → Design** or use command search. Describe the voice, then use the
+Auto, Male, or Female controls below the prompt. Expand **Details** to adjust
+age, pitch, style, accents, and the seed. Expand **Starting points** to choose a preset. The list closes after selection.
+Write a script and synthesize. When a faster render is available, the lightning
+button beside the voice controls opens the timing comparison. The existing Tauri category, conflict
 resolution and seed helpers build the request; clone references are never forwarded.
 A seed stays fixed while adjusting traits, and New seed creates another identity.
 
-Save as voice profile stores the seed and validated attribute state using the existing
+Enter a profile name and press Enter or click **Save**. **Save as voice profile** stores the seed and validated attribute state using the existing
 backend profile endpoint. Choose the voice above the script to open the saved
-designs in the sidebar. Keyboard focus moves to the current design or the first saved voice.
+designs in a popover. Use the pencil to edit a profile. Expand **Details** in the editor for transcript, style and description. Keyboard focus moves to the current design or the first saved voice.
 Generation uses the shared lifecycle, cancellation, progress and Vidstack output player.
 Local natural-language trait extraction calls the existing deterministic mapper;
 manual choices cancel queued or running mappings. Personality and demo starting points,

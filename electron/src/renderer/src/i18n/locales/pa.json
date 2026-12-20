@@ -1003,7 +1003,6 @@
   "designWorkspace": {
     "title": "ਡਿਜ਼ਾਇਨ",
     "takes_show": "ਤਾਜ਼ਾ ਟੈਕ ਵੇਖੋ",
-    "saved_empty": "ਸੰਭਾਲੇ ਡਿਜ਼ਾਈਨ ਇੱਥੇ ਵੇਖਾਏ ਜਾਣਗੇ ।",
     "engine_cannot_design": "{{engine}} ਆਵਾਜ਼ਾਂ ਡਿਜ਼ਾਈਨ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਕਿਉਂਕਿ ਇਸ ਨੂੰ ਇੱਕ ਹਵਾਲਾ ਕਲਿੱਪ ਦੀ ਲੋੜ ਹੈ। ਇੱਕ ਇੰਜਣ ਲਈ ਬਦਲੋ, ਜੋ ਕਿ ਆਵਾਜ਼ ਡਿਜ਼ਾਈਨ ਲਈ ਸਹਾਇਕ ਹੈ, ਜਿਵੇਂ ਕਿ OmniVoice, ਜਾਂ ਇਸ ਦੀ ਬਜਾਏ ਆਵਾਜ਼ ਕਲੋਨ ਕਰੋ।",
     "engine_cannot_reuse_sample": "{{engine}} ਰਿਫਰੈੱਸ ਆਡੀਓ ਵਰਤ ਨਹੀਂ ਸਕਦਾ, ਇਸ ਲਈ ਇਹ ਇਸ ਸੈਪਲ ਤੋਂ ਸੰਭਾਲੀ ਆਵਾਜ਼ ਨੂੰ ਮੁੜ-ਰੈਂਡਰ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ। ਇੱਕ ਇੰਜਣ ਲਈ ਬਦਲੋ, ਜੋ ਕਿ ਆਵਾਜ਼ ਕਲੋਨਿੰਗ ਲਈ ਸਹਾਇਕ ਹੈ, ਜਿਵੇਂ ਕਿ OmniVoice।"
   },
@@ -1845,6 +1844,7 @@
     "community_language": "ਭਾਸ਼ਾ",
     "community_all_languages": "ਹਰ ਭਾਸ਼ਾ",
     "community_new": "ਨਵਾਂ",
+    "community_official": "VoiceStudio ਵੱਲੋਂ ਬਣਾਇਆ ਗਿਆ",
     "community_author_profile": "{{author}} ਉੱਤੇ GitHub",
     "zone_community": "ਕਮਿਊਨਟੀ",
     "filters": "ਫਿਲਟਰ"
@@ -4726,6 +4726,21 @@
     "res_original": "ਅਸਲੀ"
   },
   "music": {
+    "strip": "ਗੀਤ ਦੇ ਬੋਲ ਅਤੇ ਸਾਰਾ ਮੈਟਾਡਾਟਾ ਹਟਾਓ",
+    "singer": "ਗਾਇਕ",
+    "personality": "ਸ਼ਖ਼ਸੀਅਤ",
+    "range": "ਸੁਰਾਂ ਦੀ ਸੀਮਾ",
+    "mood": "ਮੂਡ",
+    "instruments": "ਸਾਜ਼",
+    "key": "ਸੁਰ",
+    "artist": "ਕਲਾਕਾਰ",
+    "album": "ਐਲਬਮ",
+    "playlist": "ਪਲੇਲਿਸਟ",
+    "words": "ਗੀਤ ਦੇ ਬੋਲ",
+    "shuffle": "ਰਲਵਾਂ ਕ੍ਰਮ",
+    "previous": "ਪਿਛਲਾ ਗੀਤ",
+    "next": "ਅਗਲਾ ਗੀਤ",
+    "direction": "ਹਦਾਇਤਾਂ",
     "make": "ਸੰਗੀਤ ਬਣਾਓ",
     "prompt": "ਸੰਗੀਤ ਦਾ ਵਰਣਨ ਕਰੋ",
     "lyrics": "ਗੀਤ ਦੇ ਬੋਲ (ਵਿਕਲਪਿਕ)",

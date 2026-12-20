@@ -747,7 +747,6 @@
   "designWorkspace": {
     "title": "Ontwerpen",
     "takes_show": "Recente opnames tonen",
-    "saved_empty": "Opgeslagen ontwerpen verschijnen hier.",
     "engine_cannot_design": "{{engine}} kan geen stemmen ontwerpen, omdat het een referentieclip nodig heeft. Kies een engine die stemontwerp ondersteunt, zoals OmniVoice, of kloon in plaats daarvan een stem.",
     "engine_cannot_reuse_sample": "{{engine}} kan geen referentieaudio gebruiken en deze opgeslagen stem dus niet opnieuw maken uit het voorbeeld. Kies een engine die stemklonen ondersteunt, zoals OmniVoice."
   },
@@ -1639,6 +1638,7 @@
     "community_language": "Taal",
     "community_all_languages": "Alle talen",
     "community_new": "Nieuw",
+    "community_official": "Gemaakt door VoiceStudio",
     "community_author_profile": "{{author}} op GitHub",
     "zone_community": "Community",
     "import_persona": "Importeer een .ovsvoice-personabundel",
@@ -4726,6 +4726,21 @@
     "res_original": "Origineel"
   },
   "music": {
+    "strip": "Songtekst en alle metadata van het nummer verwijderen",
+    "singer": "Zanger",
+    "personality": "Persoonlijkheid",
+    "range": "Stembereik",
+    "mood": "Sfeer",
+    "instruments": "Instrumenten",
+    "key": "Toonsoort",
+    "artist": "Artiest",
+    "album": "Album",
+    "playlist": "Afspeellijst",
+    "words": "Songtekst",
+    "shuffle": "Willekeurige volgorde",
+    "previous": "Vorig nummer",
+    "next": "Volgend nummer",
+    "direction": "Aanwijzingen",
     "make": "Muziek maken",
     "prompt": "Beschrijf de muziek",
     "lyrics": "Songtekst (optioneel)",

@@ -65,7 +65,7 @@ export function WorkflowStepPalette({
                   render={
                     <button
                       type="button"
-                      className={`workflow-step-palette__button workflow-palette-icon--${kind}`}
+                      className={`workflow-step-palette__button workflow-tone--${kind}`}
                       aria-label={label}
                       disabled={disabled}
                       draggable={!disabled}

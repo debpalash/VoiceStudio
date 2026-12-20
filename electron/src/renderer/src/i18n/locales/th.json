@@ -747,7 +747,6 @@
   "designWorkspace": {
     "title": "สร้างเสียง",
     "takes_show": "แสดงเทคล่าสุด",
-    "saved_empty": "งานออกแบบที่บันทึกจะแสดงที่นี่",
     "engine_cannot_design": "{{engine}} ออกแบบเสียงไม่ได้ เพราะต้องใช้คลิปอ้างอิง เปลี่ยนไปใช้เอนจินที่รองรับการออกแบบเสียง เช่น OmniVoice หรือโคลนเสียงแทน",
     "engine_cannot_reuse_sample": "{{engine}} ใช้เสียงอ้างอิงไม่ได้ จึงสร้างเสียงที่บันทึกไว้นี้ใหม่จากตัวอย่างไม่ได้ เปลี่ยนไปใช้เอนจินที่รองรับการโคลนเสียง เช่น OmniVoice"
   },
@@ -1639,6 +1638,7 @@
     "community_language": "ภาษา",
     "community_all_languages": "ทุกภาษา",
     "community_new": "ใหม่",
+    "community_official": "สร้างโดย VoiceStudio",
     "community_author_profile": "{{author}} บน GitHub",
     "zone_community": "ชุมชน",
     "import_persona": "นำเข้าชุดบุคคล .ovsvoice",
@@ -4726,6 +4726,21 @@
     "res_original": "ต้นฉบับ"
   },
   "music": {
+    "strip": "ลบเนื้อเพลงและข้อมูลเมตาทั้งหมดของเพลง",
+    "singer": "นักร้อง",
+    "personality": "บุคลิก",
+    "range": "ช่วงเสียง",
+    "mood": "อารมณ์",
+    "instruments": "เครื่องดนตรี",
+    "key": "คีย์",
+    "artist": "ศิลปิน",
+    "album": "อัลบั้ม",
+    "playlist": "เพลย์ลิสต์",
+    "words": "เนื้อเพลง",
+    "shuffle": "สุ่มเล่น",
+    "previous": "เพลงก่อนหน้า",
+    "next": "เพลงถัดไป",
+    "direction": "คำแนะนำ",
     "make": "สร้างเพลง",
     "prompt": "อธิบายดนตรี",
     "lyrics": "เนื้อเพลง (ไม่บังคับ)",

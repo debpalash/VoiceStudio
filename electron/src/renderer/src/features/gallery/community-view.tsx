@@ -2,6 +2,12 @@ import { createPortal } from 'react-dom';
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import { buttonVariants } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { ModelLicenseIcon } from '@/features/settings/model-license-icon';
+import {
+  modelLicenseCategory,
+  modelLicenseCategoryKey,
+} from '@/features/settings/model-license-contract';
 import { VoiceTraits } from './voice-traits';
 import { useGalleryPreviews, UseVoiceButton, GalleryPageEnd } from './gallery-grid';
 import { VoiceCover, voiceCard } from './voice-cover';
@@ -10,6 +16,7 @@ import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/re
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
+  BadgeCheckIcon,
   ListFilterIcon,
   RotateCcwIcon,
   PlusIcon,
@@ -452,16 +459,35 @@ export function CommunityView({
                 <div className="flex flex-1 flex-col gap-2 px-4 pb-3 pt-2">
                   <div className="flex items-center gap-2">
                     <h2
-                      className="min-w-0 flex-1 text-base font-semibold tracking-tight wrap-anywhere"
+                      className="min-w-0 text-base font-semibold tracking-tight wrap-anywhere"
                       title={item.name}
                     >
                       {item.name}
                     </h2>
+                    {isOfficial(item) && (
+                      <Tooltip>
+                        <TooltipTrigger
+                          aria-label={t('gallery.community_official')}
+                          className="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <BadgeCheckIcon
+                            aria-hidden="true"
+                            className="size-4 fill-sky-600 text-white dark:fill-sky-300 dark:text-card"
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent>{t('gallery.community_official')}</TooltipContent>
+                      </Tooltip>
+                    )}
                     {isNewItem(item) && (
-                      <Badge variant="secondary">{t('gallery.community_new')}</Badge>
+                      <Badge className="ms-auto" variant="secondary">
+                        {t('gallery.community_new')}
+                      </Badge>
                     )}
                   </div>
-                  <VoiceTraits item={item} />
+                  <div className="flex flex-wrap items-center justify-between gap-x-2">
+                    <VoiceTraits item={item} compact />
+                    <LicenseBadge item={item} />
+                  </div>
                   {item.audio?.ref_text && (
                     <p
                       className="line-clamp-2 text-xs leading-5 wrap-anywhere text-muted-foreground"
@@ -499,11 +525,18 @@ export function CommunityView({
   );
 }
 
+function isOfficial(item: CommunityItem) {
+  return (
+    item._source_repo?.toLowerCase() === 'debpalash/voicestudio-gallery' &&
+    item.source === 'starter' &&
+    item.author === 'VoiceStudio'
+  );
+}
+
 function CreditLine({ item }: { item: CommunityItem }) {
   const { t } = useTranslation();
   const profile = authorProfileUrl(item.author);
-  const rest = item.license;
-  if (!item.author && !rest) return null;
+  if (!item.author || isOfficial(item)) return null;
   return (
     <p className="min-w-0 flex-1 text-center text-xs text-muted-foreground wrap-anywhere">
       {profile ? (
@@ -520,8 +553,37 @@ function CreditLine({ item }: { item: CommunityItem }) {
       ) : (
         item.author
       )}
-      {item.author && rest ? ' · ' : ''}
-      {rest}
     </p>
+  );
+}
+
+function LicenseBadge({ item }: { item: CommunityItem }) {
+  const { t } = useTranslation();
+  // Older servers omit the category. Match only the official catalogue's exact IDs.
+  const id = item.license?.toLowerCase();
+  const category = modelLicenseCategory(
+    item.license_category ??
+      (id === 'openrail-m' ? 'conditions' : id === 'cc-by-4.0' ? 'commercial' : 'unknown'),
+  );
+  const status = t(
+    category === 'noncommercial'
+      ? 'modelLicense.shortNoncommercial'
+      : modelLicenseCategoryKey(category),
+  );
+  const license = item.license || t('modelLicense.shortUnknown');
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        aria-label={license + ' · ' + status}
+        className="inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ModelLicenseIcon category={category} className="size-4 shrink-0" />
+        <span className="truncate">{license}</span>
+      </TooltipTrigger>
+      <TooltipContent className="flex-col items-start wrap-anywhere">
+        <span className="font-medium">{license}</span>
+        <span>{status}</span>
+      </TooltipContent>
+    </Tooltip>
   );
 }

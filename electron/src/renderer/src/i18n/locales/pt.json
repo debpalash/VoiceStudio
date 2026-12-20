@@ -754,7 +754,6 @@
   "designWorkspace": {
     "title": "Desenhar",
     "takes_show": "Mostrar tomadas recentes",
-    "saved_empty": "Os designs salvos aparecem aqui.",
     "engine_cannot_design": "{{engine}} não consegue criar vozes porque precisa de um clipe de referência. Mude para um motor compatível com design de voz, como o OmniVoice, ou clone uma voz.",
     "engine_cannot_reuse_sample": "{{engine}} não consegue usar áudio de referência, por isso não pode gerar novamente esta voz salva a partir da amostra. Mude para um motor compatível com clonagem de voz, como o OmniVoice."
   },
@@ -1650,6 +1649,7 @@
     "community_language": "Idioma",
     "community_all_languages": "Todos os idiomas",
     "community_new": "Novo",
+    "community_official": "Criado pela VoiceStudio",
     "community_author_profile": "{{author}} no GitHub",
     "zone_community": "Comunidade",
     "import_persona": "Importe um pacote de persona .ovsvoice",
@@ -4752,6 +4752,21 @@
     "res_original": "Original"
   },
   "music": {
+    "strip": "Remover a letra e todos os metadados da música",
+    "singer": "Cantor",
+    "personality": "Personalidade",
+    "range": "Extensão vocal",
+    "mood": "Clima",
+    "instruments": "Instrumentos",
+    "key": "Tonalidade",
+    "artist": "Artista",
+    "album": "Álbum",
+    "playlist": "Lista de reprodução",
+    "words": "Letra",
+    "shuffle": "Reprodução aleatória",
+    "previous": "Faixa anterior",
+    "next": "Próxima faixa",
+    "direction": "Orientações",
     "make": "Criar música",
     "prompt": "Descreva a música",
     "lyrics": "Letra (opcional)",

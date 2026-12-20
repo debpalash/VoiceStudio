@@ -747,7 +747,6 @@
   "designWorkspace": {
     "title": "डिज़ाइन",
     "takes_show": "हाल के टेक दिखाएँ",
-    "saved_empty": "सहेजे गए डिज़ाइन यहाँ दिखते हैं।",
     "engine_cannot_design": "{{engine}} आवाज़ें डिज़ाइन नहीं कर सकता, क्योंकि इसे एक संदर्भ क्लिप चाहिए। वॉइस डिज़ाइन का समर्थन करने वाले इंजन, जैसे OmniVoice, पर जाएँ या इसके बजाय कोई आवाज़ क्लोन करें।",
     "engine_cannot_reuse_sample": "{{engine}} संदर्भ ऑडियो का उपयोग नहीं कर सकता, इसलिए यह इस सहेजी गई आवाज़ को उसके नमूने से दोबारा नहीं बना सकता। वॉइस क्लोनिंग का समर्थन करने वाले इंजन, जैसे OmniVoice, पर जाएँ।"
   },
@@ -1639,6 +1638,7 @@
     "community_language": "भाषा",
     "community_all_languages": "सभी भाषाएँ",
     "community_new": "नया",
+    "community_official": "VoiceStudio द्वारा बनाया गया",
     "community_author_profile": "GitHub पर {{author}}",
     "zone_community": "समुदाय",
     "import_persona": "एक .ovsvoice व्यक्तित्व बंडल आयात करें",
@@ -4726,6 +4726,21 @@
     "res_original": "मूल"
   },
   "music": {
+    "strip": "गीत के बोल और सारा मेटाडेटा हटाएँ",
+    "singer": "गायक",
+    "personality": "व्यक्तित्व",
+    "range": "स्वर सीमा",
+    "mood": "भाव",
+    "instruments": "वाद्ययंत्र",
+    "key": "सुर",
+    "artist": "कलाकार",
+    "album": "एल्बम",
+    "playlist": "प्लेलिस्ट",
+    "words": "गाने के बोल",
+    "shuffle": "यादृच्छिक क्रम",
+    "previous": "पिछला गाना",
+    "next": "अगला गाना",
+    "direction": "निर्देश",
     "make": "संगीत बनाएँ",
     "prompt": "संगीत का वर्णन करें",
     "lyrics": "गीत के बोल (वैकल्पिक)",

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ChevronRightIcon } from 'lucide-react';
+import { ChevronRightIcon, CircleCheckIcon, CircleXIcon, BanIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ApiActivityRequest, ApiActivityStage } from './types';
 const STAGE_KEYS: Record<ApiActivityStage, string> = {
@@ -38,6 +38,12 @@ export function ActivityRow({
   sampledAt: number;
 }) {
   const { t, i18n } = useTranslation();
+  const StatusIcon =
+    request.status === 'completed'
+      ? CircleCheckIcon
+      : request.status === 'failed'
+        ? CircleXIcon
+        : BanIcon;
   const elapsed =
     request.status === 'running'
       ? request.elapsed_ms + Math.max(0, now - sampledAt)
@@ -46,11 +52,24 @@ export function ActivityRow({
     dateStyle: 'medium',
     timeStyle: 'medium',
   }).format(new Date(request.started_at * 1_000));
-  const fields = [
+  const fields: [string, React.ReactNode][] = [
     [t('api_activity.request_id'), request.id],
     [t('api_activity.source'), t(`api_activity.source_${request.source}`)],
     [t('api_activity.started'), started],
-    [t('api_activity.http_status'), request.http_status ?? t('api_activity.unknown')],
+    [t('api_activity.request'), `${request.method} ${request.path}`],
+    [
+      t('api_activity.engine'),
+      <>
+        <span>{request.engine ?? t('api_activity.unknown')}</span>
+        {request.model && <span className="block text-muted-foreground">{request.model}</span>}
+      </>,
+    ],
+    [
+      t('api_activity.http_status'),
+      request.http_status === null
+        ? t('api_activity.unknown')
+        : t('api_activity.http_status_value', { status: request.http_status }),
+    ],
     [
       t('api_activity.response_size'),
       new Intl.NumberFormat(i18n.language, {
@@ -64,31 +83,14 @@ export function ActivityRow({
   return (
     <li className="border-b border-border/60 last:border-b-0">
       <details className="group open:bg-primary/5">
-        <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @min-[42rem]/activity:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_9rem_5rem] [&::-webkit-details-marker]:hidden">
-          <div className="min-w-0">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 font-mono text-[10px] font-semibold">
-                {request.method}
-              </span>
-              <span className="truncate font-mono text-xs" title={request.path}>
-                {request.path}
-              </span>
-            </div>
-            <span className="mt-1 block text-xs text-muted-foreground">
-              {t(`api_activity.source_${request.source}`)}
-            </span>
-          </div>
-          <div className="col-start-1 row-start-2 min-w-0 text-xs @min-[42rem]/activity:col-auto @min-[42rem]/activity:row-auto">
-            <span className="block truncate font-medium" title={request.engine ?? undefined}>
-              {request.engine ?? t('api_activity.unknown')}
-            </span>
-            {request.model && (
-              <span className="mt-1 block truncate text-muted-foreground" title={request.model}>
-                {request.model}
-              </span>
-            )}
-          </div>
-          <div className="col-start-2 row-start-1 text-right text-xs @min-[42rem]/activity:col-auto @min-[42rem]/activity:row-auto">
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-3 outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @min-[42rem]/activity:px-4 [&::-webkit-details-marker]:hidden">
+          <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
+            {request.method}
+          </span>
+          <span className="min-w-0 flex-1 truncate font-mono text-xs" title={request.path}>
+            {request.path}
+          </span>
+          <div className="text-xs" title={t(STAGE_KEYS[request.stage])}>
             <span
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-medium',
@@ -96,24 +98,31 @@ export function ActivityRow({
                   ? 'bg-primary/10 text-primary'
                   : request.status === 'failed'
                     ? 'bg-destructive/10 text-destructive'
-                    : 'bg-muted text-muted-foreground',
+                    : request.status === 'completed'
+                      ? 'bg-success/10 text-success-foreground'
+                      : 'bg-muted text-muted-foreground',
               )}
             >
-              {request.status === 'running' && (
-                <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+              {request.status === 'running' ? (
+                <span
+                  className="size-1.5 rounded-full bg-current motion-safe:animate-pulse"
+                  aria-hidden="true"
+                />
+              ) : (
+                <StatusIcon className="size-3.5 shrink-0" aria-hidden="true" />
               )}
-              {request.status === 'running'
-                ? t(STAGE_KEYS[request.stage])
-                : t(`api_activity.${request.status}`)}
-            </span>
-            {request.http_status !== null && (
-              <span className="mt-1 block font-mono text-[11px] text-muted-foreground">
-                {t('api_activity.http_status_value', { status: request.http_status })}
+              <span className="sr-only @min-[32rem]/activity:not-sr-only">
+                {request.status === 'running'
+                  ? t(STAGE_KEYS[request.stage])
+                  : t(`api_activity.${request.status}`)}
               </span>
-            )}
+            </span>
           </div>
-          <div className="col-start-2 row-start-2 flex items-center justify-end gap-3 text-xs text-muted-foreground @min-[42rem]/activity:col-auto @min-[42rem]/activity:row-auto">
-            <span className="tabular-nums">{duration(elapsed, i18n.language)}</span>
+          <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
+            <span className="sr-only">{t('api_activity.duration')} </span>
+            <span className="min-w-14 text-end tabular-nums">
+              {duration(elapsed, i18n.language)}
+            </span>
             <ChevronRightIcon
               className="size-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
               aria-hidden="true"

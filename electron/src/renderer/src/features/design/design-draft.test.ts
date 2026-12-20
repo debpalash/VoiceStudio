@@ -11,6 +11,7 @@ import {
   editVoice,
   designRequestSeed,
   linkedDesignProfile,
+  linkSavedDesign,
   pickDetail,
   readDraft,
   replaceRecipe,
@@ -361,13 +362,37 @@ describe('canResetToDescription', () => {
 describe('designProfileForm', () => {
   it('sends the recipe and engine so the description is saved (#4474)', () => {
     const draft = {
-      ...replaceRecipe(readDraft(), { description: 'warm, calm male narrator', attrs: { Gender: 'male' }, picks: {} }),
+      ...replaceRecipe(readDraft(), {
+        description: 'warm, calm male narrator',
+        attrs: { Gender: 'male' },
+        picks: {},
+      }),
       seed: 7,
     };
-    const form = designProfileForm(draft, { name: ' Narrator ', language: 'Auto', engineId: 'qwen3' });
+    const form = designProfileForm(draft, {
+      name: ' Narrator ',
+      language: 'Auto',
+      engineId: 'qwen3',
+    });
     expect(form.get('name')).toBe('Narrator');
     expect(form.get('engine')).toBe('qwen3');
-    expect(JSON.parse(String(form.get('design_recipe'))).description).toBe('warm, calm male narrator');
+    expect(JSON.parse(String(form.get('design_recipe'))).description).toBe(
+      'warm, calm male narrator',
+    );
     expect(designProfileForm(draft, { name: 'a', language: 'Auto' }).has('engine')).toBe(false);
   });
+});
+
+it('links a completed save only to the same design, preserving later script edits', () => {
+  const saved = readDraft();
+  for (const current of [
+    editVoice(saved, { description: saved.description + ' warm' }),
+    editVoice(saved, { seed: saved.seed + 1 }),
+    { ...saved, attrs: { ...saved.attrs, Gender: 'different' } },
+    { ...saved, profileId: 'another' },
+  ]) {
+    expect(linkSavedDesign(current, saved, profile.id)).toBe(current);
+  }
+  const edited = { ...saved, text: 'A different line' };
+  expect(linkSavedDesign(edited, saved, profile.id)).toEqual({ ...edited, profileId: profile.id });
 });
