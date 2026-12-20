@@ -25,6 +25,7 @@ import {
   designRecipe,
   designRequestSeed,
   linkedDesignProfile,
+  linkSavedDesign,
   readDraft,
   replaceRecipe,
   restoreDesignProfile,
@@ -119,8 +120,7 @@ export function DesignPage() {
         body,
       });
       await client.invalidateQueries({ queryKey: queryKeys.profiles });
-      setDraft((current) => ({ ...current, profileId: created.id }));
-      setCloneSetting('language', created.language || 'Auto');
+      setDraft((current) => linkSavedDesign(current, draft, created.id));
       setName('');
       toast.success(t('clone.saved_profile'));
     } catch (error) {

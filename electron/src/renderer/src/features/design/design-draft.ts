@@ -373,3 +373,18 @@ export function restoreDesignProfile(
       : explicitPicks(merged),
   };
 }
+
+export function linkSavedDesign(
+  current: DesignDraft,
+  submitted: DesignDraft,
+  id: string,
+): DesignDraft {
+  if (
+    current.description !== submitted.description ||
+    current.profileId !== submitted.profileId ||
+    current.seed !== submitted.seed ||
+    !sameAttrs(current.attrs, submitted.attrs)
+  )
+    return current;
+  return { ...current, profileId: id };
+}
