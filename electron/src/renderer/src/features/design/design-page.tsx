@@ -137,7 +137,8 @@ export function DesignPage() {
     if (reset === null) return;
     toast.info(t('clone.vd_exclusive_cleared', { cleared: t('clone.cat_' + reset) }));
   };
-  const showFeedback = freeform || mapper.pending || !mapper.matched || mapper.unmatched.length > 0;
+  const showFeedback =
+    freeform || mapper.pending || mapper.failed || !mapper.matched || mapper.unmatched.length > 0;
   const descriptionStatus = freeform
     ? t('clone.describe_freeform')
     : mapper.pending
@@ -248,7 +249,7 @@ export function DesignPage() {
                   role="status"
                   className="min-w-0 flex-1 text-xs text-muted-foreground"
                 >
-                  {descriptionStatus}
+                  {!freeform && mapper.failed ? t('common.error') : descriptionStatus}
                 </p>
                 {!freeform && mapper.failed && (
                   <Button
