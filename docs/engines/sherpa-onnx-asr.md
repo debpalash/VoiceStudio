@@ -15,6 +15,10 @@ partials either way.
   pin `OMNIVOICE_ASR_BACKEND=sherpa-onnx-asr`.
 - `OMNIVOICE_SHERPA_ASR_MODEL` selects the model — default
   `sherpa-whisper-tiny`.
+- OpenAI-compatible clients calling `POST /v1/audio/transcriptions` can also
+  request the CPU capture/dictation recognizer per request with
+  `model="sherpa-onnx-asr"`, `model="capture-asr"`, `model="parakeet"`, or any
+  model id below without changing the global active ASR engine.
 
 ## Best at
 
