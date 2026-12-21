@@ -985,6 +985,7 @@
     "copy_failed": "Nakala imeshindwa",
     "exported": "Transcript kusafirishwa.",
     "failed": "Imeshindikana kunakili usemi kuwa maandishi",
+    "interrupted": "VoiceStudio ilianza upya kabla unukuzi huu haujakamilika. Nukuu faili tena.",
     "identify_speakers": "Kutambua wasemaji",
     "speakers_unavailable": "Msemaji utambulisho si inapatikana. transcript ilihifadhiwa bila labels msemaji.",
     "missing_model": "Hakuna mfano wa mazungumzo-kwa-maandishi umewekwa - kipengele hiki kinahitaji moja kwa kuandika sauti.",

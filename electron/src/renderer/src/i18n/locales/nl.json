@@ -551,6 +551,7 @@
     "copy_failed": "Kopiëren mislukt",
     "exported": "Geëxporteerde transcripties",
     "failed": "Transcriptie mislukt",
+    "interrupted": "VoiceStudio is opnieuw gestart voordat deze transcriptie klaar was. Transcribeer het bestand opnieuw.",
     "identify_speakers": "Sprekers herkennen",
     "speakers_unavailable": "Sprekerherkenning is niet beschikbaar. Het transcript is opgeslagen zonder sprekerlabels.",
     "missing_model": "Er is geen spraak-naar-tekstmodel geïnstalleerd — deze functie heeft er een nodig om audio te transcriberen.",

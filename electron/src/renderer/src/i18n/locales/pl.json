@@ -563,6 +563,7 @@
     "copy_failed": "Kopiowanie nie powiodło się",
     "exported": "Eksportowane transkrypcje",
     "failed": "Transkrypcja nie powiodła się",
+    "interrupted": "VoiceStudio uruchomił się ponownie, zanim ta transkrypcja się zakończyła. Przetranskrybuj plik ponownie.",
     "identify_speakers": "Rozpoznaj mówców",
     "speakers_unavailable": "Rozpoznawanie mówców jest niedostępne. Transkrypcję zapisano bez etykiet mówców.",
     "missing_model": "Nie zainstalowano modelu zamiany mowy na tekst — ta funkcja wymaga go do transkrypcji dźwięku.",

@@ -59,7 +59,16 @@ cancellation, noise suppression, automatic gain) and are used as recorded,
 like an imported file. Playback uses Vidstack.
 A file transcription keeps running when you leave the workspace: only Cancel
 aborts it, the result is always saved to History, and a toast links back when it
-finishes or fails while you are on another page. A renderer reload still ends it.
+finishes or fails while you are on another page. It also survives a window
+reload: the request carries an `X-VoiceStudio-Request-Id`, the backend keeps its
+answer for an hour (`GET /system/requests/{id}`), and the reloaded window shows
+the job as running again and saves the result when it lands. If the connection
+drops mid-job (the computer slept), the window collects the same kept answer.
+Cancel stops the backend's work too (`DELETE /system/requests/{id}`), not just
+the wait. If the backend restarted before the job finished, the window says so.
+While any work is running, the desktop app keeps the computer from idle sleep
+(the display can still sleep, and closing a laptop lid still sleeps it), so a
+long job is not frozen part-way.
 
 In accurate mode, **Identify speakers** (off by default) asks `/transcribe` to
 label who spoke each segment (API callers can also pass `num_speakers`). It uses

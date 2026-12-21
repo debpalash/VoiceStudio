@@ -985,6 +985,7 @@
     "copy_failed": "Copy failed",
     "exported": "Transcript exported.",
     "failed": "Transcription failed",
+    "interrupted": "VoiceStudio restarted before this transcription finished. Transcribe the file again.",
     "identify_speakers": "Identify speakers",
     "speakers_unavailable": "Speaker identification isn't available. The transcript was saved without speaker labels.",
     "missing_model": "No speech-to-text model is installed — this feature needs one to transcribe audio.",

@@ -557,6 +557,7 @@
     "copy_failed": "Copia non riuscita",
     "exported": "Trascrizioni esportate",
     "failed": "Trascrizione non riuscita",
+    "interrupted": "VoiceStudio si è riavviato prima che questa trascrizione finisse. Trascrivi di nuovo il file.",
     "identify_speakers": "Identifica i parlanti",
     "speakers_unavailable": "L'identificazione dei parlanti non è disponibile. La trascrizione è stata salvata senza etichette dei parlanti.",
     "missing_model": "Nessun modello di riconoscimento vocale è installato — questa funzione ne richiede uno per trascrivere l'audio.",

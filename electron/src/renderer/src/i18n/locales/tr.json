@@ -551,6 +551,7 @@
     "copy_failed": "Kopyalama başarısız oldu",
     "exported": "Dışa aktarılan transkripsiyonlar",
     "failed": "Transkripsiyon başarısız oldu",
+    "interrupted": "VoiceStudio bu transkripsiyon bitmeden yeniden başladı. Dosyayı yeniden yazıya dökün.",
     "identify_speakers": "Konuşmacıları belirle",
     "speakers_unavailable": "Konuşmacı belirleme kullanılamıyor. Transkript konuşmacı etiketleri olmadan kaydedildi.",
     "missing_model": "Yüklü bir konuşmadan metne modeli yok — bu özellik sesi yazıya dökmek için bir model gerektirir.",

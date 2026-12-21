@@ -547,6 +547,7 @@
     "copy_failed": "복사 실패",
     "exported": "내보낸 녹취록",
     "failed": "받아쓰기 실패",
+    "interrupted": "이 전사가 끝나기 전에 VoiceStudio가 다시 시작되었습니다. 파일을 다시 전사하세요.",
     "identify_speakers": "화자 식별",
     "speakers_unavailable": "화자 식별을 사용할 수 없습니다. 화자 라벨 없이 전사본이 저장되었습니다.",
     "missing_model": "음성 인식 모델이 설치되어 있지 않습니다 — 이 기능으로 오디오를 전사하려면 모델이 필요합니다.",

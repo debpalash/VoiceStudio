@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadTranscriptions } from '@shared/utils/transcriptionsStore';
 
 const apiJson = vi.fn();
@@ -14,17 +14,30 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   apiJson: (...args: unknown[]) => apiJson(...args),
 }));
 vi.mock('sonner', () => ({ toast }));
+vi.mock('i18next', () => ({ default: { t: (key: string) => `t:${key}` } }));
 
 const job = await import('./transcription-job');
 const audio = new File(['x'], 'talk.wav');
 
-function respond(transcribe: () => Promise<unknown>) {
-  apiJson.mockImplementation((path: string) => {
+function respond(
+  transcribe: () => Promise<unknown>,
+  retained: (init?: RequestInit) => Promise<unknown> = () => Promise.resolve({ forgotten: true }),
+) {
+  apiJson.mockImplementation((path: string, init?: RequestInit) => {
     if (path.startsWith('/dictation/readiness')) return Promise.resolve({ ready: true });
     if (path === '/api/settings/dictation-refinement') return Promise.resolve({ auto: false });
+    if (path.startsWith('/system/requests/')) return retained(init);
     return transcribe();
   });
 }
+
+const PENDING_KEY = 'voicestudio.pending-transcription.v1';
+const requestIdSent = () => {
+  const init = apiJson.mock.calls.find(([path]) => path === '/transcribe')![1] as RequestInit;
+  return (init.headers as Record<string, string>)['X-VoiceStudio-Request-Id'];
+};
+const deletes = () =>
+  apiJson.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE');
 
 beforeEach(() => {
   localStorage.clear();
@@ -148,4 +161,101 @@ it('keeps the saved waveform paired with its entry when a later upload fails', a
   await job.startTranscription(second, 'fast');
   expect(job.transcriptionJob.state.file).toBe(second);
   expect(job.transcriptionJob.state.saved).toEqual({ id: loadTranscriptions()[0].id, file: audio });
+});
+
+it('tags the request so its answer outlives this page, and forgets it once saved', async () => {
+  let finish!: (value: unknown) => void;
+  respond(() => new Promise((resolve) => (finish = resolve)));
+  const run = job.startTranscription(audio, 'accurate');
+  await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
+  const id = requestIdSent();
+  expect(id).toMatch(/^[0-9a-f]{32}$/);
+  expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual({ id, name: 'talk.wav' });
+  finish({ text: 'hello' });
+  expect(await run).toBe('saved');
+  expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  expect(deletes().map(([path]) => path)).toEqual([`/system/requests/${id}`]);
+});
+
+it('collects the kept answer when the connection drops mid-job (the computer slept)', async () => {
+  const { ApiError } = await import('@/lib/api/client');
+  let polls = 0;
+  respond(
+    () => Promise.reject(new ApiError(0, 'unreachable')),
+    (init) => {
+      if (init?.method === 'DELETE') return Promise.resolve({ forgotten: true });
+      polls += 1;
+      return Promise.resolve({ state: 'done', status: 200, body: { text: 'kept' } });
+    },
+  );
+  expect(await job.startTranscription(audio, 'accurate')).toBe('saved');
+  expect(polls).toBe(1);
+  expect(loadTranscriptions()[0].text).toBe('kept');
+});
+
+it('cancel stops the backend work too, not just the wait', async () => {
+  respond(
+    () =>
+      new Promise((_, reject) => {
+        const signal = (
+          apiJson.mock.calls.find(([path]) => path === '/transcribe')![1] as RequestInit
+        ).signal!;
+        signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      }),
+  );
+  const run = job.startTranscription(audio, 'accurate');
+  await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
+  const id = requestIdSent();
+  job.cancelTranscription();
+  expect(await run).toBe('cancelled');
+  expect(deletes().map(([path]) => path)).toEqual([`/system/requests/${id}`]);
+  expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+});
+
+describe('after the window reloads', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the job as running and saves the result when the backend finishes', async () => {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: 'a'.repeat(32), name: 'talk.m4a' }));
+    const answers = [
+      { state: 'running' },
+      { state: 'done', status: 200, body: { text: 'after reload', speakers: [] } },
+    ];
+    respond(
+      () => Promise.reject(new Error('no new upload')),
+      (init) =>
+        Promise.resolve(init?.method === 'DELETE' ? { forgotten: true } : answers.shift()),
+    );
+    expect(job.hasPendingTranscription()).toBe(true);
+    const resumed = job.resumeTranscription();
+    await vi.waitFor(() => expect(job.transcriptionJob.state.running).toBe(true));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await resumed).toBe('saved');
+    expect(loadTranscriptions()[0].text).toBe('after reload');
+    expect(job.transcriptionJob.state.running).toBe(false);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    expect(toast.success).toHaveBeenCalledOnce();
+  });
+
+  it('says the job was lost when the backend no longer has it', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: 'b'.repeat(32), name: 'talk.m4a' }));
+    respond(
+      () => Promise.reject(new Error('no new upload')),
+      (init) =>
+        init?.method === 'DELETE'
+          ? Promise.resolve({ forgotten: false })
+          : Promise.reject(new ApiError(404, 'Unknown request')),
+    );
+    expect(await job.resumeTranscription()).toBe('failed');
+    expect(job.transcriptionJob.state.error?.detail).toBe('t:transcriptions.interrupted');
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it('does nothing without a pending job', async () => {
+    expect(await job.resumeTranscription()).toBeNull();
+  });
 });

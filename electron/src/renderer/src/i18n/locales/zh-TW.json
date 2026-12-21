@@ -551,6 +551,7 @@
     "copy_failed": "複製失敗",
     "exported": "匯出的轉錄內容",
     "failed": "轉錄失敗：",
+    "interrupted": "此轉錄完成前 VoiceStudio 已重新啟動。請重新轉錄該檔案。",
     "identify_speakers": "辨識說話者",
     "speakers_unavailable": "說話者辨識無法使用。逐字稿已儲存，但沒有說話者標籤。",
     "missing_model": "尚未安裝語音轉文字模型 — 此功能需要一個模型來轉錄音訊。",
