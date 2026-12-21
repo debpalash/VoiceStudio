@@ -127,3 +127,41 @@ def test_short_non_latin_endings_still_flush_immediately(terminator: str) -> Non
     assert chunker.push("Ready 2") == []
     assert chunker.push(terminator) == ["Ready 2" + terminator]
     assert chunker.flush() == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "It is done.come back tomorrow when you are ready.",
+            ["It is done.", "come back tomorrow when you are ready."],
+        ),
+        (
+            "That is fine.meaning we can start right away.",
+            ["That is fine.", "meaning we can start right away."],
+        ),
+        (
+            "The meeting is over.network issues remain unresolved.",
+            ["The meeting is over.", "network issues remain unresolved."],
+        ),
+    ],
+)
+def test_tld_prefix_before_letters_still_splits_sentences(
+    text: str, expected: list[str]
+) -> None:
+    chunker = SentenceChunker(min_sentence_len=10)
+    assert chunker.push(text) + chunker.flush() == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Please visit example.com for more information about our pricing.",
+        "See https://example.com/docs/guide for the full reference guide.",
+        "Email support@example.com, or check example.net for details.",
+        "Check wikipedia.org and archive.org for the source documents.",
+    ],
+)
+def test_real_domains_and_urls_stay_intact(text: str) -> None:
+    chunker = SentenceChunker(min_sentence_len=10)
+    assert chunker.push(text) + chunker.flush() == [text]

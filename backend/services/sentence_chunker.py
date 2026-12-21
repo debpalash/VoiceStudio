@@ -246,7 +246,7 @@ def _split_sentences(
         r"Our\s|We\s|But\s|However\s|That\s|This\s|Wherever)"
     )
     acronyms = r"([A-Z][.][A-Z][.](?:[A-Z][.])?)"
-    websites = r"[.](com|net|org|io|gov|edu|me)"
+    websites = r"[.](com|net|org|io|gov|edu|me)(?![A-Za-z])"
     digits = r"([0-9])"
     multiple_dots = r"\.{2,}"
 
