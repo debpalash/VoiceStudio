@@ -395,7 +395,7 @@
     "port_in_use": "درگاه {{port}} از قبل توسط برنامه دیگری در حال استفاده است. آن را ببندید، یا OMNIVOICE_PORT را به یک درگاه آزاد تنظیم کنید، سپس دوباره سعی کنید.",
     "failed": "موتور محلي نمي تونه شروع بشه",
     "retry": "تلاش دوباره",
-    "elapsed": "{{seconds}}ثانیه گذرانده شد",
+    "elapsed": "زمان سپری‌شده {{time}}",
     "first_run_hint": "این فرایند می‌تواند چند دقیقه تا چند ساعت طول بکشد. Python محيط آماده شده",
     "idle": "در حال انتظار موتور محلی…",
     "port_in_use_short": "درگاه {{port}} در حال استفاده است",
@@ -749,6 +749,9 @@
     "kind_convert": "تبدیل صدا"
   },
   "common": {
+    "duration_hours": "{{value}}ساعت",
+    "duration_minutes": "{{value}}دقیقه",
+    "duration_seconds": "{{value}}ثانیه",
     "empty": "اینجا هنوز چیزی نیست",
     "close": "بستن",
     "confirm": "تأیید",
@@ -3303,7 +3306,7 @@
     "cancelled": "لغو شد",
     "fitting": "تنظیم زمان‌بندی",
     "segment": "بخش {{current}} از {{total}}",
-    "elapsed": "گذر {{time}}",
+    "elapsed": "زمان سپری‌شده {{time}}",
     "pass": "زمان گذر {{pass}} · {{count}} بخش‌ها",
     "state_done": "انجام شد",
     "state_active": "در حال اجرا",

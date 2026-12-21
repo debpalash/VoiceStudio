@@ -395,7 +395,7 @@
     "port_in_use": "ਪੋਰਟ {{port}} ਪਹਿਲਾਂ ਹੀ ਹੋਰ ਪਰੋਗਰਾਮ ਵਲੋਂ ਵਰਤਿਆ ਜਾ ਰਿਹਾ ਹੈ । ਇਸ ਨੂੰ ਬੰਦ ਕਰੋ ਜਾਂ OMNIVOICE_PORT ਨੂੰ ਖਾਲੀ ਪੋਰਟ ਸੈੱਟ ਕਰੋ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ ਕਰੋ ।",
     "failed": "ਲੋਕਲ ਇੰਜਣ ਸ਼ੁਰੂ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ ਹੈ ।",
     "retry": "ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
-    "elapsed": "{{seconds}}ਸਕਿੰਟ ਬੀਤ ਗਏ",
+    "elapsed": "ਬੀਤਿਆ ਸਮਾਂ {{time}}",
     "first_run_hint": "ਪਹਿਲੀ ਵਾਰ ਚਲਾਉਣ ਲਈ ਕਈ ਮਿੰਟ ਲੱਗ ਸਕਦੇ ਹਨ ਜਦੋਂ ਕਿ Python ਵਾਤਾਵਰਣ ਤਿਆਰ ਹੈ ।",
     "idle": "ਲੋਕਲ ਇੰਜਣ ਦੀ ਉਡੀਕ ਜਾਰੀ ਹੈ…",
     "port_in_use_short": "ਪੋਰਟ {{port}} ਵਰਤਿਆ ਜਾ ਰਿਹਾ ਹੈ",
@@ -749,6 +749,9 @@
     "kind_convert": "ਆਵਾਜ਼ ਬਦਲਣਾ"
   },
   "common": {
+    "duration_hours": "{{value}}ਘੰਟੇ",
+    "duration_minutes": "{{value}}ਮਿੰਟ",
+    "duration_seconds": "{{value}}ਸਕਿੰਟ",
     "empty": "ਇੱਥੇ ਹਾਲੇ ਕੁਝ ਨਹੀਂ ਹੈ",
     "close": "ਬੰਦ ਕਰੋ",
     "confirm": "ਪੁਸ਼ਟੀ ਕਰੋ",
@@ -3303,7 +3306,7 @@
     "cancelled": "ਰੱਦ ਕੀਤਾ",
     "fitting": "ਟਾਈਮ ਅਡਜੱਸਟ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ",
     "segment": "{{total}} ਦਾ ਸੈਗਮੈਂਟ {{current}}",
-    "elapsed": "ਮੁਕੰਮਲ {{time}}",
+    "elapsed": "ਬੀਤਿਆ ਸਮਾਂ {{time}}",
     "pass": "ਟਾਈਮਿੰਗ ਪਾਸ {{pass}} · {{count}} ਸੈਗਮੈਂਟ",
     "state_done": "ਮੁਕੰਮਲ",
     "state_active": "ਕਾਰਵਾਈ ਜਾਰੀ ਹੈ",

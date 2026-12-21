@@ -395,7 +395,7 @@
     "port_in_use": "Portti {{port}} on jo toisen ohjelman käytössä, sulje se tai aseta OMNIVOICE_PORT vapaaksi portiksi ja yritä uudelleen.",
     "failed": "Paikallinen moottori ei käynnistynyt.",
     "retry": "Yritä uudelleen",
-    "elapsed": "{{seconds}}s kulunut",
+    "elapsed": "Kulunut aika {{time}}",
     "first_run_hint": "Ensimmäinen suorittaminen voi kestää useita minuutteja, kun Python-ympäristöä valmistellaan.",
     "idle": "Odotetaan paikallista moottorin…",
     "port_in_use_short": "Portti {{port}} on käytössä",
@@ -749,6 +749,9 @@
     "kind_convert": "Äänen muuntaminen"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Täällä ei ole vielä mitään",
     "close": "Sulje",
     "confirm": "Vahvista",
@@ -3303,7 +3306,7 @@
     "cancelled": "Peruutettu",
     "fitting": "Ajoitusten säätäminen",
     "segment": "Segmentti {{current}} / {{total}}",
-    "elapsed": "Kulunut {{time}}",
+    "elapsed": "Kulunut aika {{time}}",
     "pass": "Aikavälin läpikäynti {{pass}} · {{count}} segmentit",
     "state_done": "Valmis",
     "state_active": "Kehitteillä olevat tuotteet",

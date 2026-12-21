@@ -399,7 +399,7 @@
     "port_in_use": "El port {{port}} ja està en ús per un altre programa. Tanqueu- lo o establiu OMNIVOICE_PORT a un port lliure i torneu- ho a provar.",
     "failed": "El motor local no ha pogut engegar.",
     "retry": "Torna-ho a provar",
-    "elapsed": "{{seconds}}s transcorreguts",
+    "elapsed": "Temps transcorregut: {{time}}",
     "first_run_hint": "La primera execució pot trigar diversos minuts mentre l' entorn Python està preparat.",
     "idle": "S' està esperant el motor local…",
     "port_in_use_short": "El port {{port}} està en ús",
@@ -756,6 +756,9 @@
     "kind_convert": "Conversió de veu"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Encara no hi ha res aquí",
     "close": "Tanca",
     "confirm": "Confirma",
@@ -3328,7 +3331,7 @@
     "cancelled": "Cancel· lat",
     "fitting": "S' està ajustant el temps",
     "segment": "Segment {{current}} de {{total}}",
-    "elapsed": "Expirat {{time}}",
+    "elapsed": "Temps transcorregut: {{time}}",
     "pass": "Passada temporal dels segments {{pass}} · {{count}}",
     "state_done": "Fet",
     "state_active": "En curs",

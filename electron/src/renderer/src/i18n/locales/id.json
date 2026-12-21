@@ -1083,6 +1083,9 @@
     "unsupported_translation_language": "NLLB tidak mendukung: {{languages}}. Pilih bahasa atau mesin terjemahan lain."
   },
   "common": {
+    "duration_hours": "{{value}}j",
+    "duration_minutes": "{{value}}m",
+    "duration_seconds": "{{value}}d",
     "empty": "Belum ada apa-apa",
     "stop": "Berhenti",
     "resume": "Lanjutkan",
@@ -2330,7 +2333,7 @@
     "idle": "Menunggu mesin lokal…",
     "log_label": "Log mesin",
     "port_in_use": "Port {{port}} sudah digunakan program lain. Tutup program tersebut atau atur OMNIVOICE_PORT ke port yang kosong, lalu coba lagi.",
-    "elapsed": "{{seconds}} dtk berlalu",
+    "elapsed": "Waktu berlalu {{time}}",
     "first_run_hint": "Proses pertama dapat memakan waktu beberapa menit saat lingkungan Python disiapkan.",
     "port_in_use_short": "Port {{port}} sedang digunakan",
     "proxy_bypass_help": "Tutup VoiceStudio sepenuhnya, atur HTTP_PROXY/HTTPS_PROXY ke URL proksi dan NO_PROXY ke host yang dikecualikan di terminal, lalu jalankan VoiceStudio dari terminal itu. Mencoba lagi di aplikasi yang masih berjalan tidak memuat variabel lingkungan baru.",
@@ -3303,7 +3306,7 @@
     "cancelled": "Dibatalkan",
     "fitting": "Menyesuaikan waktu",
     "segment": "Segmen {{current}} dari {{total}}",
-    "elapsed": "Waktu berjalan {{time}}",
+    "elapsed": "Waktu berlalu {{time}}",
     "pass": "Putaran penyesuaian waktu {{pass}} · segmen: {{count}}",
     "state_done": "Selesai",
     "state_active": "Sedang diproses",

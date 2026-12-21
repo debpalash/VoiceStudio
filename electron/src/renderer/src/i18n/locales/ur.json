@@ -395,7 +395,7 @@
     "port_in_use": "پورٹ {{port}} پہلے ہی دوسرے پروگرام کے استعمال میں ہے اسے بند کريں يا OMNIVOICE_PORT کو آزاد پورٹ پر قائم کريں پھر دوبارہ کوشش کريں",
     "failed": "مقامی انجن شروع نہیں ہو سکا.",
     "retry": "دوبارہ کوشش کریں",
-    "elapsed": "{{seconds}}س گزرا",
+    "elapsed": "گزرا ہوا وقت {{time}}",
     "first_run_hint": "پہلی بار چلنا کئی منٹ لے سکتا ہے جب Python ماحول تیار ہوتا ہے.",
     "idle": "مقامی انجن کے لیے انتظار…",
     "port_in_use_short": "پورٹ {{port}} استعمال میں ہے",
@@ -749,6 +749,9 @@
     "kind_convert": "آواز تبدیل"
   },
   "common": {
+    "duration_hours": "{{value}}گھنٹہ",
+    "duration_minutes": "{{value}}منٹ",
+    "duration_seconds": "{{value}}سیکنڈ",
     "empty": "یہاں ابھی کچھ نہیں ہے",
     "close": "بند کریں",
     "confirm": "تصدیق کریں",
@@ -3303,7 +3306,7 @@
     "cancelled": "منسوخ",
     "fitting": "وقت کو ٹھیک کررہے ہیں",
     "segment": "سيگمنٹ {{current}} of {{total}}",
-    "elapsed": "گزر گیا {{time}}",
+    "elapsed": "گزرا ہوا وقت {{time}}",
     "pass": "وقت گزرنے کا {{pass}} · {{count}} سگگٹ",
     "state_done": "ختم",
     "state_active": "ترقی",

@@ -395,7 +395,7 @@
     "port_in_use": "Port {{port}} er allerede i bruk av et annet program. Lukk den, eller sett OMNIVOICE_PORT til en ledig port, og prøv igjen.",
     "failed": "Den lokale motoren kunne ikke starte.",
     "retry": "Prøv igjen",
-    "elapsed": "{{seconds}}s forløpt",
+    "elapsed": "Forløpt tid {{time}}",
     "first_run_hint": "Første kjøring kan ta flere minutter mens Python miljøet er forberedt.",
     "idle": "Venter på den lokale motoren…",
     "port_in_use_short": "Port {{port}} er i bruk",
@@ -749,6 +749,9 @@
     "kind_convert": "Stemmeomforming"
   },
   "common": {
+    "duration_hours": "{{value}}t",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Her er det ingenting ennå",
     "close": "Lukk",
     "confirm": "Bekreft",
@@ -3303,7 +3306,7 @@
     "cancelled": "Avbrutt",
     "fitting": "Justerer tidsberegning",
     "segment": "Segment {{current}} av {{total}}",
-    "elapsed": "Forløpt {{time}}",
+    "elapsed": "Forløpt tid {{time}}",
     "pass": "Tidspass {{pass}} · {{count}} segmenter",
     "state_done": "Ferdig",
     "state_active": "Pågår",

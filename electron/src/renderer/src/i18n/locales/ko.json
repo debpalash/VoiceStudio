@@ -1083,6 +1083,9 @@
     "transcribing_audio": "오디오 전사 중…"
   },
   "common": {
+    "duration_hours": "{{value}}시간",
+    "duration_minutes": "{{value}}분",
+    "duration_seconds": "{{value}}초",
     "empty": "아직 아무것도 없습니다",
     "stop": "중지",
     "resume": "재개",
@@ -2329,7 +2332,7 @@
     "idle": "로컬 엔진 대기 중…",
     "log_label": "엔진 로그",
     "port_in_use": "다른 프로그램이 포트 {{port}}을(를) 사용 중입니다. 해당 프로그램을 닫거나 OMNIVOICE_PORT를 사용 가능한 포트로 설정한 후 다시 시도하세요.",
-    "elapsed": "{{seconds}}초 경과",
+    "elapsed": "경과 시간 {{time}}",
     "first_run_hint": "처음 실행할 때 Python 환경을 준비하는 데 몇 분 정도 걸릴 수 있습니다.",
     "port_in_use_short": "포트 {{port}} 사용 중",
     "proxy_bypass_help": "VoiceStudio를 완전히 종료하고 터미널에서 HTTP_PROXY/HTTPS_PROXY를 프록시 URL로, NO_PROXY를 제외할 호스트로 설정한 다음 해당 터미널에서 VoiceStudio를 실행하세요. 실행 중인 앱에서 재시도해도 새 환경 변수가 적용되지 않습니다.",

@@ -1083,6 +1083,9 @@
     "unsupported_translation_language": "NLLB は {{languages}} をサポートしていません。別の言語または翻訳エンジンを選択してください。"
   },
   "common": {
+    "duration_hours": "{{value}}時間",
+    "duration_minutes": "{{value}}分",
+    "duration_seconds": "{{value}}秒",
     "empty": "まだ何もありません",
     "stop": "停止",
     "resume": "再開",
@@ -2330,7 +2333,7 @@
     "idle": "ローカルエンジンを待機中…",
     "log_label": "エンジンログ",
     "port_in_use": "ポート {{port}} は別のプログラムが使用中です。そのプログラムを終了するか、OMNIVOICE_PORT を空いているポートに設定して再試行してください。",
-    "elapsed": "{{seconds}} 秒経過",
+    "elapsed": "経過時間 {{time}}",
     "first_run_hint": "初回は Python 環境を準備するため、数分かかる場合があります。",
     "port_in_use_short": "ポート {{port}} は使用中です",
     "proxy_bypass_help": "VoiceStudioを完全に終了し、ターミナルでHTTP_PROXY/HTTPS_PROXYにプロキシURL、NO_PROXYに除外するホストを設定してから、そのターミナルでVoiceStudioを起動してください。起動中のアプリで再試行しても新しい環境変数は読み込まれません。",

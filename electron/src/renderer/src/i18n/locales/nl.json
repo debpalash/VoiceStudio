@@ -1083,6 +1083,9 @@
     "mirror_none": "Voor geen enkele regel was regie nodig"
   },
   "common": {
+    "duration_hours": "{{value}}u",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Nog niets hier",
     "stop": "Stop",
     "resume": "Hervatten",
@@ -2330,7 +2333,7 @@
     "idle": "Wachten op de lokale engine…",
     "log_label": "Engine-logboek",
     "port_in_use": "Poort {{port}} wordt al door een ander programma gebruikt. Sluit dat programma of stel OMNIVOICE_PORT in op een vrije poort en probeer opnieuw.",
-    "elapsed": "{{seconds}} s verstreken",
+    "elapsed": "Verstreken tijd {{time}}",
     "first_run_hint": "De eerste start kan enkele minuten duren terwijl de Python-omgeving wordt voorbereid.",
     "port_in_use_short": "Poort {{port}} is bezet",
     "proxy_bypass_help": "Sluit VoiceStudio volledig af, stel in een terminal HTTP_PROXY/HTTPS_PROXY in op je proxy-URL en NO_PROXY op de uitgesloten hosts en start VoiceStudio vanuit die terminal. Opnieuw proberen in de geopende app laadt geen nieuwe omgevingsvariabelen.",
@@ -3303,7 +3306,7 @@
     "cancelled": "Geannuleerd",
     "fitting": "Timing aanpassen",
     "segment": "Segment {{current}} van {{total}}",
-    "elapsed": "Verstreken: {{time}}",
+    "elapsed": "Verstreken tijd {{time}}",
     "pass": "Timingronde {{pass}} · segmenten: {{count}}",
     "state_done": "Klaar",
     "state_active": "Bezig",

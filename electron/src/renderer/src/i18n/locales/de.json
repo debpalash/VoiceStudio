@@ -1083,6 +1083,9 @@
     "mirror_none": "Keine Zeile benötigte eine Anweisung"
   },
   "common": {
+    "duration_hours": "{{value}}Std.",
+    "duration_minutes": "{{value}}Min.",
+    "duration_seconds": "{{value}}Sek.",
     "empty": "Noch nichts hier",
     "stop": "Stopp",
     "resume": "Fortsetzen",
@@ -2330,7 +2333,7 @@
     "idle": "Warten auf die lokale Engine…",
     "log_label": "Engine-Protokoll",
     "port_in_use": "Port {{port}} wird bereits von einem anderen Programm verwendet. Schließe es oder setze OMNIVOICE_PORT auf einen freien Port und versuche es erneut.",
-    "elapsed": "{{seconds}} s vergangen",
+    "elapsed": "Verstrichene Zeit: {{time}}",
     "first_run_hint": "Der erste Start kann mehrere Minuten dauern, während die Python-Umgebung vorbereitet wird.",
     "port_in_use_short": "Port {{port}} ist belegt",
     "proxy_bypass_help": "Beende VoiceStudio vollständig, setze HTTP_PROXY/HTTPS_PROXY auf deine Proxy-URL und NO_PROXY auf die ausgenommenen Hosts in einem Terminal und starte VoiceStudio von dort. Ein erneuter Versuch in der laufenden App lädt keine neuen Umgebungsvariablen.",
@@ -3303,7 +3306,7 @@
     "cancelled": "Abgebrochen",
     "fitting": "Timing anpassen",
     "segment": "Segment {{current}} von {{total}}",
-    "elapsed": "Verstrichen: {{time}}",
+    "elapsed": "Verstrichene Zeit: {{time}}",
     "pass": "Timing-Durchlauf {{pass}} · Segmente: {{count}}",
     "state_done": "Fertig",
     "state_active": "Läuft",

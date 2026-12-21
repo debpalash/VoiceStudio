@@ -395,7 +395,7 @@
     "port_in_use": "पोर्ट {{port}} आधिपासूनच इतर कार्यक्रम द्वारे वापरले जाते. बंद करा किंवा OMNIVOICE_PORT मोकळ्या पोर्ट करीता निश्चित करा व पुन्हा प्रयत्न करा.",
     "failed": "स्थानीय इंजिन सुरू करू शकले नाही.",
     "retry": "पुन्हा प्रयत्न करा",
-    "elapsed": "{{seconds}}सेकंद लोटले",
+    "elapsed": "गेलेला वेळ {{time}}",
     "first_run_hint": "प्रथम चालविणे Python वातावरण तयार करताना काही मिनिट घेऊ शकते.",
     "idle": "स्थानीय इंजिन करीता वाट पहात आहे…",
     "port_in_use_short": "पोर्ट {{port}} वापरणीत आहे",
@@ -749,6 +749,9 @@
     "kind_convert": "आवाज रूपांतरण"
   },
   "common": {
+    "duration_hours": "{{value}}तास",
+    "duration_minutes": "{{value}}मिनिटे",
+    "duration_seconds": "{{value}}सेकंद",
     "empty": "इथे अजून काही नाही",
     "close": "बंद करा",
     "confirm": "पुष्टी करा",
@@ -3303,7 +3306,7 @@
     "cancelled": "रद्द केले",
     "fitting": "वेळ समायोजित करत आहे",
     "segment": "खंड {{current}} of {{total}}",
-    "elapsed": "कालबाह्य झाले {{time}}",
+    "elapsed": "गेलेला वेळ {{time}}",
     "pass": "वेळोवेळी इ. {{pass}} · {{count}} खंड.",
     "state_done": "पूर्ण झाले",
     "state_active": "प्रगतीत",

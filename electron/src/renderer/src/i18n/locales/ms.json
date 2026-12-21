@@ -395,7 +395,7 @@
     "port_in_use": "Port {{port}} sudah digunakan oleh program lain. Tutup ia, atau tetapkan OMNIVOICE_PORT ke port bebas, kemudian cuba lagi.",
     "failed": "Enjin setempat tidak dapat dimulakan.",
     "retry": "Cuba lagi",
-    "elapsed": "{{seconds}}s berlalu",
+    "elapsed": "Masa berlalu {{time}}",
     "first_run_hint": "Jalankan pertama boleh mengambil beberapa minit sementara persekitaran Python disediakan.",
     "idle": "Menunggu enjin setempat…",
     "port_in_use_short": "Port {{port}} sedang digunakan",
@@ -749,6 +749,9 @@
     "kind_convert": "Penukaran suara"
   },
   "common": {
+    "duration_hours": "{{value}}j",
+    "duration_minutes": "{{value}}m",
+    "duration_seconds": "{{value}}s",
     "empty": "Belum ada apa-apa di sini",
     "close": "Tutup",
     "confirm": "Sahkan",
@@ -3303,7 +3306,7 @@
     "cancelled": "Dibatalkan",
     "fitting": "Menyesuaikan masa",
     "segment": "Segmen {{current}} dari {{total}}",
-    "elapsed": "Terlalu {{time}}",
+    "elapsed": "Masa berlalu {{time}}",
     "pass": "Masa laluan {{pass}} · {{count}} segmen",
     "state_done": "Selesai",
     "state_active": "Dalam proses",

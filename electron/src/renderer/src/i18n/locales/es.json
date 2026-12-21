@@ -1094,6 +1094,9 @@
     "mirror_applied_many": "Se añadieron direcciones a {{count}} líneas"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Aún no hay nada",
     "stop": "Detener",
     "resume": "Reanudar",
@@ -2347,7 +2350,7 @@
     "idle": "Esperando al motor local…",
     "log_label": "Registro del motor",
     "port_in_use": "Otro programa ya está usando el puerto {{port}}. Ciérralo o configura OMNIVOICE_PORT con un puerto libre y vuelve a intentarlo.",
-    "elapsed": "{{seconds}} s transcurridos",
+    "elapsed": "Tiempo transcurrido: {{time}}",
     "first_run_hint": "El primer inicio puede tardar varios minutos mientras se prepara el entorno de Python.",
     "port_in_use_short": "El puerto {{port}} está en uso",
     "proxy_bypass_help": "Cierra VoiceStudio por completo, configura HTTP_PROXY/HTTPS_PROXY con la URL del proxy y NO_PROXY con los hosts excluidos en una terminal y abre VoiceStudio desde ella. Reintentar en la aplicación actual no carga las nuevas variables de entorno.",
@@ -3328,7 +3331,7 @@
     "cancelled": "Cancelado",
     "fitting": "Ajustando tiempos",
     "segment": "Segmento {{current}} de {{total}}",
-    "elapsed": "Transcurrido: {{time}}",
+    "elapsed": "Tiempo transcurrido: {{time}}",
     "pass": "Ajuste de tiempos {{pass}} · segmentos: {{count}}",
     "state_done": "Listo",
     "state_active": "En curso",

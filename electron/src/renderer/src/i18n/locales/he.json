@@ -399,7 +399,7 @@
     "port_in_use": "הפורט {{port}} כבר נמצא בשימוש על ידי תוכנה אחרת. סגרו אותו, או הגדירו את OMNIVOICE_PORT לפורט פנוי, ואז נסו שוב.",
     "failed": "המנוע המקומי לא יכול להתחיל.",
     "retry": "ניסיון חוזר",
-    "elapsed": "{{seconds}}שניות עברו",
+    "elapsed": "זמן שחלף {{time}}",
     "first_run_hint": "ההפעלה הראשונה יכולה לקחת מספר דקות בעוד הסביבה Python מוכנה.",
     "idle": "מחכה למנוע המקומי…",
     "port_in_use_short": "הפורט {{port}} נמצא בשימוש",
@@ -756,6 +756,9 @@
     "kind_convert": "המרת קול"
   },
   "common": {
+    "duration_hours": "{{value}}שע׳",
+    "duration_minutes": "{{value}}דק׳",
+    "duration_seconds": "{{value}}שנ׳",
     "empty": "אין כאן עדיין תוכן",
     "close": "סגירה",
     "confirm": "אישור",
@@ -3328,7 +3331,7 @@
     "cancelled": "בוטלה",
     "fitting": "תיקון תזמון",
     "segment": "קטעים {{current}} של {{total}}",
-    "elapsed": "עבר {{time}}",
+    "elapsed": "זמן שחלף {{time}}",
     "pass": "עבר זמן {{pass}} · {{count}} מקטעים",
     "state_done": "סיימתי",
     "state_active": "בתהליך",

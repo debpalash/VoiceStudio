@@ -399,7 +399,7 @@
     "port_in_use": "Portul {{port}} este deja folosit de un alt program, închideți-l sau setați OMNIVOICE_PORT la un port liber, apoi încercați din nou.",
     "failed": "Motorul local nu a putut porni.",
     "retry": "Încearcă din nou",
-    "elapsed": "{{seconds}}s a trecut",
+    "elapsed": "Timp scurs {{time}}",
     "first_run_hint": "Prima rulare poate dura câteva minute în timp ce mediul Python este pregătit.",
     "idle": "Aștept motorul local…",
     "port_in_use_short": "Portul {{port}} este în uz",
@@ -756,6 +756,9 @@
     "kind_convert": "Conversia de voce"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Încă nu există nimic aici",
     "close": "Închide",
     "confirm": "Confirmă",
@@ -3328,7 +3331,7 @@
     "cancelled": "Anulat",
     "fitting": "Reglarea timpului de sincronizare",
     "segment": "Segmentul {{current}} din {{total}}",
-    "elapsed": "A expirat {{time}}",
+    "elapsed": "Timp scurs {{time}}",
     "pass": "Timpul de trecere {{pass}} · {{count}} segmente",
     "state_done": "Gata",
     "state_active": "În curs de desfășurare",

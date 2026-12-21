@@ -395,7 +395,7 @@
     "port_in_use": "Poort {{port}} is alreeds in gebruik deur 'n ander program. Maak toe dit, of stel OMNIVOICE_PORT na' n vry poort, dan probeer weer.",
     "failed": "Die plaaslike masjien kon nie begin nie.",
     "retry": "Probeer weer",
-    "elapsed": "{{seconds}}s verstreke",
+    "elapsed": "Verstreke {{time}}",
     "first_run_hint": "Eerste hardloop kan neem 'n paar minute terwyl die Python omgewing is voorberei.",
     "idle": "Wag tans vir die plaaslike masjien…",
     "port_in_use_short": "Poort {{port}} is in gebruik",
@@ -749,6 +749,9 @@
     "kind_convert": "Stemomskakeling"
   },
   "common": {
+    "duration_hours": "{{value}}uur",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}sek",
     "empty": "Hier is nog niks nie",
     "close": "Sluit",
     "confirm": "Bevestig",
