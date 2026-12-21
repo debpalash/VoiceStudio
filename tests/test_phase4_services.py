@@ -44,6 +44,23 @@ def test_director_ignores_unknown_tokens(monkeypatch):
     assert d.is_empty()
 
 
+@pytest.mark.parametrize("reply", ["[]", "null", '"urgent"', "42"])
+def test_director_non_object_json_falls_back_to_heuristic(monkeypatch, reply):
+    # Valid JSON that is not an object must not crash parse() (#4896);
+    # it degrades to the heuristic parser like invalid JSON does.
+    class _Fake:
+        id = "openai-compat"
+
+        def chat(self, **kw):
+            return reply
+
+    monkeypatch.setattr(director, "get_active_llm_backend", lambda: _Fake())
+    d = director.parse("make it urgent")
+    assert d.method == "heuristic"
+    assert d.error == "llm-invalid-json"
+    assert "urgent" in d.tokens.get("energy", [])
+
+
 # ── speech_rate (4.4) ──────────────────────────────────────────────────────
 
 

@@ -177,4 +177,16 @@ def parse(text: str) -> Direction:
         d.error = "llm-invalid-json"
         return d
 
+    if not isinstance(parsed, dict):
+        # Valid JSON, wrong shape ([], null, "urgent", 42): small local
+        # models legitimately reply like this when no direction applies.
+        # Treat it like any other invalid LLM response instead of letting
+        # _normalize() crash on tokens.get().
+        logger.warning(
+            "director got non-object JSON: %r — falling back to heuristic", raw[:120]
+        )
+        d = _heuristic_parse(text)
+        d.error = "llm-invalid-json"
+        return d
+
     return Direction(tokens=_normalize(parsed), source=text, method="llm")
