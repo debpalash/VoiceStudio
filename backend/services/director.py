@@ -171,8 +171,10 @@ def parse(text: str) -> Direction:
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()
     try:
         parsed = json.loads(raw)
-    except json.JSONDecodeError:
-        logger.warning("director got non-JSON: %r — falling back to heuristic", raw[:120])
+    except (json.JSONDecodeError, RecursionError):
+        # RecursionError: deeply nested replies (e.g. [[[[...]]]]) blow the
+        # decoder stack; same fallback as any other invalid reply.
+        logger.warning("director got non-JSON reply — falling back to heuristic")
         d = _heuristic_parse(text)
         d.error = "llm-invalid-json"
         return d
@@ -182,8 +184,10 @@ def parse(text: str) -> Direction:
         # models legitimately reply like this when no direction applies.
         # Treat it like any other invalid LLM response instead of letting
         # _normalize() crash on tokens.get().
+        # Log only the type: the reply may echo private direction text.
         logger.warning(
-            "director got non-object JSON: %r — falling back to heuristic", raw[:120]
+            "director got non-object JSON (%s) — falling back to heuristic",
+            type(parsed).__name__,
         )
         d = _heuristic_parse(text)
         d.error = "llm-invalid-json"
