@@ -4,6 +4,7 @@ In-process native calls remain accounted for until they return; only sidecars
 can safely terminate early. A scope belongs to one job, never to a pool thread.
 """
 from contextlib import contextmanager
+import subprocess
 import threading
 import time
 
@@ -22,6 +23,11 @@ class InferenceCancellation:
         if self.cancelled.is_set():
             raise RuntimeError("Inference request was cancelled")
         self.last_patch = time.monotonic()
+
+    def report_alive(self):
+        """A child process working for this job used CPU since the last look."""
+        if not self.cancelled.is_set():
+            self.last_patch = time.monotonic()
 
     def delegate(self, fn, *args, **kwargs):
         """Share this job's progress and cancellation with its dedicated worker."""
@@ -49,3 +55,114 @@ class InferenceCancellation:
 
 def current_cancellation():
     return getattr(_local, "scope", None)
+
+
+#: How often a child's CPU time is sampled, and the least it must have used in
+#: between to count as working. A GPU render still spends a few percent of a
+#: core feeding the device; a child parked on a lock spends none.
+_CPU_SAMPLE_S = 5.0
+_CPU_MIN_SHARE = 0.02
+_CANCEL_POLL_S = 0.5
+
+
+class _ChildCpu:
+    """Whether a child process is still computing, from its own CPU time."""
+
+    def __init__(self, pid: int):
+        self._at = time.monotonic()
+        try:
+            import psutil
+
+            self._proc = psutil.Process(pid)
+        except Exception:  # noqa: BLE001 -- no evidence of life is the safe answer
+            self._proc = None
+        self._used = self._read()
+
+    def _read(self) -> float | None:
+        if self._proc is None:
+            return None
+        try:
+            times = self._proc.cpu_times()
+        except Exception:  # noqa: BLE001 -- it exited, or the OS refused
+            return None
+        return times.user + times.system
+
+    def advanced(self) -> bool:
+        now = time.monotonic()
+        elapsed = now - self._at
+        if elapsed < _CPU_SAMPLE_S:
+            return False
+        used, before = self._read(), self._used
+        self._at, self._used = now, used
+        return used is not None and before is not None and used - before >= elapsed * _CPU_MIN_SHARE
+
+
+def run_cancellable(scope: InferenceCancellation, argv: list[str], *, input: str,
+                    timeout: float, extend_while_busy: bool = False,
+                    **popen_kwargs) -> subprocess.CompletedProcess:
+    """``subprocess.run(capture_output=True)`` for a child that serves *scope*'s job.
+
+    The child is killed as soon as the job is cancelled: an abandoned render
+    otherwise kept the device busy and slowed the retry that followed it
+    (#4803). While it uses CPU it also reports the job as alive, so slow
+    hardware is not mistaken for a hang. With ``extend_while_busy`` the
+    timeout restarts on that same evidence; the job's own hard cap still ends it.
+    """
+    proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,  # nosec B603 -- argv list, no shell
+                            stderr=subprocess.PIPE, **popen_kwargs)
+    pending: str | None = input
+    try:
+        cpu = _ChildCpu(proc.pid)
+        deadline = time.monotonic() + timeout
+        while True:
+            if scope.cancelled.is_set():
+                raise RuntimeError("Inference request was cancelled")
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise subprocess.TimeoutExpired(argv, timeout)
+            try:
+                out, err = proc.communicate(pending, timeout=min(_CANCEL_POLL_S, left))
+                return subprocess.CompletedProcess(argv, proc.returncode, out, err)
+            except subprocess.TimeoutExpired:
+                pending = None  # already handed over; communicate() resumes
+            if cpu.advanced():
+                scope.report_alive()
+                if extend_while_busy:
+                    deadline = time.monotonic() + timeout
+    except BaseException:
+        proc.kill()
+        try:
+            proc.communicate(timeout=5)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        raise
+
+
+@contextmanager
+def supervise_child(proc):
+    """Same rules for a long-lived server answering the current job's request."""
+    scope = current_cancellation()
+    if scope is None or proc is None:
+        yield
+        return
+    done = threading.Event()
+
+    def _watch():
+        cpu = _ChildCpu(proc.pid)
+        while not done.wait(_CANCEL_POLL_S):
+            if scope.cancelled.is_set():
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+                return
+            if cpu.advanced():
+                scope.report_alive()
+
+    watcher = threading.Thread(target=_watch, name="inference-child-watch", daemon=True)
+    watcher.start()
+    try:
+        yield
+    finally:
+        done.set()
+        watcher.join(timeout=2)
