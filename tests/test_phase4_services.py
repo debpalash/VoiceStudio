@@ -93,8 +93,10 @@ def test_director_decoder_failure_falls_back_to_heuristic(monkeypatch, reply):
         (None, "heuristic", "llm-invalid-json"),  # non-text reply
         ('\ufeff{"energy": ["urgent"]}', "llm", None),  # BOM before object
         ('```json\n{"energy": ["urgent"]}\n```', "llm", None),  # fenced
-        # deeply nested value inside an object must not crash _normalize
-        ('{"energy": ' + "[" * 5000 + "]" * 5000 + "}", "llm", None),
+        # nested value inside an object must not crash _normalize; depth
+        # stays under the decoder recursion limit (that path is covered
+        # by the decoder-failure test above)
+        ('{"energy": ' + "[" * 100 + "]" * 100 + "}", "llm", None),
         ('{"energy": "urgent"}', "llm", None),  # non-list value dropped
         ('{"energy": [1, null, {"x": 1}]}', "llm", None),  # non-string items
     ],
