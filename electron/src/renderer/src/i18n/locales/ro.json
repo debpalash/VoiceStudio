@@ -698,7 +698,17 @@
     "mic_not_found": "Nu a fost găsit niciun microfon.",
     "mic_busy": "Microfonul este utilizat de o altă aplicaţie.",
     "mic_error": "Nu s-a putut porni înregistrarea: {{message}}",
-    "recorder_unsupported": "Acest sistem nu poate codifica audio microfon."
+    "recorder_unsupported": "Acest sistem nu poate codifica audio microfon.",
+    "source": "Sursă audio",
+    "source_microphone": "Microfon",
+    "source_system": "Audio sistem",
+    "system_audio_hint": "Înregistrează sunetul redat în prezent pe acest dispozitiv.",
+    "system_audio_denied": "Captarea sunetului de sistem a fost refuzată sau anulată. Verifică permisiunile de captare a ecranului sau sunetului și încearcă din nou.",
+    "system_audio_unavailable": "Nu a fost captată nicio pistă audio de sistem. Asigură-te că partajarea audio este activată și se redă conținut media.",
+    "system_audio_unsupported": "Captarea sunetului de sistem nu este acceptată în acest mediu.",
+    "system_audio_error": "Nu s-a putut capta sunetul de sistem. Verifică permisiunile de captare și încearcă din nou sau comută la microfon.",
+    "system_audio_linux": "Sunetul de sistem nu este disponibil pe Linux. Pentru a-l înregistra, setează sursa \"Monitor of …\" ca intrare implicită a sistemului (de exemplu în PulseAudio Volume Control), apoi alege Implicit sistem ca dispozitiv de intrare.",
+    "system_audio_macos_version": "Sunetul de sistem necesită macOS 14.2 sau o versiune ulterioară."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto utilizează limba profilului de voce ({{language}}), care nu este acceptată de acest motor. Schimbarea limbii profilului, alegerea unei limbi acceptate sau comutarea motoarelor.",

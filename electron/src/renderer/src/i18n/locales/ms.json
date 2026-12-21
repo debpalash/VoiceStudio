@@ -693,7 +693,17 @@
     "mic_not_found": "Tiada mikrofon ditemui.",
     "mic_busy": "Mikrofon digunakan oleh aplikasi lain.",
     "mic_error": "Tak dapat memulakan rakaman: {{message}}",
-    "recorder_unsupported": "Sistem ini tidak dapat mengekod audio mikrofon."
+    "recorder_unsupported": "Sistem ini tidak dapat mengekod audio mikrofon.",
+    "source": "Sumber audio",
+    "source_microphone": "Mikrofon",
+    "source_system": "Audio sistem",
+    "system_audio_hint": "Merakam audio yang sedang dimainkan pada peranti ini.",
+    "system_audio_denied": "Rakaman audio sistem ditolak atau dibatalkan. Semak kebenaran rakaman skrin atau audio dan cuba lagi.",
+    "system_audio_unavailable": "Tiada trek audio sistem dirakam. Pastikan perkongsian audio diaktifkan dan media sedang dimainkan.",
+    "system_audio_unsupported": "Rakaman audio sistem tidak disokong dalam persekitaran ini.",
+    "system_audio_error": "Tidak dapat merakam audio sistem. Semak kebenaran rakaman anda dan cuba lagi, atau tukar kepada mikrofon.",
+    "system_audio_linux": "Audio sistem tidak tersedia pada Linux. Untuk merakamnya, jadikan sumber \"Monitor of …\" sebagai input lalai sistem anda (contohnya dalam PulseAudio Volume Control), kemudian pilih Lalai sistem sebagai peranti input.",
+    "system_audio_macos_version": "Audio sistem memerlukan macOS 14.2 atau lebih baharu."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto menggunakan bahasa profil suara ({{language}}, yang enjin ini tidak sokong. Ubah bahasa profil, pilih bahasa yang disokong, atau tukar enjin.",

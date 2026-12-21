@@ -703,7 +703,17 @@
     "mic_not_found": "Nebyl nalezen žádný mikrofon.",
     "mic_busy": "Mikrofon je používán jinou aplikací.",
     "mic_error": "Nelze spustit nahrávání: {{message}}",
-    "recorder_unsupported": "Tento systém nemůže kódovat zvuk mikrofonu."
+    "recorder_unsupported": "Tento systém nemůže kódovat zvuk mikrofonu.",
+    "source": "Zdroj zvuku",
+    "source_microphone": "Mikrofon",
+    "source_system": "Systémový zvuk",
+    "system_audio_hint": "Nahrává zvuk, který se aktuálně přehrává na tomto zařízení.",
+    "system_audio_denied": "Zachytávání systémového zvuku bylo zamítnuto nebo zrušeno. Zkontrolujte oprávnění pro záznam obrazovky nebo zvuku a zkuste to znovu.",
+    "system_audio_unavailable": "Nebyla zachycena žádná stopa systémového zvuku. Ujistěte se, že je povoleno sdílení zvuku a přehrává se médium.",
+    "system_audio_unsupported": "Zachytávání systémového zvuku není v tomto prostředí podporováno.",
+    "system_audio_error": "Systémový zvuk se nepodařilo zachytit. Zkontrolujte oprávnění pro záznam a zkuste to znovu, nebo přepněte na mikrofon.",
+    "system_audio_linux": "Systémový zvuk není na Linuxu k dispozici. Chcete-li jej nahrát, nastavte zdroj \"Monitor of …\" jako výchozí vstup systému (například v PulseAudio Volume Control) a poté vyberte Výchozí systémový jako vstupní zařízení.",
+    "system_audio_macos_version": "Systémový zvuk vyžaduje macOS 14.2 nebo novější."
   },
   "tts_errors": {
     "profile_language_rejected": "Automaticky používá jazyk hlasového profilu ({{language}}), který tento motor nepodporuje.Změňte jazyk profilu, vyberte podporovaný jazyk nebo přepněte motory.",

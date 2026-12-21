@@ -693,7 +693,17 @@
     "mic_not_found": "Geen mikrofoon gevind nie.",
     "mic_busy": "Die mikrofone word deur 'n ander program gebruik.",
     "mic_error": "Kon nie begin opneem nie: {{message}}",
-    "recorder_unsupported": "Hierdie stelsel kan nie mikrofoon-oudio enkodeer nie."
+    "recorder_unsupported": "Hierdie stelsel kan nie mikrofoon-oudio enkodeer nie.",
+    "source": "Oudiobron",
+    "source_microphone": "Mikrofoon",
+    "source_system": "Stelseloudio",
+    "system_audio_hint": "Neem oudio op wat tans op hierdie toestel speel.",
+    "system_audio_denied": "Stelseloudio-opname is geweier of gekanselleer. Gaan skerm- of oudio-opnametoestemmings na en probeer weer.",
+    "system_audio_unavailable": "Geen stelseloudiospoor is opgeneem nie. Maak seker oudiodeling is geaktiveer en media speel.",
+    "system_audio_unsupported": "Stelseloudio-opname word nie in hierdie omgewing ondersteun nie.",
+    "system_audio_error": "Kon nie stelseloudio opneem nie. Gaan jou opnametoestemmings na en probeer weer, of skakel oor na ’n mikrofoon.",
+    "system_audio_linux": "Stelseloudio is nie op Linux beskikbaar nie. Om dit op te neem, stel die \"Monitor of …\"-bron as jou stelsel se verstekinvoer (byvoorbeeld in PulseAudio Volume Control) en kies dan Stelselverstek as invoertoestel.",
+    "system_audio_macos_version": "Stelseloudio vereis macOS 14.2 of nuwer."
   },
   "tts_errors": {
     "profile_language_rejected": "Outomaties gebruik die stemprofiel se taal ({{language}}), wat hierdie masjien nie ondersteun nie. Verander die profieltaal, kies 'n ondersteunde taal, of wissel masjiene.",

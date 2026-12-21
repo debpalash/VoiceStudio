@@ -693,7 +693,17 @@
     "mic_not_found": "Der blev ikke fundet nogen mikrofon.",
     "mic_busy": "Mikrofonen er i brug af et andet program.",
     "mic_error": "Optagelse kunne ikke startes: {{message}}",
-    "recorder_unsupported": "Dette system kan ikke kode mikrofonlyd."
+    "recorder_unsupported": "Dette system kan ikke kode mikrofonlyd.",
+    "source": "Lydkilde",
+    "source_microphone": "Mikrofon",
+    "source_system": "Systemlyd",
+    "system_audio_hint": "Optager lyd, der aktuelt afspilles på denne enhed.",
+    "system_audio_denied": "Optagelse af systemlyd blev afvist eller annulleret. Kontrollér tilladelser til skærm- eller lydoptagelse, og prøv igen.",
+    "system_audio_unavailable": "Intet systemlydspor blev optaget. Sørg for, at lyddeling er aktiveret, og at der afspilles medier.",
+    "system_audio_unsupported": "Optagelse af systemlyd understøttes ikke i dette miljø.",
+    "system_audio_error": "Kunne ikke optage systemlyd. Kontrollér dine optagetilladelser og prøv igen, eller skift til en mikrofon.",
+    "system_audio_linux": "Systemlyd er ikke tilgængelig på Linux. For at optage den skal du indstille kilden \"Monitor of …\" som systemets standardinput (f.eks. i PulseAudio Volume Control) og derefter vælge Systemstandard som inputenhed.",
+    "system_audio_macos_version": "Systemlyd kræver macOS 14.2 eller nyere."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatisk bruger stemmeprofilens sprog ({{language}}), som ikke understøttes af denne motor. Skift profilsproget, vælg et understøttet sprog, eller skift motorer.",

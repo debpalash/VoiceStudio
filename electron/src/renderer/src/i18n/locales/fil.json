@@ -693,7 +693,17 @@
     "mic_not_found": "Walang microphone ay natagpuan.",
     "mic_busy": "Ginagamit ng ibang application ang mic.",
     "mic_error": "Hindi nagsimula ang pag-record: {{message}}",
-    "recorder_unsupported": "Hindi ito maaaring isalin sa wikang mikropono."
+    "recorder_unsupported": "Hindi ito maaaring isalin sa wikang mikropono.",
+    "source": "Pinagmulan ng audio",
+    "source_microphone": "Mikropono",
+    "source_system": "Audio ng sistema",
+    "system_audio_hint": "Nagre-record ng audio na kasalukuyang nagpe-play sa device na ito.",
+    "system_audio_denied": "Tinanggihan o kinansela ang pag-capture ng audio ng sistema. Suriin ang mga pahintulot sa pag-capture ng screen o audio at subukang muli.",
+    "system_audio_unavailable": "Walang na-capture na audio track ng sistema. Tiyaking naka-enable ang pagbabahagi ng audio at may nagpe-play na media.",
+    "system_audio_unsupported": "Hindi sinusuportahan ang pag-capture ng audio ng sistema sa kapaligirang ito.",
+    "system_audio_error": "Hindi ma-capture ang audio ng sistema. Suriin ang iyong mga pahintulot sa pag-capture at subukang muli, o lumipat sa mikropono.",
+    "system_audio_linux": "Hindi available ang audio ng sistema sa Linux. Para i-record ito, itakda ang \"Monitor of …\" bilang default na input ng iyong sistema (halimbawa sa PulseAudio Volume Control), pagkatapos ay piliin ang Default ng sistema bilang input device.",
+    "system_audio_macos_version": "Nangangailangan ang audio ng sistema ng macOS 14.2 o mas bago."
   },
   "tts_errors": {
     "profile_language_rejected": "Sa Auto, ginagamit ang wika ng profile ng boses ({{language}}). Hindi ito sinusuportahan ng makinang ito. Baguhin ang wika ng profile, pumili ng suportadong wika o gumamit ng ibang makina.",

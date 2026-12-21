@@ -693,7 +693,17 @@
     "mic_not_found": "Mikrofonia ei löytynyt.",
     "mic_busy": "Mikrofoni on toisen sovelluksen käytössä.",
     "mic_error": "Tallennus ei voitu aloittaa: {{message}}",
-    "recorder_unsupported": "Tämä järjestelmä ei voi koodata mikrofonin ääntä."
+    "recorder_unsupported": "Tämä järjestelmä ei voi koodata mikrofonin ääntä.",
+    "source": "Äänilähde",
+    "source_microphone": "Mikrofoni",
+    "source_system": "Järjestelmä-ääni",
+    "system_audio_hint": "Tallentaa tällä laitteella parhaillaan toistettavaa ääntä.",
+    "system_audio_denied": "Järjestelmä-äänen tallennus estettiin tai peruttiin. Tarkista näytön tai äänen tallennusoikeudet ja yritä uudelleen.",
+    "system_audio_unavailable": "Järjestelmän ääniraitaa ei saatu talteen. Varmista, että äänen jakaminen on käytössä ja media toistuu.",
+    "system_audio_unsupported": "Järjestelmä-äänen tallennusta ei tueta tässä ympäristössä.",
+    "system_audio_error": "Järjestelmä-ääntä ei voitu tallentaa. Tarkista tallennusoikeutesi ja yritä uudelleen tai vaihda mikrofoniin.",
+    "system_audio_linux": "Järjestelmä-ääni ei ole käytettävissä Linuxissa. Tallentaaksesi sen aseta \"Monitor of …\" -lähde järjestelmän oletustuloksi (esimerkiksi PulseAudio Volume Controlissa) ja valitse sitten tulolaitteeksi Järjestelmän oletus.",
+    "system_audio_macos_version": "Järjestelmä-ääni vaatii macOS 14.2:n tai uudemman."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto käyttää ääniprofiilin kieltä ({{language}}), jota tämä moottori ei tue. Vaihda profiilin kieltä, valitse tuettu kieli tai vaihda moottoreita.",

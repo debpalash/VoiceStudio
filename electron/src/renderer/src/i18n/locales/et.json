@@ -693,7 +693,17 @@
     "mic_not_found": "Mikrofoni ei leitud.",
     "mic_busy": "Mikrofoni kasutab mõni muu rakendus.",
     "mic_error": "Salvestamine ei õnnestunud: {{message}}",
-    "recorder_unsupported": "See süsteem ei saa mikrofoni heli kodeerida."
+    "recorder_unsupported": "See süsteem ei saa mikrofoni heli kodeerida.",
+    "source": "Heliallikas",
+    "source_microphone": "Mikrofon",
+    "source_system": "Süsteemiheli",
+    "system_audio_hint": "Salvestab heli, mida selles seadmes parajasti esitatakse.",
+    "system_audio_denied": "Süsteemiheli salvestamine keelati või tühistati. Kontrolli ekraani- või helisalvestuse õigusi ja proovi uuesti.",
+    "system_audio_unavailable": "Ühtegi süsteemiheli rada ei salvestatud. Veendu, et heli jagamine on lubatud ja meedia mängib.",
+    "system_audio_unsupported": "Süsteemiheli salvestamist selles keskkonnas ei toetata.",
+    "system_audio_error": "Süsteemiheli salvestamine ebaõnnestus. Kontrolli salvestusõigusi ja proovi uuesti või vali mikrofon.",
+    "system_audio_linux": "Süsteemiheli pole Linuxis saadaval. Selle salvestamiseks määra allikas \"Monitor of …\" oma süsteemi vaikesisendiks (näiteks rakenduses PulseAudio Volume Control) ja vali sisendseadmeks Süsteemi vaikeväärtus.",
+    "system_audio_macos_version": "Süsteemiheli nõuab macOS 14.2 või uuemat versiooni."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto kasutab hääleprofiili keelt ({{language}}), mida see mootor ei toeta. Muutke profiili keelt, valige toetatud keel või vahetage mootoreid.",
