@@ -1050,7 +1050,7 @@
      },
      "model": {
       "default": "whisper-1",
-      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr', 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU capture/dictation recognizer without switching the active engine; any other VoiceStudio ASR engine id must name the active engine (400 otherwise).",
+      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr' uses the app's own dictation recognizer; 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU recognizer. None of these switches the active engine; any other VoiceStudio ASR engine id must name the active engine (400 otherwise).",
       "title": "Model",
       "type": "string"
      },
@@ -1142,7 +1142,7 @@
      },
      "model": {
       "default": "whisper-1",
-      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr', 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU capture/dictation recognizer without switching the active engine; any other VoiceStudio ASR engine id must name the active engine (400 otherwise).",
+      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr' uses the app's own dictation recognizer; 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU recognizer. None of these switches the active engine; any other VoiceStudio ASR engine id must name the active engine (400 otherwise).",
       "title": "Model",
       "type": "string"
      },

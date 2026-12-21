@@ -1291,9 +1291,15 @@ def _resolve_capture_model_spec(model: Optional[str]):
     from services import speech_gguf
 
     if model == SHERPA_ASR_ENGINE:
-        from services.asr_backend import sherpa_engine_model_id
+        from services.asr_backend import active_backend_id, sherpa_engine_model_id
 
-        return _sd.get_spec(sherpa_engine_model_id()) or _sd.get_spec(_sd.DEFAULT_MODEL_ID)
+        if active_backend_id() == SHERPA_ASR_ENGINE:
+            # Naming the active engine runs it exactly as it is configured.
+            return _sd.get_spec(sherpa_engine_model_id()) or _sd.get_spec(_sd.DEFAULT_MODEL_ID)
+        # The server's own pin, else an installed model. Never the desktop's
+        # dictation choice: an API client's result must not change with it.
+        pinned = _sd.get_spec(os.environ.get("OMNIVOICE_SHERPA_ASR_MODEL") or "")
+        return pinned or _sd.get_spec(_sd.picker_default()) or _sd.get_spec(_sd.DEFAULT_MODEL_ID)
     if model == PARAKEET_CAPTURE_ALIAS:
         return _resolve_parakeet_spec()
     if model in _sd._MODELS or model in speech_gguf.CATALOG:
@@ -1446,7 +1452,9 @@ async def _transcribe_request(
     want_words = response_format == "verbose_json" and "word" in granularities
 
     use_capture_asr = model == CAPTURE_ASR_MODEL
-    capture_spec = None if use_capture_asr else _resolve_capture_model_spec(model)
+    # Off the loop: resolving can import sherpa_onnx for the first time.
+    capture_spec = None if use_capture_asr else await asyncio.to_thread(
+        _resolve_capture_model_spec, model)
     if capture_spec is not None:
         if task == "translate":
             raise OpenAIError(
@@ -1459,7 +1467,7 @@ async def _transcribe_request(
                 "/v1/audio/transcriptions.",
                 param="model", code="unsupported_task",
             )
-        ok, reason = _capture_spec_available(capture_spec)
+        ok, reason = await asyncio.to_thread(_capture_spec_available, capture_spec)
         if not ok:
             raise OpenAIError(
                 400,
@@ -1579,6 +1587,10 @@ async def _transcribe_request(
 
             update_current(stage="loading_model")
             if capture_spec is not None:
+                # Weights deleted while this waited in the queue: say so
+                # instead of downloading them again without consent.
+                if not _sd.is_installed(capture_spec):
+                    raise ASRModelMissingError(_capture_spec_missing_payload(capture_spec))
                 backend = get_sherpa_dictation_backend(capture_spec.id)
             elif use_capture_asr:
                 backend = get_capture_asr_backend()
@@ -1716,10 +1728,10 @@ async def _transcribe_request(
 
 _MODEL_DESC = (
     "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', "
-    "'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr', "
-    "'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids (such as "
-    "'sherpa-parakeet-tdt-v3') use the CPU capture/dictation recognizer without "
-    "switching the active engine; any other VoiceStudio ASR engine id must "
+    "'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr' "
+    "uses the app's own dictation recognizer; 'sherpa-onnx-asr', 'parakeet' and "
+    "built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU "
+    "recognizer. None of these switches the active engine; any other VoiceStudio ASR engine id must "
     "name the active engine (400 otherwise)."
 )
 #: The SDK sends list fields as `name[]` in multipart forms; accept both.

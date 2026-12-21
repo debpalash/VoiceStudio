@@ -16,9 +16,10 @@ partials either way.
 - `OMNIVOICE_SHERPA_ASR_MODEL` selects the model — default
   `sherpa-whisper-tiny`.
 - OpenAI-compatible clients calling `POST /v1/audio/transcriptions` can also
-  request the CPU capture/dictation recognizer per request with
-  `model="sherpa-onnx-asr"`, `model="capture-asr"`, `model="parakeet"`, or any
-  model id below without changing the global active ASR engine.
+  request the CPU recognizer per request with `model="sherpa-onnx-asr"`,
+  `model="parakeet"`, or any model id below. `model="capture-asr"` uses whatever
+  dictation recognizer the app itself uses, which can be a GPU one on Apple
+  Silicon. None of them changes the global active ASR engine.
 
 ## Best at
 

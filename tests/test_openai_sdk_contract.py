@@ -808,11 +808,20 @@ def test_sherpa_parakeet_and_dictation_ids_run_cpu_capture_independently(client,
     )
     monkeypatch.setattr(asr_backend, "run_transcribe_guarded", _record_guarded)
 
+    # The saved dictation model (whisper-tiny above) does not decide an API result...
+    monkeypatch.delenv("OMNIVOICE_SHERPA_ASR_MODEL", raising=False)
+    assert client.audio.transcriptions.create(model="sherpa-onnx-asr", file=_AUDIO).text == "decoded:sherpa-parakeet-tdt-v3"
+    # ...the server's own pin does.
+    monkeypatch.setenv("OMNIVOICE_SHERPA_ASR_MODEL", "sherpa-whisper-tiny")
     assert client.audio.transcriptions.create(model="sherpa-onnx-asr", file=_AUDIO).text == "decoded:sherpa-whisper-tiny"
     assert client.audio.transcriptions.create(model="parakeet", file=_AUDIO).text == "decoded:sherpa-parakeet-tdt-v3"
     assert client.audio.transcriptions.create(model="sherpa-zipformer-en-20m", file=_AUDIO).text == "decoded:sherpa-zipformer-en-20m"
-    assert requested_ids == ["sherpa-whisper-tiny", "sherpa-parakeet-tdt-v3", "sherpa-zipformer-en-20m"]
-    assert executors_used == [openai_compat._cpu_pool] * 3
+    assert requested_ids == ["sherpa-parakeet-tdt-v3", "sherpa-whisper-tiny", "sherpa-parakeet-tdt-v3", "sherpa-zipformer-en-20m"]
+    assert executors_used == [openai_compat._cpu_pool] * 4
+    # When Sherpa IS the active engine, its configured model still applies.
+    monkeypatch.delenv("OMNIVOICE_SHERPA_ASR_MODEL")
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "sherpa-onnx-asr")
+    assert client.audio.transcriptions.create(model="sherpa-onnx-asr", file=_AUDIO).text == "decoded:sherpa-whisper-tiny"
 
 
 def test_parakeet_prefers_installed_gguf_when_worker_present(client, monkeypatch, tmp_path):
