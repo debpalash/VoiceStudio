@@ -41,7 +41,12 @@ import {
 import { scheduleUpdateChecks } from './update-schedule';
 import { registerRepairAgents } from './repair-agents';
 import { installRendererPermissions } from './media-permissions';
-import { configureSystemAudio, systemAudioSupport } from './system-audio';
+import {
+  configureSystemAudio,
+  readSystemAudioEnabled,
+  setSystemAudioEnabled,
+  systemAudioSupport,
+} from './system-audio';
 import { installBlankWindowGuard } from './blank-window-guard';
 import { shouldOpenDevTools } from './devtools-policy';
 import {
@@ -655,6 +660,7 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
       if (headlessOwner && process.platform === 'darwin') app.dock?.hide();
       if (process.platform === 'darwin') installMacApplicationMenu(app, Menu, __APP_VERSION__);
       configureSystemAudio(systemAudioSupport(process.platform, process.getSystemVersion()));
+      setSystemAudioEnabled(readSystemAudioEnabled(app.getPath('userData')));
       installRendererPermissions(session.defaultSession, process.env.ELECTRON_RENDERER_URL);
       app.on('browser-window-created', (_event, window) => optimizer.watchWindowShortcuts(window));
       closeDirectoryScopes = restoreSecurityScopedDirectories();

@@ -34,7 +34,7 @@ export interface UseRecording {
   /** Microphone by default; system audio only when chosen and supported (#4707). */
   captureSource: CaptureSource;
   setCaptureSource: (source: CaptureSource) => void;
-  /** `supported`, or why system audio is unavailable on this computer. */
+  /** `off`, `supported`, or why system audio is unavailable on this computer. */
   systemAudio: SystemAudioSupport;
   inputs: MediaDeviceInfo[];
   selectedInputId: string;
@@ -93,7 +93,7 @@ export function useRecording(
   }, [isRecording, isStarting, trackReference]);
   const [seconds, setSeconds] = useState(0);
   const [requestedSource, setCaptureSource] = useState<CaptureSource>('microphone');
-  const [systemAudio, setSystemAudio] = useState<SystemAudioSupport>('unavailable');
+  const [systemAudio, setSystemAudio] = useState<SystemAudioSupport>('off');
   // A choice that is not available here records the microphone.
   const captureSource: CaptureSource =
     requestedSource === 'system' && systemAudio === 'supported' ? 'system' : 'microphone';

@@ -27,9 +27,11 @@ export function RecordingInputs({
   const sourceHintId = useId();
   const deviceId = useId();
   const channelsId = useId();
-  const captureSource = allowSystemAudio ? rec.captureSource : 'microphone';
+  // Only once the user turned it on in Settings.
+  const offered = allowSystemAudio && rec.systemAudio !== 'off';
+  const captureSource = offered ? rec.captureSource : 'microphone';
   const isSystemAudio = captureSource === 'system';
-  // Shown everywhere it is offered; disabled with the reason where unsupported.
+  // Disabled with the reason where unsupported.
   const unavailableKey = systemAudioUnavailableKey(rec.systemAudio);
   const sourceHint = isSystemAudio
     ? t('recording.system_audio_hint')
@@ -55,7 +57,7 @@ export function RecordingInputs({
 
   return (
     <div className="flex flex-col gap-3">
-      {allowSystemAudio ? (
+      {offered ? (
         <div className="flex min-w-0 flex-col gap-1.5">
           <Label
             htmlFor={sourceId}

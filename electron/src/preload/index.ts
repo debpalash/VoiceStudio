@@ -58,6 +58,9 @@ const bridge: VoiceStudioBridge = {
   recording: {
     systemAudioSupport: () => ipcRenderer.invoke('recording:systemAudioSupport'),
     armSystemAudio: () => ipcRenderer.invoke('recording:armSystemAudio'),
+    getSystemAudioEnabled: () => ipcRenderer.invoke('recording:getSystemAudioEnabled'),
+    setSystemAudioEnabled: (enabled) =>
+      ipcRenderer.invoke('recording:setSystemAudioEnabled', enabled),
   },
   updates: {
     getState: () => ipcRenderer.invoke('updates:getState') as Promise<UpdateState>,

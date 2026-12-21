@@ -75,16 +75,20 @@ the main window or recorder loads. Only the trusted VoiceStudio top-level origin
 receives audio capture; camera, embedded-frame and foreign-origin requests are
 denied. The operating system's microphone permission remains authoritative.
 
-Voice-clone reference recording also offers **Audio source → System audio**
-(#4707): it records what the computer is playing, for example a video or
-podcast, instead of the microphone. Microphone stays the default, and the choice
-exists only in the voice-clone recorder (not dictation, Transcriptions or the
-consent recording). Electron answers the renderer's `getDisplayMedia` with
-loopback audio and the renderer drops the screen video before recording, so only
-sound is kept, on this machine. Main allows that display capture only for one
-request right after the trusted main frame arms it when you press Record; every
-other display-capture request, and every camera request, is refused. Support
-follows Electron's loopback capture:
+Voice-clone reference recording can also offer **Audio source → System audio**
+(#4707). It is off by default: turn on **Settings → Models → Dictation → System
+audio → Record system audio** (desktop app only; the browser UI has no such
+setting and never offers it). While it is off the recorder has no source choice
+and the main process refuses the capture. When on, it records what the computer
+is playing, for example a video or podcast, instead of the microphone.
+Microphone stays the default, and the choice exists only in the voice-clone
+recorder (not dictation, Transcriptions or the consent recording). Electron
+answers the renderer's `getDisplayMedia` with loopback audio and the renderer
+drops the screen video before recording, so only sound is kept, on this machine.
+Main allows that display capture only for one request right after the trusted
+main frame arms it when you press Record; every other display-capture request,
+and every camera request, is refused. Support follows Electron's loopback
+capture (where it is unsupported, the setting and the recorder say so):
 
 - **Windows:** supported.
 - **macOS 14.2 or later:** supported through Apple's CoreAudio Tap

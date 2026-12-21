@@ -139,16 +139,22 @@ describe('system audio capture (#4707)', () => {
     expect(systemAudioUnavailableKey('unavailable')).toBe('recording.system_audio_unsupported');
   });
 
-  it('asks the desktop shell, or falls back to the browser picker', async () => {
-    (window as { voicestudio?: unknown }).voicestudio = {
-      recording: { systemAudioSupport: async () => 'linux' },
-    };
+  it('stays off unless the desktop setting is on', async () => {
+    const recording = (enabled: boolean) => ({
+      recording: {
+        getSystemAudioEnabled: async () => enabled,
+        systemAudioSupport: async () => 'linux',
+      },
+    });
+    (window as { voicestudio?: unknown }).voicestudio = recording(false);
+    expect(await loadSystemAudioSupport()).toBe('off');
+    (window as { voicestudio?: unknown }).voicestudio = recording(true);
     expect(await loadSystemAudioSupport()).toBe('linux');
     (window as { voicestudio?: unknown }).voicestudio = { recording: undefined };
-    expect(await loadSystemAudioSupport()).toBe('unavailable');
+    expect(await loadSystemAudioSupport()).toBe('off');
     delete (window as { voicestudio?: unknown }).voicestudio;
     vi.stubGlobal('navigator', { mediaDevices: { getDisplayMedia: vi.fn() } });
-    expect(await loadSystemAudioSupport()).toBe('supported');
+    expect(await loadSystemAudioSupport()).toBe('off');
   });
 
   it('arms the desktop shell, then keeps only raw sound', async () => {

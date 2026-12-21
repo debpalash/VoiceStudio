@@ -46,3 +46,9 @@ it('replaces the device choice with a playback hint for system audio (#4707)', (
   expect(screen.getByText('recording.system_audio_hint')).toBeTruthy();
   expect(screen.queryByText('recording.input_device')).toBeNull();
 });
+
+it('looks as before while the setting is off', () => {
+  render(<RecordingInputs rec={rec({ systemAudio: 'off' })} allowSystemAudio />);
+  expect(screen.queryByText('recording.source')).toBeNull();
+  expect(screen.getByText('recording.input_device')).toBeTruthy();
+});

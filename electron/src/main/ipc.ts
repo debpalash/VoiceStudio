@@ -64,7 +64,13 @@ import { backendRoot } from './backend';
 import { discoverPythonRuntimes, type PythonDiscoveryResult } from './python-runtime-discovery';
 import { createOpaqueToken, type PythonRepairPlan } from './runtime-python-selection';
 import { runRuntimeProbe } from './runtime-probe';
-import { armSystemAudio, currentSystemAudioSupport } from './system-audio';
+import {
+  armSystemAudio,
+  currentSystemAudioSupport,
+  isSystemAudioEnabled,
+  saveSystemAudioEnabled,
+  setSystemAudioEnabled,
+} from './system-audio';
 
 const PYTHON_REPAIR_DIALOG_FALLBACK = {
   title: 'Install Python dependencies',
@@ -90,6 +96,8 @@ export const CHANNELS = {
   permissionsOpenSettings: 'permissions:openSettings',
   recordingSystemAudioSupport: 'recording:systemAudioSupport',
   recordingArmSystemAudio: 'recording:armSystemAudio',
+  recordingGetSystemAudioEnabled: 'recording:getSystemAudioEnabled',
+  recordingSetSystemAudioEnabled: 'recording:setSystemAudioEnabled',
   filesAuthorizeMediaTool: 'files:authorizeMediaTool',
   filesAuthorizeModelsDirectory: 'files:authorizeModelsDirectory',
   filesChooseEngineModelDirectory: 'files:chooseEngineModelDirectory',
@@ -432,6 +440,18 @@ export function registerIpc(
   handle(CHANNELS.recordingSystemAudioSupport, (event) => {
     assertTrustedMainFrame(event, getMainWindow());
     return currentSystemAudioSupport();
+  });
+  handle(CHANNELS.recordingGetSystemAudioEnabled, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return isSystemAudioEnabled();
+  });
+  handle(CHANNELS.recordingSetSystemAudioEnabled, (event, value: unknown) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    if (typeof value !== 'boolean') throw new Error('Invalid system audio setting');
+    // Throws when the write fails, so the renderer never sees an unsaved value confirmed.
+    saveSystemAudioEnabled(app.getPath('userData'), value);
+    setSystemAudioEnabled(value);
+    return value;
   });
   handle(CHANNELS.recordingArmSystemAudio, (event) => {
     assertTrustedMainFrame(event, getMainWindow());

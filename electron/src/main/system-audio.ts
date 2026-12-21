@@ -5,7 +5,16 @@
  * through Apple's CoreAudio Tap, on macOS 14.2 and later (the bundle needs
  * `NSAudioCaptureUsageDescription`). Linux has no loopback there; routing the
  * system's default input to a PulseAudio/PipeWire monitor source records it.
+ *
+ * Off until the user turns it on in Settings: it cannot work on every platform,
+ * so it is opt-in, and main refuses the capture while it is off.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { replaceFileSync } from './replace-file-sync';
+
+const PREFS_FILE = 'recording-prefs.json';
+
 export type SystemAudioSupport = 'supported' | 'linux' | 'macos_version' | 'unavailable';
 
 /** CoreAudio Tap, which Electron uses for macOS loopback, arrived in macOS 14.2. */
@@ -48,6 +57,10 @@ export class SystemAudioGate {
     return !this.used && this.now() <= this.armedUntil;
   }
 
+  disarm(): void {
+    this.used = true;
+  }
+
   /** The capture request itself: true once per arm. */
   consume(): boolean {
     if (!this.isArmed()) return false;
@@ -70,9 +83,42 @@ export function currentSystemAudioSupport(): SystemAudioSupport {
   return support;
 }
 
-/** Opens the gate for the next capture; false where loopback is unsupported. */
+/** Off unless the user turned it on. */
+export function readSystemAudioEnabled(userData: string): boolean {
+  try {
+    const saved: unknown = JSON.parse(readFileSync(join(userData, PREFS_FILE), 'utf8'));
+    return (
+      !!saved &&
+      typeof saved === 'object' &&
+      (saved as Record<string, unknown>).systemAudio === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Throws when the choice cannot be written, so the caller never confirms an unsaved value. */
+export function saveSystemAudioEnabled(userData: string, value: boolean): void {
+  replaceFileSync(join(userData, PREFS_FILE), JSON.stringify({ systemAudio: value }));
+}
+
+let enabled = false;
+
+export function setSystemAudioEnabled(
+  next: boolean,
+  gate: SystemAudioGate = systemAudioGate,
+): void {
+  enabled = next;
+  if (!next) gate.disarm();
+}
+
+export function isSystemAudioEnabled(): boolean {
+  return enabled;
+}
+
+/** Opens the gate for the next capture; false while off or where loopback is unsupported. */
 export function armSystemAudio(gate: SystemAudioGate = systemAudioGate): boolean {
-  if (support !== 'supported') return false;
+  if (!enabled || support !== 'supported') return false;
   gate.arm();
   return true;
 }

@@ -511,7 +511,10 @@ export interface VoiceStudioBridge {
   recording?: {
     /** `supported`, or why loopback is unavailable on this computer. */
     systemAudioSupport(): Promise<SystemAudioSupport>;
-    /** Allows the next system-audio capture request; false where unsupported. */
+    /** The Settings opt-in (off by default); main refuses capture while it is off. */
+    getSystemAudioEnabled(): Promise<boolean>;
+    setSystemAudioEnabled(enabled: boolean): Promise<boolean>;
+    /** Allows the next system-audio capture request; false while off or unsupported. */
     armSystemAudio(): Promise<boolean>;
   };
   updates: {
