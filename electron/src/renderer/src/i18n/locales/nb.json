@@ -1261,6 +1261,8 @@
     "issue_qc_solution": "Lytt til denne passasjen og sjekk teksten og timingen før du bestemmer deg for om du vil regenerere.",
     "issue_fast": "Lyden ble akselerert mer enn 1,5 ganger.",
     "issue_fast_solution": "Hvis det høres for raskt ut, kan du forkorte teksten eller utvide intervallet, og deretter gjenskape dette segmentet.",
+    "issue_source_slice": "Ingen ren kildeklipp på 3–15 s for denne linjen.",
+    "issue_source_slice_solution": "Rediger tidsintervallet eller velg en annen modus for stemmetreff, og generer på nytt.",
     "regen_one": "Generer dette segmentet på nytt …",
     "export_destination_hint": "Eksport åpner et vindu for å velge filnavn og mappe.",
     "export_saved": "Fil lagret",

@@ -992,6 +992,8 @@
     "issue_qc_solution": "Nghe đoạn này và kiểm tra văn bản, thời gian trước khi quyết định tạo lại.",
     "issue_fast": "Âm thanh đã tăng tốc hơn 1,5 lần.",
     "issue_fast_solution": "Hãy nghe trước. Nếu quá nhanh, rút ngắn văn bản hoặc tăng khoảng thời gian rồi tạo lại.",
+    "issue_source_slice": "Dòng này không có đoạn nguồn sạch dài 3–15 giây.",
+    "issue_source_slice_solution": "Sửa khoảng thời gian của dòng hoặc chọn chế độ khớp giọng khác, rồi tạo lại.",
     "regen_one": "Tạo lại đoạn này…",
     "export_destination_hint": "Xuất mở cửa sổ để chọn tên tệp và thư mục.",
     "export_saved": "Đã lưu tệp",

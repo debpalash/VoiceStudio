@@ -992,6 +992,8 @@
     "issue_qc_solution": "Lyssna på avsnittet och kontrollera text och tider innan du genererar igen.",
     "issue_fast": "Ljudet har snabbats upp mer än 1,5×.",
     "issue_fast_solution": "Lyssna först. Om det låter för snabbt, korta texten eller förläng intervallet och generera segmentet igen.",
+    "issue_source_slice": "Det finns inget rent källklipp på 3–15 s för den här raden.",
+    "issue_source_slice_solution": "Ändra tidsintervallet eller välj ett annat läge för röstmatchning och generera igen.",
     "regen_one": "Generera detta segment igen…",
     "export_destination_hint": "Export öppnar ett fönster där du väljer filnamn och mapp.",
     "export_saved": "Fil sparad",

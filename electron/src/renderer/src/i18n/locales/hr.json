@@ -1268,6 +1268,8 @@
     "issue_qc_solution": "Poslušajte ovaj odlomak i provjerite njegov tekst i vrijeme prije nego odlučite hoćete li se obnoviti.",
     "issue_fast": "Ubrzanje zvuka je bilo više od 1,5x.",
     "issue_fast_solution": "Ako zvuči prebrzo, skratite tekst ili produljite interval, a zatim ponovno stvorite ovaj segment.",
+    "issue_source_slice": "Za ovaj redak nema čistog izvornog isječka od 3–15 s.",
+    "issue_source_slice_solution": "Uredite vremenski interval ili odaberite drugi način podudaranja glasa pa ponovno generirajte.",
     "regen_one": "Regeneriraj ovaj segment…",
     "export_destination_hint": "Izvoz otvara prozor za odabir imena datoteke i mape.",
     "export_saved": "Datoteka spremljena",

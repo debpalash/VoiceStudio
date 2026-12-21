@@ -1261,6 +1261,8 @@
     "issue_qc_solution": "Pakinggan ang bahaging ito at suriin ang teksto at tiyempo nito bago magpasya kung bubuuin itong muli.",
     "issue_fast": "Ang audio ay accelerated higit sa 1.5x.",
     "issue_fast_solution": "Magsimula sa pakikinig. Kung ito ay tunog masyadong mabilis, i-shorten ang teksto o palawakin ang pagitan nito, pagkatapos ay muling likhain ang segment na ito.",
+    "issue_source_slice": "Walang malinis na 3–15 s na source clip para sa linyang ito.",
+    "issue_source_slice_solution": "I-edit ang oras na pagitan o pumili ng ibang mode ng pagtugmang boses, saka bumuo muli.",
     "regen_one": "Ibalik ang segment na ito…",
     "export_destination_hint": "Export bubukas ng isang window upang pumili ng pangalan ng file at folder.",
     "export_saved": "File na nai-save",

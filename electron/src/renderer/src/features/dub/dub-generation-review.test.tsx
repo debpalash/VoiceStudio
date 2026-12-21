@@ -67,6 +67,22 @@ it('describes a mix-only run when all takes can be reused', async () => {
   expect(await screen.findByText('dub.plan_mix_only')).toBeTruthy();
 });
 
+it('still generates the usable lines when some have no source clip', async () => {
+  vi.mocked(apiJson).mockResolvedValueOnce({
+    total: 2,
+    reuse: 0,
+    synthesize: 1,
+    silence: 0,
+    forced: 0,
+    issues: [{ segment_id: 'b', code: 'dub_source_slice_missing', cue: 2 }],
+  });
+  render(<DubGenerationReview {...props} />);
+  expect(await screen.findByText('dub.issue_source_slice')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+  const start = screen.getByRole('button', { name: /dub.flow_generate_count/ });
+  expect(start.hasAttribute('disabled')).toBe(false);
+});
+
 it('plans each language with its own text even when a source cue is empty', async () => {
   vi.mocked(apiJson).mockResolvedValue({ total: 2, reuse: 0, synthesize: 1, silence: 1, forced: 0 });
   render(<DubGenerationReview {...props}

@@ -992,6 +992,8 @@
     "issue_qc_solution": "Beluister dit deel en controleer tekst en tijden voordat je opnieuw genereert.",
     "issue_fast": "De audio is meer dan 1,5× versneld.",
     "issue_fast_solution": "Luister eerst. Als het te snel klinkt, verkort de tekst of verleng het interval en genereer dit segment opnieuw.",
+    "issue_source_slice": "Geen schoon bronfragment van 3–15 s voor deze regel.",
+    "issue_source_slice_solution": "Wijzig het tijdsinterval of kies een andere modus voor stemovereenkomst en genereer opnieuw.",
     "regen_one": "Dit segment opnieuw genereren…",
     "export_destination_hint": "Exporteren opent een venster om bestandsnaam en map te kiezen.",
     "export_saved": "Bestand opgeslagen",

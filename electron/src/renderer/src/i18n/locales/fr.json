@@ -999,6 +999,8 @@
     "issue_qc_solution": "Écoutez ce passage et vérifiez le texte et le minutage avant de décider de le régénérer.",
     "issue_fast": "L’audio a été accéléré de plus de 1,5×.",
     "issue_fast_solution": "Écoutez d’abord. Si le débit est trop rapide, raccourcissez le texte ou allongez l’intervalle, puis régénérez ce segment.",
+    "issue_source_slice": "Aucun extrait source propre de 3 à 15 s pour cette ligne.",
+    "issue_source_slice_solution": "Modifiez son intervalle ou choisissez un autre mode de correspondance de voix, puis relancez la génération.",
     "regen_one": "Régénérer ce segment…",
     "export_destination_hint": "L’export ouvre une fenêtre pour choisir le nom du fichier et le dossier.",
     "export_saved": "Fichier enregistré",

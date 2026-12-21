@@ -1275,6 +1275,8 @@
     "issue_qc_solution": "Poslouchejte tuto pasáž a zkontrolujte její text a načasování předtím, než se rozhodnete, zda chcete regenerovat.",
     "issue_fast": "Audio bylo zrychleno více než 1,5×.",
     "issue_fast_solution": "Pokud zní příliš rychle, zkraťte text nebo prodloužte jeho interval, pak tento segment regenerujte.",
+    "issue_source_slice": "Pro tento řádek chybí čistý zdrojový úsek o délce 3–15 s.",
+    "issue_source_slice_solution": "Upravte jeho časový interval nebo zvolte jiný režim hlasové shody a generujte znovu.",
     "regen_one": "Regenerovat tento segment…",
     "export_destination_hint": "Export otevře okno pro výběr názvu souboru a složky.",
     "export_saved": "Soubor byl uložen",

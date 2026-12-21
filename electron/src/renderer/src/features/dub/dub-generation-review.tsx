@@ -20,7 +20,7 @@ export interface DubGenerationPlan {
   reuse: number;
   silence: number;
   forced: number;
-  issues?: Array<{ segment_id: string; code: string }>;
+  issues?: Array<{ segment_id: string; code: string; cue?: number }>;
 }
 type TargetPlan = {
   language: string;
@@ -154,7 +154,9 @@ function OpenDubGenerationReview({
   const pending = !current;
   const localIssues = dubCueIssues(session);
   const serverIssues = current?.plans.flatMap((row) => row.plan?.issues || []) || [];
-  const blocked = localIssues.length > 0 || serverIssues.length > 0;
+  // Lines without a source clip don't block: the others are still generated.
+  const noClip = serverIssues.filter((issue) => issue.code === 'dub_source_slice_missing');
+  const blocked = localIssues.length > 0 || serverIssues.length > noClip.length;
   const issueId = localIssues[0]?.segment.id || serverIssues[0]?.segment_id;
   const force = Boolean(options.regenOnly?.length);
   const totalNew = useMemo(
@@ -163,6 +165,7 @@ function OpenDubGenerationReview({
   );
   const mixOnly =
     !blocked &&
+    !noClip.length &&
     !pending &&
     !current?.error &&
     current?.plans.every((row) => row.plan) &&
@@ -199,6 +202,21 @@ function OpenDubGenerationReview({
       {blocked && (
         <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
           <p>{t('dub.issues_hint')}</p>
+          {onFix && issueId && (
+            <Button size="sm" variant="outline" onClick={() => onFix(issueId)}>
+              {t('dub.issue_locate')}
+            </Button>
+          )}
+        </div>
+      )}
+      {!blocked && noClip.length > 0 && (
+        <div role="status" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          <p>{t('dub.issue_source_slice')}</p>
+          <p className="text-xs text-muted-foreground">
+            {[...new Set(noClip.map((issue) => issue.cue))]
+              .map((number) => t('dub.issue_segment', { number }))
+              .join(', ')}
+          </p>
           {onFix && issueId && (
             <Button size="sm" variant="outline" onClick={() => onFix(issueId)}>
               {t('dub.issue_locate')}
@@ -261,7 +279,7 @@ function OpenDubGenerationReview({
               )}
             </section>
           ))}
-          {!blocked && !totalNew && current.plans.every((row) => row.plan) && (
+          {!blocked && !noClip.length && !totalNew && current.plans.every((row) => row.plan) && (
             <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
               {t('dub.plan_mix_only')}
             </p>

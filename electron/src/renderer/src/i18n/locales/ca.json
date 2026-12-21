@@ -1268,6 +1268,8 @@
     "issue_qc_solution": "Escolta aquest passatge i comprova el seu text i el temps abans de decidir si regenerar.",
     "issue_fast": "L'àudio va ser accelerat més de 1.5×.",
     "issue_fast_solution": "Escolteu primer. Si sona massa ràpid, escurceu el text o esteneu el seu interval, llavors regenereu aquest segment.",
+    "issue_source_slice": "No hi ha cap clip d’origen net de 3–15 s per a aquesta línia.",
+    "issue_source_slice_solution": "Editeu-ne l’interval de temps o trieu un altre mode de coincidència de veu i torneu a generar.",
     "regen_one": "Regenera aquest segment…",
     "export_destination_hint": "Exporta obre una finestra per a escollir el nom de fitxer i la carpeta.",
     "export_saved": "Fitxer desat",

@@ -1261,6 +1261,8 @@
     "issue_qc_solution": "Kuuntele tämä kohta ja tarkista sen teksti ja ajoitus ennen kuin päätät, haluatko uudistua.",
     "issue_fast": "Ääni oli kiihdytetty yli 1.5x.",
     "issue_fast_solution": "Jos se kuulostaa liian nopealta, lyhennä tekstiä tai pidennä sen väliä ja luo sitten tämä segmentti uudelleen.",
+    "issue_source_slice": "Tälle riville ei ole puhdasta 3–15 s:n lähdeleikettä.",
+    "issue_source_slice_solution": "Muokkaa aikaväliä tai valitse toinen äänivastaavuustila ja luo uudelleen.",
     "regen_one": "Luo tämä segmentti uudelleen…",
     "export_destination_hint": "Vie avaa ikkunan, jossa voit valita tiedoston nimen ja kansion.",
     "export_saved": "Tiedosto tallennettu",

@@ -1293,10 +1293,12 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         voice_match = "consistent" if strategy == "narration" else (req.voice_match or "per_line").lower()
         _consistent_ref_memo: dict = {}
         own_refs: dict[str, dict] = {}
+        # Spoken rows without their own source clip, by index. They are never
+        # synthesized or filled; a track with any of them is not published.
+        missing: dict[int, dict] = {}
         if voice_match == "source_slice":
-            # Validate the whole track before the first synthesis or use of
-            # cached audio. A prepared silent line doesn't require a voice.
-            failures = []
+            # Resolve every line before the first synthesis or use of cached
+            # audio. A prepared silent line doesn't require a voice.
             for index, (segment, spoken) in enumerate(zip(req.segments, spoken_texts)):
                 if not spoken.strip() or (
                     segment.end - segment.start <= MIN_SPOKEN_SEGMENT_S and not flexible_timing
@@ -1305,24 +1307,30 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 sid = seg_ids[index] if index < len(seg_ids) else f"seg_{index}"
                 ref = await source_slices.cut(job, sid, segment.start, segment.end)
                 if ref is None:
-                    failures.append({
+                    missing[index] = {
                         "segment": index, "cue": index + 1,
                         "segment_id": sid, "code": "dub_source_slice_missing",
-                    })
+                    }
                 else:
                     # Existing prepared files keep their normal run lease;
                     # recut files are owned only by the independent input scope.
                     if not source_slices.owns(ref["ref_audio"]):
                         voice_lease.hold(ref["ref_audio"])
                     own_refs[str(sid)] = ref
-            if failures:
-                detail = {
-                    "type": "error", "error_code": "dub_source_slice_missing",
-                    "segment": failures[0]["segment"], "segment_id": failures[0]["segment_id"],
-                    "issues": failures, "error": _SOURCE_SLICE_MISSING,
-                }
-                yield f"data: {json.dumps(detail)}\n\n"
-                return
+
+        def _missing_slices_error() -> str:
+            failures = list(missing.values())
+            detail = {
+                "type": "error", "error_code": "dub_source_slice_missing",
+                "segment": failures[0]["segment"], "segment_id": failures[0]["segment_id"],
+                "issues": failures, "error": _SOURCE_SLICE_MISSING,
+            }
+            return f"data: {json.dumps(detail)}\n\n"
+
+        if missing and not own_refs:
+            yield _missing_slices_error()
+            return
+
         def _guard_for_refs(ref_paths):
             if source_slices is not None and any(source_slices.owns(path) for path in ref_paths):
                 return source_slices.run_guarded
@@ -1417,6 +1425,15 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             except Exception as err:  # noqa: BLE001
                 logger.info("dub resume unavailable, rendering normally: %s", type(err).__name__)
                 journal = None
+        # Takes of a source-slice render that could not be published because
+        # other lines had no clip. Unlike the resume journal this needs no
+        # model proof: the next render reuses them, then drops them on publish.
+        # RVC rewrites speech after synthesis, so it takes no part.
+        kept = None
+        if voice_match == "source_slice" and not rvc_is_enabled():
+            kept = dub_resume.DubResumeJournal(
+                _resume_journal_root(job_id, f"{lang_code}.kept"),
+            )
         # Existing interrupted-render evidence takes precedence. Never mask a
         # corrupt journal entry with another private copy, or bypass explicit
         # partial regeneration with provisional audio.
@@ -1607,6 +1624,31 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "effect_preset": getattr(segment, "effect_preset", None) or "broadcast",
             }
 
+        def _kept_key(index, segment) -> str | None:
+            """Digest of one source-slice line's inputs, or None when not keepable."""
+            args = _segment_generation_args(index, segment)
+            ref = own_refs.get(str(args.pop("seg_id")))
+            if kept is None or ref is None:
+                return None
+            args.pop("profile_id")  # source_slice ignores voice assignments
+            ref_hash = dub_resume.hash_reference_file(ref["ref_audio"], _ref_hash_memo)
+            if ref_hash is None:
+                return None
+            identity = getattr(backend, "model_identity", None)
+            return dub_resume.build_key({
+                **args,
+                "window": [segment.start, segment.end],
+                "ref_sha256": ref_hash,
+                "ref_text": ref.get("ref_text"),
+                "engine": engine_id,
+                "model_identity": identity() if callable(identity) else None,
+                "sample_rate": backend.sample_rate,
+                "track_lang": lang_code,
+                "postprocess_output": _job_postprocess,
+                "watermark": bool(will_mark()),
+                "mastering": [MASTERING_CHAIN, get_effect_chain(args["effect_preset"])],
+            })
+
         for i, seg in enumerate(req.segments):
             seg_id = seg_ids[i] if i < len(seg_ids) else f"seg_{i}"
 
@@ -1656,9 +1698,24 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 sync_scores.append(1.0)
                 continue
 
+            if i in missing:
+                if planning:
+                    yield f"data: {json.dumps({'type': 'plan_segment', 'segment_id': str(seg_id), 'action': 'missing', 'issue': 'dub_source_slice_missing', 'segment': i})}\n\n"
+                continue
+
+            # A take kept by an unpublished source-slice render is newer than
+            # anything in the shared cache. An explicit regeneration skips it.
+            kept_key = None
+            if kept is not None:
+                kept_key = await _run_journal_io(_kept_key, i, seg)
+            reuse_kept = bool(
+                kept_key and str(seg_id) not in forced_speech_ids
+                and await _run_journal_io(kept.has, seg_id, kept_key)
+            )
+
             # Partial regen: if this segment isn't in the allow-list, reuse its
             # previously-rendered WAV so the final mix still covers the timeline.
-            if regen_only is not None and seg_id not in regen_only:
+            if regen_only is not None and seg_id not in regen_only and not reuse_kept:
                 # This track's own cache first (seg_{lang}_{id}.wav). Legacy
                 # un-keyed files (seg_{id}.wav / seg_{index}.wav) are reused
                 # ONLY when no other-language track exists on the job — a
@@ -2022,7 +2079,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # Verifying a take reads and hashes the whole WAV: off the loop.
                 recovered = (await _run_journal_io(checkpoints.read, prepared)
                              if reuse_checkpoints and str(seg_id) not in forced_speech_ids else None)
-                action = "reuse" if recovered is not None else "synthesize"
+                action = "reuse" if recovered is not None or reuse_kept else "synthesize"
                 del recovered
                 if action == "synthesize" and journal is not None:
                     key = await _recovery_key(prepared, seg_id)
@@ -2054,6 +2111,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     )
                     if (
                         candidate_index in _batched_audio
+                        or candidate_index in missing
                         or (candidate.end - candidate.start <= MIN_SPOKEN_SEGMENT_S and not flexible_timing)
                         or not spoken_texts[candidate_index].strip()
                         or (
@@ -2087,6 +2145,12 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         if await _run_journal_io(checkpoints.has, prepared):
                             # Its own row reads the take; scanning ahead from
                             # every hit would make long reused runs quadratic.
+                            if candidate_index == first_index:
+                                return
+                            continue
+                    if kept is not None and str(candidate_id) not in forced_speech_ids:
+                        key = await _run_journal_io(_kept_key, candidate_index, candidate)
+                        if key and await _run_journal_io(kept.has, candidate_id, key):
                             if candidate_index == first_index:
                                 return
                             continue
@@ -2260,7 +2324,22 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 _resume_key = None
                 _recovered_wav = None
                 _recovered_audio = None
-                if journal is not None:
+                _from_kept = False
+                if reuse_kept:
+                    try:
+                        _recovered_wav = await _run_journal_io(
+                            kept.recover_into, seg_id, kept_key, backend.sample_rate,
+                            _recovered_intact, _staged_seg_path(seg_id),
+                        )
+                        if _recovered_wav:
+                            from services.audio_io import load_audio
+
+                            _recovered_audio, _ = await _run_journal_io(load_audio, _recovered_wav)
+                            _from_kept = True
+                    except Exception as err:  # noqa: BLE001
+                        logger.info("dub kept take unusable, rendering %s: %s", log_safe(seg_id), type(err).__name__)
+                        _recovered_wav = None
+                if journal is not None and not _from_kept:
                     try:
                         _rargs = _segment_generation_args(i, seg)
                         _prepared = _gen(
@@ -2293,7 +2372,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 if _recovered_audio is not None:
                     audio_tensor = _recovered_audio
                     _recovered_audio = None
-                    _used_recovery = True
+                    # Kept takes carry their own key, not a model proof.
+                    _used_recovery = _used_recovery or not _from_kept
                     checkpoints.reused += 1
                 elif i in _batched_audio:
                     audio_tensor = _batched_audio.pop(i)
@@ -2443,6 +2523,13 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         await _run_journal_io(
                             journal.record, seg_id, _resume_key, seg_wav_path, backend.sample_rate,
                         )
+                    if (
+                        missing and kept_key and not _from_kept
+                        and str(seg_id) not in _oom_degraded
+                    ):
+                        await _run_journal_io(
+                            kept.record, seg_id, kept_key, seg_wav_path, backend.sample_rate,
+                        )
                     all_segment_wavs.append(
                         (seg.start, seg.end, seg_wav_path, backend.sample_rate)
                     )
@@ -2511,6 +2598,12 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 return
 
         if planning:
+            return
+        if missing:
+            # The good lines are saved; report the rest and publish nothing.
+            with _dub_jobs_lock:
+                blocked = _publication_blocked()
+            yield blocked if blocked is not None else _missing_slices_error()
             return
         _t_loop_end = time.perf_counter()
 
@@ -2971,6 +3064,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         # copies have nothing left to recover.
         if journal is not None:
             await _run_journal_io(journal.discard)
+        if kept is not None:
+            await _run_journal_io(kept.discard)
 
         _t_total = time.perf_counter() - _t_start
         logger.info(
