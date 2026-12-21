@@ -2682,6 +2682,7 @@ _SHERPA_OFFLINE_WHISPER_MAX_CHUNK_S = 30.0
 _SHERPA_OFFLINE_SEARCH_FRACTION = 0.25
 _SHERPA_OFFLINE_MAX_SEARCH_S = 15.0
 _SHERPA_OFFLINE_FRAME_S = 0.1
+_SHERPA_OFFLINE_MIN_TAIL_S = 1.0
 
 
 def _split_sherpa_offline_chunks(samples, sr: int | float, max_chunk_s: float) -> list:
@@ -2707,6 +2708,8 @@ def _split_sherpa_offline_chunks(samples, sr: int | float, max_chunk_s: float) -
     search_s = min(_SHERPA_OFFLINE_MAX_SEARCH_S, max_chunk_s * _SHERPA_OFFLINE_SEARCH_FRACTION)
     search_samples = int(round(search_s * sr))
     frame_len = max(1, int(round(_SHERPA_OFFLINE_FRAME_S * sr)))
+    # Avoid stranding a tiny terminal chunk with zero fbank frames in sherpa-onnx.
+    min_tail = min(int(round(_SHERPA_OFFLINE_MIN_TAIL_S * sr)), max_samples // 2)
 
     chunks = []
     start = 0
@@ -2715,19 +2718,21 @@ def _split_sherpa_offline_chunks(samples, sr: int | float, max_chunk_s: float) -
         if end >= total:
             chunks.append(samples[start:])
             break
-        search_start = max(start + frame_len, end - search_samples)
-        window = np.asarray(samples[search_start:end], dtype=np.float32)
-        n_frames = len(window) // frame_len
-        cut = end
-        if n_frames >= 2:
-            frames = window[: n_frames * frame_len].reshape(n_frames, frame_len)
-            energies = np.mean(frames * frames, axis=1)
-            if float(energies.min()) < float(energies.max()):
-                # Break ties toward the latest quiet frame to keep chunks full.
-                min_idx = n_frames - 1 - int(np.argmin(energies[::-1]))
-                cut = search_start + min_idx * frame_len + frame_len // 2
+        upper = end if total - end >= min_tail else max(start + 1, total - min_tail)
+        search_start = max(start + frame_len, upper - search_samples)
+        cut = upper
+        if search_start < upper:
+            window = np.asarray(samples[search_start:upper], dtype=np.float32)
+            n_frames = len(window) // frame_len
+            if n_frames >= 2:
+                frames = window[: n_frames * frame_len].reshape(n_frames, frame_len)
+                energies = np.mean(frames * frames, axis=1)
+                if float(energies.min()) < float(energies.max()):
+                    # Break ties toward the latest quiet frame to keep chunks full.
+                    min_idx = n_frames - 1 - int(np.argmin(energies[::-1]))
+                    cut = search_start + min_idx * frame_len + frame_len // 2
         if cut <= start:
-            cut = end
+            cut = upper
         chunks.append(samples[start:cut])
         start = cut
     return chunks

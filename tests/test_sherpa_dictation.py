@@ -677,3 +677,35 @@ def test_offline_decode_empty_audio_returns_empty_without_stream(no_download):
 
     assert backend._decode_offline(np.zeros(0, dtype=np.float32), 16000) == ""
     assert rec.calls == []
+
+
+def test_offline_chunk_split_avoids_sub_second_terminal_chunk():
+    """Audio just past the chunk limit must not leave a 1-sample tail stream."""
+    from services import asr_backend as ab
+
+    sr = 16000
+    max_samples = 120 * sr
+    samples = np.zeros(max_samples + 1, dtype=np.float32)
+
+    chunks = ab._split_sherpa_offline_chunks(samples, sr, 120.0)
+
+    assert len(chunks) == 2
+    assert len(chunks[0]) <= max_samples
+    assert len(chunks[1]) >= sr
+    assert sum(len(c) for c in chunks) == len(samples)
+
+
+def test_offline_chunk_split_keeps_minimum_tail_even_with_late_pause():
+    """A pause near the end of the chunk must not strand a sub-second tail."""
+    from services import asr_backend as ab
+
+    sr = 16000
+    samples = np.full(120 * sr + sr // 2, 0.5, dtype=np.float32)
+    samples[int(119.8 * sr) : int(120.0 * sr)] = 0.0
+
+    chunks = ab._split_sherpa_offline_chunks(samples, sr, 120.0)
+
+    assert len(chunks) == 2
+    assert len(chunks[0]) <= 120 * sr
+    assert len(chunks[1]) >= sr
+    assert np.array_equal(np.concatenate(chunks), samples)
