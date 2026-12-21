@@ -62,7 +62,7 @@ jobs:
         with:
           name: windows-store-upload
           path: store-upload
-      - uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
+      - uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
         with:
           version: v0.4.4
       - name: Submit the package for certification
