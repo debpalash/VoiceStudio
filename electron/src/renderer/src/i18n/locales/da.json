@@ -1248,6 +1248,8 @@
     "issue_qc_solution": "Lyt til denne passage og tjek dens tekst og timing, før du beslutter dig for om du vil regenerere.",
     "issue_fast": "Lyden blev accelereret mere end 1,5x.",
     "issue_fast_solution": "Hvis det lyder for hurtigt, kan du forkorte teksten eller udvide intervallet og derefter genoprette segmentet.",
+    "issue_source_slice": "Intet rent kildeklip på 3–15 s til denne linje.",
+    "issue_source_slice_solution": "Rediger tidsintervallet, eller vælg en anden tilstand for stemmematch, og generer igen.",
     "regen_one": "Gendan dette segment…",
     "export_destination_hint": "Eksport åbner et vindue, hvor du kan vælge filnavn og mappe.",
     "export_saved": "Filen er gemt",

@@ -1248,6 +1248,8 @@
     "issue_qc_solution": "Hallgasd meg ezt a szakaszt, és ellenőrizd a szövegét és az időzítést, mielőtt eldöntenéd, hogy újrateremted-e.",
     "issue_fast": "A hangot több mint 1,5-szeresre gyorsították.",
     "issue_fast_solution": "Ha túl gyorsan hangzik, rövidítsd le a szöveget, vagy növeld meg az intervallumot, majd újraalkosd ezt a szegmenst.",
+    "issue_source_slice": "Ehhez a sorhoz nincs tiszta, 3–15 mp-es forrásrészlet.",
+    "issue_source_slice_solution": "Szerkessze az időintervallumot, vagy válasszon másik hangegyeztetési módot, majd generáljon újra.",
     "regen_one": "E szegmens újragenerálása…",
     "export_destination_hint": "Az Exportálás megnyit egy ablakot, ahol kiválaszthatja a fájlnevet és a mappát.",
     "export_saved": "A fájl mentésre került",

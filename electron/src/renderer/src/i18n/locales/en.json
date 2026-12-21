@@ -1248,6 +1248,8 @@
     "issue_qc_solution": "Listen to this passage and check its text and timing before deciding whether to regenerate.",
     "issue_fast": "The audio was accelerated more than 1.5×.",
     "issue_fast_solution": "Listen first. If it sounds too fast, shorten the text or extend its interval, then regenerate this segment.",
+    "issue_source_slice": "No clean 3–15 s source clip for this line.",
+    "issue_source_slice_solution": "Edit its time interval or choose another Voice match mode, then generate again.",
     "regen_one": "Regenerate this segment…",
     "export_destination_hint": "Export opens a window to choose the filename and folder.",
     "export_saved": "File saved",

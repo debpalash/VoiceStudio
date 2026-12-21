@@ -992,6 +992,8 @@
     "issue_qc_solution": "Yeniden oluşturmadan önce bu kısmı dinleyip metni ve zamanları kontrol edin.",
     "issue_fast": "Ses 1,5 kattan fazla hızlandırıldı.",
     "issue_fast_solution": "Önce dinleyin. Çok hızlıysa metni kısaltın veya aralığı uzatıp bu bölümü yeniden oluşturun.",
+    "issue_source_slice": "Bu satır için 3–15 sn’lik temiz bir kaynak klip yok.",
+    "issue_source_slice_solution": "Zaman aralığını düzenleyin veya başka bir ses eşleşmesi modu seçip yeniden oluşturun.",
     "regen_one": "Bu bölümü yeniden oluştur…",
     "export_destination_hint": "Dışa aktarma, dosya adı ve klasör seçme penceresini açar.",
     "export_saved": "Dosya kaydedildi",

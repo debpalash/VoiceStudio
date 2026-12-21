@@ -1248,6 +1248,8 @@
     "issue_qc_solution": "Escoita esta pasaxe e revisa o texto e os tempos antes de decidir se rexenerala.",
     "issue_fast": "O audio acelerouse máis de 1,5×.",
     "issue_fast_solution": "Escóitao primeiro. Se soa demasiado rápido, acurta o texto ou amplía o intervalo e rexenera este fragmento.",
+    "issue_source_slice": "Non hai un fragmento de orixe limpo de 3–15 s para esta liña.",
+    "issue_source_slice_solution": "Edita o seu intervalo de tempo ou escolle outro modo de coincidencia de voz e volve xerar.",
     "regen_one": "Rexenerar este fragmento…",
     "export_destination_hint": "Ao exportar ábrese unha xanela para escoller o nome e o cartafol.",
     "export_saved": "Ficheiro gardado",

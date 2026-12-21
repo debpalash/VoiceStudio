@@ -1248,6 +1248,8 @@
     "issue_qc_solution": "Dengarkan bahagian ini dan periksa teks dan masa sebelum memutuskan sama ada untuk mencipta semula.",
     "issue_fast": "Audio telah dipercepatkan lebih daripada 1.5x.",
     "issue_fast_solution": "Dengar dulu. Jika ia terdengar terlalu cepat, pendekkan teks atau panjangkan selangnya, kemudian cipta semula segmen ini.",
+    "issue_source_slice": "Tiada klip sumber bersih 3–15 s untuk baris ini.",
+    "issue_source_slice_solution": "Sunting selang masanya atau pilih mod padanan suara lain, kemudian jana semula.",
     "regen_one": "Cipta semula segmen ini…",
     "export_destination_hint": "Eksport membuka tetingkap untuk memilih nama fail dan folder.",
     "export_saved": "Fail disimpan",

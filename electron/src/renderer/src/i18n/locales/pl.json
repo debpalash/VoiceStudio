@@ -1010,6 +1010,8 @@
     "issue_qc_solution": "Posłuchaj fragmentu i sprawdź tekst oraz czas przed ponownym generowaniem.",
     "issue_fast": "Dźwięk przyspieszono ponad 1,5×.",
     "issue_fast_solution": "Najpierw posłuchaj. Jeśli jest za szybko, skróć tekst lub wydłuż przedział i wygeneruj segment ponownie.",
+    "issue_source_slice": "Brak czystego fragmentu źródłowego o długości 3–15 s dla tej linii.",
+    "issue_source_slice_solution": "Zmień przedział czasu lub wybierz inny tryb dopasowania głosu, a potem wygeneruj ponownie.",
     "regen_one": "Wygeneruj ponownie ten segment…",
     "export_destination_hint": "Eksport otwiera okno wyboru nazwy pliku i folderu.",
     "export_saved": "Plik zapisany",

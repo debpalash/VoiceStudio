@@ -1255,6 +1255,8 @@
     "issue_qc_solution": "Ascultaţi acest pasaj şi verificaţi textul şi timpul înainte de a decide dacă să regeneraţi.",
     "issue_fast": "Audio a fost accelerat mai mult de 1.5x.",
     "issue_fast_solution": "Dacă sună prea repede, scurtează textul sau extinde intervalul său, apoi regenerează acest segment.",
+    "issue_source_slice": "Nu există un fragment sursă curat de 3–15 s pentru această linie.",
+    "issue_source_slice_solution": "Editați intervalul de timp sau alegeți alt mod de potrivire a vocii, apoi generați din nou.",
     "regen_one": "Regenerează acest segment…",
     "export_destination_hint": "Export deschide o fereastră pentru a alege numele fișierului și folderul.",
     "export_saved": "Fișierul a fost salvat",
