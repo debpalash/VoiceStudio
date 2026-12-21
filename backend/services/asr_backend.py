@@ -2848,8 +2848,13 @@ class SherpaDictationBackend(ASRBackend):
                 "sherpa-onnx offline decode split %.1fs audio into %d chunks (max=%.0fs)",
                 len(samples) / float(sr), len(chunks), max_chunk_s,
             )
+        from services.inference_cancellation import current_cancellation
+
+        scope = current_cancellation()
         parts = []
         for chunk in chunks:
+            if scope is not None and scope.cancelled.is_set():
+                raise RuntimeError("Inference request was cancelled")
             s = self._rec.create_stream()
             s.accept_waveform(sr, chunk)
             self._rec.decode_stream(s)

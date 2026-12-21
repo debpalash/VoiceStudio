@@ -1486,7 +1486,7 @@ async def _transcribe_request(
         missing = await asyncio.to_thread(
             asr_model_missing_error,
             purpose="dictation",
-            require_installed=require_installed,
+            require_installed=True,  # a new alias: never an implicit download
         )
         if missing is not None:
             raise HTTPException(
@@ -1594,7 +1594,7 @@ async def _transcribe_request(
                 backend = get_sherpa_dictation_backend(capture_spec.id)
             elif use_capture_asr:
                 # Checked again: the upload and the queue came in between.
-                gone = asr_model_missing_error(purpose="dictation", require_installed=require_installed)
+                gone = asr_model_missing_error(purpose="dictation", require_installed=True)
                 if gone is not None:
                     raise ASRModelMissingError(gone)
                 backend = get_capture_asr_backend()
@@ -1739,9 +1739,11 @@ _MODEL_DESC = (
     "name the active engine (400 otherwise)."
 )
 _TRANSLATION_MODEL_DESC = (
-    "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine, "
-    "which must be a Whisper-family engine with a multilingual model. Capture and "
-    "dictation model ids cannot translate (400)."
+    "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine and "
+    "'capture-asr' by the app's dictation recognizer; either must support "
+    "translation, such as a multilingual Whisper model or an OpenAI-compatible "
+    "server (400 otherwise). 'sherpa-onnx-asr', 'parakeet' and built-in dictation "
+    "model ids always return 400."
 )
 #: The SDK sends list fields as `name[]` in multipart forms; accept both.
 _Granularities = Annotated[

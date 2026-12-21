@@ -1142,7 +1142,7 @@
      },
      "model": {
       "default": "whisper-1",
-      "description": "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine, which must be a Whisper-family engine with a multilingual model. Capture and dictation model ids cannot translate (400).",
+      "description": "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine and 'capture-asr' by the app's dictation recognizer; either must support translation, such as a multilingual Whisper model or an OpenAI-compatible server (400 otherwise). 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids always return 400.",
       "title": "Model",
       "type": "string"
      },
