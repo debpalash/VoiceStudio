@@ -14,6 +14,7 @@ import functools
 import logging
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from .vulkan_parse import (
@@ -65,12 +66,14 @@ def has_vulkan_loader() -> bool:
     return False
 
 
-def _probe() -> VulkanProfile:
-    """Build the profile: ``vulkaninfo`` first, then the OS inventory when the loader exists."""
+def _probe(fallback: Callable[[], list[dict]] | None) -> VulkanProfile:
+    """Prefer Vulkan Tools, then the bundled driver probe, then advisory OS inventory."""
     ram = system_ram_gb()
     text = _run_vulkaninfo()
-    if text is not None:
-        devices = parse_vulkaninfo(text)
+    if text is None and not has_vulkan_loader():
+        return VulkanProfile(verified=False, source="none", system_ram_gb=ram)
+    devices = parse_vulkaninfo(text) if text is not None else (fallback() if fallback else [])
+    if text is not None or devices:
         if any(not device.get("heap_bytes") for device in devices):
             try:
                 from core.gpu_inventory import detect_host_gpus
@@ -80,25 +83,25 @@ def _probe() -> VulkanProfile:
                 logger.debug("Vulkan inventory memory probe unavailable", exc_info=True)
         adapters = adapters_from_vulkaninfo(devices, ram)
         return VulkanProfile(
-            verified=bool(adapters), source="vulkaninfo", system_ram_gb=ram, adapters=adapters,
+            verified=bool(adapters), source="vulkaninfo" if text is not None else "ggml",
+            system_ram_gb=ram, adapters=adapters,
         )
-    if has_vulkan_loader():
-        try:
-            from core.gpu_inventory import detect_host_gpus
+    try:
+        from core.gpu_inventory import detect_host_gpus
 
-            adapters = adapters_from_inventory(detect_host_gpus(), ram)
-        except Exception:  # noqa: BLE001 - the inventory is advisory
-            adapters = ()
-        if adapters:
-            return VulkanProfile(verified=True, source="os", system_ram_gb=ram, adapters=adapters)
+        adapters = adapters_from_inventory(detect_host_gpus(), ram)
+    except Exception:  # noqa: BLE001 - the inventory is advisory
+        adapters = ()
+    if adapters:
+        return VulkanProfile(verified=True, source="os", system_ram_gb=ram, adapters=adapters)
     return VulkanProfile(verified=False, source="none", system_ram_gb=ram)
 
 
 @functools.lru_cache(maxsize=1)
-def detect_vulkan_profile() -> VulkanProfile:
-    """The cached host profile. Never raises."""
+def detect_vulkan_profile(fallback: Callable[[], list[dict]] | None = None) -> VulkanProfile:
+    """Allow a native runtime to supply its own probe when Vulkan Tools is absent."""
     try:
-        return _probe()
+        return _probe(fallback)
     except Exception:
         logger.debug("Vulkan discovery failed", exc_info=True)
         return VulkanProfile(verified=False, source="none", system_ram_gb=0.0)

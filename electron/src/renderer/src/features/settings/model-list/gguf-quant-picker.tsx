@@ -22,6 +22,7 @@ export interface GgufQuantStatus {
   runtime: { ready: boolean; problem: string | null; vulkan_module: boolean };
   hardware: {
     backend: 'vulkan' | 'cpu' | 'unverified';
+    cpu_env?: 'OMNIVOICE_DEVICE' | 'OMNIVOICE_GGUF_BACKEND' | 'GGML_BACKEND' | null;
     device: string | null;
     gpu_name: string | null;
     shared_memory: boolean;
@@ -74,6 +75,7 @@ export function GgufQuantPicker() {
           device: data.hardware.gpu_name ?? data.hardware.device ?? '',
         })
       : t(data.hardware.backend === 'cpu' ? 'ggufQuant.target_cpu' : 'ggufQuant.target_unverified');
+  const autoLabel = t('ggufQuant.auto', { quant: tagOf(data.recommended), target });
   const selected = data.options.find((o) => o.quant === data.selected);
   const job = data.download;
   const running = busy || job.state === 'running';
@@ -98,10 +100,7 @@ export function GgufQuantPicker() {
       <div className="flex flex-wrap items-center gap-2">
         <Select
           items={[
-            {
-              value: 'auto',
-              label: t('ggufQuant.auto', { quant: tagOf(data.recommended), target }),
-            },
+            { value: 'auto', label: autoLabel },
             ...data.options.map((o) => ({ value: o.quant, label: o.tag })),
           ]}
           value={data.selection_source === 'settings' ? data.selection : 'auto'}
@@ -117,9 +116,7 @@ export function GgufQuantPicker() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="auto">
-              {t('ggufQuant.auto', { quant: tagOf(data.recommended), target })}
-            </SelectItem>
+            <SelectItem value="auto">{autoLabel}</SelectItem>
             {data.options.map((o) => (
               <SelectItem key={o.quant} value={o.quant}>
                 {t(o.installed ? 'ggufQuant.option_installed' : 'ggufQuant.option', {
@@ -149,6 +146,18 @@ export function GgufQuantPicker() {
           </Button>
         )}
       </div>
+      {data.hardware.backend === 'cpu' && (
+        <p className="text-xs text-muted-foreground">
+          {t('settings.gpu_report_engine_pinned_cpu')}
+          {data.hardware.cpu_env && <code> ({data.hardware.cpu_env})</code>}
+          {data.hardware.cpu_env === null && (
+            <span className="block">
+              {t('settings.perf_title')} → {t('settings.compute_device_title')} →{' '}
+              {t('settings.compute_device_auto')}
+            </span>
+          )}
+        </p>
+      )}
       {data.selection_source === 'env' && (
         <p className="text-xs text-muted-foreground">
           {t('ggufQuant.env_pinned', { env: data.env_var, quant: tagOf(data.selected) })}
