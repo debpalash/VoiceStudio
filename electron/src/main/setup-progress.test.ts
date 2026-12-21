@@ -203,24 +203,36 @@ describe('SetupProgressTracker', () => {
       downloadsComplete: false,
     });
 
-    tracker.observeInFlight(400 * 1024 ** 2, 3_000);
-    tracker.observeInFlight(800 * 1024 ** 2, 6_000);
+    // uv unpacks as it downloads: the temp dirs hold 1.75x the wheel bytes.
+    tracker.observeInFlight(700 * 1024 ** 2, 3_000);
+    tracker.observeInFlight(1400 * 1024 ** 2, 6_000);
     const moving = tracker.snapshot(6_000);
     expect(moving.downloadedBytes).toBe(800 * 1024 ** 2);
     expect(moving.totalBytes).toBe(2.4 * 1024 ** 3);
     expect(moving.downloadsComplete).toBe(false);
     expect(moving.bytesPerSecond).toBeCloseTo((400 * 1024 ** 2) / 3);
-    // Cache overhead must not draw a bar past the announced size.
-    tracker.observeInFlight(3 * 1024 ** 3, 9_000);
-    expect(tracker.snapshot(9_000).downloadedBytes).toBe(2.4 * 1024 ** 3);
+    // An estimate must not call a pending download complete.
+    tracker.observeInFlight(9 * 1024 ** 3, 9_000);
+    expect(tracker.snapshot(9_000).downloadedBytes).toBeCloseTo(2.4 * 1024 ** 3 * 0.99);
 
     // A finished sibling stays counted while the next wheel is still in the cache.
     const both = new SetupProgressTracker();
     both.ingest('Downloading torchvision (15 MiB)', 0);
     both.ingest('Downloaded torchvision', 1_000);
     both.ingest('Downloading torch (2.4GiB)', 1_000);
-    both.observeInFlight(500 * 1024 ** 2, 4_000);
+    both.observeInFlight(875 * 1024 ** 2, 4_000);
     expect(both.snapshot(4_000).downloadedBytes).toBe(15 * 1024 ** 2 + 500 * 1024 ** 2);
+
+    // A wheel finishing between two samples is still in the last one: the
+    // count must not jump up and fall back on the next poll.
+    const between = new SetupProgressTracker();
+    between.ingest('Downloading torchvision (20 MiB)', 0);
+    between.ingest('Downloading torch (2.4GiB)', 0);
+    between.observeInFlight((500 + 20) * 1.75 * 1024 ** 2, 3_000);
+    between.ingest('Downloaded torchvision', 4_000);
+    expect(between.snapshot(4_000).downloadedBytes).toBeCloseTo(520 * 1024 ** 2);
+    between.observeInFlight(500 * 1.75 * 1024 ** 2, 6_000);
+    expect(between.snapshot(6_000).downloadedBytes).toBeCloseTo(520 * 1024 ** 2);
 
     // A received/total line and the same temp file are one transfer, not two.
     const paired = new SetupProgressTracker();
