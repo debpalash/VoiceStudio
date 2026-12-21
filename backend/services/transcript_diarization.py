@@ -58,6 +58,17 @@ def _diarizable_audio(audio_path: str) -> Iterator[str]:
             os.remove(wav_path)
 
 
+def _accepts_hook(pipeline) -> bool:
+    """pyannote pipelines take ``hook=``; a wrapper without it runs unchanged."""
+    import inspect
+
+    try:
+        params = inspect.signature(pipeline).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(p.name == "hook" or p.kind is inspect.Parameter.VAR_KEYWORD for p in params)
+
+
 def diarize_segments(
     audio_path: str,
     segments: list[dict],
@@ -106,8 +117,21 @@ def diarize_segments(
                     source, cancel_check=scope.cancelled.is_set if scope else None
                 )
         else:
+            from services.inference_cancellation import InferenceCancelled, raise_if_cancelled
+
+            # pyannote calls the hook after every segmentation and embedding
+            # batch: a cancelled request stops there instead of running to the end.
+            def stop_if_cancelled(*_args, **_kwargs):
+                raise_if_cancelled()
+
+            options = {"hook": stop_if_cancelled} if _accepts_hook(pipeline) else {}
+            if hint:
+                options["num_speakers"] = hint
             with _diarizable_audio(audio_path) as source:
-                diarization = pipeline(source, num_speakers=hint) if hint else pipeline(source)
+                try:
+                    diarization = pipeline(source, **options)
+                except InferenceCancelled:
+                    return [None] * len(segments), "DIARIZATION_FAILED"  # nobody is waiting for it
         assigned = assign_speakers_from_diarization([d for _, d in timed], diarization)
         for (index, _), item in zip(timed, assigned):
             labels[index] = item.get("speaker_id")

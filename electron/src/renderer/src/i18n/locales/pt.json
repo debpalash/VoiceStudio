@@ -557,6 +557,7 @@
     "copy_failed": "Falha na cópia",
     "exported": "Transcrições exportadas",
     "failed": "Falha na transcrição",
+    "interrupted": "O VoiceStudio reiniciou antes de esta transcrição terminar. Transcreva o arquivo novamente.",
     "identify_speakers": "Identificar falantes",
     "speakers_unavailable": "A identificação de falantes não está disponível. A transcrição foi salva sem rótulos de falantes.",
     "missing_model": "Nenhum modelo de fala para texto está instalado — este recurso precisa de um para transcrever áudio.",

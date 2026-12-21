@@ -1000,6 +1000,7 @@
     "copy_failed": "Naging mali ang pagkopya",
     "exported": "Transcript na-export.",
     "failed": "Ang transkripsiyon ay nabigo",
+    "interrupted": "Nag-restart ang VoiceStudio bago natapos ang transkripsyong ito. I-transcribe muli ang file.",
     "identify_speakers": "Kilalanin ang mga nagsasalita",
     "speakers_unavailable": "Hindi magagamit ang pagkakakilanlan ng tagapagsalita. Na-save ang transcript nang walang mga label ng tagapagpahayag.",
     "missing_model": "Walang modelo ng pagsasalita-sa-text na naka-install — kailangan ng tampok na ito ang isa upang isalin ang audio.",

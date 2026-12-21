@@ -1007,6 +1007,7 @@
     "copy_failed": "Kopiraj",
     "exported": "Transkript je izvezeno.",
     "failed": "Transkripcija nije uspjela",
+    "interrupted": "VoiceStudio se ponovno pokrenuo prije nego što je ova transkripcija završila. Ponovno transkribirajte datoteku.",
     "identify_speakers": "Prepoznaj govornike",
     "speakers_unavailable": "Identifikacija govornika nije dostupna. Transkripcija je spremljena bez oznaka govornika.",
     "missing_model": "Nema instaliran model govora u tekst – ova značajka zahtijeva jedan za transkripciju zvuka.",

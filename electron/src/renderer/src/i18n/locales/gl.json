@@ -1000,6 +1000,7 @@
     "copy_failed": "Produciuse un erro na copia",
     "exported": "Exportouse a transcrición.",
     "failed": "Produciuse un erro na transcrición",
+    "interrupted": "VoiceStudio reiniciouse antes de que rematase esta transcrición. Transcribe o ficheiro de novo.",
     "identify_speakers": "Identificar os falantes",
     "speakers_unavailable": "A identificación do altofalante non está dispoñible. A transcrición gardouse sen etiquetas de altofalante.",
     "missing_model": "Non hai instalado ningún modelo de voz a texto; esta función necesita un para transcribir o audio.",
