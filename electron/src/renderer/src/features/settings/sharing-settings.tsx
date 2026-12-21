@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { getBridge } from '@/components/bridge';
 import { apiJson, describeError } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
-import { SharingAutoEnableRow } from './sharing-auto-enable';
+import { MCP_SHARING_KEY, SharingPreferences } from './sharing-preference';
 import { McpBindingsSettings } from './mcp-bindings-settings';
 import { RemoteBackendSettings } from './remote-backend-settings';
 import { SharingPorts } from './sharing-ports';
@@ -52,13 +52,21 @@ interface TailscaleResult {
   error?: string;
 }
 
-const TAILSCALE_DOWNLOAD_URL = 'https://tailscale.com/download';
-
 function post<T>(path: string, body?: unknown): Promise<T> {
   return apiJson<T>(path, {
     method: 'POST',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+}
+
+async function openExternal(url: string) {
+  try {
+    const bridge = getBridge();
+    if (bridge) await bridge.files.openExternal(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (error) {
+    toast.error(describeError(error));
+  }
 }
 
 function ExternalAction({ url, label }: { url: string; label: string }) {
@@ -69,18 +77,7 @@ function ExternalAction({ url, label }: { url: string; label: string }) {
       variant="ghost"
       aria-label={label}
       title={label}
-      onClick={() => {
-        const bridge = getBridge();
-        if (bridge) {
-          try {
-            void Promise.resolve(bridge.files.openExternal(url)).catch((error) =>
-              toast.error(describeError(error)),
-            );
-          } catch (error) {
-            toast.error(describeError(error));
-          }
-        } else window.open(url, '_blank', 'noopener,noreferrer');
-      }}
+      onClick={() => void openExternal(url)}
     >
       <ExternalLinkIcon aria-hidden="true" />
     </Button>
@@ -106,6 +103,7 @@ export function SharingSettings() {
   const [confirming, setConfirming] = useState(false);
   const [networkBusy, setNetworkBusy] = useState(false);
   const [networkError, setNetworkError] = useState('');
+  const showTailscaleOptions = tailscale.data?.installed || tailscale.isLoadingError;
   const [tailscaleBusy, setTailscaleBusy] = useState(false);
   const [tailscaleError, setTailscaleError] = useState('');
   // null until this page enables or disables; until then the live share decides.
@@ -186,34 +184,28 @@ export function SharingSettings() {
     }
   };
 
-  const enableTailscale = async () => {
+  const setTailscale = async (enable: boolean) => {
     if (tailscaleBusy) return;
     setTailscaleBusy(true);
     setTailscaleError('');
     try {
-      const result = await post<TailscaleResult>('/system/tailscale/enable');
-      if (!result.ok) throw new Error(result.error || t('sharing.tailscale_enable_failed'));
-      setTailscaleUrl(result.url || '');
-      setTailscaleNote(result.note || '');
-      await tailscale.refetch();
-    } catch (error) {
-      setTailscaleError(describeError(error));
-    } finally {
-      setTailscaleBusy(false);
-    }
-  };
-
-  const disableTailscale = async () => {
-    if (tailscaleBusy) return;
-    setTailscaleBusy(true);
-    setTailscaleError('');
-    try {
-      const result = await post<TailscaleResult>('/system/tailscale/disable');
-      if (result?.ok === false)
-        throw new Error(result.error || t('sharing.tailscale_disable_failed'));
-      setTailscaleUrl('');
-      setTailscaleNote('');
-      await tailscale.refetch();
+      if (enable) {
+        const result = await post<TailscaleResult>('/system/tailscale/enable');
+        if (!result.ok) throw new Error(result.error || t('sharing.tailscale_enable_failed'));
+        setTailscaleUrl(result.url || '');
+        setTailscaleNote(result.note || '');
+      } else {
+        const result = await post<TailscaleResult>('/system/tailscale/disable');
+        if (result?.ok === false)
+          throw new Error(result.error || t('sharing.tailscale_disable_failed'));
+        setTailscaleUrl('');
+        setTailscaleNote('');
+      }
+      // A manually allowed host counts as an MCP opt-in while Serve is active.
+      await Promise.all([
+        tailscale.refetch(),
+        client.invalidateQueries({ queryKey: MCP_SHARING_KEY }),
+      ]);
     } catch (error) {
       setTailscaleError(describeError(error));
     } finally {
@@ -374,7 +366,7 @@ export function SharingSettings() {
             {networkError || t('common.error')}
           </p>
         )}
-        <SharingAutoEnableRow kind="lan" />
+        <SharingPreferences kind="lan" />
       </SettingsSection>
 
       <SharingPorts sharing={Boolean(state?.enabled)} />
@@ -383,11 +375,15 @@ export function SharingSettings() {
         <SettingsRow
           id="sharing-tailscale"
           title={
-            tailscale.data?.installed
-              ? tailscale.data.running
-                ? t('sharing.tailscale_running')
-                : t('sharing.tailscale_not_logged_in')
-              : t('sharing.tailscale_absent')
+            tailscale.isPending
+              ? t('sharing.tailscale_checking')
+              : tailscale.isLoadingError
+                ? t('common.unknown')
+                : tailscale.data?.installed
+                  ? tailscale.data.running
+                    ? t('sharing.tailscale_running')
+                    : t('sharing.tailscale_not_logged_in')
+                  : t('sharing.tailscale_absent')
           }
           description={t('sharing.help')}
         >
@@ -396,18 +392,22 @@ export function SharingSettings() {
               className="size-4 animate-spin text-muted-foreground"
               aria-label={t('common.loading')}
             />
+          ) : tailscale.isLoadingError ? (
+            <Button variant="outline" size="sm" onClick={() => void tailscale.refetch()}>
+              {t('common.retry')}
+            </Button>
           ) : tailscale.data?.installed ? (
             tailscaleUrl ? (
               <Button
                 variant="outline"
                 size="sm"
                 disabled={tailscaleBusy}
-                onClick={disableTailscale}
+                onClick={() => setTailscale(false)}
               >
                 {t('sharing.tailscale_disable_btn')}
               </Button>
             ) : (
-              <Button size="sm" disabled={tailscaleBusy} onClick={enableTailscale}>
+              <Button size="sm" disabled={tailscaleBusy} onClick={() => setTailscale(true)}>
                 {t('sharing.tailscale_enable_btn')}
               </Button>
             )
@@ -415,14 +415,7 @@ export function SharingSettings() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                const bridge = getBridge();
-                if (bridge)
-                  void bridge.files
-                    .openExternal(TAILSCALE_DOWNLOAD_URL)
-                    .catch((error) => toast.error(describeError(error)));
-                else window.open(TAILSCALE_DOWNLOAD_URL, '_blank', 'noopener,noreferrer');
-              }}
+              onClick={() => void openExternal('https://tailscale.com/download')}
             >
               <ExternalLinkIcon aria-hidden="true" />
               {t('sharing.tailscale_install')}
@@ -454,7 +447,7 @@ export function SharingSettings() {
             {tailscaleError || t('common.error')}
           </p>
         )}
-        {tailscale.data?.installed && <SharingAutoEnableRow kind="tailscale" />}
+        {showTailscaleOptions && <SharingPreferences kind="tailscale" />}
       </SettingsSection>
       <RemoteBackendSettings />
       <McpBindingsSettings />
