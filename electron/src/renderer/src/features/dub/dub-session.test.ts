@@ -2810,6 +2810,42 @@ it('returns the row that survives a merge in either direction', () => {
   expect(mergeDubSegment('a', 'prev')).toBeUndefined();
 });
 
+const editResizedLine = (...rest: (typeof dubSession.state.segments)[number][]) => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'resize-baseline-job',
+    phase: 'editing',
+    recovery: null,
+    segments: [
+      { id: 'a', start: 0, end: 4, text: 'Hello world', text_original: 'Hello world' },
+      ...rest,
+    ],
+  }));
+  clearDubEditHistory();
+  moveResizeDubSegment('a', { start: 0, end: 5 }, 'end');
+  expect(dubSession.state.segments[0]).toMatchObject({ speed: 0.8, original_duration: 4 });
+};
+
+it('nudges, not replaces, the speed of a resized line when one of its split halves is resized', () => {
+  editResizedLine();
+  splitDubSegment('a', 6);
+  expect(dubSession.state.segments).toMatchObject([
+    { id: 'a_a', speed: 0.8 },
+    { id: 'a_b', speed: 0.8 },
+  ]);
+  const half = dubSession.state.segments[1];
+  moveResizeDubSegment('a_b', { start: half.start, end: half.end - 0.05 }, 'end');
+  expect(dubSession.state.segments[1].speed).toBe(0.82);
+});
+
+it('nudges, not replaces, the speed of a resized line when its merged row is resized', () => {
+  editResizedLine({ id: 'b', start: 5, end: 8, text: 'Again', text_original: 'Again' });
+  mergeDubSegment('a', 'next');
+  expect(dubSession.state.segments[0]).toMatchObject({ start: 0, end: 8, speed: 0.8 });
+  moveResizeDubSegment('a', { start: 0, end: 7.9 }, 'end');
+  expect(dubSession.state.segments[0].speed).toBe(0.81);
+});
+
 it.each([
   [['a'], true],
   [['a', 'b'], false],
