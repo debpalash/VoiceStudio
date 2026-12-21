@@ -140,7 +140,13 @@ def _normalize(tokens: dict) -> dict[str, list[str]]:
         raw = tokens.get(dim) or []
         if not isinstance(raw, list):
             continue
-        cleaned = [str(v).strip().lower() for v in raw if str(v).strip().lower() in allowed]
+        # Only real strings: str() on a deeply nested value (e.g.
+        # {"energy": [[[[...]]]]}) can itself raise RecursionError.
+        cleaned = [
+            v.strip().lower()
+            for v in raw
+            if isinstance(v, str) and v.strip().lower() in allowed
+        ]
         if cleaned:
             out[dim] = cleaned
     return out
@@ -166,7 +172,13 @@ def parse(text: str) -> Direction:
         d.error = "llm-parse-failed"
         return d
 
-    raw = body.strip()
+    if not isinstance(body, str):
+        logger.warning("director got non-text LLM reply — falling back to heuristic")
+        d = _heuristic_parse(text)
+        d.error = "llm-invalid-json"
+        return d
+
+    raw = body.strip().lstrip("\ufeff").strip()
     # Some providers wrap JSON in fences; strip them.
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()
     try:
