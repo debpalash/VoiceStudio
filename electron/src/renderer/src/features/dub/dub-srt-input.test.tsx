@@ -14,7 +14,7 @@ afterEach(() => {
   cleanup();
   dubInputSelection.setState(() => ({ profileId: '', submitting: false }));
 });
-function setup(busy = false) {
+function setup(busy = false, sourceLanguage: string | null = 'es') {
   const onFile = vi.fn().mockResolvedValue(false),
     onSubtitles = vi.fn().mockResolvedValue(false);
   const props = {
@@ -22,7 +22,7 @@ function setup(busy = false) {
       ...dubSession.state,
       jobId: null,
       recovery: null,
-      sourceLanguage: 'es',
+      sourceLanguage: sourceLanguage ?? undefined,
       target: 'English',
     },
     busy,
@@ -78,6 +78,28 @@ it('stages video and target SRT, explains skipped work, then imports without req
   );
   expect(dubInputSelection.state.media).toBe(media);
   expect(dubInputSelection.state.captions).toBe(srt);
+});
+it('requires a spoken language before preparing an original SRT', () => {
+  const { container, onFile, onSubtitles } = setup(false, null);
+  pick(container, 'media');
+  pick(container, 'srt');
+  toSummary();
+  expect(screen.getByRole('button', { name: 'dub.prepare_project' }).hasAttribute('disabled')).toBe(
+    true,
+  );
+  expect(screen.getByText('dub.flow_choose_source')).toBeTruthy();
+  expect(onFile).not.toHaveBeenCalled();
+  expect(onSubtitles).not.toHaveBeenCalled();
+});
+it('does not require a spoken language for target-language SRT without speech recognition', () => {
+  const { container } = setup(false, null);
+  pick(container, 'media');
+  pick(container, 'translated');
+  toSummary();
+  expect(screen.getByRole('button', { name: 'dub.prepare_project' }).hasAttribute('disabled')).toBe(
+    false,
+  );
+  expect(screen.queryByText('dub.flow_choose_source')).toBeNull();
 });
 it('skips background separation only after an explicit voice-only choice', async () => {
   const { container, onFile } = setup();
