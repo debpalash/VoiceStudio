@@ -2677,6 +2677,67 @@ def _load_audio_16k_mono_f32(audio_path: str):
         return _decode_audio_16k_mono(audio_path), 16000
 
 
+_SHERPA_OFFLINE_MAX_CHUNK_S = 120.0
+_SHERPA_OFFLINE_WHISPER_MAX_CHUNK_S = 30.0
+_SHERPA_OFFLINE_SEARCH_FRACTION = 0.25
+_SHERPA_OFFLINE_MAX_SEARCH_S = 15.0
+_SHERPA_OFFLINE_FRAME_S = 0.1
+_SHERPA_OFFLINE_MIN_TAIL_S = 1.0
+
+
+def _split_sherpa_offline_chunks(samples, sr: int | float, max_chunk_s: float) -> list:
+    """Partition ``samples`` into bounded chunks, preferring quiet cuts.
+
+    Feeding a long recording into a single sherpa-onnx offline stream exhausts
+    memory (#4885) because offline Conformer/Whisper encoders process the whole
+    sequence in one pass. Audio within ``max_chunk_s`` stays in a single chunk
+    without copying; longer buffers cut at the quietest 100 ms frame inside the
+    tail search window ending at ``max_chunk_s``.
+    """
+    total = len(samples)
+    if total == 0:
+        return []
+    if not sr or sr <= 0 or max_chunk_s <= 0:
+        return [samples]
+    max_samples = max(1, int(round(max_chunk_s * sr)))
+    if total <= max_samples:
+        return [samples]
+
+    import numpy as np
+
+    search_s = min(_SHERPA_OFFLINE_MAX_SEARCH_S, max_chunk_s * _SHERPA_OFFLINE_SEARCH_FRACTION)
+    search_samples = int(round(search_s * sr))
+    frame_len = max(1, int(round(_SHERPA_OFFLINE_FRAME_S * sr)))
+    # Avoid stranding a tiny terminal chunk with zero fbank frames in sherpa-onnx.
+    min_tail = min(int(round(_SHERPA_OFFLINE_MIN_TAIL_S * sr)), max_samples // 2)
+
+    chunks = []
+    start = 0
+    while start < total:
+        end = start + max_samples
+        if end >= total:
+            chunks.append(samples[start:])
+            break
+        upper = end if total - end >= min_tail else max(start + 1, total - min_tail)
+        search_start = max(start + frame_len, upper - search_samples)
+        cut = upper
+        if search_start < upper:
+            window = np.asarray(samples[search_start:upper], dtype=np.float32)
+            n_frames = len(window) // frame_len
+            if n_frames >= 2:
+                frames = window[: n_frames * frame_len].reshape(n_frames, frame_len)
+                energies = np.mean(frames * frames, axis=1)
+                if float(energies.min()) < float(energies.max()):
+                    # Break ties toward the latest quiet frame to keep chunks full.
+                    min_idx = n_frames - 1 - int(np.argmin(energies[::-1]))
+                    cut = search_start + min_idx * frame_len + frame_len // 2
+        if cut <= start:
+            cut = upper
+        chunks.append(samples[start:cut])
+        start = cut
+    return chunks
+
+
 class SherpaDictationBackend(ASRBackend):
     """k2-fsa/sherpa-onnx ONNX dictation engine (CPU, live + offline).
 
@@ -2769,14 +2830,33 @@ class SherpaDictationBackend(ASRBackend):
             text = self._decode_offline(samples, sr)
         return _sherpa_result(text, samples, sr)
 
+    def _offline_max_chunk_s(self) -> float:
+        if getattr(self._spec, "kind", None) == "offline-whisper":
+            return _SHERPA_OFFLINE_WHISPER_MAX_CHUNK_S
+        return _SHERPA_OFFLINE_MAX_CHUNK_S
+
     def _decode_offline(self, samples, sr, hint="") -> str:
         if self._spec.kind == "transcribe-cpp":
             self._ensure_rec()
             return self._rec.decode(samples, sr, hint)["text"]
-        s = self._rec.create_stream()
-        s.accept_waveform(sr, samples)
-        self._rec.decode_stream(s)
-        return (s.result.text or "").strip()
+        max_chunk_s = self._offline_max_chunk_s()
+        chunks = _split_sherpa_offline_chunks(samples, sr, max_chunk_s)
+        if not chunks:
+            return ""
+        if len(chunks) > 1:
+            logger.info(
+                "sherpa-onnx offline decode split %.1fs audio into %d chunks (max=%.0fs)",
+                len(samples) / float(sr), len(chunks), max_chunk_s,
+            )
+        parts = []
+        for chunk in chunks:
+            s = self._rec.create_stream()
+            s.accept_waveform(sr, chunk)
+            self._rec.decode_stream(s)
+            text = (s.result.text or "").strip()
+            if text:
+                parts.append(text)
+        return " ".join(parts)
 
     def _decode_online_oneshot(self, samples, sr) -> str:
         """One-shot decode of a whole buffer through the streaming recognizer
