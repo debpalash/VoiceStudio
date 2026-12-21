@@ -17,6 +17,8 @@ class InferenceCancellation:
         self.deadline = deadline
         self.delegate_ident: int | None = None
         self.last_patch: float | None = None
+        #: The job runs in a child process that ends when it is cancelled.
+        self.stops_child = False
 
     def report_patch(self):
         """Called only after a synthesis patch has actually completed."""
@@ -78,14 +80,27 @@ class _ChildCpu:
             self._proc = None
         self._used = self._read()
 
+    @staticmethod
+    def _cpu(proc) -> float:
+        times = proc.cpu_times()
+        return times.user + times.system
+
     def _read(self) -> float | None:
         if self._proc is None:
             return None
         try:
-            times = self._proc.cpu_times()
+            # The whole tree: an owned server sits under a supervisor process
+            # that only waits, so the direct child alone would look idle.
+            total = self._cpu(self._proc)
+            children = self._proc.children(recursive=True)
         except Exception:  # noqa: BLE001 -- it exited, or the OS refused
             return None
-        return times.user + times.system
+        for child in children:
+            try:
+                total += self._cpu(child)
+            except Exception:  # noqa: BLE001 -- this one exited meanwhile
+                continue
+        return total
 
     def advanced(self) -> bool:
         now = time.monotonic()
@@ -111,6 +126,7 @@ def run_cancellable(scope: InferenceCancellation, argv: list[str], *, input: str
     proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,  # nosec B603 -- argv list, no shell
                             stderr=subprocess.PIPE, **popen_kwargs)
     pending: str | None = input
+    scope.stops_child = True
     try:
         cpu = _ChildCpu(proc.pid)
         deadline = time.monotonic() + timeout
@@ -122,6 +138,7 @@ def run_cancellable(scope: InferenceCancellation, argv: list[str], *, input: str
                 raise subprocess.TimeoutExpired(argv, timeout)
             try:
                 out, err = proc.communicate(pending, timeout=min(_CANCEL_POLL_S, left))
+                scope.stops_child = scope.cancelled.is_set()
                 return subprocess.CompletedProcess(argv, proc.returncode, out, err)
             except subprocess.TimeoutExpired:
                 pending = None  # already handed over; communicate() resumes
@@ -134,7 +151,7 @@ def run_cancellable(scope: InferenceCancellation, argv: list[str], *, input: str
         try:
             proc.communicate(timeout=5)
         except (OSError, ValueError, subprocess.SubprocessError):
-            pass
+            pass  # already killed; only its leftover output is lost
         raise
 
 
@@ -146,6 +163,7 @@ def supervise_child(proc):
         yield
         return
     done = threading.Event()
+    scope.stops_child = True
 
     def _watch():
         cpu = _ChildCpu(proc.pid)
@@ -154,7 +172,7 @@ def supervise_child(proc):
                 try:
                     proc.kill()
                 except OSError:
-                    pass
+                    pass  # it exited on its own first
                 return
             if cpu.advanced():
                 scope.report_alive()
@@ -166,3 +184,4 @@ def supervise_child(proc):
     finally:
         done.set()
         watcher.join(timeout=2)
+        scope.stops_child = scope.cancelled.is_set()

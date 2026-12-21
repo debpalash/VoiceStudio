@@ -1142,7 +1142,7 @@
      },
      "model": {
       "default": "whisper-1",
-      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr' uses the app's own dictation recognizer; 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU recognizer. None of these switches the active engine; any other VoiceStudio ASR engine id must name the active engine (400 otherwise).",
+      "description": "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine, which must be a Whisper-family engine with a multilingual model. Capture and dictation model ids cannot translate (400).",
       "title": "Model",
       "type": "string"
      },

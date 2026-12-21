@@ -19,7 +19,8 @@ partials either way.
   request the CPU recognizer per request with `model="sherpa-onnx-asr"`,
   `model="parakeet"`, or any model id below. `model="capture-asr"` uses whatever
   dictation recognizer the app itself uses, which can be a GPU one on Apple
-  Silicon. None of them changes the global active ASR engine.
+  Silicon. None of them changes the global active ASR engine. Install the model
+  first: a request for missing weights returns 409 and never downloads them.
 
 ## Best at
 

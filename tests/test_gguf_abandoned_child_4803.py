@@ -98,3 +98,27 @@ def test_a_resident_server_is_stopped_with_its_job(ic):
     finally:
         proc.kill()
         proc.wait()
+
+
+def test_a_busy_server_under_an_idle_supervisor_counts_as_alive(ic, monkeypatch):
+    """The resident server runs under a supervisor process that only waits."""
+    monkeypatch.setattr(ic, "_CPU_SAMPLE_S", 0.2)
+    monkeypatch.setattr(ic, "_CANCEL_POLL_S", 0.05)
+    supervisor = "import subprocess, sys; subprocess.run([sys.executable, '-c', sys.argv[1]])"
+    proc = subprocess.Popen([sys.executable, "-c", supervisor, BUSY.format(s=6)])
+    scope = ic.InferenceCancellation()
+    try:
+        time.sleep(1.5)  # past both interpreters' own start-up
+        with scope.activate(), ic.supervise_child(proc):
+            time.sleep(2)
+        assert scope.last_patch is not None
+    finally:
+        proc.wait(timeout=30)
+
+
+def test_timeout_advice_matches_whether_the_job_can_be_stopped():
+    from services import model_manager as mm
+
+    assert "cannot be killed" in mm._timeout_guidance("TTS generate", 300.0)
+    stopped = mm._timeout_guidance("TTS generate", 300.0, stopped=True)
+    assert "cannot be killed" not in stopped and "being stopped" in stopped

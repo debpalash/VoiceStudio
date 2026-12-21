@@ -2856,7 +2856,9 @@ class SherpaDictationBackend(ASRBackend):
             text = (s.result.text or "").strip()
             if text:
                 parts.append(text)
-        return " ".join(parts)
+        from services.dictation_cleanup import join_dictation_pieces
+
+        return join_dictation_pieces(parts)
 
     def _decode_online_oneshot(self, samples, sr) -> str:
         """One-shot decode of a whole buffer through the streaming recognizer

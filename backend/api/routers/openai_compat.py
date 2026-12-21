@@ -1593,6 +1593,10 @@ async def _transcribe_request(
                     raise ASRModelMissingError(_capture_spec_missing_payload(capture_spec))
                 backend = get_sherpa_dictation_backend(capture_spec.id)
             elif use_capture_asr:
+                # Checked again: the upload and the queue came in between.
+                gone = asr_model_missing_error(purpose="dictation", require_installed=require_installed)
+                if gone is not None:
+                    raise ASRModelMissingError(gone)
                 backend = get_capture_asr_backend()
             else:
                 backend = load_active_asr_backend(warm=True, require_installed=require_installed)
@@ -1734,6 +1738,11 @@ _MODEL_DESC = (
     "recognizer. None of these switches the active engine; any other VoiceStudio ASR engine id must "
     "name the active engine (400 otherwise)."
 )
+_TRANSLATION_MODEL_DESC = (
+    "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine, "
+    "which must be a Whisper-family engine with a multilingual model. Capture and "
+    "dictation model ids cannot translate (400)."
+)
 #: The SDK sends list fields as `name[]` in multipart forms; accept both.
 _Granularities = Annotated[
     Optional[list[str]],
@@ -1779,7 +1788,7 @@ async def create_transcription(
 @router.post("/audio/translations")
 async def create_translation(
     file: UploadFile = File(..., description="Audio file to translate into English"),
-    model: str = Form(default="whisper-1", description=_MODEL_DESC),
+    model: str = Form(default="whisper-1", description=_TRANSLATION_MODEL_DESC),
     prompt: Optional[str] = Form(default=None, description="Optional text to guide the model's style."),
     response_format: str = Form(default="json", description="Output format: json, text, verbose_json, srt, vtt."),
     temperature: Optional[float] = Form(default=None, description="Sampling temperature (0–1)."),
