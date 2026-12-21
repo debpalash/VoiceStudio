@@ -693,11 +693,211 @@ def test_asr_engine_id_must_be_the_engine_that_serves(client, monkeypatch):
 
 
 def test_models_list_only_the_active_asr_engine(client, engine, monkeypatch):
-    from services import asr_backend
+    from pathlib import Path
+
+    from services import asr_backend, sherpa_dictation, speech_gguf
 
     monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "faster-whisper")
+    monkeypatch.setattr(
+        asr_backend.SherpaDictationBackend, "is_available", classmethod(lambda cls: (False, "missing")),
+    )
+    monkeypatch.setattr(speech_gguf, "executable", lambda: Path("/nonexistent/vs-asr"))
     stt = {m.id for m in client.models.list() if m.model_extra["voicestudio"]["kind"] == "stt"}
-    assert stt == {"whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "faster-whisper"}
+    assert stt == {
+        "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe",
+        "faster-whisper", "capture-asr",
+    }
+
+    monkeypatch.setattr(
+        asr_backend.SherpaDictationBackend, "is_available", classmethod(lambda cls: (True, "ready")),
+    )
+    monkeypatch.setattr(
+        sherpa_dictation, "is_installed", lambda spec: spec.id == "sherpa-parakeet-tdt-v3",
+    )
+    stt = {m.id for m in client.models.list() if m.model_extra["voicestudio"]["kind"] == "stt"}
+    assert stt == {
+        "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe",
+        "faster-whisper", "capture-asr", "sherpa-onnx-asr", "parakeet",
+        "sherpa-parakeet-tdt-v3",
+    }
+    assert "whisperx" not in stt and "pytorch-whisper" not in stt
+    for mid in ("capture-asr", "sherpa-onnx-asr", "parakeet", "sherpa-parakeet-tdt-v3", "sherpa-whisper-tiny"):
+        entry = client.models.retrieve(mid)
+        assert entry.owned_by == "voicestudio"
+        assert entry.model_extra["voicestudio"] == {"kind": "stt", "alias_for_active_engine": False}
+
+
+def test_capture_asr_routes_to_capture_backend_without_active_engine(client, monkeypatch):
+    from services import asr_backend
+
+    calls = []
+
+    class _FakeCapture:
+        id = "sherpa-onnx-asr"
+
+        def transcribe(self, audio_path, *, word_timestamps=True, initial_prompt=None):
+            calls.append(dict(word_timestamps=word_timestamps, initial_prompt=initial_prompt))
+            return {
+                "segments": [{"text": "fast cpu transcript", "start": 0.0, "end": 1.2, "words": []}],
+                "language": "auto",
+                "text": "fast cpu transcript",
+            }
+
+    monkeypatch.setattr(
+        asr_backend, "asr_model_missing_error",
+        lambda **kw: None if kw.get("purpose") == "dictation" else {"error": "asr_model_missing"},
+    )
+    monkeypatch.setattr(
+        asr_backend, "load_active_asr_backend",
+        lambda **_k: (_ for _ in ()).throw(AssertionError("active GPU engine must not be loaded")),
+    )
+    monkeypatch.setattr(asr_backend, "get_capture_asr_backend", lambda **_k: _FakeCapture())
+
+    res = client.audio.transcriptions.create(
+        model="capture-asr", file=_AUDIO, prompt="dictation term", response_format="verbose_json",
+    )
+    assert res.text == "fast cpu transcript"
+    assert res.duration == 1.2
+    assert calls[-1] == {"word_timestamps": False, "initial_prompt": "dictation term"}
+    text = client.audio.transcriptions.create(model="capture-asr", file=_AUDIO, response_format="text")
+    assert text == "fast cpu transcript"
+
+
+def test_sherpa_parakeet_and_dictation_ids_run_cpu_capture_independently(client, monkeypatch):
+    from pathlib import Path
+
+    from api.routers import openai_compat
+    from services import asr_backend, sherpa_dictation, speech_gguf
+
+    requested_ids = []
+    executors_used = []
+    real_guarded = asr_backend.run_transcribe_guarded
+
+    async def _record_guarded(executor, fn, **kw):
+        executors_used.append(executor)
+        return await real_guarded(executor, fn, **kw)
+
+    class _FakeSherpa:
+        id = "sherpa-onnx-asr"
+
+        def __init__(self, mid):
+            self.mid = mid
+
+        def transcribe(self, audio_path, *, word_timestamps=True, initial_prompt=None):
+            return {
+                "segments": [{"text": f"decoded:{self.mid}", "start": 0.0, "end": 0.8, "words": []}],
+                "language": "auto",
+                "text": f"decoded:{self.mid}",
+            }
+
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "pytorch-whisper")
+    monkeypatch.setattr(
+        asr_backend, "load_active_asr_backend",
+        lambda **_k: (_ for _ in ()).throw(AssertionError("active engine must not be loaded")),
+    )
+    monkeypatch.setattr(
+        asr_backend.SherpaDictationBackend, "is_available", classmethod(lambda cls: (True, "ready")),
+    )
+    monkeypatch.setattr(speech_gguf, "executable", lambda: Path("/nonexistent/vs-asr"))
+    monkeypatch.setattr(asr_backend, "sherpa_engine_model_id", lambda: "sherpa-whisper-tiny")
+    monkeypatch.setattr(asr_backend, "dictation_model_id", lambda: "sherpa-whisper-tiny")
+    monkeypatch.setattr(sherpa_dictation, "is_installed", lambda spec: True)
+    monkeypatch.setattr(
+        asr_backend, "get_sherpa_dictation_backend",
+        lambda mid: (requested_ids.append(mid), _FakeSherpa(mid))[1],
+    )
+    monkeypatch.setattr(asr_backend, "run_transcribe_guarded", _record_guarded)
+
+    assert client.audio.transcriptions.create(model="sherpa-onnx-asr", file=_AUDIO).text == "decoded:sherpa-whisper-tiny"
+    assert client.audio.transcriptions.create(model="parakeet", file=_AUDIO).text == "decoded:sherpa-parakeet-tdt-v3"
+    assert client.audio.transcriptions.create(model="sherpa-zipformer-en-20m", file=_AUDIO).text == "decoded:sherpa-zipformer-en-20m"
+    assert requested_ids == ["sherpa-whisper-tiny", "sherpa-parakeet-tdt-v3", "sherpa-zipformer-en-20m"]
+    assert executors_used == [openai_compat._cpu_pool] * 3
+
+
+def test_parakeet_prefers_installed_gguf_when_worker_present(client, monkeypatch, tmp_path):
+    from services import asr_backend, sherpa_dictation, speech_gguf
+
+    worker = tmp_path / "vs-asr"
+    worker.touch()
+    picked = []
+
+    class _FakeSherpa:
+        id = "sherpa-onnx-asr"
+
+        def transcribe(self, audio_path, *, word_timestamps=True, initial_prompt=None):
+            return {"segments": [{"text": "gguf ok", "start": 0.0, "end": 0.5, "words": []}], "language": "en"}
+
+    monkeypatch.setattr(speech_gguf, "executable", lambda: worker)
+    monkeypatch.setattr(
+        asr_backend.SherpaDictationBackend, "is_available", classmethod(lambda cls: (False, "no onnx")),
+    )
+    monkeypatch.setattr(sherpa_dictation, "is_installed", lambda spec: spec.id == "asr-parakeet-v3")
+    monkeypatch.setattr(
+        asr_backend, "get_sherpa_dictation_backend",
+        lambda mid: (picked.append(mid), _FakeSherpa())[1],
+    )
+    monkeypatch.setattr(
+        asr_backend, "load_active_asr_backend",
+        lambda **_k: (_ for _ in ()).throw(AssertionError("active engine must not be loaded")),
+    )
+
+    assert client.audio.transcriptions.create(model="parakeet", file=_AUDIO).text == "gguf ok"
+    assert picked == ["asr-parakeet-v3"]
+
+
+def test_capture_model_missing_or_unavailable_never_substitutes_active_engine(client, monkeypatch):
+    from pathlib import Path
+
+    from main import app
+    from services import asr_backend, sherpa_dictation, speech_gguf
+
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "pytorch-whisper")
+    monkeypatch.setattr(
+        asr_backend, "load_active_asr_backend",
+        lambda **_k: (_ for _ in ()).throw(AssertionError("must never fall back to active GPU engine")),
+    )
+    monkeypatch.setattr(speech_gguf, "executable", lambda: Path("/nonexistent/vs-asr"))
+    monkeypatch.setattr(
+        asr_backend.SherpaDictationBackend, "is_available", classmethod(lambda cls: (True, "ready")),
+    )
+    monkeypatch.setattr(sherpa_dictation, "is_installed", lambda spec: False)
+
+    http = TestClient(app, client=("127.0.0.1", 50000))
+    for model_id in ("parakeet", "sherpa-parakeet-tdt-v3"):
+        r = http.post(
+            "/v1/audio/transcriptions",
+            files={"file": ("clip.wav", b"RIFF0000WAVEfmt ", "audio/wav")},
+            data={"model": model_id},
+        )
+        assert r.status_code == 409, r.text
+        detail = r.json()["detail"]
+        assert detail["error"] == "asr_model_missing"
+        assert detail["missing_repo_id"] == "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
+
+    monkeypatch.setattr(
+        asr_backend.SherpaDictationBackend, "is_available", classmethod(lambda cls: (False, "sherpa-onnx not installed")),
+    )
+    for model_id in ("parakeet", "sherpa-onnx-asr"):
+        with pytest.raises(openai.BadRequestError) as ei:
+            client.audio.transcriptions.create(model=model_id, file=_AUDIO)
+        assert isinstance(ei.value.body, dict)
+        assert ei.value.body["code"] == "model_not_available"
+        assert ei.value.body["param"] == "model"
+
+
+def test_capture_model_refuses_translation_clearly(client, monkeypatch):
+    from services import asr_backend
+
+    monkeypatch.setattr(
+        asr_backend, "load_active_asr_backend",
+        lambda **_k: (_ for _ in ()).throw(AssertionError("active engine must not be loaded")),
+    )
+    for model_id in ("parakeet", "sherpa-onnx-asr", "sherpa-parakeet-tdt-v3"):
+        with pytest.raises(openai.BadRequestError) as ei:
+            client.audio.translations.create(model=model_id, file=_AUDIO)
+        assert isinstance(ei.value.body, dict)
+        assert ei.value.body["code"] == "unsupported_task"
 
 
 def test_translation_uses_whisper_translate_task(client, monkeypatch):
