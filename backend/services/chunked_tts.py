@@ -298,12 +298,18 @@ def _find_last_sentence_end(text: str, limit: int | None = None) -> int:
             continue
         if text[pos] == ".":
             word_start = pos - 1
-            while word_start >= 0 and (text[word_start].isalpha() or text[word_start] == "."):
+            while word_start >= 0 and text[word_start].isalpha():
                 word_start -= 1
-            word = text[word_start + 1: pos].lower().lstrip(".")
-            if word in _ABBREVIATIONS or any(word.endswith("." + a) for a in _DOTTED_ABBREVIATIONS):
+            word = text[word_start + 1: pos].lower()
+            if word in _ABBREVIATIONS:
                 continue
             if word_start >= 0 and text[word_start].isdigit():
+                continue
+            dotted_start = pos - 1
+            while dotted_start >= 0 and (text[dotted_start].isalpha() or text[dotted_start] == "."):
+                dotted_start -= 1
+            dotted = text[dotted_start + 1: pos].lower().lstrip(".")
+            if dotted in _ABBREVIATIONS or any(dotted.endswith("." + a) for a in _DOTTED_ABBREVIATIONS):
                 continue
         if _inside_bracket_tag(text, pos):
             continue
