@@ -286,6 +286,25 @@ def test_disabled_direction_parse_uses_heuristic(skills, store, monkeypatch):
     assert d.tokens.get("energy") == ["urgent"]  # heuristic still delivers
 
 
+@pytest.mark.parametrize("reply", ["[]", "null", '"urgent"', "42"])
+def test_direction_non_object_json_falls_back_to_heuristic(
+    skills, store, monkeypatch, reply
+):
+    _activate_groq(store)
+    from services import director
+
+    class _Fake:
+        id = "openai-compat"
+        def chat(self, **kw):
+            return reply
+
+    monkeypatch.setattr(director, "get_active_llm_backend", lambda: _Fake())
+    d = director.parse("urgent and surprised")
+    assert d.method == "heuristic"
+    assert d.error == "llm-invalid-json"
+    assert d.tokens.get("energy") == ["urgent"]
+
+
 def test_direction_failure_returns_stable_error(skills, store, monkeypatch, caplog):
     _activate_groq(store)
     from services import director

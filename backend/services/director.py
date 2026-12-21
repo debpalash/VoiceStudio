@@ -176,5 +176,13 @@ def parse(text: str) -> Direction:
         d = _heuristic_parse(text)
         d.error = "llm-invalid-json"
         return d
+    if not isinstance(parsed, dict):
+        logger.warning(
+            "director expected a JSON object, got %s — falling back to heuristic",
+            type(parsed).__name__,
+        )
+        d = _heuristic_parse(text)
+        d.error = "llm-invalid-json"
+        return d
 
     return Direction(tokens=_normalize(parsed), source=text, method="llm")
