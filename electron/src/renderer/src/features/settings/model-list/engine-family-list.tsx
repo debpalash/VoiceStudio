@@ -123,7 +123,9 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
   // The button names the torch the installer pins. On Windows that is CPU
   // even when this engine's badge still says AMD ROCm (#4827).
   const installDevice =
-    device && engine.install_device && !['unknown', 'network'].includes(engine.install_device)
+    ctx.browsing &&
+    engine.install_device &&
+    !['unknown', 'network'].includes(engine.install_device)
       ? engine.install_device
       : device;
   const reason = engine.routing_reason;

@@ -138,7 +138,13 @@ export function DubSourcePanel({
           : true;
   // An original SRT replaces speech recognition, so nothing later can resolve
   // "Auto" to a spoken language. Require the language before preparation.
-  const missingSpokenLanguage = Boolean(captions && !subtitlesInTarget && !session.sourceLanguage);
+  // A project already transcribed on Auto has its detected language instead.
+  const missingSpokenLanguage = Boolean(
+    captions &&
+    !subtitlesInTarget &&
+    !session.sourceLanguage &&
+    !(session.jobId && !media && session.sourceLang),
+  );
   const canPair = Boolean(media || (session.jobId && !session.subtitleOnly));
   const reselectSubtitles =
     session.skipTranscription && !session.segments.length && session.phase === 'editing';

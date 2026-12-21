@@ -19,7 +19,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mock.t }) }));
 import { EngineFamilyList } from './engine-family-list';
 
-function renderEngine(installDevice: string) {
+function renderEngine(installDevice: string, routing = 'accelerated', effective = 'rocm') {
   mock.api.mockImplementation((path: string) => {
     if (path === '/models') return Promise.resolve({ models: [] });
     if (path === '/models/install/status') return Promise.resolve({ jobs: [] });
@@ -36,8 +36,8 @@ function renderEngine(installDevice: string) {
               display_name: 'VoxCPM2',
               available: false,
               one_click_install: true,
-              effective_device: 'rocm',
-              routing_status: 'accelerated',
+              effective_device: effective,
+              routing_status: routing,
               install_device: installDevice,
             },
           ],
@@ -66,6 +66,12 @@ it('labels a Windows CPU sidecar install as CPU when the engine device is ROCm',
 
 it('keeps the AMD ROCm install label when the sidecar install pins ROCm', async () => {
   renderEngine('rocm');
+  const button = await screen.findByRole('button', { name: 'Install for AMD ROCm' });
+  expect(button).toHaveAttribute('data-install-device', 'rocm');
+});
+
+it('names the install device before the engine runtime can be probed', async () => {
+  renderEngine('rocm', 'unknown', 'unknown');
   const button = await screen.findByRole('button', { name: 'Install for AMD ROCm' });
   expect(button).toHaveAttribute('data-install-device', 'rocm');
 });

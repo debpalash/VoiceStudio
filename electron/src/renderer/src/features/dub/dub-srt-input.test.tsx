@@ -14,7 +14,7 @@ afterEach(() => {
   cleanup();
   dubInputSelection.setState(() => ({ profileId: '', submitting: false }));
 });
-function setup(busy = false, sourceLanguage: string | null = 'es') {
+function setup(busy = false, sourceLanguage: string | null = 'es', job = {}) {
   const onFile = vi.fn().mockResolvedValue(false),
     onSubtitles = vi.fn().mockResolvedValue(false);
   const props = {
@@ -24,6 +24,7 @@ function setup(busy = false, sourceLanguage: string | null = 'es') {
       recovery: null,
       sourceLanguage: sourceLanguage ?? undefined,
       target: 'English',
+      ...job,
     },
     busy,
     cancelling: false,
@@ -90,6 +91,20 @@ it('requires a spoken language before preparing an original SRT', () => {
   expect(screen.getByText('dub.flow_choose_source')).toBeTruthy();
   expect(onFile).not.toHaveBeenCalled();
   expect(onSubtitles).not.toHaveBeenCalled();
+});
+it('accepts the language a transcribed project already detected', () => {
+  const { container } = setup(false, null, { jobId: 'job', sourceLang: 'es' });
+  dubInputSelection.setState((value) => ({
+    ...value,
+    captions: new File(['1'], 'captions.srt'),
+    srtChoice: true,
+    srtLanguageChosen: true,
+    step: 5,
+  }));
+  return waitFor(() => {
+    expect(container.textContent).toContain('dub.');
+    expect(screen.queryByText('dub.flow_choose_source')).toBeNull();
+  });
 });
 it('does not require a spoken language for target-language SRT without speech recognition', () => {
   const { container } = setup(false, null);
