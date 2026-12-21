@@ -171,9 +171,11 @@ def parse(text: str) -> Direction:
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()
     try:
         parsed = json.loads(raw)
-    except (json.JSONDecodeError, RecursionError):
-        # RecursionError: deeply nested replies (e.g. [[[[...]]]]) blow the
-        # decoder stack; same fallback as any other invalid reply.
+    except (ValueError, RecursionError):
+        # ValueError covers JSONDecodeError and Python's int digit limit
+        # (a huge JSON integer raises plain ValueError, not a decode error);
+        # RecursionError: deeply nested replies blow the decoder stack.
+        # All take the same fallback as any other invalid reply.
         logger.warning("director got non-JSON reply — falling back to heuristic")
         d = _heuristic_parse(text)
         d.error = "llm-invalid-json"
