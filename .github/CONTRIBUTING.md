@@ -231,7 +231,10 @@ Batch related small fixes into one pull request rather than opening many.
 2. **Keep it current with `main`**: merge the latest `main` into your branch right before every push. `main` requires branches to be up to date, so a PR that is behind can't merge and has to run CI again once it's updated
 3. **Keep PRs focused** — one feature or fix per PR. Keep **at most 2 PRs open at a time** (enforced, see above); open the next one when one lands. Every PR uses CI resources and gets read before merge
 4. **Prefer user-facing fixes**: bugs with an open issue or a reproducible failure come first. For new meta-tests, CI policy or tooling-only changes, open an issue first so maintainers can say whether they want them
-5. **Run tests** before pushing:
+5. **Run tests** before pushing. While iterating, `python scripts/repo_graph.py impact`
+   lists the closest tests for your change, `... why FILE TEST` shows how two files are
+   connected, and `... prs` shows which open pull requests conflict or overlap. It
+   cannot see every link, so run the full suites before you push:
    ```bash
    # Packaging tests use Electron dependencies, including electron-builder.
    bun install --frozen-lockfile
