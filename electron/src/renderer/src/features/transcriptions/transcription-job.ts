@@ -80,6 +80,12 @@ export function hasPendingTranscription(): boolean {
   return readPending() !== null;
 }
 
+/** The job's outcome is known and saved (or final): drop its pending id and kept answer. */
+function settlePending(id: string): void {
+  writePending(null);
+  forgetRequest(id);
+}
+
 /** Stop the backend's work on a request (if still running) and drop its kept answer. */
 function forgetRequest(id: string): void {
   void apiJson(`/system/requests/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
@@ -108,6 +114,20 @@ function waitFor(ms: number, signal: AbortSignal): Promise<void> {
 
 type TranscriptResult = Partial<TranscriptEntry> & { diarization_error?: string };
 
+/**
+ * Not the job's answer: the desktop proxies answer 502/503 while the backend
+ * is unreachable or restarting, and a sleeping computer drops the connection
+ * (status 0). Ask again instead of treating these as the outcome.
+ */
+const TRANSIENT_STATUSES = new Set([0, 502, 503, 504]);
+
+/** Sign-in is needed before the kept answer can be read; the job is not lost. */
+class RetainedAnswerLocked extends Error {}
+
+function isTransient(error: unknown): boolean {
+  return error instanceof ApiError && TRANSIENT_STATUSES.has(error.status);
+}
+
 /** The answer the backend kept for `id`, once the request has finished. */
 async function collectRetained(id: string, signal: AbortSignal): Promise<TranscriptResult> {
   for (;;) {
@@ -121,8 +141,10 @@ async function collectRetained(id: string, signal: AbortSignal): Promise<Transcr
         // The backend restarted (or predates kept answers): the work is gone.
         throw new ApiError(404, i18next.t('transcriptions.interrupted'));
       }
-      // Unreachable for now (still waking from sleep, restarting): keep asking.
-      if (!(error instanceof ApiError) || error.status !== 0) throw error;
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        throw new RetainedAnswerLocked(error.detail);
+      }
+      if (!isTransient(error)) throw error;
       await waitFor(POLL_MS, signal);
       continue;
     }
@@ -133,11 +155,22 @@ async function collectRetained(id: string, signal: AbortSignal): Promise<Transcr
       if (status >= 200 && status < 300 && body && typeof body === 'object') {
         return body as TranscriptResult;
       }
-      const detail = body && typeof body.detail === 'string' ? body.detail : '';
-      throw new ApiError(status, detail || i18next.t('transcriptions.failed'));
+      // The job's own error answer, with its structured detail for the failure UI.
+      const raw = body?.detail;
+      const detail = typeof raw === 'string' ? raw : raw ? JSON.stringify(raw) : '';
+      throw new ApiError(
+        status,
+        detail || i18next.t('transcriptions.failed'),
+        (body ?? null) as ConstructorParameters<typeof ApiError>[2],
+      );
     }
     await waitFor(POLL_MS, signal);
   }
+}
+
+/** Whether `error` settles the job, so its pending id and kept answer can go. */
+function settles(error: unknown): boolean {
+  return !(error instanceof RetainedAnswerLocked) && !isTransient(error);
 }
 
 function newRequestId(): string {
@@ -225,18 +258,25 @@ export async function startTranscription(
         signal: ctl.signal,
       });
     } catch (error) {
-      // A dropped connection (the computer slept) does not stop the backend:
-      // collect the answer it kept. Any HTTP answer is the job's own outcome.
-      if (isAbortError(error) || !(error instanceof ApiError) || error.status !== 0) throw error;
-      result = await collectRetained(requestId, ctl.signal);
-    } finally {
-      if (!ctl.signal.aborted) {
-        writePending(null);
-        forgetRequest(requestId);
+      // A dropped connection or a proxy error does not stop the backend:
+      // collect the answer it kept. Any other HTTP answer is the job's own.
+      if (isAbortError(error) || !isTransient(error)) {
+        if (!isAbortError(error)) settlePending(requestId);
+        throw error;
+      }
+      try {
+        result = await collectRetained(requestId, ctl.signal);
+      } catch (collectError) {
+        if (!isAbortError(collectError) && settles(collectError)) settlePending(requestId);
+        // Never kept: the request did not reach the backend, so its own error stands.
+        if (collectError instanceof ApiError && collectError.status === 404) throw error;
+        throw collectError;
       }
     }
     if (ctl.signal.aborted) return (outcome = 'cancelled');
+    // Saved first: a failed history write keeps the kept answer for a reload.
     const saved = addTranscription(result);
+    settlePending(requestId);
     if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
     transcriptionJob.setState((state) => ({ ...state, saved: { id: saved.id, file: audio } }));
     outcome = 'saved';
@@ -289,6 +329,7 @@ export async function resumeTranscription(): Promise<TranscriptionOutcome | null
     const result = await collectRetained(pending.id, ctl.signal);
     if (ctl.signal.aborted) return (outcome = 'cancelled');
     addTranscription(result);
+    settlePending(pending.id);
     if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
     outcome = 'saved';
     if (!viewing) {
@@ -300,6 +341,10 @@ export async function resumeTranscription(): Promise<TranscriptionOutcome | null
     return outcome;
   } catch (error) {
     if (ctl.signal.aborted || isAbortError(error)) return (outcome = 'cancelled');
+    // Sign-in first: the job stays pending and resumes on the next load.
+    if (error instanceof RetainedAnswerLocked) return null;
+    // A failed history write keeps the answer for the next load; others settle.
+    if (settles(error) && error instanceof ApiError) settlePending(pending.id);
     const failure = transcriptionFailureFrom(error);
     transcriptionJob.setState((state) => ({ ...state, error: failure }));
     if (!viewing) {
@@ -310,10 +355,6 @@ export async function resumeTranscription(): Promise<TranscriptionOutcome | null
     }
     return outcome;
   } finally {
-    if (!ctl.signal.aborted) {
-      writePending(null);
-      forgetRequest(pending.id);
-    }
     finishActivity();
     controller = null;
     transcriptionJob.setState((state) => ({ ...state, running: false }));

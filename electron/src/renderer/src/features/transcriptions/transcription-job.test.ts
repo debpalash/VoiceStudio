@@ -259,3 +259,72 @@ describe('after the window reloads', () => {
     expect(await job.resumeTranscription()).toBeNull();
   });
 });
+
+describe('review findings (#4900)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('a proxy 502 mid-job collects the kept answer instead of cancelling the work', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    const answers = [
+      Promise.reject(new ApiError(503, 'Backend unavailable')),
+      Promise.resolve({ state: 'done', status: 200, body: { text: 'kept' } }),
+    ];
+    respond(
+      () => Promise.reject(new ApiError(502, 'Backend unavailable')),
+      (init) => (init?.method === 'DELETE' ? Promise.resolve({ forgotten: true }) : answers.shift()!),
+    );
+    const run = job.startTranscription(audio, 'accurate');
+    await vi.waitFor(() => expect(answers.length).toBe(1));
+    expect(deletes()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await run).toBe('saved');
+    expect(loadTranscriptions()[0].text).toBe('kept');
+    expect(deletes()).toHaveLength(1);
+  });
+
+  it('a proxy error for a request the backend never saw reports that error', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    respond(
+      () => Promise.reject(new ApiError(502, 'Backend unavailable')),
+      (init) =>
+        init?.method === 'DELETE'
+          ? Promise.resolve({ forgotten: false })
+          : Promise.reject(new ApiError(404, 'Unknown request')),
+    );
+    expect(await job.startTranscription(audio, 'accurate')).toBe('failed');
+    expect(job.transcriptionJob.state.error?.detail).toBe('Backend unavailable');
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it('a failed history write keeps the kept answer and pending id for a reload', async () => {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'omni_transcriptions') throw new DOMException('full', 'QuotaExceededError');
+      return setItem.call(this, key, value);
+    });
+    respond(() => Promise.resolve({ text: 'too big' }));
+    expect(await job.startTranscription(audio, 'accurate')).toBe('failed');
+    expect(deletes()).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!).id).toBe(requestIdSent());
+  });
+
+  it('a sign-in prompt on reload keeps the job pending for after sign-in', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: 'c'.repeat(32), name: 'talk.m4a' }));
+    respond(
+      () => Promise.reject(new Error('no new upload')),
+      () => Promise.reject(new ApiError(401, 'sign in')),
+    );
+    expect(await job.resumeTranscription()).toBeNull();
+    expect(deletes()).toEqual([]);
+    expect(localStorage.getItem(PENDING_KEY)).not.toBeNull();
+    expect(job.transcriptionJob.state.error).toBeNull();
+    expect(job.transcriptionJob.state.running).toBe(false);
+  });
+});
