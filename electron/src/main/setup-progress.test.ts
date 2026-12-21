@@ -188,6 +188,55 @@ describe('SetupProgressTracker', () => {
     expect(tracker.snapshot(201_000).stalled).toBeUndefined();
   });
 
+  // #4836: the cu126 overlay is a piped `uv pip install`. uv announces the
+  // size and then prints no received/total line, so the card and the setup
+  // log both stay at 0 KB unless the cache temp dirs count as bytes.
+  it('shows bytes streaming into the uv cache while a piped wheel prints no progress line (#4836)', () => {
+    const tracker = new SetupProgressTracker();
+    tracker.setDownloadHosts(new Map([['torch', 'download-r2.pytorch.org']]));
+    tracker.ingest('Downloading torch (2.4GiB)', 0);
+    expect(tracker.snapshot(0)).toMatchObject({
+      activePackage: 'torch',
+      downloadHost: 'download-r2.pytorch.org',
+      downloadedBytes: 0,
+      totalBytes: 2.4 * 1024 ** 3,
+      downloadsComplete: false,
+    });
+
+    tracker.observeInFlight(400 * 1024 ** 2, 3_000);
+    tracker.observeInFlight(800 * 1024 ** 2, 6_000);
+    const moving = tracker.snapshot(6_000);
+    expect(moving.downloadedBytes).toBe(800 * 1024 ** 2);
+    expect(moving.totalBytes).toBe(2.4 * 1024 ** 3);
+    expect(moving.downloadsComplete).toBe(false);
+    expect(moving.bytesPerSecond).toBeCloseTo((400 * 1024 ** 2) / 3);
+    // Cache overhead must not draw a bar past the announced size.
+    tracker.observeInFlight(3 * 1024 ** 3, 9_000);
+    expect(tracker.snapshot(9_000).downloadedBytes).toBe(2.4 * 1024 ** 3);
+
+    // A finished sibling stays counted while the next wheel is still in the cache.
+    const both = new SetupProgressTracker();
+    both.ingest('Downloading torchvision (15 MiB)', 0);
+    both.ingest('Downloaded torchvision', 1_000);
+    both.ingest('Downloading torch (2.4GiB)', 1_000);
+    both.observeInFlight(500 * 1024 ** 2, 4_000);
+    expect(both.snapshot(4_000).downloadedBytes).toBe(15 * 1024 ** 2 + 500 * 1024 ** 2);
+
+    // A received/total line and the same temp file are one transfer, not two.
+    const paired = new SetupProgressTracker();
+    paired.ingest('Downloading torch (2.0 GiB)', 0);
+    paired.ingest('torch 1.0 GiB/2.0 GiB', 1_000);
+    paired.observeInFlight(1.0 * 1024 ** 3, 2_000);
+    expect(paired.snapshot(2_000).downloadedBytes).toBe(1.0 * 1024 ** 3);
+
+    tracker.ingest('Downloaded torch', 12_000);
+    tracker.observeInFlight(0, 13_000);
+    expect(tracker.snapshot(13_000)).toMatchObject({
+      downloadedBytes: 2.4 * 1024 ** 3,
+      downloadsComplete: true,
+    });
+  });
+
   it('never reports a stall once downloads are complete', () => {
     const tracker = new SetupProgressTracker();
     tracker.ingest('Downloading torch (2.0 GiB)', 0);
