@@ -219,6 +219,7 @@
       "text",
       "trim_edges",
       "vary_repeats",
+      "verification",
       "voice_map"
     ],
     "query": [],
@@ -1615,6 +1616,7 @@
       "seed",
       "trim_edges",
       "vary_repeats",
+      "verification",
       "voice_map"
     ],
     "query": [],
