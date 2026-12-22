@@ -168,6 +168,11 @@ def _clean_description(value: str) -> str:
     return _clean_instruct(value)
 
 
+def imported_description(value) -> str:
+    """The description in an untrusted bundle; anything but text means none."""
+    return _clean_description(value) if isinstance(value, str) else ""
+
+
 class ProfileUpdate(BaseModel):
     name: Optional[str] = None
     ref_text: Optional[str] = None

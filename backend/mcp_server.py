@@ -1290,7 +1290,8 @@ def create_mcp_server(app=None):
 
         Args:
             name: Display name for the saved profile.
-            description: Words to map onto supported design attributes.
+            description: Words to map onto supported design attributes, also
+                saved as the profile's description.
             language: Saved ISO language code or "Auto".
 
         Returns:
@@ -1315,6 +1316,7 @@ def create_mcp_server(app=None):
             "vd_states": json.dumps(chosen_attrs),
             "instruct": design_map.get("instruct", ""),
             "language": language,
+            "description": description,
         }
         try:
             save_response = await _api_post_form(

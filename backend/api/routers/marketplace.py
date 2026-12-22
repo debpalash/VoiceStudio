@@ -170,6 +170,8 @@ def _insert_bundle_profile(
     default_name: str,
 ) -> bool:
     """Store bundle metadata identically for uploads and marketplace installs."""
+    from api.routers.profiles import imported_description
+
     is_locked = bool(metadata.get("is_locked") and locked_audio_filename)
     # Bundles are untrusted: only the two known kinds are stored, and design
     # settings are stored as JSON text whatever shape the bundle carried.
@@ -184,8 +186,8 @@ def _insert_bundle_profile(
             """INSERT INTO voice_profiles
                (id, name, ref_audio_path, ref_text, instruct, language,
                 seed, personality, is_locked, locked_audio_path, created_at,
-                kind, vd_states)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                kind, vd_states, description)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 profile_id,
                 metadata.get("profile_name", default_name),
@@ -200,6 +202,7 @@ def _insert_bundle_profile(
                 time.time(),
                 kind,
                 vd_states,
+                imported_description(metadata.get("description")),
             ),
         )
     return is_locked
@@ -221,6 +224,7 @@ def _bundle_metadata(profile: dict, **extra) -> dict:
         "profile_name": profile.get("name", "Unnamed"),
         "ref_text": profile.get("ref_text", ""),
         "instruct": profile.get("instruct", ""),
+        "description": profile.get("description") or "",
         "language": profile.get("language", "Auto"),
         "personality": profile.get("personality", ""),
         "seed": profile.get("seed"),
