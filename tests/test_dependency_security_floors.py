@@ -10,7 +10,9 @@ from packaging.version import Version
 PYTHON_FLOORS = {
     "aiohttp": "3.14.3",
     "cryptography": "50.0.0",
-    "gradio": "6.15.1",
+    # orjson heap overflows (GHSA-x24x-6cph-g679, no patched release): 6.33.1 is
+    # the first gradio that depends on the patched meteorjson fork instead.
+    "gradio": "6.33.1",
     # Hydra instantiate and logging-config callable resolution (1.3.7), and
     # the legacy target blacklist missing PyYAML unsafe loaders (1.3.8).
     "hydra-core": "1.3.8",
