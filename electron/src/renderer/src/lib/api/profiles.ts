@@ -11,6 +11,8 @@ export interface CreateCloneProfileInput {
   refText?: string;
   instruct?: string;
   language?: string;
+  /** The owner's note about the voice; never sent to the engine. */
+  description?: string;
 }
 
 export async function listProfiles({ signal }: { signal?: AbortSignal } = {}): Promise<Profile[]> {
@@ -41,6 +43,7 @@ export async function createCloneProfile(input: CreateCloneProfileInput): Promis
   form.append('instruct', input.instruct ? sanitizeInstruct(input.instruct).instruct : '');
   form.append('language', input.language || 'Auto');
   form.append('kind', 'clone');
+  if (input.description) form.append('description', input.description);
   if (input.seed != null) form.append('seed', String(input.seed));
   return apiJson<Profile>('/profiles', { method: 'POST', body: form });
 }
