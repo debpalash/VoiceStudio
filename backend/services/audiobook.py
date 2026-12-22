@@ -25,10 +25,10 @@ from __future__ import annotations
 import json
 import zlib
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Callable, ClassVar, Optional
+from typing import TYPE_CHECKING, Callable, ClassVar, Optional, Protocol
 
 if TYPE_CHECKING:
-    from services.narration_check import NarrationCheck
+    from torch import Tensor
 
 
 #: Mix constant for the per-occurrence seed nonce (#1208) — a large odd
@@ -393,6 +393,20 @@ class _JoinPolicy:
             fill_gaps(items, sample_rate, self.pause_fill), sample_rate, crossfade_ms=0)
 
 
+class NarrationVerifier(Protocol):
+    """Optional per-span review hook for the chapter renderer."""
+
+    applying: bool
+
+    @property
+    def needs_stored_audio(self) -> bool: ...
+
+    def disable_approval(self) -> None: ...
+
+    def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
+               *, start_s: float = 0) -> Tensor: ...
+
+
 def synthesize_chapter(
     spans: list[Span],
     synth: Callable[[str, Optional[str], Optional[float]], "object"],
@@ -404,7 +418,7 @@ def synthesize_chapter(
     trim_edges: bool = False,
     lexicon: Optional[dict] = None,
     segment_cache: Optional["object"] = None,
-    verifier: NarrationCheck | None = None,
+    verifier: NarrationVerifier | None = None,
     on_progress: Optional[Callable[..., None]] = None,
     pause_fill: Optional[str] = None,
 ):
@@ -531,14 +545,13 @@ def synthesize_chapter(
                 audio = render_span()
                 if audio is not None and segment_cache is not None:
                     trace_call("cache", segment_cache.store, span, audio, nonce=occ)
-                    if verifier is not None and verifier.source is not None:
+                    if verifier is not None and verifier.needs_stored_audio:
                         # Review the exact stored samples, including WAV quantization.
                         stored = segment_cache.load(span, nonce=occ)
                         if stored is None:
                             # Preserve the in-memory performance but disallow approval.
                             segment_cache.misses -= 1
-                            verifier.source = None
-                            verifier.takes = None
+                            verifier.disable_approval()
                         else:
                             audio = stored
                             segment_cache.hits -= 1

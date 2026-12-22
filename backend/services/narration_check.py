@@ -107,6 +107,14 @@ class NarrationCheck:
             "examples": [],
         }
 
+    @property
+    def needs_stored_audio(self) -> bool:
+        return self.source is not None
+
+    def disable_approval(self) -> None:
+        self.source = None
+        self.takes = None
+
     def _listen(self, audio: Tensor) -> str:
         from services import asr_backend
         from services.audio_io import atomic_save_wav
