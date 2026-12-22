@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiJson, ApiError } from '@/lib/api/client';
 import { cloneSettingsStore, setCloneSetting } from '@/lib/store/clone-settings';
 import { beginAppActivity } from '@/lib/app-activity';
@@ -19,27 +19,29 @@ export interface RecommendedAsrModel {
   size_gb: number;
 }
 
-export function useReferenceTranscript(file: File | null, { skip = false } = {}) {
+// The original draft survives navigation and owns the automatic transcript
+// across both audio variants. Discarding the File releases its entry.
+const automaticText = new WeakMap<File, string>();
+
+export function useReferenceTranscript(
+  file: File | null,
+  { skip = false, identity = file }: { skip?: boolean; identity?: File | null } = {},
+) {
   const [state, setState] = useState<'idle' | 'busy' | 'ready' | 'unavailable' | 'failed'>('idle');
   const [attempt, setAttempt] = useState(0);
   // The model the backend offers when none is installed (hardware-aware).
   const [recommended, setRecommended] = useState<RecommendedAsrModel | null>(null);
-  // The transcript this hook last wrote, so it can be withdrawn when `skip`
-  // turns true without touching anything the user typed.
-  const autoFilled = useRef<string | null>(null);
   useEffect(() => {
-    if (skip && autoFilled.current !== null) {
-      if (cloneSettingsStore.state.refText === autoFilled.current) setCloneSetting('refText', '');
-      autoFilled.current = null;
+    if (skip && identity) {
+      if (cloneSettingsStore.state.refText === automaticText.get(identity))
+        setCloneSetting('refText', '');
+      automaticText.delete(identity);
     }
     if (!file || skip) {
       setState('idle');
       return;
     }
-    if (
-      cloneSettingsStore.state.refText.trim() &&
-      cloneSettingsStore.state.refText !== autoFilled.current
-    ) {
+    if (cloneSettingsStore.state.refText.trim()) {
       setState('ready');
       return;
     }
@@ -66,7 +68,7 @@ export function useReferenceTranscript(file: File | null, { skip = false } = {})
         ) {
           const text = result.text.trim();
           setCloneSetting('refText', text);
-          autoFilled.current = text;
+          if (identity) automaticText.set(identity, text);
         }
         setState('ready');
       } catch (error) {
@@ -96,6 +98,6 @@ export function useReferenceTranscript(file: File | null, { skip = false } = {})
       controller.abort();
       finishActivity();
     };
-  }, [file, attempt, skip]);
+  }, [file, attempt, skip, identity]);
   return { state, recommended, retry: () => setAttempt((value) => value + 1) };
 }

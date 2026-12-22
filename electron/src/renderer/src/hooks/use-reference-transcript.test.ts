@@ -160,3 +160,12 @@ it('keeps a manual transcript when cleanup makes the sample short enough for ASR
   expect(api).not.toHaveBeenCalled();
   expect(cloneSettingsStore.state.refText).toBe('Corrected draft');
 });
+
+it('withdraws automatic text after remount when the original needs trimming', async () => {
+  api.mockResolvedValueOnce({ text: 'Auto words' });
+  const first = renderHook(() => useReferenceTranscript(file));
+  await waitFor(() => expect(first.result.current.state).toBe('ready'));
+  first.unmount();
+  renderHook(() => useReferenceTranscript(file, { skip: true }));
+  expect(cloneSettingsStore.state.refText).toBe('');
+});

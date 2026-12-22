@@ -74,6 +74,7 @@ export function ClonePage() {
       ? reference.file
       : identity;
   const transcription = useReferenceTranscript(presetOnly || selectedId ? null : asrFile, {
+    identity,
     skip: engineTrimsReference(activeTts, reference.durationSeconds),
   });
   const selectedVoice = profiles.data?.find(

@@ -404,7 +404,8 @@ class NarrationVerifier(Protocol):
     def disable_approval(self) -> None: ...
 
     def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
-               *, start_s: float = 0) -> Tensor: ...
+               *, start_s: float = 0,
+               delivery: tuple[str | None, float | None, str | None] = (None, None, None)) -> Tensor: ...
 
 
 def synthesize_chapter(

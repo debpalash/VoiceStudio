@@ -90,6 +90,19 @@ export async function startMicCapture(
     }
     throw new Error('mic-suspended: the audio context could not be resumed');
   }
+  try {
+    return await connectCapture(ctx, stream, onFrame, sampleRate, frameSize, channels);
+  } catch (error) {
+    try {
+      await ctx.close();
+    } catch {
+      // Preserve the setup failure.
+    }
+    throw error;
+  }
+}
+
+async function connectCapture(ctx, stream, onFrame, sampleRate, frameSize, channels) {
   await ctx.audioWorklet.addModule(WORKLET_URL);
   const src = ctx.createMediaStreamSource(stream);
   const sourceFrameSize = Math.max(1, Math.round((frameSize * ctx.sampleRate) / sampleRate));
