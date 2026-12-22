@@ -634,7 +634,7 @@ async function acceptedStamps(bundle: string): Promise<string[]> {
   return stamps;
 }
 
-/** Present while a CUDA runtime is missing its cuDNN 8 libraries (#4901). */
+/** How the cuDNN 8 wheel is fetched and reported (#4901). */
 type Cudnn8Downloads = Pick<MirrorReporter, 'log' | 'transfer'> & {
   mirror?: string | null;
   fallbackMirror?: string | null;
