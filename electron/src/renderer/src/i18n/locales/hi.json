@@ -4894,5 +4894,16 @@
     "layout_portrait": "लंबी तस्वीर",
     "layout_script": "स्क्रिप्ट पहले",
     "layout_picture": "तस्वीर पहले"
+  },
+  "dubTracks": {
+    "original": "मूल आवाज़",
+    "dubbed": "डब आवाज़",
+    "background": "पृष्ठभूमि",
+    "solo": "सोलो",
+    "no_voice": "आवाज़ अलग नहीं की गई",
+    "no_dub": "अभी तैयार नहीं",
+    "no_background": "अलग पृष्ठभूमि नहीं",
+    "other_timing": "अलग टाइमिंग",
+    "listen_only": "केवल सुनने के लिए। एक्सपोर्ट नहीं बदलता।"
   }
 }

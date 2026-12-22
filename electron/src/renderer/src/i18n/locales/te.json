@@ -4894,5 +4894,16 @@
     "layout_portrait": "పొడవైన చిత్రము",
     "layout_script": "స్క్రిప్ట్ మొదటి",
     "layout_picture": "చిత్రము మొదటి"
+  },
+  "dubTracks": {
+    "original": "అసలు గొంతు",
+    "dubbed": "డబ్ గొంతు",
+    "background": "నేపథ్యం",
+    "solo": "సోలో",
+    "no_voice": "గొంతు వేరు చేయలేదు",
+    "no_dub": "ఇంకా రూపొందించలేదు",
+    "no_background": "వేరు చేసిన నేపథ్యం లేదు",
+    "other_timing": "వేరే టైమింగ్",
+    "listen_only": "వినడానికి మాత్రమే. ఎగుమతి మారదు."
   }
 }

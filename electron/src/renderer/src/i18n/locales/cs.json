@@ -4950,5 +4950,16 @@
     "layout_portrait": "Vertikální obraz",
     "layout_script": "Skript první",
     "layout_picture": "Obrázek první"
+  },
+  "dubTracks": {
+    "original": "Původní hlas",
+    "dubbed": "Dabovaný hlas",
+    "background": "Pozadí",
+    "solo": "Sólo",
+    "no_voice": "Hlas není oddělen",
+    "no_dub": "Zatím nevygenerováno",
+    "no_background": "Žádné oddělené pozadí",
+    "other_timing": "Jiné časování",
+    "listen_only": "Jen pro poslech. Export se nemění."
   }
 }

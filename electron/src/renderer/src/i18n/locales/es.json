@@ -4922,5 +4922,16 @@
     "layout_portrait": "Imagen vertical",
     "layout_script": "Guion primero",
     "layout_picture": "Imagen primero"
+  },
+  "dubTracks": {
+    "original": "Voz original",
+    "dubbed": "Voz doblada",
+    "background": "Fondo",
+    "solo": "Solo",
+    "no_voice": "Voz sin separar",
+    "no_dub": "Aún sin generar",
+    "no_background": "Sin fondo separado",
+    "other_timing": "Sincronización distinta",
+    "listen_only": "Solo para escuchar. La exportación no cambia."
   }
 }

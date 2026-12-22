@@ -4894,5 +4894,16 @@
     "layout_portrait": "Dikey görüntü",
     "layout_script": "Önce metin",
     "layout_picture": "Önce görüntü"
+  },
+  "dubTracks": {
+    "original": "Orijinal ses",
+    "dubbed": "Dublaj sesi",
+    "background": "Arka plan",
+    "solo": "Solo",
+    "no_voice": "Ses ayrılmadı",
+    "no_dub": "Henüz oluşturulmadı",
+    "no_background": "Ayrılmış arka plan yok",
+    "other_timing": "Farklı zamanlama",
+    "listen_only": "Yalnızca dinleme. Dışa aktarım değişmez."
   }
 }

@@ -4894,5 +4894,16 @@
     "layout_portrait": "Gambar tinggi",
     "layout_script": "Skrip pertama",
     "layout_picture": "Gambar pertama"
+  },
+  "dubTracks": {
+    "original": "Suara asal",
+    "dubbed": "Suara alih suara",
+    "background": "Latar",
+    "solo": "Solo",
+    "no_voice": "Suara belum dipisahkan",
+    "no_dub": "Belum dijana",
+    "no_background": "Tiada latar berasingan",
+    "other_timing": "Pemasaan berbeza",
+    "listen_only": "Untuk didengar sahaja. Eksport tidak berubah."
   }
 }

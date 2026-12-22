@@ -5006,5 +5006,16 @@
     "layout_portrait": "صورة طولية",
     "layout_script": "النص أولاً",
     "layout_picture": "الصورة أولاً"
+  },
+  "dubTracks": {
+    "original": "الصوت الأصلي",
+    "dubbed": "صوت الدبلجة",
+    "background": "الخلفية",
+    "solo": "منفرد",
+    "no_voice": "لم يُفصل الصوت",
+    "no_dub": "لم يُولَّد بعد",
+    "no_background": "لا توجد خلفية مفصولة",
+    "other_timing": "توقيت مختلف",
+    "listen_only": "للاستماع فقط. التصدير لا يتغير."
   }
 }

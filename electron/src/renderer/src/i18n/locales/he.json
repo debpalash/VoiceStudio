@@ -4922,5 +4922,16 @@
     "layout_portrait": "תמונה גבוהה",
     "layout_script": "תסריט קודם",
     "layout_picture": "תמונה ראשונה"
+  },
+  "dubTracks": {
+    "original": "קול מקורי",
+    "dubbed": "קול מדובב",
+    "background": "רקע",
+    "solo": "סולו",
+    "no_voice": "הקול לא הופרד",
+    "no_dub": "טרם נוצר",
+    "no_background": "אין רקע מופרד",
+    "other_timing": "תזמון שונה",
+    "listen_only": "להאזנה בלבד. הייצוא לא משתנה."
   }
 }

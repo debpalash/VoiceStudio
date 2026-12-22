@@ -4894,5 +4894,16 @@
     "layout_portrait": "Picha ya juu",
     "layout_script": "Script kwanza",
     "layout_picture": "Picha kwanza"
+  },
+  "dubTracks": {
+    "original": "Sauti asili",
+    "dubbed": "Sauti iliyodabiwa",
+    "background": "Mandharinyuma",
+    "solo": "Peke yake",
+    "no_voice": "Sauti haijatenganishwa",
+    "no_dub": "Bado haijatengenezwa",
+    "no_background": "Hakuna mandharinyuma yaliyotenganishwa",
+    "other_timing": "Muda tofauti",
+    "listen_only": "Kusikiliza tu. Uhamishaji haubadiliki."
   }
 }

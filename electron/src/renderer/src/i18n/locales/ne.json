@@ -4894,5 +4894,16 @@
     "layout_portrait": "लामो छवि",
     "layout_script": "स्क्रिप्ट पहिले",
     "layout_picture": "छवि पहिलो"
+  },
+  "dubTracks": {
+    "original": "मूल आवाज",
+    "dubbed": "डब आवाज",
+    "background": "पृष्ठभूमि",
+    "solo": "सोलो",
+    "no_voice": "आवाज छुट्याइएको छैन",
+    "no_dub": "अझै बनेको छैन",
+    "no_background": "छुट्याइएको पृष्ठभूमि छैन",
+    "other_timing": "फरक समय",
+    "listen_only": "सुन्नका लागि मात्र। निर्यात बदलिँदैन।"
   }
 }

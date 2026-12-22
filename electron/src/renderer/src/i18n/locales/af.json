@@ -4894,5 +4894,16 @@
     "layout_portrait": "Lang beeld",
     "layout_script": "Skrip eerste",
     "layout_picture": "Prent eerste"
+  },
+  "dubTracks": {
+    "original": "Oorspronklike stem",
+    "dubbed": "Oorklankte stem",
+    "background": "Agtergrond",
+    "solo": "Solo",
+    "no_voice": "Stem nie geskei nie",
+    "no_dub": "Nog nie gegenereer nie",
+    "no_background": "Geen geskeide agtergrond nie",
+    "other_timing": "Ander tydsberekening",
+    "listen_only": "Slegs vir luister. Uitvoer bly onveranderd."
   }
 }

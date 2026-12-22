@@ -4922,5 +4922,16 @@
     "layout_portrait": "Imagine înaltă",
     "layout_script": "Script mai întâi",
     "layout_picture": "Imaginea întâi"
+  },
+  "dubTracks": {
+    "original": "Voce originală",
+    "dubbed": "Voce dublată",
+    "background": "Fundal",
+    "solo": "Solo",
+    "no_voice": "Voce neseparată",
+    "no_dub": "Negenerată încă",
+    "no_background": "Fără fundal separat",
+    "other_timing": "Sincronizare diferită",
+    "listen_only": "Doar pentru ascultare. Exportul nu se schimbă."
   }
 }

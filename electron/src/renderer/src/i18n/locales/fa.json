@@ -4894,5 +4894,16 @@
     "layout_portrait": "تصویر بلند",
     "layout_script": "اولین دست‌نوشتۀ",
     "layout_picture": "اول عکس"
+  },
+  "dubTracks": {
+    "original": "صدای اصلی",
+    "dubbed": "صدای دوبله",
+    "background": "پس‌زمینه",
+    "solo": "تک",
+    "no_voice": "صدا جدا نشده",
+    "no_dub": "هنوز تولید نشده",
+    "no_background": "پس‌زمینه جداشده‌ای نیست",
+    "other_timing": "زمان‌بندی متفاوت",
+    "listen_only": "فقط برای شنیدن. خروجی تغییر نمی‌کند."
   }
 }

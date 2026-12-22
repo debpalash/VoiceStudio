@@ -664,6 +664,28 @@ Global speed/quality changes preserve explicit Dubbing production steps, includi
 
 NLLB resolves explicit FLORES language/script codes, unambiguous ISO-639-3 codes and common short aliases, including Traditional Chinese. Unsupported or script-ambiguous source, target or per-segment languages are rejected before model loading instead of silently translating to English.
 
+### Track lanes
+
+**Tracks** in the Segment timeline's header adds three lanes under the lines,
+scrolling and zooming with them. The choice is remembered on this device.
+
+| Lane | What it plays | When it is empty |
+| --- | --- | --- |
+| Original voice | The voice separated from the source | The source was not separated |
+| Dubbed voice | The generated voice track of the previewed (or edited) language, one clip per line | That language has not been generated |
+| Background | The separated music and effects | The source was not separated |
+
+While any lane can play, the lanes are what you hear and the preview picture is
+silent; they follow its play, pause, seek and speed. Each lane has mute and
+solo. This is listening only: exports are not changed. Click a clip to select
+its line; double-click it, or press Enter, to play that line. Arrow keys, Home
+and End move between clips.
+
+Clips cannot be dragged: a clip is where the rendered speech is, so change a
+line's timing on the line track above and regenerate. A dub that retimes the
+video has a different length from the source, so its lane and the source lanes
+play separately: pick the language or **Original** above the picture.
+
 ### Speech integrity and timing
 
 A failed, empty or unreadable speech segment stops generation before a new track

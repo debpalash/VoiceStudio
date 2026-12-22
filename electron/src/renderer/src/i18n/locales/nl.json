@@ -4894,5 +4894,16 @@
     "layout_portrait": "Hoog beeld",
     "layout_script": "Script eerst",
     "layout_picture": "Beeld eerst"
+  },
+  "dubTracks": {
+    "original": "Originele stem",
+    "dubbed": "Nagesynchroniseerde stem",
+    "background": "Achtergrond",
+    "solo": "Solo",
+    "no_voice": "Stem niet gescheiden",
+    "no_dub": "Nog niet gegenereerd",
+    "no_background": "Geen gescheiden achtergrond",
+    "other_timing": "Andere timing",
+    "listen_only": "Alleen om te luisteren. De export verandert niet."
   }
 }

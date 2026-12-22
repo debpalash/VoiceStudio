@@ -4922,5 +4922,16 @@
     "layout_portrait": "Visoke slike",
     "layout_script": "Prvo skripta",
     "layout_picture": "Slika prva"
+  },
+  "dubTracks": {
+    "original": "Izvorni glas",
+    "dubbed": "Sinkronizirani glas",
+    "background": "Pozadina",
+    "solo": "Solo",
+    "no_voice": "Glas nije odvojen",
+    "no_dub": "Još nije generirano",
+    "no_background": "Nema odvojene pozadine",
+    "other_timing": "Drukčiji tajming",
+    "listen_only": "Samo za slušanje. Izvoz ostaje isti."
   }
 }

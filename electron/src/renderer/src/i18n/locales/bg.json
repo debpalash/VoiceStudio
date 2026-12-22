@@ -4894,5 +4894,16 @@
     "layout_portrait": "Висока картина",
     "layout_script": "Първо скрипт",
     "layout_picture": "Снимка първо"
+  },
+  "dubTracks": {
+    "original": "Оригинален глас",
+    "dubbed": "Дублиран глас",
+    "background": "Фон",
+    "solo": "Соло",
+    "no_voice": "Гласът не е отделен",
+    "no_dub": "Още не е генериран",
+    "no_background": "Няма отделен фон",
+    "other_timing": "Различен тайминг",
+    "listen_only": "Само за слушане. Експортът не се променя."
   }
 }

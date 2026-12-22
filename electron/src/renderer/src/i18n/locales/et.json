@@ -4894,5 +4894,16 @@
     "layout_portrait": "Pikk pilt",
     "layout_script": "Kõigepealt skript",
     "layout_picture": "Pilt esimene"
+  },
+  "dubTracks": {
+    "original": "Algne hääl",
+    "dubbed": "Dubleeritud hääl",
+    "background": "Taust",
+    "solo": "Soolo",
+    "no_voice": "Häält pole eraldatud",
+    "no_dub": "Pole veel loodud",
+    "no_background": "Eraldatud taust puudub",
+    "other_timing": "Erinev ajastus",
+    "listen_only": "Ainult kuulamiseks. Eksport ei muutu."
   }
 }

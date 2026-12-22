@@ -4922,5 +4922,16 @@
     "layout_portrait": "Image haute",
     "layout_script": "Script d’abord",
     "layout_picture": "Image d’abord"
+  },
+  "dubTracks": {
+    "original": "Voix originale",
+    "dubbed": "Voix doublée",
+    "background": "Fond sonore",
+    "solo": "Solo",
+    "no_voice": "Voix non séparée",
+    "no_dub": "Pas encore générée",
+    "no_background": "Aucun fond séparé",
+    "other_timing": "Minutage différent",
+    "listen_only": "Écoute uniquement. L’export reste inchangé."
   }
 }

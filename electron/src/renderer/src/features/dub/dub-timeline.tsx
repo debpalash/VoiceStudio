@@ -1,6 +1,6 @@
 import { formatTimestamp } from '@shared/utils/timeFormat';
 import { HeadphonesIcon, LoaderCircleIcon, PlayIcon, TriangleAlertIcon, ZoomInIcon, ZoomOutIcon, MaximizeIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   clampSegmentEdit,
@@ -53,7 +53,17 @@ export function DubTimeline({
   readyIds,
   auditionBlocked,
   issueSeverities,
+  toolbar,
+  renderLanes,
 }: {
+  /** Extra header control, before the zoom buttons. */
+  toolbar?: ReactNode;
+  /** Rows under the cue track that scroll and zoom with it (#4850). */
+  renderLanes?: (view: {
+    duration: number;
+    width: string;
+    viewport: RefObject<HTMLDivElement | null>;
+  }) => ReactNode;
   readyIds?: ReadonlySet<string>;
   auditionBlocked?: string;
   issueSeverities?: ReadonlyMap<string, 'error' | 'warning'>;
@@ -384,6 +394,7 @@ export function DubTimeline({
               {previewingId === selected.id ? <LoaderCircleIcon className="animate-spin" /> : <HeadphonesIcon />}
             </Button>
           )}
+        {toolbar}
         <Button
           size="icon-sm"
           variant="ghost"
@@ -515,6 +526,7 @@ export function DubTimeline({
             );
           })}
         </div>
+        {renderLanes?.({ duration, width: `${zoom * 100}%`, viewport })}
       </div>
       <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
         <span>0:00.0</span>

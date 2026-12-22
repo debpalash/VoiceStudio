@@ -4894,5 +4894,16 @@
     "layout_portrait": "Hög bild",
     "layout_script": "Manus först",
     "layout_picture": "Bild först"
+  },
+  "dubTracks": {
+    "original": "Originalröst",
+    "dubbed": "Dubbad röst",
+    "background": "Bakgrund",
+    "solo": "Solo",
+    "no_voice": "Rösten är inte separerad",
+    "no_dub": "Inte genererad än",
+    "no_background": "Ingen separerad bakgrund",
+    "other_timing": "Annan timing",
+    "listen_only": "Endast för lyssning. Exporten ändras inte."
   }
 }

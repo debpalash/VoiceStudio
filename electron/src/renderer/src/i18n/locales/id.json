@@ -4894,5 +4894,16 @@
     "layout_portrait": "Gambar tegak",
     "layout_script": "Naskah dulu",
     "layout_picture": "Gambar dulu"
+  },
+  "dubTracks": {
+    "original": "Suara asli",
+    "dubbed": "Suara sulih",
+    "background": "Latar",
+    "solo": "Solo",
+    "no_voice": "Suara belum dipisahkan",
+    "no_dub": "Belum dibuat",
+    "no_background": "Tidak ada latar terpisah",
+    "other_timing": "Waktu berbeda",
+    "listen_only": "Hanya untuk didengar. Ekspor tidak berubah."
   }
 }

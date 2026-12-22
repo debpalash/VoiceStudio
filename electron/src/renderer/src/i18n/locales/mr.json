@@ -4894,5 +4894,16 @@
     "layout_portrait": "उंच प्रतिमा",
     "layout_script": "स्क्रिप्ट प्रथम",
     "layout_picture": "चित्र प्रथम"
+  },
+  "dubTracks": {
+    "original": "मूळ आवाज",
+    "dubbed": "डब आवाज",
+    "background": "पार्श्वभूमी",
+    "solo": "सोलो",
+    "no_voice": "आवाज वेगळा केलेला नाही",
+    "no_dub": "अजून तयार नाही",
+    "no_background": "वेगळी पार्श्वभूमी नाही",
+    "other_timing": "वेगळे टायमिंग",
+    "listen_only": "फक्त ऐकण्यासाठी. एक्सपोर्ट बदलत नाही."
   }
 }
