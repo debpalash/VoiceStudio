@@ -2064,6 +2064,10 @@
     "nextLine": "Następny wiersz (↓)"
   },
   "audiobook": {
+    "check_narration": "Sprawdź narrację",
+    "retry_mismatch": "Nagraj ponownie raz niezgodne wiersze",
+    "retaken": "Nagrane ponownie",
+    "skipped": "Pominięte",
     "cast": "Obsada",
     "cast_hint": "Przypisz głos do każdego [voice:NAME] w scenariuszu.",
     "cast_empty": "Dodaj znaczniki [voice:NAME] do scenariusza, aby przypisać wiele głosów.",

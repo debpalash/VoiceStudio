@@ -2052,6 +2052,10 @@
     "autocastDone_many": "{{lines}} lignes distribuées entre {{count}} voix"
   },
   "audiobook": {
+    "check_narration": "Vérifier la narration",
+    "retry_mismatch": "Réenregistrer une fois les passages différents",
+    "retaken": "Réenregistrés",
+    "skipped": "Ignorés",
     "cast": "Distribution",
     "cast_hint": "Associez une voix à chaque [voice:NAME] de votre script.",
     "cast_empty": "Ajoutez des balises [voice:NAME] à votre script pour attribuer plusieurs voix.",

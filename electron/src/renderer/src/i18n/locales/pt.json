@@ -2052,6 +2052,10 @@
     "autocastDone_many": "{{lines}} linhas distribuídas entre {{count}} vozes"
   },
   "audiobook": {
+    "check_narration": "Verificar narração",
+    "retry_mismatch": "Regravar uma vez as linhas divergentes",
+    "retaken": "Regravadas",
+    "skipped": "Ignoradas",
     "cast": "Elenco",
     "cast_hint": "Atribua uma voz a cada [voice:NAME] do seu roteiro.",
     "cast_empty": "Adicione tags [voice:NAME] ao roteiro para usar várias vozes.",

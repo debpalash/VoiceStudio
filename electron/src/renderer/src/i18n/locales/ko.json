@@ -2040,6 +2040,10 @@
     "nextLine": "다음 줄 (↓)"
   },
   "audiobook": {
+    "check_narration": "내레이션 확인",
+    "retry_mismatch": "일치하지 않는 줄 한 번만 다시 생성",
+    "retaken": "다시 생성됨",
+    "skipped": "건너뜀",
     "cast": "캐스트",
     "cast_hint": "스크립트의 각 [voice:NAME]에 음성을 지정하세요.",
     "cast_empty": "여러 음성을 지정하려면 스크립트에 [voice:NAME] 태그를 추가하세요.",

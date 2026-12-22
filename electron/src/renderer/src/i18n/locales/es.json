@@ -2052,6 +2052,10 @@
     "autocastDone_many": "Se repartieron {{lines}} líneas entre {{count}} voces"
   },
   "audiobook": {
+    "check_narration": "Verificar narración",
+    "retry_mismatch": "Volver a grabar una vez las líneas que difieran",
+    "retaken": "Regrabadas",
+    "skipped": "Omitidas",
     "cast": "Reparto",
     "cast_hint": "Asigna una voz a cada [voice:NAME] de tu guion.",
     "cast_empty": "Añade etiquetas [voice:NAME] a tu guion para asignar varias voces.",

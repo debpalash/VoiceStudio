@@ -2040,6 +2040,10 @@
     "nextLine": "下一行 (↓)"
   },
   "audiobook": {
+    "check_narration": "核對旁白",
+    "retry_mismatch": "將不相符的行重新產生一次",
+    "retaken": "已重新產生",
+    "skipped": "已略過",
     "cast": "配音角色",
     "cast_hint": "將腳本中的每個 [voice:NAME] 對應到一個聲音。",
     "cast_empty": "在腳本中加入 [voice:NAME] 標記即可指定多個聲音。",

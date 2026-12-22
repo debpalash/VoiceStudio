@@ -130,8 +130,17 @@ export function useTimelineEdits({
       if ((from !== null && now < from) || (to !== null && now >= to))
         media.currentTime = from ?? 0;
     };
+    const clearForReview = () => {
+      // A synchronous play event can precede React's next render.
+      latest.current.range = NO_RANGE;
+      setRange(NO_RANGE);
+    };
+    media.addEventListener('narration-review', clearForReview);
     media.addEventListener('play', onPlay);
-    return () => media.removeEventListener('play', onPlay);
+    return () => {
+      media.removeEventListener('narration-review', clearForReview);
+      media.removeEventListener('play', onPlay);
+    };
   }, [src, player]);
   // Playback stops at the out point, as editing suites play a marked range.
   useEffect(() => {

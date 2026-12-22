@@ -113,3 +113,13 @@ class ContractTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_narration_details_stay_out_of_progress(capsys):
+    from io import BytesIO
+    from voicestudio_cli.__main__ import stream_events
+
+    response = BytesIO(b'{"type":"chapter","verification":{"examples":[{"take":"private"}]}}\n')
+    response.headers = {}
+    stream_events(response)
+    assert "private" not in capsys.readouterr().err

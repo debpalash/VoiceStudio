@@ -2040,6 +2040,10 @@
     "nextLine": "Dòng tiếp theo (↓)"
   },
   "audiobook": {
+    "check_narration": "Kiểm tra lời đọc",
+    "retry_mismatch": "Tạo lại các dòng không khớp một lần",
+    "retaken": "Đã tạo lại",
+    "skipped": "Đã bỏ qua",
     "cast": "Dàn giọng",
     "cast_hint": "Gán một giọng cho từng [voice:NAME] trong kịch bản của bạn.",
     "cast_empty": "Thêm thẻ [voice:NAME] vào kịch bản để dùng nhiều giọng.",

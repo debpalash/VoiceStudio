@@ -611,6 +611,15 @@
       ],
       "title": "Postprocess Output"
      },
+     "review_sources": {
+      "items": {
+       "pattern": "^[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Review Sources",
+      "type": "array"
+     },
      "seed": {
       "anyOf": [
        {
@@ -623,6 +632,20 @@
        }
       ],
       "title": "Seed"
+     },
+     "selected_takes": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "maxProperties": 8,
+       "minProperties": 1,
+       "type": "object"
+      },
+      "maxProperties": 10000,
+      "title": "Selected Takes",
+      "type": "object"
      },
      "text": {
       "title": "Text",
@@ -637,6 +660,17 @@
       "default": false,
       "title": "Vary Repeats",
       "type": "boolean"
+     },
+     "verification": {
+      "default": "off",
+      "enum": [
+       "off",
+       "check",
+       "retake",
+       "review"
+      ],
+      "title": "Verification",
+      "type": "string"
      },
      "voice_map": {
       "anyOf": [
@@ -3893,6 +3927,15 @@
       ],
       "title": "Postprocess Output"
      },
+     "review_sources": {
+      "items": {
+       "pattern": "^[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Review Sources",
+      "type": "array"
+     },
      "seed": {
       "anyOf": [
        {
@@ -3906,6 +3949,20 @@
       ],
       "title": "Seed"
      },
+     "selected_takes": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "maxProperties": 8,
+       "minProperties": 1,
+       "type": "object"
+      },
+      "maxProperties": 10000,
+      "title": "Selected Takes",
+      "type": "object"
+     },
      "trim_edges": {
       "default": false,
       "title": "Trim Edges",
@@ -3915,6 +3972,17 @@
       "default": false,
       "title": "Vary Repeats",
       "type": "boolean"
+     },
+     "verification": {
+      "default": "off",
+      "enum": [
+       "off",
+       "check",
+       "retake",
+       "review"
+      ],
+      "title": "Verification",
+      "type": "string"
      },
      "voice_map": {
       "anyOf": [
@@ -13513,7 +13581,8 @@
        "default": "dictation",
        "enum": [
         "dictation",
-        "transcribe"
+        "transcribe",
+        "narration"
        ],
        "title": "Purpose",
        "type": "string"

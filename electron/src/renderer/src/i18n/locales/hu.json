@@ -2242,6 +2242,10 @@
     "nextLine": "Következő sor (↓)"
   },
   "audiobook": {
+    "check_narration": "Narráció ellenőrzése",
+    "retry_mismatch": "Eltérő sorok egyszeri újrafelvétele",
+    "retaken": "Újra felvéve",
+    "skipped": "Kihagyva",
     "cast": "Szereposztás",
     "cast_hint": "A forgatókönyvedben mindegyik [voice:NAME]-et rendeld hozzá egy hanghoz.",
     "cast_empty": "Adjon hozzá [voice:NAME] címkét a forgatókönyvéhez, hogy több hangot is játszhasson.",

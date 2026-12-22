@@ -270,9 +270,10 @@ class TestHelper:
         assert payload is not None
         assert payload["missing_repo_id"] == "Systran/faster-whisper-large-v3"
 
-    def test_sherpa_offline_backend_maps_to_configured_model(self):
+    def test_sherpa_offline_backend_maps_to_configured_model(self, monkeypatch):
         """OMNIVOICE_ASR_BACKEND=sherpa-onnx-asr preflights the configured
-        (default) sherpa dictation model's repo."""
+        sherpa dictation model's repo, regardless of installed GGUF helpers."""
+        monkeypatch.setenv("OMNIVOICE_SHERPA_ASR_MODEL", "sherpa-parakeet-tdt-v3")
         from api.routers.setup import models as setup_models
         from services import asr_backend
         with patch.object(asr_backend, "active_backend_id",

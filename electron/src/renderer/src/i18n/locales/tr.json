@@ -2040,6 +2040,10 @@
     "nextLine": "Sonraki satır (↓)"
   },
   "audiobook": {
+    "check_narration": "Anlatımı kontrol et",
+    "retry_mismatch": "Eşleşmeyen satırları bir kez yeniden kaydet",
+    "retaken": "Yeniden kaydedilen",
+    "skipped": "Atlanan",
     "cast": "Kadro",
     "cast_hint": "Senaryonuzdaki her [voice:NAME] için bir ses atayın.",
     "cast_empty": "Birden çok ses atamak için senaryonuza [voice:NAME] etiketleri ekleyin.",

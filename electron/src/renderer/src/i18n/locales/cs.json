@@ -2266,6 +2266,10 @@
     "autocastDone_many": "Automatické obsazení · počet řádků: {{lines}} · {{count}} hlasu"
   },
   "audiobook": {
+    "check_narration": "Ověřit vyprávění",
+    "retry_mismatch": "Jednou přehrát neshodné pasáže znovu do záznamu",
+    "retaken": "Znovu nahráno",
+    "skipped": "Přeskočeno",
     "cast": "Hlasové obsazení",
     "cast_hint": "Mapujte každý [voice:NAME] ve svém scénáři na hlas.",
     "cast_empty": "Přidejte [voice:NAME] tagů do vašeho skriptu pro přehrávání více hlasů.",

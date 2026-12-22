@@ -2242,6 +2242,10 @@
     "nextLine": "Next line (↓)"
   },
   "audiobook": {
+    "check_narration": "Check narration",
+    "retry_mismatch": "Retake mismatched lines once",
+    "retaken": "Retaken",
+    "skipped": "Skipped",
     "cast": "Cast",
     "cast_hint": "Map each [voice:NAME] in your script to a voice.",
     "cast_empty": "Add [voice:NAME] tags to your script to cast multiple voices.",

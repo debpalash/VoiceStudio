@@ -30,7 +30,7 @@ import time
 import uuid
 
 from collections.abc import Awaitable, Callable
-from typing import Literal
+from typing import Annotated, Literal
 
 from core import voice_leases
 from services.reference_transcript import stored_reference_transcript
@@ -43,6 +43,7 @@ from api.dependencies import consumer_generation, require_consumer_reads_admin_w
 from pydantic import BaseModel, ConfigDict, Field
 
 from services.audiobook import (
+    StaleReview,
     ExpressiveOptions,
     _note_chunk_done,
     parse_audiobook_script,
@@ -243,7 +244,14 @@ async def audiobook_cover(cover: UploadFile = File(...)) -> dict:
     return {"path": path}
 
 
+TakeId = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+ChapterTakes = Annotated[dict[int, TakeId], Field(min_length=1, max_length=8)]
+
+
 class AudiobookRequest(ExpressiveMixin):
+    verification: Literal["off", "check", "retake", "review"] = "off"
+    review_sources: list[TakeId] = Field(default_factory=list, max_length=10000)
+    selected_takes: dict[int, ChapterTakes] = Field(default_factory=dict, max_length=10000)
     text: str
     default_voice: str | None = None   # voice profile id; None = engine default
     language: str | None = None        # None/"Auto" → profile language, else autodetect (#505)
@@ -703,9 +711,9 @@ def _build_synth(
         extra.setdefault("guidance_scale", longform["guidance_scale"])
     next_nonce = _make_occ_counter(opts)
 
-    def synth(text, voice_id, speed=None, emotion=None):
+    def synth(text, voice_id, speed=None, emotion=None, *, retake=False):
         v = resolve(voice_id)
-        seed = _seed_segment_rng(_base_seed(opts, v), text, next_nonce())
+        seed = _seed_segment_rng(_base_seed(opts, v), text, -1 if retake else next_nonce())
         call_extra = dict(extra)
         if (native_proxy or mlx_runner) and seed is not None:
             call_extra["seed"] = seed
@@ -745,11 +753,11 @@ async def _prepare_synth(
         sampling = _omnivoice_sampling_kwargs(opts)
         next_nonce = _make_occ_counter(opts)
 
-        def synth(text, voice_id, speed=None, emotion=None):
+        def synth(text, voice_id, speed=None, emotion=None, *, retake=False):
             # OmniVoice takes no emotion (expression_caps "none"): a span's
             # [emotion:] is already stripped from the text and is ignored here.
             v = resolve(voice_id)
-            _seed_segment_rng(_base_seed(opts, v), text, next_nonce())
+            _seed_segment_rng(_base_seed(opts, v), text, -1 if retake else next_nonce())
             # A book is the worst case for the re-encode this avoids: hundreds of
             # segments, one voice. The reference is encoded on the first segment
             # and reused for every one after it.
@@ -937,7 +945,8 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
 
 def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, lexicon=None,
                            language=None, opts=None, voice_map=None, cache_lease=None,
-                           on_progress=None):
+                           on_progress=None, verification="off",
+                           chapter_index=0, selected=None, temporary_path=None):
     """Render one chapter, content-addressed so a re-run reuses it (resume).
 
     Returns ``(wav_path, duration_s, was_cached, seg_stats)``. Two cache
@@ -990,7 +999,13 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
         chapter, sr, engine_id, resolve, cache_dir, lexicon,
         language, opts, voice_map, cache_lease, pause_fill=pause_fill,
     )
-    for candidate in dict.fromkeys((wav_path, *legacy_paths)):
+    verifier = None
+    if verification in ("check", "retake", "review") or selected is not None:
+        from services.narration_check import NarrationCheck, ReviewTakes
+        takes = (ReviewTakes(cache_dir, os.path.basename(wav_path), chapter_index, sr, cache_lease)
+                 if verification == "review" or selected is not None else None)
+        verifier = NarrationCheck(sr, retake=verification == "retake", takes=takes, selected=selected)
+    for candidate in (() if verifier else dict.fromkeys((wav_path, *legacy_paths))):
         if not os.path.exists(candidate):
             continue
         # A header that promises more audio than the file holds is a write a
@@ -1024,6 +1039,7 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
 
     audio, dur = synthesize_chapter(spans, synth, sr, lexicon=lexicon,
                                     segment_cache=seg_cache, on_progress=on_progress,
+                                    **({"verifier": verifier} if verifier else {}),
                                     # the fill the cache keys were derived from
                                     pause_fill=pause_fill,
                                     **opts.join_kwargs())
@@ -1039,23 +1055,35 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
     # Joining, marking and writing a long chapter run after its last chunk:
     # report each step so the pool guard does not abandon a finished render.
     _note_chunk_done()
+    if verifier and verifier.source is not None:
+        verifier.report["source"] = verifier.source.hexdigest()
+    if verifier and verifier.selected:
+        raise StaleReview("The selected line no longer exists")
     unmarked = audio
     audio = trace_call("watermark", mark_synthetic, audio, sr, context="longform.chapter")
     missed = will_mark() and not mark_embedded(unmarked, audio)
     _note_chunk_done()
     # Durable: a power-off right after this chapter must not leave a torn
     # file under its key (#2279).
+    if verifier is not None:
+        # Never overwrite the ordinary chapter with an alternative take.
+        wav_path = temporary_path or os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav")
+        if cache_lease is not None:
+            cache_lease.hold(wav_path)
     atomic_save_wav(wav_path, audio, sr, durable=True)
-    if missed:
-        remember_unmarked(wav_path, cache_dir)
-    record_chapter_inputs(cache_dir, content_id, inputs)
+    if verifier is None:
+        if missed:
+            remember_unmarked(wav_path, cache_dir)
+        record_chapter_inputs(cache_dir, content_id, inputs)
     return wav_path, dur, False, {"total": seg_cache.hits + seg_cache.misses,
-                                  "cached": seg_cache.hits}
+                                  "cached": seg_cache.hits,
+                                  **({"verification": verifier.report} if verifier else {})}
 
 
 async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                        lexicon, cache_dir, lease=None, cache_lease=None,
-                       reserve_cache=None, on_progress=None):
+                       reserve_cache=None, on_progress=None, verification="off",
+                       chapter_index=0, selected=None, temporary_path=None):
     """Render one chapter on this machine through the guarded GPU pool.
 
     ``on_progress`` is called from the GPU thread after every chunk (#3417)."""
@@ -1084,6 +1112,14 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
         engine_class = None
     spoken_text = "\n".join(span.text for span in chapter.spans)
     budget = generate_timeout_s(spoken_text, engine=engine_class)
+    if temporary_path is None and (verification != "off" or selected is not None):
+        temporary_path = os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav")
+
+    def discard_abandoned():
+        if temporary_path:
+            with contextlib.suppress(OSError):
+                os.unlink(temporary_path)
+
     # A busy engine (a native stream holds it) must not fail the chapter and let
     # the book assemble without it: wait for it inside the chapter's budget, off
     # the GPU worker. Each retry resumes from the segments already persisted, so
@@ -1095,8 +1131,13 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                     fn=lambda: _render_chapter_cached(
                         chapter, synth, sr, engine_id, resolve, cache_dir, lexicon,
                         language, opts, voice_map, cache_lease, on_progress=on_progress,
+                        **({"temporary_path": temporary_path} if temporary_path else {}),
+                        **({"chapter_index": chapter_index, "selected": selected}
+                           if verification == "review" or selected is not None else {}),
+                        **({"verification": verification} if verification != "off" else {}),
                     ),
                     what="Audiobook chapter",
+                    on_abandon=discard_abandoned if temporary_path else None,
                     timeout=budget,
                 )
             ),
@@ -1169,6 +1210,9 @@ async def _render_longform_sse(
     lexicon: dict | None = None,
     opts: ExpressiveOptions | None = None,
     voice_map: dict | None = None,
+    verification: str = "off",
+    selected_takes=None,
+    review_sources=None,
     job_type: str = "audiobook",
     job_id: str | None = None,
     resume: bool = False,
@@ -1221,6 +1265,8 @@ async def _render_longform_sse(
                 # #1208: persist the expressive knobs so a resumed render is
                 # byte-consistent with the interrupted one (same cache keys).
                 "expressive": opts.to_manifest(),
+                **({"selected_takes": selected_takes, "review_sources": review_sources} if selected_takes else {}),
+                **({"verification": verification} if verification != "off" else {}),
                 # #1217: persist the cast map so a resumed render resolves and
                 # caches every [voice:NAME] identically to the interrupted one.
                 "voice_map": voice_map,
@@ -1237,15 +1283,19 @@ async def _render_longform_sse(
             except Exception:
                 pass  # best-effort job history
 
+    review_history_complete = True
+
     def _emit(payload: dict, *, persist: bool = True, completed_chapter: int | None = None) -> str:
         # `progress` events (#3417) are live-only: one per chunk would flood
         # job history, and a reader of it needs only the chapter outcomes.
+        nonlocal review_history_complete
         if persist and job_store is not None:
             try:
                 job_store.append_event(job_id, json.dumps(payload),
                                        completed_chapter=completed_chapter)
             except Exception:
-                pass  # best-effort job history; never block the stream
+                if completed_chapter is not None:
+                    review_history_complete = False
         return f"data: {json.dumps(payload)}\n\n"
 
     if not plan.chapters:
@@ -1275,6 +1325,7 @@ async def _render_longform_sse(
     # Every reference take this render resolves stays held until it ends, so a
     # re-lock mid-book never lets the retired-voice sweep delete it (#2535).
     voice_lease = voice_leases.VoiceFileLease()
+    verified_paths = []
     cache_lease = CacheLease()
     startup_lease = CacheLease()
     try:
@@ -1300,6 +1351,11 @@ async def _render_longform_sse(
                     # boundary, without preventing the rest of the book.
                     logger.debug("[%s] chapter cache reservation skipped", job_id,
                                  exc_info=True)
+            # A concurrent prune may run before a later chapter loads its take.
+            for choices in (selected_takes or {}).values():
+                for token in choices.values():
+                    if re.fullmatch(r"[0-9a-f]{64}", token):
+                        cache_lease.hold(os.path.join(cache_dir, token + ".wav"))
             reserved_plan = True
             startup_lease.release()
 
@@ -1365,11 +1421,19 @@ async def _render_longform_sse(
                     interrupted = True
                     break
             tracker.start_chapter(i)
+            # Own the path before a progress yield can suspend the stream.
+            # The worker also removes it if it publishes after cancellation.
+            if verification != "off" or selected_takes:
+                verified_paths.append(os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav"))
             task = asyncio.ensure_future(_run_chapter(
                 chapter, default_voice=default_voice, language=resolved_lang,
+                **({"temporary_path": verified_paths[-1]} if verified_paths else {}),
                 opts=opts, voice_map=voice_map, lexicon=lexicon,
                 cache_dir=cache_dir, lease=voice_lease, cache_lease=cache_lease,
                 reserve_cache=reserve_cache, on_progress=_progress_sink(i),
+                **({"chapter_index": i, "selected": selected_takes.get(i, {}) if selected_takes else None}
+                   if verification == "review" or selected_takes else {}),
+                **({"verification": verification} if verification != "off" else {}),
             ))
             try:
                 while not task.done():
@@ -1386,6 +1450,11 @@ async def _render_longform_sse(
                 if _drain():  # reports that landed with the chapter's result
                     yield _progress_event(i)
                 wav_path, dur, was_cached, seg_stats = task.result()
+            except StaleReview as exc:
+                longform_resume.clear_manifest(job_type, job_id)
+                _retire_failed(job_store, job_id, str(exc))
+                yield _emit({"type": "error", "error": str(exc), "reason": str(exc), "review_expired": True})
+                return
             except Exception as e:  # isolate a bad chapter — keep going
                 logger.warning("[%s] chapter %d (%s) failed to render",
                                job_id, i, chapter.title, exc_info=True)
@@ -1449,7 +1518,28 @@ async def _render_longform_sse(
                 # reuse inside a re-rendered chapter.
                 ev["segments"] = seg_stats["total"]
                 ev["cached_segments"] = seg_stats["cached"]
-            yield _emit(ev, completed_chapter=i)
+            review = (seg_stats or {}).get("verification")
+            if selected_takes and (
+                len(review_sources or []) != total or not review or review.get("source") != review_sources[i]
+            ):
+                longform_resume.clear_manifest(job_type, job_id)
+                reason = "The original performance changed. Review the narration again."
+                _retire_failed(job_store, job_id, reason)
+                yield _emit({"type": "error", "error": reason, "reason": reason, "review_expired": True})
+                return
+            if review:
+                ev["verification"] = {key: value for key, value in review.items() if key != "examples"}
+                # Keep audition controls recoverable without retaining any text.
+                if verification == "review":
+                    ev["verification"]["examples"] = [
+                        {k: e[k] for k in ("take", "span", "start_s")}
+                        for e in review["examples"] if "take" in e
+                    ]
+            frame = _emit(ev, completed_chapter=i)
+            # Never persist manuscript or recognition snippets in job history.
+            if review and review["examples"]:
+                frame = _emit({**ev, "verification": review}, persist=False)
+            yield frame
             tracker.finish_chapter(i)
             yield _progress_event(i)
 
@@ -1472,6 +1562,14 @@ async def _render_longform_sse(
             yield _emit({"type": "stopped", "rendered": len(chapter_files),
                          "total": total, "cached_chapters": cached_n,
                          "failed_chapters": failed})
+            return
+
+        if selected_takes and (failed or not selected_takes.keys() <= set(range(total))):
+            if not failed:
+                longform_resume.clear_manifest(job_type, job_id)
+            reason = "Could not apply all retakes. Review the narration again."
+            _retire_failed(job_store, job_id, reason)
+            yield _emit({"type": "error", "error": reason, "reason": reason})
             return
 
         if not chapter_files:
@@ -1546,20 +1644,6 @@ async def _render_longform_sse(
                                    exc_info=True)
                 raise
 
-        if job_store is not None:
-            try:
-                job_store.mark_done(job_id)
-            except Exception:
-                pass  # best-effort job history
-        # The render finished — drop the resume manifest so this job is no longer
-        # offered for resume.
-        longform_resume.clear_manifest(job_type, job_id)
-        # A partial output still needs the original plan for failed chapters.
-        if on_completed is not None and not failed:
-            try:
-                on_completed()
-            except Exception:
-                logger.debug("[%s] previous resume checkpoint cleanup skipped", job_id, exc_info=True)
         total_s = sum(d for _, d in chapters_meta) / 1000.0
         done = {"type": "done", "output": out_name,
                 "chapters": len(chapter_files), "duration_s": round(total_s, 2),
@@ -1590,7 +1674,30 @@ async def _render_longform_sse(
                 "two_pass": measured is not None,
                 "measured_i": measured.input_i if measured else None,
             }
-        yield _emit(done)
+        # Recovery needs a durable done event before it can give up the checkpoint.
+        frame = _emit(done, persist=False)
+        recorded = False
+        if job_store is not None:
+            try:
+                seq = job_store.append_event(job_id, json.dumps(done))
+                recorded = review_history_complete and (
+                    verification != "review" or seq <= job_store._EVENT_CAP_PER_JOB
+                )
+            except Exception:
+                logger.debug("[%s] completion history unavailable", job_id, exc_info=True)
+            try:
+                job_store.mark_done(job_id)
+            except Exception:
+                recorded = False
+                logger.debug("[%s] completion status unavailable", job_id, exc_info=True)
+        if recorded or (verification == "off" and not selected_takes):
+            longform_resume.clear_manifest(job_type, job_id)
+            if on_completed is not None and not failed:
+                try:
+                    on_completed()
+                except Exception:
+                    logger.debug("[%s] previous resume checkpoint cleanup skipped", job_id, exc_info=True)
+        yield frame
     except (asyncio.CancelledError, GeneratorExit):
         # The response was cancelled (transport dropped mid-render) or its
         # iterator was closed. Neither is an `Exception`, so the handler below
@@ -1614,6 +1721,9 @@ async def _render_longform_sse(
         yield _emit({"type": "error", "error": "render failed (see backend log)"})
     finally:
         voice_lease.release()
+        for verified_path in verified_paths:
+            with contextlib.suppress(OSError):
+                os.unlink(verified_path)
         try:
             prune_cache_dir(cache_dir)
         finally:
@@ -1671,6 +1781,8 @@ async def audiobook_synthesize(req: AudiobookRequest, request: Request = None):
             fmt=req.format, bitrate=req.bitrate,
             loudness=req.loudness, cover_path=req.cover_path, metadata=req.metadata,
             lexicon=req.lexicon, opts=_expressive_opts(req), voice_map=req.voice_map,
+            verification=req.verification, selected_takes=req.selected_takes,
+            review_sources=req.review_sources,
             job_type="audiobook",
             is_disconnected=request.is_disconnected if request is not None else None,
         ),
@@ -1696,6 +1808,9 @@ class LongformChapter(BaseModel):
 
 
 class LongformRenderRequest(ExpressiveMixin):
+    verification: Literal["off", "check", "retake", "review"] = "off"
+    review_sources: list[TakeId] = Field(default_factory=list, max_length=10000)
+    selected_takes: dict[int, ChapterTakes] = Field(default_factory=dict, max_length=10000)
     chapters: list[LongformChapter] = []
     default_voice: str | None = None
     language: str | None = None        # None/"Auto" → profile language, else autodetect (#505)
@@ -1738,6 +1853,8 @@ async def longform_render(req: LongformRenderRequest, request: Request = None):
             fmt=req.format, bitrate=req.bitrate,
             loudness=req.loudness, cover_path=req.cover_path, metadata=req.metadata,
             lexicon=req.lexicon, opts=_expressive_opts(req), voice_map=req.voice_map,
+            verification=req.verification, selected_takes=req.selected_takes,
+            review_sources=req.review_sources,
             job_type="story",
             is_disconnected=request.is_disconnected if request is not None else None,
         ),
@@ -1768,7 +1885,9 @@ def list_resumable_jobs() -> dict:
     out = []
     for e in longform_resume.scan_resumable():
         jid = e["job_id"]
-        manifest = longform_resume.load_manifest_file(e["manifest_path"]) or {}
+        manifest = longform_resume.load_manifest_file(e["manifest_path"])
+        if not manifest:
+            continue
         job = job_store.get(jid) or {}
         out.append({
             "job_id": jid,
@@ -1830,6 +1949,10 @@ async def resume_longform(job_id: str, request: Request = None):
             metadata=p.get("metadata"), lexicon=p.get("lexicon"),
             opts=ExpressiveOptions.from_manifest(p.get("expressive")),
             voice_map=p.get("voice_map"),
+            verification=p.get("verification", "off"),
+            review_sources=p.get("review_sources"),
+            selected_takes={int(k): {int(i): v for i, v in lines.items()}
+                            for k, lines in p.get("selected_takes", {}).items()},
             job_type=entry["job_type"],
             on_completed=retire_checkpoint,
             is_disconnected=request.is_disconnected if request is not None else None,

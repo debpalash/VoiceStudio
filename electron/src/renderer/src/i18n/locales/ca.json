@@ -2254,6 +2254,10 @@
     "autocastDone_many": "Assignació automàtica de {{lines}} línies a {{count}} veus"
   },
   "audiobook": {
+    "check_narration": "Comprova la narració",
+    "retry_mismatch": "Torna a gravar les discrepàncies un cop",
+    "retaken": "Regravades",
+    "skipped": "Omeses",
     "cast": "Repartiment de veus",
     "cast_hint": "Assigneu a cada [voice:NAME] del vostre guió una veu.",
     "cast_empty": "Afegiu etiquetes [voice:NAME] al vostre guió per a transmetre múltiples veus.",

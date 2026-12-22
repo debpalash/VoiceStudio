@@ -44,7 +44,7 @@ from core.asr_budget import transcribe_budget_s
 
 from abc import ABC, abstractmethod
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Iterator, Optional
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1159,7 +1159,7 @@ class WhisperXBackend(ASRBackend):
         self._allow_vad_pickle_globals()
         try:
             self._asr = whisperx.load_model(
-                _local_model_source(self._model_name),
+                _whisper_source(self._model_name),
                 device=self._device,
                 compute_type=self._compute_type,
                 # vad_method="silero" is the default; keep it so short gaps
@@ -1187,7 +1187,7 @@ class WhisperXBackend(ASRBackend):
                     self._compute_type = ct
                     try:
                         self._asr = whisperx.load_model(
-                            _local_model_source(self._model_name),
+                            _whisper_source(self._model_name),
                             device=self._device,
                             compute_type=self._compute_type,
                         )
@@ -1218,7 +1218,7 @@ class WhisperXBackend(ASRBackend):
                     pass
                 self._device, self._compute_type = "cpu", "int8"
                 self._asr = whisperx.load_model(
-                    _local_model_source(self._model_name),
+                    _whisper_source(self._model_name),
                     device=self._device,
                     compute_type=self._compute_type,
                 )
@@ -1556,7 +1556,7 @@ class FasterWhisperBackend(ASRBackend):
             for ct in candidates:
                 try:
                     self._model = WhisperModel(
-                        _local_model_source(self._model_name), device=device, compute_type=ct,
+                        _whisper_source(self._model_name), device=device, compute_type=ct,
                         **_whisper_thread_kwargs(device),
                     )
                     self._device, self._compute_type = device, ct
@@ -2369,6 +2369,9 @@ class NeMoASRBackend(ASRBackend):
             return
         import nemo.collections.asr as nemo_asr
         logger.info("NeMo loading %s", self._model_name)
+        if getattr(self, "_offline_archive", None):
+            self._model = nemo_asr.models.ASRModel.restore_from(restore_path=self._offline_archive)
+            return
         self._model = nemo_asr.models.ASRModel.from_pretrained(
             model_name=self._model_name
         )
@@ -2618,10 +2621,16 @@ class MoonshineASRBackend(ASRBackend):
         # Try moonshine_onnx first (lighter), then moonshine_voice
         try:
             import moonshine_onnx
-            text = moonshine_onnx.transcribe(audio_path, model=self._model_name)
+            if getattr(self, "_offline_directory", None) and self._transcriber is None:
+                self._transcriber = moonshine_onnx.MoonshineOnnxModel(
+                    models_dir=self._offline_directory, model_name=self._model_name,
+                )
+            text = moonshine_onnx.transcribe(audio_path, model=self._transcriber or self._model_name)
             if isinstance(text, list):
                 text = " ".join(text)
         except ImportError:
+            if getattr(self, "_offline_directory", None):
+                raise  # never fall through to a by-name download
             from moonshine_voice import Transcriber
             if self._transcriber is None:
                 self._transcriber = Transcriber(model=self._model_name)
@@ -3998,6 +4007,10 @@ def load_active_asr_backend(
             if missing is not None:
                 raise ASRModelMissingError(missing)
         try:
+            if require_installed and bid in _OPTIONAL_LOCAL_ASR:
+                # Bind the verified files to the actual instance before loading it.
+                if not _bind_installed_asr(backend):
+                    raise ASRModelMissingError(_manual_asr_missing(bid))
             backend.ensure_loaded()
             from core.device_caps import detect_host_caps
             from services.engine_evidence import snapshot as execution_snapshot
@@ -4077,12 +4090,23 @@ def _load_warm_transcription_backend(*, require_installed: bool) -> ASRBackend:
     key = _backend_identity(selected)
     with _transcribe_backend_lock:
         cached = _transcribe_backend if _transcribe_backend_key == key else None
+    if (cached is not None and require_installed and selected.id in _OPTIONAL_LOCAL_ASR
+            and not getattr(cached, "_installed_only", False)):
+        cached = None
+    if cached is not None and require_installed and _local_only.get():
+        missing = asr_model_missing_error(backend_id=selected.id, require_installed=True)
+        if missing is not None:
+            raise ASRModelMissingError(missing)
+        if not getattr(cached, "_local_only_load", False):
+            cached = None
     if cached is not None:
         ensure_backend_licence(cached)  # per use: a revoked acceptance applies now
         with _transcribe_backend_lock:
             _transcribe_last_used = time.monotonic()
         return cached
     backend = load_active_asr_backend(require_installed=require_installed)
+    if require_installed and _local_only.get():
+        backend._local_only_load = True
     with _transcribe_backend_lock:
         _transcribe_backend = backend
         _transcribe_backend_key = _backend_identity(backend)
@@ -5229,7 +5253,45 @@ def _holds_local_weights(source: str) -> bool:
         return False
 
 
+_local_only = contextvars.ContextVar("asr_local_only", default=False)
+
+
+@contextlib.contextmanager
+def local_sources_only() -> Iterator[None]:
+    """Cover eager and lazy ASR loads in this worker without changing other jobs."""
+    token = _local_only.set(True)
+    try:
+        yield
+    finally:
+        _local_only.reset(token)
+
+
+def _whisper_source(name: str) -> str:
+    source = _local_model_source(name)
+    if _local_only.get():
+        # faster-whisper otherwise resolves the tokenizer separately on the Hub.
+        tokenizer = os.path.join(source, "tokenizer.json")
+        if not os.path.isfile(tokenizer) or not os.path.getsize(tokenizer):
+            raise FileNotFoundError("The local Whisper tokenizer is missing")
+    return source
+
+
 def _local_model_source(name: str) -> str:
+    source = _resolve_model_source(name)
+    if _local_only.get() and not (os.path.isabs(source) and os.path.isdir(source)):
+        # The catalogue resolver does not cover user-configured repositories.
+        from services import model_catalogue as models
+        repo = _fw_repo(name)
+        if repo and models.catalogue_entry(repo) is None:
+            snapshots = [path for path in models._snapshot_dirs(repo)
+                         if os.path.isabs(path) and models.snapshot_is_complete({"repo_id": repo}, path)]
+            if snapshots:
+                return max(snapshots, key=os.path.getmtime)
+        raise FileNotFoundError("Local speech recognition weights are unavailable")
+    return source
+
+
+def _resolve_model_source(name: str) -> str:
     """What an ASR backend should hand its loader: the installed snapshot
     directory when ``name`` (repo id or faster-whisper alias) is installed,
     otherwise ``name`` unchanged.
@@ -5250,6 +5312,107 @@ def _local_model_source(name: str) -> str:
         return installed_snapshot_path(repo) or name
     except Exception:  # noqa: BLE001 — never block a load on the lookup
         return name
+
+
+_OPTIONAL_LOCAL_ASR = {"moonshine", "funasr", "nemo-parakeet"}
+
+
+def _manual_asr_missing(bid):
+    return {"error": ASR_MODEL_MISSING, "missing_repo_id": bid,
+            "reason": "manual_install", "recommended": None}
+
+
+def _bind_installed_asr(backend):
+    """Prove every component is local. Never give a by-name loader a cache hint."""
+    from pathlib import Path
+
+    def present(path):
+        return path.is_absolute() and path.is_file() and path.stat().st_size > 0
+
+    try:
+        name = backend._model_name
+        if backend.id == "funasr":
+            # These can each be a ModelScope alias. Only explicit folders are safe.
+            if not all(_holds_local_weights(folder) for folder in
+                       [name, backend._vad_model] + ([backend._spk_model] if backend._spk_model else [])):
+                return False
+            # Do not let an optional tokenizer resolve a remote repository.
+            for folder in (name, backend._vad_model, backend._spk_model):
+                if folder:
+                    config = Path(folder) / "config.yaml"
+                    metadata = Path(folder) / "configuration.json"
+                    if metadata.exists():
+                        import json
+                        options = json.loads(metadata.read_text(encoding="utf-8"))
+                        if not isinstance(options, dict):
+                            return False
+                        metas = options.get("file_path_metas", {})
+                        if not isinstance(metas, dict):
+                            return False
+                        if "config" in metas:
+                            config = Path(folder) / str(metas["config"])
+                            if not present(config) or not config.resolve().is_relative_to(Path(folder).resolve()):
+                                return False
+                    if config.exists():
+                        import yaml
+                        try:
+                            options = yaml.safe_load(config.read_text(encoding="utf-8"))
+                        except yaml.YAMLError:
+                            return False
+                        if not isinstance(options, dict):
+                            return False
+                        names = options.get("tokenizer")
+                        configs = options.get("tokenizer_conf")
+                        for i, tokenizer in enumerate(names if isinstance(names, list) else [names]):
+                            if str(tokenizer).lower() != "huggingfacetokenizer":
+                                continue
+                            if isinstance(configs, list):
+                                settings = configs[i] if i < len(configs) else None
+                            else:
+                                settings = configs
+                            if not isinstance(settings, dict):
+                                return False
+                            directory = Path(str(settings.get("init_param_path", "")))
+                            if not any(present(directory / file) for file in
+                                       ("tokenizer.json", "vocab.txt", "tokenizer.model")):
+                                return False
+        elif backend.id == "moonshine":
+            import importlib.util
+            if importlib.util.find_spec("moonshine_onnx") is None:
+                return False
+            directory = Path(name)
+            if directory.name not in ("base", "tiny"):
+                return False
+            if not directory.is_absolute():
+                from huggingface_hub import try_to_load_from_cache
+                encoder = try_to_load_from_cache(
+                    "UsefulSensors/moonshine",
+                    f"onnx/merged/{directory.name}/float/encoder_model.onnx",
+                )
+                if not isinstance(encoder, str):
+                    return False
+                directory = Path(encoder).parent
+            if not all(present(directory / file) for file in
+                       ("encoder_model.onnx", "decoder_model_merged.onnx")):
+                return False
+            backend._offline_directory = str(directory)
+        elif backend.id == "nemo-parakeet":
+            archive = Path(name)
+            if not archive.is_absolute():
+                from huggingface_hub import try_to_load_from_cache
+                local = try_to_load_from_cache(name, archive.name + ".nemo")
+                if not isinstance(local, str):
+                    return False
+                archive = Path(local)
+            if archive.suffix != ".nemo" or not present(archive):
+                return False
+            backend._offline_archive = str(archive)
+        else:
+            return False
+    except (OSError, ValueError, ImportError):
+        return False
+    backend._installed_only = True
+    return True
 
 
 def _offline_asr_repo(backend_id: str | None = None) -> str | None:
@@ -5490,6 +5653,13 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
     a broken preflight must degrade to the old behaviour, not block ASR.
     """
     try:
+        if require_installed and purpose != "dictation":
+            bid = backend_id or active_backend_id()
+            if bid in _OPTIONAL_LOCAL_ASR:
+                cls = _REGISTRY[bid]
+                if cls.is_available()[0] and _bind_installed_asr(cls()):
+                    return None
+                return _manual_asr_missing(bid)
         if purpose != "dictation" and (backend_id or active_backend_id()) == "whisper-cpp":
             from engines.whisper_cpp.bootstrap import resolve_model
             if resolve_model() is not None:
@@ -5592,6 +5762,8 @@ def asr_model_missing_detail(payload: dict) -> str:
     """Human-readable (English) fallback message for the typed payload —
     what legacy clients / logs see; the frontend renders its own i18n copy."""
     if payload.get("reason") == "manual_install":
+        if payload.get("missing_repo_id") in _OPTIONAL_LOCAL_ASR:
+            return f"Configure local {payload['missing_repo_id']} weights in speech recognition setup."
         return ("whisper.cpp needs a local GGML model. Set OMNIVOICE_WHISPER_CPP_MODEL "
                 "to its file path; see the whisper.cpp setup guide in README.md.")
     if payload.get("reason") == "verification_failed":

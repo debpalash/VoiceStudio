@@ -223,7 +223,7 @@ it('shows one card per interrupted project, explains a disabled Resume and can b
 });
 
 /** A render whose connection drops right after the last chapter, before `done` arrives. */
-function startDroppedRender(chapters = 1) {
+function startDroppedRender(chapters = 1, verification?: unknown) {
   const encoder = new TextEncoder();
   fetchMock.mockImplementation(
     () =>
@@ -232,7 +232,7 @@ function startDroppedRender(chapters = 1) {
           start(stream) {
             for (const event of [
               { type: 'started', job_id: 'job9', chapters },
-              { type: 'chapter', index: 0, title: 'One', duration_s: 1 },
+              { type: 'chapter', index: 0, title: 'One', duration_s: 1, verification },
               { type: 'assembling' },
             ])
               stream.enqueue(encoder.encode('data: ' + JSON.stringify(event) + '\n\n'));
@@ -279,7 +279,12 @@ it('attaches a stored done even while the job row still reads running (#4090)', 
 it('keeps the stream error while a running job has not stored done yet', async () => {
   apiJsonMock.mockResolvedValue({
     job: { status: 'running' },
-    events: [{ seq: 2, payload: JSON.stringify({ type: 'chapter', index: 0, title: 'One', duration_s: 1 }) }],
+    events: [
+      {
+        seq: 2,
+        payload: JSON.stringify({ type: 'chapter', index: 0, title: 'One', duration_s: 1 }),
+      },
+    ],
     event_watermark: { seq: 2 },
   });
   await startDroppedRender();
@@ -303,7 +308,10 @@ it('restores chapter results lost with done, so cue timings stay complete (#4090
   apiJsonMock.mockResolvedValue({
     job: { status: 'done' },
     events: [
-      { seq: 2, payload: JSON.stringify({ type: 'chapter', index: 0, title: 'One', duration_s: 1 }) },
+      {
+        seq: 2,
+        payload: JSON.stringify({ type: 'chapter', index: 0, title: 'One', duration_s: 1 }),
+      },
       { seq: 3, payload: JSON.stringify(lost) },
       { seq: 5, payload: JSON.stringify(done) },
     ],
@@ -330,4 +338,19 @@ it('shows distinct interrupted renders with the same title and chapter count', (
     'separate',
     'latest-retry',
   ]);
+});
+
+it('preserves live retake choices when history replays only counts', async () => {
+  const counts = { checked: 1, flagged: 1, skipped: 0, replaced: 0 };
+  const live = { ...counts, examples: [{ take: 'a'.repeat(64), span: 0 }] };
+  apiJsonMock.mockResolvedValue({
+    job: { status: 'done' },
+    events: [
+      { seq: 1, payload: JSON.stringify({ type: 'chapter', index: 0, verification: counts }) },
+      { seq: 2, payload: JSON.stringify({ type: 'done', output: 'story_job9.m4b' }) },
+    ],
+    event_watermark: { seq: 2 },
+  });
+  await startDroppedRender(1, live);
+  expect(longformSession.state.drafts.stories.outputChapters[0].verification).toEqual(live);
 });

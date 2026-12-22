@@ -2242,6 +2242,10 @@
     "nextLine": "Järgmine rida (↓)"
   },
   "audiobook": {
+    "check_narration": "Kontrolli jutustust",
+    "retry_mismatch": "Salvesta erinevad read üks kord uuesti",
+    "retaken": "Uuesti salvestatud",
+    "skipped": "Vahele jäetud",
     "cast": "Valatud",
     "cast_hint": "Kaardistage iga [voice:NAME] oma skripti hääle.",
     "cast_empty": "Lisa [voice:NAME] silte oma skriptile, et esitada mitut häält.",

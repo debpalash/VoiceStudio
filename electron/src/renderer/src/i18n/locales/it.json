@@ -2052,6 +2052,10 @@
     "autocastDone_many": "{{lines}} righe assegnate a {{count}} voci"
   },
   "audiobook": {
+    "check_narration": "Verifica narrazione",
+    "retry_mismatch": "Registra di nuovo le righe diverse una volta",
+    "retaken": "Registrate di nuovo",
+    "skipped": "Saltate",
     "cast": "Cast",
     "cast_hint": "Assegna una voce a ogni [voice:NAME] del tuo copione.",
     "cast_empty": "Aggiungi i tag [voice:NAME] al copione per assegnare più voci.",

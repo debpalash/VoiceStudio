@@ -2254,6 +2254,10 @@
     "autocastDone_few": "Automatska dodjela glasova za {{lines}} redaka: {{count}} glasa"
   },
   "audiobook": {
+    "check_narration": "Provjeri naraciju",
+    "retry_mismatch": "Jednom ponovno snimi retke koji se razlikuju",
+    "retaken": "Ponovno snimljeno",
+    "skipped": "Preskočeno",
     "cast": "Dodjela glasova",
     "cast_hint": "Mapirati svaki [voice:NAME] u skripti na glas.",
     "cast_empty": "Dodajte [voice:NAME] oznake u vašu skriptu kako biste prenijeli više glasova.",

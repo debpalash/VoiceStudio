@@ -2242,6 +2242,10 @@
     "nextLine": "Baris seterusnya (↓)"
   },
   "audiobook": {
+    "check_narration": "Semak narasi",
+    "retry_mismatch": "Rakam semula baris yang tidak sepadan sekali",
+    "retaken": "Dirakam semula",
+    "skipped": "Dilangkau",
     "cast": "Pemilihan suara",
     "cast_hint": "Peta setiap [voice:NAME] dalam skrip anda kepada suara.",
     "cast_empty": "Tambah tag [voice:NAME] ke skrip anda untuk mencipta suara berbilang.",

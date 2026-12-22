@@ -2040,6 +2040,10 @@
     "nextLine": "Baris berikutnya (↓)"
   },
   "audiobook": {
+    "check_narration": "Periksa narasi",
+    "retry_mismatch": "Rekam ulang baris yang berbeda satu kali",
+    "retaken": "Direkam ulang",
+    "skipped": "Dilewati",
     "cast": "Pemeran",
     "cast_hint": "Petakan setiap [voice:NAME] di skrip Anda ke sebuah suara.",
     "cast_empty": "Tambahkan tag [voice:NAME] ke skrip untuk memakai beberapa suara.",

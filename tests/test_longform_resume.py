@@ -98,3 +98,12 @@ def test_failed_manifest_update_keeps_previous_plan_and_removes_staging_file(mon
     updated = {**manifest, "title": "Updated"}
     assert lr.write_manifest(updated)
     assert lr.read_manifest("story", "retry") == updated
+
+
+def test_review_manifest_requires_review_aware_reader():
+    params = {**_PARAMS, "verification": "review"}
+    m = lr.build_manifest(job_id="review", job_type="story", plan_chapters=_PLAN, params=params)
+    assert m["version"] > 1
+    path = lr.write_manifest(m)
+    assert lr.load_manifest_file(path)["params"] == params
+    assert lr.read_manifest("story", "review") == m
