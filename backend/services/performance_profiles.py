@@ -9,10 +9,10 @@ from services.performance_readiness import inventory_only, package_available, as
 from services.performance_probe import active_asr_selection, selection_ready
 from services.performance_selection import selection_snapshot, unchanged_selection
 
-#: TTS engines whose sampling the performance tiers tune: native OmniVoice and
-#: the same model in its registered crash-isolated sidecar. The one source for
+#: TTS engines whose sampling the performance tiers tune: native OmniVoice,
+#: its MLX runner, and the same model in its registered crash-isolated sidecar. The one source for
 #: the backend gates and the renderer (via ``tts_tiered_engines``).
-TIERED_TTS_ENGINES = frozenset({"omnivoice", "omnivoice-subprocess"})
+TIERED_TTS_ENGINES = frozenset({"omnivoice", "omnivoice-mlx", "omnivoice-subprocess"})
 #: Untiered engines whose own default decode step count differs from the
 #: generic 16 the routes fall back to. omnivoice.cpp decodes 32 MaskGIT steps
 #: by default; filling 16 would halve its quality on every untouched request

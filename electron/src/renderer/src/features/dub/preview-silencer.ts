@@ -4,7 +4,8 @@
  * element is routed through a gain node once; that routing cannot be undone, so
  * releasing it just restores the gain.
  */
-type Route = { context: AudioContext; gain: GainNode };
+/** `holds`: who wants the element silent. It is heard again when the last one lets go. */
+type Route = { context: AudioContext; gain: GainNode; holds: Set<object> };
 
 const routes = new WeakMap<HTMLMediaElement, Route>();
 let shared: AudioContext | undefined;
@@ -17,8 +18,8 @@ function sameOrigin(media: HTMLMediaElement): boolean {
   return url.protocol === window.location.protocol && url.host === window.location.host;
 }
 
-/** The running gain node `media` is heard through, or null when it cannot have one. */
-async function routed(media: HTMLMediaElement): Promise<GainNode | null> {
+/** The running graph `media` is heard through, or null when it cannot have one. */
+async function routed(media: HTMLMediaElement): Promise<Route | null> {
   if (typeof AudioContext === 'undefined' || !sameOrigin(media)) return null;
   try {
     let route = routes.get(media);
@@ -39,15 +40,14 @@ async function routed(media: HTMLMediaElement): Promise<GainNode | null> {
         const gain = context.createGain();
         context.createMediaElementSource(media).connect(gain);
         gain.connect(context.destination);
-        route = { context, gain };
+        route = { context, gain, holds: new Set() };
         routes.set(media, route);
         // The system can suspend the graph; the element is heard only through it.
         media.addEventListener('play', () => void context.resume());
       }
     }
-    const { context, gain } = route;
-    await context.resume();
-    return gain;
+    await route.context.resume();
+    return route;
   } catch {
     return null;
   }
@@ -55,11 +55,14 @@ async function routed(media: HTMLMediaElement): Promise<GainNode | null> {
 
 /** Resolves to the release function, or null when the preview cannot be silenced. */
 export async function silencePreview(media: HTMLMediaElement): Promise<(() => void) | null> {
-  const node = await routed(media);
-  if (!node) return null;
-  node.gain.value = 0;
+  const route = await routed(media);
+  if (!route) return null;
+  const hold = {};
+  route.holds.add(hold);
+  route.gain.gain.value = 0;
   return () => {
-    node.gain.value = 1;
+    route.holds.delete(hold);
+    if (!route.holds.size) route.gain.gain.value = 1;
   };
 }
 
@@ -78,8 +81,8 @@ export function boostMedia(media: HTMLMediaElement, gain: number): void {
   if (!settingUp && boost === 1) return;
   wantedBoost.set(media, boost);
   if (settingUp) return;
-  void routed(media).then((node) => {
-    if (node) node.gain.value = wantedBoost.get(media) ?? 1;
+  void routed(media).then((ready) => {
+    if (ready) ready.gain.gain.value = wantedBoost.get(media) ?? 1;
     wantedBoost.delete(media);
   });
 }

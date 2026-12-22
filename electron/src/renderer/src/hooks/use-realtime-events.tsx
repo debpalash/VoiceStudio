@@ -19,6 +19,7 @@ const EVENT_QUERY_KEYS: Readonly<Record<string, readonly QueryKey[]>> = {
     ['loaded-models'],
     ['model-catalogue'],
     ['performance-profile'],
+    ['omnivoice-runner'],
   ],
 };
 

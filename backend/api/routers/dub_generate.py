@@ -2534,7 +2534,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # otherwise (preference changed mid-render) is used, not kept.
                 _was_marked = mark_embedded(_unmarked, audio_tensor)
                 _missed = _marking and not _was_marked and will_mark()
-                if _owed and _was_marked and _checkpoint_file is not None:
+                if _owed and _was_marked and _checkpoint_file is not None and not _rvc_converted:
                     await _run_journal_io(checkpoints.write_at, _checkpoint_file, audio_tensor)
                 if (_fresh_checkpoint is not None and not _rvc_on and not _missed
                         and _fresh_checkpoint[0] != _was_marked):

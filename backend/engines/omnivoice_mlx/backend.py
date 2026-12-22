@@ -182,16 +182,18 @@ class OmniVoiceMLXBackend(TTSBackend):
         # lives under the user's home directory.
         label = os.path.basename(str(target).rstrip("/\\")) or "model"
         load_kwargs = {}
-        # A repo id resolves to the installed local snapshot, never a fresh
-        # download (same discipline as the mlx-audio adapter #3776).
-        if not os.path.exists(target):
-            from services.tts_backend import _installed_tts_snapshot
-            from mlx_audio.utils import get_model_name_parts
-
-            load_kwargs["model_name_parts"] = get_model_name_parts(target)
-            target = Path(_installed_tts_snapshot(target))
         logger.info("Loading OmniVoice MLX model %s", label)
         try:
+            # A repo id resolves to the installed local snapshot, never a fresh
+            # download (same discipline as the mlx-audio adapter #3776). It is
+            # the snapshot the runner's own installed check accepts.
+            if not os.path.exists(target):
+                from api.routers.setup.models import installed_snapshot_path
+                from services.tts_backend import _installed_tts_snapshot
+                from mlx_audio.utils import get_model_name_parts
+
+                load_kwargs["model_name_parts"] = get_model_name_parts(target)
+                target = Path(installed_snapshot_path(target) or _installed_tts_snapshot(target))
             self._model = load_model(target, **load_kwargs)
         except Exception as exc:
             from services.omnivoice_runner import mark_load_failed

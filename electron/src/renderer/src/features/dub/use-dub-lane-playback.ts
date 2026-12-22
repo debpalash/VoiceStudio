@@ -16,7 +16,8 @@ const MEDIA_EVENTS = [
 
 /**
  * Lane players follow the preview player. With `replace`, the preview is
- * silenced and the lanes are what is heard. Otherwise the preview keeps playing
+ * silenced and the lanes are what is heard. Otherwise, and when the preview
+ * cannot be silenced, it keeps playing
  * and only lanes it does not already contain (`extra`) play over it. Nothing
  * here touches the project, its exported audio, or the preview's mute state.
  */
@@ -55,7 +56,9 @@ export function useDubLanePlayback({
         const player = lanes[lane];
         if (player)
           followPlayer(media, player, {
-            playable: now.ready[lane] && (now.replace ? now.held === true : now.extra[lane]),
+            playable:
+              now.ready[lane] &&
+              (now.replace && now.held !== false ? now.held === true : now.extra[lane]),
             audible: now.audible[lane],
             gain: lane === 'background' ? now.backgroundGain : 1,
             seek,

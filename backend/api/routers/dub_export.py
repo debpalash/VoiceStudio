@@ -1783,7 +1783,11 @@ def dub_stem_audio(job_id: str, stem: Literal["vocals", "background"]):
         raise HTTPException(status_code=404, detail="Job not found")
     key = "vocals_path" if stem == "vocals" else "no_vocals_path"
     path = _optional_dub_artifact(job.get(key), job_id)
-    if not path or (stem == "vocals" and path == _optional_dub_artifact(job.get("audio_path"), job_id)):
+    # A reused job keeps its own copy of that mix, so the path alone cannot tell.
+    # Stems the user supplied are real whatever the marker says.
+    mixed = (job.get("background_separation") in ("skipped", "failed") and not job.get("external_stems")) or (
+        path == _optional_dub_artifact(job.get("audio_path"), job_id))
+    if not path or (stem == "vocals" and mixed):
         raise HTTPException(status_code=404, detail="Audio was not separated")
     return FileResponse(path, media_type="audio/wav")
 

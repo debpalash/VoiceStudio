@@ -5577,7 +5577,12 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
         elif bid == "omnivoice-mlx":
             # One MLX engine per process: share the API path's cached instance
             # so there is a single model, broker and lock (not two copies).
-            _active_instance = get_engine_instance(cls)
+            # Published and returned under the cache lock, as above.
+            with _ENGINE_CACHE_LOCK:
+                shared = _active_instance = get_engine_instance(cls)
+                _active_instance_id = bid
+                _active_mlx_model_key = mlx_model_key
+            return shared
         else:
             _active_instance = cls()
         _active_instance_id = bid

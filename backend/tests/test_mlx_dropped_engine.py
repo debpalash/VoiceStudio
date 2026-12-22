@@ -63,3 +63,32 @@ def test_an_engine_dropped_during_a_request_finishes_it_then_unloads(loads):
         assert loads == [engine]
         assert OmniVoiceMLXBackend not in tts_backend._ENGINE_INSTANCES
     assert engine._model is None and engine._broker is None
+
+
+@pytest.mark.parametrize("found", ["/models/alternate", None])
+def test_the_load_uses_the_snapshot_the_runner_accepted(monkeypatch, found):
+    """A complete snapshot other than the recorded revision is good enough for the
+    runner, so it must load; a lookup that fails sends later requests to PyTorch."""
+    pytest.importorskip("mlx_audio")
+    from api.routers.setup import models
+    from services import omnivoice_runner
+
+    failed, loaded = [], []
+    monkeypatch.setattr(omnivoice_runner, "mark_load_failed", failed.append)
+    monkeypatch.setattr(models, "installed_snapshot_path", lambda _repo: found)
+
+    def missing(_repo):
+        raise RuntimeError("not installed")
+
+    monkeypatch.setattr(tts_backend, "_installed_tts_snapshot", missing)
+    monkeypatch.setattr("mlx_audio.tts.utils.load_model",
+                        lambda path, **_kw: loaded.append(str(path)) or object())
+    engine = OmniVoiceMLXBackend()
+    engine._model_id = "someone/omnivoice-mlx"
+    if found:
+        engine._ensure_loaded()
+        assert (loaded, failed) == ([found], [])
+    else:
+        with pytest.raises(RuntimeError):
+            engine._ensure_loaded()
+        assert (loaded, failed) == ([], ["RuntimeError"])

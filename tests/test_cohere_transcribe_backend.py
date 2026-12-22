@@ -701,14 +701,14 @@ def test_cancelling_stops_the_child_and_is_not_a_crash(monkeypatch, tmp_path):
         backend.transcribe(str(tmp_path / "a.wav"))
 
 
-def _cues(monkeypatch, tmp_path, text, chunks, language=None, unaligned=()):
+def _cues(monkeypatch, tmp_path, text, chunks, language=None, unaligned=(), words=False):
     sidecar, _ = _stub_decode_sidecar(monkeypatch, {
         "text": text,
         "chunks": [{"text": t, "timestamp": (s, e)} for t, s, e in chunks],
         "unaligned_words": [{"text": t, "index": i} for t, i in unaligned],
         "alignment_error": None,
     })
-    return sidecar._transcribe(str(tmp_path / "a.wav"), False, language)["segments"]
+    return sidecar._transcribe(str(tmp_path / "a.wav"), words, language)["segments"]
 
 
 @pytest.mark.parametrize("language", [None, "auto", "zh-CN", "ja"])
@@ -739,8 +739,29 @@ def test_no_cue_runs_past_the_length_cap(monkeypatch, tmp_path):
 def test_a_decimal_point_does_not_end_a_cue(monkeypatch, tmp_path):
     (segment,) = _cues(monkeypatch, tmp_path, "version 3.5 shipped", [
         ("version", 0.0, 0.3), ("3", 0.3, 0.5), ("5", 0.5, 0.7), ("shipped", 0.7, 1.0),
-    ])
+    ], words=True)
     assert segment["text"] == "version 3.5 shipped"
+    assert [w["text"] for w in segment["words"]] == ["version", "3.5", "shipped"]
+    assert (segment["words"][1]["start"], segment["words"][1]["end"]) == (0.3, 0.7)
+
+
+@pytest.mark.parametrize("text, chunks, spoken", [
+    ("Well-known, it's 3.5.", ["Well", "known", "it's", "3", "5"], ["Well-known,", "it's", "3.5."]),
+    ("Dijo: \u00abhola\u00bb. \u00bfQu\u00e9 tal?", ["Dijo", "hola", "Qu\u00e9", "tal"],
+     ["Dijo:", "\u00abhola\u00bb.", "\u00bfQu\u00e9", "tal?"]),
+    ("a - b", ["a", "b"], ["a -", "b"]),
+    ("\u4eca\u5929\u597d\u3002\u6211\u4eec\u8d70", ["\u4eca\u5929", "\u597d", "\u6211\u4eec", "\u8d70"],
+     ["\u4eca\u5929", "\u597d\u3002", "\u6211\u4eec", "\u8d70"]),
+])
+def test_a_transcript_rebuilt_from_words_keeps_its_punctuation(monkeypatch, tmp_path, text, chunks, spoken):
+    """Dub rebuilds its text from the words, not from the segment text."""
+    from services.segmentation import _join_text
+
+    segments = _cues(monkeypatch, tmp_path, text,
+                     [(t, i * 0.2, i * 0.2 + 0.2) for i, t in enumerate(chunks)], words=True)
+    words = [w["text"] for s in segments for w in s["words"]]
+    assert words == spoken
+    assert _join_text(words) == text
 
 
 def test_silence_yields_no_segments(monkeypatch, tmp_path):
@@ -752,3 +773,11 @@ def test_the_model_is_never_a_recommended_download():
 
     (row,) = [m for m in _load_models_from_yaml() if m["repo_id"] == _ab()._COHERE_TRANSCRIBE_DEFAULT]
     assert not row.get("curated_on") and not row.get("required")
+
+
+def test_the_callers_option_filter_keeps_an_explicit_language():
+    from services.asr_backend import transcribe_request_kwargs
+    from services.subprocess_asr import CohereTranscribeBackend
+
+    backend = CohereTranscribeBackend.__new__(CohereTranscribeBackend)
+    assert transcribe_request_kwargs(backend, {"language": "fr", "task": "translate"}) == {"language": "fr"}

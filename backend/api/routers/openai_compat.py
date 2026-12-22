@@ -695,7 +695,7 @@ async def _render_via_broker(backend, segment: str, kw: dict):
             _release_when_done(hold, fut)
         raise
     # Done: leave the hold in a worker thread (it may unload a retired engine).
-    await asyncio.to_thread(hold.__exit__, None, None, None)
+    await _exit_lease(hold)
     return await asyncio.to_thread(_finish_tts, backend, wav, kw)
 
 

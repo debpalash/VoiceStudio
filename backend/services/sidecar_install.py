@@ -1284,7 +1284,7 @@ def uv_subprocess_env(cache_parent: Path) -> "dict[str, str]":
     appdata = env.get("APPDATA")
     redirected = store or (appdata and _package_store_folder(appdata))
     if redirected:
-        logger.info("Windows redirects AppData for this Store app; keeping uv inside %s", store or cache_parent)
+        logger.info("Windows redirects AppData for this Store app; keeping uv's files in its own folder")
         cache_parent = Path(store or cache_parent)
     elif _same_volume(cache_parent, _default_uv_cache_root()):
         return env

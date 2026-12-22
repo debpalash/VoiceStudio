@@ -323,3 +323,34 @@ it('never routes a preview it could leave silent', async () => {
   expect(await fresh.silencePreview(media)).toBeNull();
   expect(route).not.toHaveBeenCalled();
 });
+
+it('stays silent until the last one holding the preview lets go', async () => {
+  vi.resetModules();
+  const { silencePreview } = await import('./preview-silencer');
+  const media = document.createElement('video');
+  const first = await silencePreview(media);
+  const second = await silencePreview(media);
+  first!(); // a cancelled request released late
+  first!();
+  expect(gain.value).toBe(0);
+  second!();
+  expect(gain.value).toBe(1);
+});
+
+it('still plays the other voice over a preview it cannot silence', async () => {
+  vi.stubGlobal('AudioContext', undefined);
+  vi.resetModules();
+  const { DubSegmentTimeline: Fresh } = await import('./dub-segment-timeline');
+  const base = setup();
+  cleanup();
+  const master = base.master;
+  Object.defineProperty(master, 'paused', { configurable: true, value: false });
+  render(<Fresh model={base.model} />);
+  fireEvent.click(tracks());
+  await loadAll();
+  const played = vi.mocked(HTMLMediaElement.prototype.play).mock.contexts;
+  expect(audio('dubbed').muted).toBe(true); // the preview is the sound
+  await act(async () => fireEvent.click(mute('dubbed')));
+  expect(new Set(played)).toEqual(new Set([audio('dubbed')])); // never what the preview has
+  expect(audio('dubbed').muted).toBe(false);
+});

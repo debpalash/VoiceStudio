@@ -134,6 +134,41 @@ def _locate(words, transcript):
     return offsets
 
 
+def _spoken_tokens(words, transcript):
+    """Words as the transcript writes them, plus each one's offset in it.
+
+    Consumers rebuild text by joining the per-word list with spaces, but the
+    aligner's words carry no punctuation and split what is written as one
+    ("3.5" comes back as "3" and "5"). Words with no space between them become
+    one, except in scripts written without spaces, and each takes the
+    punctuation touching it. ``(words, None)`` when they cannot be located.
+    """
+    offsets = _locate(words, transcript)
+    if not offsets:
+        return words, offsets
+    starts, members = [0], [[words[0]]]
+    for i in range(1, len(words)):
+        begin, previous = offsets[i], words[i - 1]["text"].strip()
+        gap = transcript[offsets[i - 1] + len(previous):begin]
+        if any(char.isspace() for char in gap):
+            while not transcript[begin - 1].isspace():  # opening quotes and the like
+                begin -= 1
+        elif not (_is_cjk(previous[-1]) or _is_cjk(transcript[begin])):
+            members[-1].append(words[i])
+            continue
+        starts.append(begin)
+        members.append([words[i]])
+    tokens = []
+    for n, group in enumerate(members):
+        end = starts[n + 1] if n + 1 < len(starts) else len(transcript)
+        token = {"text": transcript[starts[n]:end].strip()}
+        timed = [w for w in group if "start" in w]
+        if timed:
+            token["start"], token["end"] = timed[0]["start"], timed[-1]["end"]
+        tokens.append(token)
+    return tokens, starts
+
+
 def _ends_sentence(piece, following):
     """Whether ``piece`` (a word plus what follows it in the transcript) ends a
     cue. Latin punctuation inside a number ("3.5") does not."""
@@ -244,7 +279,7 @@ def _split_words_into_segments(words, transcript=""):
     bounds. Untimed words get interpolated bounds in the per-word list (see
     _interpolate_unaligned): consumers rebuild the transcript from that list.
     """
-    offsets = _locate(words, transcript)
+    words, offsets = _spoken_tokens(words, transcript)
     groups = []  # lists of word indices
     current = []
     first_start = last_timed_end = None

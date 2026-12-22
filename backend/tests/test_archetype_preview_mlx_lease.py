@@ -10,6 +10,7 @@ freezes every request.
 from __future__ import annotations
 
 import asyncio
+import importlib
 import threading
 import time
 from concurrent.futures import Future
@@ -21,6 +22,15 @@ import torch
 from services import model_manager
 from services import omnivoice_runner as runner
 from services import tts_backend
+
+
+def _bind_current_modules():
+    """Rebind at test time: other suites re-import ``services.*``, and a patch on
+    the copy imported at collection would miss the one the preview uses."""
+    global model_manager, runner, tts_backend
+    model_manager = importlib.import_module("services.model_manager")
+    runner = importlib.import_module("services.omnivoice_runner")
+    tts_backend = importlib.import_module("services.tts_backend")
 
 
 class SlowMLX:
@@ -57,6 +67,7 @@ class SlowMLX:
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch, tmp_path):
+    _bind_current_modules()
     monkeypatch.delenv("OMNIVOICE_RUNNER", raising=False)
     monkeypatch.setattr("core.prefs._PREFS_PATH", str(tmp_path / "prefs.json"))
     runner.reset_load_failure()

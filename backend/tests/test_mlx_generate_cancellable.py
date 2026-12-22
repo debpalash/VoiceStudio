@@ -96,15 +96,25 @@ def test_stream_sentence_timeout_never_renders_late(stuck, monkeypatch):
     from api.routers import tts_stream
 
     waiters = ThreadPoolExecutor(max_workers=2, thread_name_prefix="t-mlx-wait")
+    queued = threading.Event()
+    submit = stuck.be.submit_speech
+
+    def submit_and_tell(*args, **kw):
+        future = submit(*args, **kw)
+        queued.set()
+        return future
+
+    monkeypatch.setattr(stuck.be, "submit_speech", submit_and_tell)
 
     async def run():
         return await model_manager.run_on_gpu_pool_guarded(
             functools.partial(tts_stream.render_stream_sentence, stuck.be, {}, "late"),
-            what="TTS generate", timeout=0.3, executor=waiters)
+            what="TTS generate", timeout=1.0, executor=waiters)
 
     try:
         with pytest.raises(model_manager.GpuJobTimeoutError):
             asyncio.run(run())
+        assert queued.is_set(), "the sentence was never queued, so nothing was cancelled"
         deadline = time.monotonic() + 3
         while stuck.broker.stats()["queued"] and time.monotonic() < deadline:
             time.sleep(0.02)

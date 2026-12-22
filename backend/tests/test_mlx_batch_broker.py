@@ -45,13 +45,15 @@ def make():
         b.shutdown()
 
 
-def test_idle_request_dispatched_immediately(make):
-    eng = FakeEngine(); b = make(eng)
-    t0 = time.monotonic()
-    fut = b.submit("a", ("k",))
-    assert fut.result(2) == "ra"
-    assert eng.t_first - t0 < 0.02  # no window, no timer
-    assert eng.batches == [["a"]]
+def test_idle_request_dispatched_without_waiting_for_more(make):
+    """No collection window: the first request starts with nothing else queued."""
+    eng = FakeEngine(); eng.gate.clear(); b = make(eng)
+    first = b.submit("a", ("k",))
+    assert eng.started.wait(5)  # running before a second request exists
+    second = b.submit("b", ("k",))
+    eng.gate.set()
+    assert (first.result(5), second.result(5)) == ("ra", "rb")
+    assert eng.batches == [["a"], ["b"]]
 
 
 def test_piled_up_requests_become_one_batch(make):

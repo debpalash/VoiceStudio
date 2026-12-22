@@ -1164,6 +1164,42 @@ def test_a_kept_take_whose_mark_failed_is_marked_when_reused(patched_generate, m
     assert len(marked) == 2
 
 
+def test_a_converted_voice_never_replaces_the_kept_take(patched_generate, monkeypatch, tmp_path):
+    """#4912 review: marking a reused take after RVC wrote the converted voice over it."""
+    from api.routers import dub_generate as dg
+    from services import audio_io, watermark
+
+    async def fails(audio, _rate, **_kw):
+        return audio
+
+    async def works(audio, _rate, **_kw):
+        return audio.clone()
+
+    for module in (dg, watermark):
+        monkeypatch.setattr(module, "will_mark", lambda: True)
+    monkeypatch.setattr(dg, "mark_synthetic_async", fails)
+    job, body = _partial_slice_job(tmp_path)
+    patched_generate(job, body)
+    kept = {path: path.read_bytes() for path in _kept_wavs(tmp_path)}
+    assert len(kept) == 2
+
+    real, converted = audio_io.load_audio, []
+
+    def load(path, *args, **kw):
+        wav, rate = real(path, *args, **kw)
+        if str(path) in converted:
+            wav = wav * 0.5
+        return wav, rate
+
+    monkeypatch.setattr(audio_io, "load_audio", load)
+    monkeypatch.setattr(dg, "apply_rvc", lambda path: converted.append(str(path)))
+    monkeypatch.setattr(dg, "rvc_is_enabled", lambda: True)
+    monkeypatch.setattr(dg, "mark_synthetic_async", works)
+    patched_generate(job, body)
+    assert len(converted) == 2
+    assert {path: path.read_bytes() for path in _kept_wavs(tmp_path)} == kept
+
+
 def test_cosyvoice_sidecar_weights_are_part_of_the_key(monkeypatch, tmp_path):
     from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend as Cosy
     from services import dub_resume

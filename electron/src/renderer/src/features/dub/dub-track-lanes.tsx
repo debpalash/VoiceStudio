@@ -99,7 +99,7 @@ export function DubTrackLanes({
     replace: decision === 'replace',
     ready: flags((lane) => status[lane] === 'ready'),
     audible: flags((lane) => laneAudible(mix, lane, status)),
-    extra: flags((lane) => decision === 'keep' && contained.muted.includes(lane)),
+    extra: flags((lane) => decision !== 'loading' && contained.muted.includes(lane)),
     backgroundGain: previewIsDub ? backgroundLevel : 1,
     revision: masterRevision,
   });

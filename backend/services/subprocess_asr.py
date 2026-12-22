@@ -182,8 +182,11 @@ class CohereTranscribeBackend(SubprocessASRBackend):
             env[COHERE_MODEL_PATH_ENV] = path
         return env
 
-    def transcribe(self, audio_path: str, **kw) -> dict:
+    def transcribe(self, audio_path: str, *, language: "str | None" = None, **kw) -> dict:
         """Decode with the app's validated local FFmpeg, then run the sidecar.
+
+        ``language`` is named because callers only pass options they can see in
+        the signature (``asr_backend.transcribe_request_kwargs``).
 
         The child only ever reads a 16 kHz mono WAV, so containers such as M4A
         work without a decoder in the engine's venv. Cancelling the request
@@ -203,7 +206,7 @@ class CohereTranscribeBackend(SubprocessASRBackend):
                 wav.setframerate(16000)
                 wav.writeframes((samples * 32768.0).clip(-32768, 32767).astype("<i2").tobytes())
             try:
-                return super().transcribe(pcm, **kw)
+                return super().transcribe(pcm, language=language, **kw)
             except RuntimeError:
                 raise_if_cancelled()  # the killed child is not an engine crash
                 raise
