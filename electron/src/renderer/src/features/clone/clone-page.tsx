@@ -67,11 +67,14 @@ export function ClonePage() {
   useEffect(() => {
     if (activeTts?.id) syncCaramelSample(activeTts.id);
   }, [activeTts?.id]);
-  const transcription = useReferenceTranscript(presetOnly || selectedId ? null : identity, {
-    skip: engineTrimsReference(
-      activeTts,
-      reference.variants ? reference.variants.original.durationSeconds : reference.durationSeconds,
-    ),
+  // A trimmed original may become short enough for ASR after cleanup.
+  const asrFile =
+    reference.variants &&
+    engineTrimsReference(activeTts, reference.variants.original.durationSeconds)
+      ? reference.file
+      : identity;
+  const transcription = useReferenceTranscript(presetOnly || selectedId ? null : asrFile, {
+    skip: engineTrimsReference(activeTts, reference.durationSeconds),
   });
   const selectedVoice = profiles.data?.find(
     (profile) => profile.id === selectedId && profile.kind === 'clone' && profile.ref_audio_path,

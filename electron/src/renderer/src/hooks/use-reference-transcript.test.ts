@@ -150,3 +150,13 @@ it('keeps a user-edited transcript when skip turns on later', async () => {
 
   expect(cloneSettingsStore.state.refText).toBe('My own words');
 });
+
+it('keeps a manual transcript when cleanup makes the sample short enough for ASR', () => {
+  const { rerender } = renderHook(({ skip }) => useReferenceTranscript(file, { skip }), {
+    initialProps: { skip: true },
+  });
+  act(() => setCloneSetting('refText', 'Corrected draft'));
+  rerender({ skip: false });
+  expect(api).not.toHaveBeenCalled();
+  expect(cloneSettingsStore.state.refText).toBe('Corrected draft');
+});

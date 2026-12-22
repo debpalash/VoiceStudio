@@ -1,6 +1,7 @@
 """Linked-channel speech levelling after FFmpeg denoising and de-clicking."""
 
 from pathlib import Path
+from time import monotonic
 
 import numpy as np
 import soundfile as sf
@@ -8,6 +9,12 @@ import soundfile as sf
 
 def finish_cleanup(source: Path, destination: Path) -> None:
     """Keep internal pauses and soften low-level sounds between phrases."""
+    deadline = monotonic() + 300
+
+    def check_deadline():
+        if monotonic() > deadline:
+            raise TimeoutError("Speech cleanup timed out")
+
     with sf.SoundFile(source) as audio:
         step = max(1, audio.samplerate // 50)
         batch = max(1, min(100, 1_000_000 // (step * audio.channels)))
@@ -19,6 +26,7 @@ def finish_cleanup(source: Path, destination: Path) -> None:
         for block in audio.blocks(
             blocksize=step * batch, dtype="float32", always_2d=True
         ):
+            check_deadline()
             offset = audio.tell() - len(block)
             peak = max(peak, float(np.max(np.abs(block))))
             padded = np.pad(block, ((0, -len(block) % step), (0, 0)))
@@ -49,6 +57,7 @@ def finish_cleanup(source: Path, destination: Path) -> None:
             destination, "w", audio.samplerate, audio.channels, subtype="PCM_16"
         ) as out:
             while audio.tell() < last:
+                check_deadline()
                 frame = audio.read(
                     min(step, last - audio.tell()), dtype="float32", always_2d=True
                 )

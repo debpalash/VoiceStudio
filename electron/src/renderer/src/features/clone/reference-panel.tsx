@@ -3,8 +3,8 @@ import { AgentFixButton } from '@/components/agent-fix-button';
 import type { useReferenceTranscript } from '@/hooks/use-reference-transcript';
 import { useReferenceAsrInstall } from '@/hooks/use-reference-asr-install';
 import { InstallProgress } from '@/components/model-install-progress';
-import { CleanupSwitch } from '@/components/cleanup-switch';
-import { apiFetch, profileAudioUrl } from '@/lib/api/client';
+import { ReferenceCleanup } from './reference-cleanup';
+import { profileAudioUrl } from '@/lib/api/client';
 import { PortraitSearch } from './portrait-search';
 import { ProfileImageEditor } from './profile-image-editor';
 import { ProfilePhoto } from './profile-photo';
@@ -17,10 +17,9 @@ import {
   MicIcon,
   PencilIcon,
   SaveIcon,
-  WandSparklesIcon,
   XIcon,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { Button } from '@/components/ui/button';
@@ -31,13 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useProfiles, useCreateCloneProfile } from '@/hooks/use-profiles';
 import { setCloneSetting, useCloneSetting } from '@/lib/store/clone-settings';
-import {
-  cleanReference,
-  selectReferenceVariant,
-  selectCloneProfile,
-  setReferenceFile,
-  useReference,
-} from '@/lib/store/reference';
+import { selectCloneProfile, setReferenceFile, useReference } from '@/lib/store/reference';
 import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import { ReferenceSourcePicker, ReferenceUsageNote } from './reference-input';
@@ -485,70 +478,5 @@ export function ReferencePanel({
         ) : null}
       </CardContent>
     </Card>
-  );
-}
-
-function ReferenceCleanup() {
-  const { t } = useTranslation();
-  const { file, variants, pending } = useReference();
-  const controller = useRef<AbortController | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setFailed(false);
-    return () => {
-      controller.current?.abort();
-      controller.current = null;
-    };
-  }, [file]);
-
-  if (variants)
-    return (
-      <CleanupSwitch
-        cleaned={file === variants.cleaned.file}
-        onChange={(cleaned) => selectReferenceVariant(cleaned ? 'cleaned' : 'original')}
-      />
-    );
-
-  const run = async () => {
-    const request = new AbortController();
-    controller.current = request;
-    setFailed(false);
-    try {
-      await cleanReference(async (source) => {
-        const body = new FormData();
-        body.append('audio', source);
-        const response = await apiFetch('/tools/audio/cleanup', {
-          method: 'POST',
-          body,
-          signal: request.signal,
-        });
-        return response.blob();
-      }, request.signal);
-    } catch {
-      if (!request.signal.aborted) setFailed(true);
-    } finally {
-      if (controller.current === request) controller.current = null;
-    }
-  };
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {pending && controller.current ? (
-        <Button type="button" size="xs" variant="ghost" onClick={() => controller.current?.abort()}>
-          <LoaderCircleIcon className="motion-safe:animate-spin" />
-          {t('common.cancel')}
-        </Button>
-      ) : (
-        <Button type="button" size="xs" variant="secondary" onClick={run} disabled={pending}>
-          <WandSparklesIcon />
-          {t('tools.cleanup')}
-        </Button>
-      )}
-      {failed && (
-        <span role="alert" className="text-sm text-destructive">
-          {t('tts_errors.audio_io_failed')}
-        </span>
-      )}
-    </div>
   );
 }

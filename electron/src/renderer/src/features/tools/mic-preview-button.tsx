@@ -1,3 +1,4 @@
+import { AudioUploadDestination } from '@/components/audio-upload-destination';
 import { MicIcon, SquareIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -61,6 +62,7 @@ export function MicPreviewButton({
         {t(active ? 'clone.stop_recording' : 'segment.preview_title')}
       </Button>
       <span className="text-xs text-muted-foreground">{t('convert.mic_preview_hint')}</span>
+      <AudioUploadDestination />
       {error && (
         <span className="text-sm text-destructive" role="alert">
           {error}

@@ -338,6 +338,10 @@ def _pack_stems(path: Path, stems: tuple[str, ...]) -> None:
             archive.write(stem, f"{name}.wav")
 
 
+_CLEANUP_SLOTS = asyncio.Semaphore(2)
+_CLEANUP_MAX_BYTES = 512 * 1024 * 1024
+
+
 @router.post("/tools/audio/{action}", dependencies=[Depends(require_admin)], response_class=FileResponse)
 async def process_audio(
     action: Literal["cleanup", "separate", "separate4", "wav", "mp3", "flac"],
@@ -367,7 +371,7 @@ async def process_audio(
         result = root / {"mp3": "track.mp3", "flac": "track.flac"}.get(action, "track.wav")
         decoded = root / "filtered.wav" if action == "cleanup" else result
         options = {
-            "cleanup": ["-af", "highpass=f=70,adeclick,afftdn=nr=12:tn=1"],
+            "cleanup": ["-fs", str(_CLEANUP_MAX_BYTES), "-af", "highpass=f=70,adeclick,afftdn=nr=12:tn=1"],
             "mp3": ["-ac", "2", "-b:a", "192k"],
         }
         if separating:
@@ -385,7 +389,13 @@ async def process_audio(
         if action == "cleanup":
             from services.speech_cleanup import finish_cleanup
 
-            await run_in_threadpool(finish_cleanup, decoded, result)
+            if decoded.stat().st_size >= _CLEANUP_MAX_BYTES:
+                raise HTTPException(413, "FFmpeg")
+            try:
+                async with _CLEANUP_SLOTS:
+                    await run_in_threadpool(finish_cleanup, decoded, result)
+            except TimeoutError as exc:
+                raise HTTPException(504, "FFmpeg") from exc
         if separating:
             stems = (
                 await separate_four_stems(str(result), temp.name)

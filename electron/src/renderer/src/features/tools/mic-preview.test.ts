@@ -20,8 +20,11 @@ it('skips silence, cuts at pauses and bounds continuous speech', () => {
 
 it('releases the mic when permission arrives after stop', async () => {
   const stop = vi.fn();
-  const pending = Promise.withResolvers<MediaStream>();
-  const getUserMedia = vi.fn(() => pending.promise);
+  let resolve!: (value: MediaStream) => void;
+  const pending = new Promise<MediaStream>((done) => {
+    resolve = done;
+  });
+  const getUserMedia = vi.fn(() => pending);
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
   vi.stubGlobal(
     'AudioContext',
@@ -35,7 +38,7 @@ it('releases the mic when permission arrives after stop', async () => {
     const session = monitorVoice('profile', controller.signal);
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
     controller.abort();
-    pending.resolve({ getTracks: () => [{ stop }] } as unknown as MediaStream);
+    resolve({ getTracks: () => [{ stop }] } as unknown as MediaStream);
     await expect(session).rejects.toMatchObject({ name: 'AbortError' });
     expect(stop).toHaveBeenCalledOnce();
   } finally {

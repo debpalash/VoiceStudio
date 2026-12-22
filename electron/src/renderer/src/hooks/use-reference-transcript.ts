@@ -36,6 +36,13 @@ export function useReferenceTranscript(file: File | null, { skip = false } = {})
       setState('idle');
       return;
     }
+    if (
+      cloneSettingsStore.state.refText.trim() &&
+      cloneSettingsStore.state.refText !== autoFilled.current
+    ) {
+      setState('ready');
+      return;
+    }
     const controller = new AbortController();
     const finishActivity = beginAppActivity('transcription');
     const before = cloneSettingsStore.state.refText;

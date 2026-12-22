@@ -30,7 +30,7 @@ Use Back and Forward to revisit individual tools.
 - In Voice → Clone, choose Audio Cleanup below an uploaded or recorded sample.
   The selected version is used for saving or cloning. Switch back to Original
   at any time before saving. Both versions share the same transcript and
-  direction. Cleanup runs locally without an extra model download.
+  direction. Cleanup runs on the configured VoiceStudio backend without an extra model download. With a remote backend, choosing Audio Cleanup uploads the original clip to that server. Decoded audio must be under 512 MiB.
 - Audio Converter exports the first audio track as WAV, MP3 or FLAC.
 - Vocal Separator defaults to two WAV files in a ZIP, vocals.wav and
   background.wav. Choose **4 × WAV** for vocals.wav, drums.wav, bass.wav and
