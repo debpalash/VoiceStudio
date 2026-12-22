@@ -1056,6 +1056,30 @@ def test_take_whose_mark_failed_is_marked_later_without_synthesis(render_dub, mo
     assert len(render_dub.generated) == 1
 
 
+def test_rvc_output_never_becomes_the_kept_take(render_dub, monkeypatch):
+    """Marking a reused take after RVC used to save the converted voice over it."""
+    import api.routers.dub_generate as dg
+    from services.audio_io import atomic_save_wav, load_audio
+
+    def convert(path):
+        audio, rate = load_audio(path)
+        atomic_save_wav(path, audio * 5, rate)
+
+    marking = _flaky_marking(monkeypatch)
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    seg = render_dub.path / 'seg_en_a.wav'
+    assert render_dub.run()[-1]['type'] == 'done'
+
+    marking['works'] = True
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    assert render_dub.run()[-1]['type'] == 'done'
+    assert _level(seg) == 0.52
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: False)
+    assert render_dub.run()[-1]['type'] == 'done'
+    assert _level(seg) == 0.12
+    assert len(render_dub.generated) == 1
+
+
 def test_missing_reference_warning_names_no_home_path(caplog):
     import api.routers.dub_generate as dg
     dg.warn_if_ref_missing('/Users/someone/private/clip.wav', job_id='j-redact', seg_id='s1')
