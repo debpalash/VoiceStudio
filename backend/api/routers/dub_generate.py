@@ -912,6 +912,34 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             "code": "dub_segment_ids_collide", "issues": id_issues,
             "message": describe_issues(id_issues),
         })
+    # ── Engine resolution (issue #312 class) ────────────────────────────────
+    # Every rendered segment clones either source speech or a saved profile,
+    # so every segment requires a cloning-capable local engine. Resolved once:
+    # the short-cue check and the render must agree on what it can pronounce.
+    execution = None
+
+    async def _dub_execution():
+        nonlocal execution
+        if execution is not None:
+            return execution
+        try:
+            execution = await _resolve_dub_execution()
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            from core.failure import is_gpu_oom
+
+            if not is_gpu_oom(e):
+                raise
+            from core.public_errors import public_exception_response
+
+            payload = public_exception_response(
+                e,
+                fallback="The TTS model could not be loaded.",
+            )
+            raise HTTPException(status_code=503, detail=payload["detail"]) from e
+        return execution
+
     issues = cue_issues(req.segments, req.segment_ids or [], fixed_windows=_fixed_windows,
                         source_duration=float(job.get("duration") or 0.0),
                         rescue=bool(req.auto_fit_overflow))
@@ -921,8 +949,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         # exactly as the renderer treats it: judge the text it would speak.
         from services.pronunciation import speech_text_preparer
 
+        short_engine_id, short_backend = await _dub_execution()
+
         def _spoken(rows):
-            prepare_text = speech_text_preparer()
+            prepare_text = speech_text_preparer(engine=short_backend or short_engine_id)
             return {issue["segment"] for issue in rows
                     if prepare_text(req.segments[issue["segment"]].text,
                                     req.segments[issue["segment"]].target_lang or req.language,
@@ -953,25 +983,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             },
         )
 
-    # ── Engine resolution (issue #312 class) ────────────────────────────────
-    # Every rendered segment clones either source speech or a saved profile,
-    # so every segment requires a cloning-capable local engine.
-    try:
-        engine_id, backend = await _resolve_dub_execution()
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        from core.failure import is_gpu_oom
-
-        if not is_gpu_oom(e):
-            raise
-        from core.public_errors import public_exception_response
-
-        payload = public_exception_response(
-            e,
-            fallback="The TTS model could not be loaded.",
-        )
-        raise HTTPException(status_code=503, detail=payload["detail"]) from e
+    engine_id, backend = await _dub_execution()
 
     # Resolve the global profile once for this job. Explicit Production
     # overrides remain authoritative, while ordinary Dubbing now follows the
@@ -1016,10 +1028,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
     async def _render(task_id, voice_lease, stage_dir, source_slices):
         total = len(req.segments)
-        from services.pronunciation import speech_text_preparer
+        from services.pronunciation import speech_text_preparer, transcript_of
 
         def _prepare_segments():
-            prepare_text = speech_text_preparer()
+            prepare_text = speech_text_preparer(engine=backend or engine_id)
             return [
                 # Edge space is outside the take's fingerprint, so keep it
                 # away from the engine's duration estimate too.
@@ -1033,7 +1045,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
         # One saved-row snapshot and one preparation per original input. Keys,
         # timeout budgets, batches, retries and silence checks share these bytes.
-        spoken_texts = await asyncio.to_thread(_prepare_segments)
+        prepared_texts = await asyncio.to_thread(_prepare_segments)
+        spoken_texts = [str(prepared) for prepared in prepared_texts]
+        # Character counts use the words, not any phoneme markup.
+        readable_texts = [transcript_of(prepared) for prepared in prepared_texts]
         preview_render = uuid.uuid4().hex
         if not planning:
             try:
@@ -2424,7 +2439,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # merged into the per-language job map after the loop.
                 if spoken_texts[i].strip() and generated_dur > 0:
                     _natural_dur_records[str(seg_id)] = {
-                        "chars": len(spoken_texts[i].strip()),
+                        "chars": len(readable_texts[i].strip()),
                         "dur": round(generated_dur, 4),
                     }
 
@@ -3162,6 +3177,7 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
     spoken_text = await asyncio.to_thread(
         prepare_speech_text, req.text, lang,
         profile_id=None if req.voice_match == "source_slice" else req.profile_id,
+        engine=backend,
     )
 
     own_ref = None

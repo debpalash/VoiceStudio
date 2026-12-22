@@ -2615,11 +2615,14 @@ async def generate_speech(
     # before native/streaming inference and chunking. Inline choices remain
     # active even when the request disables saved dictionary entries.
     try:
-        from services.pronunciation import prepare_speech_text
-        text = await asyncio.to_thread(
+        from services.pronunciation import prepare_speech_text, transcript_of
+        prepared = await asyncio.to_thread(
             prepare_speech_text, text, language, profile_id=resolved_profile_id,
             dictionary=pronounce and pronunciation_enabled(),
+            engine=backend_cls,
         )
+        # The engine input may hold phoneme markup; history keeps the words.
+        text, history_text = str(prepared), transcript_of(prepared)
         # Respellings can add blank lines: re-check the silence budget on the
         # text the engine will get, so an over-long plan is a 400, not a 500.
         try:
@@ -2897,7 +2900,7 @@ async def generate_speech(
                     )
 
                 _, meta = await _finalize_generation(
-                    audio_tensor, sample_rate, text=text, history_mode=history_mode,
+                    audio_tensor, sample_rate, text=history_text, history_mode=history_mode,
                     ref_audio_path=ref_audio_path, language=language,
                     instruct=instruct, resolved_profile_id=resolved_profile_id,
                     used_seed=used_seed, start_time=start_time, wav_bits=int(wav_bits),
@@ -3065,7 +3068,7 @@ async def generate_speech(
         # Watermark → save → history → prune → emit, shared with the streaming
         # path (see _finalize_generation) so both flows produce identical takes.
         audio_tensor, _meta = await _finalize_generation(
-            audio_tensor, sample_rate, text=text, history_mode=history_mode,
+            audio_tensor, sample_rate, text=history_text, history_mode=history_mode,
             ref_audio_path=ref_audio_path, language=language, instruct=instruct,
             resolved_profile_id=resolved_profile_id, used_seed=used_seed,
             start_time=start_time, already_marked=False, wav_bits=int(wav_bits), include_wav_bytes=True,
