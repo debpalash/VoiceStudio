@@ -5,6 +5,18 @@ import { rename as fsRename } from 'node:fs/promises';
 const TRANSIENT_RENAME_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const BACKOFF_MS = 25;
 
+/**
+ * Whether `error` is what Windows reports while another program holds a file.
+ * A deleted file a scanner still has open keeps its name until the handle closes,
+ * so removing its folder fails ENOTEMPTY although everything in it was deleted
+ * (#4926). A rename's ENOTEMPTY is real content at the destination, not a lock.
+ */
+export function isTransientLock(error: unknown): boolean {
+  const { code, syscall } = (error as NodeJS.ErrnoException | null) ?? {};
+  if (code === 'ENOTEMPTY') return syscall !== 'rename';
+  return !!code && TRANSIENT_RENAME_CODES.has(code);
+}
+
 export interface RenameRetryOptions {
   /** Attempts on Windows; every other platform tries once. */
   attempts?: number;
@@ -42,13 +54,12 @@ function transientDelay(
   { attempts = FILE_RENAME.attempts, capMs = FILE_RENAME.capMs, platform = process.platform },
 ): number | undefined {
   const limit = platform === 'win32' ? (attempts ?? 1) : 1;
-  const code = (error as NodeJS.ErrnoException).code;
-  if (attempt >= limit || !code || !TRANSIENT_RENAME_CODES.has(code)) return undefined;
+  if (attempt >= limit || !isTransientLock(error)) return undefined;
   return Math.min(BACKOFF_MS * 2 ** (attempt - 1), capMs ?? 400);
 }
 
 /**
- * Run `action`, retrying transient EPERM/EACCES/EBUSY on Windows with capped
+ * Run `action`, retrying a {@link isTransientLock} failure on Windows with capped
  * exponential backoff. Covers every filesystem step a Windows lock can block
  * (rename, copy over, remove), not only rename. The last error is rethrown;
  * other errors and other platforms fail on the first try.

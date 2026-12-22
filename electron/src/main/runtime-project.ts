@@ -27,6 +27,7 @@ export { clearCtranslate2ExecutableStack } from '../../scripts/native-compat.mjs
 import { downloadProxyEnv } from './proxy-env';
 import {
   DIRECTORY_RENAME,
+  isTransientLock,
   renameWithRetry,
   retryTransient,
   type RenameRetryOptions,
@@ -1226,9 +1227,6 @@ export async function runtimeCompatible(bundle: string, project: string): Promis
   }
 }
 
-const LOCKED = new Set(['EPERM', 'EACCES', 'EBUSY']);
-const isLocked = (error: unknown) =>
-  LOCKED.has((error as NodeJS.ErrnoException | null)?.code ?? '');
 /** Error code for "a runtime folder stayed locked by another program through every retry". */
 export const RUNTIME_FILES_LOCKED_CODE = 'RUNTIME_FILES_LOCKED';
 
@@ -1387,7 +1385,7 @@ export async function stageRuntimeSources(
     persist(() => remove(path)).then(
       () => true,
       (error: unknown) => {
-        if (!isLocked(error)) throw error;
+        if (!isTransientLock(error)) throw error;
         return false;
       },
     );
@@ -1439,14 +1437,14 @@ export async function stageRuntimeSources(
           }
           swapped = true;
         } catch (error) {
-          if (!isLocked(error)) throw error;
+          if (!isTransientLock(error)) throw error;
         }
       }
       if (!swapped) await persist(() => mirrorInPlace(pending, target, fs, platform));
     } catch (error) {
       // Only Windows file locks get the OneDrive/antivirus guidance; elsewhere
       // EPERM/EACCES is a real permission problem with its own guidance.
-      if (isLocked(error) && platform === 'win32') {
+      if (isTransientLock(error) && platform === 'win32') {
         throw runtimeFilesLockedError(target, error);
       }
       throw error;
