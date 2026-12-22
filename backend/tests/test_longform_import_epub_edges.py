@@ -123,7 +123,9 @@ def test_unsupported_compression_methods_are_rejected_before_opening(method):
         budget = li._ReadBudget(1024, 4096)
         with patch.object(book, "open", wraps=book.open) as opener:
             with pytest.raises(ValueError, match="unsupported compression method"):
-                li._read_member(book, "chapter.xhtml", budget)
+                li._read_member(book, "chapter.xhtml", budget, required=True)
+            # An optional one is skipped, so the rest of the book still imports.
+            assert li._read_member(book, "chapter.xhtml", budget) is None
             opener.assert_not_called()
 
 

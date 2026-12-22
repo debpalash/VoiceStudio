@@ -506,7 +506,9 @@ def _read_member(zf: zipfile.ZipFile, name: str, budget: _ReadBudget, *, require
             raise ValueError(f"not a valid EPUB: {name!r} is missing")
         return None
     if info.compress_type not in _EPUB_ALLOWED_COMPRESS_TYPES:
-        raise ValueError(f"EPUB member {name!r} uses an unsupported compression method")
+        if required:
+            raise ValueError(f"EPUB member {name!r} uses an unsupported compression method")
+        return None
     if not budget.allows(info):
         if required:
             raise ValueError(f"EPUB member {name!r} exceeds the import size limit")
