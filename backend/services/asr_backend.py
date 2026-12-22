@@ -5493,6 +5493,15 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
             return None  # weights the user supplied: loaded from there, never downloaded
         from api.routers.setup.models import get_model_catalog
         if require_installed:
+            if os.path.isabs(repo) or os.path.isdir(repo):
+                # A configured folder without usable weights. The payload goes to
+                # API clients, so it never names a path on this computer.
+                return {
+                    "error": ASR_MODEL_MISSING,
+                    "missing_repo_id": "unverified-local-model",
+                    "reason": "verification_failed",
+                    "recommended": None,
+                }
             if _repo_installed(repo, refresh=True):
                 return None
             return {
