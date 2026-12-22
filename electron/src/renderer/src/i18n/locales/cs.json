@@ -351,7 +351,9 @@
     "import_skipped_few": "Kvůli nepodporovaným fonémům byly vynechány {{count}} položky.",
     "import_skipped_many": "Kvůli nepodporovaným fonémům bylo vynecháno {{count}} položky.",
     "entries_count_few": "{{count}} položky",
-    "entries_count_many": "{{count}} položky"
+    "entries_count_many": "{{count}} položky",
+    "test_inert": "Nepoužito u aktivního enginu: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -403,7 +405,7 @@
     "port_in_use": "Port {{port}} je již používán jiným programem, zavřete jej nebo nastavte OMNIVOICE_PORT na volný port a zkuste to znovu.",
     "failed": "Místní motor se nepodařilo nastartovat.",
     "retry": "Zkusit znovu",
-    "elapsed": "{{seconds}}s uplynulo",
+    "elapsed": "Uplynulá doba {{time}}",
     "first_run_hint": "První spuštění může trvat několik minut, zatímco se připravuje prostředí Python.",
     "idle": "Čekám na lokální motor…",
     "port_in_use_short": "Port {{port}} je používán",
@@ -703,7 +705,19 @@
     "mic_not_found": "Nebyl nalezen žádný mikrofon.",
     "mic_busy": "Mikrofon je používán jinou aplikací.",
     "mic_error": "Nelze spustit nahrávání: {{message}}",
-    "recorder_unsupported": "Tento systém nemůže kódovat zvuk mikrofonu."
+    "recorder_unsupported": "Tento systém nedokáže zakódovat nahraný zvuk.",
+    "system_audio_setting": "Nahrávat systémový zvuk",
+    "system_audio_setting_desc": "Přidá do rekordéru klonování hlasu zdroj Systémový zvuk, který nahrává, co tento počítač přehrává. Ve výchozím stavu vypnuto.",
+    "source": "Zdroj zvuku",
+    "source_microphone": "Mikrofon",
+    "source_system": "Systémový zvuk",
+    "system_audio_hint": "Nahrává zvuk, který se aktuálně přehrává na tomto zařízení.",
+    "system_audio_denied": "Zachytávání systémového zvuku bylo zamítnuto nebo zrušeno. Zkontrolujte oprávnění pro záznam obrazovky nebo zvuku a zkuste to znovu.",
+    "system_audio_unavailable": "Nebyla zachycena žádná stopa systémového zvuku. Ujistěte se, že je povoleno sdílení zvuku a přehrává se médium.",
+    "system_audio_unsupported": "Zachytávání systémového zvuku není v tomto prostředí podporováno.",
+    "system_audio_error": "Systémový zvuk se nepodařilo zachytit. Zkontrolujte oprávnění pro záznam a zkuste to znovu, nebo přepněte na mikrofon.",
+    "system_audio_linux": "Systémový zvuk není na Linuxu k dispozici. Chcete-li jej nahrát, nastavte zdroj \"Monitor of …\" jako výchozí vstup systému (například v PulseAudio Volume Control) a poté vyberte Výchozí systémový jako vstupní zařízení.",
+    "system_audio_macos_version": "Systémový zvuk vyžaduje macOS 14.2 nebo novější."
   },
   "tts_errors": {
     "profile_language_rejected": "Automaticky používá jazyk hlasového profilu ({{language}}), který tento motor nepodporuje.Změňte jazyk profilu, vyberte podporovaný jazyk nebo přepněte motory.",
@@ -763,6 +777,9 @@
     "kind_convert": "Hlasová konverze"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Zatím tu nic není",
     "close": "Zavřít",
     "confirm": "Potvrdit",
@@ -999,6 +1016,7 @@
     "copy_failed": "Kopírování se nezdařilo",
     "exported": "Přepis exportován.",
     "failed": "Přepis se nezdařil",
+    "interrupted": "Výsledek tohoto přepisu už není k dispozici: vypršel nebo se VoiceStudio restartovalo. Přepište soubor znovu.",
     "identify_speakers": "Rozpoznat mluvčí",
     "speakers_unavailable": "Identifikace řečníka není k dispozici. Přepis byl uložen bez popisků řečníků.",
     "missing_model": "Není nainstalován žádný model převodu řeči na text – tato funkce ho potřebuje k přepisu zvuku.",
@@ -1262,6 +1280,8 @@
     "issue_qc_solution": "Poslouchejte tuto pasáž a zkontrolujte její text a načasování předtím, než se rozhodnete, zda chcete regenerovat.",
     "issue_fast": "Audio bylo zrychleno více než 1,5×.",
     "issue_fast_solution": "Pokud zní příliš rychle, zkraťte text nebo prodloužte jeho interval, pak tento segment regenerujte.",
+    "issue_source_slice": "Pro tento řádek chybí čistý zdrojový úsek o délce 3–15 s.",
+    "issue_source_slice_solution": "Upravte jeho časový interval nebo zvolte jiný režim hlasové shody a generujte znovu.",
     "regen_one": "Regenerovat tento segment…",
     "export_destination_hint": "Export otevře okno pro výběr názvu souboru a složky.",
     "export_saved": "Soubor byl uložen",
@@ -4631,7 +4651,9 @@
     "timeout": {
       "title": "Generace vypršela",
       "fix1": "Zkuste kratší pasáž",
-      "fix2": "Zvýšení časového limitu proxy serveru"
+      "fix2": "Zvýšení časového limitu proxy serveru",
+      "localFix1": "Použijte rychlejší nebo lehčí engine",
+      "localFix2": "Zkontrolujte používané zařízení"
     },
     "bad_response": {
       "title": "Neočekávaná odpověď ze serveru",

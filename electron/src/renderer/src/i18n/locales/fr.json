@@ -355,6 +355,8 @@
     "followed_by_placeholder": "Mot(s) suivant(s), ex. pipe, yesterday",
     "context_after": "après {{words}}",
     "context_before": "avant {{words}}",
+    "test_inert": "Non appliqué sur le moteur actif : {{entries}}",
+    "test_engine": "Moteur : {{engine}}",
     "import_replace_prompt_many": "Remplacer les {{count}} entrées existantes par le fichier importé ? Choisissez Non pour ajouter les entrées importées à côté.",
     "import_done_many": "{{count}} entrées importées.",
     "import_skipped_many": "{{count}} entrées ignorées : leur transcription phonétique n'est pas prise en charge.",
@@ -557,6 +559,7 @@
     "copy_failed": "Échec de la copie",
     "exported": "Transcriptions exportées",
     "failed": "Échec de la transcription ",
+    "interrupted": "Le résultat de cette transcription n'est plus disponible : il a expiré ou VoiceStudio a redémarré. Transcrivez à nouveau le fichier.",
     "identify_speakers": "Identifier les locuteurs",
     "speakers_unavailable": "L'identification des locuteurs n'est pas disponible. La transcription a été enregistrée sans étiquettes de locuteur.",
     "missing_model": "Aucun modèle de reconnaissance vocale n'est installé — cette fonction en a besoin pour transcrire l'audio.",
@@ -999,6 +1002,8 @@
     "issue_qc_solution": "Écoutez ce passage et vérifiez le texte et le minutage avant de décider de le régénérer.",
     "issue_fast": "L’audio a été accéléré de plus de 1,5×.",
     "issue_fast_solution": "Écoutez d’abord. Si le débit est trop rapide, raccourcissez le texte ou allongez l’intervalle, puis régénérez ce segment.",
+    "issue_source_slice": "Aucun extrait source propre de 3 à 15 s pour cette ligne.",
+    "issue_source_slice_solution": "Modifiez son intervalle ou choisissez un autre mode de correspondance de voix, puis relancez la génération.",
     "regen_one": "Régénérer ce segment…",
     "export_destination_hint": "L’export ouvre une fenêtre pour choisir le nom du fichier et le dossier.",
     "export_saved": "Fichier enregistré",
@@ -1094,6 +1099,9 @@
     "mirror_applied_many": "Indications ajoutées à {{count}} lignes"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Rien pour l'instant",
     "stop": "Arrêter",
     "resume": "Reprendre",
@@ -2347,7 +2355,7 @@
     "idle": "En attente du moteur local…",
     "log_label": "Journal du moteur",
     "port_in_use": "Le port {{port}} est déjà utilisé par un autre programme. Fermez-le ou définissez OMNIVOICE_PORT sur un port libre, puis réessayez.",
-    "elapsed": "{{seconds}} s écoulées",
+    "elapsed": "Temps écoulé : {{time}}",
     "first_run_hint": "Le premier démarrage peut prendre plusieurs minutes pendant la préparation de l’environnement Python.",
     "port_in_use_short": "Le port {{port}} est utilisé",
     "proxy_bypass_help": "Quittez complètement VoiceStudio, définissez HTTP_PROXY/HTTPS_PROXY avec l’URL du proxy et NO_PROXY avec les hôtes exclus dans un terminal, puis lancez VoiceStudio depuis ce terminal. Réessayer dans l’application ouverte ne charge pas les nouvelles variables d’environnement.",
@@ -3236,9 +3244,21 @@
     "too_short": "Enregistrement trop court",
     "loaded": "Enregistrement chargé.",
     "limit_reached": "Enregistrement arrêté à la limite de {{seconds}} secondes pour une référence vocale.",
-    "recorder_unsupported": "Ce système ne peut pas encoder le son du microphone.",
+    "recorder_unsupported": "Ce système ne peut pas encoder l’audio enregistré.",
+    "system_audio_setting": "Enregistrer l’audio système",
+    "system_audio_setting_desc": "Ajoute « Audio système » comme source dans l’enregistreur de clonage de voix, pour enregistrer ce que joue cet ordinateur. Désactivé par défaut.",
     "channels_mono": "Mono",
-    "microphone_number": "Microphone {{number}}"
+    "microphone_number": "Microphone {{number}}",
+    "source": "Source audio",
+    "source_microphone": "Microphone",
+    "source_system": "Audio système",
+    "system_audio_hint": "Capture le son en cours de lecture sur cet appareil.",
+    "system_audio_denied": "La capture de l’audio système a été refusée ou annulée. Vérifiez les autorisations de capture d’écran ou audio puis réessayez.",
+    "system_audio_unavailable": "Aucune piste audio système n’a été capturée. Vérifiez que le partage audio est activé et qu’un média est en lecture.",
+    "system_audio_unsupported": "La capture de l’audio système n’est pas prise en charge dans cet environnement.",
+    "system_audio_error": "Impossible de capturer l’audio système. Vérifiez vos autorisations de capture puis réessayez, ou passez au microphone.",
+    "system_audio_linux": "L’audio système n’est pas disponible sous Linux. Pour l’enregistrer, définissez la source « Monitor of … » comme entrée par défaut du système (par exemple dans PulseAudio Volume Control), puis choisissez Entrée système par défaut comme périphérique d’entrée.",
+    "system_audio_macos_version": "L’audio système nécessite macOS 14.2 ou une version ultérieure."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto utilise la langue du profil vocal ({{language}}), non prise en charge par ce moteur. Modifiez la langue du profil, choisissez une langue compatible ou changez de moteur.",
@@ -4605,7 +4625,9 @@
     "timeout": {
       "title": "La génération a expiré",
       "fix1": "Essayez un passage plus court",
-      "fix2": "Augmentez le délai d'attente du proxy"
+      "fix2": "Augmentez le délai d'attente du proxy",
+      "localFix1": "Utiliser un moteur plus rapide ou léger",
+      "localFix2": "Vérifier l'appareil utilisé"
     },
     "bad_response": {
       "title": "Réponse inattendue du serveur",

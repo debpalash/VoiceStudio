@@ -352,7 +352,9 @@
     "followed_by": "뒤에 오는 단어 (선택)",
     "followed_by_placeholder": "뒤 단어(들), 예: pipe, yesterday",
     "context_after": "{{words}} 뒤",
-    "context_before": "{{words}} 앞"
+    "context_before": "{{words}} 앞",
+    "test_inert": "활성 엔진에 적용되지 않음: {{entries}}",
+    "test_engine": "엔진: {{engine}}"
   },
   "preferences": {
     "title": "설정",
@@ -547,6 +549,7 @@
     "copy_failed": "복사 실패",
     "exported": "내보낸 녹취록",
     "failed": "받아쓰기 실패",
+    "interrupted": "이 전사 결과를 더 이상 사용할 수 없습니다. 만료되었거나 VoiceStudio가 다시 시작되었습니다. 파일을 다시 전사하세요.",
     "identify_speakers": "화자 식별",
     "speakers_unavailable": "화자 식별을 사용할 수 없습니다. 화자 라벨 없이 전사본이 저장되었습니다.",
     "missing_model": "음성 인식 모델이 설치되어 있지 않습니다 — 이 기능으로 오디오를 전사하려면 모델이 필요합니다.",
@@ -992,6 +995,8 @@
     "issue_qc_solution": "다시 생성할지 결정하기 전에 이 부분을 듣고 텍스트와 시간을 확인하세요.",
     "issue_fast": "오디오가 1.5배 넘게 빨라졌습니다.",
     "issue_fast_solution": "먼저 들어보세요. 너무 빠르면 텍스트를 줄이거나 간격을 늘린 뒤 다시 생성하세요.",
+    "issue_source_slice": "이 줄에는 3~15초 길이의 깨끗한 원본 클립이 없습니다.",
+    "issue_source_slice_solution": "시간 간격을 수정하거나 다른 음성 일치 모드를 선택한 뒤 다시 생성하세요.",
     "regen_one": "이 구간 다시 생성…",
     "export_destination_hint": "내보내기를 누르면 파일 이름과 폴더를 고르는 창이 열립니다.",
     "export_saved": "파일 저장됨",
@@ -1083,6 +1088,9 @@
     "transcribing_audio": "오디오 전사 중…"
   },
   "common": {
+    "duration_hours": "{{value}}시간",
+    "duration_minutes": "{{value}}분",
+    "duration_seconds": "{{value}}초",
     "empty": "아직 아무것도 없습니다",
     "stop": "중지",
     "resume": "재개",
@@ -2329,7 +2337,7 @@
     "idle": "로컬 엔진 대기 중…",
     "log_label": "엔진 로그",
     "port_in_use": "다른 프로그램이 포트 {{port}}을(를) 사용 중입니다. 해당 프로그램을 닫거나 OMNIVOICE_PORT를 사용 가능한 포트로 설정한 후 다시 시도하세요.",
-    "elapsed": "{{seconds}}초 경과",
+    "elapsed": "경과 시간 {{time}}",
     "first_run_hint": "처음 실행할 때 Python 환경을 준비하는 데 몇 분 정도 걸릴 수 있습니다.",
     "port_in_use_short": "포트 {{port}} 사용 중",
     "proxy_bypass_help": "VoiceStudio를 완전히 종료하고 터미널에서 HTTP_PROXY/HTTPS_PROXY를 프록시 URL로, NO_PROXY를 제외할 호스트로 설정한 다음 해당 터미널에서 VoiceStudio를 실행하세요. 실행 중인 앱에서 재시도해도 새 환경 변수가 적용되지 않습니다.",
@@ -3213,7 +3221,19 @@
     "too_short": "녹음이 너무 짧습니다",
     "loaded": "녹음을 불러왔습니다.",
     "limit_reached": "음성 레퍼런스 한도인 {{seconds}}초에서 녹음을 멈췄습니다.",
-    "recorder_unsupported": "이 시스템에서는 마이크 오디오를 인코딩할 수 없습니다."
+    "recorder_unsupported": "이 시스템에서는 녹음한 오디오를 인코딩할 수 없습니다.",
+    "system_audio_setting": "시스템 오디오 녹음",
+    "system_audio_setting_desc": "음성 복제 녹음기에 '시스템 오디오' 소스를 추가해 이 컴퓨터에서 재생 중인 소리를 녹음합니다. 기본값은 꺼짐입니다.",
+    "source": "오디오 소스",
+    "source_microphone": "마이크",
+    "source_system": "시스템 오디오",
+    "system_audio_hint": "이 기기에서 현재 재생 중인 미디어 또는 시스템 오디오를 녹음합니다.",
+    "system_audio_denied": "시스템 오디오 캡처가 거부되었거나 취소되었습니다. 화면 또는 오디오 캡처 권한을 확인한 후 다시 시도하세요.",
+    "system_audio_unavailable": "시스템 오디오 트랙을 캡처하지 못했습니다. 오디오 공유가 활성화되어 있고 미디어가 재생 중인지 확인하세요.",
+    "system_audio_unsupported": "이 환경에서는 시스템 오디오 캡처를 지원하지 않습니다.",
+    "system_audio_error": "시스템 오디오를 캡처할 수 없습니다. 캡처 권한을 확인하고 다시 시도하거나 마이크로 전환하세요.",
+    "system_audio_linux": "Linux에서는 시스템 오디오를 사용할 수 없습니다. 녹음하려면 \"Monitor of …\" 소스를 시스템 기본 입력으로 설정한 뒤(예: PulseAudio Volume Control), 입력 장치로 \"시스템 기본값\"을 선택하세요.",
+    "system_audio_macos_version": "시스템 오디오에는 macOS 14.2 이상이 필요합니다."
   },
   "tts_errors": {
     "profile_language_rejected": "자동은 이 엔진이 지원하지 않는 음성 프로필의 언어({{language}})를 사용합니다. 프로필 언어를 변경하거나 지원되는 언어 또는 다른 엔진을 선택하세요.",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "생성 시간이 초과되었습니다",
       "fix1": "더 짧은 구간으로 시도",
-      "fix2": "프록시 시간 제한 늘리기"
+      "fix2": "프록시 시간 제한 늘리기",
+      "localFix1": "더 빠르거나 가벼운 엔진 사용",
+      "localFix2": "사용 중인 장치 확인"
     },
     "bad_response": {
       "title": "서버에서 예상치 못한 응답이 왔습니다",

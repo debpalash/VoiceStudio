@@ -343,7 +343,9 @@
     "followed_by": "Diikuti oleh (opsyenal)",
     "followed_by_placeholder": "Perkataan seterusnya, e.g. paip, semalam",
     "context_after": "selepas {{words}}",
-    "context_before": "sebelum {{words}}"
+    "context_before": "sebelum {{words}}",
+    "test_inert": "Tidak digunakan pada enjin aktif: {{entries}}",
+    "test_engine": "Enjin: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -395,7 +397,7 @@
     "port_in_use": "Port {{port}} sudah digunakan oleh program lain. Tutup ia, atau tetapkan OMNIVOICE_PORT ke port bebas, kemudian cuba lagi.",
     "failed": "Enjin setempat tidak dapat dimulakan.",
     "retry": "Cuba lagi",
-    "elapsed": "{{seconds}}s berlalu",
+    "elapsed": "Masa berlalu {{time}}",
     "first_run_hint": "Jalankan pertama boleh mengambil beberapa minit sementara persekitaran Python disediakan.",
     "idle": "Menunggu enjin setempat…",
     "port_in_use_short": "Port {{port}} sedang digunakan",
@@ -693,7 +695,19 @@
     "mic_not_found": "Tiada mikrofon ditemui.",
     "mic_busy": "Mikrofon digunakan oleh aplikasi lain.",
     "mic_error": "Tak dapat memulakan rakaman: {{message}}",
-    "recorder_unsupported": "Sistem ini tidak dapat mengekod audio mikrofon."
+    "recorder_unsupported": "Sistem ini tidak dapat mengekod audio yang dirakam.",
+    "system_audio_setting": "Rakam audio sistem",
+    "system_audio_setting_desc": "Menambah Audio sistem sebagai sumber dalam perakam klon suara untuk merakam apa yang dimainkan komputer ini. Dimatikan secara lalai.",
+    "source": "Sumber audio",
+    "source_microphone": "Mikrofon",
+    "source_system": "Audio sistem",
+    "system_audio_hint": "Merakam audio yang sedang dimainkan pada peranti ini.",
+    "system_audio_denied": "Rakaman audio sistem ditolak atau dibatalkan. Semak kebenaran rakaman skrin atau audio dan cuba lagi.",
+    "system_audio_unavailable": "Tiada trek audio sistem dirakam. Pastikan perkongsian audio diaktifkan dan media sedang dimainkan.",
+    "system_audio_unsupported": "Rakaman audio sistem tidak disokong dalam persekitaran ini.",
+    "system_audio_error": "Tidak dapat merakam audio sistem. Semak kebenaran rakaman anda dan cuba lagi, atau tukar kepada mikrofon.",
+    "system_audio_linux": "Audio sistem tidak tersedia pada Linux. Untuk merakamnya, jadikan sumber \"Monitor of …\" sebagai input lalai sistem anda (contohnya dalam PulseAudio Volume Control), kemudian pilih Lalai sistem sebagai peranti input.",
+    "system_audio_macos_version": "Audio sistem memerlukan macOS 14.2 atau lebih baharu."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto menggunakan bahasa profil suara ({{language}}, yang enjin ini tidak sokong. Ubah bahasa profil, pilih bahasa yang disokong, atau tukar enjin.",
@@ -749,6 +763,9 @@
     "kind_convert": "Penukaran suara"
   },
   "common": {
+    "duration_hours": "{{value}}j",
+    "duration_minutes": "{{value}}m",
+    "duration_seconds": "{{value}}s",
     "empty": "Belum ada apa-apa di sini",
     "close": "Tutup",
     "confirm": "Sahkan",
@@ -985,6 +1002,7 @@
     "copy_failed": "Gagal menyalin",
     "exported": "Transkripsi diekspor.",
     "failed": "Gagal untuk mentranskripsi",
+    "interrupted": "Hasil transkripsi ini tidak lagi tersedia: ia telah tamat tempoh atau VoiceStudio dimulakan semula. Transkripsikan fail itu sekali lagi.",
     "identify_speakers": "Kenal pasti penutur",
     "speakers_unavailable": "Pengenalan pembicara tidak tersedia. Transkripsi disimpan tanpa label pembicara.",
     "missing_model": "Tiada model ucapan-ke-teks dipasang — ciri ini memerlukan satu untuk mentranskripsi audio.",
@@ -1248,6 +1266,8 @@
     "issue_qc_solution": "Dengarkan bahagian ini dan periksa teks dan masa sebelum memutuskan sama ada untuk mencipta semula.",
     "issue_fast": "Audio telah dipercepatkan lebih daripada 1.5x.",
     "issue_fast_solution": "Dengar dulu. Jika ia terdengar terlalu cepat, pendekkan teks atau panjangkan selangnya, kemudian cipta semula segmen ini.",
+    "issue_source_slice": "Tiada klip sumber bersih 3–15 s untuk baris ini.",
+    "issue_source_slice_solution": "Sunting selang masanya atau pilih mod padanan suara lain, kemudian jana semula.",
     "regen_one": "Cipta semula segmen ini…",
     "export_destination_hint": "Eksport membuka tetingkap untuk memilih nama fail dan folder.",
     "export_saved": "Fail disimpan",
@@ -3303,7 +3323,7 @@
     "cancelled": "Dibatalkan",
     "fitting": "Menyesuaikan masa",
     "segment": "Segmen {{current}} dari {{total}}",
-    "elapsed": "Terlalu {{time}}",
+    "elapsed": "Masa berlalu {{time}}",
     "pass": "Masa laluan {{pass}} · {{count}} segmen",
     "state_done": "Selesai",
     "state_active": "Dalam proses",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Generasi tamat masa",
       "fix1": "Cuba laluan yang lebih pendek",
-      "fix2": "Naikkan had masa proksi"
+      "fix2": "Naikkan had masa proksi",
+      "localFix1": "Gunakan enjin yang lebih pantas atau ringan",
+      "localFix2": "Semak peranti yang digunakan"
     },
     "bad_response": {
       "title": "Balasan tidak dijangka dari pelayan",

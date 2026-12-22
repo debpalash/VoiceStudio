@@ -343,7 +343,9 @@
     "followed_by": "Seuraa (valinnainen)",
     "followed_by_placeholder": "Seuraava sana (seuraavat sanat), esim. putki, eilen",
     "context_after": "jälkeen {{words}}",
-    "context_before": "ennen {{words}}"
+    "context_before": "ennen {{words}}",
+    "test_inert": "Ei käytössä aktiivisessa moottorissa: {{entries}}",
+    "test_engine": "Moottori: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -395,7 +397,7 @@
     "port_in_use": "Portti {{port}} on jo toisen ohjelman käytössä, sulje se tai aseta OMNIVOICE_PORT vapaaksi portiksi ja yritä uudelleen.",
     "failed": "Paikallinen moottori ei käynnistynyt.",
     "retry": "Yritä uudelleen",
-    "elapsed": "{{seconds}}s kulunut",
+    "elapsed": "Kulunut aika {{time}}",
     "first_run_hint": "Ensimmäinen suorittaminen voi kestää useita minuutteja, kun Python-ympäristöä valmistellaan.",
     "idle": "Odotetaan paikallista moottorin…",
     "port_in_use_short": "Portti {{port}} on käytössä",
@@ -693,7 +695,19 @@
     "mic_not_found": "Mikrofonia ei löytynyt.",
     "mic_busy": "Mikrofoni on toisen sovelluksen käytössä.",
     "mic_error": "Tallennus ei voitu aloittaa: {{message}}",
-    "recorder_unsupported": "Tämä järjestelmä ei voi koodata mikrofonin ääntä."
+    "recorder_unsupported": "Tämä järjestelmä ei voi koodata tallennettua ääntä.",
+    "system_audio_setting": "Tallenna järjestelmä-ääni",
+    "system_audio_setting_desc": "Lisää äänen kloonauksen tallentimeen lähteen Järjestelmä-ääni, jolla tallennetaan tietokoneen toistama ääni. Oletuksena pois.",
+    "source": "Äänilähde",
+    "source_microphone": "Mikrofoni",
+    "source_system": "Järjestelmä-ääni",
+    "system_audio_hint": "Tallentaa tällä laitteella parhaillaan toistettavaa ääntä.",
+    "system_audio_denied": "Järjestelmä-äänen tallennus estettiin tai peruttiin. Tarkista näytön tai äänen tallennusoikeudet ja yritä uudelleen.",
+    "system_audio_unavailable": "Järjestelmän ääniraitaa ei saatu talteen. Varmista, että äänen jakaminen on käytössä ja media toistuu.",
+    "system_audio_unsupported": "Järjestelmä-äänen tallennusta ei tueta tässä ympäristössä.",
+    "system_audio_error": "Järjestelmä-ääntä ei voitu tallentaa. Tarkista tallennusoikeutesi ja yritä uudelleen tai vaihda mikrofoniin.",
+    "system_audio_linux": "Järjestelmä-ääni ei ole käytettävissä Linuxissa. Tallentaaksesi sen aseta \"Monitor of …\" -lähde järjestelmän oletustuloksi (esimerkiksi PulseAudio Volume Controlissa) ja valitse sitten tulolaitteeksi Järjestelmän oletus.",
+    "system_audio_macos_version": "Järjestelmä-ääni vaatii macOS 14.2:n tai uudemman."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto käyttää ääniprofiilin kieltä ({{language}}), jota tämä moottori ei tue. Vaihda profiilin kieltä, valitse tuettu kieli tai vaihda moottoreita.",
@@ -749,6 +763,9 @@
     "kind_convert": "Äänen muuntaminen"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Täällä ei ole vielä mitään",
     "close": "Sulje",
     "confirm": "Vahvista",
@@ -985,6 +1002,7 @@
     "copy_failed": "Kopiointi epäonnistui",
     "exported": "Puheluettelo vietiin.",
     "failed": "Litterointi epäonnistui",
+    "interrupted": "Tämän litteroinnin tulos ei ole enää saatavilla: se on vanhentunut tai VoiceStudio on käynnistynyt uudelleen. Litteroi tiedosto uudelleen.",
     "identify_speakers": "Tunnista puhujat",
     "speakers_unavailable": "Puhujan tunnistus ei ole käytettävissä. Puheteksti tallennettiin ilman puhujatunnisteita.",
     "missing_model": "Puheen muuntamista tekstiksi ei ole asennettuna – tämä ominaisuus tarvitsee sellaisen äänen transkriptiota varten.",
@@ -1248,6 +1266,8 @@
     "issue_qc_solution": "Kuuntele tämä kohta ja tarkista sen teksti ja ajoitus ennen kuin päätät, haluatko uudistua.",
     "issue_fast": "Ääni oli kiihdytetty yli 1.5x.",
     "issue_fast_solution": "Jos se kuulostaa liian nopealta, lyhennä tekstiä tai pidennä sen väliä ja luo sitten tämä segmentti uudelleen.",
+    "issue_source_slice": "Tälle riville ei ole puhdasta 3–15 s:n lähdeleikettä.",
+    "issue_source_slice_solution": "Muokkaa aikaväliä tai valitse toinen äänivastaavuustila ja luo uudelleen.",
     "regen_one": "Luo tämä segmentti uudelleen…",
     "export_destination_hint": "Vie avaa ikkunan, jossa voit valita tiedoston nimen ja kansion.",
     "export_saved": "Tiedosto tallennettu",
@@ -3303,7 +3323,7 @@
     "cancelled": "Peruutettu",
     "fitting": "Ajoitusten säätäminen",
     "segment": "Segmentti {{current}} / {{total}}",
-    "elapsed": "Kulunut {{time}}",
+    "elapsed": "Kulunut aika {{time}}",
     "pass": "Aikavälin läpikäynti {{pass}} · {{count}} segmentit",
     "state_done": "Valmis",
     "state_active": "Kehitteillä olevat tuotteet",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Sukupolvi aikakatkaistu",
       "fix1": "Kokeile lyhyempää reittiä",
-      "fix2": "Nosta välityspalvelimen aikakatkaisua"
+      "fix2": "Nosta välityspalvelimen aikakatkaisua",
+      "localFix1": "Käytä nopeampaa tai kevyempää moottoria",
+      "localFix2": "Tarkista käytössä oleva laite"
     },
     "bad_response": {
       "title": "Palvelimen odottamaton vastaus",

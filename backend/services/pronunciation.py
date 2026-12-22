@@ -33,6 +33,7 @@ import json
 import logging
 import os
 import re
+import sys
 import threading
 import unicodedata
 from collections import OrderedDict
@@ -41,9 +42,95 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from core.language_variants import VARIANT_CODES as _VARIANT_CODES
+from services.cmu_arpabet import CMU_TAG_RE, CMU_TOKEN
 from services.dub_qc import _NO_SPACE_SCRIPT
+from services.expression import (
+    COSYVOICE_INLINE_TAGS,
+    DRAMA3_INLINE_TAGS,
+    OMNIVOICE_INLINE_TAGS,
+)
+from services.reference_transcript import _CONTROL_TAG_RE, _EMOTION_TAG_RE
 
 logger = logging.getLogger("omnivoice.pronunciation")
+
+#: Phoneme notations natively supported by OmniVoice models (bracketed CMU
+#: ARPABET tokens such as ``[B EY1 S]``, per ``docs/engines/omnivoice.md``).
+OMNIVOICE_PHONEME_FORMATS: tuple[str, ...] = ("cmu",)
+
+_ENGINE_PHONEME_FORMATS: dict[str, tuple[str, ...]] = {
+    "omnivoice": OMNIVOICE_PHONEME_FORMATS,
+    "omnivoice-subprocess": OMNIVOICE_PHONEME_FORMATS,
+    "omnivoice-mps-subprocess": OMNIVOICE_PHONEME_FORMATS,
+    "omnivoice-gguf": OMNIVOICE_PHONEME_FORMATS,
+}
+
+
+def phoneme_formats_for_engine(engine=None) -> tuple[str, ...]:
+    """Phoneme notations (e.g. ``('cmu',)``) honored by ``engine``; ``()`` when unknown/none."""
+    if engine is None or engine == "":
+        return ()
+    if isinstance(engine, str):
+        bid = engine.strip().lower()
+        # The registry synthesis resolves through is the authority; the static
+        # table only covers callers that have not loaded it.
+        resolve = getattr(sys.modules.get("services.tts_backend"), "get_backend_class", None)
+        if resolve is not None:
+            try:
+                return phoneme_formats_for_engine(resolve(bid))
+            except Exception:  # noqa: BLE001 — unknown or unimportable engine
+                logger.debug("No registered engine for phoneme lookup", exc_info=True)
+        return _ENGINE_PHONEME_FORMATS.get(bid, ())
+    declared = getattr(engine, "phoneme_formats", None)
+    if isinstance(declared, (tuple, list, set, frozenset)):
+        items = sorted(declared, key=str) if isinstance(declared, (set, frozenset)) else declared
+        cleaned = tuple(
+            dict.fromkeys(
+                fmt.strip().lower()
+                for fmt in items
+                if isinstance(fmt, str) and fmt.strip()
+            )
+        )
+        if cleaned:
+            return cleaned
+        # An adapter explicitly declaring ``phoneme_formats = ()`` opts out.
+        return ()
+    engine_id = getattr(engine, "id", None)
+    if isinstance(engine_id, str):
+        return _ENGINE_PHONEME_FORMATS.get(engine_id.strip().lower(), ())
+    return ()
+
+
+# Phoneme rules shared with the dictionary's save validation and PLS importer:
+# IPA is a charset gate; CMU/ARPABET accepts the 39 standard phonemes
+# (15 vowels with optional stress digit 0-2, plus 24 consonants without
+# stress digits).
+IPA_BAD = re.compile(r"[\[\]\|\x00-\x1f]")
+
+
+def phonemes_ok(kind: str, text: str) -> bool:
+    """Whether ``text`` is a phoneme string the dictionary accepts for ``kind``."""
+    text = (text or "").strip()
+    if not text:
+        return False
+    if kind == "cmu":
+        return all(CMU_TOKEN.match(token) for token in text.split())
+    return not IPA_BAD.search(text)
+
+
+def format_phoneme_markup(kind: str, replacement: str) -> Optional[str]:
+    """Lower a validated phoneme ``replacement`` to inline engine markup, or ``None``.
+
+    Returns ``None`` on malformed data so synthesis degrades cleanly to literal
+    graphemes rather than handing broken bracket markup to a model (Spec 01 §R3).
+    """
+    etype = (kind or "").strip().lower()
+    raw = (replacement or "").strip()
+    if etype == "cmu":
+        if not phonemes_ok("cmu", raw):
+            logger.warning("Ignoring invalid stored CMU phoneme %r during synthesis prep", raw)
+            return None
+        return "[" + " ".join(raw.split()).upper() + "]"
+    return None
 
 MAX_CONTEXT_CHARS = 512
 _CONTEXT_SPLIT_RE = re.compile(r"[,|\n]+")
@@ -145,11 +232,21 @@ def _compile(lexicon: dict[str, str]) -> tuple[Optional[re.Pattern], dict[str, s
 
 
 def _lexicon_matcher(lexicon: Optional[dict]):
-    """``text -> text`` applying ``lexicon`` in one pass, or ``None`` when empty."""
+    """``text -> text`` applying ``lexicon`` in one pass, or ``None`` when empty.
+    A list passed as ``hits`` collects ``(start, end, replacement)``."""
     pattern, lookup = _compile(normalize_lexicon(lexicon))
     if pattern is None:
         return None
-    return lambda text: pattern.sub(lambda m: lookup[m.lastgroup], text)
+
+    def _substitute(text: str, hits: Optional[list] = None) -> str:
+        def replace(m: re.Match) -> str:
+            if hits is not None:
+                hits.append((*m.span(), lookup[m.lastgroup]))
+            return lookup[m.lastgroup]
+
+        return pattern.sub(replace, text)
+
+    return _substitute
 
 
 def apply_lexicon(text: str, lexicon: Optional[dict]) -> str:
@@ -367,20 +464,45 @@ def _row_profile(e) -> str:
         return ""
 
 
-def _overlay(base: dict[str, str], layer: dict[str, str]) -> None:
+def _overlay(
+    base: dict[str, str],
+    layer: dict[str, str],
+    buckets: Optional[dict[tuple[int, object], list[str]]] = None,
+) -> None:
     """Merge ``layer`` over ``base`` so it wins even against a case variant.
 
     The matcher breaks equal-length case-variant ties by entry order (#2728),
     so a voice's ``gif`` must land after a language ``GIF`` — and a key that
     already exists moves to the end rather than keeping its older slot.
+    Indexing ``base`` by ``(len(term), _ignorecase_key(term))`` keeps large
+    dictionary overlays linear while still checking exact ``re.IGNORECASE``
+    equivalence within each bucket (``Straße`` and ``STRASSE`` stay distinct).
     """
+    if not layer:
+        return
+    if buckets is None:
+        buckets = {}
+        for k in base:
+            buckets.setdefault((len(k), _ignorecase_key(k)), []).append(k)
     for term, value in layer.items():
-        # Same equivalence the matcher uses (re.IGNORECASE), not casefold:
-        # ``Straße`` and ``STRASSE`` are distinct words and must both survive.
-        same = re.compile(re.escape(term), re.IGNORECASE)
-        for old in [k for k in base if same.fullmatch(k)]:
-            del base[old]
+        bkey = (len(term), _ignorecase_key(term))
+        candidates = buckets.get(bkey)
+        if candidates:
+            if len(candidates) == 1 and candidates[0] == term:
+                base.pop(term, None)
+                candidates.clear()
+            else:
+                same = re.compile(re.escape(term), re.IGNORECASE)
+                remaining: list[str] = []
+                for old in candidates:
+                    if old == term or same.fullmatch(old) is not None:
+                        base.pop(old, None)
+                    else:
+                        remaining.append(old)
+                candidates[:] = remaining
+        base.pop(term, None)
         base[term] = value
+        buckets.setdefault(bkey, []).append(term)
 
 
 def normalize_context_phrases(value: Optional[str], *, max_chars: Optional[int] = None) -> tuple[str, ...]:
@@ -463,7 +585,7 @@ def _compile_phrase_matcher(phrase: str) -> _PhraseMatcher:
 
 @dataclass(frozen=True)
 class ContextualRule:
-    """One enabled respelling rule with optional neighbor context constraints."""
+    """One enabled pronunciation rule with optional neighbor context constraints."""
 
     term: str
     replacement: str
@@ -472,6 +594,7 @@ class ContextualRule:
     scope_rank: int
     order_index: int
     term_re: re.Pattern[str]
+    notation_rank: int = 0
 
 
 def _row_context(e, field: str) -> str:
@@ -500,6 +623,7 @@ def _make_contextual_rule(
     followed_by: str = "",
     scope_rank: int = 0,
     order_index: int = 0,
+    notation_rank: int = 0,
 ) -> ContextualRule:
     pre_phrases = sorted(normalize_context_phrases(preceded_by), key=len, reverse=True)
     fol_phrases = sorted(normalize_context_phrases(followed_by), key=len, reverse=True)
@@ -511,6 +635,7 @@ def _make_contextual_rule(
         scope_rank=scope_rank,
         order_index=order_index,
         term_re=re.compile(re.escape(term), re.IGNORECASE),
+        notation_rank=notation_rank,
     )
 
 
@@ -603,7 +728,7 @@ def _pick_contextual_rule(
     term_start: int,
     term_end: int,
 ) -> Optional[ContextualRule]:
-    best_key: Optional[tuple[int, int, int, int]] = None
+    best_key: Optional[tuple[int, int, int, int, int]] = None
     best_rule: Optional[ContextualRule] = None
     for rule in rules:
         if rule.term_re.fullmatch(matched_term) is None:
@@ -615,7 +740,7 @@ def _pick_contextual_rule(
         if rule.followed and fol_len == 0:
             continue
         sides = (1 if rule.preceded else 0) + (1 if rule.followed else 0)
-        key = (rule.scope_rank, sides, pre_len + fol_len, rule.order_index)
+        key = (rule.scope_rank, sides, pre_len + fol_len, rule.notation_rank, rule.order_index)
         if best_key is None or key > best_key:
             best_key = key
             best_rule = rule
@@ -762,7 +887,7 @@ def _contextual_matcher(rules: list[ContextualRule]):
                 return hit
         return None
 
-    def _substitute(text: str) -> str:
+    def _substitute(text: str, hits: Optional[list] = None) -> str:
         # A span whose context fails is not consumed: shorter terms at the same
         # start are tried, then the scan moves one character on, so an
         # overlapping term (``York Times`` after a ``New York`` that wanted
@@ -781,6 +906,8 @@ def _contextual_matcher(rules: list[ContextualRule]):
             end, replacement = hit
             out.append(text[emitted:m.start()])
             out.append(replacement)
+            if hits is not None:
+                hits.append((m.start(), end, replacement))
             emitted = pos = max(end, m.start() + 1)
         out.append(text[emitted:])
         return "".join(out)
@@ -789,11 +916,21 @@ def _contextual_matcher(rules: list[ContextualRule]):
 
 
 def rules_for_language(
-    entries, language: Optional[str], profile_id: Optional[str] = None,
+    entries,
+    language: Optional[str],
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
 ) -> list[ContextualRule]:
-    """Return active ``respelling`` rules in scope as ``ContextualRule`` objects."""
+    """Return active pronunciation rules in scope as ``ContextualRule`` objects.
+
+    Includes ``respelling`` rules plus phoneme entries whose type ``engine``
+    natively honors (lowered to inline engine markup). Unsupported phoneme
+    notations stay inert, so a respelling fallback still takes over.
+    """
     scope_matches = _scope_matcher(language)
     voice = (profile_id or "").strip()
+    supported = frozenset(phoneme_formats_for_engine(engine))
     out: list[ContextualRule] = []
     for order_index, e in enumerate(entries or []):
         try:
@@ -805,9 +942,18 @@ def rules_for_language(
         if not term:
             continue
         etype = (e["type"] or "respelling").strip().lower()
-        if etype != "respelling":
+        raw_rep = e["replacement"] if e["replacement"] is not None else ""
+        if etype == "respelling":
+            replacement = str(raw_rep)
+            notation_rank = 0
+        elif etype in supported:
+            lowered = format_phoneme_markup(etype, str(raw_rep))
+            if lowered is None:
+                continue
+            replacement = lowered
+            notation_rank = 1
+        else:
             continue
-        replacement = e["replacement"] if e["replacement"] is not None else ""
         row_voice = _row_profile(e)
         if row_voice and row_voice != voice:
             continue
@@ -820,22 +966,27 @@ def rules_for_language(
             continue
         out.append(_make_contextual_rule(
             term,
-            str(replacement),
+            replacement,
             preceded_by=_row_context(e, "preceded_by"),
             followed_by=_row_context(e, "followed_by"),
             scope_rank=rank,
             order_index=order_index,
+            notation_rank=notation_rank,
         ))
     return out
 
 
 def active_terms_for_language(
-    entries, language: Optional[str], profile_id: Optional[str] = None,
+    entries,
+    language: Optional[str],
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
 ) -> list[str]:
-    """Unique active ``respelling`` terms in scope, longest-first (for dry-run UI)."""
+    """Unique active pronunciation terms in scope, longest-first (for dry-run UI)."""
     seen: list[str] = []
     seen_set: set[str] = set()
-    for rule in rules_for_language(entries, language, profile_id):
+    for rule in rules_for_language(entries, language, profile_id, engine=engine):
         if rule.term not in seen_set:
             seen_set.add(rule.term)
             seen.append(rule.term)
@@ -843,34 +994,39 @@ def active_terms_for_language(
     return seen
 
 
+def _set_layer_entry(layer: dict[str, str], term: str, replacement: str) -> None:
+    """Insert ``term`` at the end of ``layer`` so newer rows beat earlier variants."""
+    layer.pop(term, None)
+    layer[term] = replacement
+
+
 def entries_for_language(
-    entries, language: Optional[str], profile_id: Optional[str] = None,
+    entries,
+    language: Optional[str],
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
 ) -> dict[str, str]:
     """Collapse unconditional DB rows into a ``{term: replacement}`` map for ``apply_lexicon``.
 
     Filters to ``enabled`` rows whose scope is global (``*``) OR whose language
-    resolves to the request language (see ``language_scope_key``). Only the **respelling** path produces a
-    plain substitution here (Phase 1); IPA/CMU rows that carry no respelling are
-    skipped at this layer (they're handled — or honestly degraded — by the
-    engine-markup path, never silently mangling text). Contextual entries (with
-    ``preceded_by`` or ``followed_by``) are excluded here and handled by
-    ``apply_pronunciation`` so a context-restricted entry never overwrites the
-    flat map unconditionally. A language-specific row
-    overrides a global row with the same (case-folded) term, so a per-language
-    pronunciation can refine the global default.
-
-    Rows with a ``profile_id`` belong to one voice (#3873) and apply only when
-    ``profile_id`` is that voice, so voices never see each other's entries and
-    a request without a voice sees none of them. Precedence, most specific
-    last (it wins): global → language → voice → voice + language.
-
-    ``entries`` is any iterable of mappings/rows with ``term``, ``replacement``,
-    ``type``, ``language``, ``enabled`` keys (a ``sqlite3.Row`` works directly).
+    resolves to the request language (see ``language_scope_key``). When ``engine``
+    declares phoneme support (e.g. ``cmu`` on OmniVoice), honored phoneme rows
+    lower to inline markup and win over same-scope ``respelling`` fallbacks;
+    unsupported phoneme rows stay skipped so ``respelling`` fallbacks still apply
+    and unsupported phonemes never mangle the grapheme stream. Contextual entries
+    (with ``preceded_by`` or ``followed_by``) are excluded here and handled by
+    ``apply_pronunciation``.
     """
     scope_matches = _scope_matcher(language)
     voice = (profile_id or "").strip()
+    supported = frozenset(phoneme_formats_for_engine(engine))
     # Layers, least to most specific: global, language, voice, voice+language.
-    layers: list[dict[str, str]] = [{}, {}, {}, {}]
+    # Each layer stores respellings separately from lowered phonemes so an
+    # honored phoneme wins over a respelling fallback in the same scope while a
+    # higher-specificity scope (voice / language) still wins overall.
+    respelling_layers: list[dict[str, str]] = [{}, {}, {}, {}]
+    phoneme_layers: list[dict[str, str]] = [{}, {}, {}, {}]
     for e in entries:
         try:
             if not int(e["enabled"]):
@@ -881,11 +1037,17 @@ def entries_for_language(
         if not term:
             continue
         etype = (e["type"] or "respelling").strip().lower()
-        replacement = e["replacement"] if e["replacement"] is not None else ""
-        # Phase 1: only respelling rows substitute text. IPA/CMU rows without a
-        # respelling fall through (Phase 2 lowers them to engine markup); we do
-        # NOT feed a raw IPA string into the grapheme stream.
-        if etype != "respelling":
+        raw_rep = e["replacement"] if e["replacement"] is not None else ""
+        if etype == "respelling":
+            replacement = str(raw_rep)
+            target_layers = respelling_layers
+        elif etype in supported:
+            lowered = format_phoneme_markup(etype, str(raw_rep))
+            if lowered is None:
+                continue
+            replacement = lowered
+            target_layers = phoneme_layers
+        else:
             continue
         if normalize_context_phrases(_row_context(e, "preceded_by")) or normalize_context_phrases(_row_context(e, "followed_by")):
             continue
@@ -894,39 +1056,86 @@ def entries_for_language(
             continue
         scope = (e["language"] or _ALL_LANG).strip() or _ALL_LANG
         if scope == _ALL_LANG:
-            layers[2 if row_voice else 0][term] = str(replacement)
+            _set_layer_entry(target_layers[2 if row_voice else 0], term, replacement)
         elif scope_matches is not None and scope_matches(scope):
-            layers[3 if row_voice else 1][term] = str(replacement)
-    merged = dict(layers[0])
-    merged.update(layers[1])  # language rows override global on the same term
-    if layers[2] or layers[3]:
-        _overlay(merged, layers[2])
-        _overlay(merged, layers[3])
+            _set_layer_entry(target_layers[3 if row_voice else 1], term, replacement)
+    merged = dict(respelling_layers[0])
+    has_overlays = bool(phoneme_layers[0]) or any(
+        respelling_layers[i] or phoneme_layers[i] for i in (1, 2, 3)
+    )
+    if has_overlays:
+        buckets: dict[tuple[int, object], list[str]] = {}
+        for k in merged:
+            buckets.setdefault((len(k), _ignorecase_key(k)), []).append(k)
+        if phoneme_layers[0]:
+            _overlay(merged, phoneme_layers[0], buckets)
+        for layer_idx in (1, 2, 3):
+            if respelling_layers[layer_idx]:
+                _overlay(merged, respelling_layers[layer_idx], buckets)
+            if phoneme_layers[layer_idx]:
+                _overlay(merged, phoneme_layers[layer_idx], buckets)
     return merged
 
 
+def _inert_entry_matches_segments(entry, term: str, segments: list[str]) -> bool:
+    """True when ``term`` (and any stored context) matches a non-override segment."""
+    pat = re.compile(
+        f"{_boundary_prefix(term)}{re.escape(term)}{_boundary_suffix(term)}",
+        re.IGNORECASE,
+    )
+    pre = _row_context(entry, "preceded_by")
+    fol = _row_context(entry, "followed_by")
+    rule = _make_contextual_rule(term, "", preceded_by=pre, followed_by=fol) if (pre or fol) else None
+    for seg in segments:
+        if not seg:
+            continue
+        for m in pat.finditer(seg):
+            # Guard combining-mark word boundaries (Indic matras, Arabic/Urdu harakat, NFD accents).
+            if _in_word(term[:1]) and m.start() > 0 and _in_word(seg[m.start() - 1]):
+                continue
+            if _in_word(term[-1:]) and m.end() < len(seg) and _in_word(seg[m.end()]):
+                continue
+            if rule is not None:
+                if rule.preceded and _match_preceded(seg, m.start(), m.group(0), rule.preceded) == 0:
+                    continue
+                if rule.followed and _match_followed(seg, m.end(), m.group(0), rule.followed) == 0:
+                    continue
+            return True
+    return False
+
+
 def inert_entries_for_language(
-    entries, language: str | None, profile_id: Optional[str] = None,
+    entries,
+    language: str | None,
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
+    text: Optional[str] = None,
 ) -> list[dict]:
-    """Enabled entries that MATCH the language but cannot be applied yet.
+    """Enabled entries that MATCH the language/voice but cannot be applied on ``engine``.
 
-    Settings offers three notations — Respelling, IPA, CMU — and only
-    respelling substitutes text today. IPA and CMU rows save cleanly, are
-    validated, get a badge and can be toggled on, and are then dropped before
-    term matching. Nothing downstream reads them.
+    Settings offers three notations — Respelling, IPA, CMU. Respelling applies
+    everywhere, and phoneme rows apply where ``engine`` supports their format
+    (e.g. CMU on OmniVoice). Phoneme rows whose format is not supported by
+    ``engine`` (or when ``engine`` is unspecified) are dropped before matching
+    and reported here (#1949) so dry-runs never silently claim nothing matched.
 
-    That is Phase 1 behaving as designed; the gap is that it is INVISIBLE.
-    "Test a sentence" reported "No entries match; spoken as written" for a
-    term that does match, which is not a degraded answer but a wrong one, and
-    it sent the user off to re-type an entry that was already correct (#1949).
-
-    docs/specs/01-expressive-tts.md asked for exactly the opposite — such
-    entries "passed through and flagged 'phoneme not honored on this
-    engine' (parity-rule: visible degradation)". This is that flag: the
-    caller can now say WHY nothing happened instead of implying nothing
-    matched.
+    When ``text`` is provided (such as from ``/pronunciation/test``), filter
+    results to terms whose word boundaries and optional context actually match
+    ``text`` outside ``[[...]]`` overrides and ``[...]`` tags so unrelated rows
+    never add noise.
     """
+    if text is not None and not text:
+        return []
+    plain_segments = _plain_text_segments(text) if text is not None else None
+    folded_segments = (
+        [_ignorecase_key(seg) for seg in plain_segments if seg]
+        if plain_segments is not None and _sre_tolower is not None
+        else None
+    )
     scope_matches = _scope_matcher(language)
+    supported = frozenset(phoneme_formats_for_engine(engine))
+    seen: set[tuple[object, str]] = set()
     out: list[dict] = []
     for e in entries or []:
         try:
@@ -938,7 +1147,8 @@ def inert_entries_for_language(
         if not term:
             continue
         etype = (e["type"] or "respelling").strip().lower()
-        if etype == "respelling":
+        raw_rep = e["replacement"] if e["replacement"] is not None else ""
+        if etype == "respelling" or (etype in supported and phonemes_ok(etype, str(raw_rep))):
             continue
         row_voice = _row_profile(e)
         if row_voice and row_voice != (profile_id or "").strip():
@@ -946,6 +1156,19 @@ def inert_entries_for_language(
         scope = (e["language"] or _ALL_LANG).strip() or _ALL_LANG
         if scope != _ALL_LANG and (scope_matches is None or not scope_matches(scope)):
             continue
+        term_key = _ignorecase_key(term)
+        key = (term_key, etype)
+        if key in seen:
+            continue
+        if (
+            folded_segments is not None
+            and isinstance(term_key, str)
+            and not any(isinstance(fseg, str) and term_key in fseg for fseg in folded_segments)
+        ):
+            continue
+        if plain_segments is not None and not _inert_entry_matches_segments(e, term, plain_segments):
+            continue
+        seen.add(key)
         out.append({"term": term, "type": etype})
     return out
 
@@ -968,6 +1191,80 @@ def inert_entries_for_language(
 # bound caps per-position work; an inline override is a short respelling, so 256
 # chars is far more than any real ``[[term|replacement]]`` needs.
 _INLINE_RE = re.compile(r"\[\[([^\]]{0,256})\]\]")
+_SPELL_TAG_RE = re.compile(r"\[(/?)spell\]", re.IGNORECASE)
+# Every bracketed span: an inline override (group 1), a multiline
+# ``[emotion:...]`` direction, or a single-line ``[...]``. No alternative allows
+# an inner bracket (``[[...]]`` is capped), so matching stays linear.
+_BRACKET_TOKEN_RE = re.compile(
+    r"\[\[([^\]]{0,256})\]\]"
+    r"|\[emotion:[^\[\]]*\]"
+    r"|\[[^\[\]\n]*\]",
+    re.IGNORECASE,
+)
+_REACTION_TAGS = frozenset(
+    tag.lower()
+    for tags in (OMNIVOICE_INLINE_TAGS, COSYVOICE_INLINE_TAGS, DRAMA3_INLINE_TAGS)
+    for tag in tags
+)
+
+
+def _is_control_tag(tag: str) -> bool:
+    """True for a recognised speech control, reaction tag or phoneme markup.
+
+    Only these are protected from the dictionary. Any other bracketed text is
+    ordinary text (``docs/specs/01-expressive-tts.md``).
+    """
+    return (
+        tag.lower() in _REACTION_TAGS
+        or _CONTROL_TAG_RE.fullmatch(tag) is not None
+        or _EMOTION_TAG_RE.fullmatch(tag) is not None
+        or CMU_TAG_RE.fullmatch(tag) is not None
+    )
+
+
+def _bracket_terms(
+    rows,
+    lexicon: Optional[dict] = None,
+    *,
+    language: Optional[str] = None,
+    profile_id: Optional[str] = None,
+) -> frozenset[str]:
+    """Saved terms in force here that contain a bracket. A disabled entry, or one
+    for another language or voice, is not in force."""
+    terms = [str(t) for t in normalize_lexicon(lexicon)]
+    scope_matches = _scope_matcher(language)
+    for row in rows:
+        try:
+            term = str(row["term"] or "").strip()
+            if "[" not in term or not int(row["enabled"]):
+                continue
+            voice = _row_profile(row)
+            if voice and voice != (profile_id or "").strip():
+                continue
+            scope = (row["language"] or _ALL_LANG).strip() or _ALL_LANG
+            if scope != _ALL_LANG and (scope_matches is None or not scope_matches(scope)):
+                continue
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        terms.append(term)
+    return frozenset(t for t in terms if "[" in t)
+
+
+def _plain_text_segments(text: str) -> list[str]:
+    """Spoken segments of ``text`` outside inline overrides and control tags."""
+    if "[" not in text:
+        return [text]
+    segs: list[str] = []
+    last = 0
+    for m in _BRACKET_TOKEN_RE.finditer(text):
+        if m.group(1) is None and not _is_control_tag(m.group(0)):
+            continue
+        if m.start() > last:
+            segs.append(text[last:m.start()])
+        last = m.end()
+    if last < len(text):
+        segs.append(text[last:])
+    return segs
 
 
 def _inline_replacement(m: re.Match) -> str:
@@ -994,19 +1291,99 @@ def apply_inline_overrides(text: str) -> str:
     return _INLINE_RE.sub(_inline_replacement, text)
 
 
-def _apply_matcher_and_overrides(text: str, matcher) -> str:
+def _apply_around_brackets(text: str, matcher, literal_matcher) -> str:
+    """Apply ``matcher`` to ``text`` but never inside ordinary ``[brackets]``,
+    where its phoneme markup would nest; ``literal_matcher`` serves those.
+
+    Both see the whole text, so a context or a term may include brackets. Only
+    a replacement that takes in a whole bracket ("Vitamin [B12]") removes it.
+    """
+    brackets = [m.span() for m in _BRACKET_TOKEN_RE.finditer(text)]
+    hits: list[tuple[int, int, str]] = []
+    literal_hits: list[tuple[int, int, str]] = []
+    if matcher is not None:
+        matcher(text, hits)
+    if literal_matcher is not None:
+        literal_matcher(text, literal_hits)
+
+    edits: list[tuple[int, int, str]] = []
+    replaced: set[int] = set()
+    at = 0  # hits and brackets both run left to right
+    for start, end, replacement in hits:
+        while at < len(brackets) and brackets[at][1] <= start:
+            at += 1
+        last = at
+        while last < len(brackets) and brackets[last][0] < end:
+            last += 1
+        if all(start <= b and e <= end for b, e in brackets[at:last]):
+            edits.append((start, end, replacement))
+            replaced.update(range(at, last))
+    at = 0
+    for start, end, replacement in literal_hits:
+        while at < len(brackets) and brackets[at][1] < end:
+            at += 1
+        if at < len(brackets) and brackets[at][0] <= start and at not in replaced:
+            edits.append((start, end, replacement))
+
+    out: list[str] = []
+    done = 0
+    for start, end, replacement in sorted(edits):
+        out += (text[done:start], replacement)
+        done = end
+    out.append(text[done:])
+    return "".join(out)
+
+
+def _apply_matcher_and_overrides(
+    text: str,
+    matcher,
+    *,
+    literal_matcher=None,
+    lowers_phonemes: bool = False,
+    bracket_terms: frozenset[str] = frozenset(),
+) -> str:
+    """Apply ``matcher`` to the spoken parts of ``text`` and resolve ``[[…]]``.
+
+    With ``lowers_phonemes``, ``literal_matcher`` is the respelling-only matcher
+    used inside ``[spell]`` and inside bracketed text that is not a control,
+    where phoneme markup would be spelled out or nest its brackets.
+    """
     if not text:
         return text or ""
-    if matcher is None:
+    if not lowers_phonemes:
+        literal_matcher = matcher
+    if matcher is None and literal_matcher is None:
         return apply_inline_overrides(text)
-    if "[[" not in text:
-        return matcher(text)
-    out, last = [], 0
-    for m in _INLINE_RE.finditer(text):
-        out.append(matcher(text[last:m.start()]))
-        out.append(_inline_replacement(m))
+    if "[" not in text:
+        return matcher(text) if matcher is not None else text
+
+    def apply(piece: str) -> str:
+        if lowers_phonemes and not spell_depth and "[" in piece:
+            return _apply_around_brackets(piece, matcher, literal_matcher)
+        active = literal_matcher if spell_depth else matcher
+        return active(piece) if active is not None else piece
+
+    named_tags = {t.lower() for t in bracket_terms}  # naming a control tag opts it back in
+    out: list[str] = []
+    spell_depth = 0
+    last = 0
+    for m in _BRACKET_TOKEN_RE.finditer(text):
+        tag = m.group(0)
+        inline = m.group(1) is not None
+        if not inline and not _is_control_tag(tag):
+            continue  # ordinary text: matched together with its surroundings
+        out.append(apply(text[last:m.start()]))
         last = m.end()
-    out.append(matcher(text[last:]))
+        if inline:
+            out.append(_inline_replacement(m))
+        elif tag.lower() in named_tags and matcher is not None and (named := matcher(tag)) != tag:
+            out.append(named)
+        else:
+            out.append(tag)
+            spell = _SPELL_TAG_RE.fullmatch(tag)
+            if spell is not None:
+                spell_depth = max(0, spell_depth - 1) if spell.group(1) else spell_depth + 1
+    out.append(apply(text[last:]))
     return "".join(out)
 
 
@@ -1021,7 +1398,9 @@ def apply_lexicon_and_overrides(text: str, lexicon: Optional[dict]) -> str:
     """
     if not text:
         return text or ""
-    return _apply_matcher_and_overrides(text, _lexicon_matcher(lexicon))
+    return _apply_matcher_and_overrides(
+        text, _lexicon_matcher(lexicon), bracket_terms=_bracket_terms((), lexicon),
+    )
 
 
 def apply_pronunciation(
@@ -1031,13 +1410,16 @@ def apply_pronunciation(
     *,
     lexicon: Optional[dict] = None,
     profile_id: Optional[str] = None,
+    engine=None,
 ) -> str:
     """Apply the pronunciation dictionary + inline overrides to ``text``.
 
     Order (load-bearing):
       1. DB dictionary rows (``entries``) filtered to ``language`` (and, when
          ``profile_id`` names a voice, that voice's rows, which win over the
-         language/global ones, #3873) + an optional
+         language/global ones, #3873), honoring phoneme entries supported by
+         ``engine`` (lowered to engine inline markup, beating same-scope
+         respellings while falling back to respelling elsewhere), + an optional
          per-project ``lexicon`` JSON overlay (project wins on term conflict,
          matching the audiobook layering). When no active rule carries
          ``preceded_by`` / ``followed_by`` context, the flat ``apply_lexicon``
@@ -1053,16 +1435,26 @@ def apply_pronunciation(
     """
     if not text:
         return text or ""
+    rows = entries or []
+    rows_key = _rows_key(rows)
+    matcher = _cached_matcher(rows, rows_key, language, profile_id, lexicon, engine)
+    lowers = bool(phoneme_formats_for_engine(engine)) and "[" in text
+    literal = (
+        _cached_matcher(rows, rows_key, language, profile_id, lexicon, None)
+        if lowers
+        else None
+    )
     return _apply_matcher_and_overrides(
-        text, _cached_matcher(entries or [], _rows_key(entries or []), language, profile_id, lexicon),
+        text, matcher, literal_matcher=literal, lowers_phonemes=lowers,
+        bracket_terms=_bracket_terms(rows, lexicon, language=language, profile_id=profile_id),
     )
 
 
-def _build_matcher(entries, language: Optional[str], profile_id: Optional[str], lexicon: Optional[dict]):
-    rules = rules_for_language(entries, language, profile_id)
+def _build_matcher(entries, language: Optional[str], profile_id: Optional[str], lexicon: Optional[dict], engine=None):
+    rules = rules_for_language(entries, language, profile_id, engine=engine)
     has_context = any(r.preceded or r.followed for r in rules)
     if not has_context:
-        merged = entries_for_language(entries, language, profile_id)
+        merged = entries_for_language(entries, language, profile_id, engine=engine)
         if lexicon:
             # Project-local JSON overlays the DB defaults; project wins on conflict.
             merged.update(normalize_lexicon(lexicon))
@@ -1120,16 +1512,17 @@ def _rows_key(entries) -> Optional[_RowsKey]:
         return None
 
 
-def _cached_matcher(entries, rows_key: Optional[_RowsKey], language, profile_id, lexicon):
+def _cached_matcher(entries, rows_key: Optional[_RowsKey], language, profile_id, lexicon, engine=None):
     lex_key = tuple(normalize_lexicon(lexicon).items())
+    phonemes = phoneme_formats_for_engine(engine)
     if rows_key is None:
-        return _build_matcher(entries, language, profile_id, lexicon)
-    key = (rows_key, language, profile_id, lex_key)
+        return _build_matcher(entries, language, profile_id, lexicon, engine)
+    key = (rows_key, language, profile_id, lex_key, phonemes)
     with _MATCHER_CACHE_LOCK:
         if key in _MATCHER_CACHE:
             _MATCHER_CACHE.move_to_end(key)
             return _MATCHER_CACHE[key]
-    matcher = _build_matcher(entries, language, profile_id, lexicon)
+    matcher = _build_matcher(entries, language, profile_id, lexicon, engine)
     with _MATCHER_CACHE_LOCK:
         _MATCHER_CACHE[key] = matcher
         _MATCHER_CACHE.move_to_end(key)
@@ -1187,7 +1580,10 @@ def load_entries_from_db() -> list[dict]:
 
 
 def load_dict_for_request(
-    language: Optional[str] = None, profile_id: Optional[str] = None,
+    language: Optional[str] = None,
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
 ) -> dict[str, str]:
     """Convenience: DB rows → ``{term: replacement}`` for a request language.
 
@@ -1195,7 +1591,7 @@ def load_dict_for_request(
     or the DB can't be opened — pronunciation is never allowed to break synth.
     """
     try:
-        return entries_for_language(load_entries_from_db(), language, profile_id)
+        return entries_for_language(load_entries_from_db(), language, profile_id, engine=engine)
     except Exception:  # noqa: BLE001 — table missing / DB locked → no-op
         return {}
 
@@ -1212,30 +1608,61 @@ def prepare_speech_text(
     *,
     profile_id: Optional[str] = None,
     dictionary: Optional[bool] = None,
+    engine=None,
 ) -> str:
     """Resolve spoken text once, before chunking or building synthesis keys.
 
-    Normalization precedes saved respellings, so a respelling is never expanded
-    again. Voice/language scope and inline precedence use the same dictionary
-    machinery as the editor. Audiobooks retain their project-lexicon path.
+    Normalization precedes saved entries, so a replacement or lowered phoneme
+    markup is never expanded again. Voice/language scope and inline precedence
+    use the same dictionary machinery as the editor. Audiobooks retain their
+    project-lexicon path.
     """
-    return speech_text_preparer(dictionary=dictionary)(text, language, profile_id=profile_id)
+    return speech_text_preparer(dictionary=dictionary, engine=engine)(
+        text, language, profile_id=profile_id,
+    )
 
 
-def speech_text_preparer(*, dictionary: Optional[bool] = None) -> Callable[..., str]:
+class PreparedText(str):
+    """Engine input that carries its readable text when the two differ.
+
+    ``transcript`` is the same speech without lowered phoneme markup
+    (respellings kept): what history, reference transcripts and character
+    counts store. Any string operation returns a plain ``str``, so read it
+    from the value the preparer returned, with :func:`transcript_of`.
+    """
+
+    transcript: str
+
+    def __new__(cls, spoken: str, transcript: str) -> "PreparedText":
+        value = super().__new__(cls, spoken)
+        value.transcript = transcript
+        return value
+
+
+def transcript_of(prepared: str) -> str:
+    """The readable text of a preparer's result, as a plain ``str``."""
+    return str(getattr(prepared, "transcript", prepared))
+
+
+def speech_text_preparer(
+    *, dictionary: Optional[bool] = None, engine=None, rows=None,
+) -> Callable[..., str]:
     """Snapshot saved entries for one render, including batch/retry attempts.
 
-    Prepared cache inputs and actual inference must use the same respellings
+    Prepared cache inputs and actual inference must use the same substitutions
     even when another request edits the dictionary while a render is running.
     Each new render reads fresh entries; no process-wide cache can go stale.
+    ``rows`` supplies the entries for a caller that already loaded them.
     """
-    enabled = dictionary_enabled() if dictionary is None else dictionary
-    try:
-        rows = load_entries_from_db() if enabled else []
-    except Exception:  # noqa: BLE001 — same missing/locked-DB fallback as Generate
-        rows = []
+    if rows is None:
+        enabled = dictionary_enabled() if dictionary is None else dictionary
+        try:
+            rows = load_entries_from_db() if enabled else []
+        except Exception:  # noqa: BLE001 — same missing/locked-DB fallback as Generate
+            rows = []
     # Key the snapshot once; every segment of the batch then reuses one matcher.
     rows_key = _rows_key(rows)
+    lowering = bool(phoneme_formats_for_engine(engine))
 
     def prepare(text: str, language: Optional[str] = None, *, profile_id: Optional[str] = None) -> str:
         from services.text_normalization import normalize_for_tts
@@ -1245,7 +1672,29 @@ def speech_text_preparer(*, dictionary: Optional[bool] = None) -> Callable[..., 
         normalized = normalize_for_tts(text.strip(), language)
         if not normalized:
             return ""
-        matcher = _cached_matcher(rows, rows_key, language, profile_id, None)
-        return _apply_matcher_and_overrides(normalized, matcher).strip()
+
+        bracket_terms = (
+            _bracket_terms(rows, language=language, profile_id=profile_id)
+            if "[" in normalized else frozenset()
+        )
+
+        def substitute(target) -> str:
+            matcher = _cached_matcher(rows, rows_key, language, profile_id, None, target)
+            lowers = bool(phoneme_formats_for_engine(target)) and "[" in normalized
+            literal = (
+                _cached_matcher(rows, rows_key, language, profile_id, None, None)
+                if lowers
+                else None
+            )
+            return _apply_matcher_and_overrides(
+                normalized, matcher, literal_matcher=literal, lowers_phonemes=lowers,
+                bracket_terms=bracket_terms,
+            ).strip()
+
+        spoken = substitute(engine)
+        if not lowering:
+            return spoken
+        transcript = substitute(None)
+        return spoken if transcript == spoken else PreparedText(spoken, transcript)
 
     return prepare

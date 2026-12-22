@@ -137,6 +137,10 @@ def test_faster_whisper_float16_unsupported_falls_back_to_int8(monkeypatch):
         lambda: HostCaps(family="cuda", available_families=("cuda", "cpu")),
     )
 
+    # The simulated CUDA host has its cuDNN too. Without this the result depended
+    # on the real host, or on another test having cached the answer first.
+    monkeypatch.setattr("core.cudnn8._status", (True, "simulated"))
+
     be = FasterWhisperBackend()
     be._ensure_model()
 

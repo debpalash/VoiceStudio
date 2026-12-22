@@ -347,7 +347,9 @@
     "import_replace_prompt_many": "Vols substituir {{count}} entrades existents pel contingut del fitxer importat? Tria «No» per afegir les entrades noves a les que ja tens.",
     "import_done_many": "S’han importat {{count}} entrades.",
     "import_skipped_many": "S’han omès {{count}} entrades perquè els fonemes no són compatibles.",
-    "entries_count_many": "{{count}} entrades"
+    "entries_count_many": "{{count}} entrades",
+    "test_inert": "No s’ha aplicat al motor actiu: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -399,7 +401,7 @@
     "port_in_use": "El port {{port}} ja està en ús per un altre programa. Tanqueu- lo o establiu OMNIVOICE_PORT a un port lliure i torneu- ho a provar.",
     "failed": "El motor local no ha pogut engegar.",
     "retry": "Torna-ho a provar",
-    "elapsed": "{{seconds}}s transcorreguts",
+    "elapsed": "Temps transcorregut: {{time}}",
     "first_run_hint": "La primera execució pot trigar diversos minuts mentre l' entorn Python està preparat.",
     "idle": "S' està esperant el motor local…",
     "port_in_use_short": "El port {{port}} està en ús",
@@ -698,7 +700,19 @@
     "mic_not_found": "No s' ha trobat cap micròfon.",
     "mic_busy": "El micròfon està en ús per una altra aplicació.",
     "mic_error": "No s' ha pogut iniciar la gravació: {{message}}",
-    "recorder_unsupported": "Aquest sistema no pot codificar l' àudio del micròfon."
+    "recorder_unsupported": "Aquest sistema no pot codificar l’àudio enregistrat.",
+    "system_audio_setting": "Enregistra l’àudio del sistema",
+    "system_audio_setting_desc": "Afegeix l’àudio del sistema com a font a l’enregistrador de clonació de veu per enregistrar el que reprodueix aquest ordinador. Desactivat per defecte.",
+    "source": "Font d’àudio",
+    "source_microphone": "Micròfon",
+    "source_system": "Àudio del sistema",
+    "system_audio_hint": "Captura l’àudio que s’està reproduint actualment en aquest dispositiu.",
+    "system_audio_denied": "S’ha denegat o cancel·lat la captura d’àudio del sistema. Comprova els permisos de captura de pantalla o àudio i torna-ho a provar.",
+    "system_audio_unavailable": "No s’ha capturat cap pista d’àudio del sistema. Assegura’t que la compartició d’àudio està activada i hi ha contingut en reproducció.",
+    "system_audio_unsupported": "La captura d’àudio del sistema no és compatible amb aquest entorn.",
+    "system_audio_error": "No s’ha pogut capturar l’àudio del sistema. Comprova els permisos de captura i torna-ho a provar, o canvia al micròfon.",
+    "system_audio_linux": "L’àudio del sistema no està disponible a Linux. Per gravar-lo, defineix la font \"Monitor of …\" com a entrada predeterminada del sistema (per exemple a PulseAudio Volume Control) i tria Predeterminat del sistema com a dispositiu d’entrada.",
+    "system_audio_macos_version": "L’àudio del sistema requereix macOS 14.2 o posterior."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto usa l' idioma del perfil de veu ({{language}}), que aquest motor no accepta. Canvieu l' idioma de perfil, escolliu un idioma acceptat o canvieu de motor.",
@@ -756,6 +770,9 @@
     "kind_convert": "Conversió de veu"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Encara no hi ha res aquí",
     "close": "Tanca",
     "confirm": "Confirma",
@@ -992,6 +1009,7 @@
     "copy_failed": "Ha fallat la còpia",
     "exported": "Transcripció exportada.",
     "failed": "Ha fallat la transcripció",
+    "interrupted": "El resultat d'aquesta transcripció ja no està disponible: ha caducat o VoiceStudio s'ha reiniciat. Torneu a transcriure el fitxer.",
     "identify_speakers": "Identifica els parlants",
     "speakers_unavailable": "No hi ha identificació de parlant disponible. La transcripció s' ha desat sense etiquetes de parlant.",
     "missing_model": "No s' ha instal· lat cap model de veu a text - aquesta característica en necessita un per a transcriure l' àudio.",
@@ -1255,6 +1273,8 @@
     "issue_qc_solution": "Escolta aquest passatge i comprova el seu text i el temps abans de decidir si regenerar.",
     "issue_fast": "L'àudio va ser accelerat més de 1.5×.",
     "issue_fast_solution": "Escolteu primer. Si sona massa ràpid, escurceu el text o esteneu el seu interval, llavors regenereu aquest segment.",
+    "issue_source_slice": "No hi ha cap clip d’origen net de 3–15 s per a aquesta línia.",
+    "issue_source_slice_solution": "Editeu-ne l’interval de temps o trieu un altre mode de coincidència de veu i torneu a generar.",
     "regen_one": "Regenera aquest segment…",
     "export_destination_hint": "Exporta obre una finestra per a escollir el nom de fitxer i la carpeta.",
     "export_saved": "Fitxer desat",
@@ -3328,7 +3348,7 @@
     "cancelled": "Cancel· lat",
     "fitting": "S' està ajustant el temps",
     "segment": "Segment {{current}} de {{total}}",
-    "elapsed": "Expirat {{time}}",
+    "elapsed": "Temps transcorregut: {{time}}",
     "pass": "Passada temporal dels segments {{pass}} · {{count}}",
     "state_done": "Fet",
     "state_active": "En curs",
@@ -4605,7 +4625,9 @@
     "timeout": {
       "title": "Generació esgotada",
       "fix1": "Intenta un pas més curt",
-      "fix2": "Augmenta el temps d' espera de l' intermediari"
+      "fix2": "Augmenta el temps d' espera de l' intermediari",
+      "localFix1": "Fes servir un motor més ràpid o lleuger",
+      "localFix2": "Comprova quin dispositiu s'utilitza"
     },
     "bad_response": {
       "title": "Resposta inesperada del servidor",

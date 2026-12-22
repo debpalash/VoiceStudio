@@ -352,7 +352,9 @@
     "followed_by": "Följs av (valfritt)",
     "followed_by_placeholder": "Efterföljande ord, t.ex. pipe, yesterday",
     "context_after": "efter {{words}}",
-    "context_before": "före {{words}}"
+    "context_before": "före {{words}}",
+    "test_inert": "Tillämpas inte på den aktiva motorn: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "preferences": {
     "title": "Inställningar",
@@ -551,6 +553,7 @@
     "copy_failed": "Kopieringen misslyckades",
     "exported": "Exporterade transkriptioner",
     "failed": "Transkription misslyckades",
+    "interrupted": "Resultatet av den här transkriberingen är inte längre tillgängligt: det har gått ut eller så har VoiceStudio startat om. Transkribera filen igen.",
     "identify_speakers": "Identifiera talare",
     "speakers_unavailable": "Talaridentifiering är inte tillgänglig. Transkriptionen sparades utan talaretiketter.",
     "missing_model": "Ingen tal-till-text-modell är installerad — den här funktionen behöver en för att transkribera ljud.",
@@ -992,6 +995,8 @@
     "issue_qc_solution": "Lyssna på avsnittet och kontrollera text och tider innan du genererar igen.",
     "issue_fast": "Ljudet har snabbats upp mer än 1,5×.",
     "issue_fast_solution": "Lyssna först. Om det låter för snabbt, korta texten eller förläng intervallet och generera segmentet igen.",
+    "issue_source_slice": "Det finns inget rent källklipp på 3–15 s för den här raden.",
+    "issue_source_slice_solution": "Ändra tidsintervallet eller välj ett annat läge för röstmatchning och generera igen.",
     "regen_one": "Generera detta segment igen…",
     "export_destination_hint": "Export öppnar ett fönster där du väljer filnamn och mapp.",
     "export_saved": "Fil sparad",
@@ -1083,6 +1088,9 @@
     "unsupported_translation_language": "NLLB stöder inte: {{languages}}. Välj ett annat språk eller en annan översättningsmotor."
   },
   "common": {
+    "duration_hours": "{{value}}tim",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Inget här än",
     "stop": "Sluta",
     "resume": "Återuppta",
@@ -2330,7 +2338,7 @@
     "idle": "Väntar på den lokala motorn…",
     "log_label": "Motorlogg",
     "port_in_use": "Port {{port}} används redan av ett annat program. Stäng det eller ställ in OMNIVOICE_PORT på en ledig port och försök igen.",
-    "elapsed": "{{seconds}} s har gått",
+    "elapsed": "Förfluten tid {{time}}",
     "first_run_hint": "Den första starten kan ta flera minuter medan Python-miljön förbereds.",
     "port_in_use_short": "Port {{port}} används",
     "proxy_bypass_help": "Avsluta VoiceStudio helt, ange proxyadressen i HTTP_PROXY/HTTPS_PROXY och undantagna värdar i NO_PROXY i en terminal och starta sedan VoiceStudio därifrån. Ett nytt försök i den öppna appen läser inte in nya miljövariabler.",
@@ -3211,9 +3219,21 @@
     "too_short": "Inspelningen är för kort",
     "loaded": "Inspelningen har lästs in.",
     "limit_reached": "Inspelningen stoppades vid gränsen på {{seconds}} sekunder för en röstreferens.",
-    "recorder_unsupported": "Det här systemet kan inte koda mikrofonljud.",
+    "recorder_unsupported": "Det här systemet kan inte koda det inspelade ljudet.",
+    "system_audio_setting": "Spela in systemljud",
+    "system_audio_setting_desc": "Lägger till Systemljud som källa i inspelaren för röstkloning, för att spela in det datorn spelar upp. Av som standard.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Ljudkälla",
+    "source_microphone": "Mikrofon",
+    "source_system": "Systemljud",
+    "system_audio_hint": "Spelar in ljud som just nu spelas upp på den här enheten.",
+    "system_audio_denied": "Inspelning av systemljud nekades eller avbröts. Kontrollera behörigheter för skärm- eller ljudinspelning och försök igen.",
+    "system_audio_unavailable": "Inget systemljudspår fångades. Kontrollera att ljuddelning är aktiverat och att media spelas upp.",
+    "system_audio_unsupported": "Inspelning av systemljud stöds inte i den här miljön.",
+    "system_audio_error": "Det gick inte att spela in systemljud. Kontrollera dina inspelningsbehörigheter och försök igen, eller byt till mikrofon.",
+    "system_audio_linux": "Systemljud är inte tillgängligt på Linux. För att spela in det gör du källan \"Monitor of …\" till systemets standardingång (till exempel i PulseAudio Volume Control) och väljer sedan Systemstandard som indataenhet.",
+    "system_audio_macos_version": "Systemljud kräver macOS 14.2 eller senare."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto använder röstprofilens språk ({{language}}), som denna motor inte stöder. Ändra profilens språk, välj ett språk som stöds eller byt motor.",
@@ -3303,7 +3323,7 @@
     "cancelled": "Avbruten",
     "fitting": "Justerar tidsplacering",
     "segment": "Segment {{current}} av {{total}}",
-    "elapsed": "Förfluten tid: {{time}}",
+    "elapsed": "Förfluten tid {{time}}",
     "pass": "Tidsjustering, omgång {{pass}} · segment: {{count}}",
     "state_done": "Klart",
     "state_active": "Pågår",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Genereringen översteg tidsgränsen",
       "fix1": "Prova ett kortare stycke",
-      "fix2": "Höj proxyns tidsgräns"
+      "fix2": "Höj proxyns tidsgräns",
+      "localFix1": "Använd en snabbare eller lättare motor",
+      "localFix2": "Kontrollera vilken enhet som används"
     },
     "bad_response": {
       "title": "Oväntat svar från servern",

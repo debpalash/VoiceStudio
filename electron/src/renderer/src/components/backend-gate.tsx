@@ -113,7 +113,7 @@ function useElapsedSeconds(elapsedMs: number, running: boolean): number {
   const [now, setNow] = useState(Date.now);
   const startedAt = useMemo(() => Date.now() - elapsedMs, [elapsedMs, running]);
   useVisibleInterval(() => setNow(Date.now()), 1000, running);
-  return Math.floor((running ? Math.max(elapsedMs, now - startedAt) : elapsedMs) / 1000);
+  return Math.round((running ? Math.max(elapsedMs, now - startedAt) : elapsedMs) / 1000);
 }
 
 /** Backend output is attacker-influenced text: repair requests carry it only as

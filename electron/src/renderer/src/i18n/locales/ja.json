@@ -352,7 +352,9 @@
     "followed_by": "直後の語 (任意)",
     "followed_by_placeholder": "次の語句、例: pipe, yesterday",
     "context_after": "{{words}} の後",
-    "context_before": "{{words}} の前"
+    "context_before": "{{words}} の前",
+    "test_inert": "現在のエンジンでは適用されません: {{entries}}",
+    "test_engine": "エンジン: {{engine}}"
   },
   "preferences": {
     "title": "設定",
@@ -551,6 +553,7 @@
     "copy_failed": "コピーに失敗しました",
     "exported": "エクスポートされた文字起こし",
     "failed": "転写に失敗しました",
+    "interrupted": "この文字起こしの結果は利用できなくなりました。期限が切れたか、VoiceStudio が再起動しました。ファイルをもう一度文字起こししてください。",
     "identify_speakers": "話者を識別",
     "speakers_unavailable": "話者の識別は利用できません。文字起こしは話者ラベルなしで保存されました。",
     "missing_model": "音声認識モデルがインストールされていません — この機能で文字起こしを行うにはモデルが必要です。",
@@ -992,6 +995,8 @@
     "issue_qc_solution": "再生成するか決める前に、この部分を聴いて文章と時間を確認してください。",
     "issue_fast": "音声が1.5倍を超えて高速化されました。",
     "issue_fast_solution": "まず聴いてください。速すぎる場合は文章を短くするか時間間隔を広げ、再生成してください。",
+    "issue_source_slice": "この行には 3～15 秒のクリアな元音声クリップがありません。",
+    "issue_source_slice_solution": "時間範囲を編集するか、別の「声の一致」モードを選んで、もう一度生成してください。",
     "regen_one": "この区間を再生成…",
     "export_destination_hint": "書き出すとファイル名とフォルダーを選ぶ画面が開きます。",
     "export_saved": "ファイルを保存しました",
@@ -1083,6 +1088,9 @@
     "unsupported_translation_language": "NLLB は {{languages}} をサポートしていません。別の言語または翻訳エンジンを選択してください。"
   },
   "common": {
+    "duration_hours": "{{value}}時間",
+    "duration_minutes": "{{value}}分",
+    "duration_seconds": "{{value}}秒",
     "empty": "まだ何もありません",
     "stop": "停止",
     "resume": "再開",
@@ -2330,7 +2338,7 @@
     "idle": "ローカルエンジンを待機中…",
     "log_label": "エンジンログ",
     "port_in_use": "ポート {{port}} は別のプログラムが使用中です。そのプログラムを終了するか、OMNIVOICE_PORT を空いているポートに設定して再試行してください。",
-    "elapsed": "{{seconds}} 秒経過",
+    "elapsed": "経過時間 {{time}}",
     "first_run_hint": "初回は Python 環境を準備するため、数分かかる場合があります。",
     "port_in_use_short": "ポート {{port}} は使用中です",
     "proxy_bypass_help": "VoiceStudioを完全に終了し、ターミナルでHTTP_PROXY/HTTPS_PROXYにプロキシURL、NO_PROXYに除外するホストを設定してから、そのターミナルでVoiceStudioを起動してください。起動中のアプリで再試行しても新しい環境変数は読み込まれません。",
@@ -3213,7 +3221,19 @@
     "too_short": "録音が短すぎます",
     "loaded": "録音を読み込みました。",
     "limit_reached": "音声リファレンスの上限 {{seconds}} 秒で録音を停止しました。",
-    "recorder_unsupported": "このシステムではマイク音声をエンコードできません。"
+    "recorder_unsupported": "このシステムは録音した音声をエンコードできません。",
+    "system_audio_setting": "システム音声を録音",
+    "system_audio_setting_desc": "音声クローンの録音に「システム音声」ソースを追加し、このコンピューターで再生中の音を録音できます。既定はオフです。",
+    "source": "音声ソース",
+    "source_microphone": "マイク",
+    "source_system": "システム音声",
+    "system_audio_hint": "このデバイスで再生中のメディアやシステム音声を録音します。",
+    "system_audio_denied": "システム音声の録音が拒否されたか、キャンセルされました。画面または音声キャプチャの権限を確認して再試行してください。",
+    "system_audio_unavailable": "システム音声トラックを取得できませんでした。音声共有が有効でメディアが再生中か確認してください。",
+    "system_audio_unsupported": "この環境ではシステム音声の録音に対応していません。",
+    "system_audio_error": "システム音声をキャプチャできませんでした。キャプチャ権限を確認して再試行するか、マイクに切り替えてください。",
+    "system_audio_linux": "Linux ではシステム音声を利用できません。録音するには、「Monitor of …」ソースをシステムの既定の入力に設定し（例: PulseAudio Volume Control）、入力デバイスで「システム既定」を選んでください。",
+    "system_audio_macos_version": "システム音声には macOS 14.2 以降が必要です。"
   },
   "tts_errors": {
     "profile_language_rejected": "自動では音声プロファイルの言語（{{language}}）が使われますが、このエンジンは対応していません。プロファイルの言語を変更するか、対応言語または別のエンジンを選択してください。",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "生成がタイムアウトしました",
       "fix1": "より短い文章を試す",
-      "fix2": "プロキシのタイムアウトを延ばす"
+      "fix2": "プロキシのタイムアウトを延ばす",
+      "localFix1": "より高速または軽量なエンジンを使う",
+      "localFix2": "使用中のデバイスを確認する"
     },
     "bad_response": {
       "title": "サーバーから予期しない応答がありました",

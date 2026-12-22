@@ -343,7 +343,9 @@
     "followed_by": "Követve (nem kötelező)",
     "followed_by_placeholder": "Következő szó(k), pl. pipe, yesterday",
     "context_after": "utána {{words}}",
-    "context_before": "előtte {{words}}"
+    "context_before": "előtte {{words}}",
+    "test_inert": "Nincs alkalmazva az aktív motoron: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -395,7 +397,7 @@
     "port_in_use": "A port {{port}} már egy másik program által használt, zárd be, vagy állítsd a OMNIVOICE_PORT-t egy szabad portra, majd próbáld újra.",
     "failed": "A helyi motor nem indult el.",
     "retry": "Újra",
-    "elapsed": "{{seconds}}s eltelt",
+    "elapsed": "Eltelt idő {{time}}",
     "first_run_hint": "Az első futtatás néhány percet vehet igénybe, amíg a Python környezet előkészítésre kerül.",
     "idle": "Várakozás a helyi motorra…",
     "port_in_use_short": "A {{port}} port használatban van",
@@ -693,7 +695,19 @@
     "mic_not_found": "Nem található mikrofon.",
     "mic_busy": "A mikrofont egy másik alkalmazás használja.",
     "mic_error": "Nem sikerült megkezdeni a felvételt: {{message}}",
-    "recorder_unsupported": "Ez a rendszer nem képes mikrofon hang kódolására."
+    "recorder_unsupported": "Ez a rendszer nem képes kódolni a felvett hangot.",
+    "system_audio_setting": "Rendszerhang rögzítése",
+    "system_audio_setting_desc": "Rendszerhang forrást ad a hangklónozás felvevőjéhez, hogy felvehesd, amit a számítógép lejátszik. Alapértelmezés szerint kikapcsolva.",
+    "source": "Hangforrás",
+    "source_microphone": "Mikrofon",
+    "source_system": "Rendszerhang",
+    "system_audio_hint": "Rögzíti az eszközön éppen lejátszott hangot.",
+    "system_audio_denied": "A rendszerhang rögzítése meg lett tagadva vagy megszakadt. Ellenőrizd a képernyő- vagy hangrögzítési engedélyeket, majd próbáld újra.",
+    "system_audio_unavailable": "Nem sikerült rendszerhang-sávot rögzíteni. Győződj meg róla, hogy a hangmegosztás be van kapcsolva, és szól a média.",
+    "system_audio_unsupported": "A rendszerhang rögzítése nem támogatott ebben a környezetben.",
+    "system_audio_error": "Nem sikerült rögzíteni a rendszerhangot. Ellenőrizd a rögzítési engedélyeket és próbáld újra, vagy válts mikrofonra.",
+    "system_audio_linux": "A rendszerhang Linuxon nem érhető el. A rögzítéséhez állítsd be a \"Monitor of …\" forrást alapértelmezett rendszerbemenetként (például a PulseAudio Volume Controlban), majd válaszd a Rendszer alapértelmezett bemeneti eszközt.",
+    "system_audio_macos_version": "A rendszerhanghoz macOS 14.2 vagy újabb szükséges."
   },
   "tts_errors": {
     "profile_language_rejected": "Az Auto a hangprofil nyelvéhez igazodik ({{language}}), amelyet ez a motor nem támogat.Változtassa meg a profil nyelvét, válasszon egy támogatott nyelvet, vagy váltson motort.",
@@ -749,6 +763,9 @@
     "kind_convert": "Hangátalakítás"
   },
   "common": {
+    "duration_hours": "{{value}}ó",
+    "duration_minutes": "{{value}}p",
+    "duration_seconds": "{{value}}mp",
     "empty": "Itt még nincs semmi",
     "close": "Bezárás",
     "confirm": "Megerősítés",
@@ -985,6 +1002,7 @@
     "copy_failed": "A másolás sikertelen",
     "exported": "Átiratot exportáltunk.",
     "failed": "Az átírás sikertelen",
+    "interrupted": "Ennek az átiratnak az eredménye már nem érhető el: lejárt, vagy a VoiceStudio újraindult. Írd át újra a fájlt.",
     "identify_speakers": "Beszélők azonosítása",
     "speakers_unavailable": "Az előadó azonosítása nem érhető el. Az átiratot előadói címkék nélkül mentették.",
     "missing_model": "Nincs telepítve beszéd-szöveg átalakító modell – a funkció a hangok átírásához igényel egyet.",
@@ -1248,6 +1266,8 @@
     "issue_qc_solution": "Hallgasd meg ezt a szakaszt, és ellenőrizd a szövegét és az időzítést, mielőtt eldöntenéd, hogy újrateremted-e.",
     "issue_fast": "A hangot több mint 1,5-szeresre gyorsították.",
     "issue_fast_solution": "Ha túl gyorsan hangzik, rövidítsd le a szöveget, vagy növeld meg az intervallumot, majd újraalkosd ezt a szegmenst.",
+    "issue_source_slice": "Ehhez a sorhoz nincs tiszta, 3–15 mp-es forrásrészlet.",
+    "issue_source_slice_solution": "Szerkessze az időintervallumot, vagy válasszon másik hangegyeztetési módot, majd generáljon újra.",
     "regen_one": "E szegmens újragenerálása…",
     "export_destination_hint": "Az Exportálás megnyit egy ablakot, ahol kiválaszthatja a fájlnevet és a mappát.",
     "export_saved": "A fájl mentésre került",
@@ -3303,7 +3323,7 @@
     "cancelled": "Törlésre került",
     "fitting": "Az időzítés beállítása",
     "segment": "{{current}} szegmens a {{total}}-ből",
-    "elapsed": "Lejárt {{time}}",
+    "elapsed": "Eltelt idő {{time}}",
     "pass": "Időzítési pass {{pass}} · {{count}} szegmensek",
     "state_done": "Kész",
     "state_active": "Folyamatban lévő munkák",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Generáció időtúllépése",
       "fix1": "Próbáljon ki egy rövidebb részt",
-      "fix2": "A proxy időtúllépési idejének növelése"
+      "fix2": "A proxy időtúllépési idejének növelése",
+      "localFix1": "Használjon gyorsabb vagy könnyebb motort",
+      "localFix2": "Ellenőrizze a használt eszközt"
     },
     "bad_response": {
       "title": "Váratlan válasz a szervertől",

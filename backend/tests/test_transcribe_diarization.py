@@ -238,3 +238,37 @@ def test_an_m4a_upload_is_decoded_to_wav_for_the_pipeline(fakes, tmp_path):
     assert seen["path"] != str(m4a) and seen["path"].endswith(".wav")
     assert seen["readable"] is True
     assert not os.path.exists(seen["path"])  # the temporary WAV is removed
+
+
+def test_pyannote_stops_at_the_next_batch_once_the_request_is_cancelled(fakes):
+    """Cancel must stop speaker identification, not let it run to the end (#4900)."""
+    from services.inference_cancellation import InferenceCancellation
+
+    batches = []
+    cancellation = InferenceCancellation()
+
+    def pyannote(path, *, hook=None, **_kw):
+        for batch in range(100):
+            batches.append(batch)
+            if batch == 2:
+                cancellation.cancel()  # the user pressed Cancel mid-run
+            hook("embeddings", None, total=100, completed=batch)
+        return "finished"
+
+    fakes["pipeline"] = pyannote
+    with cancellation.activate():
+        labels, error = td.diarize_segments("a.wav", SEGMENTS)
+    assert batches == [0, 1, 2]
+    assert error == "DIARIZATION_FAILED" and labels == [None, None, None]
+
+
+def test_pyannote_without_a_cancellation_runs_to_the_end(fakes):
+    def pyannote(path, *, hook=None, num_speakers=None, **_kw):
+        for batch in range(3):
+            hook("segmentation", None, total=3, completed=batch)
+        assert num_speakers == 2
+        return "finished"
+
+    fakes["pipeline"] = pyannote
+    labels, error = td.diarize_segments("a.wav", SEGMENTS, num_speakers=2)
+    assert error is None and labels[:2] == ["Speaker 1", "Speaker 2"]

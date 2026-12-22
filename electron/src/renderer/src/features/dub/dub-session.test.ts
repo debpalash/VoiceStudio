@@ -2692,6 +2692,62 @@ it('keeps completed takes playable before the track finishes, including after a 
   expect(speechPreviewFor(dubSession.state.segments[0], dubSession.state, 'en')).toBeUndefined();
 });
 
+it('shows usable source-slice lines as ready and each line without a clip as an issue', async () => {
+  const { speechPreviewFor } = await import('./dub-speech-preview');
+  const { dubSegmentIssues } = await import('./dub-issue-state');
+  const segments = ['good', 'short-a', 'short-b'].map((id, index) => ({
+    id,
+    start: index * 4,
+    end: index * 4 + 3,
+    text: 'Hello ' + id,
+    text_original: 'Hola',
+  }));
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    recovery: null,
+    quality: 'fast',
+    target: 'English',
+    voiceMatch: 'source_slice',
+    segments,
+    speechPreviews: {},
+    tracks: [],
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValueOnce({ task_id: 'task' });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({
+        type: 'segment_ready',
+        segment_id: 'good',
+        language_code: 'en',
+        preview_url: '/dub/speech-preview/job/' + 'a'.repeat(32) + '/' + 'b'.repeat(64),
+      });
+      emit({
+        type: 'error',
+        error_code: 'dub_source_slice_missing',
+        segment_id: 'short-a',
+        issues: [{ segment_id: 'short-a' }, { segment_id: 'short-b' }],
+        error: 'This cue has no usable source slice.',
+      });
+    });
+
+  await expect(generateDub('English', 'en')).resolves.toBe(false);
+
+  expect(speechPreviewFor(segments[0]!, dubSession.state, 'en')).toBeDefined();
+  expect(speechPreviewFor(segments[1]!, dubSession.state, 'en')).toBeUndefined();
+  expect(dubSession.state.tracks).toEqual([]);
+  const issues = () =>
+    dubSegmentIssues(dubSession.state).map((issue) => [issue.segment.id, issue.kind]);
+  expect(issues()).toEqual([
+    ['short-a', 'source_slice'],
+    ['short-b', 'source_slice'],
+  ]);
+  editDubSegment('short-a', { end: 7.5 });
+  expect(issues()).toEqual([['short-b', 'source_slice']]);
+});
+
 it('marks only a confirmed export of the current project revision as exported', async () => {
   const { recordDubExport } = await import('./dub-session');
   const { dubExportRevision } = await import('./dub-generation-request');

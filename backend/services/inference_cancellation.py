@@ -11,6 +11,10 @@ import time
 _local = threading.local()
 
 
+class InferenceCancelled(RuntimeError):
+    """Raised between decode steps once the request owning them was cancelled."""
+
+
 class InferenceCancellation:
     def __init__(self, *, deadline: float | None = None):
         self.cancelled = threading.Event()
@@ -57,6 +61,18 @@ class InferenceCancellation:
 
 def current_cancellation():
     return getattr(_local, "scope", None)
+
+
+def raise_if_cancelled() -> None:
+    """Stop at a safe point between native calls when this job was cancelled.
+
+    A native call cannot be interrupted, but engines that decode in steps
+    (faster-whisper segment by segment, pyannote batch by batch) can stop at the
+    next step instead of running a cancelled job to the end.
+    """
+    scope = current_cancellation()
+    if scope is not None and scope.cancelled.is_set():
+        raise InferenceCancelled("Inference request was cancelled")
 
 
 #: How often a child's CPU time is sampled, and the least it must have used in

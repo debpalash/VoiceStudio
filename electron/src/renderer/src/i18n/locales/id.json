@@ -352,7 +352,9 @@
     "followed_by": "Diikuti oleh (opsional)",
     "followed_by_placeholder": "Kata berikutnya, mis. pipe, yesterday",
     "context_after": "setelah {{words}}",
-    "context_before": "sebelum {{words}}"
+    "context_before": "sebelum {{words}}",
+    "test_inert": "Tidak diterapkan pada mesin aktif: {{entries}}",
+    "test_engine": "Mesin: {{engine}}"
   },
   "preferences": {
     "title": "Pengaturan",
@@ -551,6 +553,7 @@
     "copy_failed": "Penyalinan gagal",
     "exported": "Transkripsi yang diekspor",
     "failed": "Transkripsi gagal",
+    "interrupted": "Hasil transkripsi ini sudah tidak tersedia: sudah kedaluwarsa atau VoiceStudio dimulai ulang. Transkripsikan file itu lagi.",
     "identify_speakers": "Kenali pembicara",
     "speakers_unavailable": "Pengenalan pembicara tidak tersedia. Transkrip disimpan tanpa label pembicara.",
     "missing_model": "Tidak ada model ucapan-ke-teks yang terpasang — fitur ini membutuhkannya untuk mentranskripsi audio.",
@@ -992,6 +995,8 @@
     "issue_qc_solution": "Dengarkan bagian ini dan periksa teks serta waktunya sebelum membuat ulang.",
     "issue_fast": "Audio dipercepat lebih dari 1,5×.",
     "issue_fast_solution": "Dengarkan dahulu. Jika terlalu cepat, persingkat teks atau perpanjang interval lalu buat ulang segmen ini.",
+    "issue_source_slice": "Tidak ada klip sumber bersih berdurasi 3–15 dtk untuk baris ini.",
+    "issue_source_slice_solution": "Ubah interval waktunya atau pilih mode pencocokan suara lain, lalu buat ulang.",
     "regen_one": "Buat ulang segmen ini…",
     "export_destination_hint": "Ekspor membuka jendela untuk memilih nama file dan folder.",
     "export_saved": "File disimpan",
@@ -1083,6 +1088,9 @@
     "unsupported_translation_language": "NLLB tidak mendukung: {{languages}}. Pilih bahasa atau mesin terjemahan lain."
   },
   "common": {
+    "duration_hours": "{{value}}j",
+    "duration_minutes": "{{value}}m",
+    "duration_seconds": "{{value}}d",
     "empty": "Belum ada apa-apa",
     "stop": "Berhenti",
     "resume": "Lanjutkan",
@@ -2330,7 +2338,7 @@
     "idle": "Menunggu mesin lokal…",
     "log_label": "Log mesin",
     "port_in_use": "Port {{port}} sudah digunakan program lain. Tutup program tersebut atau atur OMNIVOICE_PORT ke port yang kosong, lalu coba lagi.",
-    "elapsed": "{{seconds}} dtk berlalu",
+    "elapsed": "Waktu berlalu {{time}}",
     "first_run_hint": "Proses pertama dapat memakan waktu beberapa menit saat lingkungan Python disiapkan.",
     "port_in_use_short": "Port {{port}} sedang digunakan",
     "proxy_bypass_help": "Tutup VoiceStudio sepenuhnya, atur HTTP_PROXY/HTTPS_PROXY ke URL proksi dan NO_PROXY ke host yang dikecualikan di terminal, lalu jalankan VoiceStudio dari terminal itu. Mencoba lagi di aplikasi yang masih berjalan tidak memuat variabel lingkungan baru.",
@@ -3211,9 +3219,21 @@
     "too_short": "Rekaman terlalu pendek",
     "loaded": "Rekaman dimuat.",
     "limit_reached": "Perekaman berhenti di batas {{seconds}} detik untuk referensi suara.",
-    "recorder_unsupported": "Sistem ini tidak dapat mengodekan audio mikrofon.",
+    "recorder_unsupported": "Sistem ini tidak dapat mengodekan audio yang direkam.",
+    "system_audio_setting": "Rekam audio sistem",
+    "system_audio_setting_desc": "Menambahkan Audio sistem sebagai sumber di perekam kloning suara, untuk merekam apa yang diputar komputer ini. Nonaktif secara default.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Sumber audio",
+    "source_microphone": "Mikrofon",
+    "source_system": "Audio sistem",
+    "system_audio_hint": "Merekam audio yang sedang diputar di perangkat ini.",
+    "system_audio_denied": "Perekaman audio sistem ditolak atau dibatalkan. Periksa izin perekaman layar atau audio lalu coba lagi.",
+    "system_audio_unavailable": "Tidak ada trek audio sistem yang terekam. Pastikan berbagi audio aktif dan media sedang diputar.",
+    "system_audio_unsupported": "Perekaman audio sistem tidak didukung di lingkungan ini.",
+    "system_audio_error": "Tidak dapat merekam audio sistem. Periksa izin perekaman lalu coba lagi, atau beralih ke mikrofon.",
+    "system_audio_linux": "Audio sistem tidak tersedia di Linux. Untuk merekamnya, jadikan sumber \"Monitor of …\" sebagai input bawaan sistem (misalnya di PulseAudio Volume Control), lalu pilih Bawaan sistem sebagai perangkat input.",
+    "system_audio_macos_version": "Audio sistem memerlukan macOS 14.2 atau yang lebih baru."
   },
   "tts_errors": {
     "profile_language_rejected": "Otomatis menggunakan bahasa profil suara ({{language}}), yang tidak didukung mesin ini. Ubah bahasa profil, pilih bahasa yang didukung, atau ganti mesin.",
@@ -3303,7 +3323,7 @@
     "cancelled": "Dibatalkan",
     "fitting": "Menyesuaikan waktu",
     "segment": "Segmen {{current}} dari {{total}}",
-    "elapsed": "Waktu berjalan {{time}}",
+    "elapsed": "Waktu berlalu {{time}}",
     "pass": "Putaran penyesuaian waktu {{pass}} · segmen: {{count}}",
     "state_done": "Selesai",
     "state_active": "Sedang diproses",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Pembuatan melewati batas waktu",
       "fix1": "Coba bagian yang lebih pendek",
-      "fix2": "Naikkan batas waktu proxy"
+      "fix2": "Naikkan batas waktu proxy",
+      "localFix1": "Gunakan mesin yang lebih cepat atau ringan",
+      "localFix2": "Periksa perangkat yang digunakan"
     },
     "bad_response": {
       "title": "Respons tak terduga dari server",

@@ -352,7 +352,9 @@
     "followed_by": "Nachfolgendes Wort (optional)",
     "followed_by_placeholder": "Nächste Wörter, z. B. pipe, yesterday",
     "context_after": "nach {{words}}",
-    "context_before": "vor {{words}}"
+    "context_before": "vor {{words}}",
+    "test_inert": "Auf der aktiven Engine nicht angewendet: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "preferences": {
     "title": "Einstellungen",
@@ -551,6 +553,7 @@
     "copy_failed": "Das Kopieren ist fehlgeschlagen",
     "exported": "Exportierte Transkriptionen",
     "failed": "Transkription fehlgeschlagen",
+    "interrupted": "Das Ergebnis dieser Transkription ist nicht mehr verfügbar: Es ist abgelaufen oder VoiceStudio wurde neu gestartet. Transkribiere die Datei erneut.",
     "identify_speakers": "Sprecher erkennen",
     "speakers_unavailable": "Die Sprechererkennung ist nicht verfügbar. Das Transkript wurde ohne Sprecherkennzeichnung gespeichert.",
     "missing_model": "Es ist kein Sprache-zu-Text-Modell installiert — diese Funktion benötigt eines zum Transkribieren.",
@@ -992,6 +995,8 @@
     "issue_qc_solution": "Diese Stelle anhören und Text sowie Zeiten prüfen, bevor Sie neu erzeugen.",
     "issue_fast": "Das Audio wurde um mehr als das 1,5-Fache beschleunigt.",
     "issue_fast_solution": "Zuerst anhören. Falls zu schnell, Text kürzen oder Intervall verlängern und diesen Abschnitt neu erzeugen.",
+    "issue_source_slice": "Für diese Zeile gibt es keinen sauberen Quellausschnitt von 3–15 s.",
+    "issue_source_slice_solution": "Ändern Sie das Zeitintervall oder wählen Sie einen anderen Stimmabgleich und generieren Sie erneut.",
     "regen_one": "Diesen Abschnitt neu erzeugen…",
     "export_destination_hint": "Beim Export öffnet sich ein Fenster zur Auswahl von Dateiname und Ordner.",
     "export_saved": "Datei gespeichert",
@@ -1083,6 +1088,9 @@
     "mirror_none": "Keine Zeile benötigte eine Anweisung"
   },
   "common": {
+    "duration_hours": "{{value}}Std.",
+    "duration_minutes": "{{value}}Min.",
+    "duration_seconds": "{{value}}Sek.",
     "empty": "Noch nichts hier",
     "stop": "Stopp",
     "resume": "Fortsetzen",
@@ -2330,7 +2338,7 @@
     "idle": "Warten auf die lokale Engine…",
     "log_label": "Engine-Protokoll",
     "port_in_use": "Port {{port}} wird bereits von einem anderen Programm verwendet. Schließe es oder setze OMNIVOICE_PORT auf einen freien Port und versuche es erneut.",
-    "elapsed": "{{seconds}} s vergangen",
+    "elapsed": "Verstrichene Zeit: {{time}}",
     "first_run_hint": "Der erste Start kann mehrere Minuten dauern, während die Python-Umgebung vorbereitet wird.",
     "port_in_use_short": "Port {{port}} ist belegt",
     "proxy_bypass_help": "Beende VoiceStudio vollständig, setze HTTP_PROXY/HTTPS_PROXY auf deine Proxy-URL und NO_PROXY auf die ausgenommenen Hosts in einem Terminal und starte VoiceStudio von dort. Ein erneuter Versuch in der laufenden App lädt keine neuen Umgebungsvariablen.",
@@ -3211,9 +3219,21 @@
     "too_short": "Aufnahme zu kurz",
     "loaded": "Aufnahme geladen.",
     "limit_reached": "Aufnahme beim Limit von {{seconds}} Sekunden für eine Stimmreferenz beendet.",
-    "recorder_unsupported": "Dieses System kann Mikrofon-Audio nicht kodieren.",
+    "recorder_unsupported": "Dieses System kann das aufgenommene Audio nicht kodieren.",
+    "system_audio_setting": "Systemaudio aufnehmen",
+    "system_audio_setting_desc": "Fügt dem Aufnahmegerät zum Stimmenklonen die Quelle „Systemaudio“ hinzu, um aufzunehmen, was dieser Computer abspielt. Standardmäßig aus.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Audioquelle",
+    "source_microphone": "Mikrofon",
+    "source_system": "Systemaudio",
+    "system_audio_hint": "Nimmt aktuell auf diesem Gerät wiedergegebenes Audio auf.",
+    "system_audio_denied": "Die Aufnahme von Systemaudio wurde verweigert oder abgebrochen. Prüfe die Bildschirm- oder Audioaufnahme-Berechtigungen und versuche es erneut.",
+    "system_audio_unavailable": "Es wurde keine Systemaudiospur erfasst. Stelle sicher, dass die Audiofreigabe aktiviert ist und Medien wiedergegeben werden.",
+    "system_audio_unsupported": "Die Aufnahme von Systemaudio wird in dieser Umgebung nicht unterstützt.",
+    "system_audio_error": "Systemaudio konnte nicht aufgenommen werden. Prüfe deine Aufnahmeberechtigungen und versuche es erneut oder wechsle zu einem Mikrofon.",
+    "system_audio_linux": "Systemaudio ist unter Linux nicht verfügbar. Um es aufzunehmen, mache die Quelle „Monitor of …“ zum Standardeingang des Systems (zum Beispiel in PulseAudio Volume Control) und wähle dann Systemstandard als Eingabegerät.",
+    "system_audio_macos_version": "Systemaudio erfordert macOS 14.2 oder neuer."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatisch verwendet die Sprache des Stimmprofils ({{language}}), die diese Engine nicht unterstützt. Ändere die Profilsprache, wähle eine unterstützte Sprache oder wechsle die Engine.",
@@ -3303,7 +3323,7 @@
     "cancelled": "Abgebrochen",
     "fitting": "Timing anpassen",
     "segment": "Segment {{current}} von {{total}}",
-    "elapsed": "Verstrichen: {{time}}",
+    "elapsed": "Verstrichene Zeit: {{time}}",
     "pass": "Timing-Durchlauf {{pass}} · Segmente: {{count}}",
     "state_done": "Fertig",
     "state_active": "Läuft",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Zeitüberschreitung bei der Erzeugung",
       "fix1": "Einen kürzeren Abschnitt versuchen",
-      "fix2": "Proxy-Timeout erhöhen"
+      "fix2": "Proxy-Timeout erhöhen",
+      "localFix1": "Schnellere oder leichtere Engine nutzen",
+      "localFix2": "Verwendetes Gerät prüfen"
     },
     "bad_response": {
       "title": "Unerwartete Antwort des Servers",

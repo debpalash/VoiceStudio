@@ -347,7 +347,9 @@
     "import_replace_prompt_few": "Zamijeniti {{count}} postojeća unosa sadržajem uvezene datoteke? Odaberi „Ne” za dodavanje novih unosa bez brisanja postojećih.",
     "import_done_few": "Uvezena su {{count}} unosa.",
     "import_skipped_few": "Izostavljena su {{count}} unosa zbog nepodržanih fonema.",
-    "entries_count_few": "{{count}} unosa"
+    "entries_count_few": "{{count}} unosa",
+    "test_inert": "Nije primijenjeno na aktivnom pogonu: {{entries}}",
+    "test_engine": "Pogon: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -399,7 +401,7 @@
     "port_in_use": "Port {{port}} je već u upotrebi od strane drugog programa. Zatvorite ga, ili postavite OMNIVOICE_PORT na slobodan port, a zatim pokušajte ponovno.",
     "failed": "Lokalni motor nije mogao pokrenuti.",
     "retry": "Pokušaj ponovno",
-    "elapsed": "{{seconds}}s prošlo",
+    "elapsed": "Proteklo vrijeme {{time}}",
     "first_run_hint": "Prvi pokušaj može potrajati nekoliko minuta dok se Python okruženje priprema.",
     "idle": "Čekam lokalni motor…",
     "port_in_use_short": "Port {{port}} je u uporabi",
@@ -698,7 +700,19 @@
     "mic_not_found": "Nije pronađen mikrofon.",
     "mic_busy": "Mikrofon koristi druga aplikacija.",
     "mic_error": "Nije moguće pokrenuti snimanje: {{message}}",
-    "recorder_unsupported": "Ovaj sustav ne može kodirati zvuk mikrofona."
+    "recorder_unsupported": "Ovaj sustav ne može kodirati snimljeni zvuk.",
+    "system_audio_setting": "Snimanje zvuka sustava",
+    "system_audio_setting_desc": "Dodaje zvuk sustava kao izvor u snimač za kloniranje glasa kako bi se snimilo ono što ovo računalo reproducira. Zadano isključeno.",
+    "source": "Izvor zvuka",
+    "source_microphone": "Mikrofon",
+    "source_system": "Zvuk sustava",
+    "system_audio_hint": "Snima zvuk koji se trenutačno reproducira na ovom uređaju.",
+    "system_audio_denied": "Snimanje zvuka sustava je odbijeno ili otkazano. Provjerite dozvole za snimanje zaslona ili zvuka i pokušajte ponovno.",
+    "system_audio_unavailable": "Nije snimljen nijedan zapis zvuka sustava. Provjerite je li dijeljenje zvuka uključeno i reproducira li se medij.",
+    "system_audio_unsupported": "Snimanje zvuka sustava nije podržano u ovom okruženju.",
+    "system_audio_error": "Nije moguće snimiti zvuk sustava. Provjerite dozvole za snimanje i pokušajte ponovno ili se prebacite na mikrofon.",
+    "system_audio_linux": "Zvuk sustava nije dostupan na Linuxu. Da biste ga snimili, postavite izvor \"Monitor of …\" kao zadani ulaz sustava (npr. u PulseAudio Volume Control), a zatim odaberite Zadano u sustavu kao ulazni uređaj.",
+    "system_audio_macos_version": "Zvuk sustava zahtijeva macOS 14.2 ili noviji."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatski koristi jezik glasovnog profila ({{language}}), koji ovaj motor ne podržava. Promijenite jezik profila, odaberite podržani jezik ili promijenite motore.",
@@ -756,6 +770,9 @@
     "kind_convert": "Pretvorba glasa"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Ovdje još nema ničega",
     "close": "Zatvori",
     "confirm": "Potvrdi",
@@ -992,6 +1009,7 @@
     "copy_failed": "Kopiraj",
     "exported": "Transkript je izvezeno.",
     "failed": "Transkripcija nije uspjela",
+    "interrupted": "Rezultat ove transkripcije više nije dostupan: istekao je ili se VoiceStudio ponovno pokrenuo. Ponovno transkribirajte datoteku.",
     "identify_speakers": "Prepoznaj govornike",
     "speakers_unavailable": "Identifikacija govornika nije dostupna. Transkripcija je spremljena bez oznaka govornika.",
     "missing_model": "Nema instaliran model govora u tekst – ova značajka zahtijeva jedan za transkripciju zvuka.",
@@ -1255,6 +1273,8 @@
     "issue_qc_solution": "Poslušajte ovaj odlomak i provjerite njegov tekst i vrijeme prije nego odlučite hoćete li se obnoviti.",
     "issue_fast": "Ubrzanje zvuka je bilo više od 1,5x.",
     "issue_fast_solution": "Ako zvuči prebrzo, skratite tekst ili produljite interval, a zatim ponovno stvorite ovaj segment.",
+    "issue_source_slice": "Za ovaj redak nema čistog izvornog isječka od 3–15 s.",
+    "issue_source_slice_solution": "Uredite vremenski interval ili odaberite drugi način podudaranja glasa pa ponovno generirajte.",
     "regen_one": "Regeneriraj ovaj segment…",
     "export_destination_hint": "Izvoz otvara prozor za odabir imena datoteke i mape.",
     "export_saved": "Datoteka spremljena",
@@ -3328,7 +3348,7 @@
     "cancelled": "Otkazano",
     "fitting": "Prilagodba vremena",
     "segment": "Segment {{current}} od {{total}}",
-    "elapsed": "Isteklo {{time}}",
+    "elapsed": "Proteklo vrijeme {{time}}",
     "pass": "Vrijeme prolaza {{pass}} · {{count}} segmenti",
     "state_done": "Gotovo",
     "state_active": "U tijeku",
@@ -4605,7 +4625,9 @@
     "timeout": {
       "title": "Generacija je istekla",
       "fix1": "Pokušajte s kraćim odlomkom",
-      "fix2": "Povećaj vrijeme trajanja proxyja"
+      "fix2": "Povećaj vrijeme trajanja proxyja",
+      "localFix1": "Koristite brži ili lakši mehanizam",
+      "localFix2": "Provjerite koji se uređaj koristi"
     },
     "bad_response": {
       "title": "Neočekivani odgovor s poslužitelja",

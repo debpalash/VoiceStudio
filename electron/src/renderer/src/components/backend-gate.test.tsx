@@ -739,14 +739,14 @@ it('names the host a failed setup download could not reach (#4502)', () => {
 });
 
 it('shows one status pill with the stage and elapsed time while starting', () => {
-  backendStatus.elapsedMs = 12_000;
+  backendStatus.elapsedMs = 127_000;
 
   renderGate('starting');
 
   const pill = screen.getByTestId('backend-status-pill');
   expect(pill).toHaveAttribute('data-state', 'starting');
   expect(pill).toHaveTextContent(i18n.t('backend.pill_starting'));
-  expect(pill).toHaveTextContent(i18n.t('backend.elapsed', { seconds: 12 }));
+  expect(pill).toHaveTextContent(i18n.t('backend.elapsed', { time: '2m 7s' }));
 });
 
 it('shows a failed pill and keeps the raw log tail under More fixes', () => {

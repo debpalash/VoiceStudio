@@ -343,7 +343,9 @@
     "followed_by": "Gevolg deur (opsionele)",
     "followed_by_placeholder": "Volgende woord(e), bv. pyp, gister",
     "context_after": "na {{words}}",
-    "context_before": "voor {{words}}"
+    "context_before": "voor {{words}}",
+    "test_inert": "Nie op die aktiewe enjin toegepas nie: {{entries}}",
+    "test_engine": "Enjin: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -395,7 +397,7 @@
     "port_in_use": "Poort {{port}} is alreeds in gebruik deur 'n ander program. Maak toe dit, of stel OMNIVOICE_PORT na' n vry poort, dan probeer weer.",
     "failed": "Die plaaslike masjien kon nie begin nie.",
     "retry": "Probeer weer",
-    "elapsed": "{{seconds}}s verstreke",
+    "elapsed": "Verstreke {{time}}",
     "first_run_hint": "Eerste hardloop kan neem 'n paar minute terwyl die Python omgewing is voorberei.",
     "idle": "Wag tans vir die plaaslike masjien…",
     "port_in_use_short": "Poort {{port}} is in gebruik",
@@ -693,7 +695,19 @@
     "mic_not_found": "Geen mikrofoon gevind nie.",
     "mic_busy": "Die mikrofone word deur 'n ander program gebruik.",
     "mic_error": "Kon nie begin opneem nie: {{message}}",
-    "recorder_unsupported": "Hierdie stelsel kan nie mikrofoon-oudio enkodeer nie."
+    "recorder_unsupported": "Hierdie stelsel kan nie die opgeneemde oudio enkodeer nie.",
+    "system_audio_setting": "Neem stelseloudio op",
+    "system_audio_setting_desc": "Voeg Stelseloudio by as ’n bron in die stemkloonopnemer, om op te neem wat hierdie rekenaar speel. By verstek af.",
+    "source": "Oudiobron",
+    "source_microphone": "Mikrofoon",
+    "source_system": "Stelseloudio",
+    "system_audio_hint": "Neem oudio op wat tans op hierdie toestel speel.",
+    "system_audio_denied": "Stelseloudio-opname is geweier of gekanselleer. Gaan skerm- of oudio-opnametoestemmings na en probeer weer.",
+    "system_audio_unavailable": "Geen stelseloudiospoor is opgeneem nie. Maak seker oudiodeling is geaktiveer en media speel.",
+    "system_audio_unsupported": "Stelseloudio-opname word nie in hierdie omgewing ondersteun nie.",
+    "system_audio_error": "Kon nie stelseloudio opneem nie. Gaan jou opnametoestemmings na en probeer weer, of skakel oor na ’n mikrofoon.",
+    "system_audio_linux": "Stelseloudio is nie op Linux beskikbaar nie. Om dit op te neem, stel die \"Monitor of …\"-bron as jou stelsel se verstekinvoer (byvoorbeeld in PulseAudio Volume Control) en kies dan Stelselverstek as invoertoestel.",
+    "system_audio_macos_version": "Stelseloudio vereis macOS 14.2 of nuwer."
   },
   "tts_errors": {
     "profile_language_rejected": "Outomaties gebruik die stemprofiel se taal ({{language}}), wat hierdie masjien nie ondersteun nie. Verander die profieltaal, kies 'n ondersteunde taal, of wissel masjiene.",
@@ -749,6 +763,9 @@
     "kind_convert": "Stemomskakeling"
   },
   "common": {
+    "duration_hours": "{{value}}uur",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}sek",
     "empty": "Hier is nog niks nie",
     "close": "Sluit",
     "confirm": "Bevestig",
@@ -985,6 +1002,7 @@
     "copy_failed": "Kopieëring het gefaal",
     "exported": "Transkripsie uitgevoer.",
     "failed": "Transkripsie het misluk",
+    "interrupted": "Die resultaat van hierdie transkripsie is nie meer beskikbaar nie: dit het verval of VoiceStudio het herbegin. Transkribeer die lêer weer.",
     "identify_speakers": "Identifiseer sprekers",
     "speakers_unavailable": "Spreker identifikasie is nie beskikbaar nie. Die transkripsie is sonder spreker etikette gestoor.",
     "missing_model": "Geen spraak-na-teks model is geïnstalleer nie - hierdie funksie benodig een om oudio te transkribeer.",
@@ -1248,6 +1266,8 @@
     "issue_qc_solution": "Luister na hierdie passage en bevestig sy teks en tydverstreke voor besluit of om te hergenereer.",
     "issue_fast": "Die oudio is meer as 1.5× versnel.",
     "issue_fast_solution": "Luister eers. As dit te vinnig klink, verkort die teks of verleng die interval, dan hergenereer hierdie segment.",
+    "issue_source_slice": "Geen skoon bronsnit van 3–15 s vir hierdie reël nie.",
+    "issue_source_slice_solution": "Wysig die tydinterval of kies ’n ander stempassingsmodus en genereer weer.",
     "regen_one": "Hergenereer hierdie segment…",
     "export_destination_hint": "Voer uit maak 'n venster oop om die lêernaam en gids te kies.",
     "export_saved": "Lêer gestoor",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Generering tydverstreke",
       "fix1": "Probeer 'n korter passage",
-      "fix2": "Verhoog die volmag tydverstreke"
+      "fix2": "Verhoog die volmag tydverstreke",
+      "localFix1": "Gebruik 'n vinniger of ligter enjin",
+      "localFix2": "Kontroleer watter toestel gebruik word"
     },
     "bad_response": {
       "title": "Onverwagte antwoord van die bediener",

@@ -343,7 +343,9 @@
     "followed_by": "Etterfulgt av (valgfritt)",
     "followed_by_placeholder": "Neste ord, f.eks. pipe, i går",
     "context_after": "etter {{words}}",
-    "context_before": "før {{words}}"
+    "context_before": "før {{words}}",
+    "test_inert": "Ikke brukt på den aktive motoren: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -395,7 +397,7 @@
     "port_in_use": "Port {{port}} er allerede i bruk av et annet program. Lukk den, eller sett OMNIVOICE_PORT til en ledig port, og prøv igjen.",
     "failed": "Den lokale motoren kunne ikke starte.",
     "retry": "Prøv igjen",
-    "elapsed": "{{seconds}}s forløpt",
+    "elapsed": "Forløpt tid {{time}}",
     "first_run_hint": "Første kjøring kan ta flere minutter mens Python miljøet er forberedt.",
     "idle": "Venter på den lokale motoren…",
     "port_in_use_short": "Port {{port}} er i bruk",
@@ -693,7 +695,19 @@
     "mic_not_found": "Fant ingen mikrofon.",
     "mic_busy": "Mikrofonen er i bruk av et annet program.",
     "mic_error": "Kunne ikke starte opptak: {{message}}",
-    "recorder_unsupported": "Dette systemet kan ikke kode mikrofonlyd."
+    "recorder_unsupported": "Dette systemet kan ikke kode den innspilte lyden.",
+    "system_audio_setting": "Ta opp systemlyd",
+    "system_audio_setting_desc": "Legger til systemlyd som kilde i opptakeren for stemmekloning, slik at du kan ta opp det datamaskinen spiller. Av som standard.",
+    "source": "Lydkilde",
+    "source_microphone": "Mikrofon",
+    "source_system": "Systemlyd",
+    "system_audio_hint": "Tar opp lyd som spilles av på denne enheten akkurat nå.",
+    "system_audio_denied": "Opptak av systemlyd ble avslått eller avbrutt. Sjekk tillatelser for skjerm- eller lydopptak og prøv igjen.",
+    "system_audio_unavailable": "Ingen systemlydspor ble fanget opp. Kontroller at lyddeling er aktivert og at medier spilles av.",
+    "system_audio_unsupported": "Opptak av systemlyd støttes ikke i dette miljøet.",
+    "system_audio_error": "Kunne ikke ta opp systemlyd. Sjekk opptakstillatelsene dine og prøv igjen, eller bytt til mikrofon.",
+    "system_audio_linux": "Systemlyd er ikke tilgjengelig på Linux. For å ta den opp setter du kilden \"Monitor of …\" som systemets standardinngang (for eksempel i PulseAudio Volume Control), og velger deretter Systemstandard som inngangsenhet.",
+    "system_audio_macos_version": "Systemlyd krever macOS 14.2 eller nyere."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto bruker språket i taleprofilen ({{language}}), som ikke støttes av denne motoren. Endre profilspråket, velg et støttet språk eller bytt motorer.",
@@ -749,6 +763,9 @@
     "kind_convert": "Stemmeomforming"
   },
   "common": {
+    "duration_hours": "{{value}}t",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Her er det ingenting ennå",
     "close": "Lukk",
     "confirm": "Bekreft",
@@ -985,6 +1002,7 @@
     "copy_failed": "Kopiering mislyktes",
     "exported": "Transkripsjon eksportert.",
     "failed": "Transkripsjon mislyktes",
+    "interrupted": "Resultatet av denne transkripsjonen er ikke lenger tilgjengelig: det er utløpt, eller VoiceStudio har startet på nytt. Transkriber filen på nytt.",
     "identify_speakers": "Identifiser talere",
     "speakers_unavailable": "Taleidentifikasjon er ikke tilgjengelig. Transkripsjonen ble lagret uten taleretiketter.",
     "missing_model": "Ingen tale-til-tekst-modell er installert – denne funksjonen trenger en for å transkribere lyd.",
@@ -1248,6 +1266,8 @@
     "issue_qc_solution": "Lytt til denne passasjen og sjekk teksten og timingen før du bestemmer deg for om du vil regenerere.",
     "issue_fast": "Lyden ble akselerert mer enn 1,5 ganger.",
     "issue_fast_solution": "Hvis det høres for raskt ut, kan du forkorte teksten eller utvide intervallet, og deretter gjenskape dette segmentet.",
+    "issue_source_slice": "Ingen ren kildeklipp på 3–15 s for denne linjen.",
+    "issue_source_slice_solution": "Rediger tidsintervallet eller velg en annen modus for stemmetreff, og generer på nytt.",
     "regen_one": "Generer dette segmentet på nytt …",
     "export_destination_hint": "Eksport åpner et vindu for å velge filnavn og mappe.",
     "export_saved": "Fil lagret",
@@ -3303,7 +3323,7 @@
     "cancelled": "Avbrutt",
     "fitting": "Justerer tidsberegning",
     "segment": "Segment {{current}} av {{total}}",
-    "elapsed": "Forløpt {{time}}",
+    "elapsed": "Forløpt tid {{time}}",
     "pass": "Tidspass {{pass}} · {{count}} segmenter",
     "state_done": "Ferdig",
     "state_active": "Pågår",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Generering tidsavbrutt",
       "fix1": "Prøv en kortere passasje",
-      "fix2": "Øk mellomtjenerens tidsavbrudd"
+      "fix2": "Øk mellomtjenerens tidsavbrudd",
+      "localFix1": "Bruk en raskere eller lettere motor",
+      "localFix2": "Sjekk hvilken enhet som brukes"
     },
     "bad_response": {
       "title": "Uventet svar fra tjeneren",

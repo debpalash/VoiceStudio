@@ -347,7 +347,9 @@
     "import_replace_prompt_few": "Înlocuiești datele existente cu cele din fișier? Ai {{count}} intrări. Alege „Nu” pentru a păstra și datele existente.",
     "import_done_few": "Am importat {{count}} intrări.",
     "import_skipped_few": "Am omis {{count}} intrări din cauza fonemelor neacceptate.",
-    "entries_count_few": "{{count}} intrări"
+    "entries_count_few": "{{count}} intrări",
+    "test_inert": "Nu se aplică pe motorul activ: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -399,7 +401,7 @@
     "port_in_use": "Portul {{port}} este deja folosit de un alt program, închideți-l sau setați OMNIVOICE_PORT la un port liber, apoi încercați din nou.",
     "failed": "Motorul local nu a putut porni.",
     "retry": "Încearcă din nou",
-    "elapsed": "{{seconds}}s a trecut",
+    "elapsed": "Timp scurs {{time}}",
     "first_run_hint": "Prima rulare poate dura câteva minute în timp ce mediul Python este pregătit.",
     "idle": "Aștept motorul local…",
     "port_in_use_short": "Portul {{port}} este în uz",
@@ -698,7 +700,19 @@
     "mic_not_found": "Nu a fost găsit niciun microfon.",
     "mic_busy": "Microfonul este utilizat de o altă aplicaţie.",
     "mic_error": "Nu s-a putut porni înregistrarea: {{message}}",
-    "recorder_unsupported": "Acest sistem nu poate codifica audio microfon."
+    "recorder_unsupported": "Acest sistem nu poate codifica sunetul înregistrat.",
+    "system_audio_setting": "Înregistrează sunetul de sistem",
+    "system_audio_setting_desc": "Adaugă sunetul de sistem ca sursă în recorderul pentru clonarea vocii, pentru a înregistra ce redă calculatorul. Dezactivat implicit.",
+    "source": "Sursă audio",
+    "source_microphone": "Microfon",
+    "source_system": "Audio sistem",
+    "system_audio_hint": "Înregistrează sunetul redat în prezent pe acest dispozitiv.",
+    "system_audio_denied": "Captarea sunetului de sistem a fost refuzată sau anulată. Verifică permisiunile de captare a ecranului sau sunetului și încearcă din nou.",
+    "system_audio_unavailable": "Nu a fost captată nicio pistă audio de sistem. Asigură-te că partajarea audio este activată și se redă conținut media.",
+    "system_audio_unsupported": "Captarea sunetului de sistem nu este acceptată în acest mediu.",
+    "system_audio_error": "Nu s-a putut capta sunetul de sistem. Verifică permisiunile de captare și încearcă din nou sau comută la microfon.",
+    "system_audio_linux": "Sunetul de sistem nu este disponibil pe Linux. Pentru a-l înregistra, setează sursa \"Monitor of …\" ca intrare implicită a sistemului (de exemplu în PulseAudio Volume Control), apoi alege Implicit sistem ca dispozitiv de intrare.",
+    "system_audio_macos_version": "Sunetul de sistem necesită macOS 14.2 sau o versiune ulterioară."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto utilizează limba profilului de voce ({{language}}), care nu este acceptată de acest motor. Schimbarea limbii profilului, alegerea unei limbi acceptate sau comutarea motoarelor.",
@@ -756,6 +770,9 @@
     "kind_convert": "Conversia de voce"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Încă nu există nimic aici",
     "close": "Închide",
     "confirm": "Confirmă",
@@ -992,6 +1009,7 @@
     "copy_failed": "Copierea a eșuat",
     "exported": "Transcript exportat.",
     "failed": "Transcrierea a eșuat",
+    "interrupted": "Rezultatul acestei transcrieri nu mai este disponibil: a expirat sau VoiceStudio a repornit. Transcrie din nou fișierul.",
     "identify_speakers": "Identificați vorbitorii",
     "speakers_unavailable": "Identificarea vorbitorului nu este disponibilă. Transcrierea a fost salvată fără etichete de vorbitor.",
     "missing_model": "Nu este instalat niciun model de vorbire în text — această caracteristică are nevoie de unul pentru a transcrie audio.",
@@ -1255,6 +1273,8 @@
     "issue_qc_solution": "Ascultaţi acest pasaj şi verificaţi textul şi timpul înainte de a decide dacă să regeneraţi.",
     "issue_fast": "Audio a fost accelerat mai mult de 1.5x.",
     "issue_fast_solution": "Dacă sună prea repede, scurtează textul sau extinde intervalul său, apoi regenerează acest segment.",
+    "issue_source_slice": "Nu există un fragment sursă curat de 3–15 s pentru această linie.",
+    "issue_source_slice_solution": "Editați intervalul de timp sau alegeți alt mod de potrivire a vocii, apoi generați din nou.",
     "regen_one": "Regenerează acest segment…",
     "export_destination_hint": "Export deschide o fereastră pentru a alege numele fișierului și folderul.",
     "export_saved": "Fișierul a fost salvat",
@@ -3328,7 +3348,7 @@
     "cancelled": "Anulat",
     "fitting": "Reglarea timpului de sincronizare",
     "segment": "Segmentul {{current}} din {{total}}",
-    "elapsed": "A expirat {{time}}",
+    "elapsed": "Timp scurs {{time}}",
     "pass": "Timpul de trecere {{pass}} · {{count}} segmente",
     "state_done": "Gata",
     "state_active": "În curs de desfășurare",
@@ -4605,7 +4625,9 @@
     "timeout": {
       "title": "Generarea a expirat",
       "fix1": "Încercați un pasaj mai scurt",
-      "fix2": "Creșteți timpul de expirare al proxy-ului"
+      "fix2": "Creșteți timpul de expirare al proxy-ului",
+      "localFix1": "Folosiți un motor mai rapid sau mai ușor",
+      "localFix2": "Verificați dispozitivul folosit"
     },
     "bad_response": {
       "title": "Răspuns neașteptat de la server",

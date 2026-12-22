@@ -352,7 +352,9 @@
     "followed_by": "Gevolgd door (optioneel)",
     "followed_by_placeholder": "Volgende woorden, bijv. pipe, yesterday",
     "context_after": "na {{words}}",
-    "context_before": "vóór {{words}}"
+    "context_before": "vóór {{words}}",
+    "test_inert": "Niet toegepast op de actieve engine: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "preferences": {
     "title": "Instellingen",
@@ -551,6 +553,7 @@
     "copy_failed": "Kopiëren mislukt",
     "exported": "Geëxporteerde transcripties",
     "failed": "Transcriptie mislukt",
+    "interrupted": "Het resultaat van deze transcriptie is niet meer beschikbaar: het is verlopen of VoiceStudio is opnieuw gestart. Transcribeer het bestand opnieuw.",
     "identify_speakers": "Sprekers herkennen",
     "speakers_unavailable": "Sprekerherkenning is niet beschikbaar. Het transcript is opgeslagen zonder sprekerlabels.",
     "missing_model": "Er is geen spraak-naar-tekstmodel geïnstalleerd — deze functie heeft er een nodig om audio te transcriberen.",
@@ -992,6 +995,8 @@
     "issue_qc_solution": "Beluister dit deel en controleer tekst en tijden voordat je opnieuw genereert.",
     "issue_fast": "De audio is meer dan 1,5× versneld.",
     "issue_fast_solution": "Luister eerst. Als het te snel klinkt, verkort de tekst of verleng het interval en genereer dit segment opnieuw.",
+    "issue_source_slice": "Geen schoon bronfragment van 3–15 s voor deze regel.",
+    "issue_source_slice_solution": "Wijzig het tijdsinterval of kies een andere modus voor stemovereenkomst en genereer opnieuw.",
     "regen_one": "Dit segment opnieuw genereren…",
     "export_destination_hint": "Exporteren opent een venster om bestandsnaam en map te kiezen.",
     "export_saved": "Bestand opgeslagen",
@@ -1083,6 +1088,9 @@
     "mirror_none": "Voor geen enkele regel was regie nodig"
   },
   "common": {
+    "duration_hours": "{{value}}u",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Nog niets hier",
     "stop": "Stop",
     "resume": "Hervatten",
@@ -2330,7 +2338,7 @@
     "idle": "Wachten op de lokale engine…",
     "log_label": "Engine-logboek",
     "port_in_use": "Poort {{port}} wordt al door een ander programma gebruikt. Sluit dat programma of stel OMNIVOICE_PORT in op een vrije poort en probeer opnieuw.",
-    "elapsed": "{{seconds}} s verstreken",
+    "elapsed": "Verstreken tijd {{time}}",
     "first_run_hint": "De eerste start kan enkele minuten duren terwijl de Python-omgeving wordt voorbereid.",
     "port_in_use_short": "Poort {{port}} is bezet",
     "proxy_bypass_help": "Sluit VoiceStudio volledig af, stel in een terminal HTTP_PROXY/HTTPS_PROXY in op je proxy-URL en NO_PROXY op de uitgesloten hosts en start VoiceStudio vanuit die terminal. Opnieuw proberen in de geopende app laadt geen nieuwe omgevingsvariabelen.",
@@ -3211,9 +3219,21 @@
     "too_short": "Opname te kort",
     "loaded": "Opname geladen.",
     "limit_reached": "Opname gestopt bij de limiet van {{seconds}} seconden voor een stemreferentie.",
-    "recorder_unsupported": "Dit systeem kan microfoonaudio niet coderen.",
+    "recorder_unsupported": "Dit systeem kan de opgenomen audio niet coderen.",
+    "system_audio_setting": "Systeemaudio opnemen",
+    "system_audio_setting_desc": "Voegt Systeemaudio toe als bron in de recorder voor stemklonen, om op te nemen wat deze computer afspeelt. Standaard uit.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Audiobron",
+    "source_microphone": "Microfoon",
+    "source_system": "Systeemaudio",
+    "system_audio_hint": "Neemt audio op die momenteel op dit apparaat wordt afgespeeld.",
+    "system_audio_denied": "Opname van systeemaudio is geweigerd of geannuleerd. Controleer de machtigingen voor scherm- of audio-opname en probeer het opnieuw.",
+    "system_audio_unavailable": "Er is geen systeemaudiotrack vastgelegd. Controleer of audio delen is ingeschakeld en media wordt afgespeeld.",
+    "system_audio_unsupported": "Opname van systeemaudio wordt in deze omgeving niet ondersteund.",
+    "system_audio_error": "Kan systeemaudio niet opnemen. Controleer je opnamemachtigingen en probeer het opnieuw, of schakel over naar een microfoon.",
+    "system_audio_linux": "Systeemaudio is niet beschikbaar op Linux. Om het op te nemen, maak je de bron \"Monitor of …\" de standaardinvoer van het systeem (bijvoorbeeld in PulseAudio Volume Control) en kies je Systeemstandaard als invoerapparaat.",
+    "system_audio_macos_version": "Systeemaudio vereist macOS 14.2 of nieuwer."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatisch gebruikt de taal van het stemprofiel ({{language}}), die deze engine niet ondersteunt. Wijzig de profieltaal, kies een ondersteunde taal of wissel van engine.",
@@ -3303,7 +3323,7 @@
     "cancelled": "Geannuleerd",
     "fitting": "Timing aanpassen",
     "segment": "Segment {{current}} van {{total}}",
-    "elapsed": "Verstreken: {{time}}",
+    "elapsed": "Verstreken tijd {{time}}",
     "pass": "Timingronde {{pass}} · segmenten: {{count}}",
     "state_done": "Klaar",
     "state_active": "Bezig",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "De generatie is verlopen",
       "fix1": "Probeer een korter fragment",
-      "fix2": "Verhoog de proxy-timeout"
+      "fix2": "Verhoog de proxy-timeout",
+      "localFix1": "Gebruik een snellere of lichtere engine",
+      "localFix2": "Controleer welk apparaat wordt gebruikt"
     },
     "bad_response": {
       "title": "Onverwacht antwoord van de server",

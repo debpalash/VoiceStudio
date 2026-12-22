@@ -343,7 +343,9 @@
     "followed_by": "Sinundan ng (opsyonal)",
     "followed_by_placeholder": "Susunod na salita (s), halimbawa pipe, kahapon",
     "context_after": "pagkatapos ng {{words}}",
-    "context_before": "bago {{words}}"
+    "context_before": "bago {{words}}",
+    "test_inert": "Hindi nailapat sa aktibong engine: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -395,7 +397,7 @@
     "port_in_use": "Port {{port}} ay na sa paggamit ng iba pang mga programa. Isara ito, o itakda ang OMNIVOICE_PORT sa isang libreng port, pagkatapos ay subukan muli.",
     "failed": "Ang lokal na engine ay hindi maaaring magsimula.",
     "retry": "Subukan muli",
-    "elapsed": "{{seconds}}s lumipas",
+    "elapsed": "Lumipas na oras {{time}}",
     "first_run_hint": "Unang run ay maaaring tumagal ng ilang minuto habang ang Python kapaligiran ay inihanda.",
     "idle": "Paghintay para sa mga lokal na engine…",
     "port_in_use_short": "Port {{port}} ay sa paggamit",
@@ -693,7 +695,19 @@
     "mic_not_found": "Walang microphone ay natagpuan.",
     "mic_busy": "Ginagamit ng ibang application ang mic.",
     "mic_error": "Hindi nagsimula ang pag-record: {{message}}",
-    "recorder_unsupported": "Hindi ito maaaring isalin sa wikang mikropono."
+    "recorder_unsupported": "Hindi ma-encode ng sistemang ito ang na-record na audio.",
+    "system_audio_setting": "I-record ang audio ng sistema",
+    "system_audio_setting_desc": "Idinaragdag ang audio ng sistema bilang pinagmulan sa recorder ng pag-clone ng boses, para i-record ang pinapatugtog ng computer. Naka-off bilang default.",
+    "source": "Pinagmulan ng audio",
+    "source_microphone": "Mikropono",
+    "source_system": "Audio ng sistema",
+    "system_audio_hint": "Nagre-record ng audio na kasalukuyang nagpe-play sa device na ito.",
+    "system_audio_denied": "Tinanggihan o kinansela ang pag-capture ng audio ng sistema. Suriin ang mga pahintulot sa pag-capture ng screen o audio at subukang muli.",
+    "system_audio_unavailable": "Walang na-capture na audio track ng sistema. Tiyaking naka-enable ang pagbabahagi ng audio at may nagpe-play na media.",
+    "system_audio_unsupported": "Hindi sinusuportahan ang pag-capture ng audio ng sistema sa kapaligirang ito.",
+    "system_audio_error": "Hindi ma-capture ang audio ng sistema. Suriin ang iyong mga pahintulot sa pag-capture at subukang muli, o lumipat sa mikropono.",
+    "system_audio_linux": "Hindi available ang audio ng sistema sa Linux. Para i-record ito, itakda ang \"Monitor of …\" bilang default na input ng iyong sistema (halimbawa sa PulseAudio Volume Control), pagkatapos ay piliin ang Default ng sistema bilang input device.",
+    "system_audio_macos_version": "Nangangailangan ang audio ng sistema ng macOS 14.2 o mas bago."
   },
   "tts_errors": {
     "profile_language_rejected": "Sa Auto, ginagamit ang wika ng profile ng boses ({{language}}). Hindi ito sinusuportahan ng makinang ito. Baguhin ang wika ng profile, pumili ng suportadong wika o gumamit ng ibang makina.",
@@ -749,6 +763,9 @@
     "kind_convert": "Pag-convert ng boses"
   },
   "common": {
+    "duration_hours": "{{value}}oras",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}seg",
     "empty": "Wala pa rito",
     "close": "Isara",
     "confirm": "Kumpirmahin",
@@ -985,6 +1002,7 @@
     "copy_failed": "Naging mali ang pagkopya",
     "exported": "Transcript na-export.",
     "failed": "Ang transkripsiyon ay nabigo",
+    "interrupted": "Hindi na available ang resulta ng transkripsyong ito: nag-expire ito o nag-restart ang VoiceStudio. I-transcribe muli ang file.",
     "identify_speakers": "Kilalanin ang mga nagsasalita",
     "speakers_unavailable": "Hindi magagamit ang pagkakakilanlan ng tagapagsalita. Na-save ang transcript nang walang mga label ng tagapagpahayag.",
     "missing_model": "Walang modelo ng pagsasalita-sa-text na naka-install — kailangan ng tampok na ito ang isa upang isalin ang audio.",
@@ -1248,6 +1266,8 @@
     "issue_qc_solution": "Pakinggan ang bahaging ito at suriin ang teksto at tiyempo nito bago magpasya kung bubuuin itong muli.",
     "issue_fast": "Ang audio ay accelerated higit sa 1.5x.",
     "issue_fast_solution": "Magsimula sa pakikinig. Kung ito ay tunog masyadong mabilis, i-shorten ang teksto o palawakin ang pagitan nito, pagkatapos ay muling likhain ang segment na ito.",
+    "issue_source_slice": "Walang malinis na 3–15 s na source clip para sa linyang ito.",
+    "issue_source_slice_solution": "I-edit ang oras na pagitan o pumili ng ibang mode ng pagtugmang boses, saka bumuo muli.",
     "regen_one": "Ibalik ang segment na ito…",
     "export_destination_hint": "Export bubukas ng isang window upang pumili ng pangalan ng file at folder.",
     "export_saved": "File na nai-save",
@@ -3303,7 +3323,7 @@
     "cancelled": "Kanselado",
     "fitting": "Pag-aayos ng oras",
     "segment": "Ang segment {{current}} ng {{total}}",
-    "elapsed": "Natapos {{time}}",
+    "elapsed": "Lumipas na oras {{time}}",
     "pass": "Pag-iingat sa oras {{pass}} · {{count}} segment",
     "state_done": "Natapos",
     "state_active": "Sa pagpapaunlad",
@@ -4579,7 +4599,9 @@
     "timeout": {
       "title": "Pagbuo ng timeout",
       "fix1": "Subukan ang isang mas maikling pasahe",
-      "fix2": "Palakihin ang oras ng pag-expire ng proxy"
+      "fix2": "Palakihin ang oras ng pag-expire ng proxy",
+      "localFix1": "Gumamit ng mas mabilis o mas magaan na engine",
+      "localFix2": "Tingnan ang device na ginagamit"
     },
     "bad_response": {
       "title": "Hindi inaasahang tugon mula sa server",

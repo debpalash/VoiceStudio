@@ -51,6 +51,8 @@ if TYPE_CHECKING:
 
     from services.asr_vocabulary import Vocabulary
 
+from services.inference_cancellation import InferenceCancelled, raise_if_cancelled
+
 logger = logging.getLogger("omnivoice.asr")
 
 # A single ASR transcribe must never block a request indefinitely. The chunked
@@ -206,6 +208,16 @@ async def probe_transcribe_deadline(path: str, *, on_abandon=None) -> float:
         if isinstance(exc, asyncio.CancelledError):
             raise
         raise ASRTimeoutError(f"ASR duration probe exceeded {probe_budget:g}s") from None
+
+
+def _collect_segments(segments_iter) -> list:
+    """Drain faster-whisper's lazy segment generator, stopping between segments
+    once the request was cancelled (each segment is a separate native decode)."""
+    segments = []
+    for segment in segments_iter:
+        raise_if_cancelled()
+        segments.append(segment)
+    return segments
 
 
 async def run_transcribe_guarded(executor, fn, *, what: str = "ASR",
@@ -1383,6 +1395,7 @@ class WhisperXBackend(ASRBackend):
             logger.info("whisperx found no speech segments")
             result = {"segments": [], "language": language or "en"}
         lang = result.get("language", "en")
+        raise_if_cancelled()
 
         # Forced alignment when available — drastically improves word boundary
         # accuracy (±10-30 ms vs Whisper's ±100-300 ms). Skip for rare-language
@@ -1644,7 +1657,7 @@ class FasterWhisperBackend(ASRBackend):
                     segments_iter, info = pipeline.transcribe(
                         audio_path, batch_size=whisper_batch_size(),
                         without_timestamps=False, **decode_kwargs)
-                    segments_iter = list(segments_iter)
+                    segments_iter = _collect_segments(segments_iter)
                 # The batched decoder (faster-whisper 1.2.x) skips the sequential
                 # path's no-speech rejection; apply the same rule (defaults:
                 # no_speech_threshold 0.6, log_prob_threshold -1.0).
@@ -1655,6 +1668,8 @@ class FasterWhisperBackend(ASRBackend):
                         and (getattr(seg, "avg_logprob", None) if getattr(seg, "avg_logprob", None) is not None else 0.0) < -1.0
                     )
                 ]
+            except InferenceCancelled:
+                raise
             except Exception as e:  # noqa: BLE001 — any batched failure → sequential path
                 from core.scrub import scrub_text
                 logger.warning(
@@ -1664,7 +1679,7 @@ class FasterWhisperBackend(ASRBackend):
                 segments = info = None
         if segments is None:
             segments_iter, info = self._model.transcribe(audio_path, **decode_kwargs)
-            segments = list(segments_iter)
+            segments = _collect_segments(segments_iter)
         # Normalise to the shape segment_transcript(...) expects: a dict with
         # `chunks` (for backwards compat with mlx output) AND `segments` +
         # `language` (so callers that peek at language metadata keep working).
@@ -1794,6 +1809,9 @@ class MLXWhisperBackend(ASRBackend):
         # mlx_whisper runs a bare `ffmpeg` from PATH, which a from-source
         # install may not have (same fix WhisperX got in #479).
         audio = _decode_audio_16k_mono(audio_path)
+        # mlx_whisper decodes the whole file in one call with no hook, so a
+        # cancelled request can only stop before it and before alignment.
+        raise_if_cancelled()
         result = mlx_whisper.transcribe(
             audio,
             path_or_hf_repo=_local_model_source(self._model_name),
@@ -1801,6 +1819,7 @@ class MLXWhisperBackend(ASRBackend):
             **WHISPER_LONG_FORM_OPTIONS,
             **whisper_request_options(language, initial_prompt, temperature, task),
         )
+        raise_if_cancelled()
         if word_timestamps and result.get("segments"):
             # wav2vec2 alignment gives ~10-30 ms word edges vs Whisper's
             # 100-300 ms, which matters for dub lip-sync. Reuses `audio`.
@@ -4363,6 +4382,8 @@ def _try_reference_candidates(
                 if on_success is not None:
                     on_success(backend)
                 return candidate_text
+        except InferenceCancelled:
+            raise  # nobody is waiting: do not start the next recognizer
         except ModelLicenceNotAccepted:
             logger.info("transcribe_reference: %s skipped — model licence not accepted", backend.id)
         except Exception:  # noqa: BLE001 - try the next local engine

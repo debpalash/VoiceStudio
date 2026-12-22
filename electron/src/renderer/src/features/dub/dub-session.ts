@@ -207,6 +207,8 @@ export interface DubSession {
     reason: string;
     language: string;
     revision: string;
+    /** Lines without their own source clip: segment id to its revision. */
+    lines?: Record<string, string>;
   };
   lastExport?: { path: string; savedAt: number };
   exportedRequestKeys?: Record<string, string>;
@@ -2547,8 +2549,22 @@ async function watchGeneration(
     if (event.type !== 'error') return;
     const id = typeof event.segment_id === 'string' ? event.segment_id : undefined;
     const code = typeof event.error_code === 'string' ? event.error_code : 'dub_generation_failed';
+    const missingClips =
+      code === 'dub_source_slice_missing' && Array.isArray(event.issues)
+        ? (event.issues as Array<{ segment_id?: unknown }>).map((issue) => String(issue.segment_id))
+        : undefined;
     patch({
       lastGenerationError: {
+        ...(missingClips
+          ? {
+              lines: Object.fromEntries(
+                missingClips.map((line) => [
+                  line,
+                  dubErrorRevision(errorSnapshot, line, errorLanguage),
+                ]),
+              ),
+            }
+          : {}),
         segment_id: id,
         code,
         // The same actionable text a failed task shows: known codes, then the event's own words.

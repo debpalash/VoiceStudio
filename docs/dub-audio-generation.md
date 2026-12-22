@@ -49,7 +49,13 @@ mode does not change voice assignments; select **Per line** or **Consistent**
 to return to them. Narration blocks continue to use **Consistent**.
 
 If a clip is missing or unusable, Generation and individual auditions report
-the cue instead of silently substituting another voice. Re-prepare the source,
+the cue instead of silently substituting another voice. Generation still renders
+every cue that has its own clip, then lists each cue that does not
+(`dub_source_slice_missing`). Those cues are never filled with silence or
+another voice, so no track is published or exported until they are resolved.
+The finished cues show **Audio ready** and are reused by the next run while
+their inputs are unchanged (with RVC enabled they are rendered again). If no cue
+has a usable clip, Generation refuses before synthesizing. Re-prepare the source,
 edit the source cue or use a different mode. API clients can set
 `voice_match: "source_slice"` on generation/planning requests and supply
 `segment_id` plus the same mode and the cue start/end for a segment audition.

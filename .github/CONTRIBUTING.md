@@ -231,7 +231,10 @@ Batch related small fixes into one pull request rather than opening many.
 2. **Keep it current with `main`**: merge the latest `main` into your branch right before every push. `main` requires branches to be up to date, so a PR that is behind can't merge and has to run CI again once it's updated
 3. **Keep PRs focused** — one feature or fix per PR. Keep **at most 2 PRs open at a time** (enforced, see above); open the next one when one lands. Every PR uses CI resources and gets read before merge
 4. **Prefer user-facing fixes**: bugs with an open issue or a reproducible failure come first. For new meta-tests, CI policy or tooling-only changes, open an issue first so maintainers can say whether they want them
-5. **Run tests** before pushing:
+5. **Run tests** before pushing. While iterating, `python scripts/repo_graph.py impact`
+   lists the closest tests for your change, `... why FILE TEST` shows how two files are
+   connected, and `... prs` shows which open pull requests conflict or overlap. It
+   cannot see every link, so run the full suites before you push:
    ```bash
    # Packaging tests use Electron dependencies, including electron-builder.
    bun install --frozen-lockfile
@@ -676,7 +679,10 @@ test-only PR. Docker Hub overview edits still publish through the small
     regional mirror the user chose or the Auto region selected (including a
     hash-preserving PyPI failover after a confirmed transient origin failure), including the
     parallel multi-connection wheel prefetch
-    (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27); the
+    (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27), and on
+    NVIDIA hosts the one cuDNN 8 wheel outside the lock, fetched the same way
+    from its pinned PyPI URL or that mirror
+    (`electron/src/main/cudnn8-wheel.ts`, only during setup or repair); the
     Auto region's speed check, which reads the start of one locked wheel from
     files.pythonhosted.org and mirrors.aliyun.com (one ranged request each,
     timed out, no retries) and keeps PyPI on any doubt
