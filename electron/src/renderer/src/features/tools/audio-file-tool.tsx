@@ -1,3 +1,4 @@
+import { CleanupSwitch } from '@/components/cleanup-switch';
 import { revokeObjectUrl } from '@/lib/audio/object-url';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +38,7 @@ export function AudioFileTool({ tool }: { tool: keyof typeof audioSessions }) {
   const { t } = useTranslation();
   const session = audioSessions[tool];
   const { file, format, result, error, request } = session.useSession();
+  const [cleaned, setCleaned] = useState(true);
   const [saving, setSaving] = useState(false);
   const action = tool === 'converter' ? format : tool;
   const extension = tool === 'separate' ? 'zip' : tool === 'cleanup' ? 'wav' : format;
@@ -44,6 +46,7 @@ export function AudioFileTool({ tool }: { tool: keyof typeof audioSessions }) {
   const run = async () => {
     if (!file || session.request) return;
     const controller = new AbortController();
+    setCleaned(true);
     session.start(controller);
     session.patch({ result: null });
     try {
@@ -121,7 +124,11 @@ export function AudioFileTool({ tool }: { tool: keyof typeof audioSessions }) {
       {result && (
         <div className="studio-panel space-y-3 p-4">
           <p role="status" className="break-all text-sm">{name}</p>
-          {tool !== 'separate' && <Preview audio={result} title={file?.name ?? name} />}
+          {tool === 'cleanup' && <CleanupSwitch cleaned={cleaned} onChange={setCleaned} />}
+          {tool !== 'separate' && <Preview
+            audio={tool === 'cleanup' && !cleaned && file ? file : result}
+            title={tool === 'cleanup' && cleaned ? name : file?.name ?? name}
+          />}
           <Button disabled={saving} onClick={save}>{t('clone.download')}</Button>
         </div>
       )}

@@ -363,8 +363,9 @@ async def process_audio(
         with source.open("wb") as output:
             await copy_upload(audio, output)
         result = root / {"mp3": "track.mp3", "flac": "track.flac"}.get(action, "track.wav")
+        decoded = root / "filtered.wav" if action == "cleanup" else result
         options = {
-            "cleanup": ["-af", "highpass=f=70,afftdn=nr=12:tn=1,dynaudnorm"],
+            "cleanup": ["-af", "highpass=f=70,adeclick,afftdn=nr=12:tn=1"],
             "separate": ["-ac", "2", "-ar", "44100"],
             "mp3": ["-ac", "2", "-b:a", "192k"],
         }
@@ -372,12 +373,16 @@ async def process_audio(
             rc, _, _ = await run_ffmpeg([
                 ffmpeg, "-nostdin", "-loglevel", "error",
                 "-format_whitelist", _UPLOAD_FORMATS, "-i", str(source),
-                "-map", "0:a:0", "-map_metadata", "-1", *options.get(action, []), str(result),
+                "-map", "0:a:0", "-map_metadata", "-1", *options.get(action, []), str(decoded),
             ])
         except asyncio.TimeoutError as exc:
             raise HTTPException(504, "FFmpeg") from exc
-        if rc or not result.is_file() or not result.stat().st_size:
+        if rc or not decoded.is_file() or not decoded.stat().st_size:
             raise HTTPException(422, "FFmpeg")
+        if action == "cleanup":
+            from services.speech_cleanup import finish_cleanup
+
+            await run_in_threadpool(finish_cleanup, decoded, result)
         if action == "separate":
             stems = await separate_vocals(str(result), temp.name, offline=True)
             if not stems:

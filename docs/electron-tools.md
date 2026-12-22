@@ -22,7 +22,15 @@ Use Back and Forward to revisit individual tools.
 - Compare Voices reads the same script with two voices.
 - Voice Changer replaces the speaker in an audio or video recording.
 - Sound Effects generates a sound from a text description on supported hardware.
-- Audio Cleanup reduces noise and evens out volume, then exports a WAV.
+- Audio Cleanup reduces background noise and short clicks, trims quiet edges,
+  and levels speech. It softens quiet breaths and room reflections between
+  phrases while keeping internal pauses. Strong echoes overlapping speech may
+  remain. Switch between Original and Audio Cleanup to listen. Save as always
+  exports the cleaned WAV.
+- In Voice → Clone, choose Audio Cleanup below an uploaded or recorded sample.
+  The selected version is used for saving or cloning. Switch back to Original
+  at any time before saving. Both versions share the same transcript and
+  direction. Cleanup runs locally without an extra model download.
 - Audio Converter exports the first audio track as WAV, MP3 or FLAC.
 - Vocal Separator saves a ZIP with vocals.wav and background.wav. It needs
   the Demucs package and cached htdemucs weights. Once the package is installed,

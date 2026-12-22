@@ -5,7 +5,14 @@ const { probeAudioDuration } = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/audio/probe', () => ({ probeAudioDuration }));
 
-import { clearReference, referenceStore, selectCloneProfile, setReferenceFile } from './reference';
+import {
+  cleanReference,
+  selectReferenceVariant,
+  clearReference,
+  referenceStore,
+  selectCloneProfile,
+  setReferenceFile,
+} from './reference';
 import { cloneSettingsStore, setCloneSetting } from './clone-settings';
 
 const createObjectURL = vi.fn(() => `blob:mock-${createObjectURL.mock.calls.length}`);
@@ -132,4 +139,41 @@ describe('selectCloneProfile', () => {
       expect(cloneSettingsStore.state.text).toBe('The current script');
     },
   );
+});
+
+it('compares cleaned audio without resetting transcript or direction', async () => {
+  const raw = file();
+  probeAudioDuration.mockResolvedValueOnce(10).mockResolvedValueOnce(8);
+  await setReferenceFile(raw);
+  setCloneSetting('refText', 'Transcript');
+  setCloneSetting('instruct', 'Warm');
+  const initial = referenceStore.state.objectUrl;
+  await cleanReference(async () => new Blob(['wav']), new AbortController().signal);
+  const cleaned = referenceStore.state.file;
+  expect(cleaned?.name).toBe('ref-cleanup.wav');
+  expect(referenceStore.state.durationSeconds).toBe(8);
+  expect(revokeObjectURL).toHaveBeenCalledWith(initial);
+  selectReferenceVariant('original');
+  expect(referenceStore.state.file).toBe(raw);
+  expect(referenceStore.state.durationSeconds).toBe(10);
+  selectReferenceVariant('cleaned');
+  expect(referenceStore.state.file).toBe(cleaned);
+  expect(cloneSettingsStore.state).toMatchObject({ refText: 'Transcript', instruct: 'Warm' });
+});
+
+it('discards cleanup if a new reference is picked or the request is cancelled', async () => {
+  probeAudioDuration.mockResolvedValue(8);
+  await setReferenceFile(file());
+  const replacement = file('replacement.wav');
+  const controller = new AbortController();
+  const run = () => cleanReference(async () => new Blob(['wav']), controller.signal);
+  const pending = run();
+  await setReferenceFile(replacement);
+  await pending;
+  expect(referenceStore.state.file).toBe(replacement);
+  const cancelled = run();
+  controller.abort();
+  await cancelled;
+  expect(referenceStore.state.file).toBe(replacement);
+  expect(referenceStore.state.pending).toBeFalsy();
 });
