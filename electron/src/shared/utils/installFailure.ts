@@ -141,6 +141,9 @@ const DOWNLOAD_INTERRUPTED =
 
 const TORCH_DLL_INIT = /WinError 1114[^\r\n]*\btorch[\\/]+lib[\\/]+\w+\.dll/i;
 
+/** STATUS_DLL_NOT_FOUND from the interpreter: it ran before any package was involved (#4835). */
+const PYTHON_DLL_MISSING = /\bpython(?:\.exe)?\b[^\r\n]*\b0xc0000135\b/i;
+
 const ILLEGAL_INSTRUCTION = 0xc000001d;
 const ACCESS_VIOLATION = 0xc0000005;
 const IN_PAGE_ERROR = 0xc0000006;
@@ -192,6 +195,8 @@ export function classifyInstallFailure(evidence: FailureEvidence): InstallFailur
 
   // torch could not initialise c10.dll: the Visual C++ runtime, not the wheels (#4230).
   if (
+    PYTHON_DLL_MISSING.test(message) ||
+    lines.some((line) => PYTHON_DLL_MISSING.test(line)) ||
     TORCH_DLL_INIT.test(message) ||
     lines.some((line) => TORCH_DLL_INIT.test(line)) ||
     /Windows could not initialise PyTorch's c10\.dll/.test(message)

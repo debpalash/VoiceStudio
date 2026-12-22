@@ -37,6 +37,7 @@ import torch
 
 from services.instruct_safety import tag_safe_instruct
 from services.expression import COSYVOICE_INLINE_TAGS, COSYVOICE_LANGUAGE_CODES, OMNIVOICE_INLINE_TAGS, expression_caps
+from services.pronunciation import OMNIVOICE_PHONEME_FORMATS
 
 logger = logging.getLogger("omnivoice.tts")
 
@@ -385,6 +386,10 @@ class TTSBackend(ABC):
     #: engine verbatim, so an engine that doesn't list a tag speaks it as
     #: words; Insert menus offer only these. Declare only verified tags.
     inline_tags: tuple[str, ...] = ()
+
+    #: Phoneme notations (e.g. ``("cmu",)``) that pronunciation lowering can
+    #: emit as inline markup for this engine. Empty tuple = respellings only.
+    phoneme_formats: tuple[str, ...] = ()
 
     #: Whether ``instruct`` steers the *delivery* of a cloned voice ("sound
     #: scared") rather than only designing a new one (#3422). True for
@@ -1967,6 +1972,7 @@ class OmniVoiceBackend(TTSBackend):
     display_name = "VoiceStudio (k2-fsa/OmniVoice, 600+ languages)"
     instruct_vocabulary = "tags"
     inline_tags = OMNIVOICE_INLINE_TAGS
+    phoneme_formats = OMNIVOICE_PHONEME_FORMATS
     supports_voice_design = True
     # The model draws from a per-request generator, so a seed reproduces a take.
     supports_generation_seed = True
@@ -2723,6 +2729,7 @@ class Caramel2Backend(TTSBackend):
 
     id = "caramel-2"
     display_name = "Caramel-2"
+    gpu_self_test_policy = "forceable"  # model_manager.get_best_device()
     gpu_compat = ("cuda", "rocm", "mps", "cpu")
     supports_cloning = False
     supports_voice_design = False
@@ -4293,27 +4300,6 @@ class GPTSoVITSBackend(TTSBackend):
 # ── Sherpa-ONNX adapter (universal ONNX runtime, WASM-ready) ───────────────
 
 
-def _sherpa_model_file(model_dir: str) -> Optional[str]:
-    """Locate the ONNX graph inside a sherpa-onnx voice directory.
-
-    ``model.onnx`` wins when present. Otherwise a directory holding exactly
-    one ``*.onnx`` file (how Piper voices are packaged, named after the voice)
-    uses that file. Nothing found, or several candidates, gives ``None``
-    rather than a guess.
-    """
-    if not model_dir or not os.path.isdir(model_dir):
-        return None
-    preferred = os.path.join(model_dir, "model.onnx")
-    if os.path.isfile(preferred):
-        return preferred
-    candidates = [
-        os.path.join(model_dir, name)
-        for name in sorted(os.listdir(model_dir))
-        if name.lower().endswith(".onnx") and os.path.isfile(os.path.join(model_dir, name))
-    ]
-    return candidates[0] if len(candidates) == 1 else None
-
-
 def _sherpa_vits_extras(model_dir: str) -> dict[str, str]:
     """Optional phonemizer resources found next to a VITS/Piper model.
 
@@ -4332,6 +4318,22 @@ def _sherpa_vits_extras(model_dir: str) -> dict[str, str]:
     return extras
 
 
+class _ClassValue:
+    """A class attribute computed on each read (``preset_voices_of`` reads the class)."""
+
+    def __init__(self, compute):
+        self._compute = compute
+
+    def __get__(self, instance, owner):
+        return self._compute()
+
+
+def _sherpa_catalogue():
+    from services import sherpa_voices
+
+    return sherpa_voices.catalogue(os.environ.get("OMNIVOICE_SHERPA_MODEL", ""))
+
+
 class SherpaOnnxBackend(TTSBackend):
     """k2-fsa/sherpa-onnx — unified C++ ONNX runtime for TTS (and ASR).
 
@@ -4347,7 +4349,9 @@ class SherpaOnnxBackend(TTSBackend):
     Install: pip install sherpa-onnx
     Models: download from https://github.com/k2-fsa/sherpa-onnx/releases
 
-    Set ``OMNIVOICE_SHERPA_MODEL`` to the model directory path.
+    Set ``OMNIVOICE_SHERPA_MODEL`` to a model directory, or to a folder of
+    model directories. Voices are listed by ``services/sherpa_voices.py``.
+    VITS/Piper and Kokoro models load.
     """
 
     id = "sherpa-onnx"
@@ -4355,19 +4359,41 @@ class SherpaOnnxBackend(TTSBackend):
     # Sherpa-ONNX uses the onnxruntime providers — CPU is the universal
     # baseline; CUDA provider is available on Linux/Windows installs.
     gpu_compat = ("cuda", "cpu")
-    supports_cloning = False  # VITS speaker-id only; no ref_audio support
+    supports_cloning = False  # speaker ids only; no ref_audio support
     supports_voice_design = False  # speaker ids only; instruct is never read (#3413)
-    # generate() calls VITS generate(text, sid, speed) — no knobs (#3654).
+    # generate() calls sherpa's generate(text, sid, speed) — no knobs (#3654).
     supports_num_step = False
     supports_guidance_scale = False
 
+    # The voices of whatever is installed right now; no model is loaded.
+    PRESET_VOICES = _ClassValue(lambda: list(_sherpa_catalogue().voices()))
+    DEFAULT_VOICE = _ClassValue(lambda: next(iter(_sherpa_catalogue().voices()), None))
+
     def __init__(self):
         self._tts = None
+        self._loaded = None  # (model directory, espeak lang) of ``_tts``
+        # One model at a time: a voice switch waits for the running render.
+        self._lock = threading.Lock()
         self._model_dir = os.environ.get("OMNIVOICE_SHERPA_MODEL", "")
 
     def model_identity(self) -> Optional[str]:
+        """The model (and speaker) a request that names no voice renders."""
         model_dir = (self._model_dir or "").strip()
-        return os.path.basename(os.path.normpath(model_dir)) if model_dir else None
+        if not model_dir:
+            return None
+        from services import sherpa_voices
+
+        found = sherpa_voices.catalogue(model_dir)
+        if found.folder and found.models:
+            return next(iter(found.voices()))
+        return os.path.basename(os.path.normpath(model_dir))
+
+    @classmethod
+    def cache_identity(cls) -> Optional[str]:
+        """What long-form caches add to the engine id. None for a single model
+        directory, whose existing cache keys stay as they were."""
+        found = _sherpa_catalogue()
+        return next(iter(found.voices()), None) if found.folder else None
 
     @classmethod
     def is_available(cls) -> tuple[bool, str]:
@@ -4393,10 +4419,13 @@ class SherpaOnnxBackend(TTSBackend):
                 "restart VoiceStudio. Download models from "
                 "https://github.com/k2-fsa/sherpa-onnx/releases"
             )
-        if _sherpa_model_file(model_dir) is None:
+        from services import sherpa_voices
+
+        if not sherpa_voices.catalogue(model_dir).models:
             return False, (
                 f"OMNIVOICE_SHERPA_MODEL points to {model_dir!r}, but that directory "
-                "does not contain model.onnx or exactly one voice-named .onnx file. "
+                "does not contain model.onnx or exactly one voice-named .onnx file, "
+                "nor folders of such models. "
                 "Choose a sherpa-onnx TTS model directory containing that model and "
                 "tokens.txt (Piper archives use a per-voice filename). Download models "
                 "from https://github.com/k2-fsa/sherpa-onnx/releases"
@@ -4405,61 +4434,146 @@ class SherpaOnnxBackend(TTSBackend):
 
     @property
     def sample_rate(self) -> int:
+        from services import sherpa_voices
+
+        found = sherpa_voices.catalogue(self._model_dir)
+        if found.folder and found.models:
+            # One rate for every voice, so switching voices never changes the
+            # rate under a caller; lower-rate voices are upsampled to it.
+            return max(model.sample_rate or 22050 for model in found.models)
         if self._tts is not None:
             return self._tts.sample_rate
+        if found.models and found.models[0].sample_rate:
+            return found.models[0].sample_rate
         return 22050  # VITS default
 
     @property
     def supported_languages(self) -> list[str]:
         return ["multi"]  # depends on loaded model
 
-    def _ensure_loaded(self):
-        if self._tts is not None:
-            return
+    def _resolve_voice(self, voice: object):
+        """``(model, speaker id or None)``. An unknown voice raises: it must
+        never be spoken by another one."""
+        from services import sherpa_voices
 
-        ok, msg = self.is_available()
-        if not ok:
-            raise RuntimeError(f"Sherpa-ONNX unavailable: {msg}")
-
-        import sherpa_onnx
-
-        if not self._model_dir:
-            raise RuntimeError(
-                "OMNIVOICE_SHERPA_MODEL not set. Point it to a sherpa-onnx "
-                "TTS model directory (containing model.onnx + tokens.txt)."
+        found = sherpa_voices.catalogue(self._model_dir)
+        name = str(voice or "").strip()
+        if not name or name == "default":
+            return (found.models[0] if found.models else None), None
+        voices = found.voices()
+        if name not in voices:
+            raise ValueError(
+                f"Unknown Sherpa-ONNX voice {name!r}. Pick one of the installed voices."
             )
+        return voices[name]
 
-        model_file = _sherpa_model_file(self._model_dir)
-        tokens_file = os.path.join(self._model_dir, "tokens.txt")
-        if model_file is None:
+    def ensure_ready(self, **request) -> None:
+        """Warm the model this request will render (``voice``, ``language``),
+        so its load stays under the model-load budget."""
+        self._ensure_loaded(request or None)
+
+    def _ensure_loaded(self, request: Optional[dict] = None):
+        """Load ``request``'s model; without one, the default unless a model is
+        already resident."""
+        with self._lock:
+            if request is not None:
+                model, _sid, lang = self._plan(request)
+                self._load(model, lang)
+            elif self._tts is None:
+                self._load(self._resolve_voice(None)[0], "")
+
+    def _plan(self, kw: dict):
+        """``(model, speaker id, espeak lang)`` for one request's arguments."""
+        model, sid = self._resolve_voice(kw.get("voice"))
+        if sid is None:
+            # No voice named: speaker_id (multi-speaker models), else 0.
+            sid = int(kw.get("speaker_id", 0))
+        lang = ""
+        if model is not None and model.kind == "kokoro":
+            from services import sherpa_voices
+
+            lang = sherpa_voices.espeak_lang(
+                dict(model.names).get(sid), self._normalize_language_code(kw.get("language"))
+            )
+        return model, sid, lang
+
+    def _load(self, model, lang: str):
+        """Make ``model`` the resident one. The caller holds ``_lock``."""
+        if model is None:
+            ok, msg = self.is_available()
             raise RuntimeError(
+                f"Sherpa-ONNX unavailable: {msg}" if not ok else
                 f"No model.onnx found in {self._model_dir}. "
                 "Download a model from https://github.com/k2-fsa/sherpa-onnx/releases"
             )
+        key = (model.path, lang)
+        if self._tts is not None and self._loaded == key:
+            return
+        ok, msg = self.is_available()
+        if not ok:
+            raise RuntimeError(f"Sherpa-ONNX unavailable: {msg}")
+        if model.kind == "unsupported":
+            raise RuntimeError(
+                f"Sherpa-ONNX unavailable: {model.key} is a Kitten model, which this "
+                "engine cannot load. Use the KittenTTS engine, or a VITS, Piper or "
+                "Kokoro model."
+            )
 
-        logger.info("Loading sherpa-onnx TTS from %s", self._model_dir)
-        config = sherpa_onnx.OfflineTtsConfig(
-            model=sherpa_onnx.OfflineTtsModelConfig(
-                vits=sherpa_onnx.OfflineTtsVitsModelConfig(
-                    model=model_file,
-                    tokens=tokens_file,
-                    **_sherpa_vits_extras(self._model_dir),
+        import sherpa_onnx
+
+        tokens = os.path.join(model.path, "tokens.txt")
+        if model.kind == "kokoro":
+            from services import sherpa_voices
+
+            espeak = os.path.join(model.path, "espeak-ng-data")
+            if not os.path.isfile(tokens) or not os.path.isdir(espeak):
+                raise RuntimeError(
+                    f"Sherpa-ONNX unavailable: the Kokoro model {model.key} needs "
+                    "tokens.txt and espeak-ng-data. Unpack the whole archive again."
+                )
+            dict_dir = os.path.join(model.path, "dict")
+            model_config = sherpa_onnx.OfflineTtsModelConfig(
+                kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
+                    model=model.onnx,
+                    voices=os.path.join(model.path, "voices.bin"),
+                    tokens=tokens,
+                    data_dir=espeak,
+                    lexicon=sherpa_voices.kokoro_lexicons(model.path, lang),
+                    dict_dir=dict_dir if os.path.isdir(dict_dir) else "",
+                    lang=lang,
                 )
             )
-        )
-        self._tts = sherpa_onnx.OfflineTts(config)
+        else:
+            model_config = sherpa_onnx.OfflineTtsModelConfig(
+                vits=sherpa_onnx.OfflineTtsVitsModelConfig(
+                    model=model.onnx,
+                    tokens=tokens,
+                    **_sherpa_vits_extras(model.path),
+                )
+            )
+        # Release the previous model before the next one loads beside it.
+        self._tts = self._loaded = None
+        logger.info("Loading sherpa-onnx TTS from %s", model.path)
+        self._tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=model_config))
+        self._loaded = key
 
     def generate(self, text: str, **kw) -> torch.Tensor:
         import numpy as np
-        self._ensure_loaded()
 
         speed = float(kw.get("speed", 1.0))
-        # sherpa-onnx speaker ID (for multi-speaker VITS models)
-        sid = int(kw.get("speaker_id", 0))
-
-        audio = self._tts.generate(text, sid=sid, speed=speed)
+        model, sid, lang = self._plan(kw)
+        with self._lock:
+            self._load(model, lang)
+            tts = self._tts
+            audio = tts.generate(text, sid=sid, speed=speed)
         wav = np.array(audio.samples, dtype=np.float32)
         wav = torch.from_numpy(wav).unsqueeze(0)  # (1, n_samples)
+        from services import sherpa_voices
+
+        if sherpa_voices.catalogue(self._model_dir).folder and tts.sample_rate != self.sample_rate:
+            import torchaudio
+
+            wav = torchaudio.functional.resample(wav, tts.sample_rate, self.sample_rate)
         return wav
 
 
@@ -4638,7 +4752,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "ming-tts":      "git clone inclusionAI/Ming-3.0-tts + set OMNIVOICE_MING_TTS_DIR  (own Python 3.10 venv, transformers==4.46.3; 0.5B, ~3 GB weights auto-download; 7 langs zero-shot clone; NVIDIA CUDA only; MIT)",
     "audiocpp":     "download the matching audio.cpp v0.9.7 prebuilt + set OMNIVOICE_AUDIOCPP_BIN, then explicitly install Breeze-TTS-2 in Model Catalogue → Models  (native CPU/Vulkan/CUDA/Metal GGUF server, no Python; en+zh clone+design; ~4.73 GiB; weights research/non-commercial only)",
     "audiocpp-dots": "download the matching audio.cpp v0.9.7 prebuilt (Model Catalogue installs it) + explicitly install dots.tts SOAR in Model Catalogue → Models  (native CPU/Vulkan/CUDA/Metal GGUF on Windows, macOS and Linux; multilingual voice cloning; ~3 GB; Apache-2.0)",
-    "audiocpp-drama3": "install audio.cpp v0.9.7 (Model Catalogue installs it) + Drama 3 Q3_K_S GGUF in Model Catalogue → Models  (native Vulkan/CUDA/Metal GGUF; 35B MoE multilingual clone + inline/scoped tags; ~18.93 GiB, 24 GB+ GPU recommended; Built with Fish Audio — Fish Audio Community License v1.0)",
+    "audiocpp-drama3": "install audio.cpp v0.9.7 (Model Catalogue installs it) + Drama 3 GGUF in Model Catalogue → Models  (35B MoE multilingual clone + inline/scoped tags, 15.88–23.87 GiB download, GPU staging or CPU fallback; Built with Fish Audio — Fish Audio Community License v1.0)",
     "cosyvoice-gguf": "Build Lourdle/cosyvoice.cpp at the documented pinned revision with Vulkan enabled; set OMNIVOICE_COSYVOICE_GGUF_DIR and install its GGUF/ONNX model assets from Model Catalogue (native Vulkan/CPU; no automatic runtime download).",
 }
 
@@ -4785,6 +4899,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
           "setup_snippet":  Optional[str],          # exact `export VAR=...` for path-gated opt-in engines
           "docs_url":       Optional[str],          # this engine's doc page (registry-authored constant)
           "one_click_install": bool,                # services.sidecar_install can provision it in-app
+          "install_device": Optional[str],         # torch device that install pins; null when it does not force one
           "last_error":     Optional[str],          # cached most-recent failure
           "isolation_mode": "in-process" | "subprocess",
           "gpu_compat":     list[str],              # subset of {cuda, rocm, mps, vulkan, xpu, npu, cpu}
@@ -4795,6 +4910,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
           "supports_instruct": bool,              # separately declared text instructions
           "expression_caps": {"emotion": "graded" | "direction" | "none",
                               "tags": list[str]},   # inline reaction tags it renders (#3422)
+          "phoneme_formats": list[str],             # lowered phoneme notations (e.g. ["cmu"])
           "supports_voice_design": Optional[bool],  # False = needs a reference clip;
                                                     #   None = undeclared (design allowed)
           "preset_voices":  list[str],              # built-in voice ids a request may pick (``voice``); [] = none
@@ -4828,6 +4944,13 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     from core.device_caps import detect_host_caps
     from services.engine_disk_usage import disk_summary_for
     from services.engine_evidence import snapshot as execution_snapshot
+    try:
+        from services.sidecar_install import install_compute_device
+    except Exception:  # noqa: BLE001 - a broken installer must not empty the engine list
+        logger.warning("list_backends: sidecar installer unavailable", exc_info=True)
+
+        def install_compute_device(_engine_id):
+            return None
     caps = detect_host_caps()
     installable = _sidecar_installable_ids()
 
@@ -4835,7 +4958,10 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     for bid, cls in _REGISTRY.items():
         if not include_hidden and caps.family == "mps" and bid == "omnivoice-subprocess":
             continue
-        cls = _effective_backend_class(bid, cls, caps.family)
+        try:
+            cls = _effective_backend_class(bid, cls, caps.family)
+        except Exception:  # noqa: BLE001 - list the registered class instead
+            logger.warning("list_backends: could not resolve the sidecar of %s", bid, exc_info=True)
         try:
             ok, msg = cls.is_available()
         except Exception:
@@ -4934,6 +5060,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
             "supports_instruct": getattr(cls, "supports_instruct", False) is True,
             # Emotion mechanism + inline reaction tags the engine renders (#3422).
             "expression_caps": expression_caps(cls),
+            "phoneme_formats": list(getattr(cls, "phoneme_formats", ())),
             # Voice Design gate: False hides Design for reference-only engines.
             "supports_voice_design": voice_design_support(cls),
             # Reference-length truth (#2281): how much of a clone clip the
@@ -4953,6 +5080,9 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
             # in-app (Settings renders an Install button instead of leading
             # with the manual setup snippet).
             "one_click_install": bid in installable,
+            # The install button names this, not the host accelerator: a
+            # Windows ROCm host still pins a CPU sidecar torch (#4827).
+            "install_device": install_compute_device(bid),
             "disk_usage": disk_summary_for(bid),
             "last_error": _LAST_ERRORS.get(bid),
             "isolation_mode": isolation,

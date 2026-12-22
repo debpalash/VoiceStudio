@@ -51,7 +51,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field, field_validator
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from services.model_manager import _gpu_pool, run_on_gpu_pool_guarded
+from services.model_manager import _cpu_pool, _gpu_pool, run_on_gpu_pool_guarded
 from core.http_headers import content_disposition
 from core.path_security import contained_join, upload_suffix
 from services.audio_io import OPUS_CODEC_ARGS, OPUS_SAMPLE_RATE
@@ -162,9 +162,15 @@ router = APIRouter(prefix="/v1", tags=["OpenAI-Compatible Audio API"], route_cla
 OPENAI_TTS_MODELS = ("tts-1", "tts-1-hd", "gpt-4o-mini-tts")
 _OPENAI_TTS_MODEL_RE = re.compile(r"^(tts-1(-hd)?|gpt-[a-z0-9.]+(-mini)?-tts)(-[0-9a-z-]+)?$")
 
-#: OpenAI STT model ids. /v1/audio/transcriptions always uses the active ASR
-#: engine; these are listed so clients that validate the model list find them.
+#: OpenAI STT model ids. /v1/audio/transcriptions serves these through the
+#: active ASR engine; listed so clients that validate the model list find them.
 OPENAI_STT_MODELS = ("whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe")
+
+#: Capture / dictation ASR targets honoured directly on /v1/audio/transcriptions
+#: without switching the global active ASR engine (#4846).
+CAPTURE_ASR_MODEL = "capture-asr"
+SHERPA_ASR_ENGINE = "sherpa-onnx-asr"
+PARAKEET_CAPTURE_ALIAS = "parakeet"
 
 # OpenAI's named voices aren't real voices in VoiceStudio. Map them to the
 # active engine's default voice so callers that hardcode "alloy" (or the
@@ -967,8 +973,12 @@ async def create_speech(req: SpeechRequest):
             raise OpenAIError(400, "Caramel-2 requires a built-in preset voice.", param="voice")
         kw["voice"] = voice
     elif not _name_is_reserved(voice):
+        # Sherpa-ONNX cannot clone: a listed preset must not lose to a saved
+        # profile that happens to share its name. A profile id still wins.
+        sherpa = backend.id == "sherpa-onnx"
+        preset = sherpa and voice.strip() in backend.PRESET_VOICES
         row = _resolve_voice_profile(voice)
-        if row:
+        if row and not (preset and row["id"] != voice):
             pronunciation_profile_id = row["id"]
             from core.config import VOICES_DIR
             if row["is_locked"] and row["locked_audio_path"]:
@@ -987,6 +997,8 @@ async def create_speech(req: SpeechRequest):
                 kw["seed"] = row["seed"]
         else:
             # Not a profile — forward as an engine preset name.
+            if sherpa and not preset:
+                raise OpenAIError(400, "Unknown voice. Use an installed Sherpa-ONNX voice.", param="voice")
             kw["voice"] = voice
 
     # Normalize, then resolve saved/inline pronunciation before either native
@@ -994,7 +1006,9 @@ async def create_speech(req: SpeechRequest):
     # the caller selected that profile by name.
     from services.pronunciation import prepare_speech_text
     text = await asyncio.to_thread(
-        prepare_speech_text, req.input, req.language, profile_id=pronunciation_profile_id,
+        prepare_speech_text, req.input, req.language,
+        profile_id=pronunciation_profile_id,
+        engine=backend,
     )
 
     can_stream = getattr(backend, "can_stream", None)
@@ -1034,6 +1048,9 @@ async def create_speech(req: SpeechRequest):
 
     def load_for_request():
         update_current(stage="loading_model")
+        if backend.id == "sherpa-onnx":
+            # Load the requested voice's model, not the folder's first.
+            return backend.ensure_ready(voice=kw.get("voice"), language=kw.get("language"))
         return backend.ensure_ready()
 
     try:
@@ -1255,6 +1272,74 @@ def _is_asr_engine_id(model: Optional[str]) -> bool:
         return False
 
 
+def _resolve_parakeet_spec():
+    """Deterministically resolve the CPU Parakeet TDT v3 capture model (#4846),
+    independent of ``dictation.model_id`` and ``dictation.enabled``."""
+    from services import sherpa_dictation as _sd
+    from services import speech_gguf
+    from services.asr_backend import SherpaDictationBackend
+
+    gguf_ok = speech_gguf.executable().is_file()
+    sherpa_ok, _ = SherpaDictationBackend.is_available()
+    gguf_spec = _sd.get_spec("asr-parakeet-v3") if gguf_ok else None
+    onnx_spec = _sd.get_spec(_sd.DEFAULT_MODEL_ID)
+    if gguf_spec is not None and _sd.is_installed(gguf_spec):
+        return gguf_spec
+    if sherpa_ok and onnx_spec is not None and _sd.is_installed(onnx_spec):
+        return onnx_spec
+    return gguf_spec or onnx_spec
+
+
+def _resolve_capture_model_spec(model: Optional[str]):
+    """Resolve an explicit CPU capture/dictation model id or alias (#4846).
+
+    Returns ``None`` for ``capture-asr`` (which delegates to
+    ``get_capture_asr_backend()``) and for all non-capture model names.
+    """
+    if not model:
+        return None
+    from services import sherpa_dictation as _sd
+    from services import speech_gguf
+
+    if model == SHERPA_ASR_ENGINE:
+        from services.asr_backend import active_backend_id, sherpa_engine_model_id
+
+        if active_backend_id() == SHERPA_ASR_ENGINE:
+            # Naming the active engine runs it exactly as it is configured.
+            return _sd.get_spec(sherpa_engine_model_id()) or _sd.get_spec(_sd.DEFAULT_MODEL_ID)
+        # The server's own pin, else an installed model. Never the desktop's
+        # dictation choice: an API client's result must not change with it.
+        pinned = _sd.get_spec(os.environ.get("OMNIVOICE_SHERPA_ASR_MODEL") or "")
+        return pinned or _sd.get_spec(_sd.picker_default()) or _sd.get_spec(_sd.DEFAULT_MODEL_ID)
+    if model == PARAKEET_CAPTURE_ALIAS:
+        return _resolve_parakeet_spec()
+    if model in _sd._MODELS or model in speech_gguf.CATALOG:
+        return _sd.get_spec(model)
+    return None
+
+
+def _capture_spec_available(spec) -> tuple[bool, str]:
+    if spec.kind == "transcribe-cpp":
+        from services import speech_gguf
+
+        if speech_gguf.executable().is_file():
+            return True, "ready"
+        return False, "Speech worker binary (vs-asr) is not installed."
+    from services.asr_backend import SherpaDictationBackend
+
+    return SherpaDictationBackend.is_available()
+
+
+def _capture_spec_missing_payload(spec) -> dict:
+    from services.asr_backend import ASR_MODEL_MISSING, _recommended_asr_model
+
+    return {
+        "error": ASR_MODEL_MISSING,
+        "missing_repo_id": spec.repo_id,
+        "recommended": _recommended_asr_model("dictation", spec.repo_id),
+    }
+
+
 def _backend_request_kwargs(backend, options: dict) -> dict:
     """Decode options from the request that this backend's ``transcribe`` accepts."""
     from services.asr_backend import transcribe_request_kwargs
@@ -1377,18 +1462,61 @@ async def _transcribe_request(
         )
     want_words = response_format == "verbose_json" and "word" in granularities
 
-    # TTS-only install: no ASR model on disk → actionable 409, BEFORE any
-    # backend load could silently auto-download multi-GB whisper weights.
-    # Same typed detail shape as /transcribe (capture.py): the machine fields
-    # (`error`, `missing_repo_id`, `recommended`) let VoiceStudio-aware clients
-    # render the one-click download CTA, while `message` keeps a human-readable
-    # line for generic OpenAI-compat clients.
-    missing = await asyncio.to_thread(asr_model_missing_error)
-    if missing is not None:
-        raise HTTPException(
-            status_code=409,
-            detail={**missing, "message": asr_model_missing_detail(missing)},
+    use_capture_asr = model == CAPTURE_ASR_MODEL
+    # Off the loop: resolving can import sherpa_onnx for the first time.
+    capture_spec = None if use_capture_asr else await asyncio.to_thread(
+        _resolve_capture_model_spec, model)
+    if capture_spec is not None:
+        if task == "translate":
+            raise OpenAIError(
+                400,
+                f"Speech-recognition engine '{SHERPA_ASR_ENGINE}' cannot translate with its "
+                "current model. Translation needs a multilingual Whisper checkpoint "
+                "(large-v3, medium, …) on faster-whisper, whisperx, mlx-whisper or "
+                "pytorch-whisper; turbo, distil and English-only (.en) models are "
+                "transcription-only. Change it in Model Catalogue, or use "
+                "/v1/audio/transcriptions.",
+                param="model", code="unsupported_task",
+            )
+        ok, reason = await asyncio.to_thread(_capture_spec_available, capture_spec)
+        if not ok:
+            raise OpenAIError(
+                400,
+                f"Speech-recognition model '{model}' is not available: {reason}",
+                param="model", code="model_not_available",
+            )
+        from services import sherpa_dictation as _sd
+
+        if not await asyncio.to_thread(_sd.is_installed, capture_spec):
+            missing = _capture_spec_missing_payload(capture_spec)
+            raise HTTPException(
+                status_code=409,
+                detail={**missing, "message": asr_model_missing_detail(missing)},
+            )
+    elif use_capture_asr:
+        missing = await asyncio.to_thread(
+            asr_model_missing_error,
+            purpose="dictation",
+            require_installed=True,  # a new alias: never an implicit download
         )
+        if missing is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={**missing, "message": asr_model_missing_detail(missing)},
+            )
+    else:
+        # TTS-only install: no ASR model on disk → actionable 409, BEFORE any
+        # backend load could silently auto-download multi-GB whisper weights.
+        # Same typed detail shape as /transcribe (capture.py): the machine fields
+        # (`error`, `missing_repo_id`, `recommended`) let VoiceStudio-aware clients
+        # render the one-click download CTA, while `message` keeps a human-readable
+        # line for generic OpenAI-compat clients.
+        missing = await asyncio.to_thread(asr_model_missing_error)
+        if missing is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={**missing, "message": asr_model_missing_detail(missing)},
+            )
 
     # Write uploaded file to a temp location
     # Content is probed by ffmpeg, so an unusable extension just gets ".wav".
@@ -1450,15 +1578,39 @@ async def _transcribe_request(
         # The loader does select + ensure_loaded + degrade (#1185). It loads
         # weights, so it belongs inside the pool with the transcribe call —
         # never on the event loop.
-        # OpenAI model ids (and any other name) mean "the active engine". A
-        # VoiceStudio ASR engine id is a concrete choice: serve it only when
-        # it is the engine actually loaded, never silently substitute another.
-        explicit_engine = model if _is_asr_engine_id(model) else None
+        # OpenAI model ids (and any other unknown name) mean "the active engine".
+        # Capture/dictation ids route directly to the warm CPU/capture recognizer
+        # without switching the active engine (#4846). Any other VoiceStudio ASR
+        # engine id is a concrete choice: serve it only when it is the active
+        # engine, never silently substitute another.
+        explicit_engine = (
+            model
+            if not use_capture_asr and capture_spec is None and _is_asr_engine_id(model)
+            else None
+        )
 
         def _run():
             from core.api_activity import update_current
+            from services.asr_backend import (
+                get_capture_asr_backend,
+                get_sherpa_dictation_backend,
+            )
+
             update_current(stage="loading_model")
-            backend = load_active_asr_backend(warm=True, require_installed=require_installed)
+            if capture_spec is not None:
+                # Weights deleted while this waited in the queue: say so
+                # instead of downloading them again without consent.
+                if not _sd.is_installed(capture_spec):
+                    raise ASRModelMissingError(_capture_spec_missing_payload(capture_spec))
+                backend = get_sherpa_dictation_backend(capture_spec.id)
+            elif use_capture_asr:
+                # Checked again: the upload and the queue came in between.
+                gone = asr_model_missing_error(purpose="dictation", require_installed=True)
+                if gone is not None:
+                    raise ASRModelMissingError(gone)
+                backend = get_capture_asr_backend()
+            else:
+                backend = load_active_asr_backend(warm=True, require_installed=require_installed)
             update_current(stage="generating", engine=getattr(backend, "id", None))
             if explicit_engine and getattr(backend, "id", None) != explicit_engine:
                 raise _ModelNotActive(explicit_engine, getattr(backend, "id", "?"))
@@ -1473,8 +1625,9 @@ async def _transcribe_request(
 
         from core.api_activity import bind as bind_activity, update_current
         update_current(stage="queued")
+        pool = _cpu_pool if capture_spec is not None else _gpu_pool
         result = await diagnostic_reports.await_owned(
-            run_transcribe_guarded(_gpu_pool, bind_activity(_run), what="OpenAI", audio_path=tmp_path), diagnostic_epoch)
+            run_transcribe_guarded(pool, bind_activity(_run), what="OpenAI", audio_path=tmp_path), diagnostic_epoch)
 
         segments = _result_segments(result)
         full_text = (result.get("text") or "").strip() if not segments else " ".join(
@@ -1543,7 +1696,7 @@ async def _transcribe_request(
     except _TaskUnsupported as e:
         raise OpenAIError(
             400,
-            f"The active speech-recognition engine '{e}' cannot translate with its "
+            f"Speech-recognition engine '{e}' cannot translate with its "
             "current model. Translation needs a multilingual Whisper checkpoint "
             "(large-v3, medium, …) on faster-whisper, whisperx, mlx-whisper or "
             "pytorch-whisper; turbo, distil and English-only (.en) models are "
@@ -1590,8 +1743,18 @@ async def _transcribe_request(
 
 _MODEL_DESC = (
     "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', "
-    "'gpt-4o-mini-transcribe') are served by the active engine; a VoiceStudio "
-    "ASR engine id must name the active engine (400 otherwise)."
+    "'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr' "
+    "uses the app's own dictation recognizer; 'sherpa-onnx-asr', 'parakeet' and "
+    "built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU "
+    "recognizer. None of these switches the active engine; any other VoiceStudio ASR engine id must "
+    "name the active engine (400 otherwise)."
+)
+_TRANSLATION_MODEL_DESC = (
+    "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine and "
+    "'capture-asr' by the app's dictation recognizer; either must support "
+    "translation, such as a multilingual Whisper model or an OpenAI-compatible "
+    "server (400 otherwise). 'sherpa-onnx-asr', 'parakeet' and built-in dictation "
+    "model ids always return 400."
 )
 #: The SDK sends list fields as `name[]` in multipart forms; accept both.
 _Granularities = Annotated[
@@ -1638,7 +1801,7 @@ async def create_transcription(
 @router.post("/audio/translations")
 async def create_translation(
     file: UploadFile = File(..., description="Audio file to translate into English"),
-    model: str = Form(default="whisper-1", description=_MODEL_DESC),
+    model: str = Form(default="whisper-1", description=_TRANSLATION_MODEL_DESC),
     prompt: Optional[str] = Form(default=None, description="Optional text to guide the model's style."),
     response_format: str = Form(default="json", description="Output format: json, text, verbose_json, srt, vtt."),
     temperature: Optional[float] = Form(default=None, description="Sampling temperature (0–1)."),
@@ -1665,10 +1828,47 @@ def _model_entry(model_id: str, kind: str, alias: bool) -> dict:
     }
 
 
+def _capture_stt_models(seen: set[str]) -> list[dict]:
+    """Capture/dictation STT ids honoured by /v1/audio/transcriptions (#4846)."""
+    entries: list[dict] = []
+    if CAPTURE_ASR_MODEL not in seen:
+        seen.add(CAPTURE_ASR_MODEL)
+        entries.append(_model_entry(CAPTURE_ASR_MODEL, "stt", False))
+    try:
+        from services import sherpa_dictation as _sd
+        from services import speech_gguf
+        from services.asr_backend import SherpaDictationBackend
+
+        sherpa_ok, _ = SherpaDictationBackend.is_available()
+        gguf_ok = speech_gguf.executable().is_file()
+        if sherpa_ok and SHERPA_ASR_ENGINE not in seen:
+            seen.add(SHERPA_ASR_ENGINE)
+            entries.append(_model_entry(SHERPA_ASR_ENGINE, "stt", False))
+        if (sherpa_ok or gguf_ok) and PARAKEET_CAPTURE_ALIAS not in seen:
+            seen.add(PARAKEET_CAPTURE_ALIAS)
+            entries.append(_model_entry(PARAKEET_CAPTURE_ALIAS, "stt", False))
+        specs = list(_sd.list_specs())
+        if gguf_ok:
+            specs.extend(
+                spec for mid in speech_gguf.CATALOG
+                if (spec := speech_gguf.spec_for(mid)) is not None
+            )
+        for spec in specs:
+            if spec.id in seen:
+                continue
+            available = gguf_ok if spec.kind == "transcribe-cpp" else sherpa_ok
+            if available and _sd.is_installed(spec):
+                seen.add(spec.id)
+                entries.append(_model_entry(spec.id, "stt", False))
+    except Exception:
+        logger.warning("Could not list capture ASR models for /v1/models", exc_info=True)
+    return entries
+
+
 def _model_list() -> list[dict]:
     """Every id listed here is one the audio routes actually honour: TTS
-    requests route to any installed engine, while transcription always runs
-    on the active ASR engine — so only that one is listed for STT."""
+    requests route to any installed engine, while transcription honours the
+    active ASR engine plus the selectable capture/dictation recognizer ids."""
     data = [_model_entry(m, "tts", True) for m in OPENAI_TTS_MODELS]
     data += [_model_entry(m, "stt", True) for m in OPENAI_STT_MODELS]
     seen = {m["id"] for m in data}
@@ -1684,9 +1884,11 @@ def _model_list() -> list[dict]:
         from services.asr_backend import active_backend_id
         active = active_backend_id()
         if active and active not in seen:
+            seen.add(active)
             data.append(_model_entry(active, "stt", False))
     except Exception:
         logger.warning("Could not resolve the active ASR engine for /v1/models", exc_info=True)
+    data += _capture_stt_models(seen)
     return data
 
 
@@ -1704,6 +1906,9 @@ def retrieve_model(model_id: str):
             return m
     if is_openai_tts_model(model_id):
         return _model_entry(model_id, "tts", True)
+    spec = _resolve_capture_model_spec(model_id)
+    if spec is not None and _capture_spec_available(spec)[0]:
+        return _model_entry(model_id, "stt", False)
     raise OpenAIError(404, f"The model '{model_id}' does not exist on this VoiceStudio server.",
                       param="model", code="model_not_found")
 

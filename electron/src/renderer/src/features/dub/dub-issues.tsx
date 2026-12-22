@@ -30,7 +30,7 @@ export function DubIssuesPanel({
   const blockerId = useId();
   const issues = dubSegmentIssues(session);
   const blocking = issues.some((issue) => issue.severity === 'error');
-  const showRegenerationBlocker = onRegenerate && regenerationBlocked && issues.some((issue) => issue.kind !== 'short');
+  const showRegenerationBlocker = onRegenerate && regenerationBlocked && issues.some((issue) => issue.kind !== 'short' && issue.kind !== 'source_slice');
   if (!issues.length) return null;
   return (
     <section
@@ -99,7 +99,7 @@ export function DubIssuesPanel({
                   {t('player.play')}
                 </Button>
               )}
-              {onRegenerate && kind !== 'short' && (
+              {onRegenerate && kind !== 'short' && kind !== 'source_slice' && (
                 <Button
                   size="xs"
                   variant="outline"

@@ -295,8 +295,10 @@ def run_dub_async(monkeypatch, tmp_path):
             return False
 
         async def add_task(self, task_id, task_type, func, *args, **kwargs):
-            async for _ in func(*args):
-                pass
+            import json
+
+            async for event in func(*args):
+                model.events.append(json.loads(event[6:]))
 
     monkeypatch.setattr(dg, "task_manager", _StubTaskManager())
 
@@ -305,8 +307,10 @@ def run_dub_async(monkeypatch, tmp_path):
 
         state["job"] = copy.deepcopy(job)
         model.refs.clear()
+        model.events = []
         req = DubRequest(**body)
         await dg.dub_generate("jobX", req)
+        model.job = state["job"]
         return model
 
     return run
@@ -573,17 +577,137 @@ def test_source_slice_refuses_nonown_invalid_or_missing_clips(tmp_path, filename
     assert _own_source_slice(job, "0") is None
 
 
-def test_source_slice_rejects_missing_line_before_any_synthesis(patched_generate, tmp_path):
+def _partial_slice_job(tmp_path, usable=("0", "2")):
+    """The heuristic 4-line job where only ``usable`` lines have a source clip."""
     import copy
 
     job = copy.deepcopy(_HEURISTIC_JOB)
-    clip = tmp_path / "seg_ref_0.wav"
-    _write_source_slice(clip)
-    job["segment_clones"]["0"].update(
-        ref_audio=str(clip), source_start=0.0, source_end=3.0,
-    )
-    model = patched_generate(job, _heuristic_body(voice_match="source_slice"))
+    body = _heuristic_body(voice_match="source_slice")
+    for sid in usable:
+        row = body["segments"][int(sid)]
+        clip = tmp_path / f"seg_ref_{sid}.wav"
+        _write_source_slice(clip)
+        job["segment_clones"][sid].update(
+            ref_audio=str(clip), duration=3.0,
+            source_start=row["start"], source_end=row["end"],
+        )
+    return job, body
+
+
+def _events(model, kind):
+    return [event for event in model.events if event["type"] == kind]
+
+
+def _used_clips(model):
+    return [os.path.basename(ref[0]) for ref in model.refs]
+
+
+def test_source_slice_refuses_before_synthesis_when_no_line_has_a_clip(patched_generate, tmp_path):
+    job, body = _partial_slice_job(tmp_path, usable=())
+    model = patched_generate(job, body)
     assert model.refs == []
+    [error] = _events(model, "error")
+    assert [issue["segment_id"] for issue in error["issues"]] == ["0", "1", "2", "3"]
+    assert not _events(model, "segment_ready")
+
+
+def test_source_slice_renders_usable_lines_and_reports_the_rest(patched_generate, tmp_path):
+    job, body = _partial_slice_job(tmp_path)
+    model = patched_generate(job, body)
+
+    assert _used_clips(model) == ["seg_ref_0.wav", "seg_ref_2.wav"]
+    assert [event["segment_id"] for event in _events(model, "segment_ready")] == ["0", "2"]
+    [error] = _events(model, "error")
+    assert error["error_code"] == "dub_source_slice_missing"
+    assert [(i["segment"], i["cue"], i["segment_id"], i["code"]) for i in error["issues"]] == [
+        (1, 2, "1", "dub_source_slice_missing"),
+        (3, 4, "3", "dub_source_slice_missing"),
+    ]
+    # Reported after the good lines; no track, no silence for the others.
+    assert model.events[-1] is error
+    assert not _events(model, "done") and not _events(model, "assembling")
+    assert model.job["dubbed_tracks"] == {}
+    assert not list((tmp_path / "jobX").glob("dubbed_*"))
+    assert not list((tmp_path / "jobX").glob("seg_es_*"))
+
+
+def test_source_slice_rerun_reuses_good_takes_then_publishes(patched_generate, tmp_path):
+    job, body = _partial_slice_job(tmp_path)
+    patched_generate(job, body)
+
+    again = patched_generate(job, body)
+    assert again.refs == []
+    assert [event["segment_id"] for event in _events(again, "segment_ready")] == ["0", "2"]
+    assert _events(again, "error")[0]["speech_reused"] == 2
+
+    # An edited line and an explicit regeneration are rendered again.
+    edited = dict(body, segments=[dict(row) for row in body["segments"]])
+    edited["segments"][0]["text"] = "otro"
+    assert _used_clips(patched_generate(job, edited)) == ["seg_ref_0.wav"]
+    regen = patched_generate(job, dict(edited, regen_only=["2"]))
+    assert _used_clips(regen) == ["seg_ref_2.wav"]
+
+    fixed, _ = _partial_slice_job(tmp_path, usable=("0", "1", "2", "3"))
+    complete = patched_generate(fixed, edited)
+    assert _used_clips(complete) == ["seg_ref_1.wav", "seg_ref_3.wav"]
+    [done] = _events(complete, "done")
+    assert done["language_code"] == "es" and not _events(complete, "error")
+    assert not (tmp_path / "jobX" / ".resume").exists()
+
+
+def test_source_slice_rerun_never_mixes_two_models(patched_generate, tmp_path, monkeypatch):
+    job, body = _partial_slice_job(tmp_path)
+    monkeypatch.setenv("OMNIVOICE_MODEL", "someone/voice-a")
+    patched_generate(job, body)
+    assert patched_generate(job, body).refs == []
+
+    monkeypatch.setenv("OMNIVOICE_MODEL", "someone/voice-b")
+    assert _used_clips(patched_generate(job, body)) == ["seg_ref_0.wav", "seg_ref_2.wav"]
+
+
+def test_a_refilled_local_model_folder_is_another_model(monkeypatch, tmp_path):
+    from services import dub_resume
+
+    weights = tmp_path / "model.safetensors"
+    weights.write_bytes(b"one")
+    monkeypatch.setenv("OMNIVOICE_MODEL", str(tmp_path))
+    before = dub_resume.configured_model("omnivoice", object())
+    assert before == dub_resume.configured_model("omnivoice", object())
+    weights.write_bytes(b"other weights")
+    assert dub_resume.configured_model("omnivoice", object()) != before
+
+
+def test_source_slice_partial_regen_never_reuses_other_audio_for_missing_line(
+    patched_generate, tmp_path,
+):
+    job, body = _partial_slice_job(tmp_path)
+    for sid in ("1", "3"):
+        _write_source_slice(tmp_path / "jobX" / f"seg_es_{sid}.wav")
+    job["seg_wav_kind_by_lang"] = {"es": "natural"}
+    model = patched_generate(job, dict(body, regen_only=["0"]))
+
+    assert _used_clips(model) == ["seg_ref_0.wav", "seg_ref_2.wav"]
+    assert [event["segment_id"] for event in _events(model, "segment_ready")] == ["0", "2"]
+    assert model.job["dubbed_tracks"] == {}
+
+
+def test_source_slice_plan_reports_missing_lines_without_refusing(
+    run_dub_async, monkeypatch, tmp_path,
+):
+    from api.routers import dub_generate as dg
+
+    job, body = _partial_slice_job(tmp_path)
+
+    async def plan():
+        await run_dub_async(job, body)
+        monkeypatch.setattr(dg, "_get_job", lambda _job_id: job)
+        return await dg.dub_generation_plan("jobX", DubRequest(**body))
+
+    result = asyncio.run(plan())
+    assert (result["synthesize"], result["reuse"]) == (0, 2)
+    assert [(i["code"], i["segment_id"]) for i in result["issues"]] == [
+        ("dub_source_slice_missing", "1"), ("dub_source_slice_missing", "3"),
+    ]
 
 
 def test_source_slice_invalidates_existing_segment_audio():
@@ -982,3 +1106,77 @@ def test_source_slices_outlive_a_started_worker_when_the_guard_raises_unexpected
         assert not directory.exists()
 
     asyncio.run(verify())
+
+
+def _kept_wavs(tmp_path):
+    return sorted((tmp_path / "jobX" / ".resume").rglob("*.wav"))
+
+
+def test_plan_does_not_promise_a_damaged_kept_take(run_dub_async, monkeypatch, tmp_path):
+    from api.routers import dub_generate as dg
+
+    job, body = _partial_slice_job(tmp_path)
+
+    async def plan():
+        await run_dub_async(job, body)
+        damaged = _kept_wavs(tmp_path)[0]
+        damaged.write_bytes(damaged.read_bytes()[:100])
+        monkeypatch.setattr(dg, "_get_job", lambda _job_id: job)
+        return await dg.dub_generation_plan("jobX", DubRequest(**body))
+
+    result = asyncio.run(plan())
+    assert (result["synthesize"], result["reuse"]) == (1, 1)
+    assert len(_kept_wavs(tmp_path)) == 2  # planning never deletes
+
+
+def test_kept_takes_of_removed_lines_are_pruned(patched_generate, tmp_path):
+    job, body = _partial_slice_job(tmp_path)
+    patched_generate(job, body)
+    assert len(_kept_wavs(tmp_path)) == 2
+
+    shorter = dict(body, segments=body["segments"][1:], segment_ids=body["segment_ids"][1:])
+    patched_generate(job, shorter)
+    assert len(_kept_wavs(tmp_path)) == 1
+
+
+def test_a_take_whose_mark_failed_is_not_kept_as_marked(patched_generate, monkeypatch, tmp_path):
+    from api.routers import dub_generate as dg
+
+    async def fails(audio, _rate, **_kw):
+        return audio
+
+    monkeypatch.setattr(dg, "will_mark", lambda: True)
+    monkeypatch.setattr(dg, "mark_synthetic_async", fails)
+    job, body = _partial_slice_job(tmp_path)
+    patched_generate(job, body)
+    assert _kept_wavs(tmp_path) == []
+
+
+def test_cosyvoice_sidecar_weights_are_part_of_the_key(monkeypatch, tmp_path):
+    from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend as Cosy
+    from services import dub_resume
+
+    backend = Cosy.__new__(Cosy)
+    monkeypatch.delenv("OMNIVOICE_COSYVOICE_MODEL", raising=False)
+    monkeypatch.setenv("OMNIVOICE_COSYVOICE_DIR", str(tmp_path))
+    weights = tmp_path / "pretrained_models" / "Fun-CosyVoice3-0.5B" / "llm.pt"
+    weights.parent.mkdir(parents=True)
+    weights.write_bytes(b"one")
+    managed = dub_resume.configured_model("cosyvoice", backend)
+    weights.write_bytes(b"other weights")
+    refilled = dub_resume.configured_model("cosyvoice", backend)
+    same_name = tmp_path / "elsewhere" / "Fun-CosyVoice3-0.5B"
+    same_name.mkdir(parents=True)
+    monkeypatch.setenv("OMNIVOICE_COSYVOICE_MODEL", str(same_name))
+    other = dub_resume.configured_model("cosyvoice", backend)
+    assert managed != refilled != other != managed
+
+
+def test_a_sidecar_checkpoint_from_the_environment_is_part_of_the_key(monkeypatch):
+    from services import dub_resume
+
+    keys = []
+    for model in ("openbmb/VoxCPM2", "someone/VoxCPM2-tuned"):
+        monkeypatch.setenv("OMNIVOICE_VOXCPM_MODEL", model)
+        keys.append(dub_resume.build_key({"model": dub_resume.configured_model("voxcpm2", object())}))
+    assert keys[0] != keys[1]

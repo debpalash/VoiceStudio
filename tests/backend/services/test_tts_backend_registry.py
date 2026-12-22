@@ -209,12 +209,18 @@ def test_list_backends_shape(registry_sandbox):
         # Finite adapter-wide language coverage, or None when dynamic.
         "catalogue_language_codes",
         "expression_caps",
+        # Phoneme notations the engine lowers natively (e.g. ["cmu"] on OmniVoice).
+        "phoneme_formats",
         # Reference-length truth (#2281): seconds of a clone clip the engine
         # uses and how it picks them; None when not verified in-repo.
         "max_ref_seconds", "ref_strategy", "preset_voices", "default_voice",
         # True when services.sidecar_install can provision the engine in-app
         # (the Settings Install button keys off this).
         "one_click_install",
+        # Torch device the one-click install pins, or None when it does not
+        # force one. The install button uses this so Windows does not say
+        # AMD ROCm for a CPU sidecar torch (#4827).
+        "install_device",
         # Approximate VRAM (GB) the engine wants on a dedicated GPU, or None
         # when it declares no measured floor (#1226). Advisory metadata: a host
         # below the floor gets a caveat in `routing_reason` BEFORE it spends
@@ -242,6 +248,8 @@ def test_list_backends_shape(registry_sandbox):
         # #1208: supports_emotion is always a concrete bool (never a descriptor).
         assert isinstance(entry["supports_emotion"], bool)
         assert isinstance(entry["supports_voice_conversion"], bool)
+        assert isinstance(entry["phoneme_formats"], list)
+        assert all(isinstance(fmt, str) for fmt in entry["phoneme_formats"])
         assert isinstance(entry["supports_instruct"], bool)
         codes = entry["catalogue_language_codes"]
         assert codes is None or (isinstance(codes, list) and all(isinstance(code, str) for code in codes))
@@ -445,3 +453,13 @@ def test_supports_cloning_true_false_and_model_dependent(registry_sandbox):
     # descriptor object itself is always truthy, so passing it through would
     # be a false "clones" claim (same guard as cloning_capable_engine_ids).
     assert out["mlx-audio"]["supports_cloning"] is None
+
+
+def test_a_broken_installer_module_does_not_empty_the_engine_list(monkeypatch):
+    import sys
+
+    from services import tts_backend
+
+    monkeypatch.setitem(sys.modules, "services.sidecar_install", None)  # import raises
+    rows = tts_backend.list_backends()
+    assert rows and all(row["install_device"] is None for row in rows)

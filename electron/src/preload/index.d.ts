@@ -326,6 +326,8 @@ export type RepairAgentEvent =
   | { sessionId: string; type: 'output'; text: string }
   | { sessionId: string; type: 'state'; status: RepairAgentStatus; exitCode?: number | null };
 
+export type SystemAudioSupport = 'supported' | 'linux' | 'macos_version' | 'unavailable';
+
 export type NativePermissionStatus = 'granted' | 'denied' | 'prompt' | 'unknown';
 
 export interface NativePermissions {
@@ -504,6 +506,16 @@ export interface VoiceStudioBridge {
   permissions: {
     getState(): Promise<NativePermissions>;
     openSettings(kind: 'microphone' | 'accessibility'): Promise<boolean>;
+  };
+  /** Recording a voice reference from system audio (#4707). */
+  recording?: {
+    /** `supported`, or why loopback is unavailable on this computer. */
+    systemAudioSupport(): Promise<SystemAudioSupport>;
+    /** The Settings opt-in (off by default); main refuses capture while it is off. */
+    getSystemAudioEnabled(): Promise<boolean>;
+    setSystemAudioEnabled(enabled: boolean): Promise<boolean>;
+    /** Allows the next system-audio capture request; false while off or unsupported. */
+    armSystemAudio(): Promise<boolean>;
   };
   updates: {
     getState(): Promise<UpdateState>;

@@ -716,7 +716,14 @@ it('shows a stalled download with its source host once in-flight bytes stop grow
   }
   expect(supervisor.status.setupProgress).toMatchObject({
     downloadHost: 'download-r2.pytorch.org',
+    totalBytes: 2 * 1024 ** 3,
   });
+  // The card and the setup log read this snapshot. Cache growth has to move
+  // the byte count; a piped uv wheel never prints a received/total line (#4836).
+  expect(supervisor.status.setupProgress?.downloadedBytes).toBeGreaterThan(0);
+  expect(
+    supervisor.status.logTail.some((line) => line.startsWith('Download progress: 0 KB')),
+  ).toBe(false);
   expect(supervisor.status.setupProgress?.stalled).toBeUndefined();
 
   await vi.advanceTimersByTimeAsync(48_000);

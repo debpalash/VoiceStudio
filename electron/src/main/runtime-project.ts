@@ -54,9 +54,12 @@ import {
   planWheelPrefetch,
   prefetchConnections,
   prefetchWheels,
+  RangeUnsupportedError,
 } from './wheel-prefetch';
+import { CUDNN8_WHEELS, fetchCudnn8Wheel } from './cudnn8-wheel';
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream, createWriteStream } from 'node:fs';
 import {
   chmod,
   cp,
@@ -64,14 +67,17 @@ import {
   mkdir,
   readFile,
   readdir,
+  readlink,
   realpath,
   rm,
   rmdir,
   stat,
   statfs,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { dirname, isAbsolute, join, win32 } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 // The web UI is not staged: the backend serves it straight from the app's
 // resources via OMNIVOICE_FRONTEND_DIST, so it always matches this version.
@@ -628,6 +634,12 @@ async function acceptedStamps(bundle: string): Promise<string[]> {
   return stamps;
 }
 
+/** How the cuDNN 8 wheel is fetched and reported (#4901). */
+type Cudnn8Downloads = Pick<MirrorReporter, 'log' | 'transfer'> & {
+  mirror?: string | null;
+  fallbackMirror?: string | null;
+};
+
 interface Cudnn8Probe {
   device: 'cuda' | 'hip' | 'none' | 'unknown';
   sitePackages: string;
@@ -670,6 +682,7 @@ async function ensureCudnn8Compat(
   env: NodeJS.ProcessEnv,
   signal: AbortSignal,
   variant: TorchVariant,
+  downloads: Cudnn8Downloads,
 ): Promise<void> {
   if (process.platform === 'darwin') return;
   const python = runtimePython(project);
@@ -711,19 +724,88 @@ async function ensureCudnn8Compat(
   if (!probe) return;
   await clearCtranslate2ExecutableStack(probe.sitePackages);
   signal.throwIfAborted();
-  if (probe.device !== 'cuda') return;
-  const compatDir = join(probe.sitePackages, 'cudnn8_compat');
-  if (await hasCudnn8Libraries(compatDir)) return;
-  await run(
-    uv,
-    ['pip', 'install', '--no-deps', '--target', compatDir, '--python', python, CUDNN8_COMPAT_PIN],
-    project,
-    env,
-  );
-  signal.throwIfAborted();
-  if (!(await hasCudnn8Libraries(compatDir))) {
-    throw new Error('CUDA transcription compatibility libraries did not install completely.');
+  // A partial download is only worth keeping while this host still needs it.
+  const discardDownload = () =>
+    rm(cudnn8DownloadDir(project), { recursive: true, force: true }).catch(() => undefined);
+  if (probe.device !== 'cuda') {
+    if (probe.device !== 'unknown') await discardDownload();
+    return;
   }
+  const compatDir = join(probe.sitePackages, 'cudnn8_compat');
+  if (await hasCudnn8Libraries(compatDir)) {
+    await discardDownload();
+    return;
+  }
+  try {
+    await installCudnn8Compat(uv, project, compatDir, run, env, signal, downloads);
+    signal.throwIfAborted();
+    if (!(await hasCudnn8Libraries(compatDir))) {
+      throw new Error('CUDA transcription compatibility libraries did not install completely.');
+    }
+    await discardDownload();
+  } catch (error) {
+    signal.throwIfAborted();
+    // Only CTranslate2 (WhisperX, faster-whisper) on CUDA needs these, and the
+    // backend probes for them before using the GPU (backend/core/cudnn8.py), so
+    // their absence must not cost the user the whole runtime (#4901).
+    const why = scrubText(errorSummary(error));
+    downloads.log?.(
+      `Could not add the cuDNN 8 libraries (${why}). Setup continues: transcription does not use ` +
+        'the NVIDIA GPU until they are added. They are fetched the next time setup or repair ' +
+        'runs; docs/install/troubleshooting.md (cuDNN) shows how to add them by hand.',
+    );
+  }
+}
+
+/** Fetch the pinned wheel with the stall guards, then let uv unpack the local file. */
+async function installCudnn8Compat(
+  uv: string,
+  project: string,
+  compatDir: string,
+  run: RuntimeRunner,
+  env: NodeJS.ProcessEnv,
+  signal: AbortSignal,
+  { log, transfer, mirror, fallbackMirror }: Cudnn8Downloads,
+): Promise<void> {
+  const install = (source: string, installEnv: NodeJS.ProcessEnv = env) =>
+    run(
+      uv,
+      // prettier-ignore
+      ['pip', 'install', '--no-deps', '--target', compatDir, '--python', runtimePython(project), source],
+      project,
+      installEnv,
+    );
+  const artifact = CUDNN8_WHEELS[`${process.platform}-${process.arch}`];
+  if (!artifact) throw new Error(`No cuDNN 8 build for ${process.platform}-${process.arch}`);
+  let wheelPath: string;
+  try {
+    wheelPath = await fetchCudnn8Wheel(artifact, cudnn8DownloadDir(project), {
+      env,
+      signal,
+      mirror,
+      fallbackMirror,
+      log,
+      transfer,
+    });
+  } catch (error) {
+    signal.throwIfAborted();
+    // A proxy that strips byte ranges, or a user's own index, can still deliver
+    // it through uv. Its default 900 s read timeout is what hid the stall.
+    if (
+      !(error instanceof RangeUnsupportedError) &&
+      !process.env.UV_INDEX_URL &&
+      !process.env.UV_DEFAULT_INDEX
+    )
+      throw error;
+    await install(CUDNN8_COMPAT_PIN, { ...env, UV_HTTP_TIMEOUT: '60' });
+    return;
+  }
+  await install(wheelPath);
+}
+
+/** Beside the runtime so a later attempt resumes it; `.tmp` is already a runtime entry. */
+function cudnn8DownloadDir(project: string): string {
+  return join(project, '..', '.tmp', 'cudnn8-wheel');
 }
 
 export const RUNTIME_INSTALLING_MARKER = '.runtime-installing';
@@ -1175,12 +1257,80 @@ export async function makeOwnerWritable(path: string): Promise<void> {
   for (const entry of await readdir(path)) await makeOwnerWritable(join(path, entry));
 }
 
+/**
+ * Detect Windows Store / MSIX `copyfile` failures such as HRESULT 0x80071770
+ * (`ERROR_ENCRYPTION_FAILED`), which libuv reports as `UNKNOWN: unknown error,
+ * copyfile` when `CopyFileExW` attempts to preserve `FILE_ATTRIBUTE_ENCRYPTED`
+ * from `WindowsApps` into an unencrypted runtime folder (#4879). Reading the
+ * bundled file bytes still succeeds; only attribute-preserving `copyfile` fails.
+ */
+function isCopyFileAttributeFailure(error: unknown, platform: NodeJS.Platform): boolean {
+  if (platform !== 'win32') return false;
+  const err = error as NodeJS.ErrnoException | null;
+  if (!err || typeof err !== 'object') return false;
+  if (err.code !== 'UNKNOWN' && err.code !== 'ENOTSUP') return false;
+  return err.syscall === 'copyfile' || /\bcopyfile\b/i.test(err.message ?? '');
+}
+
+/**
+ * Copy a file or directory tree by reading bytes and writing plain destination
+ * files, bypassing Win32 `CopyFileExW` so Store-encrypted attributes are never
+ * propagated to the staged runtime (#4879).
+ */
+async function copyTreeByStream(
+  source: string,
+  destination: string,
+  filter?: (path: string) => boolean,
+): Promise<void> {
+  if (filter && !filter(source)) return;
+  const info = await lstat(source);
+  if (info.isDirectory()) {
+    const existing = await lstat(destination).catch(() => null);
+    if (existing && !existing.isDirectory()) {
+      await rm(destination, { recursive: true, force: true });
+    }
+    await mkdir(destination, { recursive: true });
+    for (const entry of await readdir(source)) {
+      await copyTreeByStream(join(source, entry), join(destination, entry), filter);
+    }
+    return;
+  }
+  if (info.isSymbolicLink()) {
+    await rm(destination, { recursive: true, force: true }).catch(() => {});
+    await symlink(await readlink(source), destination);
+    return;
+  }
+  if (info.isFile()) {
+    const existing = await lstat(destination).catch(() => null);
+    if (existing && (existing.isDirectory() || existing.isSymbolicLink())) {
+      await rm(destination, { recursive: true, force: true });
+    }
+    await mkdir(dirname(destination), { recursive: true });
+    await pipeline(
+      createReadStream(source),
+      createWriteStream(destination, { mode: (info.mode & 0o777) | 0o200 }),
+    );
+    return;
+  }
+  throw new Error(`Unsupported filesystem entry while staging runtime: ${source}`);
+}
+
 /** Mirror `source` onto `target` file by file, for a folder Windows will not rename
  *  (a scanner, OneDrive or a lingering backend holds a handle inside it, #3010, #2669).
  *  Files can be overwritten where a folder rename cannot; files the new bundle no
  *  longer ships are pruned best-effort. */
-async function mirrorInPlace(source: string, target: string, fs: StageFileSystem): Promise<void> {
-  await fs.cp(source, target, { recursive: true, force: true });
+async function mirrorInPlace(
+  source: string,
+  target: string,
+  fs: StageFileSystem,
+  platform: NodeJS.Platform = process.platform,
+): Promise<void> {
+  try {
+    await fs.cp(source, target, { recursive: true, force: true });
+  } catch (error) {
+    if (!isCopyFileAttributeFailure(error, platform)) throw error;
+    await copyTreeByStream(source, target);
+  }
   const walk = async (rel: string): Promise<void> => {
     for (const entry of await readdir(join(target, rel), { withFileTypes: true })) {
       const next = join(rel, entry.name);
@@ -1220,6 +1370,11 @@ export async function stageRuntimeSources(
   renameDirectory: typeof renameWithRetry = renameWithRetry,
   { fs = { cp, rm }, retry = DIRECTORY_RENAME }: StageOptions = {},
 ): Promise<void> {
+  const platform = retry.platform ?? process.platform;
+  const filter = (source: string) => !source.split(/[\\/]/).includes('__pycache__');
+  // Once Windows Store EFS/copyfile fails for one bundled item, stream the rest
+  // directly rather than failing and cleaning up partial copies for every item (#4879).
+  let useStreamCopy = false;
   const persist = <T>(action: () => Promise<T>) => retryTransient(action, retry);
   // Leftovers staged from a read-only bundle by an older version cannot be
   // unlinked until their folders are writable again (#4764).
@@ -1237,6 +1392,7 @@ export async function stageRuntimeSources(
     );
   await mkdir(project, { recursive: true });
   for (const name of SOURCES) {
+    const source = join(bundle, name);
     const target = join(project, name);
     await mkdir(dirname(target), { recursive: true });
     const token = name.replaceAll('/', '-');
@@ -1245,13 +1401,20 @@ export async function stageRuntimeSources(
     if (!(await discard(pending))) pending = `${pending}-${randomUUID().slice(0, 8)}`;
     const previous = join(project, `.previous-${token}`);
     try {
-      await persist(() =>
-        fs.cp(join(bundle, name), pending, {
-          recursive: true,
-          force: true,
-          filter: (source) => !source.split(/[\\/]/).includes('__pycache__'),
-        }),
-      );
+      await persist(async () => {
+        if (useStreamCopy) {
+          await copyTreeByStream(source, pending, filter);
+          return;
+        }
+        try {
+          await fs.cp(source, pending, { recursive: true, force: true, filter });
+        } catch (error) {
+          if (!isCopyFileAttributeFailure(error, platform)) throw error;
+          useStreamCopy = true;
+          await remove(pending).catch(() => {});
+          await copyTreeByStream(source, pending, filter);
+        }
+      });
       await makeOwnerWritable(pending);
       // An older stage may have left the live copy read-only; the in-place
       // fallback has to overwrite it, and the next swap has to remove it.
@@ -1278,11 +1441,11 @@ export async function stageRuntimeSources(
           if (!isLocked(error)) throw error;
         }
       }
-      if (!swapped) await persist(() => mirrorInPlace(pending, target, fs));
+      if (!swapped) await persist(() => mirrorInPlace(pending, target, fs, platform));
     } catch (error) {
       // Only Windows file locks get the OneDrive/antivirus guidance; elsewhere
       // EPERM/EACCES is a real permission problem with its own guidance.
-      if (isLocked(error) && (retry.platform ?? process.platform) === 'win32') {
+      if (isLocked(error) && platform === 'win32') {
         throw runtimeFilesLockedError(target, error);
       }
       throw error;
@@ -2153,7 +2316,12 @@ export async function installRuntime(
     );
     signal.throwIfAborted();
   }
-  await ensureCudnn8Compat(uv, project, run, env, signal, legacyFallback ? 'cpu' : torch.variant);
+  await ensureCudnn8Compat(uv, project, run, env, signal, legacyFallback ? 'cpu' : torch.variant, {
+    log: downloads.log,
+    transfer: downloads.transfer,
+    mirror,
+    fallbackMirror: region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
+  });
   signal.throwIfAborted();
   // A non-English profile path in uv's editable .pth crashes Python 3.11 at
   // startup on a non-UTF-8 Windows code page (#1783).

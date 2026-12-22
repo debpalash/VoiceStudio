@@ -27,6 +27,7 @@ import logging
 from core.render_trace import timed as _render_timed
 import math
 import os
+import sys
 import threading
 import time
 from pathlib import Path
@@ -191,6 +192,21 @@ def _iter_chunks(audio: torch.Tensor, sample_rate: int):
     for i, start in enumerate(starts):
         end = starts[i + 1] if i + 1 < len(starts) else total
         yield audio[..., start:end]
+
+
+def _report_progress() -> None:
+    """Tell the GPU pool guard that one more chunk is marked (#4903).
+
+    Marking a long chapter takes minutes after its last synthesized chunk; in
+    silence, a render past its budget was abandoned with every chunk finished.
+    Never raises, and never imports the model manager just to report.
+    """
+    try:
+        manager = sys.modules.get("services.model_manager")
+        if manager is not None:
+            manager.report_generate_progress()
+    except Exception:  # noqa: BLE001 — a liveness signal must not break marking
+        pass
 
 
 def _check_available() -> bool:
@@ -601,13 +617,11 @@ def embed_watermark(
         # explicitly, then add only the resampled watermark to the source.
         def _embed(host: torch.Tensor) -> torch.Tensor:
             with _eager_audioseal():
-                return torch.cat(
-                    [
-                        _embed_chunk(generator, seg, sample_rate, msg)
-                        for seg in _iter_chunks(host, sample_rate)
-                    ],
-                    dim=-1,
-                )
+                marked = []
+                for seg in _iter_chunks(host, sample_rate):
+                    marked.append(_embed_chunk(generator, seg, sample_rate, msg))
+                    _report_progress()
+                return torch.cat(marked, dim=-1)
 
         watermarked = _embed(audio)
         # Every exit (PCM16 stream frames, WAV, MP3) is fixed-point, so any

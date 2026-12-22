@@ -139,6 +139,12 @@ def _torch_wants_cudnn8() -> tuple[bool, str]:
     Mirrors ``bootstrap.rs::classify_cuda_probe``, which likewise declines to
     install cuDNN 8 on HIP hosts (#124).
     """
+    from core.windows_rocm.isolation_policy import isolation_required
+
+    if isolation_required():
+        # Known from package metadata. Importing torch here would put its OpenMP
+        # beside CTranslate2's in the isolated worker and freeze it (#4706).
+        return False, "Windows ROCm build — NVIDIA cuDNN 8 is not required"
     try:
         import torch
     except Exception as e:  # noqa: BLE001 — no torch: nothing will run anyway

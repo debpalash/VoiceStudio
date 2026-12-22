@@ -10,7 +10,7 @@ from starlette.requests import HTTPConnection
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from core.auth import is_loopback, master_header_valid, remote_api_key
+from core.auth import _arrived_on_share_listener, is_loopback, master_header_valid, remote_api_key
 
 _OPT_IN = "OMNIVOICE_MCP_REQUIRE_API_KEY"
 _TRUE = frozenset({"1", "true", "yes", "on"})
@@ -60,14 +60,26 @@ def _local_authority(conn: HTTPConnection) -> bool:
 
 class McpRemoteBearerGate:
     def __init__(self, app: ASGIApp) -> None:
+        from services import mcp_sharing
+
         self.app = app
+        # The mount can serve before startup discovers the existing Serve share.
+        self._block_until_sync = "tailscale_serve" in mcp_sharing.preferences()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not _enabled():
+        if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
         conn = HTTPConnection(scope)
-        if _local_authority(conn):
+        state = getattr(scope.get("app"), "state", None)
+        lan = scope.get("voicestudio.lan_share") or _arrived_on_share_listener(conn)
+        if (lan and not getattr(state, "mcp_lan_enabled", False)) or (
+            getattr(state, "mcp_tailnet_blocked", self._block_until_sync)
+            and conn.headers.get("host", "").split(":", 1)[0].lower().rstrip(".").endswith(".ts.net")
+        ):
+            await JSONResponse({"detail": "MCP sharing disabled"}, status_code=403)(scope, receive, send)
+            return
+        if not _enabled() or _local_authority(conn):
             await self.app(scope, receive, send)
             return
         if not remote_api_key():

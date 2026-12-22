@@ -461,6 +461,9 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
       ``ref_audio``, so re-rendering a saved voice there would silently use
       a preset voice instead.
 
+    An engine that can't clone is never told to: the message points at its
+    preset voices instead.
+
     Plain preset-voice TTS (no reference, no description) stays allowed, and
     a model-dependent ``supports_cloning`` property is judged by the loaded
     model later, not here. Refusing before any model load turns both into an
@@ -488,14 +491,20 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
             design_profile = cond["kind"] == "design"
             designing = designing or design_profile
     name = getattr(backend_cls, "display_name", None) or getattr(backend_cls, "id", "This engine")
+    # What a preset-voice engine can do instead, on the same engine (#4907).
+    pick_preset = (
+        "Pick one of its voices in the preset voice picker"
+        if preset_voices_of(backend_cls) else None
+    )
     if reference:
         if getattr(backend_cls, "supports_cloning", True) is False:
-            return (
-                f"{name} can't use reference audio: it only speaks with its own "
-                "preset voices, so it can't render this voice from its sample. "
-                "Choose an engine that supports voice cloning (for example "
-                "OmniVoice)."
-            )
+            other = "an engine that supports voice cloning (for example OmniVoice)"
+            if pick_preset:
+                return (
+                    f"{name} can't use reference audio: it speaks only with its "
+                    f"built-in preset voices. {pick_preset}, or choose {other}."
+                )
+            return f"{name} can't use reference audio. Choose {other}."
         # Model-dependent engines (MLX-Audio) expose ``supports_cloning`` as
         # a property: judge the model the request would load, before any
         # synthesis, so a saved profile is never silently dropped for a
@@ -529,6 +538,15 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
             return None
         if getattr(backend_cls, "id", None) == "qwen3-tts":
             return "This CustomVoice checkpoint cannot apply a delivery direction. Clear the direction or use the 1.7B checkpoint."
+    if getattr(backend_cls, "supports_cloning", True) is False:
+        design = "choose an engine that supports Voice Design (for example OmniVoice)"
+        if pick_preset:
+            return (
+                f"{name} can't design a voice from a description: it speaks only "
+                f"with its built-in preset voices. {pick_preset} and clear the "
+                f"voice description, or {design}."
+            )
+        return f"{name} can't design a voice from a description. {design[0].upper()}{design[1:]}."
     return (
         f"{name} can't design a voice from a description: it needs a reference "
         "clip for the timbre. Choose an engine that supports Voice Design "
@@ -2366,9 +2384,11 @@ async def generate_speech(
         if not _presets:
             preset_voice = None  # engine has no presets: ignore, like other engine-specific fields
         elif preset_voice not in _presets:
+            # An engine can list hundreds of speakers; show the first few.
+            shown = ", ".join(_presets[:40]) + (", …" if len(_presets) > 40 else "")
             raise HTTPException(
                 status_code=422,
-                detail=f"Unknown preset voice {preset_voice!r}. Valid: {', '.join(_presets)}",
+                detail=f"Unknown preset voice {preset_voice!r}. Valid: {shown}",
             )
 
     # ── Routing gate (#21 — no silent CPU fallback). Computed ONCE per
@@ -2403,7 +2423,12 @@ async def generate_speech(
     if _backend is not None:
         from services import gpu_gateway
         try:
-            await gpu_gateway.prewarm(backend=_backend, engine=engine_id)
+            # A folder of Sherpa-ONNX models loads the one the voice names.
+            await gpu_gateway.prewarm(
+                backend=_backend, engine=engine_id,
+                request={"voice": preset_voice, "language": language}
+                if engine_id == "sherpa-onnx" else None,
+            )
         # Builtin TimeoutError base, not GpuJobTimeoutError — reload-proof
         # class identity (see the twin catch in openai_compat.py).
         except (TimeoutError, gpu_gateway.ModelLoadTimeout) as exc:
@@ -2615,11 +2640,14 @@ async def generate_speech(
     # before native/streaming inference and chunking. Inline choices remain
     # active even when the request disables saved dictionary entries.
     try:
-        from services.pronunciation import prepare_speech_text
-        text = await asyncio.to_thread(
+        from services.pronunciation import prepare_speech_text, transcript_of
+        prepared = await asyncio.to_thread(
             prepare_speech_text, text, language, profile_id=resolved_profile_id,
             dictionary=pronounce and pronunciation_enabled(),
+            engine=backend_cls,
         )
+        # The engine input may hold phoneme markup; history keeps the words.
+        text, history_text = str(prepared), transcript_of(prepared)
         # Respellings can add blank lines: re-check the silence budget on the
         # text the engine will get, so an over-long plan is a 400, not a 500.
         try:
@@ -2897,7 +2925,7 @@ async def generate_speech(
                     )
 
                 _, meta = await _finalize_generation(
-                    audio_tensor, sample_rate, text=text, history_mode=history_mode,
+                    audio_tensor, sample_rate, text=history_text, history_mode=history_mode,
                     ref_audio_path=ref_audio_path, language=language,
                     instruct=instruct, resolved_profile_id=resolved_profile_id,
                     used_seed=used_seed, start_time=start_time, wav_bits=int(wav_bits),
@@ -3065,7 +3093,7 @@ async def generate_speech(
         # Watermark → save → history → prune → emit, shared with the streaming
         # path (see _finalize_generation) so both flows produce identical takes.
         audio_tensor, _meta = await _finalize_generation(
-            audio_tensor, sample_rate, text=text, history_mode=history_mode,
+            audio_tensor, sample_rate, text=history_text, history_mode=history_mode,
             ref_audio_path=ref_audio_path, language=language, instruct=instruct,
             resolved_profile_id=resolved_profile_id, used_seed=used_seed,
             start_time=start_time, already_marked=False, wav_bits=int(wav_bits), include_wav_bytes=True,

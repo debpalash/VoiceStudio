@@ -411,11 +411,10 @@ if not os.environ.get("OMNIVOICE_DISABLE_FILE_LOG"):
 logger = logging.getLogger("omnivoice.api")
 
 import asyncio
-import functools
 import time
 import threading
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse, Response
@@ -1046,11 +1045,10 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
     if prefs.get("auto_enable_tailscale_serve") is True:
         try:
             result = await asyncio.to_thread(
-                functools.partial(_tailscale.serve_enable, unless_stopped_after=tailscale_stops)
+                _tailscale.serve_enable, app=app, unless_stopped_after=tailscale_stops
             )
             if result.get("ok"):
                 logger.info("Auto-enabled Tailscale serve: %s", result.get("url"))
-                _tailscale.sync_mcp_tailnet_host(app, result.get("url", ""))
             else:
                 logger.warning(
                     "Auto-enable Tailscale serve skipped/failed: %s",
@@ -1058,10 +1056,10 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
                 )
         except Exception:
             logger.exception("Auto-enable Tailscale serve failed (non-fatal).")
-    elif _tailscale.mcp_over_tailscale_enabled():
+    else:
         # Serve persists across restarts (`--bg`): re-admit a share left on.
         try:
-            await asyncio.to_thread(_tailscale.sync_mcp_tailnet_host, app)
+            await asyncio.to_thread(_tailscale.refresh_mcp_hosts, app)
         except Exception:
             logger.exception("MCP over Tailscale host sync failed (non-fatal).")
 
@@ -2406,6 +2404,10 @@ app.add_middleware(UploadSizeLimitMiddleware)
 from core.activity import ActivityMiddleware
 # Innermost: only requests that passed every gate count as use of the backend.
 app.add_middleware(ActivityMiddleware)
+from core.retained_requests import RetainedRequestMiddleware
+# Outside activity (the retained request still counts as work) and inside every
+# auth gate: only accepted requests are kept for a client that reloads.
+app.add_middleware(RetainedRequestMiddleware)
 from core.render_trace import RenderTraceMiddleware
 app.add_middleware(RenderTraceMiddleware)
 app.add_middleware(StartupGateMiddleware)
@@ -2610,6 +2612,38 @@ async def health():
 async def system_activity():
     from core import activity
     return activity.snapshot()
+
+
+from api.dependencies import require_consumer_credential  # noqa: E402
+
+# A long POST sent with X-VoiceStudio-Request-Id keeps its answer here for a
+# client that reloaded before it landed; DELETE cancels it (core/retained_requests.py).
+# `work_may_continue`: a native decode already running cannot be interrupted.
+# The kept body is user content (a transcript): a real credential tier.
+@app.get(
+    "/system/requests/{request_id}",
+    include_in_schema=False,
+    dependencies=[Depends(require_consumer_credential)],
+)
+async def retained_request(request_id: str):
+    from core import retained_requests
+
+    entry = retained_requests.get(request_id)
+    if entry is None:
+        return JSONResponse(status_code=404, content={"detail": "Unknown request"})
+    return entry
+
+
+@app.delete(
+    "/system/requests/{request_id}",
+    include_in_schema=False,
+    dependencies=[Depends(require_consumer_credential)],
+)
+async def forget_retained_request(request_id: str):
+    from core import retained_requests
+
+    running = retained_requests.is_running(request_id)
+    return {"forgotten": retained_requests.forget(request_id), "work_may_continue": running}
 
 
 # ── Startup progress ────────────────────────────────────────────────────

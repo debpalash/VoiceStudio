@@ -302,7 +302,7 @@ def test_only_sidecars_with_a_separate_interpreter_get_their_own_build(
     seen: list[list[dict]] = []
     monkeypatch.setattr(
         gpu_report, "build_gpu_report",
-        lambda caps, gpus, build, tts, asr: seen.append(tts) or {"engines": [], "gpus": []},
+        lambda caps, gpus, build, tts, asr, *, rocm_failed=False: seen.append(tts) or {"engines": [], "gpus": []},
     )
     gpu_report.collect_gpu_report()
     marks = {r["id"]: r.get("own_torch_build") for r in seen[0]}

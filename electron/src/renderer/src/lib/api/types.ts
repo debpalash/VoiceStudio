@@ -108,6 +108,8 @@ export interface EngineBackend {
   setup_snippet?: string | null;
   docs_url?: string | null;
   one_click_install?: boolean;
+  /** Torch device the one-click sidecar install pins. Null when it does not force one. */
+  install_device?: string | null;
   local_install_required?: boolean;
   license_required?: boolean;
   license_accepted?: boolean;

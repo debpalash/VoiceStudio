@@ -49,9 +49,15 @@ export function dubSegmentIssues(session: DubSession) {
         failure?.segment_id === segment.id &&
         failure.language === session.target &&
         failure.revision === dubErrorRevision(session, segment.id, failure.language);
+      const noClip =
+        failure?.code === 'dub_source_slice_missing' &&
+        failure.language === session.target &&
+        failure.lines?.[segment.id] === dubErrorRevision(session, segment.id, failure.language);
       const kind = cue
         ? 'short'
-        : failed
+        : noClip
+          ? 'source_slice'
+          : failed
           ? failure.code === 'dub_speech_missing'
             ? 'missing'
             : 'timing'
@@ -68,7 +74,7 @@ export function dubSegmentIssues(session: DubSession) {
           segment,
           index,
           kind,
-          severity: cue || failed ? ('error' as const) : ('warning' as const),
+          severity: cue || noClip || failed ? ('error' as const) : ('warning' as const),
           direction: cue?.direction,
         },
       ];

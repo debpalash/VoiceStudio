@@ -166,7 +166,7 @@ it('shows the opt-in GGUF resident toggle only when its server is bundled, and s
   );
 });
 
-it('names the shared word aligner through the translation layer (#4585)', async () => {
+it('distinguishes the PyTorch device from loaded models and localizes the aligner', async () => {
   mock.api.mockImplementation(async (path: string) => {
     if (path === '/model/loaded')
       return {
@@ -195,13 +195,13 @@ it('names the shared word aligner through the translation layer (#4585)', async 
       return { value: 'auto', effective_family: 'cpu', available_families: ['cpu'] };
     return {};
   });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <PerformanceSettings />
     </QueryClientProvider>,
   );
+  expect(await screen.findByText('settings.compute_active_pytorch')).toBeInTheDocument();
   expect(await screen.findByText('header.word_aligner')).toBeInTheDocument();
   expect(screen.queryByText('Word aligner (wav2vec2)')).not.toBeInTheDocument();
   expect(screen.getByText('NLLB-200 Translation')).toBeInTheDocument();
