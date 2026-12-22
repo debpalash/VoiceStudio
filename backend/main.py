@@ -2125,9 +2125,10 @@ class StartupGateMiddleware:
 
 class NetworkAccessMiddleware:
     """When a share PIN is set, require it for non-loopback clients on API
-    routes. Inert when no PIN (default + docker deploys). Loopback (incl.
-    Tailscale-proxied) bypasses unless marked as a remote MCP caller's delegated
-    request; the SPA shell is always served so the
+    routes. Inert when no PIN (default + docker deploys). Loopback
+    bypasses unless marked as a remote MCP caller's delegated request (a client
+    behind Tailscale Serve is not loopback: Uvicorn restores its own address from
+    X-Forwarded-For before this runs, #4928); the SPA shell is always served so the
     PIN gate UI can load.
 
     Pure ASGI (not BaseHTTPMiddleware) so it never buffers the response body.
