@@ -63,10 +63,12 @@ def test_a_windows_rocm_worker_never_imports_torch(monkeypatch):
     from core import cudnn8
     from core.windows_rocm import isolation_policy
 
-    real = builtins.__import__
+    real, attempts = builtins.__import__, []
 
     def guarded(name, *args, **kwargs):
-        assert name.split(".")[0] != "torch", "torch imported in the isolated worker"
+        if name.split(".")[0] == "torch":  # recorded: the caller swallows errors
+            attempts.append(name)
+            raise ImportError(name)
         return real(name, *args, **kwargs)
 
     monkeypatch.setattr(cudnn8, "_status", None)
@@ -74,4 +76,4 @@ def test_a_windows_rocm_worker_never_imports_torch(monkeypatch):
     monkeypatch.setattr(isolation_policy.metadata, "version", lambda _name: "2.10.0+rocm7.2.1")
     monkeypatch.setattr(builtins, "__import__", guarded)
     usable, _reason = cudnn8.ctranslate2_cudnn_status()
-    assert usable
+    assert usable and attempts == []
