@@ -17,11 +17,14 @@ after the window that started it is gone.
 
 Only JSON bodies up to ``MAX_BODY_BYTES`` are kept; a larger or binary response
 is reported as finished without its body. Entries are dropped
-``RETENTION_SECONDS`` after they finish. Every opted-in request is registered
-while it runs, so Cancel always reaches it; at most ``MAX_ENTRIES`` finished
-answers are kept, the oldest going first. Nothing survives a backend restart.
-The middleware sits inside the authentication gates, so only requests the
-backend accepted are retained.
+``RETENTION_SECONDS`` after they finish, by a timer, even when no later
+request arrives. Every opted-in request is registered while it runs, so Cancel
+always reaches it; at most ``MAX_ENTRIES`` finished answers are kept (running
+requests do not count against that), the oldest going first, trimmed as each
+request finishes. Nothing survives a backend restart. The middleware sits
+inside the authentication gates, so only requests the backend accepted are
+retained, and only for a caller that could read the answer back: one that
+holds the credential tier ``GET /system/requests/{id}`` requires.
 """
 from __future__ import annotations
 
@@ -30,7 +33,7 @@ import json
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Callable, Optional
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -95,13 +98,26 @@ def _purge(now: Optional[float] = None) -> None:
     ]:
         _entries.pop(rid, None)
     # Over the cap, the oldest finished entries go first. Running ones stay so
-    # Cancel can reach them; they are bounded by the work the backend admits.
+    # Cancel can reach them, and do not count: they are bounded by the work the
+    # backend admits, and must not push out an answer still waiting to be read.
     finished = sorted(
         (entry for entry in _entries.values() if not entry.running),
         key=lambda entry: entry.finished_at or 0.0,
     )
-    while len(_entries) > MAX_ENTRIES and finished:
-        _entries.pop(finished.pop(0).id, None)
+    for entry in finished[: max(0, len(finished) - MAX_ENTRIES)]:
+        _entries.pop(entry.id, None)
+
+
+def _finished(entry: RetainedRequest) -> None:
+    """Mark ``entry`` finished, trim to the cap and schedule its expiry."""
+    entry.finished_at = time.time()
+    _purge()
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    # Expire it on time even if no other retained request or lookup arrives.
+    loop.call_later(RETENTION_SECONDS + 1.0, _purge)
 
 
 def get(request_id: str) -> Optional[dict]:
@@ -143,11 +159,21 @@ def _request_id(scope: Scope) -> Optional[str]:
 class RetainedRequestMiddleware:
     """Record the outcome of opted-in POSTs so a reloaded client can collect it."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        can_collect: Callable[[Scope], bool] = lambda _scope: True,
+    ) -> None:
         self.app = app
+        # Whether this caller could read the answer back. One that could not
+        # (a credential-free Docker client) keeps only its live connection:
+        # registering its request would hold a transcript nobody may collect.
+        self.can_collect = can_collect
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         rid = _request_id(scope)
+        if rid is not None and not self.can_collect(scope):
+            rid = None
         if rid is not None:
             _purge()
         if rid is None or rid in _entries:
@@ -195,7 +221,7 @@ class RetainedRequestMiddleware:
                 raise
             # Cancelled through forget(): answer the original connection if it is
             # still listening, without letting the cancellation escape the server.
-            entry.finished_at = time.time()
+            _finished(entry)
             entry.status = CANCELLED_STATUS
             if not started:
                 body = b'{"detail":"Cancelled"}'
@@ -212,10 +238,10 @@ class RetainedRequestMiddleware:
             return
         except BaseException:
             # An unhandled error: the outer error middleware answers with a 500.
-            entry.finished_at = time.time()
             if entry.status is None:
                 entry.status = 500
                 entry.json_body = True
                 entry.chunks = [b'{"detail":"Internal Server Error"}']
+            _finished(entry)
             raise
-        entry.finished_at = time.time()
+        _finished(entry)

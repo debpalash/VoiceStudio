@@ -26,14 +26,28 @@ async def noop_send(_message):
     pass
 
 
-def json_endpoint(body=b'{"text":"hello"}', status=200, delay=0.0):
+def json_endpoint(body=b'{"text":"hello"}', status=200):
     async def endpoint(_scope, _receive, send):
-        if delay:
-            await asyncio.sleep(delay)
         await send({'type': 'http.response.start', 'status': status,
                     'headers': [(b'content-type', b'application/json')]})
         await send({'type': 'http.response.body', 'body': body})
     return endpoint
+
+
+def waiting_endpoint(started, release=None):
+    """Signals `started`, then answers once `release` is set (never, if None)."""
+    async def endpoint(_scope, _receive, send):
+        started.set()
+        await (release or asyncio.Event()).wait()
+        await send({'type': 'http.response.start', 'status': 200,
+                    'headers': [(b'content-type', b'application/json')]})
+        await send({'type': 'http.response.body', 'body': b'{"text":"late"}'})
+    return endpoint
+
+
+def finished_entry(rid, age=5.0):
+    return retained.RetainedRequest(id=rid, path='/transcribe', finished_at=time.time() - age,
+                                    status=200, json_body=True, chunks=[b'{}'])
 
 
 def test_keeps_the_answer_when_the_client_has_gone():
@@ -78,10 +92,12 @@ def test_only_opted_in_posts_with_a_valid_id_are_kept():
 
 def test_reports_running_until_the_handler_finishes_then_cancel_stops_it():
     cancelled = []
+    started = None
 
     async def slow(_scope, _receive, _send):
+        started.set()
         try:
-            await asyncio.sleep(60)
+            await asyncio.Event().wait()  # never set: only Cancel ends it
         except asyncio.CancelledError:
             cancelled.append(True)
             raise
@@ -92,9 +108,11 @@ def test_reports_running_until_the_handler_finishes_then_cancel_stops_it():
         sent.append(message)
 
     async def main():
+        nonlocal started
+        started = asyncio.Event()
         middleware = retained.RetainedRequestMiddleware(slow)
         request = asyncio.create_task(middleware(scope(), receive, send))
-        await asyncio.sleep(0.01)
+        await started.wait()
         assert retained.get(RID)['state'] == 'running'
         assert retained.running_count() == 1
         assert retained.forget(RID) is True
@@ -176,18 +194,21 @@ def test_the_app_retains_an_opted_in_post():
 
 def test_past_the_cap_running_work_stays_cancellable_and_old_answers_go(monkeypatch):
     monkeypatch.setattr(retained, 'MAX_ENTRIES', 1)
-    retained._entries['r' * 20] = retained.RetainedRequest(id='r' * 20, path='/transcribe', finished_at=time.time() - 5)
+    retained._entries['r' * 20] = finished_entry('r' * 20, age=5)
+    retained._entries['s' * 20] = finished_entry('s' * 20, age=1)
 
     async def scenario():
+        started = asyncio.Event()
         task = asyncio.ensure_future(
-            retained.RetainedRequestMiddleware(json_endpoint(delay=30))(scope(), receive, noop_send))
-        await asyncio.sleep(0.05)
+            retained.RetainedRequestMiddleware(waiting_endpoint(started))(scope(), receive, noop_send))
+        await started.wait()
         assert retained.get(RID)['state'] == 'running'  # registered past the cap
         assert retained.forget(RID) is True
         await task
 
     asyncio.run(scenario())
     assert retained.get('r' * 20) is None  # the oldest finished answer went
+    assert retained.get('s' * 20)['state'] == 'done'
 
 
 def test_other_routes_are_never_retained_or_cancellable():
@@ -195,3 +216,75 @@ def test_other_routes_are_never_retained_or_cancellable():
     asyncio.run(retained.RetainedRequestMiddleware(json_endpoint())(scope(path='/projects/import'), receive, noop_send))
     assert retained.get(RID) is None
     assert retained.forget(RID) is False
+
+
+def test_running_requests_never_push_out_an_answer_still_to_be_read(monkeypatch):
+    """Review #4900: 64 running jobs must not evict the one finished answer."""
+    monkeypatch.setattr(retained, 'MAX_ENTRIES', 1)
+    for n in range(3):
+        retained._entries[f'{n}' * 20] = retained.RetainedRequest(id=f'{n}' * 20, path='/transcribe')
+    asyncio.run(retained.RetainedRequestMiddleware(json_endpoint())(scope(), receive, noop_send))
+    assert retained.get(RID)['state'] == 'done'
+    assert retained.running_count() == 3
+
+
+def test_finishing_trims_old_answers_without_another_request(monkeypatch):
+    """Review #4900: answers past the cap go when a request finishes, not on the next lookup."""
+    monkeypatch.setattr(retained, 'MAX_ENTRIES', 2)
+    retained._entries['o' * 20] = finished_entry('o' * 20, age=10)
+
+    async def scenario():
+        started, release = asyncio.Event(), asyncio.Event()
+        task = asyncio.ensure_future(
+            retained.RetainedRequestMiddleware(waiting_endpoint(started, release))(scope(), receive, noop_send))
+        await started.wait()
+        # Registered while the old answer is still within the cap.
+        retained._entries['p' * 20] = finished_entry('p' * 20, age=1)
+        release.set()
+        await task
+
+    asyncio.run(scenario())
+    assert set(retained._entries) == {'p' * 20, RID}
+
+
+def test_a_finished_answer_expires_on_a_timer(monkeypatch):
+    """Review #4900: the hour holds even when no later request runs the purge."""
+    timers = []
+
+    async def scenario():
+        loop = asyncio.get_running_loop()
+        monkeypatch.setattr(loop, 'call_later', lambda delay, callback, *args: timers.append((delay, callback)))
+        await retained.RetainedRequestMiddleware(json_endpoint())(scope(), receive, noop_send)
+
+    asyncio.run(scenario())
+    (delay, callback), = timers
+    assert delay > retained.RETENTION_SECONDS
+    finished = retained._entries[RID].finished_at
+    monkeypatch.setattr(retained.time, 'time', lambda: finished + delay)
+    callback()
+    assert RID not in retained._entries
+
+
+def test_a_caller_who_cannot_read_the_answer_back_is_not_retained():
+    """Review #4900: a credential-free Docker client keeps only its live answer."""
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = retained.RetainedRequestMiddleware(json_endpoint(), can_collect=lambda _scope: False)
+    asyncio.run(middleware(scope(), receive, send))
+    assert sent[0]['status'] == 200
+    assert retained.get(RID) is None
+
+
+def test_the_app_retains_only_for_callers_with_the_read_tier():
+    """Wiring: the real app asks the same tier GET /system/requests/{id} requires."""
+    import main
+    from api import dependencies
+
+    (wired,) = [m for m in main.app.user_middleware if m.cls is retained.RetainedRequestMiddleware]
+    assert wired.kwargs['can_collect'] is dependencies.holds_consumer_credential
+    loopback = {'type': 'http', 'method': 'POST', 'path': '/transcribe', 'headers': [],
+                'client': ('127.0.0.1', 50000)}
+    assert dependencies.holds_consumer_credential(loopback) is True

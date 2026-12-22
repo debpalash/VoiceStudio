@@ -2408,8 +2408,10 @@ from core.activity import ActivityMiddleware
 app.add_middleware(ActivityMiddleware)
 from core.retained_requests import RetainedRequestMiddleware
 # Outside activity (the retained request still counts as work) and inside every
-# auth gate: only accepted requests are kept for a client that reloads.
-app.add_middleware(RetainedRequestMiddleware)
+# auth gate: only accepted requests are kept for a client that reloads, and only
+# for a caller with the tier that reads them back (GET /system/requests/{id}).
+from api.dependencies import holds_consumer_credential
+app.add_middleware(RetainedRequestMiddleware, can_collect=holds_consumer_credential)
 from core.render_trace import RenderTraceMiddleware
 app.add_middleware(RenderTraceMiddleware)
 app.add_middleware(StartupGateMiddleware)

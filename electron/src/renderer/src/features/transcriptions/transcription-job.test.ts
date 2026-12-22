@@ -9,9 +9,12 @@ vi.mock('@/lib/diagnostic-reports', () => ({
   observeDiagnosticConsent: () => null,
   initializeDiagnosticReporting: vi.fn(),
 }));
+// The web API base, switchable by a test ('' = the page's own origin).
+const apiBase = vi.hoisted(() => ({ value: '' }));
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
   apiJson: (...args: unknown[]) => apiJson(...args),
+  absoluteApiBase: () => apiBase.value || location.origin,
 }));
 vi.mock('sonner', () => ({ toast }));
 vi.mock('i18next', () => ({ default: { t: (key: string) => `t:${key}` } }));
@@ -34,15 +37,37 @@ vi.mock('@/hooks/use-backend-status', async (importOriginal) => ({
 }));
 
 const job = await import('./transcription-job');
+const { ApiError: ProbeError } = await import('@/lib/api/client');
 const audio = new File(['x'], 'talk.wav');
 
+/** The read-access check asks about an id no job was ever sent under. */
+function isProbe(path: string): boolean {
+  const id = decodeURIComponent(path.slice('/system/requests/'.length));
+  const sent = apiJson.mock.calls.some(
+    ([called, init]) =>
+      called === '/transcribe' &&
+      ((init as RequestInit).headers as Record<string, string> | undefined)?.[
+        'X-VoiceStudio-Request-Id'
+      ] === id,
+  );
+  return !sent && !(localStorage.getItem(PENDING_KEY) ?? '').includes(id);
+}
+
+/**
+ * `probe` answers the read-access check a job makes before it sends its
+ * request (a GET for a throwaway id); by default the id is unknown: allowed.
+ */
 function respond(
   transcribe: () => Promise<unknown>,
   retained: (init?: RequestInit) => Promise<unknown> = () => Promise.resolve({ forgotten: true }),
+  probe: () => Promise<unknown> = () => Promise.reject(new ProbeError(404, 'Unknown request')),
 ) {
   apiJson.mockImplementation((path: string, init?: RequestInit) => {
     if (path.startsWith('/dictation/readiness')) return Promise.resolve({ ready: true });
     if (path === '/api/settings/dictation-refinement') return Promise.resolve({ auto: false });
+    if (path.startsWith('/system/requests/') && init?.method !== 'DELETE' && isProbe(path)) {
+      return probe();
+    }
     if (path.startsWith('/system/requests/')) return retained(init);
     return transcribe();
   });
@@ -61,6 +86,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   backendStatus.value = { stage: 'ready', baseUrl: '', remote: false };
   backendStatus.listeners.clear();
+  apiBase.value = '';
   job.setTranscriptionsViewing(false);
   job.clearTranscriptionFailure();
 });
@@ -247,8 +273,7 @@ describe('after the window reloads', () => {
     ];
     respond(
       () => Promise.reject(new Error('no new upload')),
-      (init) =>
-        Promise.resolve(init?.method === 'DELETE' ? { forgotten: true } : answers.shift()),
+      (init) => Promise.resolve(init?.method === 'DELETE' ? { forgotten: true } : answers.shift()),
     );
     expect(job.hasPendingTranscription()).toBe(true);
     const resumed = job.resumeTranscription();
@@ -298,7 +323,8 @@ describe('review findings (#4900)', () => {
     ];
     respond(
       () => Promise.reject(new ApiError(502, 'Backend unavailable')),
-      (init) => (init?.method === 'DELETE' ? Promise.resolve({ forgotten: true }) : answers.shift()!),
+      (init) =>
+        init?.method === 'DELETE' ? Promise.resolve({ forgotten: true }) : answers.shift()!,
     );
     const run = job.startTranscription(audio, 'accurate');
     await vi.waitFor(() => expect(answers.length).toBe(1));
@@ -399,7 +425,9 @@ describe('more review findings (#4900)', () => {
   it('a job another backend holds is left for when that backend is back', async () => {
     localStorage.setItem(
       PENDING_KEY,
-      JSON.stringify([{ id: 'e'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' }]),
+      JSON.stringify([
+        { id: 'e'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' },
+      ]),
     );
     respond(() => Promise.reject(new Error('unused')));
     backendStatus.set({ baseUrl: 'http://127.0.0.1:3900', remote: false });
@@ -412,7 +440,9 @@ describe('more review findings (#4900)', () => {
 describe('third review round (#4900)', () => {
   const ok = (text: string) => (init?: RequestInit) =>
     Promise.resolve(
-      init?.method === 'DELETE' ? { forgotten: true } : { state: 'done', status: 200, body: { text } },
+      init?.method === 'DELETE'
+        ? { forgotten: true }
+        : { state: 'done', status: 200, body: { text } },
     );
 
   it('a replayed result is saved once, so it never evicts another transcript', async () => {
@@ -429,7 +459,9 @@ describe('third review round (#4900)', () => {
     backendStatus.value = { stage: 'attaching', baseUrl: '', remote: false };
     localStorage.setItem(
       PENDING_KEY,
-      JSON.stringify([{ id: 'g'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' }]),
+      JSON.stringify([
+        { id: 'g'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' },
+      ]),
     );
     respond(
       () => Promise.reject(new Error('unused')),
@@ -449,7 +481,9 @@ describe('third review round (#4900)', () => {
     backendStatus.set({ baseUrl: 'http://127.0.0.1:3900' });
     localStorage.setItem(
       PENDING_KEY,
-      JSON.stringify([{ id: 'h'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' }]),
+      JSON.stringify([
+        { id: 'h'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' },
+      ]),
     );
     respond(() => Promise.reject(new Error('unused')), ok('from the gpu box'));
     const stop = job.watchPendingTranscriptions();
@@ -485,7 +519,11 @@ describe('third review round (#4900)', () => {
     await vi.waitFor(() => expect(loadTranscriptions()[0]?.text).toBe('done'));
     releaseSlow();
     expect(await resumed).toBe('saved');
-    expect(loadTranscriptions().map((entry) => entry.text).sort()).toEqual(['done', 'slow']);
+    expect(
+      loadTranscriptions()
+        .map((entry) => entry.text)
+        .sort(),
+    ).toEqual(['done', 'slow']);
   });
 
   it('cancel during recovery stops every job being collected', async () => {
@@ -511,10 +549,100 @@ describe('third review round (#4900)', () => {
     await vi.waitFor(() => expect(job.transcriptionJob.state.running).toBe(true));
     job.cancelTranscription();
     expect(await resumed).toBe('cancelled');
-    expect(deletes().map(([path]) => path).sort()).toEqual([
-      `/system/requests/${'k'.repeat(32)}`,
-      `/system/requests/${'l'.repeat(32)}`,
-    ]);
+    expect(
+      deletes()
+        .map(([path]) => path)
+        .sort(),
+    ).toEqual([`/system/requests/${'k'.repeat(32)}`, `/system/requests/${'l'.repeat(32)}`]);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+});
+
+describe('fourth review round (#4900)', () => {
+  it('a backend switch during recovery collects the new backend, then the old one on return', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    const onA = 'x'.repeat(32);
+    const onB = 'y'.repeat(32);
+    backendStatus.set({ baseUrl: 'http://127.0.0.1:3900', remote: false });
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify([
+        { id: onA, name: 'a.m4a', backend: 'local:http://127.0.0.1:3900' },
+        { id: onB, name: 'b.m4a', backend: 'remote:http://gpu-box:3900' },
+      ]),
+    );
+    let dropFirst!: () => void;
+    let firstAsk = true;
+    respond(
+      () => Promise.reject(new Error('unused')),
+      (init) => {
+        if (init?.method === 'DELETE') return Promise.resolve({ forgotten: true });
+        const path = apiJson.mock.calls.at(-1)![0] as string;
+        if (path.endsWith(onA) && firstAsk) {
+          firstAsk = false;
+          // Still asking A when the window moves to B; the connection then drops.
+          return new Promise((_, reject) => (dropFirst = () => reject(new ApiError(0, 'gone'))));
+        }
+        const text = path.endsWith(onA) ? 'from A' : 'from B';
+        return Promise.resolve({ state: 'done', status: 200, body: { text } });
+      },
+    );
+    const stop = job.watchPendingTranscriptions();
+    const first = job.resumeTranscription();
+    await vi.waitFor(() => expect(dropFirst).toBeTypeOf('function'));
+    backendStatus.set({ baseUrl: 'http://gpu-box:3900', remote: true });
+    dropFirst();
+    expect(await first).toBeNull();
+    await vi.waitFor(() => expect(loadTranscriptions().map((e) => e.text)).toEqual(['from B']));
+    backendStatus.set({ baseUrl: 'http://127.0.0.1:3900', remote: false });
+    await vi.waitFor(() => expect(localStorage.getItem(PENDING_KEY)).toBeNull());
+    expect(
+      loadTranscriptions()
+        .map((e) => e.text)
+        .sort(),
+    ).toEqual(['from A', 'from B']);
+    stop();
+  });
+
+  it("a web page whose API base moved never lets the new backend discard the old one's job", async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    // Recorded while the API base was the page's own origin; now it points elsewhere.
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify([{ id: 'z'.repeat(32), name: 'a.m4a', backend: `web:${location.origin}` }]),
+    );
+    apiBase.value = 'https://other-backend.example/api';
+    respond(
+      () => Promise.reject(new Error('unused')),
+      () => Promise.reject(new ApiError(404, 'Unknown request')),
+    );
+    expect(await job.resumeTranscription()).toBeNull();
+    expect(apiJson).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toHaveLength(1);
+  });
+
+  it('a caller that cannot read kept answers back gets the live answer and leaves nothing pending', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    let finish!: (value: unknown) => void;
+    const locked = () => Promise.reject(new ApiError(403, 'authenticated consumer required'));
+    respond(() => new Promise((resolve) => (finish = resolve)), locked, locked);
+    const run = job.startTranscription(audio, 'accurate');
+    await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
+    const init = apiJson.mock.calls.find(([path]) => path === '/transcribe')![1] as RequestInit;
+    expect(init.headers).toBeUndefined();
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    finish({ text: 'live' });
+    expect(await run).toBe('saved');
+    expect(loadTranscriptions()[0].text).toBe('live');
+    expect(deletes()).toEqual([]);
+  });
+
+  it('without read access a dropped connection reports its own error, not a lost job', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    const locked = () => Promise.reject(new ApiError(403, 'authenticated consumer required'));
+    respond(() => Promise.reject(new ApiError(0, 'unreachable')), locked, locked);
+    expect(await job.startTranscription(audio, 'accurate')).toBe('failed');
+    expect(job.transcriptionJob.state.error?.detail).toBe('unreachable');
     expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   });
 });

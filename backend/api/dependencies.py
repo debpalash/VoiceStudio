@@ -224,6 +224,19 @@ async def require_consumer_credential(request: Request) -> None:
     _require_consumer(request, allow_bare_server=False)
 
 
+def holds_consumer_credential(scope) -> bool:
+    """Whether the caller holds `require_consumer_credential`'s tier.
+
+    For ASGI middleware that must know, before a route answers, whether this
+    caller could later read stored content back (a retained transcription).
+    """
+    try:
+        _require_consumer(Request(scope), allow_bare_server=False)
+    except HTTPException:
+        return False
+    return True
+
+
 #: A generated render's id, as ``services/generation_audio.py`` writes it into
 #: ``OUTPUTS_DIR`` (and as the encoded-audio routes validate it). Longform and
 #: audiobook files live in the same directory under names like ``story_<job>.mp3``

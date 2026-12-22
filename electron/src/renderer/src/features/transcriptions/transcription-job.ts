@@ -2,7 +2,7 @@ import { Store } from '@tanstack/store';
 import { useStore } from '@tanstack/react-store';
 import i18next from 'i18next';
 import { toast } from 'sonner';
-import { ApiError, apiJson, isAbortError } from '@/lib/api/client';
+import { absoluteApiBase, ApiError, apiJson, isAbortError } from '@/lib/api/client';
 import {
   getBackendStatusSnapshot,
   isBackendReachable,
@@ -65,14 +65,14 @@ interface PendingTranscription {
 
 /**
  * The backend this window talks to now; '' while that is not known yet (the
- * desktop shell is still attaching). A plain browser tab talks to the backend
- * that served it.
+ * desktop shell is still attaching). A plain browser tab talks to its API
+ * base, which `OMNIVOICE_PUBLIC_API_BASE` may point away from the page's origin.
  */
 function currentBackend(): string {
   const status = getBackendStatusSnapshot();
   if (status.baseUrl) return `${status.remote ? 'remote' : 'local'}:${status.baseUrl}`;
   if (status.stage !== 'ready' || typeof location === 'undefined') return '';
-  return `web:${location.origin}`;
+  return `web:${absoluteApiBase()}`;
 }
 
 /** Resolves with the backend identity once it is known and reachable. */
@@ -250,6 +250,22 @@ function newRequestId(): string {
   return crypto.randomUUID().replace(/-/g, '');
 }
 
+/**
+ * Whether this caller may read a kept answer back. The backend keeps one only
+ * for a caller with that tier (a credential-free Docker client lacks it), so
+ * without it the live connection is the only way to the result and nothing
+ * is left pending. Asked with a throwaway id: "unknown" means allowed.
+ */
+async function canCollectRetained(signal: AbortSignal): Promise<boolean> {
+  try {
+    await apiJson(`/system/requests/${newRequestId()}`, { signal });
+    return true;
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    return !(error instanceof ApiError && (error.status === 401 || error.status === 403));
+  }
+}
+
 export function useTranscriptionJob(): JobState {
   return useStore(transcriptionJob, (state) => state);
 }
@@ -317,23 +333,26 @@ export async function startTranscription(
     if (ctl.signal.aborted) return (outcome = 'cancelled');
     body.set('refine', String(refinement.auto));
     diagnosticConsent = observeDiagnosticConsent();
+    const retainable = await canCollectRetained(ctl.signal);
     const requestId = newRequestId();
-    activeRequestIds.add(requestId);
     const backend = currentBackend();
-    addPending({ id: requestId, name: audio.name, backend });
+    if (retainable) {
+      activeRequestIds.add(requestId);
+      addPending({ id: requestId, name: audio.name, backend });
+    }
     let result: TranscriptResult;
     try {
       result = await apiJson<TranscriptResult>('/transcribe', {
         method: 'POST',
         body,
-        headers: { [REQUEST_ID_HEADER]: requestId },
+        headers: retainable ? { [REQUEST_ID_HEADER]: requestId } : undefined,
         signal: ctl.signal,
       });
     } catch (error) {
       // A dropped connection or a proxy error does not stop the backend:
       // collect the answer it kept. Any other HTTP answer is the job's own.
-      if (isAbortError(error) || !isTransient(error)) {
-        if (!isAbortError(error)) settlePending(requestId);
+      if (!retainable || isAbortError(error) || !isTransient(error)) {
+        if (retainable && !isAbortError(error)) settlePending(requestId);
         throw error;
       }
       try {
@@ -350,7 +369,7 @@ export async function startTranscription(
     if (ctl.signal.aborted) return (outcome = 'cancelled');
     // Saved first: a failed history write keeps the kept answer for a reload.
     const saved = addTranscription({ ...result, request_id: requestId });
-    settlePending(requestId);
+    if (retainable) settlePending(requestId);
     if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
     transcriptionJob.setState((state) => ({ ...state, saved: { id: saved.id, file: audio } }));
     outcome = 'saved';
@@ -385,6 +404,7 @@ export async function startTranscription(
       running: false,
       awaitingModel: outcome === 'not-ready',
     }));
+    retryDeferredResume();
   }
 }
 
@@ -397,13 +417,21 @@ export async function startTranscription(
  * when the backend changes.
  */
 export async function resumeTranscription(): Promise<TranscriptionOutcome | null> {
-  if (!readPending().length || controller) return null;
+  if (!readPending().length) return null;
+  if (controller) {
+    // Another job holds the slot: try again once it is free, or a backend
+    // connected meanwhile would never be asked about the jobs it holds.
+    resumeDeferred = true;
+    return null;
+  }
   const ctl = new AbortController();
   controller = ctl;
   let finishActivity: (() => void) | null = null;
+  let resumedFor = '';
   try {
     const backend = await knownBackend(ctl.signal);
-    lastResumedFor = backend;
+    resumedFor = backend;
+    resumingFor = backend;
     const pending = readPending().filter((item) => !item.backend || item.backend === backend);
     if (!pending.length) return null;
     transcriptionJob.setState((state) => ({ ...state, running: true, error: null }));
@@ -421,17 +449,38 @@ export async function resumeTranscription(): Promise<TranscriptionOutcome | null
     finishActivity?.();
     controller = null;
     activeRequestIds.clear();
+    resumingFor = '';
+    // Done for this backend only if the window still talks to it: a switch
+    // mid-collection left its jobs pending, to collect when it is back.
+    if (resumedFor && resumedFor === currentBackend()) lastResumedFor = resumedFor;
     transcriptionJob.setState((state) => ({ ...state, running: false }));
+    retryDeferredResume();
   }
 }
 
+/** The backend whose pending jobs were last fully attempted. */
 let lastResumedFor = '';
+/** The backend a running collection is for. */
+let resumingFor = '';
+/** A resume was asked for while another job held the slot. */
+let resumeDeferred = false;
+
+function retryDeferredResume(): void {
+  if (!resumeDeferred) return;
+  resumeDeferred = false;
+  const backend = currentBackend();
+  if (backend && backend === lastResumedFor) return;
+  runRendererTask('Resume transcription', async () => {
+    await resumeTranscription();
+  });
+}
 
 /** Retry pending jobs when the window starts talking to another backend. */
 export function watchPendingTranscriptions(): () => void {
   return subscribeBackendStatus(() => {
     const backend = currentBackend();
-    if (!backend || backend === lastResumedFor || !hasPendingTranscription()) return;
+    if (!backend || backend === lastResumedFor || backend === resumingFor) return;
+    if (!hasPendingTranscription()) return;
     runRendererTask('Resume transcription', async () => {
       await resumeTranscription();
     });
