@@ -993,6 +993,8 @@ async def create_speech(req: SpeechRequest):
                 kw["seed"] = row["seed"]
         else:
             # Not a profile — forward as an engine preset name.
+            if backend.id == "sherpa-onnx" and voice not in backend.PRESET_VOICES:
+                raise OpenAIError(400, "Unknown voice. Use an installed Sherpa-ONNX voice.", param="voice")
             kw["voice"] = voice
 
     # Normalize, then resolve saved/inline pronunciation before either native

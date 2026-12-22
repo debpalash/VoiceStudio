@@ -607,6 +607,16 @@ def _ensure_active_engine_licence() -> None:
     ensure_active_engine_licence()
 
 
+def _engine_voice_identity(engine_id: str) -> str | None:
+    from services.tts_backend import get_backend_class
+
+    try:
+        identity = getattr(get_backend_class(engine_id), "cache_identity", None)
+    except ValueError:
+        return None
+    return identity() if callable(identity) else None
+
+
 def _build_synth(
     default_voice: str | None,
     language: str | None = None,
@@ -819,6 +829,13 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
     if language:
         sig["\x00language"] = language
         seg_extra_sig = f"{seg_extra_sig}\x00language={language}"
+    # An engine whose default voice depends on what is installed (a folder of
+    # Sherpa-ONNX models) names it, so another voice never replays this audio.
+    # None for every other setup: released cache keys stay byte-identical.
+    engine_voice = _engine_voice_identity(engine_id)
+    if engine_voice:
+        sig["\x00enginevoice"] = engine_voice
+        seg_extra_sig = f"{seg_extra_sig}\x00enginevoice={engine_voice}"
     # Room tone in the gaps (#3611) changes the chapter's audio. A spoken
     # segment only changes when its own paragraphs are joined with a gap, so
     # only those segments are re-keyed. The default (digital silence) adds
@@ -880,6 +897,8 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
         inputs["pause fill"] = pause_fill
     if language:
         inputs["language"] = language
+    if engine_voice:
+        inputs["engine voice"] = engine_voice
     for k, v in resolved.items():
         label = f"voice {re.sub(r'[^A-Za-z0-9_-]', '', k)[:40] or '(default)'}"
         inputs[f"{label} reference audio"] = _portable_ref_audio(v.get("ref_audio"))

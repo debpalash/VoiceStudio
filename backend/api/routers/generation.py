@@ -2366,9 +2366,11 @@ async def generate_speech(
         if not _presets:
             preset_voice = None  # engine has no presets: ignore, like other engine-specific fields
         elif preset_voice not in _presets:
+            # An engine can list hundreds of speakers; show the first few.
+            shown = ", ".join(_presets[:40]) + (", …" if len(_presets) > 40 else "")
             raise HTTPException(
                 status_code=422,
-                detail=f"Unknown preset voice {preset_voice!r}. Valid: {', '.join(_presets)}",
+                detail=f"Unknown preset voice {preset_voice!r}. Valid: {shown}",
             )
 
     # ── Routing gate (#21 — no silent CPU fallback). Computed ONCE per
