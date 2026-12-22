@@ -226,8 +226,10 @@ class TestHelper:
                     purpose="dictation", skip_sherpa=True, require_installed=True) is None
             # A Windows path has no "/": it is still a folder, not an unknown alias.
             with patch.object(asr_backend.os.path, "isdir", return_value=True):
-                assert asr_backend._fw_repo(r"D:\models\whisper") == r"D:\models\whisper"
-        assert asr_backend._fw_repo(r"D:\missing\whisper") is None
+                assert asr_backend._configured_fw_source(r"D:\models\whisper") == r"D:\models\whisper"
+                # A request-supplied name must not reveal which folders exist.
+                assert asr_backend._fw_repo(r"D:\models\whisper") is None
+        assert asr_backend._configured_fw_source(r"D:\missing\whisper") is None
 
     def test_pytorch_whisper_default_repo_fails_open(self):
         """openai/whisper-large-v3-turbo (the pytorch-whisper default) is not

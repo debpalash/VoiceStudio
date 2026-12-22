@@ -5142,10 +5142,14 @@ _FW_ALIAS_REPOS = {
 def _fw_repo(name: str) -> str | None:
     """HF repo for a faster-whisper/WhisperX model name (alias or repo id)."""
     name = (name or "").strip()
-    # A local model directory is its own source, however the OS spells paths.
-    if "/" in name or os.path.isdir(name):
-        return name
-    return _FW_ALIAS_REPOS.get(name.lower())
+    return name if "/" in name else _FW_ALIAS_REPOS.get(name.lower())
+
+
+def _configured_fw_source(name: str) -> str | None:
+    """:func:`_fw_repo` for the model this install is configured with, which may
+    also be a local folder (a Windows path has no "/"). Never pass a name from a
+    request: this looks at the disk."""
+    return name if name and os.path.isdir(name) else _fw_repo(name)
 
 
 def _local_model_source(name: str) -> str:
@@ -5181,15 +5185,15 @@ def _offline_asr_repo(backend_id: str | None = None) -> str | None:
     when a preloaded ``asr_pipe`` steers selection (Greptile review, #1198)."""
     bid = backend_id or active_backend_id()
     if bid == "whisperx":
-        return _fw_repo(os.environ.get("ASR_MODEL_WHISPERX", "large-v3"))
+        return _configured_fw_source(os.environ.get("ASR_MODEL_WHISPERX", "large-v3"))
     if bid == "faster-whisper":
-        return _fw_repo(faster_whisper_model_id())
+        return _configured_fw_source(faster_whisper_model_id())
     if bid == "faster-whisper-isolated":
         # Mirror the sidecar's own resolution (_asr_sidecar/main.py):
         # ASR_MODEL_FW is a sidecar-only override, otherwise the shared
         # ASR_MODEL_FASTER selection applies — so the preflight can never
         # download a different repo than the sidecar will load.
-        return _fw_repo(
+        return _configured_fw_source(
             os.environ.get("ASR_MODEL_FW")
             or faster_whisper_model_id()
             or _FASTER_WHISPER_DEFAULT
@@ -5247,7 +5251,7 @@ def _capture_whisper_repo() -> str | None:
         # resolve but our alias table doesn't know) yields None here — FAIL
         # OPEN rather than coerce to the default repo and demand a download
         # of a model the user never picked.
-        return _fw_repo(faster_whisper_model_id())
+        return _configured_fw_source(faster_whisper_model_id())
     # Last resort: on a ROCm host the picker's PyTorch fallback loads the ROCm
     # checkpoint, so the preflight has to name that one instead of the default.
     if _rocm_torch():
