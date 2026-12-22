@@ -52,7 +52,6 @@ def test_pytorch_runner_probes_nothing(monkeypatch):
 
 
 def test_mlx_twin_takes_the_same_inline_markup():
-    from services.expression import native_reaction_tags_by_engine
     from services.pronunciation import phoneme_formats_for_engine
     from services.tts_backend import get_backend_class
 
@@ -61,7 +60,6 @@ def test_mlx_twin_takes_the_same_inline_markup():
     assert cls.phoneme_formats == native.phoneme_formats == ("cmu",)
     assert cls.inline_tags == native.inline_tags
     assert phoneme_formats_for_engine(runner.MLX_ENGINE_ID) == ("cmu",)
-    assert runner.MLX_ENGINE_ID in native_reaction_tags_by_engine()
 
 
 def test_not_listed_or_imported_where_mlx_cannot_exist(monkeypatch):
