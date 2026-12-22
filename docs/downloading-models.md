@@ -183,7 +183,7 @@ first run, the setup wizard's network check reports which endpoint the
 automatic selection picked, and still offers the mirror quick-pick when
 nothing is reachable — the check is a warning, not a blocker, so an offline
 or firewalled machine can still finish setup once models are available
-(mirror, or manual download below). If a wizard download fails because the
+(mirror, or [manual download](#manual-download) below). If a wizard download fails because the
 **configured** mirror is unreachable, the same quick-pick (including
 **Hugging Face (official)**) appears right next to the failed row — switching
 applies to downloads **immediately** (no restart; only already-loaded engines
@@ -203,6 +203,32 @@ failed download at once. Caveats:
   they always do, even when automatic selection picked the mirror; with a
   mirror you chose yourself, the install fails with `HF_MIRROR_GATED` — switch
   to **Hugging Face (official)** to install them.
+
+## Manual download
+
+Use this when the app cannot finish a download itself. The models folder uses
+the standard Hugging Face cache layout, one `models--<owner>--<name>` folder per
+model. Its location is shown, and can be moved to another drive, in
+**Settings → Storage**.
+
+- **With the `hf` command** (`pip install -U huggingface_hub`), point it at the
+  models folder. Finished files are kept, so you can repeat the command until it
+  completes:
+
+  ```
+  hf download k2-fsa/OmniVoice --cache-dir "D:\VoiceStudio\models"
+  ```
+
+  Add `HF_ENDPOINT=https://hf-mirror.com` to the environment if
+  `huggingface.co` is blocked.
+- **From another computer** that already has the model, copy the whole
+  `models--<owner>--<name>` folder, with its `blobs`, `refs` and `snapshots`
+  subfolders, into the models folder.
+
+Loose files downloaded from the website are not recognised, because the app
+finds a model through those subfolders. Restart VoiceStudio afterwards; the model
+then shows as installed in **Model Catalogue**. Engines that need their own
+Python packages still have to be installed from Model Catalogue.
 
 ## Cancelling a download
 
