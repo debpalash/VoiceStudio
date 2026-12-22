@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Genereringen översteg tidsgränsen",
       "fix1": "Prova ett kortare stycke",
-      "fix2": "Höj proxyns tidsgräns"
+      "fix2": "Höj proxyns tidsgräns",
+      "localFix1": "Använd en snabbare eller lättare motor",
+      "localFix2": "Kontrollera vilken enhet som används"
     },
     "bad_response": {
       "title": "Oväntat svar från servern",

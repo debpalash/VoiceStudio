@@ -4625,7 +4625,9 @@
     "timeout": {
       "title": "Generació esgotada",
       "fix1": "Intenta un pas més curt",
-      "fix2": "Augmenta el temps d' espera de l' intermediari"
+      "fix2": "Augmenta el temps d' espera de l' intermediari",
+      "localFix1": "Fes servir un motor més ràpid o lleuger",
+      "localFix2": "Comprova quin dispositiu s'utilitza"
     },
     "bad_response": {
       "title": "Resposta inesperada del servidor",

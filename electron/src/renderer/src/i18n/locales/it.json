@@ -4625,7 +4625,9 @@
     "timeout": {
       "title": "Generazione scaduta",
       "fix1": "Prova un brano più breve",
-      "fix2": "Aumenta il timeout del proxy"
+      "fix2": "Aumenta il timeout del proxy",
+      "localFix1": "Usa un motore più veloce o leggero",
+      "localFix2": "Controlla il dispositivo in uso"
     },
     "bad_response": {
       "title": "Risposta inattesa dal server",

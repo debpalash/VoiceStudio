@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Quá thời gian tạo",
       "fix1": "Thử đoạn ngắn hơn",
-      "fix2": "Tăng thời gian chờ của proxy"
+      "fix2": "Tăng thời gian chờ của proxy",
+      "localFix1": "Dùng công cụ nhanh hơn hoặc nhẹ hơn",
+      "localFix2": "Kiểm tra thiết bị đang dùng"
     },
     "bad_response": {
       "title": "Phản hồi bất thường từ máy chủ",

@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Esgotouse o tempo da xeración",
       "fix1": "Proba un paso máis curto",
-      "fix2": "Aumentar o tempo de espera do proxy"
+      "fix2": "Aumentar o tempo de espera do proxy",
+      "localFix1": "Usa un motor máis rápido ou lixeiro",
+      "localFix2": "Comproba o dispositivo en uso"
     },
     "bad_response": {
       "title": "Resposta inesperada do servidor",

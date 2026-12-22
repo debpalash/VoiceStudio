@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Generasi tamat masa",
       "fix1": "Cuba laluan yang lebih pendek",
-      "fix2": "Naikkan had masa proksi"
+      "fix2": "Naikkan had masa proksi",
+      "localFix1": "Gunakan enjin yang lebih pantas atau ringan",
+      "localFix2": "Semak peranti yang digunakan"
     },
     "bad_response": {
       "title": "Balasan tidak dijangka dari pelayan",

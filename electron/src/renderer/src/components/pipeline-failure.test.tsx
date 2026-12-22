@@ -19,6 +19,11 @@ const { navigate, apiJson } = vi.hoisted(() => ({
   apiJson: vi.fn(() => Promise.resolve({ ram_after: 1, vram_after: 0, unloaded_model: true })),
 }));
 vi.mock('@/router', () => ({ router: { navigate } }));
+const backend = vi.hoisted(() => ({ remote: false }));
+vi.mock('@/hooks/use-backend-status', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/use-backend-status')>()),
+  useBackendStatus: () => backend,
+}));
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
   apiJson,
@@ -26,6 +31,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 vi.mock('./install-stt-button', () => ({ InstallSttButton: () => <button>install-stt</button> }));
 
 afterEach(() => {
+  backend.remote = false;
   cleanup();
   vi.clearAllMocks();
 });
@@ -147,7 +153,8 @@ it.each([
 ])('turns "%s" into a %s cause with fix chips and the raw text under Details', (raw, cause) => {
   render(<PipelineFailure fallback={raw} />);
   expect(screen.getByText(`failureCause.${cause}.title`)).toBeInTheDocument();
-  expect(screen.getByText(`failureCause.${cause}.fix1`)).toBeInTheDocument();
+  const fix = cause === 'timeout' ? 'localFix1' : 'fix1';
+  expect(screen.getByText(`failureCause.${cause}.${fix}`)).toBeInTheDocument();
   expect(screen.getByText('failureCause.details')).toBeInTheDocument();
   expect(screen.getByText(raw)).toBeInTheDocument();
 });
@@ -158,6 +165,17 @@ it('never renders an HTML gateway page as the message', () => {
   expect(screen.getByText('failureCause.timeout.title')).toBeInTheDocument();
   expect(screen.queryByText(html)).not.toBeInTheDocument();
   expect(document.body.innerHTML).not.toContain('<title>');
+});
+
+it.each([
+  ['a local backend', false, 'Audiobook chapter took more than 2892s', 'localFix'],
+  ['a remote backend', true, 'Request timed out after 300s', 'fix'],
+  ['a gateway page', false, '<html><title>504 Gateway Time-out</title></html>', 'fix'],
+])('gives timeout advice that fits %s', (_name, remote, raw, key) => {
+  backend.remote = remote;
+  render(<PipelineFailure fallback={remote || raw.startsWith('<') ? raw : `${raw}: timed out`} />);
+  expect(screen.getByText(`failureCause.timeout.${key}1`)).toBeInTheDocument();
+  expect(screen.getByText(`failureCause.timeout.${key}2`)).toBeInTheDocument();
 });
 
 it('keeps a failure that already carries curated guidance', () => {

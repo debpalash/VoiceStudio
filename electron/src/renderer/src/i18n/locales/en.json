@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Generation timed out",
       "fix1": "Try a shorter passage",
-      "fix2": "Raise the proxy timeout"
+      "fix2": "Raise the proxy timeout",
+      "localFix1": "Use a faster or lighter engine",
+      "localFix2": "Check the device in use"
     },
     "bad_response": {
       "title": "Unexpected response from the server",
