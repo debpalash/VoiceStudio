@@ -26,3 +26,19 @@ def test_documented_http_client_reuses_connections(monkeypatch):
         assert client.is_closed
 
     asyncio.run(run())
+
+
+def test_get_http_client_recreates_when_closed(monkeypatch):
+    from api import http_client
+
+    closed_client = httpx.AsyncClient()
+    asyncio.run(closed_client.aclose())
+    assert closed_client.is_closed
+    monkeypatch.setattr(http_client, "_client", closed_client)
+
+    fresh = http_client.get_http_client()
+    try:
+        assert fresh is not closed_client
+        assert not fresh.is_closed
+    finally:
+        asyncio.run(http_client.close_http_client())
