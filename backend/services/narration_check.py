@@ -7,6 +7,7 @@ import re
 import tempfile
 import uuid
 from pathlib import Path
+from statistics import median
 from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
@@ -88,6 +89,9 @@ class ReviewTakes:
         return audio
 
 
+Delivery = tuple[str | None, float | None, str | None]
+
+
 class NarrationCheck:
     def __init__(self, sample_rate: int, *, retake: bool, takes: ReviewTakes | None = None,
                  selected: dict[int, str] | None = None) -> None:
@@ -99,6 +103,7 @@ class NarrationCheck:
         self.sample_rate = sample_rate
         self.retake = retake
         self.unavailable = False
+        self.pitches: dict[Delivery, list[float]] = {}
         self.report = {
             "checked": 0,
             "flagged": 0,
@@ -137,8 +142,43 @@ class NarrationCheck:
             raise ValueError("Recognition result too large")
         return text.strip()
 
+    def _pitch_change(self, audio: Tensor, delivery: Delivery) -> list[int] | None:
+        """Compare sustained speech to the first three stable readings per delivery."""
+        if audio.shape[-1] < self.sample_rate or self.sample_rate < 8000:
+            return None
+        try:
+            from services.prosody_mirror import extract_features
+
+            samples = audio.detach().cpu().float().numpy().reshape(-1, audio.shape[-1])
+            features = extract_features(samples.mean(axis=0), self.sample_rate)
+        except (ChapterRenderCancelled, InferenceCancelled):
+            raise
+        except (ArithmeticError, ImportError, RuntimeError, ValueError):
+            # An advisory acoustic measurement must never lose a chapter.
+            return None
+        if (
+            features is None
+            or features.pitch_st is None
+            or features.active_s * features.voiced_ratio < 0.6
+        ):
+            return None
+        pitch = features.pitch_st
+        history = self.pitches.setdefault(delivery, [])
+        if len(history) < 3:
+            history.append(pitch)
+            return None
+        baseline = median(history)
+        # Require two close baseline readings. An expressive or erratic voice
+        # does not provide enough evidence for an automatic warning.
+        if median(abs(x - baseline) for x in history) > 2:
+            history[:] = [*history[1:], pitch]
+            return None
+        if abs(pitch - baseline) >= 6:
+            return [round(100 * 2 ** (st / 12)) for st in (baseline, pitch)]
+        return None
+
     def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
-               *, start_s: float = 0) -> Tensor:
+               *, start_s: float = 0, delivery: Delivery = (None, None, None)) -> Tensor:
         _stop_if_abandoned()
         report = self.report
         self.index += 1
@@ -172,10 +212,11 @@ class NarrationCheck:
             return audio
         report["checked"] += 1
         drift = word_error_rate(expected, heard)
-        if not drift:
+        pitch = None if drift else self._pitch_change(audio, delivery)
+        if not drift and not pitch:
             return audio
         extra = {}
-        if self.retake or (self.takes and len(report["examples"]) < 8):
+        if (self.retake and drift) or (self.takes and len(report["examples"]) < 8):
             _stop_if_abandoned()
             try:
                 candidate = retry()
@@ -195,13 +236,16 @@ class NarrationCheck:
                     elif revised and score < drift:
                         audio, heard = candidate, revised
                         report["replaced"] += 1
-                        if not score:
+                        pitch = None if score else self._pitch_change(audio, delivery)
+                        if not score and not pitch:
                             return audio
             except (ChapterRenderCancelled, InferenceCancelled):
                 raise
             except Exception:
                 # A failed second take is never grounds to lose a usable first one.
                 pass
+        if pitch:
+            extra["pitch_hz"] = pitch
         report["flagged"] += 1
         if len(report["examples"]) < 8:
             expected, heard = _excerpts(expected, heard)

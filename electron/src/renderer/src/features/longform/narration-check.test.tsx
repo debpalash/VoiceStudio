@@ -138,3 +138,28 @@ it('disables approvals when a chapter failed review', () => {
   fireEvent.click(screen.getByText(/1 of 1 lines/, { selector: 'summary' }));
   expect(screen.getByRole('checkbox')).toBeDisabled();
 });
+
+it('shows the pitch comparison without repeating a matching transcript', () => {
+  render(
+    <NarrationReview
+      onPlay={vi.fn()}
+      chapters={[
+        {
+          title: 'One',
+          status: 'done',
+          verification: {
+            checked: 4,
+            flagged: 1,
+            skipped: 0,
+            replaced: 0,
+            examples: [
+              { expected: 'same words', heard: 'same words', start_s: 2, pitch_hz: [120, 190] },
+            ],
+          },
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByText(/Pitch · 120 Hz → 190 Hz/)).toBeInTheDocument();
+  expect(screen.getAllByText('same words')).toHaveLength(1);
+});

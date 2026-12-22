@@ -209,3 +209,55 @@ def test_funasr_follows_configuration_metadata(tmp_path):
         "tokenizer: [HuggingfaceTokenizer]\ntokenizer_conf: [{init_param_path: remote/model}]\n"
     )
     assert not asr_backend._bind_installed_asr(backend)
+
+
+def test_voice_pitch_review_is_per_delivery_and_never_auto_replaces():
+    import numpy as np
+    import torch
+
+    from services.narration_check import NarrationCheck
+
+    check = NarrationCheck(16000, retake=True)
+    check._listen = Mock(return_value="same words")
+    retry = Mock()
+
+    def passage(hz, voice="a", speed=None, emotion=None):
+        t = np.arange(32000) / 16000
+        audio = torch.tensor(0.2 * np.sin(2 * np.pi * t * hz), dtype=torch.float32)[None, :]
+        assert check.review(
+            "same words", audio, retry, start_s=4.2, delivery=(voice, speed, emotion)
+        ) is audio
+
+    for pitch in [115, 120, 125]:
+        passage(pitch)
+    passage(0)
+    passage(130)
+    passage(190, voice="b")
+    passage(190, speed=1.4)
+    passage(190, emotion="excited")
+    assert check.report["flagged"] == 0
+    passage(190)
+    assert check.report["flagged"] == 1
+    item = check.report["examples"][0]
+    assert item["start_s"] == 4.2
+    assert item["pitch_hz"] == pytest.approx([120, 190], abs=3)
+    assert item["expected"] == item["heard"] == "same words"
+    retry.assert_not_called()
+
+
+def test_pitch_review_offers_a_manual_take_only(monkeypatch):
+    import torch
+
+    from services.narration_check import NarrationCheck
+
+    takes = Mock(key="chapter")
+    takes.save.return_value = "a" * 64
+    check = NarrationCheck(16000, retake=False, takes=takes)
+    check._listen = Mock(return_value="same words")
+    monkeypatch.setattr(check, "_pitch_change", lambda *_: [120, 190])
+    first = torch.zeros(16000)
+    alternative = torch.ones(16000)
+    assert check.review("same words", first, lambda: alternative) is first
+    takes.save.assert_called_once_with(0, alternative)
+    assert check.report["examples"][0]["take"] == "a" * 64
+    assert check.report["replaced"] == 0
