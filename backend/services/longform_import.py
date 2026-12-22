@@ -17,6 +17,7 @@ import logging
 import posixpath
 import re
 import zipfile
+import zlib
 from typing import Optional
 from html.parser import HTMLParser
 from xml.etree import ElementTree as ET
@@ -530,7 +531,7 @@ def _read_member(zf: zipfile.ZipFile, name: str, budget: _ReadBudget, *, require
                     exceeded = True
                     break
                 buf.extend(chunk)
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError) as e:
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as e:
         raise ValueError(f"EPUB member {name!r} is unreadable") from e
     if exceeded:
         raise ValueError(f"EPUB member {name!r} exceeds the import size limit")
