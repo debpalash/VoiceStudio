@@ -961,7 +961,9 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
         adopt_cached_file, explain_chapter_miss, has_chapter_inputs,
         record_chapter_inputs, wav_is_complete,
     )
-    from services.watermark import mark_synthetic
+    from services.watermark import (
+        mark_embedded, mark_owed_file, mark_synthetic, remember_unmarked, will_mark,
+    )
 
     opts = opts or ExpressiveOptions()
     from services.audio_dsp import pause_fill_mode
@@ -986,6 +988,8 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
             continue  # corrupt cache entry — try the next, else re-render
         if candidate != wav_path:
             candidate = adopt_cached_file(candidate, wav_path)
+        # A chapter whose mark failed is marked now, not rendered again.
+        mark_owed_file(candidate, cache_dir, context="longform.cached_chapter")
         try:
             os.utime(candidate, None)
         except OSError:
@@ -1019,11 +1023,15 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
     # Joining, marking and writing a long chapter run after its last chunk:
     # report each step so the pool guard does not abandon a finished render.
     _note_chunk_done()
+    unmarked = audio
     audio = trace_call("watermark", mark_synthetic, audio, sr, context="longform.chapter")
+    missed = will_mark() and not mark_embedded(unmarked, audio)
     _note_chunk_done()
     # Durable: a power-off right after this chapter must not leave a torn
     # file under its key (#2279).
     atomic_save_wav(wav_path, audio, sr, durable=True)
+    if missed:
+        remember_unmarked(wav_path, cache_dir)
     record_chapter_inputs(cache_dir, content_id, inputs)
     return wav_path, dur, False, {"total": seg_cache.hits + seg_cache.misses,
                                   "cached": seg_cache.hits}

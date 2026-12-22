@@ -196,7 +196,7 @@ def _generate_preview(profile: dict, embed_fn) -> tuple[bytes, bool, float]:
     import torch  # noqa: F401  (torchaudio needs it loaded)
     import torchaudio
     from services.audio_io import _safe_torchaudio_save
-    from services.watermark import _check_available
+    from services.watermark import _check_available, mark_embedded
 
     candidates = [profile.get("locked_audio_path"), profile.get("ref_audio_path")]
     wav = None
@@ -227,8 +227,7 @@ def _generate_preview(profile: dict, embed_fn) -> tuple[bytes, bool, float]:
     fn = embed_fn or _default_embed
     source = wav
     wav = fn(wav, PREVIEW_SAMPLE_RATE)
-    # A failed embed returns its input unchanged, so never claim a mark then.
-    watermarked = bool(_check_available()) and wav is not source  # A11
+    watermarked = bool(_check_available()) and mark_embedded(source, wav)  # A11
 
     duration_s = round(wav.shape[-1] / PREVIEW_SAMPLE_RATE, 3)
     buf = io.BytesIO()

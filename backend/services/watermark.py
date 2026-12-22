@@ -577,6 +577,70 @@ def mark_synthetic(
     return marked
 
 
+# ── Honest result, and audio still owed a mark ────────────────────────────
+
+
+def mark_embedded(source: torch.Tensor, output: torch.Tensor) -> bool:
+    """Whether marking ``source`` really produced a marked ``output``.
+
+    Every marking call returns its input unchanged when it is off, unavailable
+    or fails, so preference and package presence never prove a mark. This is
+    the one place that reads that contract.
+    """
+    return output is not source
+
+
+#: Folder, inside a render cache, naming saved audio that should carry a mark
+#: and does not. One empty file per content hash, so copies of that audio are
+#: recognised too and a replaced file is not.
+_OWED_DIRNAME = ".unmarked"
+
+
+def _owed_entry(path, root) -> Path:
+    with open(path, "rb") as fh:
+        digest = hashlib.file_digest(fh, "sha256").hexdigest()
+    return Path(root) / _OWED_DIRNAME / digest
+
+
+def remember_unmarked(path, root) -> None:
+    """Note that the audio at ``path`` missed its mark (#4861). Never raises."""
+    try:
+        entry = _owed_entry(path, root)
+        entry.parent.mkdir(exist_ok=True)
+        entry.touch()
+    except OSError as err:
+        logger.warning("Could not note unmarked audio: %s", type(err).__name__)
+
+
+def owes_mark(path, root) -> bool:
+    """Whether marking is on and the audio at ``path`` missed it. Never raises."""
+    try:
+        if not (Path(root) / _OWED_DIRNAME).is_dir() or not will_mark():
+            return False
+        return _owed_entry(path, root).exists()
+    except OSError:
+        return False
+
+
+def mark_owed_file(path, root, *, context: str) -> None:
+    """Mark saved audio in place if it still owes a mark. Never raises.
+
+    Stored speech is marked rather than synthesized again. While marking still
+    fails the file is left as it is, to be retried the next time it is used.
+    """
+    if not owes_mark(path, root):
+        return
+    try:
+        from services.audio_io import atomic_save_wav, load_audio
+
+        audio, rate = load_audio(str(path))
+        marked = mark_synthetic(audio, rate, context=context)
+        if mark_embedded(audio, marked):
+            atomic_save_wav(str(path), marked, rate, durable=True)
+    except Exception as err:  # noqa: BLE001 — reuse never fails over a mark
+        logger.warning("Could not mark saved audio: %s", type(err).__name__)
+
+
 @_render_timed('watermark')
 async def mark_synthetic_async(
     waveform: torch.Tensor,

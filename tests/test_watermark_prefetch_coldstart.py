@@ -198,7 +198,7 @@ def test_prefetch_generator_loads_cached_checkpoint_offline(
 
     watermark.prefetch_generator()
 
-    assert calls == [{"mark_prefetched": True}]
+    assert calls == [{"mark_prefetched": True, "may_download": False}]
 
 
 def test_checkpoint_named_after_the_card_file_is_not_the_loader_cache(

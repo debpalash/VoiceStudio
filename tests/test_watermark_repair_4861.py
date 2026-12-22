@@ -201,3 +201,39 @@ def test_persona_preview_claims_a_mark_only_when_embedded(monkeypatch, watermark
     _, watermarked, _ = persona._generate_preview({"ref_audio_path": "ref.wav"}, embed)
 
     assert watermarked is not fails
+
+
+def test_chapter_whose_mark_failed_is_marked_from_cache(monkeypatch, tmp_path, watermark):
+    audiobook = importlib.import_module("api.routers.audiobook")
+    script = importlib.import_module("services.audiobook")
+    audio_io = importlib.import_module("services.audio_io")
+    works = [False]
+    monkeypatch.setattr(watermark, "will_mark", lambda: True)
+    monkeypatch.setattr(
+        watermark, "mark_synthetic", lambda audio, sr, **kw: audio + 0.02 if works[0] else audio
+    )
+    synthesized = []
+
+    def synth(text, voice_id, speed=None):
+        synthesized.append(text)
+        return torch.full((1, 24000), 0.1)
+
+    def render():
+        chapter = script.Chapter(
+            title="One", spans=[script.Span(voice_id=None, text="Hello.", pause_ms_after=0)]
+        )
+        path, _, cached, _ = audiobook._render_chapter_cached(
+            chapter, synth, 24000, "engine", lambda voice: {}, str(tmp_path)
+        )
+        return path, cached, float(audio_io.load_audio(path)[0].max())
+
+    first, _, level = render()
+    assert level == pytest.approx(0.1, abs=0.002)
+    assert render()[2] == pytest.approx(0.1, abs=0.002)  # still broken
+
+    works[0] = True
+    for _ in range(2):  # marked once, then served as is
+        path, cached, level = render()
+        assert (path, cached) == (first, True)
+        assert level == pytest.approx(0.12, abs=0.002)
+    assert len(synthesized) == 1
