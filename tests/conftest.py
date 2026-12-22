@@ -263,7 +263,9 @@ def align_package_attributes(packages=("core", "services", "api", "engines", "wo
     """
     import types
 
-    for name, module in list(sys.modules.items()):
+    # copy() takes one step; listing the items can run other code midway, and an
+    # import there would change the dictionary being read.
+    for name, module in sys.modules.copy().items():
         parent, _, leaf = name.rpartition(".")
         if not parent or name.split(".", 1)[0] not in packages or not isinstance(module, types.ModuleType):
             continue
