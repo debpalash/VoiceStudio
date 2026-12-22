@@ -1657,7 +1657,15 @@ class FasterWhisperBackend(ASRBackend):
                     segments_iter, info = pipeline.transcribe(
                         audio_path, batch_size=whisper_batch_size(),
                         without_timestamps=False, **decode_kwargs)
-                    segments_iter = _collect_segments(segments_iter)
+                    try:
+                        segments_iter = _collect_segments(segments_iter)
+                    except InferenceCancelled:
+                        # The cached pipeline resets its word-timing state only
+                        # when its generator runs to the end; a stopped one must
+                        # not carry this file's timing into the next.
+                        if hasattr(pipeline, "last_speech_timestamp"):
+                            pipeline.last_speech_timestamp = 0.0
+                        raise
                 # The batched decoder (faster-whisper 1.2.x) skips the sequential
                 # path's no-speech rejection; apply the same rule (defaults:
                 # no_speech_threshold 0.6, log_prob_threshold -1.0).

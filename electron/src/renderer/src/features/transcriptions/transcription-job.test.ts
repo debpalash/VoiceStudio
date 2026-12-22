@@ -31,7 +31,7 @@ function respond(
   });
 }
 
-const PENDING_KEY = 'voicestudio.pending-transcription.v1';
+const PENDING_KEY = 'voicestudio.pending-transcriptions.v1';
 const requestIdSent = () => {
   const init = apiJson.mock.calls.find(([path]) => path === '/transcribe')![1] as RequestInit;
   return (init.headers as Record<string, string>)['X-VoiceStudio-Request-Id'];
@@ -170,7 +170,9 @@ it('tags the request so its answer outlives this page, and forgets it once saved
   await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
   const id = requestIdSent();
   expect(id).toMatch(/^[0-9a-f]{32}$/);
-  expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual({ id, name: 'talk.wav' });
+  expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([
+    { id, name: 'talk.wav', backend: expect.any(String) },
+  ]);
   finish({ text: 'hello' });
   expect(await run).toBe('saved');
   expect(localStorage.getItem(PENDING_KEY)).toBeNull();
@@ -219,7 +221,7 @@ describe('after the window reloads', () => {
   afterEach(() => vi.useRealTimers());
 
   it('shows the job as running and saves the result when the backend finishes', async () => {
-    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: 'a'.repeat(32), name: 'talk.m4a' }));
+    localStorage.setItem(PENDING_KEY, JSON.stringify([{ id: 'a'.repeat(32), name: 'talk.m4a' }]));
     const answers = [
       { state: 'running' },
       { state: 'done', status: 200, body: { text: 'after reload', speakers: [] } },
@@ -242,7 +244,7 @@ describe('after the window reloads', () => {
 
   it('says the job was lost when the backend no longer has it', async () => {
     const { ApiError } = await import('@/lib/api/client');
-    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: 'b'.repeat(32), name: 'talk.m4a' }));
+    localStorage.setItem(PENDING_KEY, JSON.stringify([{ id: 'b'.repeat(32), name: 'talk.m4a' }]));
     respond(
       () => Promise.reject(new Error('no new upload')),
       (init) =>
@@ -311,12 +313,12 @@ describe('review findings (#4900)', () => {
     respond(() => Promise.resolve({ text: 'too big' }));
     expect(await job.startTranscription(audio, 'accurate')).toBe('failed');
     expect(deletes()).toEqual([]);
-    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!).id).toBe(requestIdSent());
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)[0].id).toBe(requestIdSent());
   });
 
   it('a sign-in prompt on reload keeps the job pending for after sign-in', async () => {
     const { ApiError } = await import('@/lib/api/client');
-    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: 'c'.repeat(32), name: 'talk.m4a' }));
+    localStorage.setItem(PENDING_KEY, JSON.stringify([{ id: 'c'.repeat(32), name: 'talk.m4a' }]));
     respond(
       () => Promise.reject(new Error('no new upload')),
       () => Promise.reject(new ApiError(401, 'sign in')),
@@ -326,5 +328,69 @@ describe('review findings (#4900)', () => {
     expect(localStorage.getItem(PENDING_KEY)).not.toBeNull();
     expect(job.transcriptionJob.state.error).toBeNull();
     expect(job.transcriptionJob.state.running).toBe(false);
+  });
+});
+
+describe('more review findings (#4900)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a second job never overwrites a result that is not saved yet', async () => {
+    localStorage.setItem(PENDING_KEY, JSON.stringify([{ id: 'd'.repeat(32), name: 'old.m4a' }]));
+    respond(() => Promise.resolve({ text: 'new' }));
+    expect(await job.startTranscription(audio, 'fast')).toBe('saved');
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([
+      { id: 'd'.repeat(32), name: 'old.m4a', backend: '' },
+    ]);
+  });
+
+  it('cancel stops the backend work even when the pending record could not be stored', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    respond(
+      () =>
+        new Promise((_, reject) => {
+          const signal = (
+            apiJson.mock.calls.find(([path]) => path === '/transcribe')![1] as RequestInit
+          ).signal!;
+          signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        }),
+    );
+    const run = job.startTranscription(audio, 'accurate');
+    await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
+    job.cancelTranscription();
+    expect(await run).toBe('cancelled');
+    expect(deletes().map(([path]) => path)).toEqual([`/system/requests/${requestIdSent()}`]);
+  });
+
+  it('a body cut off after the headers collects the kept answer', async () => {
+    respond(
+      () => Promise.reject(new TypeError('network error')),
+      (init) =>
+        Promise.resolve(
+          init?.method === 'DELETE'
+            ? { forgotten: true }
+            : { state: 'done', status: 200, body: { text: 'kept' } },
+        ),
+    );
+    expect(await job.startTranscription(audio, 'accurate')).toBe('saved');
+    expect(loadTranscriptions()[0].text).toBe('kept');
+  });
+
+  it('a job another backend holds is left for when that backend is back', async () => {
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify([{ id: 'e'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' }]),
+    );
+    respond(() => Promise.reject(new Error('unused')));
+    const backendStatus = await import('@/hooks/use-backend-status');
+    vi.spyOn(backendStatus, 'getBackendStatusSnapshot').mockReturnValue({
+      ...backendStatus.getBackendStatusSnapshot(),
+      baseUrl: 'http://127.0.0.1:3900',
+      remote: false,
+    });
+    expect(await job.resumeTranscription()).toBeNull();
+    expect(apiJson).not.toHaveBeenCalled();
+    expect(localStorage.getItem(PENDING_KEY)).not.toBeNull();
   });
 });

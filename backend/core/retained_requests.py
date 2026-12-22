@@ -15,7 +15,8 @@ after the window that started it is gone.
 
 Only JSON bodies up to ``MAX_BODY_BYTES`` are kept; a larger or binary response
 is reported as finished without its body. Entries are dropped
-``RETENTION_SECONDS`` after they finish, and at most ``MAX_ENTRIES`` are held.
+``RETENTION_SECONDS`` after they finish, and at most ``MAX_ENTRIES`` are held:
+past that, a new request is not kept. Nothing survives a backend restart.
 The middleware sits inside the authentication gates, so only requests the
 backend accepted are retained.
 """
@@ -138,11 +139,14 @@ class RetainedRequestMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         rid = _request_id(scope)
-        if rid is None or rid in _entries:
-            # A repeated id never overwrites the entry its first request owns.
+        if rid is not None:
+            _purge()
+        if rid is None or rid in _entries or len(_entries) >= MAX_ENTRIES:
+            # A repeated id never overwrites the entry its first request owns,
+            # and past the cap (all of it running work) the request runs as an
+            # ordinary one: the bound on kept state holds.
             await self.app(scope, receive, send)
             return
-        _purge()
         entry = RetainedRequest(id=rid, path=str(scope.get("path") or ""))
         _entries[rid] = entry
         started = False

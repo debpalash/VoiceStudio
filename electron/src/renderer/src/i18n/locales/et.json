@@ -985,7 +985,7 @@
     "copy_failed": "Kopeerimine nurjus",
     "exported": "Transkriptsioon eksportitud.",
     "failed": "Transkriptsioon nurjus",
-    "interrupted": "VoiceStudio taaskäivitus enne selle transkriptsiooni valmimist. Transkribeeri fail uuesti.",
+    "interrupted": "Selle transkriptsiooni tulemus pole enam saadaval: VoiceStudio taaskäivitus või tulemus aegus. Transkribeeri fail uuesti.",
     "identify_speakers": "Tunnista kõnelejad",
     "speakers_unavailable": "Kõneleja tuvastamine pole saadaval. Transkriptsioon salvestati kõneleja siltideta.",
     "missing_model": "Kõne tekstiks teisendamise mudel pole installitud – see funktsioon vajab heli transkriptsiooniks kõne tekstiks muutmise mudelit.",

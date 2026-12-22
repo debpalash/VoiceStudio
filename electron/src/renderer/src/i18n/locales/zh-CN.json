@@ -556,7 +556,7 @@
     "delete": "删除",
     "segments_title": "片段",
     "failed": "转录失败：",
-    "interrupted": "此转录完成前 VoiceStudio 已重新启动。请重新转录该文件。",
+    "interrupted": "此转录的结果已不可用：VoiceStudio 已重新启动或结果已过期。请重新转录该文件。",
     "identify_speakers": "识别说话人",
     "speakers_unavailable": "说话人识别不可用。转录文本已保存，但没有说话人标签。",
     "missing_model": "尚未安装语音转文字模型 — 此功能需要一个模型来转写音频。",

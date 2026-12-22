@@ -166,3 +166,16 @@ def test_the_app_retains_an_opted_in_post():
     client = TestClient(main.app, client=('127.0.0.1', 50000))
     client.post('/no-such-route', headers={'X-VoiceStudio-Request-Id': RID})
     assert client.get(f'/system/requests/{RID}').json()['status'] == 404
+
+
+def test_past_the_cap_new_requests_run_unkept(monkeypatch):
+    monkeypatch.setattr(retained, 'MAX_ENTRIES', 1)
+    retained._entries['r' * 20] = retained.RetainedRequest(id='r' * 20, path='/transcribe')  # still running
+    sent = []
+
+    async def send(message):
+        sent.append(message['type'])
+
+    asyncio.run(retained.RetainedRequestMiddleware(json_endpoint())(scope(), receive, send))
+    assert retained.get(RID) is None
+    assert 'http.response.start' in sent

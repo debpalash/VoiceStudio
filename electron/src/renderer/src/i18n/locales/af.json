@@ -985,7 +985,7 @@
     "copy_failed": "Kopieëring het gefaal",
     "exported": "Transkripsie uitgevoer.",
     "failed": "Transkripsie het misluk",
-    "interrupted": "VoiceStudio het herbegin voordat hierdie transkripsie klaar was. Transkribeer die lêer weer.",
+    "interrupted": "Hierdie transkripsie se resultaat is nie meer beskikbaar nie: VoiceStudio het herbegin of die resultaat het verval. Transkribeer die lêer weer.",
     "identify_speakers": "Identifiseer sprekers",
     "speakers_unavailable": "Spreker identifikasie is nie beskikbaar nie. Die transkripsie is sonder spreker etikette gestoor.",
     "missing_model": "Geen spraak-na-teks model is geïnstalleer nie - hierdie funksie benodig een om oudio te transkribeer.",
