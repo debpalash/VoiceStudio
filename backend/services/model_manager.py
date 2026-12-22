@@ -97,6 +97,7 @@ def _lazy_omnivoice():
 
 
 from core.config import IDLE_TIMEOUT_SECONDS, CPU_POOL_WORKERS
+from services import hub_kernels
 from core.generate_budget import (
     automatic_cpu_ceiling_s,
     cpu_auto_budget_s,
@@ -2988,12 +2989,14 @@ def _load_model_sync():
         _preflight_truncated_weights(checkpoint)
 
         def _load():
-            return VoiceStudio.from_pretrained(
+            loaded = VoiceStudio.from_pretrained(
                 checkpoint, device_map=device,
                 dtype=getattr(torch, tts_dtype_name(device)), load_asr=False,
                 tokenizer_fallback_guard=_guard_tokenizer_fallback,
                 **load_options,
             )
+            hub_kernels.bind(loaded)  # no-op without USE_HUB_KERNELS=1
+            return loaded
 
         def _recover_corrupt_weights(exc: BaseException):
             """Re-fetch weights that are on disk but unparseable (#1406).
@@ -4994,9 +4997,12 @@ def _relocate_shared_model(m, device: str) -> None:
     caller holds exclusive placement. Raises on a failed move."""
     if str(device).split(":", 1)[0] == "cpu":
         _suspend_flashinfer(m)
+    if str(device).split(":", 1)[0] != "cuda":
+        hub_kernels.release(m)  # plain layers before the weights leave CUDA
     m.to(device)
     free_vram()
     if str(device).split(":", 1)[0] == "cuda":
+        hub_kernels.bind(m)
         _resume_flashinfer(m)
 
 

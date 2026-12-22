@@ -159,7 +159,7 @@ if sys.platform == "win32":
 # NotImplementedError until a restart. Eager layers run on every device, and
 # this also stops the load from fetching and running kernel binaries from the
 # Hub. Applied after .env and saved settings load so a user value such as
-# "1" wins; must precede any Transformers import.
+# "1" wins (gated below); must precede any Transformers import.
 os.environ.setdefault("USE_HUB_KERNELS", "0")
 
 # The other half of that crash class is the read itself: transformers
@@ -170,6 +170,12 @@ os.environ.setdefault("USE_HUB_KERNELS", "0")
 from omnivoice.utils.safetensors_windows import install as _install_safetensors_pread  # noqa: E402
 
 _install_safetensors_pread()
+
+# Only with the USE_HUB_KERNELS=1 opt-in: stop Transformers binding Hub kernels
+# to every model it loads; services.hub_kernels binds the TTS model (#4849).
+from services.hub_kernels import install_gate as _gate_hub_kernels  # noqa: E402
+
+_gate_hub_kernels()
 
 # Model loads use huggingface_hub's default endpoint, fixed from HF_ENDPOINT at
 # import. With nothing chosen explicitly, make the remembered automatic pick
