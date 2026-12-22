@@ -38,13 +38,15 @@ from __future__ import annotations
 import asyncio
 import functools
 import inspect
+import io
 import logging
 import os
 import shutil
 import tempfile
 import time
+import wave
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
 from core.path_security import upload_suffix
 
@@ -249,8 +251,8 @@ async def _transcribe_source(
 
 
 async def _convert_keeping_delivery(
-    row, profile_id: str, source_path: str, *, video: bool = False,
-) -> dict:
+    row, profile_id: str, source_path: str, *, video: bool = False, preview: bool = False,
+) -> dict | Response:
     """"Keep my delivery" (#3421): speech-to-speech, no transcribe/re-speak.
 
     Runs on the active engine when it converts speech itself, else on an
@@ -356,6 +358,14 @@ async def _convert_keeping_delivery(
     audio_tensor = await mark_synthetic_async(
         audio_tensor, sample_rate, context="convert.finalize",
     )
+    if preview:
+        from services.audio_io import pcm16_mono
+
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as wav:
+            wav.setparams((1, 2, sample_rate, 0, "NONE", ""))
+            wav.writeframes(pcm16_mono(audio_tensor).numpy().astype("<i2").tobytes())
+        return Response(buf.getvalue(), media_type="audio/wav", headers={"Cache-Control": "no-store"})
     _, meta = await _finalize_generation(
         audio_tensor, sample_rate, text="", history_mode="convert",
         ref_audio_path=cond["ref_audio_path"], language=cond["language"],
@@ -437,6 +447,29 @@ def _publish_video_swap(swap, engine_id: str, start_time: float) -> dict:
         result["video_url"] = f"/audio/{video_name}"
     _prune_video_swaps(OUTPUTS_DIR)
     return result
+
+
+@router.post("/convert/preview", response_class=Response,
+             responses={200: {"content": {"audio/wav": {}}}})
+@consumer_generation
+async def preview_conversion(audio: UploadFile = File(...), profile_id: str = Form(...)):
+    """Convert up to four seconds of 16 kHz mono PCM16LE without saving a take."""
+    from core.db import db_conn
+
+    limit = 4 * 16000 * 2
+    pcm = await audio.read(limit + 1)
+    if not pcm or len(pcm) > limit or len(pcm) % 2:
+        raise HTTPException(422, "Invalid preview frame length")
+    with db_conn() as conn:
+        row = conn.execute("SELECT * FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Voice profile unavailable")
+    with tempfile.TemporaryDirectory(prefix="vs-mic-") as folder:
+        path = os.path.join(folder, "source.wav")
+        with wave.open(path, "wb") as wav:
+            wav.setparams((1, 2, 16000, 0, "NONE", ""))
+            wav.writeframes(pcm)
+        return await _convert_keeping_delivery(row, profile_id, path, preview=True)
 
 
 @router.post("/convert")

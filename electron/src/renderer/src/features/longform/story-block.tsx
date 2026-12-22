@@ -1,14 +1,11 @@
+import { StoryDirections } from './story-directions';
 import { memo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  AnnoyedIcon,
   ArrowDownIcon,
   ArrowUpIcon,
-  CircleCheckIcon,
-  CircleQuestionMarkIcon,
   FingerprintIcon,
   FlagIcon,
-  LaughIcon,
   MergeIcon,
   PauseIcon,
   PlayIcon,
@@ -16,8 +13,6 @@ import {
   SlidersHorizontalIcon,
   TrashIcon,
   UserIcon,
-  WindIcon,
-  ZapIcon,
   EllipsisIcon,
 } from 'lucide-react';
 import { isChapterLine } from '@shared/utils/storyExport';
@@ -33,15 +28,6 @@ import { splitGaps } from './story-edit-tools';
 
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
-
-const STORY_TONES = [
-  { tag: '[laughter]', icon: LaughIcon, key: 'laugh' },
-  { tag: '[sigh]', icon: WindIcon, key: 'sigh' },
-  { tag: '[question-en]', icon: CircleQuestionMarkIcon, key: 'question' },
-  { tag: '[surprise-wa]', icon: ZapIcon, key: 'surprise' },
-  { tag: '[confirmation-en]', icon: CircleCheckIcon, key: 'confirm' },
-  { tag: '[dissatisfaction-hnn]', icon: AnnoyedIcon, key: 'dissatisfaction' },
-] as const;
 
 /** A line keeps its own speed only when it is a positive number (see linesWithOwnSpeed). */
 export const hasOwnSpeed = (line: Line) => typeof line.speed === 'number' && line.speed > 0;
@@ -251,27 +237,13 @@ export function StoryBlock({
       content={(close) => (
         <>
           <PopoverHeading>{t('stories.tune')}</PopoverHeading>
-          <div className="flex flex-wrap gap-1 px-1">
-            {STORY_TONES.map((tone) => {
-              const Icon = tone.icon;
-              return (
-                <Button
-                  key={tone.tag}
-                  size="xs"
-                  variant="outline"
-                  disabled={disabled}
-                  title={tone.tag}
-                  onClick={() => {
-                    onInsert(tone.tag);
-                    close();
-                  }}
-                >
-                  <Icon />
-                  {t(`stories.tones.${tone.key}`)}
-                </Button>
-              );
-            })}
-          </div>
+          <StoryDirections
+            disabled={disabled}
+            insert={(tag) => {
+              onInsert(tag);
+              close();
+            }}
+          />
           <div className="space-y-1 border-t border-border/50 px-1 pt-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium">{t('stories.speed')}</span>

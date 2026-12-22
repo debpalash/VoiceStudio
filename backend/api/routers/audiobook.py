@@ -1532,7 +1532,7 @@ async def _render_longform_sse(
                 # Keep audition controls recoverable without retaining any text.
                 if verification == "review":
                     ev["verification"]["examples"] = [
-                        {k: e[k] for k in ("take", "span", "start_s")}
+                        {k: e[k] for k in ("take", "span", "start_s", "pitch_hz") if k in e}
                         for e in review["examples"] if "take" in e
                     ]
             frame = _emit(ev, completed_chapter=i)

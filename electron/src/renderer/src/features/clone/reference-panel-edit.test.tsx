@@ -1,3 +1,6 @@
+import { apiFetch } from '@/lib/api/client';
+import { clearReference, referenceStore, setReferenceFile } from '@/lib/store/reference';
+vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ activeTts: null }) }));
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -48,4 +51,31 @@ it('opens the selected saved voice for editing without changing the selection', 
   fireEvent.click(screen.getByRole('button', { name: /clone.edit_voice/ }));
 
   expect(setWorkspace).toHaveBeenCalledWith({ editingProfileId: 'v1', panel: null });
+});
+
+vi.mock('@/lib/audio/probe', () => ({ probeAudioDuration: async () => 5 }));
+vi.mock('@/lib/api/client', async (load) => ({
+  ...(await load<typeof import('@/lib/api/client')>()),
+  apiFetch: vi.fn(),
+}));
+
+it('lets a new clone audition and restore its original upload', async () => {
+  const original = new File(['input'], 'raw.webm');
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => 'blob:' + (blob as File).name);
+  vi.mocked(apiFetch).mockResolvedValue({ blob: async () => new Blob(['clean']) } as Response);
+  try {
+    await setReferenceFile(original);
+    render(<ReferencePanel hideSave />);
+    fireEvent.click(screen.getByRole('button', { name: 'tools.cleanup' }));
+    const restore = await screen.findByRole('button', { name: 'exportModal.original' });
+    expect(players.at(-1)?.src).toBe('blob:raw-cleanup.wav');
+    expect(referenceStore.state.file?.type).toBe('audio/wav');
+    fireEvent.click(restore);
+    expect(referenceStore.state.file).toBe(original);
+    expect(players.at(-1)?.src).toBe('blob:raw.webm');
+  } finally {
+    cleanup();
+    clearReference();
+    vi.restoreAllMocks();
+  }
 });

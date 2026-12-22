@@ -19,7 +19,7 @@ ignores.
 | Whispering | Style → `whisper` (the voice-design/style field) | Default engine |
 | Emotion ("scared, then excited", graded intensity) | **Voice Cloning → Emotion**: sliders or a description on IndexTTS2, a written delivery direction on CosyVoice 3 and VoxCPM2. Also Audiobook Production Overrides (IndexTTS2) and the `/generate` / `/ws/tts` APIs | Opt-in engines only |
 | A change of emotion within a line | Use ⊕ Insert or type `[excited] We did it! [laughing] This is going to be so much fun!` | [Fish Audio Drama 3](#fish-audio-drama-3-opt-in) |
-| A different emotion per line in a book | `[emotion:quietly terrified]` in an Audiobook or Stories script (toolbar → **Emotion**); `[emotion:]` resets. See [Per-line emotion](#per-line-emotion-audiobook-and-stories) | IndexTTS2, CosyVoice 3, VoxCPM2 |
+| A different emotion per line in a book | `[emotion:quietly terrified]` in an Audiobook or Stories script (Audiobook toolbar or Stories line controls → **Emotion**); `[emotion:]` resets. See [Per-line emotion](#per-line-emotion-audiobook-and-stories) | IndexTTS2, CosyVoice 3, VoxCPM2 |
 | The same take again | Pin the seed / lock the profile | Default engine |
 
 The **Emotion** button sits beside Synthesize on every engine. On an engine
@@ -257,6 +257,17 @@ Voice page. SSML-lite (`[slow]`, `[fast]`, `[emphasis]`, `[spell]`) works
 everywhere; see [Every engine](#every-engine).
 
 ### Per-line emotion (Audiobook and Stories)
+
+Select the words to direct. In Stories, open the line’s tone and speed
+controls and choose **Emotion**. In Audiobook, choose **Emotion** in the
+script toolbar. Type inside the empty tag. A selection gets a reset tag
+after it. With no selection the direction starts at the cursor. Stories
+offers reaction buttons for the selected engine, including `[breath]` on
+CosyVoice 3.
+
+These workspaces use saved voices. For Caramel-2’s built-in voices and
+six preset tones, use **Voice → Clone**. To narrate a book or story with
+a saved voice, switch to a model that supports cloning.
 
 `[emotion:TEXT]` gives the text after it a delivery direction, written in your
 own words, so one line can be scared and the next excited:

@@ -404,7 +404,8 @@ class NarrationVerifier(Protocol):
     def disable_approval(self) -> None: ...
 
     def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
-               *, start_s: float = 0) -> Tensor: ...
+               *, start_s: float = 0,
+               delivery: tuple[str | None, float | None, str | None] = (None, None, None)) -> Tensor: ...
 
 
 def synthesize_chapter(
@@ -568,6 +569,7 @@ def synthesize_chapter(
                 gap_samples = int(sample_rate * pending_gap_ms / 1000.0)
                 if verifier is not None:
                     audio = verifier.review(expected, audio, lambda: render_span(retake=True),
+                                            delivery=(span.voice_id, span.speed, getattr(span, "emotion", None)),
                                             start_s=(emitted_samples + gap_samples) / sample_rate)
                     emitted_samples += gap_samples + audio.shape[-1]
                 if gap_samples > 0:

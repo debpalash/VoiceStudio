@@ -1,3 +1,4 @@
+import { MicPreviewButton } from './mic-preview-button';
 import { createGenerationSession } from './generation-session';
 import { useConversion, setConversion } from './conversion-state';
 import { Link } from '@tanstack/react-router';
@@ -65,7 +66,8 @@ export function ConvertVoice() {
   const setResult = (value: ConvertResult | null) => setConversion('result', value);
   const [sourceUrl, setSourceUrl] = useState('');
   const { needsModel, error, request } = convertSession.useSession();
-  const busy = !!request;
+  const [monitoring, setMonitoring] = useState(false);
+  const busy = !!request || monitoring;
   const patch = convertSession.patch;
   const invalidate = () => {
     convertSession.request?.abort();
@@ -156,7 +158,7 @@ export function ConvertVoice() {
           file={file}
           label={t('convert.source_kicker')}
           hint={t('convert.drop_audio')}
-          disabled={recordingBusy}
+          disabled={recordingBusy || monitoring}
           onFile={ingest}
           video="conversion"
         />
@@ -174,7 +176,7 @@ export function ConvertVoice() {
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
-            disabled={recording.isStarting}
+            disabled={recording.isStarting || monitoring}
             onClick={() => {
               if (recording.isRecording) recording.stop();
               else {
@@ -215,6 +217,7 @@ export function ConvertVoice() {
                 key={p.id}
                 variant={voice === p.id ? 'secondary' : 'ghost'}
                 className="w-full justify-start"
+                disabled={monitoring}
                 aria-pressed={voice === p.id}
                 onClick={() => {
                   invalidate();
@@ -249,6 +252,9 @@ export function ConvertVoice() {
         <p className="text-xs text-muted-foreground">
           {video ? t('convert.video_hint') : t('convert.keep_delivery_hint')}
         </p>
+        {keepDelivery && !video && ready && !request && !recordingBusy && voices.some(p => p.id === voice) && (
+          <MicPreviewButton profile={voice} onActive={setMonitoring} />
+        )}
       </div>
       {!keepDelivery && (
         <div className="space-y-2 text-sm">
@@ -341,9 +347,9 @@ export function ConvertVoice() {
       <div className="flex items-center gap-2">
         <Button className="min-w-48" disabled={!valid || busy} onClick={() => void run()}>
           <ArrowLeftRightIcon />
-          {busy ? t('convert.converting') : t('convert.convert')}
+          {request ? t('convert.converting') : t('convert.convert')}
         </Button>
-        {busy && (
+        {request && (
           <Button variant="ghost" onClick={invalidate}>
             {t('common.cancel')}
           </Button>

@@ -273,6 +273,7 @@ POST /calls/{call_id}/takeover
 POST /clean-audio
 POST /community/items/{item_id}/use
 POST /convert
+POST /convert/preview
 POST /demo/dubbing/download
 POST /design/describe
 POST /dictation/import

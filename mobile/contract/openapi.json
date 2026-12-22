@@ -1846,6 +1846,25 @@
     "title": "Body_normalize_workflow_speech_tools_normalize_speech_post",
     "type": "object"
    },
+   "Body_preview_conversion_convert_preview_post": {
+    "properties": {
+     "audio": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Audio",
+      "type": "string"
+     },
+     "profile_id": {
+      "title": "Profile Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "audio",
+     "profile_id"
+    ],
+    "title": "Body_preview_conversion_convert_preview_post",
+    "type": "object"
+   },
    "Body_preview_upload_preview_upload_post": {
     "properties": {
      "video": {
@@ -13394,6 +13413,41 @@
     "summary": "Convert Speech"
    }
   },
+  "/convert/preview": {
+   "post": {
+    "description": "Convert up to four seconds of 16 kHz mono PCM16LE without saving a take.",
+    "operationId": "preview_conversion_convert_preview_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_preview_conversion_convert_preview_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "audio/wav": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Conversion"
+   }
+  },
   "/demo/dubbing/download": {
    "post": {
     "operationId": "demo_dubbing_download_demo_dubbing_download_post",
@@ -24736,6 +24790,7 @@
        "enum": [
         "cleanup",
         "separate",
+        "separate4",
         "wav",
         "mp3",
         "flac"

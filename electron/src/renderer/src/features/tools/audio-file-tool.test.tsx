@@ -36,7 +36,7 @@ it.each([
   fireEvent.click(await screen.findByText('Save as…'));
   const [path, init] = vi.mocked(apiFetch).mock.calls[0];
   expect(path).toBe('/tools/audio/' + action);
-  expect((init?.body as FormData).get('audio')).toBe(file);
+  expect((init!.body as FormData).get('audio')).toBe(file);
   expect(saveLocalFile).toHaveBeenCalledWith(result, 'sample-' + tool + '.' + ext);
 });
 
@@ -74,4 +74,38 @@ it('announces dropped and replaced files and clears the previous result', async 
   });
   expect(screen.getByRole('alert')).toHaveTextContent(/supported audio/);
   expect(screen.getByRole('status')).toHaveTextContent('new.wav');
+});
+
+it('previews the original while keeping the cleaned WAV for export', async () => {
+  const result = new Blob(['result']);
+  const file = new File(['input'], 'sample.wav');
+  const createObjectURL = vi.fn(() => 'blob:preview');
+  vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() });
+  vi.mocked(apiFetch).mockResolvedValue({ blob: async () => result } as Response);
+  render(<AudioFileTool tool="cleanup" />);
+  fireEvent.change(screen.getByLabelText('Upload audio'), { target: { files: [file] } });
+  fireEvent.click(screen.getByText('Denoise'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Original' }));
+  expect(createObjectURL).toHaveBeenLastCalledWith(file);
+  fireEvent.click(screen.getByText('Save as…'));
+  expect(saveLocalFile).toHaveBeenCalledWith(result, 'sample-cleanup.wav');
+  fireEvent.click(screen.getByRole('button', { name: 'Audio Cleanup' }));
+  expect(createObjectURL).toHaveBeenLastCalledWith(result);
+});
+
+it('offers a four-stem ZIP and clears it when returning to two stems', async () => {
+  const result = new Blob(['four stems']);
+  vi.mocked(apiFetch).mockResolvedValue({ blob: async () => result } as Response);
+  render(<AudioFileTool tool="separate" />);
+  fireEvent.change(screen.getByLabelText('Upload audio'), {
+    target: { files: [new File(['track'], 'song.wav')] },
+  });
+  expect(screen.getByRole('button', { name: '2 × WAV' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: '4 × WAV' }));
+  fireEvent.click(screen.getByText('Separate'));
+  fireEvent.click(await screen.findByText('Save as…'));
+  expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe('/tools/audio/separate4');
+  expect(saveLocalFile).toHaveBeenCalledWith(result, 'song-separate4.zip');
+  fireEvent.click(screen.getByRole('button', { name: '2 × WAV' }));
+  expect(screen.queryByText('Save as…')).toBeNull();
 });
