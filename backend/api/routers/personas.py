@@ -184,6 +184,9 @@ async def import_persona(file: UploadFile = File(...)):
     if not isinstance(persona, dict):
         raise HTTPException(status_code=400, detail="Invalid persona metadata")
     design_recipe = _import_design_recipe(persona)
+    from api.routers.profiles import _clean_description
+    description = persona.get("description")
+    description = _clean_description(description) if isinstance(description, str) else ""
     written: list[str] = []
 
     def _gen_id() -> str:
@@ -244,9 +247,9 @@ async def import_persona(file: UploadFile = File(...)):
                     """INSERT INTO voice_profiles
                        (id, name, ref_audio_path, ref_text, instruct, language,
                         seed, personality, is_locked, locked_audio_path, created_at,
-                        kind, vd_states, design_recipe,
+                        kind, vd_states, design_recipe, description,
                         verified_own_voice, consent_text, consent_audio_path, consent_recorded_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
                         pid,
                         persona.get("name") or "Imported Voice",
@@ -262,6 +265,7 @@ async def import_persona(file: UploadFile = File(...)):
                         persona.get("kind") or "clone",
                         persona.get("vd_states"),
                         design_recipe,
+                        description,
                         1 if verified else 0,
                         # Keep the attestation text so the user can re-attest locally,
                         # even when imported unverified.

@@ -107,6 +107,7 @@ def build_manifest(
             "language": profile.get("language") or "Auto",
             "personality": profile.get("personality") or "",
             "instruct": profile.get("instruct") or "",
+            "description": profile.get("description") or "",
             "ref_text": profile.get("ref_text") or "",
             "seed": profile.get("seed"),                 # int or None (A16)
             "is_locked": bool(profile.get("is_locked")),
