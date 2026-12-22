@@ -80,6 +80,21 @@ describe('renameWithRetry', () => {
     expect(calls).toBe(3);
   });
 
+  it('retries a folder removal that Windows reports as not empty, but not a rename (#4926)', async () => {
+    const attempt = async (syscall: string) => {
+      let calls = 0;
+      await retryTransient(
+        async () => {
+          if (++calls < 3) throw Object.assign(new Error(syscall), { code: 'ENOTEMPTY', syscall });
+        },
+        { platform: 'win32', sleep: async () => {} },
+      ).catch(() => {});
+      return calls;
+    };
+    expect(await attempt('rmdir')).toBe(3);
+    expect(await attempt('rename')).toBe(1);
+  });
+
   it('is the only main-process module that renames through node:fs directly', () => {
     const offenders = readdirSync(__dirname, { recursive: true, encoding: 'utf8' })
       .map((name) => name.replaceAll('\\', '/'))

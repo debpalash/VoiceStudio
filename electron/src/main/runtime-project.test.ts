@@ -1384,6 +1384,34 @@ describe('packaged runtime setup', () => {
     expect(await readFile(join(project, 'backend', 'main.py'), 'utf8')).toBe('new');
     expect(rename.mock.calls.some(([from]) => String(from).includes('backend'))).toBe(false);
   });
+  it.each([
+    ['briefly', 2],
+    ['through every retry', Infinity],
+  ])('stages past a leftover whose files a scanner holds %s (#4926)', async (_label, held) => {
+    const { bundle, project } = await fixture();
+    await stageRuntimeSources(bundle, project);
+    await writeFile(join(bundle, 'backend', 'main.py'), 'new');
+    const leftover = join(project, '.incoming-backend');
+    await mkdir(join(leftover, 'config'), { recursive: true });
+    await writeFile(join(leftover, 'config', 'stale.py'), 'stale');
+    let blocked = 0;
+    const heldRm = (async (...args: Parameters<typeof rm>) => {
+      if (args[0] === leftover && blocked++ < held) {
+        throw Object.assign(new Error('ENOTEMPTY: directory not empty, rmdir'), {
+          code: 'ENOTEMPTY',
+          syscall: 'rmdir',
+        });
+      }
+      return rm(...args);
+    }) as typeof rm;
+    await stageRuntimeSources(bundle, project, undefined, {
+      fs: { cp, rm: heldRm },
+      retry: { platform: 'win32', sleep: async () => {} },
+    });
+    expect(blocked).toBeGreaterThan(2);
+    expect(await readFile(join(project, 'backend', 'main.py'), 'utf8')).toBe('new');
+    expect(existsSync(join(project, 'backend', 'config', 'stale.py'))).toBe(false);
+  });
   it('retries a copy that a scanner briefly blocks before giving up (#3409)', async () => {
     const { bundle, project } = await fixture();
     await stageRuntimeSources(bundle, project);
