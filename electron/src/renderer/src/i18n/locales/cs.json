@@ -1016,7 +1016,7 @@
     "copy_failed": "Kopírování se nezdařilo",
     "exported": "Přepis exportován.",
     "failed": "Přepis se nezdařil",
-    "interrupted": "VoiceStudio se restartovalo dříve, než byl tento přepis dokončen. Přepište soubor znovu.",
+    "interrupted": "Výsledek tohoto přepisu už není k dispozici: vypršel nebo se VoiceStudio restartovalo. Přepište soubor znovu.",
     "identify_speakers": "Rozpoznat mluvčí",
     "speakers_unavailable": "Identifikace řečníka není k dispozici. Přepis byl uložen bez popisků řečníků.",
     "missing_model": "Není nainstalován žádný model převodu řeči na text – tato funkce ho potřebuje k přepisu zvuku.",

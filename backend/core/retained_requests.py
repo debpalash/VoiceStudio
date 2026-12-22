@@ -88,6 +88,10 @@ class RetainedRequest:
 _entries: dict[str, RetainedRequest] = {}
 
 
+def _retained_bytes() -> int:
+    return sum(len(chunk) for entry in _entries.values() for chunk in entry.chunks)
+
+
 def _purge(now: Optional[float] = None, *, room_for: int = 0) -> None:
     now = time.time() if now is None else now
     for rid in [
@@ -100,7 +104,7 @@ def _purge(now: Optional[float] = None, *, room_for: int = 0) -> None:
         (entry for entry in _entries.values() if not entry.running),
         key=lambda entry: entry.finished_at or 0.0,
     )
-    total = sum(len(chunk) for entry in _entries.values() for chunk in entry.chunks)
+    total = _retained_bytes()
     while finished and (len(_entries) + room_for > MAX_ENTRIES or total > MAX_TOTAL_BYTES):
         oldest = finished.pop(0)
         total -= sum(len(chunk) for chunk in oldest.chunks)
@@ -201,6 +205,12 @@ class RetainedRequestMiddleware:
                     entry.chunks.clear()
                 else:
                     entry.chunks.append(chunk)
+                    # Running requests share the total budget too: older kept
+                    # answers go first, then this one's body.
+                    _purge()
+                    if _retained_bytes() > MAX_TOTAL_BYTES:
+                        entry.overflow = True
+                        entry.chunks.clear()
             try:
                 await send(message)
             except OSError:
@@ -235,6 +245,7 @@ class RetainedRequestMiddleware:
                     })
                     await send({"type": "http.response.body", "body": body})
                 except OSError:
+                    # The client left; there is nobody to tell about the cancel.
                     pass
             return
         except BaseException:

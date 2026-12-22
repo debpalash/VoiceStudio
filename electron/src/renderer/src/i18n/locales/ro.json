@@ -1009,7 +1009,7 @@
     "copy_failed": "Copierea a eșuat",
     "exported": "Transcript exportat.",
     "failed": "Transcrierea a eșuat",
-    "interrupted": "VoiceStudio a repornit înainte ca această transcriere să se termine. Transcrie din nou fișierul.",
+    "interrupted": "Rezultatul acestei transcrieri nu mai este disponibil: a expirat sau VoiceStudio a repornit. Transcrie din nou fișierul.",
     "identify_speakers": "Identificați vorbitorii",
     "speakers_unavailable": "Identificarea vorbitorului nu este disponibilă. Transcrierea a fost salvată fără etichete de vorbitor.",
     "missing_model": "Nu este instalat niciun model de vorbire în text — această caracteristică are nevoie de unul pentru a transcrie audio.",

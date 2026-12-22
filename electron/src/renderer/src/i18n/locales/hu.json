@@ -1002,7 +1002,7 @@
     "copy_failed": "A másolás sikertelen",
     "exported": "Átiratot exportáltunk.",
     "failed": "Az átírás sikertelen",
-    "interrupted": "A VoiceStudio újraindult, mielőtt ez az átirat elkészült volna. Írd át újra a fájlt.",
+    "interrupted": "Ennek az átiratnak az eredménye már nem érhető el: lejárt, vagy a VoiceStudio újraindult. Írd át újra a fájlt.",
     "identify_speakers": "Beszélők azonosítása",
     "speakers_unavailable": "Az előadó azonosítása nem érhető el. Az átiratot előadói címkék nélkül mentették.",
     "missing_model": "Nincs telepítve beszéd-szöveg átalakító modell – a funkció a hangok átírásához igényel egyet.",

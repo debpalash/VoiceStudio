@@ -1002,7 +1002,7 @@
     "copy_failed": "Kopiointi epäonnistui",
     "exported": "Puheluettelo vietiin.",
     "failed": "Litterointi epäonnistui",
-    "interrupted": "VoiceStudio käynnistyi uudelleen ennen kuin tämä litterointi valmistui. Litteroi tiedosto uudelleen.",
+    "interrupted": "Tämän litteroinnin tulos ei ole enää saatavilla: se on vanhentunut tai VoiceStudio on käynnistynyt uudelleen. Litteroi tiedosto uudelleen.",
     "identify_speakers": "Tunnista puhujat",
     "speakers_unavailable": "Puhujan tunnistus ei ole käytettävissä. Puheteksti tallennettiin ilman puhujatunnisteita.",
     "missing_model": "Puheen muuntamista tekstiksi ei ole asennettuna – tämä ominaisuus tarvitsee sellaisen äänen transkriptiota varten.",

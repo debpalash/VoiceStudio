@@ -170,7 +170,7 @@ it('tags the request so its answer outlives this page, and forgets it once saved
   await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
   const id = requestIdSent();
   expect(id).toMatch(/^[0-9a-f]{32}$/);
-  expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual({ id, name: 'talk.wav' });
+  expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([{ id, name: 'talk.wav' }]);
   finish({ text: 'hello' });
   expect(await run).toBe('saved');
   expect(localStorage.getItem(PENDING_KEY)).toBeNull();
@@ -311,7 +311,7 @@ describe('review findings (#4900)', () => {
     respond(() => Promise.resolve({ text: 'too big' }));
     expect(await job.startTranscription(audio, 'accurate')).toBe('failed');
     expect(deletes()).toEqual([]);
-    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!).id).toBe(requestIdSent());
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)[0].id).toBe(requestIdSent());
   });
 
   it('a sign-in prompt on reload keeps the job pending for after sign-in', async () => {
@@ -344,4 +344,71 @@ it('settles a kept error answer even when its status looks like a proxy error', 
   expect(job.transcriptionJob.state.error?.detail).toBe('ASR timed out');
   expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   expect(deletes()).toHaveLength(1);
+});
+
+describe('two tabs (#4900)', () => {
+  const other = { id: 'd'.repeat(32), name: 'other.wav' };
+  const startHeld = async () => {
+    let finish!: (value: unknown) => void;
+    respond(
+      () =>
+        new Promise((resolve, reject) => {
+          finish = resolve;
+          const signal = (
+            apiJson.mock.calls.find(([path]) => path === '/transcribe')![1] as RequestInit
+          ).signal!;
+          signal.addEventListener('abort', () => reject(new DOMException('a', 'AbortError')));
+        }),
+    );
+    const run = job.startTranscription(audio, 'accurate');
+    await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
+    const id = requestIdSent();
+    // The other tab starts its own request afterwards.
+    const pending = JSON.parse(localStorage.getItem(PENDING_KEY)!) as unknown[];
+    localStorage.setItem(PENDING_KEY, JSON.stringify([...pending, other]));
+    return { run, id, finish: (value: unknown) => finish(value) };
+  };
+
+  it('cancel stops its own request and leaves the other one recoverable', async () => {
+    const { run, id } = await startHeld();
+    job.cancelTranscription();
+    expect(await run).toBe('cancelled');
+    expect(deletes().map(([path]) => path)).toEqual([`/system/requests/${id}`]);
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([other]);
+  });
+
+  it('finishing one keeps the other recoverable', async () => {
+    const { run, finish } = await startHeld();
+    finish({ text: 'mine' });
+    expect(await run).toBe('saved');
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([other]);
+  });
+
+  it('an answer both tabs receive is one history row', async () => {
+    const { run, id, finish } = await startHeld();
+    const { addTranscription } = await import('@shared/utils/transcriptionsStore');
+    addTranscription({ text: 'mine', request_id: id });
+    finish({ text: 'mine' });
+    expect(await run).toBe('saved');
+    expect(loadTranscriptions()).toHaveLength(1);
+  });
+
+  it('collects every pending request after a reload', async () => {
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify([{ id: 'e'.repeat(32), name: 'first.wav' }, other]),
+    );
+    respond(
+      () => Promise.reject(new Error('no new upload')),
+      (init) =>
+        Promise.resolve(
+          init?.method === 'DELETE'
+            ? { forgotten: true }
+            : { state: 'done', status: 200, body: { text: 'kept' } },
+        ),
+    );
+    expect(await job.resumeTranscription()).toBe('saved');
+    expect(loadTranscriptions()).toHaveLength(2);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
 });
