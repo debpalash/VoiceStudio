@@ -242,7 +242,7 @@ while size := source.read(4):
     assert hint == b'VoiceStudio'
     count = struct.unpack('<I', source.read(4))[0]
     assert count == 16000 and len(source.read(count * 4)) == count * 4
-    send(number(0) + text(hint) + text(b'en') + number(1) + number(100) + number(800) + text(hint))
+    send(number(0) + text(hint) + text(b'en') + number(1) + number(100) + number(1400) + text(hint))
 """)
     spec = speech.spec_for("asr-whisper-turbo")
     monkeypatch.setattr(speech, "weights", lambda _: worker)
@@ -255,7 +255,7 @@ while size := source.read(4):
     assert result["text"] == "VoiceStudio"
     assert result["language"] == "en"
     assert result["timestamps_available"]
-    assert result["segments"][0]["words"] == [{"word": "VoiceStudio", "start": 0.1, "end": 0.8}]
+    assert result["segments"][0]["words"] == [{"word": "VoiceStudio", "start": 0.1, "end": 1.0}]  # clipped to the 1 s clip
     assert backend._decode_offline(np.zeros(16000), 16000, "VoiceStudio") == "VoiceStudio"
     assert backend._rec.proc is process
     process.kill()

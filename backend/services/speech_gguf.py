@@ -244,7 +244,10 @@ class Session:
                 words = []
                 for _ in range(self._number()):
                     start, end, token = self._number(), self._number(), self._text()
-                    if 0 <= start < end <= samples.size / 16 + 1000 and token.strip():
+                    if end > samples.size / 16 + 1000:
+                        continue
+                    end = min(end, samples.size // 16)  # never past the recording
+                    if 0 <= start < end and token.strip():
                         words.append(
                             {"word": token, "start": start / 1000, "end": end / 1000}
                         )
