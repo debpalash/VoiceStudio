@@ -304,3 +304,13 @@ def test_openai_speech_refuses_an_unknown_voice(tmp_path, monkeypatch, sherpa):
 
     assert response.status_code == 400 and "voice" in response.text
     assert sherpa.rendered == []
+
+
+@pytest.mark.parametrize("voice, sent", [
+    ("alloy", None), ("Default", None), ("amy · Speaker 1", "amy · Speaker 1"),
+])
+def test_ws_tts_treats_openai_names_as_the_default_voice(voice, sent):
+    """Clients that always send "alloy" worked before Sherpa named its voices."""
+    from api.routers.tts_stream import build_stream_kwargs
+
+    assert build_stream_kwargs({"text": "hi", "voice": voice}).get("voice") == sent
