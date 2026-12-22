@@ -137,3 +137,15 @@ def test_streamed_member_exceeding_remaining_budget_is_rejected():
         with patch.object(book, "open", return_value=io.BytesIO(b"12345")):
             with pytest.raises(ValueError, match="chapter.xhtml.*exceeds the import size limit"):
                 li._read_member(book, "chapter.xhtml", budget)
+
+
+def test_corrupt_deflate_stream_is_reported_as_unreadable():
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as book:
+        book.writestr("chapter.xhtml", b"<p>Hello</p>" * 50)
+    raw = bytearray(stream.getvalue())
+    # 0xFF opens a deflate block of the reserved type, which zlib refuses.
+    raw[30 + len("chapter.xhtml")] = 0xFF
+    with zipfile.ZipFile(io.BytesIO(raw)) as book:
+        with pytest.raises(ValueError, match="chapter.xhtml.*unreadable"):
+            li._read_member(book, "chapter.xhtml", li._ReadBudget(10_000, 10_000))

@@ -17,6 +17,7 @@ import logging
 import posixpath
 import re
 import zipfile
+import zlib
 from typing import Optional
 from html.parser import HTMLParser
 from xml.etree import ElementTree as ET
@@ -497,6 +498,8 @@ def _read_member(zf: zipfile.ZipFile, name: str, budget: _ReadBudget, *, require
     ``required`` members (container.xml, the OPF) raise instead of returning
     ``None`` when they are missing or oversized — without them there is no
     book to import, and a crafted upload must not decompress an unbounded member.
+    Streamed overflow past the remaining budget (e.g. from a spoofed
+    ``file_size``) raises ``ValueError`` regardless of ``required``.
     """
     try:
         info = zf.getinfo(name)
@@ -530,7 +533,7 @@ def _read_member(zf: zipfile.ZipFile, name: str, budget: _ReadBudget, *, require
                     exceeded = True
                     break
                 buf.extend(chunk)
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError) as e:
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as e:
         raise ValueError(f"EPUB member {name!r} is unreadable") from e
     if exceeded:
         raise ValueError(f"EPUB member {name!r} exceeds the import size limit")
