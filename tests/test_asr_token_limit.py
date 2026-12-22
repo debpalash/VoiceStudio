@@ -1,4 +1,5 @@
 """Speech after Whisper's per-chunk token limit is decoded again, not lost (#4873)."""
+import sys
 import types
 
 import pytest
@@ -10,34 +11,52 @@ LOOP = "same " * 40
 
 
 @pytest.fixture(autouse=True)
-def _forget_learned_lengths(monkeypatch):
-    monkeypatch.setattr(ab, "_dense_chunk_seconds", {})
+def _forget_dense_languages(monkeypatch):
+    monkeypatch.setattr(ab, "_dense_languages", set())
 
 
 class _Decoder:
-    """Stands in for faster-whisper's batched pipeline: above ``fits`` seconds a
-    chunk fills the token limit, and its cut-off tail never reaches the segments."""
+    """Stands in for faster-whisper's batched pipeline: a chunk fills the token
+    limit, and its cut-off tail never reaches the segments."""
 
-    def __init__(self, fits, text=SPEECH, language="bn"):
-        self.fits, self.text, self.language, self.asked = fits, text, language, []
+    def __init__(self, tokens=224, text=SPEECH, language="bn"):
+        self.tokens, self.text, self.language, self.calls = tokens, text, language, 0
 
     def generate_segment_batched(self, features, tokenizer, options):
-        return None, [{"tokens": [1] * 30}, {"tokens": [1] * (224 if features > self.fits else 60)}]
+        return None, [{"tokens": [1] * 30}, {"tokens": [1] * self.tokens}]
 
-    def transcribe(self, _path, **kw):
-        seconds = kw.get("chunk_length", 30)
-        self.asked.append(seconds)
-        tokenizer = types.SimpleNamespace(decode=lambda _tokens: self.text)
+    def transcribe(self, _path, **_kw):
+        self.calls += 1
+        tokenizer = types.SimpleNamespace(
+            decode=lambda _tokens: self.text, language_code=self.language)
 
         def segments():
             # Lazy, like the real one: decoding happens while it is read.
-            self.generate_segment_batched(seconds, tokenizer, None)
-            yield types.SimpleNamespace(
-                text=f"{self.text} @{seconds}", start=0.0, end=1.0, words=[],
-                tokens=[1] * 40, no_speech_prob=0.0, avg_logprob=0.0)
+            self.generate_segment_batched(None, tokenizer, None)
+            yield _segment("batched")
 
-        return segments(), types.SimpleNamespace(
-            language=self.language, language_probability=1.0, duration=60.0)
+        return segments(), _info(self.language)
+
+
+def _segment(text):
+    return types.SimpleNamespace(text=text, start=0.0, end=1.0, words=[], tokens=[1] * 40,
+                                 no_speech_prob=0.0, avg_logprob=0.0)
+
+
+def _info(language):
+    return types.SimpleNamespace(language=language, language_probability=1.0, duration=60.0)
+
+
+class _Sequential:
+    def __init__(self, error=None):
+        self.error, self.calls = error, 0
+
+    def transcribe(self, _audio, **kw):
+        self.calls += 1
+        assert kw["condition_on_previous_text"] is False and kw["vad_filter"] is True
+        if self.error:
+            raise self.error
+        return iter([_segment("sequential")]), _info(kw.get("language", "bn"))
 
 
 _Batched = ab._token_limit_watcher(_Decoder)
@@ -46,65 +65,84 @@ _Batched = ab._token_limit_watcher(_Decoder)
 def _faster_whisper(monkeypatch, pipe):
     monkeypatch.setenv("OMNIVOICE_ASR_BATCHED", "1")
     backend = ab.FasterWhisperBackend(model_name="small")
-    backend._model = backend._batched_for = object()
+    backend._model = backend._batched_for = _Sequential()
     backend._device, backend._batched_pipe = "cuda", pipe
     monkeypatch.setattr(backend, "_ensure_model", lambda: None)
     return backend
 
 
-def test_faster_whisper_shortens_chunks_until_the_speech_fits(monkeypatch):
-    pipe = _Batched(fits=8)
-    out = _faster_whisper(monkeypatch, pipe).transcribe("clip.wav")
-    assert pipe.asked == [30, 15, 8]
-    assert out["chunks"][0]["text"].endswith("@8")
+def _heard(out):
+    return [chunk["text"] for chunk in out["chunks"]]
 
 
-def test_the_length_that_worked_is_reused_for_that_language_only(monkeypatch):
-    backend = _faster_whisper(monkeypatch, _Batched(fits=8))
+def test_faster_whisper_decodes_a_cut_off_window_sequentially(monkeypatch):
+    backend = _faster_whisper(monkeypatch, _Batched())
+    assert _heard(backend.transcribe("clip.wav")) == ["sequential"]
+
+
+def test_a_dense_language_skips_the_batched_pass_next_time(monkeypatch):
+    pipe = _Batched()
+    backend = _faster_whisper(monkeypatch, pipe)
     backend.transcribe("clip.wav")
-    backend._batched_pipe = again = _Batched(fits=8)
     backend.transcribe("clip.wav", language="bn")
-    assert again.asked == [8]
-    backend._batched_pipe = auto = _Batched(fits=8)
+    assert pipe.calls == 1
+    pipe.tokens = 60
+    assert _heard(backend.transcribe("clip.wav", language="en")) == ["batched"]
+
+
+@pytest.mark.parametrize("tokens, text", [(60, SPEECH), (224, LOOP)])
+def test_normal_speech_and_repetition_loops_stay_batched(monkeypatch, tokens, text):
+    backend = _faster_whisper(monkeypatch, _Batched(tokens, text))
+    assert _heard(backend.transcribe("clip.wav")) == ["batched"]
+    assert backend._model.calls == 0 and ab._dense_languages == set()
+
+
+def test_an_earlier_cut_off_does_not_mark_the_next_file(monkeypatch):
+    pipe = _Batched()
+    backend = _faster_whisper(monkeypatch, pipe)
     backend.transcribe("clip.wav")
-    assert auto.asked == [30, 8]
-    backend._batched_pipe = english = _Batched(fits=30, language="en")
-    backend.transcribe("clip.wav", language="en")
-    assert english.asked == [30]
+    pipe.tokens = 60
+    assert _heard(backend.transcribe("clip.wav")) == ["batched"]
 
 
-def test_a_repetition_loop_is_not_decoded_again(monkeypatch):
-    pipe = _Batched(fits=1, text=LOOP)
-    _faster_whisper(monkeypatch, pipe).transcribe("clip.wav")
-    assert pipe.asked == [30]
-
-
-def test_the_search_stops_and_a_failed_one_is_not_remembered(monkeypatch):
-    pipe = _Batched(fits=1)
-    _faster_whisper(monkeypatch, pipe).transcribe("clip.wav")
-    assert pipe.asked == [30, 15, 8, 5]
-    assert ab._dense_chunk_seconds == {}
-
-
-def test_whisperx_shortens_chunks_until_the_speech_fits(monkeypatch):
-    asked = []
+def _whisperx(monkeypatch, sequential, tokens=224):
+    calls = []
 
     class Tokenizer:
-        def encode(self, text, add_special_tokens):
+        def encode(self, _text, add_special_tokens):
             assert add_special_tokens is False
-            return types.SimpleNamespace(ids=[1] * (224 if text.endswith("full") else 30))
+            return types.SimpleNamespace(ids=[1] * tokens)
 
-    def transcribe(_audio, **kw):
-        asked.append(kw.get("chunk_size", 30))
-        text = SPEECH + (" full" if asked[-1] > 15 else " whole")
-        return {"segments": [{"text": text, "start": 0.0, "end": 9.0}], "language": "bn"}
+    def transcribe(_audio, **_kw):
+        calls.append(1)
+        return {"segments": [{"text": SPEECH, "start": 0.0, "end": 9.0}], "language": "bn"}
 
+    sequential.hf_tokenizer = Tokenizer()
     backend = ab.WhisperXBackend.__new__(ab.WhisperXBackend)
-    backend._asr = types.SimpleNamespace(
-        transcribe=transcribe, model=types.SimpleNamespace(hf_tokenizer=Tokenizer()))
+    backend._asr = types.SimpleNamespace(transcribe=transcribe, model=sequential)
     monkeypatch.setattr(backend, "_ensure_asr", lambda: None)
-    monkeypatch.setitem(__import__("sys").modules, "whisperx", types.ModuleType("whisperx"))
+    monkeypatch.setitem(sys.modules, "whisperx", types.ModuleType("whisperx"))
     monkeypatch.setattr(ab, "_decode_audio_16k_mono", lambda _path: object())
-    out = backend.transcribe("clip.wav", word_timestamps=False)
-    assert asked == [30, 15]
-    assert out["chunks"][0]["text"].endswith("whole")
+    return backend, calls
+
+
+def test_whisperx_decodes_a_cut_off_window_sequentially(monkeypatch):
+    backend, batched = _whisperx(monkeypatch, _Sequential())
+    assert _heard(backend.transcribe("clip.wav", word_timestamps=False)) == ["sequential"]
+    assert _heard(backend.transcribe("clip.wav", word_timestamps=False, language="bn")) == ["sequential"]
+    assert len(batched) == 1
+
+
+def test_whisperx_keeps_the_batched_text_when_the_second_pass_fails(monkeypatch):
+    backend, batched = _whisperx(monkeypatch, _Sequential(RuntimeError("out of memory")))
+    assert _heard(backend.transcribe("clip.wav", word_timestamps=False)) == [SPEECH]
+    # Known dense, so batched is skipped first, then used as the fallback.
+    assert _heard(backend.transcribe("clip.wav", word_timestamps=False, language="bn")) == [SPEECH]
+    assert len(batched) == 2
+
+
+def test_whisperx_leaves_normal_speech_alone(monkeypatch):
+    sequential = _Sequential()
+    backend, _ = _whisperx(monkeypatch, sequential, tokens=60)
+    assert _heard(backend.transcribe("clip.wav", word_timestamps=False)) == [SPEECH]
+    assert sequential.calls == 0

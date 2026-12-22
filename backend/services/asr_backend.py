@@ -511,31 +511,36 @@ def transcribe_request_kwargs(backend, options: dict) -> dict:
 #: The ASR sidecar (engines/_asr_sidecar/main.py) applies the same option.
 WHISPER_LONG_FORM_OPTIONS = {"condition_on_previous_text": False}
 
-#: Whisper writes at most 224 tokens per decoded chunk (CTranslate2 halves the
-#: model's 448). Batched decoders read each chunk once, so whatever is said after
+#: Whisper writes at most 224 tokens per decoded window (CTranslate2 halves the
+#: model's 448). Batched decoders read each window once, so whatever is said after
 #: that is lost. Scripts the tokenizer splits into bytes (Bengali, Burmese, Khmer
-#: and others) reach the limit within seconds of speech (#4873).
-_WHISPER_CHUNK_TOKENS = 224
+#: and others) reach the limit within seconds of speech (#4873). The sequential
+#: decoder continues from where the text stopped, so it takes over then.
+_WHISPER_WINDOW_TOKENS = 224
 #: A few tokens below the limit: end markers and re-encoding shift the count.
-_WHISPER_CHUNK_FULL = _WHISPER_CHUNK_TOKENS - 8
-_WHISPER_CHUNK_SECONDS = (30, 15, 8, 5)
-#: Language -> chunk length that decoded it whole, so later files skip the search.
-_dense_chunk_seconds: dict[str, int] = {}
+_WHISPER_WINDOW_FULL = _WHISPER_WINDOW_TOKENS - 8
+#: Languages whose speech filled a window: they skip the batched pass next time.
+_dense_languages: set[str] = set()
 
 
-def _chunk_ran_out(token_count: int, text: str) -> bool:
-    """Did a chunk stop at the token limit while still writing real speech?
+def _window_ran_out(token_count: int, text: str, language: str | None) -> bool:
+    """Did a batched window stop at the token limit while still writing speech?
 
-    A decoder stuck repeating itself also fills the limit, but shorter chunks
-    would not recover anything there.
+    A decoder stuck repeating itself fills it too, but that is one bad window,
+    not lost speech worth decoding a long file again for.
     """
-    words = (text or "").split()
-    looping = len(words) >= 6 and len(set(words)) * 2 < len(words)
-    return token_count >= _WHISPER_CHUNK_FULL and not looping
+    if token_count < _WHISPER_WINDOW_FULL:
+        return False
+    tail = (text or "").split()[-7:-1]  # the last word may be cut in half
+    if len(tail) >= 4 and len(set(tail)) <= 2:
+        return False
+    if language:
+        _dense_languages.add(language)
+    return True
 
 
 def _token_limit_watcher(base: type) -> type:
-    """``base`` (faster-whisper's batched pipeline) that notes a cut-off chunk.
+    """``base`` (faster-whisper's batched pipeline) that notes a cut-off window.
 
     The check reads the raw decoder output: the segments built from it no longer
     show the cut, because everything after the last timestamp is dropped.
@@ -547,37 +552,17 @@ def _token_limit_watcher(base: type) -> type:
         def generate_segment_batched(self, features, tokenizer, options):
             encoded, outputs = super().generate_segment_batched(features, tokenizer, options)
             if any(
-                _chunk_ran_out(len(out["tokens"]), tokenizer.decode(out["tokens"]))
-                for out in outputs
+                [
+                    _window_ran_out(
+                        len(out["tokens"]), tokenizer.decode(out["tokens"]),
+                        getattr(tokenizer, "language_code", None))
+                    for out in outputs
+                ]
             ):
                 self.ran_out_of_tokens = True
             return encoded, outputs
 
     return TokenLimitWatcher
-
-
-def _decode_whole_chunks(decode, language: str | None):
-    """Decode again in shorter chunks while one of them ran out of tokens.
-
-    ``decode(seconds)`` returns ``(result, detected_language, ran_out)``. Normal
-    speech takes one pass at 30 s, exactly as before.
-    """
-    start = _dense_chunk_seconds.get(language or "", _WHISPER_CHUNK_SECONDS[0])
-    seconds = start
-    while True:
-        result, detected, ran_out = decode(seconds)
-        key = language or detected
-        shorter = [s for s in _WHISPER_CHUNK_SECONDS if s < seconds]
-        if not ran_out or not shorter:
-            if key and seconds < start and not ran_out:
-                _dense_chunk_seconds[key] = seconds
-            return result
-        raise_if_cancelled()
-        # The language is only known after an auto-detected first pass.
-        seconds = min(shorter[0], _dense_chunk_seconds.get(key or "", shorter[0]))
-        logger.info(
-            "Whisper reached its text limit inside a chunk (language=%s); "
-            "decoding again in %d s chunks", key or "auto", seconds)
 
 
 def _whisper_thread_kwargs(device: str) -> dict:
@@ -1445,6 +1430,30 @@ class WhisperXBackend(ASRBackend):
     def supports_translation(self) -> bool:
         return whisper_checkpoint_translates(self._model_name)
 
+    def _decode_sequentially(self, audio, request: dict) -> dict | None:
+        """The same loaded model through faster-whisper's own windowed decoder."""
+        from core.scrub import scrub_text
+
+        logger.info("whisperx reached Whisper's text limit; decoding sequentially")
+        raise_if_cancelled()
+        try:
+            segments, info = self._asr.model.transcribe(
+                audio, vad_filter=True, **WHISPER_LONG_FORM_OPTIONS, **request)
+            return {
+                "segments": [
+                    {"text": seg.text, "start": seg.start, "end": seg.end}
+                    for seg in _collect_segments(segments)
+                ],
+                "language": info.language,
+            }
+        except InferenceCancelled:
+            raise
+        except Exception as e:  # noqa: BLE001 - the batched text is still usable
+            logger.warning(
+                "sequential decode failed (%s: %s); keeping the batched text",
+                type(e).__name__, scrub_text(str(e)))
+            return None
+
     def _token_count(self, text: str) -> int:
         """Whisper tokens in ``text``; 0 when the pipeline exposes no tokenizer."""
         tokenizer = getattr(getattr(self._asr, "model", None), "hf_tokenizer", None)
@@ -1461,21 +1470,23 @@ class WhisperXBackend(ASRBackend):
         # "ffmpeg" PATH lookup which yields [WinError 193] -> "no segments" on
         # Windows (#479). Same 16 kHz mono s16le array whisperx expects.
         audio = _decode_audio_16k_mono(audio_path)
-
-        def decode(seconds: int):
-            shorter = {} if seconds == _WHISPER_CHUNK_SECONDS[0] else {"chunk_size": seconds}
-            found = self._asr.transcribe(
-                audio, **shorter, **whisper_request_options(language, None, None, task),
-            )
-            # Each segment is one whole chunk until alignment splits it.
-            ran_out = any(
-                _chunk_ran_out(self._token_count(seg.get("text") or ""), seg.get("text") or "")
-                for seg in found.get("segments") or []
-            )
-            return found, found.get("language"), ran_out
-
+        request = whisper_request_options(language, None, None, task)
         try:
-            result = _decode_whole_chunks(decode, language)
+            result = None
+            if language not in _dense_languages:
+                result = self._asr.transcribe(audio, **request)
+            # Each segment is one whole window until alignment splits it.
+            if result is None or any(
+                [
+                    _window_ran_out(self._token_count(text), text, result.get("language"))
+                    for text in (seg.get("text") or "" for seg in result.get("segments") or [])
+                ]
+            ):
+                result = (
+                    self._decode_sequentially(audio, request)
+                    or result
+                    or self._asr.transcribe(audio, **request)
+                )
         except IndexError:
             logger.info("whisperx found no speech segments")
             result = {"segments": [], "language": language or "en"}
@@ -1735,21 +1746,16 @@ class FasterWhisperBackend(ASRBackend):
             **whisper_request_options(language, initial_prompt, temperature, task),
         )
         segments = info = None
-        pipeline = self._batched_pipeline()
+        pipeline = None if language in _dense_languages else self._batched_pipeline()
         if pipeline is not None:
             try:
-                def decode(seconds: int):
-                    shorter = {} if seconds == _WHISPER_CHUNK_SECONDS[0] else {"chunk_length": seconds}
-                    pipeline.ran_out_of_tokens = False
-                    found, found_info = pipeline.transcribe(
-                        audio_path, batch_size=whisper_batch_size(),
-                        without_timestamps=False, **shorter, **decode_kwargs)
-                    found = _collect_segments(found)
-                    ran_out = getattr(pipeline, "ran_out_of_tokens", False)
-                    return (found, found_info), getattr(found_info, "language", None), ran_out
-
                 with _BATCHED_DECODE_LOCK:
-                    segments_iter, info = _decode_whole_chunks(decode, language)
+                    pipeline.ran_out_of_tokens = False
+                    segments_iter, info = pipeline.transcribe(
+                        audio_path, batch_size=whisper_batch_size(),
+                        without_timestamps=False, **decode_kwargs)
+                    segments_iter = _collect_segments(segments_iter)
+                    ran_out = pipeline.ran_out_of_tokens
                 # The batched decoder (faster-whisper 1.2.x) skips the sequential
                 # path's no-speech rejection; apply the same rule (defaults:
                 # no_speech_threshold 0.6, log_prob_threshold -1.0).
@@ -1760,6 +1766,9 @@ class FasterWhisperBackend(ASRBackend):
                         and (getattr(seg, "avg_logprob", None) if getattr(seg, "avg_logprob", None) is not None else 0.0) < -1.0
                     )
                 ]
+                if ran_out:
+                    logger.info("faster-whisper reached Whisper's text limit; decoding sequentially")
+                    segments = info = None
             except InferenceCancelled:
                 raise
             except Exception as e:  # noqa: BLE001 — any batched failure → sequential path
