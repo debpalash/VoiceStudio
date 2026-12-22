@@ -1,1 +1,0 @@
-- A transcription started on another computer's backend is collected when the window reconnects to it, and Docker without an API key or PIN no longer keeps transcripts nobody could read back (#4912, #4900) — thanks @greenwoodc!
