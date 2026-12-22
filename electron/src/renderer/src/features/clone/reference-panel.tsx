@@ -68,10 +68,11 @@ export function SaveProfileForm({
     return () => revokeObjectUrl(url);
   }, [image]);
   const nameId = useId();
+  const descriptionId = useId();
   const errorId = useId();
 
   const form = useForm({
-    defaultValues: { name: '' },
+    defaultValues: { name: '', description: '' },
     onSubmit: async ({ value }) => {
       if (transcribing || create.isPending) return;
       try {
@@ -84,6 +85,7 @@ export function SaveProfileForm({
           instruct: metadata?.instruct ?? instruct,
           language: metadata?.language ?? language,
           seed: metadata?.seed,
+          description: value.description.trim() || undefined,
         });
         if (selectOnSave) {
           // A saved profile becomes the one identity source. Release the raw
@@ -167,6 +169,22 @@ export function SaveProfileForm({
         <form.Subscribe selector={(state) => state.values.name}>
           {(name) => <PortraitSearch name={name} onSelect={setImage} />}
         </form.Subscribe>
+        <form.Field name="description">
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={descriptionId}>{t('clone.profile_description')}</Label>
+              <Textarea
+                id={descriptionId}
+                rows={2}
+                maxLength={2000}
+                value={field.state.value}
+                className="min-h-14 resize-y"
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+              />
+            </div>
+          )}
+        </form.Field>
         <div className="flex items-center justify-end gap-2">
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (

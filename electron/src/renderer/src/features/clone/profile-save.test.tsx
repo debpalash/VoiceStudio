@@ -50,6 +50,22 @@ it('blocks direct submission while transcribing and permits saving afterward', a
   );
 });
 
+it('saves the description written in the save dialog (#4701)', async () => {
+  const file = new File(['audio'], 'voice.wav', { type: 'audio/wav' });
+  const done = vi.fn();
+  mock.save.mockResolvedValue({ id: 'saved', name: 'Voice' });
+  const { container } = render(<SaveProfileForm file={file} onDone={done} selectOnSave={false} />);
+  fireEvent.change(screen.getByLabelText('clone.profile_name'), { target: { value: 'Voice' } });
+  fireEvent.change(screen.getByLabelText('clone.profile_description'), {
+    target: { value: '  warm narrator, studio mic ' },
+  });
+  fireEvent.submit(container.querySelector('form')!);
+  await waitFor(() => expect(done).toHaveBeenCalledOnce());
+  expect(mock.save).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'Voice', description: 'warm narrator, studio mic' }),
+  );
+});
+
 it('opens optional details and explains a failed automatic transcription', async () => {
   const retry = vi.fn();
   render(<OptionalDetails transcription={{ state: 'failed', recommended: null, retry }} />);
