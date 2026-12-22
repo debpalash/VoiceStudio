@@ -26,3 +26,23 @@ def test_the_report_marks_engines_by_their_own_policy():
 
     assert parent_self_test_policy(_REGISTRY["funasr"]) == "independent"
     assert parent_self_test_policy(_REGISTRY["whisperx"]) != "independent"
+
+
+def test_engines_loaded_through_get_best_device_declare_it():
+    """The loader reads the self-test there, so "independent" would be a lie."""
+    import inspect
+
+    from services import asr_backend, tts_backend
+
+    for module in (asr_backend, tts_backend):
+        for name, cls in vars(module).items():
+            if not inspect.isclass(cls) or cls.__module__ != module.__name__ or not getattr(cls, "id", None):
+                continue
+            if "= str(get_best_device())" in inspect.getsource(cls):
+                assert parent_policy(cls) != "independent", name
+
+
+def parent_policy(cls):
+    from services.engine_routing import parent_self_test_policy
+
+    return parent_self_test_policy(cls)

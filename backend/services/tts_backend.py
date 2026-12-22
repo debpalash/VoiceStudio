@@ -2723,6 +2723,7 @@ class Caramel2Backend(TTSBackend):
 
     id = "caramel-2"
     display_name = "Caramel-2"
+    gpu_self_test_policy = "forceable"  # model_manager.get_best_device()
     gpu_compat = ("cuda", "rocm", "mps", "cpu")
     supports_cloning = False
     supports_voice_design = False
