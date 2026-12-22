@@ -4960,6 +4960,7 @@
     "no_dub": "Zatím nevygenerováno",
     "no_background": "Žádné oddělené pozadí",
     "other_timing": "Jiné časování",
+    "preview_plays": "Hraje náhled: některá stopa není dostupná.",
     "listen_only": "Jen pro poslech. Export se nemění."
   }
 }

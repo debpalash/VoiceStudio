@@ -4904,6 +4904,7 @@
     "no_dub": "Még nincs legenerálva",
     "no_background": "Nincs leválasztott háttér",
     "other_timing": "Eltérő időzítés",
+    "preview_plays": "Az előnézet szól: egy sáv nem érhető el.",
     "listen_only": "Csak meghallgatásra. Az export nem változik."
   }
 }

@@ -4904,6 +4904,7 @@
     "no_dub": "Not generated yet",
     "no_background": "No separated background",
     "other_timing": "Different timing",
+    "preview_plays": "Playing the preview: a track is unavailable.",
     "listen_only": "Listening only. Export is unchanged."
   }
 }

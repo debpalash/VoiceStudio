@@ -4960,6 +4960,7 @@
     "no_dub": "Jeszcze nie wygenerowano",
     "no_background": "Brak oddzielonego tła",
     "other_timing": "Inne taktowanie",
+    "preview_plays": "Gra podgląd: jedna ścieżka jest niedostępna.",
     "listen_only": "Tylko do odsłuchu. Eksport się nie zmienia."
   }
 }

@@ -4904,6 +4904,7 @@
     "no_dub": "尚未生成",
     "no_background": "没有分离的背景音",
     "other_timing": "时间轴不同",
+    "preview_plays": "正在播放预览：有音轨不可用。",
     "listen_only": "仅试听，导出内容不变。"
   }
 }

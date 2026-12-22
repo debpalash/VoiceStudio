@@ -4904,6 +4904,7 @@
     "no_dub": "Noch nicht erzeugt",
     "no_background": "Kein getrennter Hintergrund",
     "other_timing": "Abweichendes Timing",
+    "preview_plays": "Vorschau läuft: Eine Spur ist nicht verfügbar.",
     "listen_only": "Nur zum Anhören. Der Export bleibt unverändert."
   }
 }

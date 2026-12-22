@@ -5,14 +5,17 @@ import { Button } from '@/components/ui/button';
 import { usePlaybackClock } from '@/lib/audio/playback-clock';
 import { cn } from '@/lib/utils';
 import {
-  EMPTY_MIX,
+  defaultMix,
+  LANE_GUTTER,
   LANES,
   laneAudible,
+  lanesReplacePreview,
   renderedClips,
   retimed,
   toggleLane,
   type LaneClip,
   type LaneId,
+  type LaneMix,
   type LaneStatus,
 } from './dub-lanes';
 import { useTimelineWaveform } from './timeline-paint';
@@ -30,6 +33,9 @@ export type TrackLanesProps = {
   masterRevision: string;
   /** Whether the preview shows the dubbed language of the dubbed lane. */
   previewIsDub: boolean;
+  /** Whether the dubbed preview mixes the background in, and how loud (1 = as recorded). */
+  previewHasBackground: boolean;
+  backgroundLevel: number;
   sourceDuration: number;
   /** Loudness of the separated voice, when the app already has it. */
   peaks?: number[];
@@ -48,6 +54,8 @@ export function DubTrackLanes({
   master,
   masterRevision,
   previewIsDub,
+  previewHasBackground,
+  backgroundLevel,
   sourceDuration,
   peaks = NO_PEAKS,
   clips,
@@ -64,7 +72,10 @@ export function DubTrackLanes({
   viewport: RefObject<HTMLDivElement | null>;
 }) {
   const { t } = useTranslation();
-  const [mix, setMix] = useState(EMPTY_MIX);
+  // Until the user changes it, the mix follows what the preview contains.
+  const [chosen, setChosen] = useState<LaneMix>();
+  const contained = defaultMix(previewIsDub, previewHasBackground);
+  const mix = chosen ?? contained;
   const [loads, setLoads] = useState<Partial<Record<LaneId, LaneLoad>>>({});
   const players = useRef<Partial<Record<LaneId, HTMLAudioElement | null>>>({});
   const loadOf = (lane: LaneId) => (loads[lane]?.url === sources[lane] ? loads[lane] : undefined);
@@ -81,13 +92,20 @@ export function DubTrackLanes({
   ) as Record<LaneId, LaneStatus>;
   const flags = (test: (lane: LaneId) => boolean) =>
     Object.fromEntries(LANES.map((lane) => [lane, test(lane)])) as Record<LaneId, boolean>;
-  const sync = useDubLanePlayback({
+  const decision = lanesReplacePreview(mix, status);
+  const { sync, failed } = useDubLanePlayback({
     master,
     players,
-    playable: flags((lane) => status[lane] === 'ready'),
+    replace: decision === 'replace',
+    ready: flags((lane) => status[lane] === 'ready'),
     audible: flags((lane) => laneAudible(mix, lane, status)),
+    extra: flags((lane) => decision === 'keep' && contained.muted.includes(lane)),
+    backgroundGain: previewIsDub ? backgroundLevel : 1,
     revision: masterRevision,
   });
+  // The preview stays the sound; its own lanes cannot be changed until the rest can play.
+  const previewPlays =
+    failed || (decision === 'keep' && LANES.some((lane) => status[lane] === 'ready'));
 
   const names: Record<LaneId, string> = {
     original: t('dubTracks.original'),
@@ -101,11 +119,23 @@ export function DubTrackLanes({
   };
 
   return (
-    <div data-slot="dub-track-lanes" style={{ width }} className="relative mt-1">
+    <div data-slot="dub-track-lanes" style={{ width }} className="relative mt-0.5">
       {LANES.map((lane) => (
-        <div key={lane} data-lane={lane} data-status={status[lane]} className="mt-1">
-          <div className="sticky start-0 flex w-fit items-center gap-1 text-[10px] text-muted-foreground">
-            <span className="font-medium">{names[lane]}</span>
+        // Time runs left to right, so the name column stays on the left in every language.
+        <div
+          key={lane}
+          dir="ltr"
+          data-lane={lane}
+          data-status={status[lane]}
+          className="mt-0.5 flex h-6 items-center"
+        >
+          <div
+            className="sticky left-0 z-[3] flex h-full shrink-0 items-center gap-0.5 bg-card pe-1 text-[10px] text-muted-foreground"
+            style={{ width: LANE_GUTTER }}
+          >
+            <span dir="auto" title={names[lane]} className="min-w-0 flex-1 truncate font-medium">
+              {names[lane]}
+            </span>
             {(
               [
                 ['muted', t('player.mute'), mix.muted.includes(lane) ? VolumeXIcon : Volume2Icon],
@@ -119,32 +149,39 @@ export function DubTrackLanes({
                 aria-pressed={mix[kind].includes(lane)}
                 aria-label={`${label} · ${names[lane]}`}
                 title={label}
-                disabled={status[lane] !== 'ready'}
-                onClick={() => setMix((value) => toggleLane(value, kind, lane))}
+                disabled={
+                  status[lane] !== 'ready' || (previewPlays && !contained.muted.includes(lane))
+                }
+                onClick={() => setChosen(toggleLane(mix, kind, lane))}
               >
                 <Icon />
               </Button>
             ))}
-            {(status[lane] === 'missing' || status[lane] === 'timing') && (
-              <span role="status">
-                {status[lane] === 'timing' ? t('dubTracks.other_timing') : reasons[lane]}
-              </span>
-            )}
           </div>
           <div
             className={cn(
-              'relative h-7 overflow-hidden rounded-md border border-border/50 bg-muted/20',
+              'relative h-full min-w-0 flex-1 rounded-md border border-border/50 bg-muted/20',
+              status[lane] === 'ready' && 'overflow-hidden',
               status[lane] === 'ready' && !laneAudible(mix, lane, status) && 'opacity-40',
               status[lane] !== 'ready' && 'border-dashed',
             )}
           >
+            {(status[lane] === 'missing' || status[lane] === 'timing') && (
+              <span
+                role="status"
+                dir="auto"
+                className="absolute inset-0 truncate px-2 text-[10px] leading-[22px] text-muted-foreground"
+              >
+                {status[lane] === 'timing' ? t('dubTracks.other_timing') : reasons[lane]}
+              </span>
+            )}
             {status[lane] === 'ready' && lane === 'original' && (
               <LaneWave peaks={peaks} duration={duration} sourceDuration={sourceDuration} />
             )}
             {status[lane] === 'ready' && lane === 'background' && (
               <span
                 aria-hidden="true"
-                className="absolute inset-y-2 left-0 rounded-sm bg-muted-foreground/25"
+                className="absolute inset-y-1.5 left-0 rounded-sm bg-muted-foreground/25"
                 style={{ width: `${Math.min(1, sourceDuration / duration || 1) * 100}%` }}
               />
             )}
@@ -191,8 +228,14 @@ export function DubTrackLanes({
           )}
         </div>
       ))}
-      <Playhead source={playbackSource} duration={duration} />
-      <p className="sticky start-0 mt-1 w-fit text-[10px] text-muted-foreground">
+      <div
+        className="pointer-events-none absolute inset-y-0 right-0 z-[2]"
+        style={{ left: LANE_GUTTER }}
+      >
+        <Playhead source={playbackSource} duration={duration} />
+      </div>
+      <p className="sticky left-0 mt-0.5 w-fit text-[10px] text-muted-foreground">
+        {previewPlays && <span role="status">{t('dubTracks.preview_plays')} </span>}
         {t('dubTracks.listen_only')}
       </p>
     </div>
@@ -206,7 +249,7 @@ function Playhead({ source, duration }: { source: string; duration: number }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-y-0 z-[2] w-px bg-primary"
+      className="absolute inset-y-0 w-px bg-primary"
       style={{ left: `${(Math.min(playback.time, duration) / duration) * 100}%` }}
     />
   );
@@ -350,7 +393,7 @@ function ClipLane({
           aria-setsize={clips.length}
           aria-label={`${t('clone.text_label')} ${clip.index + 1}`}
           className={cn(
-            'absolute inset-y-1 min-w-0 overflow-hidden rounded-sm border border-primary/40 bg-primary/20 text-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'absolute inset-y-0.5 min-w-0 overflow-hidden rounded-sm border border-primary/40 bg-primary/20 text-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring',
             clip.id === selectedId && 'border-primary bg-primary/40',
           )}
           style={{

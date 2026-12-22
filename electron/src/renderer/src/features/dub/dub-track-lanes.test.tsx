@@ -15,7 +15,18 @@ vi.mock('@/lib/audio/playback-clock', () => ({
   requestPlaybackSeek: vi.fn(),
 }));
 
+const gain = { value: 1 };
+class FakeAudioContext {
+  state = 'running';
+  destination = {};
+  resume = () => Promise.resolve();
+  createGain = () => ({ gain, connect: () => {} });
+  createMediaElementSource = () => ({ connect: () => {} });
+}
+
 beforeEach(() => {
+  gain.value = 1;
+  vi.stubGlobal('AudioContext', FakeAudioContext);
   localStorage.clear();
   vi.clearAllMocks();
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -74,10 +85,20 @@ const audio = (lane: string) =>
   document.querySelector<HTMLAudioElement>(`audio[data-lane-audio="${lane}"]`)!;
 const lane = (name: string) => document.querySelector<HTMLElement>(`[data-lane="${name}"]`)!;
 const tracks = () => screen.getByRole('button', { name: 'exportModal.tracks' });
-function load(name: string, duration = 10) {
+async function load(name: string, duration = 10) {
   Object.defineProperty(audio(name), 'duration', { configurable: true, value: duration });
-  act(() => void fireEvent.loadedMetadata(audio(name)));
+  await act(async () => void fireEvent.loadedMetadata(audio(name)));
 }
+async function loadAll(duration = 10) {
+  for (const name of ['original', 'dubbed', 'background']) {
+    if (audio(name)) await load(name, name === 'dubbed' ? duration : 10);
+  }
+}
+const fail = async (name: string) => {
+  await act(async () => void fireEvent.error(audio(name)));
+};
+const heard = () =>
+  ['original', 'dubbed', 'background'].filter((name) => audio(name) && !audio(name).muted);
 const mute = (name: string) =>
   screen.getByRole('button', { name: `player.mute · dubTracks.${name}` });
 const solo = (name: string) =>
@@ -91,19 +112,17 @@ it('is off by default: no lanes, no audio, and the preview is left alone', () =>
   expect(master.muted).toBe(false);
 });
 
-it('remembers Tracks, takes over listening and gives it back', () => {
+it('remembers Tracks, takes over listening and gives it back', async () => {
   const { master, unmount, model } = setup();
   fireEvent.click(tracks());
   expect(audio('dubbed').getAttribute('src')).toContain(
     '/dub/download-audio/job?lang=es&preserve_bg=false&publication=r1',
   );
-  expect(master.muted).toBe(false); // nothing can play yet
-  load('original');
-  load('dubbed');
-  load('background');
-  expect(master.muted).toBe(true);
-  fireEvent.click(tracks());
-  expect(master.muted).toBe(false);
+  await loadAll();
+  expect(gain.value).toBe(0);
+  expect(master.muted).toBe(false); // the control keeps showing the user's state
+  await act(async () => fireEvent.click(tracks()));
+  expect(gain.value).toBe(1);
   expect(document.querySelector('audio')).toBeNull();
   fireEvent.click(tracks());
   unmount();
@@ -111,54 +130,121 @@ it('remembers Tracks, takes over listening and gives it back', () => {
   expect(tracks().getAttribute('aria-pressed')).toBe('true');
 });
 
-it('mutes and solos for listening, and keeps lanes on the preview clock', () => {
+it('starts sounding like the preview did, and follows a preview switch', async () => {
+  const { model, rerender } = setup();
+  fireEvent.click(tracks());
+  await loadAll();
+  expect(heard()).toEqual(['original', 'background']);
+  const dub = { ...model, preview: 'es' } as DubPageModel;
+  await act(async () => rerender(<DubSegmentTimeline model={dub} />));
+  expect(heard()).toEqual(['dubbed', 'background']);
+  await act(async () => fireEvent.click(mute('background')));
+  await act(async () => rerender(<DubSegmentTimeline model={model} />));
+  expect(heard()).toEqual(['dubbed']); // the user's mix stays theirs
+});
+
+it('leaves the background out for a dub previewed without it', async () => {
+  const base = setup();
+  const session = { ...base.model.session, exportOptions: { preserveBg: false } };
+  cleanup();
+  setup({ preview: 'es', session });
+  fireEvent.click(tracks());
+  await loadAll();
+  expect(heard()).toEqual(['dubbed']);
+});
+
+it('silences every lane with the preview mute, and never changes that mute', async () => {
+  const { master } = setup();
+  master.muted = true; // muted before Tracks
+  fireEvent.click(tracks());
+  await loadAll();
+  expect(heard()).toEqual([]);
+  expect(master.muted).toBe(true);
+  master.muted = false;
+  await act(async () => void fireEvent(master, new Event('volumechange')));
+  expect(master.muted).toBe(false);
+  expect(heard()).toEqual(['original', 'background']);
+  master.muted = true;
+  await act(async () => void fireEvent(master, new Event('volumechange')));
+  expect([master.muted, heard().length]).toEqual([true, 0]);
+  await act(async () => fireEvent.click(tracks()));
+  expect([master.muted, gain.value]).toEqual([true, 1]);
+});
+
+it('waits for every lane before taking over', async () => {
+  const play = vi.mocked(HTMLMediaElement.prototype.play);
+  const { master } = setup();
+  Object.defineProperty(master, 'paused', { configurable: true, value: false });
+  fireEvent.click(tracks());
+  await load('original');
+  await load('dubbed');
+  expect(gain.value).toBe(1);
+  expect(play).not.toHaveBeenCalled();
+  await load('background');
+  expect(gain.value).toBe(0);
+  expect(play).toHaveBeenCalled();
+});
+
+it('keeps the preview when a lane it needs fails, and says so', async () => {
+  setup();
+  fireEvent.click(tracks());
+  await load('original');
+  await load('dubbed');
+  await fail('background');
+  expect(gain.value).toBe(1);
+  expect(screen.getByText('dubTracks.preview_plays')).toBeTruthy();
+  expect(lane('background').textContent).toContain('dubTracks.no_background');
+  expect((mute('original') as HTMLButtonElement).disabled).toBe(true); // part of the preview
+  expect((mute('dubbed') as HTMLButtonElement).disabled).toBe(false);
+  await act(async () => fireEvent.click(mute('dubbed')));
+  expect(audio('dubbed').muted).toBe(false); // added over the preview
+  expect(gain.value).toBe(1);
+});
+
+it('mutes and solos for listening, and keeps lanes on the preview clock', async () => {
   const { master } = setup();
   fireEvent.click(tracks());
-  ['original', 'dubbed', 'background'].forEach((name) => load(name));
-  const heard = () => ['original', 'dubbed', 'background'].filter((name) => !audio(name).muted);
+  await loadAll();
+  await act(async () => fireEvent.click(mute('dubbed')));
   expect(heard()).toEqual(['original', 'dubbed', 'background']);
-  fireEvent.click(mute('original'));
-  expect(heard()).toEqual(['dubbed', 'background']);
-  fireEvent.click(solo('background'));
+  await act(async () => fireEvent.click(solo('background')));
   expect(heard()).toEqual(['background']);
   master.currentTime = 6;
-  act(() => void fireEvent(master, new Event('seeked')));
+  await act(async () => void fireEvent(master, new Event('seeked')));
   expect(audio('dubbed').currentTime).toBe(6);
   master.playbackRate = 2;
-  act(() => void fireEvent(master, new Event('ratechange')));
+  await act(async () => void fireEvent(master, new Event('ratechange')));
   expect(audio('original').playbackRate).toBe(2);
   expect(screen.getByText('dubTracks.listen_only')).toBeTruthy();
 });
 
-it('shows a lane without audio as empty, with its reason', () => {
+it('shows a lane without audio as empty, with its reason', async () => {
   setup({ previewTracks: [] });
   fireEvent.click(tracks());
   expect(audio('dubbed')).toBeNull();
   expect(lane('dubbed').textContent).toContain('dubTracks.no_dub');
-  act(() => void fireEvent.error(audio('original')));
+  await fail('original');
   expect(lane('original').textContent).toContain('dubTracks.no_voice');
   expect((mute('original') as HTMLButtonElement).disabled).toBe(true);
 });
 
-it('does not overlay a retimed dub on the source timeline', () => {
+it('does not overlay a retimed dub on the source timeline', async () => {
   setup();
   fireEvent.click(tracks());
-  load('original');
-  load('dubbed', 14);
+  await loadAll(14);
   expect(lane('dubbed').dataset.status).toBe('timing');
   expect(lane('original').dataset.status).toBe('ready');
   cleanup();
   setup({ preview: 'es' });
-  load('original'); // Tracks was remembered
-  load('dubbed', 14);
+  await loadAll(14); // Tracks was remembered
   expect(lane('dubbed').dataset.status).toBe('ready');
   expect(lane('original').dataset.status).toBe('timing');
 });
 
-it('selects the line of a clip and plays it with the existing range action', () => {
+it('selects the line of a clip and plays it with the existing range action', async () => {
   const { select } = setup();
   fireEvent.click(tracks());
-  load('dubbed');
+  await load('dubbed');
   const list = screen.getByRole('listbox', { name: 'dubTracks.dubbed' });
   const clips = () => [...list.querySelectorAll<HTMLElement>('[data-lane-clip]')];
   fireEvent.click(clips()[1]);
@@ -169,10 +255,10 @@ it('selects the line of a clip and plays it with the existing range action', () 
   expect(requestPlaybackRange).toHaveBeenCalledWith('dub-job', 0, 4, 'original', '/dub/media/job');
 });
 
-it('stays light with hundreds of lines', () => {
+it('stays light with hundreds of lines', async () => {
   setup({}, 900);
   fireEvent.click(tracks());
-  load('dubbed');
+  await load('dubbed');
   const list = screen.getByRole('listbox', { name: 'dubTracks.dubbed' });
   expect(list.querySelectorAll('[data-lane-clip]').length).toBeLessThan(3);
   expect(list.querySelector('path')!.getAttribute('d')!.split('M').length - 1).toBe(900);

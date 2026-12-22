@@ -4904,6 +4904,7 @@
     "no_dub": "Inte genererad än",
     "no_background": "Ingen separerad bakgrund",
     "other_timing": "Annan timing",
+    "preview_plays": "Förhandsvisningen spelas: ett spår saknas.",
     "listen_only": "Endast för lyssning. Exporten ändras inte."
   }
 }

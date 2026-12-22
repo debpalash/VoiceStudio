@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import {
-  EMPTY_MIX,
+  defaultMix,
+  lanesReplacePreview,
   followPlayer,
   laneAudible,
   renderedClips,
@@ -17,7 +18,7 @@ const ready: Record<'original' | 'dubbed' | 'background', LaneStatus> = {
 };
 
 it('routes mute and solo, and ignores a solo with nothing to play', () => {
-  const soloed = toggleLane(EMPTY_MIX, 'solo', 'dubbed');
+  const soloed = toggleLane({ muted: [], solo: [] }, 'solo', 'dubbed');
   expect(laneAudible(soloed, 'dubbed', ready)).toBe(true);
   expect(laneAudible(soloed, 'original', ready)).toBe(false);
   expect(laneAudible(soloed, 'original', { ...ready, dubbed: 'missing' })).toBe(true);
@@ -98,4 +99,28 @@ it('gives elements only to usable clips on screen in a long project', () => {
   const zoomed = renderedClips(clips, { from: 400, to: 480, secondsPerPixel: 0.08 }, ['c5']);
   expect(zoomed.length).toBeLessThan(30);
   expect(zoomed[0].id).toBe('c5');
+});
+
+it('starts from what the preview contains', () => {
+  expect(defaultMix(false, true).muted).toEqual(['dubbed']);
+  expect(defaultMix(true, true).muted).toEqual(['original']);
+  expect(defaultMix(true, false).muted).toEqual(['original', 'background']);
+});
+
+it('replaces the preview only when every wanted lane is there', () => {
+  const mix = defaultMix(true, true);
+  expect(lanesReplacePreview(mix, { ...ready, background: 'loading' })).toBe('loading');
+  expect(lanesReplacePreview(mix, ready)).toBe('replace');
+  expect(lanesReplacePreview(mix, { ...ready, original: 'missing' })).toBe('replace');
+  expect(lanesReplacePreview(mix, { ...ready, background: 'missing' })).toBe('keep');
+  expect(
+    lanesReplacePreview(toggleLane(mix, 'solo', 'dubbed'), { ...ready, background: 'missing' }),
+  ).toBe('replace');
+});
+
+it('lets the preview mute and volume rule the lanes', () => {
+  const master = player({ muted: true, volume: 0.5 });
+  const lane = player();
+  followPlayer(master, lane, { playable: true, audible: true, gain: 0.5 });
+  expect([lane.muted, lane.volume, master.muted]).toEqual([true, 0.25, true]);
 });

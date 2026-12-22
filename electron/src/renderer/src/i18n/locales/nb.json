@@ -4904,6 +4904,7 @@
     "no_dub": "Ikke generert ennå",
     "no_background": "Ingen separat bakgrunn",
     "other_timing": "Annen timing",
+    "preview_plays": "Spiller forhåndsvisningen: et spor mangler.",
     "listen_only": "Kun for lytting. Eksporten endres ikke."
   }
 }

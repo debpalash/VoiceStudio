@@ -675,11 +675,18 @@ scrolling and zooming with them. The choice is remembered on this device.
 | Dubbed voice | The generated voice track of the previewed (or edited) language, one clip per line | That language has not been generated |
 | Background | The separated music and effects | The source was not separated |
 
-While any lane can play, the lanes are what you hear and the preview picture is
-silent; they follow its play, pause, seek and speed. Each lane has mute and
-solo. This is listening only: exports are not changed. Click a clip to select
-its line; double-click it, or press Enter, to play that line. Arrow keys, Home
-and End move between clips.
+Switching Tracks on sounds like the preview did just before: previewing a dub
+starts with **Original voice** muted, previewing **Original** starts with
+**Dubbed voice** muted, and **Background** is muted when the dub preview leaves
+it out. The mix follows a preview switch until you change it.
+
+Once every lane has loaded, the lanes replace the preview's sound and follow its
+play, pause, seek and speed. The preview's own mute and volume control stays
+yours and applies to all lanes. If a lane that should be heard is unavailable,
+the preview keeps playing instead; you can still unmute the other voice to hear
+it over the preview. Each lane has mute and solo. This is listening only:
+exports are not changed. Click a clip to select its line; double-click it, or
+press Enter, to play that line. Arrow keys, Home and End move between clips.
 
 Clips cannot be dragged: a clip is where the rendered speech is, so change a
 line's timing on the line track above and regenerate. A dub that retimes the

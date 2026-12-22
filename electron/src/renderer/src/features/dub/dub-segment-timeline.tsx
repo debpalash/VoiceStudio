@@ -6,6 +6,7 @@ import { apiPath } from '@/lib/api/client';
 import { requestPlaybackRange } from '@/lib/audio/playback-clock';
 import { DubTimeline } from './dub-timeline';
 import { dubCueEditDuration } from './dub-cue-playback';
+import { dubPreservesBackground } from './dub-flow-state';
 import type { LaneClip } from './dub-lanes';
 import { DubTrackLanes } from './dub-track-lanes';
 import { useDubOnsets } from './use-dub-onsets';
@@ -134,6 +135,8 @@ export function DubSegmentTimeline({ model }: { model: DubPageModel }) {
       master: previewPlayer,
       masterRevision: `${playbackSource} ${source}`,
       previewIsDub: preview !== 'original',
+      previewHasBackground: dubPreservesBackground(session),
+      backgroundLevel: (session.exportOptions?.bedLevel ?? 100) / 100,
       sourceDuration: session.duration || 0,
       peaks: wave.source === 'vocals' ? wave.peaks : undefined,
       clips,

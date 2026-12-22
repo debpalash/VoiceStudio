@@ -1,32 +1,48 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { followPlayer, LANES, type LaneId } from './dub-lanes';
+import { silencePreview } from './preview-silencer';
 
 type Flags = Record<LaneId, boolean>;
 
-const MEDIA_EVENTS = ['play', 'playing', 'pause', 'ended', 'ratechange', 'timeupdate'] as const;
+const MEDIA_EVENTS = [
+  'play',
+  'playing',
+  'pause',
+  'ended',
+  'ratechange',
+  'volumechange',
+  'timeupdate',
+] as const;
 
 /**
- * Lane players follow the preview player. While any lane can play, the preview
- * is muted so nothing is heard twice; its own mute state comes back afterwards.
- * Nothing here touches the project or its exported audio.
+ * Lane players follow the preview player. With `replace`, the preview is
+ * silenced and the lanes are what is heard. Otherwise the preview keeps playing
+ * and only lanes it does not already contain (`extra`) play over it. Nothing
+ * here touches the project, its exported audio, or the preview's mute state.
  */
 export function useDubLanePlayback({
   master,
   players,
-  playable,
+  replace,
+  ready,
   audible,
+  extra,
+  backgroundGain,
   revision,
 }: {
   master: RefObject<HTMLMediaElement | null>;
   players: RefObject<Partial<Record<LaneId, HTMLAudioElement | null>>>;
-  playable: Flags;
+  replace: boolean;
+  ready: Flags;
   audible: Flags;
-  /** Changes whenever the preview player is replaced. */
+  extra: Flags;
+  backgroundGain: number;
+  /** Changes whenever the preview player or its media is replaced. */
   revision: string;
 }) {
-  const flags = useRef({ playable, audible });
-  flags.current = { playable, audible };
-  const takeover = LANES.some((lane) => playable[lane]);
+  const [held, setHeld] = useState<boolean | null>(null);
+  const input = useRef({ replace, ready, audible, extra, backgroundGain, held });
+  input.current = { replace, ready, audible, extra, backgroundGain, held };
   const sync = useRef<(seek?: boolean) => void>(() => {});
 
   useEffect(() => {
@@ -34,12 +50,14 @@ export function useDubLanePlayback({
     if (!media) return;
     const lanes = players.current;
     sync.current = (seek = false) => {
+      const now = input.current;
       for (const lane of LANES) {
         const player = lanes[lane];
         if (player)
           followPlayer(media, player, {
-            playable: flags.current.playable[lane],
-            audible: flags.current.audible[lane],
+            playable: now.ready[lane] && (now.replace ? now.held === true : now.extra[lane]),
+            audible: now.audible[lane],
+            gain: lane === 'background' ? now.backgroundGain : 1,
             seek,
           });
       }
@@ -50,14 +68,12 @@ export function useDubLanePlayback({
       for (const lane of LANES) lanes[lane]?.pause();
     };
     for (const event of MEDIA_EVENTS) media.addEventListener(event, follow);
-    media.addEventListener('volumechange', follow);
     media.addEventListener('seeking', jump);
     media.addEventListener('seeked', jump);
     media.addEventListener('waiting', wait);
     jump();
     return () => {
       for (const event of MEDIA_EVENTS) media.removeEventListener(event, follow);
-      media.removeEventListener('volumechange', follow);
       media.removeEventListener('seeking', jump);
       media.removeEventListener('seeked', jump);
       media.removeEventListener('waiting', wait);
@@ -68,22 +84,28 @@ export function useDubLanePlayback({
 
   useEffect(() => {
     const media = master.current;
-    if (!media || !takeover) return;
-    const wasMuted = media.muted;
-    const hold = () => {
-      if (!media.muted) media.muted = true;
-    };
-    hold();
-    media.addEventListener('volumechange', hold);
+    if (!media || !replace) return;
+    let release: (() => void) | null = null;
+    let cancelled = false;
+    void silencePreview(media).then((restore) => {
+      if (cancelled) {
+        restore?.();
+        return;
+      }
+      release = restore;
+      setHeld(Boolean(restore));
+    });
     return () => {
-      media.removeEventListener('volumechange', hold);
-      media.muted = wasMuted;
+      cancelled = true;
+      release?.();
+      setHeld(null);
     };
-  }, [master, takeover, revision]);
+  }, [master, replace, revision]);
 
   useEffect(() => {
     sync.current();
   });
 
-  return sync;
+  // `failed`: the preview cannot be silenced here, so it stays the sound.
+  return { sync, failed: replace && held === false };
 }

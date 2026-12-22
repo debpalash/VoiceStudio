@@ -4932,6 +4932,7 @@
     "no_dub": "Aún sin generar",
     "no_background": "Sin fondo separado",
     "other_timing": "Sincronización distinta",
+    "preview_plays": "Suena la vista previa: falta una pista.",
     "listen_only": "Solo para escuchar. La exportación no cambia."
   }
 }

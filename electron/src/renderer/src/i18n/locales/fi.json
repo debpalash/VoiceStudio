@@ -4904,6 +4904,7 @@
     "no_dub": "Ei vielä luotu",
     "no_background": "Ei eroteltua taustaa",
     "other_timing": "Eri ajoitus",
+    "preview_plays": "Esikatselu soi: yksi raita ei ole saatavilla.",
     "listen_only": "Vain kuunteluun. Vienti ei muutu."
   }
 }

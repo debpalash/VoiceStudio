@@ -4932,6 +4932,7 @@
     "no_dub": "Pas encore générée",
     "no_background": "Aucun fond séparé",
     "other_timing": "Minutage différent",
+    "preview_plays": "Lecture de l’aperçu : une piste est indisponible.",
     "listen_only": "Écoute uniquement. L’export reste inchangé."
   }
 }

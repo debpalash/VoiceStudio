@@ -4904,6 +4904,7 @@
     "no_dub": "Nog niet gegenereerd",
     "no_background": "Geen gescheiden achtergrond",
     "other_timing": "Andere timing",
+    "preview_plays": "Voorbeeld speelt: een spoor is niet beschikbaar.",
     "listen_only": "Alleen om te luisteren. De export verandert niet."
   }
 }
