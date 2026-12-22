@@ -210,8 +210,10 @@ Use this when the app cannot finish a download itself. Models live in a standard
 Hugging Face cache: one `models--<owner>--<name>` folder per model.
 
 **Find the folder.** **Settings → Storage** shows the models folder, and can move it
-to another drive. If you chose the folder yourself, use it as shown. If it is still
-the default (`…/.cache/huggingface`, or your `HF_HOME`), use the `hub` folder inside it.
+to another drive. Use the shown folder as it is, except in two cases that need the
+`hub` folder inside it: the default `~/.cache/huggingface` on macOS and Linux, and a
+folder you set with `HF_HOME`. If models are already installed, the right folder is the
+one that holds their `models--…` folders.
 
 **Then add the model**, either way:
 
@@ -229,7 +231,7 @@ the default (`…/.cache/huggingface`, or your `HF_HOME`), use the `hub` folder 
   If `huggingface.co` is blocked, set both `HF_ENDPOINT=https://hf-mirror.com` and
   `HF_HUB_DISABLE_IMPLICIT_TOKEN=1` first. Without the second, `hf` sends your saved
   Hugging Face token to the mirror. Models that need a token have to come from
-  `huggingface.co` itself.
+  `huggingface.co` itself: remove both settings before downloading those.
 - **From another computer** that already has it: copy the whole
   `models--<owner>--<name>` folder, with everything inside. Some models need others
   too: speaker diarization (`pyannote/speaker-diarization-3.1`) also needs
@@ -237,8 +239,9 @@ the default (`…/.cache/huggingface`, or your `HF_HOME`), use the `hub` folder 
   downloading it needs a Hugging Face token with access to those repositories.
 
 If you used `hf` and the model's folder already has a file named `voicestudio-revision`
-or `refs/main`, open it in a text editor and make sure it contains the `<revision>` you
-downloaded: VoiceStudio loads the version named there.
+or `refs/main`, an older version may be recorded there. Write the `<revision>` you
+downloaded into `voicestudio-revision` (create it if needed, with no file extension) and
+leave `refs/main` alone.
 
 Restart VoiceStudio. If **Model Catalogue** still does not show the model as
 installed, press **Install**: finished files are reused, not downloaded again. On a
