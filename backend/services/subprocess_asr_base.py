@@ -21,6 +21,7 @@ only process isolation.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import os
@@ -64,6 +65,11 @@ class SubprocessASRBackend(SubprocessBackend):
         """Prove the lazy ASR sidecar is ready for the shared loader."""
         with self._lock:
             self._spawn()
+
+    def _supervise(self):
+        """What watches the child while it answers; an engine may let a
+        cancelled request stop it (inference_cancellation.supervise_child)."""
+        return contextlib.nullcontext()
 
     # ── ASR surface ────────────────────────────────────────────────────────
     @staticmethod
@@ -158,18 +164,19 @@ class SubprocessASRBackend(SubprocessBackend):
                 from services.asr_backend import whisper_request_options
                 request = whisper_request_options(
                     language, initial_prompt, temperature, task)
-                self._send({
-                    "op": "transcribe",
-                    "audio_path": str(audio_path),
-                    "word_timestamps": bool(word_timestamps),
-                    "decode_options": asr_decode_defaults(),
-                    # Sent only when set, so a frame without them is
-                    # byte-identical to before.
-                    **({"request_options": request} if request else {}),
-                })
-                timeout_s = remaining_s(deadline)
-                reply = self._recv_with_timeout(timeout_s)
-                timed_out = self._last_recv_timed_out
+                with self._supervise():
+                    self._send({
+                        "op": "transcribe",
+                        "audio_path": str(audio_path),
+                        "word_timestamps": bool(word_timestamps),
+                        "decode_options": asr_decode_defaults(),
+                        # Sent only when set, so a frame without them is
+                        # byte-identical to before.
+                        **({"request_options": request} if request else {}),
+                    })
+                    timeout_s = remaining_s(deadline)
+                    reply = self._recv_with_timeout(timeout_s)
+                    timed_out = self._last_recv_timed_out
                 if not reply:
                     # EOF can arrive before Windows updates poll(); retire the
                     # stale handle so an immediate retry respawns the sidecar.

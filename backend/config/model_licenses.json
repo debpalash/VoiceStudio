@@ -4587,6 +4587,48 @@
         ],
         "identified_components": []
       }
+    },
+    {
+      "id": "CohereLabs/cohere-transcribe-2.0-nano",
+      "license": "apache-2.0",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "Cohere",
+      "source_url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+      "evidence_url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano/blob/bb5db01cc62986c11ea68c7e141ca95a262cc35b/README.md",
+      "revision": "bb5db01cc62986c11ea68c7e141ca95a262cc35b",
+      "engines": [
+        "cohere-transcribe"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Licence identifier is upstream model-card metadata, not verified permission for this distribution. Component terms and attribution text require review.",
+      "runtime_revision": "bb5db01cc62986c11ea68c7e141ca95a262cc35b",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
     }
   ],
   "dynamic_assets": [

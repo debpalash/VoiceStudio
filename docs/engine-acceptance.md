@@ -22,6 +22,7 @@ Every engine in the tree owns at least one job. A job has exactly one holder.
 | Bilingual reference-free voice design and direction | `audiocpp` |
 | Best transcription accuracy | `whisperx`, `faster-whisper` |
 | Fastest Apple-Silicon transcription | `parakeet-mlx`, `mlx-whisper` |
+| Fast multilingual file transcription without Apple Silicon (opt-in; no Intel Mac) | `cohere-transcribe` |
 | Crash isolation for transcription | `faster-whisper-isolated` |
 
 A proposal must either **take a job from its current holder** (with numbers) or
@@ -64,6 +65,11 @@ which is a property of the bar, not a judgement of the contributor.
    difference between breadth and debt.
 7. **Demand evidence.** A real request, a real workflow, a real user. Ideally
    someone already working around its absence.
+
+`cohere-transcribe` (#4818): component rights are listed in
+[engines/cohere-transcribe-nano.md](engines/cohere-transcribe-nano.md#rights).
+The weights and model code are stated as Apache-2.0, the tokenizers carry no
+separate statement, and commercial clearance is still unreviewed.
 
 ## Deprecation
 
