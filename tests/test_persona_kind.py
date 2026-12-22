@@ -354,3 +354,23 @@ def test_voice_and_project_bundles_keep_the_description(
     with db.db_conn() as conn:
         row = conn.execute("SELECT description FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
     assert row["description"] == expected
+
+
+def test_the_apps_importer_keeps_a_voice_bundles_description(iso):
+    """The app imports ``.omnivoice`` files through /personas/import."""
+    _, db, marketplace = iso
+    from fastapi import UploadFile
+    from api.routers import personas
+
+    metadata = marketplace._bundle_metadata({"name": "Noted", "description": "Warm narrator"})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("metadata.json", json.dumps(metadata))
+        zf.writestr("ref_audio.wav", _wav_bytes())
+    file = UploadFile(filename="noted.omnivoice", file=io.BytesIO(buf.getvalue()))
+    result = asyncio.run(personas.import_persona(file))
+    with db.db_conn() as conn:
+        row = conn.execute(
+            "SELECT description FROM voice_profiles WHERE id=?", (result["profile_id"],)
+        ).fetchone()
+    assert row["description"] == "Warm narrator"
