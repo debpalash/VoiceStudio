@@ -120,3 +120,30 @@ def test_a_lookup_while_a_retired_engine_unloads_gets_a_new_one(loads, monkeypat
         monkeypatch.setattr(OmniVoiceMLXBackend, "unload", look_up_then_unload)
     assert during[0] is not engine
     assert tts_backend._ENGINE_INSTANCES[OmniVoiceMLXBackend] is during[0]
+
+
+def test_a_lookup_while_an_idle_engine_unloads_gets_a_new_one(loads, monkeypatch):
+    engine = tts_backend.get_engine_instance(OmniVoiceMLXBackend)
+    during = []
+    unload = OmniVoiceMLXBackend.unload
+
+    def look_up_then_unload(self):
+        during.append(tts_backend.get_engine_instance(OmniVoiceMLXBackend))
+        unload(self)
+
+    monkeypatch.setattr(OmniVoiceMLXBackend, "unload", look_up_then_unload)
+    assert tts_backend._retire_engine(engine) is True
+    assert during[0] is not engine
+
+
+def test_an_engine_evicted_for_memory_is_not_loaded_again(loads, monkeypatch):
+    from api.routers import engines
+    from services import engine_memory
+
+    monkeypatch.setattr(engines, "_ENGINE_INSTANCES", tts_backend._ENGINE_INSTANCES)
+    held = tts_backend.get_engine_instance(OmniVoiceMLXBackend)
+    held.ensure_ready()
+    assert engine_memory._evict_instance_cache(keep_cls=None) == ["omnivoice-mlx"]
+    held.ensure_ready()  # a request that looked it up before the eviction
+    assert held._model is None
+    assert loads == [held, tts_backend._ENGINE_INSTANCES[OmniVoiceMLXBackend]]

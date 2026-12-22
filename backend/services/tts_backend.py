@@ -5661,13 +5661,13 @@ def _retire_engine(instance) -> bool:
     deadlock the two in opposite order (every engine lookup would then block).
     """
     with _ENGINE_CACHE_LOCK:
+        # Out of the cache in the same step: a lookup takes a leased engine back
+        # from the retired set and otherwise builds a new one. It never gets an
+        # engine about to be unloaded.
+        if _ENGINE_INSTANCES.get(type(instance)) is instance:
+            _ENGINE_INSTANCES.pop(type(instance))
+            _mark_dropped(instance)
         if _defer_retirement_locked(instance):
-            # Out of the cache in the same step: a lookup takes it back from the
-            # retired set or, once the last lease has claimed it for unloading,
-            # builds a new one. It never gets an engine about to be unloaded.
-            if _ENGINE_INSTANCES.get(type(instance)) is instance:
-                _ENGINE_INSTANCES.pop(type(instance))
-                _mark_dropped(instance)
             return False
     instance.unload()
     return True

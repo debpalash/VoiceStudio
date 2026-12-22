@@ -61,6 +61,7 @@ def _evict_instance_cache(keep_cls) -> list[str]:
                 logger.warning("evict: %s.unload() failed", getattr(cls, "id", cls.__name__),
                                exc_info=True)
             _ENGINE_INSTANCES.pop(cls, None)
+            tts_backend._mark_dropped(inst)
             evicted.append(getattr(cls, "id", cls.__name__))
     return evicted
 
