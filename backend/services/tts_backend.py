@@ -4933,7 +4933,13 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     from core.device_caps import detect_host_caps
     from services.engine_disk_usage import disk_summary_for
     from services.engine_evidence import snapshot as execution_snapshot
-    from services.sidecar_install import install_compute_device
+    try:
+        from services.sidecar_install import install_compute_device
+    except Exception:  # noqa: BLE001 - a broken installer must not empty the engine list
+        logger.warning("list_backends: sidecar installer unavailable", exc_info=True)
+
+        def install_compute_device(_engine_id):
+            return None
     caps = detect_host_caps()
     installable = _sidecar_installable_ids()
 
@@ -4941,7 +4947,10 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     for bid, cls in _REGISTRY.items():
         if not include_hidden and caps.family == "mps" and bid == "omnivoice-subprocess":
             continue
-        cls = _effective_backend_class(bid, cls, caps.family)
+        try:
+            cls = _effective_backend_class(bid, cls, caps.family)
+        except Exception:  # noqa: BLE001 - list the registered class instead
+            logger.warning("list_backends: could not resolve the sidecar of %s", bid, exc_info=True)
         try:
             ok, msg = cls.is_available()
         except Exception:

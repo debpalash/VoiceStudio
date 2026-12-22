@@ -453,3 +453,13 @@ def test_supports_cloning_true_false_and_model_dependent(registry_sandbox):
     # descriptor object itself is always truthy, so passing it through would
     # be a false "clones" claim (same guard as cloning_capable_engine_ids).
     assert out["mlx-audio"]["supports_cloning"] is None
+
+
+def test_a_broken_installer_module_does_not_empty_the_engine_list(monkeypatch):
+    import sys
+
+    from services import tts_backend
+
+    monkeypatch.setitem(sys.modules, "services.sidecar_install", None)  # import raises
+    rows = tts_backend.list_backends()
+    assert rows and all(row["install_device"] is None for row in rows)
