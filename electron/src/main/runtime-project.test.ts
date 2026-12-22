@@ -1389,6 +1389,112 @@ describe('packaged runtime setup', () => {
     };
     await expect(stageRuntimeSources(bundle, project, broken)).rejects.toThrow('ENOSPC');
   });
+  it('falls back to streaming bytes when Windows Store copyfile fails with UNKNOWN (#4879)', async () => {
+    const { bundle, project } = await fixture();
+    await mkdir(join(bundle, 'backend', 'api'), { recursive: true });
+    await mkdir(join(bundle, 'backend', '__pycache__'), { recursive: true });
+    await writeFile(
+      join(bundle, 'backend', 'api', 'dependencies.py'),
+      'def require_local(): pass\n',
+    );
+    await writeFile(join(bundle, 'backend', 'empty.py'), '');
+    await writeFile(join(bundle, 'backend', '__pycache__', 'stale.pyc'), 'bytecode');
+    const wheelBytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0xff, 0x10]);
+    await writeFile(
+      join(bundle, 'vendor', 'wheels', 'docopt-0.6.2-py2.py3-none-any.whl'),
+      wheelBytes,
+    );
+
+    let cpCalls = 0;
+    const storeEncryptedCp = (async (
+      _src: Parameters<typeof cp>[0],
+      dest: Parameters<typeof cp>[1],
+    ) => {
+      cpCalls += 1;
+      // Leave a partial file behind before failing, as fs.cp does mid-tree.
+      await mkdir(String(dest), { recursive: true });
+      await writeFile(join(String(dest), 'partial.tmp'), 'stale');
+      throw Object.assign(
+        new Error(
+          `UNKNOWN: unknown error, copyfile '${join(bundle, 'backend', 'api', 'dependencies.py')}' -> '${join(String(dest), 'api', 'dependencies.py')}'`,
+        ),
+        { code: 'UNKNOWN', syscall: 'copyfile' },
+      );
+    }) as typeof cp;
+
+    await stageRuntimeSources(bundle, project, undefined, {
+      fs: { cp: storeEncryptedCp, rm },
+      retry: { platform: 'win32', sleep: async () => {} },
+    });
+
+    expect(cpCalls).toBe(1);
+    expect(await readFile(join(project, 'backend', 'api', 'dependencies.py'), 'utf8')).toBe(
+      'def require_local(): pass\n',
+    );
+    expect(await readFile(join(project, 'backend', 'empty.py'), 'utf8')).toBe('');
+    expect(
+      await readFile(join(project, 'vendor', 'wheels', 'docopt-0.6.2-py2.py3-none-any.whl')),
+    ).toEqual(wheelBytes);
+    expect(await readFile(join(project, 'uv.lock'), 'utf8')).toBe('uv.lock');
+    expect(existsSync(join(project, 'backend', 'partial.tmp'))).toBe(false);
+    expect(existsSync(join(project, 'backend', '__pycache__'))).toBe(false);
+    expect(existsSync(join(project, 'frontend'))).toBe(false);
+    expect(existsSync(join(project, '.incoming-backend'))).toBe(false);
+  });
+  it('falls back to streaming bytes during in-place mirror when Windows copyfile fails (#4879)', async () => {
+    const { bundle, project } = await fixture();
+    await stageRuntimeSources(bundle, project);
+    await writeFile(join(project, 'backend', 'obsolete.py'), 'old');
+    await writeFile(join(bundle, 'backend', 'main.py'), 'new-from-store');
+    const locked = async () => {
+      throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
+    };
+    const mirrorCopyfileFails = (async (...args: Parameters<typeof cp>) => {
+      if (args[1] === join(project, 'backend')) {
+        throw Object.assign(new Error('UNKNOWN: unknown error, copyfile'), {
+          code: 'UNKNOWN',
+          syscall: 'copyfile',
+        });
+      }
+      return cp(...args);
+    }) as typeof cp;
+
+    await stageRuntimeSources(bundle, project, locked, {
+      fs: { cp: mirrorCopyfileFails, rm },
+      retry: { platform: 'win32', sleep: async () => {} },
+    });
+
+    expect(await readFile(join(project, 'backend', 'main.py'), 'utf8')).toBe('new-from-store');
+    expect(existsSync(join(project, 'backend', 'obsolete.py'))).toBe(false);
+  });
+  it('does not mask non-copyfile UNKNOWN errors or non-Windows copyfile failures (#4879)', async () => {
+    const { bundle, project } = await fixture();
+    const mkdirUnknown = (async () => {
+      throw Object.assign(new Error('UNKNOWN: unknown error, mkdir'), {
+        code: 'UNKNOWN',
+        syscall: 'mkdir',
+      });
+    }) as typeof cp;
+    await expect(
+      stageRuntimeSources(bundle, project, undefined, {
+        fs: { cp: mkdirUnknown, rm },
+        retry: { platform: 'win32', sleep: async () => {} },
+      }),
+    ).rejects.toMatchObject({ code: 'UNKNOWN', syscall: 'mkdir' });
+
+    const copyfileUnknown = (async () => {
+      throw Object.assign(new Error('UNKNOWN: unknown error, copyfile'), {
+        code: 'UNKNOWN',
+        syscall: 'copyfile',
+      });
+    }) as typeof cp;
+    await expect(
+      stageRuntimeSources(bundle, project, undefined, {
+        fs: { cp: copyfileUnknown, rm },
+        retry: { platform: 'linux', sleep: async () => {} },
+      }),
+    ).rejects.toMatchObject({ code: 'UNKNOWN', syscall: 'copyfile' });
+  });
   it('does not leave a ready marker after a failed repair', async () => {
     const { bundle, project } = await fixture();
     await installRuntime(

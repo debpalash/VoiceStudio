@@ -39,6 +39,7 @@ _ABBREVIATIONS = frozenset({
     "inc", "ltd", "corp", "dept", "est", "approx", "vs", "etc",
     "e.g", "i.e", "a.m", "p.m", "u.s", "u.s.a", "u.k",
 })
+_DOTTED_ABBREVIATIONS = tuple(a for a in _ABBREVIATIONS if "." in a)
 
 # Non-Latin sentence enders: Arabic full stop (Urdu "khatma"), Arabic question
 # mark, Devanagari danda / double danda. Without them an Urdu, Persian, Arabic
@@ -303,6 +304,12 @@ def _find_last_sentence_end(text: str, limit: int | None = None) -> int:
             if word in _ABBREVIATIONS:
                 continue
             if word_start >= 0 and text[word_start].isdigit():
+                continue
+            dotted_start = pos - 1
+            while dotted_start >= 0 and (text[dotted_start].isalpha() or text[dotted_start] == "."):
+                dotted_start -= 1
+            dotted = text[dotted_start + 1: pos].lower().lstrip(".")
+            if dotted in _ABBREVIATIONS or any(dotted.endswith("." + a) for a in _DOTTED_ABBREVIATIONS):
                 continue
         if _inside_bracket_tag(text, pos):
             continue

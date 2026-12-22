@@ -124,6 +124,8 @@ A system library the engine needs is missing or too old. The setup screen names 
 
 On Windows the usual one is the Microsoft Visual C++ Redistributable. `OSError: [WinError 1114] A dynamic link library (DLL) initialization routine failed ... torch\lib\c10.dll` while importing `faster_whisper`, `ctranslate2` or `torch` means the installed copy is too old or damaged (VoiceStudio reports its `msvcp140.dll` version when it can read it). Reinstalling the Python packages cannot fix it. Install the latest [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe), restart Windows, then press Retry.
 
+`Querying Python at ... python.exe failed with exit status exit code: 0xc0000135` means Windows could not load a DLL the downloaded Python needs. Install the same redistributable first. If it is already installed, choose a runtime folder outside `AppData` (for example `C:\VoiceStudio`) and retry; the Microsoft Store version sees a redirected copy of `AppData`.
+
 ### `UNSUPPORTED_PLATFORM`
 
 This computer cannot run the local engine, or this is the wrong download for it. See the [macOS guide](macos.md), or connect to an engine on another computer.
@@ -820,17 +822,26 @@ compute device is `cpu`.
 CPU-only build when no NVIDIA driver is present), and neither can drive AMD GPUs. This is not a driver problem on your side.
 ROCm is opt-in on Linux and Windows (macOS has no ROCm), so the installer never
 picks it on its own; the setup screen's GPU check names the installed build and
-the opt-in for your OS. Open
-**Settings → Performance → GPU acceleration**: it names your card, the installed
-PyTorch build and, for every engine, whether it uses the GPU.
+the opt-in for your OS. **Settings → Performance → GPU acceleration** lists
+the GPUs Windows or Linux sees and which engines can use a GPU. It shows
+the installed PyTorch build separately from the adapter detected by Vulkan
+for OmniVoice GGUF. **Active (PyTorch)** can show **CPU** while a GGUF
+self-test confirms speech generation on the GPU. **Usage unavailable** in
+the live monitor means VoiceStudio has no GPU utilization reading. The
+memory allocated by PyTorch excludes the separate GGUF process.
 
-**Fix, by platform:**
+**Voice cloning on Windows and Linux x64** can use a Radeon through Vulkan
+even with CPU-only PyTorch. In the desktop installer, set **Settings →
+Performance → Processing device** to **Auto** and restart the app. Choose
+**OmniVoice (GGUF)** in **Settings → Models** and [run its self-test](../engines/omnivoice-gguf.md#checking-vulkan-on-your-machine).
+The model size picker has a separate Auto setting. If it shows CPU, check
+the device override shown below it.
 
-- **Windows:** supported Windows 11 Radeon cards, including the RX 9070 /
-  9070 XT (RDNA4), can opt into VoiceStudio's ROCm 7.2.1 setup — see the
-  [Windows ROCm guide](windows-rocm.md). Otherwise PyTorch engines stay on the
-  CPU; engines with their own GPU runtime — today audio.cpp (Vulkan) — still use
-  a Radeon: install its runtime from **Settings → Models**.
+**For PyTorch engines**
+
+- **Windows:** eligible Windows 11 Radeon cards, including selected RDNA 2
+  models, can opt into [Windows ROCm setup](windows-rocm.md). Engines with
+  independent runtimes such as audio.cpp can also use Vulkan.
 - **Linux:** set `OMNIVOICE_TORCH_VARIANT=rocm` and run setup again, or use the
   ROCm Docker image — [linux.md — AMD GPU (ROCm)](linux.md#amd-gpu-rocm). The
   ROCm build supports RX 9000 (RDNA4) cards natively; do not set

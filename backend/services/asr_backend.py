@@ -2677,6 +2677,67 @@ def _load_audio_16k_mono_f32(audio_path: str):
         return _decode_audio_16k_mono(audio_path), 16000
 
 
+_SHERPA_OFFLINE_MAX_CHUNK_S = 120.0
+_SHERPA_OFFLINE_WHISPER_MAX_CHUNK_S = 30.0
+_SHERPA_OFFLINE_SEARCH_FRACTION = 0.25
+_SHERPA_OFFLINE_MAX_SEARCH_S = 15.0
+_SHERPA_OFFLINE_FRAME_S = 0.1
+_SHERPA_OFFLINE_MIN_TAIL_S = 1.0
+
+
+def _split_sherpa_offline_chunks(samples, sr: int | float, max_chunk_s: float) -> list:
+    """Partition ``samples`` into bounded chunks, preferring quiet cuts.
+
+    Feeding a long recording into a single sherpa-onnx offline stream exhausts
+    memory (#4885) because offline Conformer/Whisper encoders process the whole
+    sequence in one pass. Audio within ``max_chunk_s`` stays in a single chunk
+    without copying; longer buffers cut at the quietest 100 ms frame inside the
+    tail search window ending at ``max_chunk_s``.
+    """
+    total = len(samples)
+    if total == 0:
+        return []
+    if not sr or sr <= 0 or max_chunk_s <= 0:
+        return [samples]
+    max_samples = max(1, int(round(max_chunk_s * sr)))
+    if total <= max_samples:
+        return [samples]
+
+    import numpy as np
+
+    search_s = min(_SHERPA_OFFLINE_MAX_SEARCH_S, max_chunk_s * _SHERPA_OFFLINE_SEARCH_FRACTION)
+    search_samples = int(round(search_s * sr))
+    frame_len = max(1, int(round(_SHERPA_OFFLINE_FRAME_S * sr)))
+    # Avoid stranding a tiny terminal chunk with zero fbank frames in sherpa-onnx.
+    min_tail = min(int(round(_SHERPA_OFFLINE_MIN_TAIL_S * sr)), max_samples // 2)
+
+    chunks = []
+    start = 0
+    while start < total:
+        end = start + max_samples
+        if end >= total:
+            chunks.append(samples[start:])
+            break
+        upper = end if total - end >= min_tail else max(start + 1, total - min_tail)
+        search_start = max(start + frame_len, upper - search_samples)
+        cut = upper
+        if search_start < upper:
+            window = np.asarray(samples[search_start:upper], dtype=np.float32)
+            n_frames = len(window) // frame_len
+            if n_frames >= 2:
+                frames = window[: n_frames * frame_len].reshape(n_frames, frame_len)
+                energies = np.mean(frames * frames, axis=1)
+                if float(energies.min()) < float(energies.max()):
+                    # Break ties toward the latest quiet frame to keep chunks full.
+                    min_idx = n_frames - 1 - int(np.argmin(energies[::-1]))
+                    cut = search_start + min_idx * frame_len + frame_len // 2
+        if cut <= start:
+            cut = upper
+        chunks.append(samples[start:cut])
+        start = cut
+    return chunks
+
+
 class SherpaDictationBackend(ASRBackend):
     """k2-fsa/sherpa-onnx ONNX dictation engine (CPU, live + offline).
 
@@ -2769,14 +2830,40 @@ class SherpaDictationBackend(ASRBackend):
             text = self._decode_offline(samples, sr)
         return _sherpa_result(text, samples, sr)
 
+    def _offline_max_chunk_s(self) -> float:
+        if getattr(self._spec, "kind", None) == "offline-whisper":
+            return _SHERPA_OFFLINE_WHISPER_MAX_CHUNK_S
+        return _SHERPA_OFFLINE_MAX_CHUNK_S
+
     def _decode_offline(self, samples, sr, hint="") -> str:
         if self._spec.kind == "transcribe-cpp":
             self._ensure_rec()
             return self._rec.decode(samples, sr, hint)["text"]
-        s = self._rec.create_stream()
-        s.accept_waveform(sr, samples)
-        self._rec.decode_stream(s)
-        return (s.result.text or "").strip()
+        max_chunk_s = self._offline_max_chunk_s()
+        chunks = _split_sherpa_offline_chunks(samples, sr, max_chunk_s)
+        if not chunks:
+            return ""
+        if len(chunks) > 1:
+            logger.info(
+                "sherpa-onnx offline decode split %.1fs audio into %d chunks (max=%.0fs)",
+                len(samples) / float(sr), len(chunks), max_chunk_s,
+            )
+        from services.inference_cancellation import current_cancellation
+
+        scope = current_cancellation()
+        parts = []
+        for chunk in chunks:
+            if scope is not None and scope.cancelled.is_set():
+                raise RuntimeError("Inference request was cancelled")
+            s = self._rec.create_stream()
+            s.accept_waveform(sr, chunk)
+            self._rec.decode_stream(s)
+            text = (s.result.text or "").strip()
+            if text:
+                parts.append(text)
+        from services.dictation_cleanup import join_dictation_pieces
+
+        return join_dictation_pieces(parts)
 
     def _decode_online_oneshot(self, samples, sr) -> str:
         """One-shot decode of a whole buffer through the streaming recognizer
@@ -5058,6 +5145,30 @@ def _fw_repo(name: str) -> str | None:
     return name if "/" in name else _FW_ALIAS_REPOS.get(name.lower())
 
 
+def _configured_fw_source(name: str) -> str | None:
+    """:func:`_fw_repo` for the model this install is configured with, which may
+    also be a local folder (a Windows path has no "/"). Never pass a name from a
+    request: this looks at the disk."""
+    return name if name and os.path.isdir(name) else _fw_repo(name)
+
+
+def _holds_local_weights(source: str) -> bool:
+    """True for a user-supplied model folder that has weights in it. Only an
+    absolute path counts: a folder that happens to be named like a repo id in
+    the working directory is not where an engine loads that repo from."""
+    if not os.path.isabs(source):
+        return False
+    try:
+        with os.scandir(source) as entries:
+            return any(
+                entry.name.lower().endswith((".bin", ".safetensors", ".npz", ".pt"))
+                and entry.is_file() and entry.stat().st_size > 0
+                for entry in entries
+            )
+    except OSError:
+        return False
+
+
 def _local_model_source(name: str) -> str:
     """What an ASR backend should hand its loader: the installed snapshot
     directory when ``name`` (repo id or faster-whisper alias) is installed,
@@ -5091,15 +5202,15 @@ def _offline_asr_repo(backend_id: str | None = None) -> str | None:
     when a preloaded ``asr_pipe`` steers selection (Greptile review, #1198)."""
     bid = backend_id or active_backend_id()
     if bid == "whisperx":
-        return _fw_repo(os.environ.get("ASR_MODEL_WHISPERX", "large-v3"))
+        return _configured_fw_source(os.environ.get("ASR_MODEL_WHISPERX", "large-v3"))
     if bid == "faster-whisper":
-        return _fw_repo(faster_whisper_model_id())
+        return _configured_fw_source(faster_whisper_model_id())
     if bid == "faster-whisper-isolated":
         # Mirror the sidecar's own resolution (_asr_sidecar/main.py):
         # ASR_MODEL_FW is a sidecar-only override, otherwise the shared
         # ASR_MODEL_FASTER selection applies — so the preflight can never
         # download a different repo than the sidecar will load.
-        return _fw_repo(
+        return _configured_fw_source(
             os.environ.get("ASR_MODEL_FW")
             or faster_whisper_model_id()
             or _FASTER_WHISPER_DEFAULT
@@ -5157,7 +5268,7 @@ def _capture_whisper_repo() -> str | None:
         # resolve but our alias table doesn't know) yields None here — FAIL
         # OPEN rather than coerce to the default repo and demand a download
         # of a model the user never picked.
-        return _fw_repo(faster_whisper_model_id())
+        return _configured_fw_source(faster_whisper_model_id())
     # Last resort: on a ROCm host the picker's PyTorch fallback loads the ROCm
     # checkpoint, so the preflight has to name that one instead of the default.
     if _rocm_torch():
@@ -5357,8 +5468,19 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
                     "recommended": None,
                 }
             return None  # explicit opt-in engine — can't (and shouldn't) preflight
+        if _holds_local_weights(repo):
+            return None  # weights the user supplied: loaded from there, never downloaded
         from api.routers.setup.models import get_model_catalog
         if require_installed:
+            if os.path.isabs(repo) or os.path.isdir(repo):
+                # A configured folder without usable weights. The payload goes to
+                # API clients, so it never names a path on this computer.
+                return {
+                    "error": ASR_MODEL_MISSING,
+                    "missing_repo_id": "unverified-local-model",
+                    "reason": "verification_failed",
+                    "recommended": None,
+                }
             if _repo_installed(repo, refresh=True):
                 return None
             return {

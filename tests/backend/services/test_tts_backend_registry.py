@@ -215,6 +215,10 @@ def test_list_backends_shape(registry_sandbox):
         # True when services.sidecar_install can provision the engine in-app
         # (the Settings Install button keys off this).
         "one_click_install",
+        # Torch device the one-click install pins, or None when it does not
+        # force one. The install button uses this so Windows does not say
+        # AMD ROCm for a CPU sidecar torch (#4827).
+        "install_device",
         # Approximate VRAM (GB) the engine wants on a dedicated GPU, or None
         # when it declares no measured floor (#1226). Advisory metadata: a host
         # below the floor gets a caveat in `routing_reason` BEFORE it spends
@@ -445,3 +449,13 @@ def test_supports_cloning_true_false_and_model_dependent(registry_sandbox):
     # descriptor object itself is always truthy, so passing it through would
     # be a false "clones" claim (same guard as cloning_capable_engine_ids).
     assert out["mlx-audio"]["supports_cloning"] is None
+
+
+def test_a_broken_installer_module_does_not_empty_the_engine_list(monkeypatch):
+    import sys
+
+    from services import tts_backend
+
+    monkeypatch.setitem(sys.modules, "services.sidecar_install", None)  # import raises
+    rows = tts_backend.list_backends()
+    assert rows and all(row["install_device"] is None for row in rows)

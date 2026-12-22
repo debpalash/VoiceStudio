@@ -228,7 +228,7 @@ jobs:
       # Cache the resolved .debs for media and Snap artifact tests.
       - name: System deps (ffmpeg and squashfs-tools)
         if: steps.pass.outputs.hit != 'true'
-        uses: awalsh128/cache-apt-pkgs-action@54581a8d1a80cd2e5c3a14980b06d1d12531a9a0 # v2.0.1
+        uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
         with:
           packages: ffmpeg squashfs-tools
           version: 1.0
@@ -359,7 +359,7 @@ jobs:
       # Cache the resolved .debs for media and Snap artifact tests.
       - name: System deps (ffmpeg and squashfs-tools)
         if: steps.pass.outputs.hit != 'true'
-        uses: awalsh128/cache-apt-pkgs-action@54581a8d1a80cd2e5c3a14980b06d1d12531a9a0 # v2.0.1
+        uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
         with:
           packages: ffmpeg squashfs-tools
           version: 1.0
@@ -1131,7 +1131,7 @@ jobs:
 
       - name: System deps (Linux)
         if: steps.pass.outputs.hit != 'true' && runner.os == 'Linux' && matrix.backend_supported
-        uses: awalsh128/cache-apt-pkgs-action@54581a8d1a80cd2e5c3a14980b06d1d12531a9a0 # v2.0.1
+        uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
         with:
           packages: ffmpeg libsndfile1
           version: 1.0

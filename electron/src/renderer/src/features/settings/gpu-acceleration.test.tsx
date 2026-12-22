@@ -30,8 +30,12 @@ const amdWindows = {
   gpus: [{ vendor: 'amd', name: 'AMD Radeon RX 9070 XT', vram_gb: 16 }],
   torch: { kind: 'cuda', version: '2.8.0+cu128' },
   state: 'amd_cuda_build',
-  params: { gpu: 'AMD Radeon RX 9070 XT' },
-  options: ['vulkan_engines', 'rocm_windows_manual'],
+  params: {
+    gpu: 'AMD Radeon RX 9070 XT',
+    gguf_engine: 'OmniVoice (GGUF)',
+    gguf_device: 'AMD Radeon RX 9070 XT',
+  },
+  options: ['vulkan_omnivoice', 'vulkan_engines', 'rocm_windows_manual'],
   engines: [
     {
       id: 'omnivoice',
@@ -109,11 +113,14 @@ it('tells a Radeon owner why the GPU is idle and which engines can still use it'
   expect(await screen.findByText(/cannot drive AMD GPUs/)).toHaveTextContent(
     'AMD Radeon RX 9070 XT was found, but this install uses the NVIDIA CUDA build of PyTorch (2.8.0+cu128)',
   );
+  expect(screen.getByText(/Settings → Models → TTS/)).toHaveTextContent(
+    'Models → TTS → OmniVoice (GGUF) → Technical details → Download → Self-test',
+  );
   expect(screen.getByText(/audio\.cpp runs on AMD Radeon GPUs through Vulkan/)).toBeInTheDocument();
-  expect(screen.getByText(/opt into VoiceStudio's ROCm 7\.2\.1 setup/)).toBeInTheDocument();
-  // Unknown future codes are hidden rather than rendered as raw keys; 1 of 2 known engines is on the GPU.
-  expect(screen.getByText('1 of 2 engines use the GPU')).toBeInTheDocument();
-  expect(screen.getByText('Uses the GPU (vulkan)')).toBeInTheDocument();
+  expect(screen.getByText(/opt into VoiceStudio's ROCm setup/)).toBeInTheDocument();
+  expect(screen.getByText('1 of 2 engines can use the GPU')).toBeInTheDocument();
+  expect(screen.getByText('Can use the GPU (vulkan)')).toBeInTheDocument();
+  expect(screen.queryByText(/Vulkan – AMD Radeon|Vulkan detected/)).toBeNull();
   expect(
     screen.getByText('CPU: would use your AMD GPU with a ROCm build of PyTorch'),
   ).toBeInTheDocument();
@@ -181,7 +188,7 @@ it('shows an unknown engine without claiming its GPU use', async () => {
   renderIt();
   expect(await screen.findByText('Sidecar')).toBeTruthy();
   expect(screen.getByText('unknown')).toBeTruthy();
-  expect(screen.queryByText(/0 of 1 engines use the GPU/i)).toBeNull();
+  expect(screen.queryByText(/0 of 1 engines can use the GPU/i)).toBeNull();
 });
 
 it('shows why setup kept the CPU build after trying CUDA 12.6 on an older card', async () => {

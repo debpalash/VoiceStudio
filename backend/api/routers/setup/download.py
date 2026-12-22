@@ -35,7 +35,8 @@ from utils import download_aggregator
 # Weight floors and package files live in ``services/model_catalogue.py`` (via
 # ``models.py``), so install-time validation here, the first-run install-state
 # detector (#622), and load-time repair share one set of floors.
-from services.model_catalogue import _package_files
+from services.model_cache_files import unlink_package_file
+from services.model_catalogue import _package_files, catalogue_entry
 
 from .models import (
     KNOWN_MODELS,
@@ -416,15 +417,9 @@ def _safe_put(queue: asyncio.Queue, event) -> None:
 # model.safetensors" (#352). 5 MB clears every weight format we ship
 # (safetensors/bin shards, onnx, pt, gguf) without false-positiving on
 # config-only aux repos.
-def _validate_snapshot_has_weights(repo_id: str, snapshot_path: str) -> None:
-    """Raise OSError when a finished snapshot has no plausible weight file —
-    surfaces the truncated-download class (#352) at install time, where the
-    retry loop and the UI's re-download path can deal with it, instead of at
-    first synthesis with an opaque transformers error.
-
-    Delegates to ``models.snapshot_is_complete`` so configuration-only pipeline
-    repositories use their declared required files instead of a weight floor."""
-    model = next((m for m in KNOWN_MODELS if model_key(m) == repo_id), {"repo_id": repo_id})
+def _validate_snapshot_has_weights(repo_id: str, snapshot_path: str, model: dict | None = None) -> None:
+    """Validate the exact package selected before transfer, even if the device changed."""
+    model = model or catalogue_entry(repo_id, KNOWN_MODELS) or {"repo_id": repo_id}
     if snapshot_is_complete(model, snapshot_path):
         return
     if model.get("config_only"):
@@ -640,10 +635,7 @@ async def install_model(req: InstallModelRequest):
     """Download one HF repo snapshot; progress goes through the shared
     ``/setup/download-stream`` SSE feed."""
     # ``req.repo_id`` is the catalogue identity; Hub calls use ``hub_repo``.
-    model_spec = next(
-        (model for model in KNOWN_MODELS if model_key(model) == req.repo_id),
-        None,
-    )
+    model_spec = await asyncio.to_thread(catalogue_entry, req.repo_id, KNOWN_MODELS)
     if model_spec is None:
         raise HTTPException(
             status_code=400,
@@ -946,7 +938,7 @@ async def install_model(req: InstallModelRequest):
                         fetch_kwargs=dl_kwargs, model=model_spec,
                     ) == "incomplete":
                         raise OSError(f"{req.repo_id}: download returned an incomplete snapshot")
-                    _validate_snapshot_has_weights(req.repo_id, _snapshot_path)
+                    _validate_snapshot_has_weights(req.repo_id, _snapshot_path, model_spec)
                     from huggingface_hub.constants import HF_HUB_CACHE
                     from services.hf_revisions import remember_revision
                     remember_revision(hub_repo, dl_kwargs["revision"], HF_HUB_CACHE)
@@ -1254,7 +1246,7 @@ def delete_model(repo_id: str):
     shares its Hub repository with other catalogue entries removes only the
     files it selected, so uninstalling one package never deletes another's.
     """
-    model = next((m for m in KNOWN_MODELS if model_key(m) == repo_id), None)
+    model = catalogue_entry(repo_id, KNOWN_MODELS)
     if model is None:
         # The catalogue is the ownership boundary. The HF cache is shared with
         # every other tool on this machine, so accepting an arbitrary repo id
@@ -1337,39 +1329,25 @@ def delete_package_files(model: dict) -> "int | None":
     """
     siblings = [
         other for other in KNOWN_MODELS
-        if other is not model and other.get("repo_id") == model["repo_id"]
+        if other.get("repo_id") == model["repo_id"] and model_key(other) != model_key(model)
     ]
     removed_any = False
     freed = 0
     for snapshot in _snapshot_dirs(model["repo_id"]):
+        if model.get("package_revision") and os.path.basename(snapshot) != model["package_revision"]:
+            continue
         repo_dir = os.path.dirname(os.path.dirname(snapshot))
         shared = {path for other in siblings for path in _package_files(other, snapshot)}
         for path in _package_files(model, snapshot):
             if path in shared:
                 continue
-            target = os.path.realpath(path) if os.path.islink(path) else None
             try:
-                if target is None:
-                    freed += os.path.getsize(path)
-                os.remove(path)
+                freed += unlink_package_file(path, repo_dir, model)
                 removed_any = True
             except FileNotFoundError:
                 continue
-            if target and os.path.isfile(target) and not _blob_referenced(repo_dir, target):
-                freed += os.path.getsize(target)
-                os.remove(target)
         _prune_empty_dirs(snapshot)
     return freed if removed_any else None
-
-
-def _blob_referenced(repo_dir: str, blob: str) -> bool:
-    """True when any snapshot file of this repo still resolves to ``blob``."""
-    for root, _dirs, files in os.walk(os.path.join(repo_dir, "snapshots")):
-        for name in files:
-            path = os.path.join(root, name)
-            if os.path.islink(path) and os.path.realpath(path) == blob:
-                return True
-    return False
 
 
 def _prune_empty_dirs(snapshot: str) -> None:

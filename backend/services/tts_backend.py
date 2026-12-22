@@ -2723,6 +2723,7 @@ class Caramel2Backend(TTSBackend):
 
     id = "caramel-2"
     display_name = "Caramel-2"
+    gpu_self_test_policy = "forceable"  # model_manager.get_best_device()
     gpu_compat = ("cuda", "rocm", "mps", "cpu")
     supports_cloning = False
     supports_voice_design = False
@@ -4638,7 +4639,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "ming-tts":      "git clone inclusionAI/Ming-3.0-tts + set OMNIVOICE_MING_TTS_DIR  (own Python 3.10 venv, transformers==4.46.3; 0.5B, ~3 GB weights auto-download; 7 langs zero-shot clone; NVIDIA CUDA only; MIT)",
     "audiocpp":     "download the matching audio.cpp v0.9.7 prebuilt + set OMNIVOICE_AUDIOCPP_BIN, then explicitly install Breeze-TTS-2 in Model Catalogue → Models  (native CPU/Vulkan/CUDA/Metal GGUF server, no Python; en+zh clone+design; ~4.73 GiB; weights research/non-commercial only)",
     "audiocpp-dots": "download the matching audio.cpp v0.9.7 prebuilt (Model Catalogue installs it) + explicitly install dots.tts SOAR in Model Catalogue → Models  (native CPU/Vulkan/CUDA/Metal GGUF on Windows, macOS and Linux; multilingual voice cloning; ~3 GB; Apache-2.0)",
-    "audiocpp-drama3": "install audio.cpp v0.9.7 (Model Catalogue installs it) + Drama 3 Q3_K_S GGUF in Model Catalogue → Models  (native Vulkan/CUDA/Metal GGUF; 35B MoE multilingual clone + inline/scoped tags; ~18.93 GiB, 24 GB+ GPU recommended; Built with Fish Audio — Fish Audio Community License v1.0)",
+    "audiocpp-drama3": "install audio.cpp v0.9.7 (Model Catalogue installs it) + Drama 3 GGUF in Model Catalogue → Models  (35B MoE multilingual clone + inline/scoped tags, 15.88–23.87 GiB download, GPU staging or CPU fallback; Built with Fish Audio — Fish Audio Community License v1.0)",
     "cosyvoice-gguf": "Build Lourdle/cosyvoice.cpp at the documented pinned revision with Vulkan enabled; set OMNIVOICE_COSYVOICE_GGUF_DIR and install its GGUF/ONNX model assets from Model Catalogue (native Vulkan/CPU; no automatic runtime download).",
 }
 
@@ -4785,6 +4786,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
           "setup_snippet":  Optional[str],          # exact `export VAR=...` for path-gated opt-in engines
           "docs_url":       Optional[str],          # this engine's doc page (registry-authored constant)
           "one_click_install": bool,                # services.sidecar_install can provision it in-app
+          "install_device": Optional[str],         # torch device that install pins; null when it does not force one
           "last_error":     Optional[str],          # cached most-recent failure
           "isolation_mode": "in-process" | "subprocess",
           "gpu_compat":     list[str],              # subset of {cuda, rocm, mps, vulkan, xpu, npu, cpu}
@@ -4828,6 +4830,13 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     from core.device_caps import detect_host_caps
     from services.engine_disk_usage import disk_summary_for
     from services.engine_evidence import snapshot as execution_snapshot
+    try:
+        from services.sidecar_install import install_compute_device
+    except Exception:  # noqa: BLE001 - a broken installer must not empty the engine list
+        logger.warning("list_backends: sidecar installer unavailable", exc_info=True)
+
+        def install_compute_device(_engine_id):
+            return None
     caps = detect_host_caps()
     installable = _sidecar_installable_ids()
 
@@ -4835,7 +4844,10 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     for bid, cls in _REGISTRY.items():
         if not include_hidden and caps.family == "mps" and bid == "omnivoice-subprocess":
             continue
-        cls = _effective_backend_class(bid, cls, caps.family)
+        try:
+            cls = _effective_backend_class(bid, cls, caps.family)
+        except Exception:  # noqa: BLE001 - list the registered class instead
+            logger.warning("list_backends: could not resolve the sidecar of %s", bid, exc_info=True)
         try:
             ok, msg = cls.is_available()
         except Exception:
@@ -4953,6 +4965,9 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
             # in-app (Settings renders an Install button instead of leading
             # with the manual setup snippet).
             "one_click_install": bid in installable,
+            # The install button names this, not the host accelerator: a
+            # Windows ROCm host still pins a CPU sidecar torch (#4827).
+            "install_device": install_compute_device(bid),
             "disk_usage": disk_summary_for(bid),
             "last_error": _LAST_ERRORS.get(bid),
             "isolation_mode": isolation,

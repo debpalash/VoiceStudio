@@ -48,8 +48,10 @@ jobs:
           uv venv --python 3.10 .cosyvoice-probe
           probe_python=.cosyvoice-probe/bin/python
           if [[ "$RUNNER_OS" == Windows ]]; then probe_python=.cosyvoice-probe/Scripts/python.exe; fi
-          uv pip install --python "$probe_python" \
-            'pyworld @ git+https://github.com/JeremyCCHsu/Python-Wrapper-for-World-Vocoder.git@f31ad88d543fdaebbda2d0c9a5e4d4f991ae0b6c' \
+          # Same source as _pyworld_install_args in backend/services/sidecar_install.py.
+          pyworld=('pyworld @ git+https://github.com/JeremyCCHsu/Python-Wrapper-for-World-Vocoder.git@f31ad88d543fdaebbda2d0c9a5e4d4f991ae0b6c')
+          if [[ "$RUNNER_OS" == Windows ]]; then pyworld=('pyworld==0.3.5' --only-binary pyworld); fi
+          uv pip install --python "$probe_python" "${pyworld[@]}" \
             numpy==1.26.4 setuptools==84.0.0 \
             gdown==6.4.0 wget==3.2 pyarrow==25.0.1
           "$probe_python" scripts/smoke-cosyvoice-dependencies.py

@@ -215,6 +215,30 @@ class TestHelper:
         assert payload is not None
         assert payload["missing_repo_id"] == "someorg/custom-whisper"
 
+    def test_a_local_model_directory_counts_as_installed(self):
+        """Weights the user supplied load from their folder, never the Hub."""
+        import tempfile
+        from services import asr_backend
+
+        with tempfile.TemporaryDirectory() as folder:
+            def missing():
+                with patch.object(asr_backend, "_capture_whisper_repo", return_value=folder):
+                    return asr_backend.asr_model_missing_error(
+                        purpose="dictation", skip_sherpa=True, require_installed=True)
+
+            payload = missing()  # an empty folder cannot transcribe
+            assert payload["reason"] == "verification_failed"
+            assert folder not in str(payload)  # no local path in an API answer
+            with open(os.path.join(folder, "model.bin"), "wb") as weights:
+                weights.write(b"x")
+            assert missing() is None
+            # A Windows path has no "/": it is still a folder, not an unknown alias.
+            with patch.object(asr_backend.os.path, "isdir", return_value=True):
+                assert asr_backend._configured_fw_source(r"D:\models\whisper") == r"D:\models\whisper"
+                # A request-supplied name must not reveal which folders exist.
+                assert asr_backend._fw_repo(r"D:\models\whisper") is None
+        assert asr_backend._configured_fw_source(r"D:\missing\whisper") is None
+
     def test_pytorch_whisper_default_repo_fails_open(self):
         """openai/whisper-large-v3-turbo (the pytorch-whisper default) is not
         a catalog entry — the preflight stays out of the way (auto-download,

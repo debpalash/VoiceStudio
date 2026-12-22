@@ -1,46 +1,17 @@
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { Link } from '@tanstack/react-router';
-import {
-  CheckIcon,
-  ChevronRightIcon,
-  CopyIcon,
-  LoaderCircleIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChevronRightIcon, LoaderCircleIcon, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ComputeVendorIcon, formatComputeRuntime } from '@/components/compute-vendor-icon';
 import { cn } from '@/lib/utils';
 import { sidebarToolState } from './status-runtime';
+import { CopyModelId } from './copy-model-id';
 import type { EngineDetailLevel } from './use-engine-detail-level';
 
 export function compactEngineName(name: string) {
-  return name.replace(/\s+\([^)]*\)\s*$/, '').trim() || name;
-}
-
-function CopyModelId({ value }: { value: string }) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <button
-      type="button"
-      aria-label={t(copied ? 'sidebarTools.copied' : 'sidebarTools.copyModel')}
-      title={t(copied ? 'sidebarTools.copied' : 'sidebarTools.copyModel')}
-      className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground outline-none hover:bg-sidebar-accent/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={() =>
-        void navigator.clipboard
-          ?.writeText(value)
-          .then(() => setCopied(true))
-          .catch(() => {})
-      }
-    >
-      {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
-    </button>
-  );
+  const suffix = /\s+\(([^)]*)\)\s*$/;
+  const format = name.match(suffix)?.[1]?.split(',')[0]?.trim();
+  return name.replace(suffix, format === 'GGUF' ? ' (GGUF)' : '').trim() || name;
 }
 
 export function EngineRow({
@@ -79,7 +50,9 @@ export function EngineRow({
     );
   // Normal states read from the dot alone; words appear only when something needs attention.
   const quiet =
-    online && (state === 'engineRuntime.idle' || state === 'engineRuntime.ready') && level !== 'simple';
+    online &&
+    (state === 'engineRuntime.idle' || state === 'engineRuntime.ready') &&
+    level !== 'simple';
   const modelLabel = detail.includes('/')
     ? detail.slice(detail.lastIndexOf('/') + 1)
     : compactEngineName(model);
@@ -186,7 +159,10 @@ export function EngineRow({
             )}
             <dt className="text-muted-foreground">{t('sidebarTools.modelLabel')}</dt>
             <dd className="flex min-w-0 items-center gap-1">
-              <code className="min-w-0 truncate font-mono text-[10.5px] text-foreground/90" title={detail}>
+              <code
+                className="min-w-0 truncate font-mono text-[10.5px] text-foreground/90"
+                title={detail}
+              >
                 {detail}
               </code>
               <CopyModelId value={detail} />
