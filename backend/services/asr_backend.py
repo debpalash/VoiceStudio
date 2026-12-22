@@ -511,6 +511,52 @@ def transcribe_request_kwargs(backend, options: dict) -> dict:
 #: The ASR sidecar (engines/_asr_sidecar/main.py) applies the same option.
 WHISPER_LONG_FORM_OPTIONS = {"condition_on_previous_text": False}
 
+#: Whisper writes at most 224 tokens per decoded chunk (CTranslate2 halves the
+#: model's 448). Batched decoders read each chunk once, so whatever is said after
+#: that is lost. Scripts the tokenizer splits into bytes (Bengali, Burmese, Khmer
+#: and others) reach the limit within seconds of speech (#4873).
+_WHISPER_CHUNK_TOKENS = 224
+#: A few tokens below the limit: end markers and re-encoding shift the count.
+_WHISPER_CHUNK_FULL = _WHISPER_CHUNK_TOKENS - 8
+_WHISPER_CHUNK_SECONDS = (30, 15, 8, 5)
+#: Language -> chunk length that decoded it whole, so later files skip the search.
+_dense_chunk_seconds: dict[str, int] = {}
+
+
+def _chunk_ran_out(token_count: int, text: str) -> bool:
+    """Did a chunk stop at the token limit while still writing real speech?
+
+    A decoder stuck repeating itself also fills the limit, but shorter chunks
+    would not recover anything there.
+    """
+    words = (text or "").split()
+    looping = len(words) >= 6 and len(set(words)) * 2 < len(words)
+    return token_count >= _WHISPER_CHUNK_FULL and not looping
+
+
+def _decode_whole_chunks(decode, language: str | None):
+    """Decode again in shorter chunks while one of them ran out of tokens.
+
+    ``decode(seconds)`` returns ``(result, detected_language, ran_out)``. Normal
+    speech takes one pass at 30 s, exactly as before.
+    """
+    start = _dense_chunk_seconds.get(language or "", _WHISPER_CHUNK_SECONDS[0])
+    seconds = start
+    while True:
+        result, detected, ran_out = decode(seconds)
+        key = language or detected
+        shorter = [s for s in _WHISPER_CHUNK_SECONDS if s < seconds]
+        if not ran_out or not shorter:
+            if key and seconds < start and not ran_out:
+                _dense_chunk_seconds[key] = seconds
+            return result
+        raise_if_cancelled()
+        # The language is only known after an auto-detected first pass.
+        seconds = min(shorter[0], _dense_chunk_seconds.get(key or "", shorter[0]))
+        logger.info(
+            "Whisper reached its text limit inside a chunk (language=%s); "
+            "decoding again in %d s chunks", key or "auto", seconds)
+
 
 def _whisper_thread_kwargs(device: str) -> dict:
     """CPU decode threads: all cores up to 8 (CTranslate2 defaults to 4)."""
@@ -1377,6 +1423,13 @@ class WhisperXBackend(ASRBackend):
     def supports_translation(self) -> bool:
         return whisper_checkpoint_translates(self._model_name)
 
+    def _token_count(self, text: str) -> int:
+        """Whisper tokens in ``text``; 0 when the pipeline exposes no tokenizer."""
+        tokenizer = getattr(getattr(self._asr, "model", None), "hf_tokenizer", None)
+        if tokenizer is None or not text:
+            return 0
+        return len(tokenizer.encode(text, add_special_tokens=False).ids)
+
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, task: str = "transcribe") -> dict:
         self._ensure_asr()
@@ -1386,11 +1439,21 @@ class WhisperXBackend(ASRBackend):
         # "ffmpeg" PATH lookup which yields [WinError 193] -> "no segments" on
         # Windows (#479). Same 16 kHz mono s16le array whisperx expects.
         audio = _decode_audio_16k_mono(audio_path)
-        try:
-            result = self._asr.transcribe(
-                audio,
-                **whisper_request_options(language, None, None, task),
+
+        def decode(seconds: int):
+            shorter = {} if seconds == _WHISPER_CHUNK_SECONDS[0] else {"chunk_size": seconds}
+            found = self._asr.transcribe(
+                audio, **shorter, **whisper_request_options(language, None, None, task),
             )
+            # Each segment is one whole chunk until alignment splits it.
+            ran_out = any(
+                _chunk_ran_out(self._token_count(seg.get("text") or ""), seg.get("text") or "")
+                for seg in found.get("segments") or []
+            )
+            return found, found.get("language"), ran_out
+
+        try:
+            result = _decode_whole_chunks(decode, language)
         except IndexError:
             logger.info("whisperx found no speech segments")
             result = {"segments": [], "language": language or "en"}
@@ -1653,11 +1716,25 @@ class FasterWhisperBackend(ASRBackend):
         pipeline = self._batched_pipeline()
         if pipeline is not None:
             try:
-                with _BATCHED_DECODE_LOCK:
-                    segments_iter, info = pipeline.transcribe(
+                def decode(seconds: int):
+                    shorter = {} if seconds == _WHISPER_CHUNK_SECONDS[0] else {"chunk_length": seconds}
+                    found, found_info = pipeline.transcribe(
                         audio_path, batch_size=whisper_batch_size(),
-                        without_timestamps=False, **decode_kwargs)
-                    segments_iter = _collect_segments(segments_iter)
+                        without_timestamps=False, **shorter, **decode_kwargs)
+                    found = _collect_segments(found)
+                    # Lines of one chunk share its seek position.
+                    chunks: dict = {}
+                    for seg in found:
+                        count, text = chunks.get(getattr(seg, "seek", None), (0, ""))
+                        chunks[getattr(seg, "seek", None)] = (
+                            count + len(getattr(seg, "tokens", None) or ()),
+                            f"{text} {getattr(seg, 'text', '') or ''}",
+                        )
+                    ran_out = any(_chunk_ran_out(*chunk) for chunk in chunks.values())
+                    return (found, found_info), getattr(found_info, "language", None), ran_out
+
+                with _BATCHED_DECODE_LOCK:
+                    segments_iter, info = _decode_whole_chunks(decode, language)
                 # The batched decoder (faster-whisper 1.2.x) skips the sequential
                 # path's no-speech rejection; apply the same rule (defaults:
                 # no_speech_threshold 0.6, log_prob_threshold -1.0).
