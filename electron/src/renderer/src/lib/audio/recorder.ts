@@ -10,24 +10,22 @@ export type ChannelMode = 'auto' | 'mono' | 'stereo';
 export type CaptureSource = 'microphone' | 'system';
 
 /**
- * `supported`, or why system audio is not (#4707): `linux` (no loopback;
+ * `off` (not turned on in Settings, so not offered at all), `supported`, or why
+ * system audio is not (#4707): `linux` (no loopback;
  * route the default input to a monitor source), `macos_version` (needs macOS
  * 14.2+), or `unavailable` (no display-audio capture here).
  */
-export type SystemAudioSupport = 'supported' | 'linux' | 'macos_version' | 'unavailable';
+export type SystemAudioSupport = 'off' | 'supported' | 'linux' | 'macos_version' | 'unavailable';
 
-/** Asks the desktop shell; a plain browser tab can still share audio through its own picker. */
+/** Asks the desktop shell. Without it there is no opt-in setting, so it stays off. */
 export async function loadSystemAudioSupport(): Promise<SystemAudioSupport> {
   const bridge = getBridge();
-  if (bridge) {
-    try {
-      return (await bridge.recording?.systemAudioSupport()) ?? 'unavailable';
-    } catch {
-      return 'unavailable';
-    }
+  try {
+    if (!(await bridge?.recording?.getSystemAudioEnabled())) return 'off';
+    return await bridge!.recording!.systemAudioSupport();
+  } catch {
+    return 'off';
   }
-  const mediaDevices = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
-  return typeof mediaDevices?.getDisplayMedia === 'function' ? 'supported' : 'unavailable';
 }
 
 /** The i18n key that explains an unavailable system-audio choice. */

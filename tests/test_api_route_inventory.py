@@ -30,9 +30,9 @@ _REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_REPO / "scripts"))
 from dump_api_routes import SNAPSHOT  # noqa: E402
 
-#: Floor for the route census below; the live surface is 430 lines. Kept within
+#: Floor for the route census below; the live surface is 445 lines. Kept within
 #: 10% of reality by `test_the_route_floor_never_drifts_far_below_the_surface`.
-_ROUTE_FLOOR = 400
+_ROUTE_FLOOR = 420
 
 
 @pytest.fixture(scope="module")
@@ -113,7 +113,7 @@ def test_route_count_is_sane(live_routes):
     """A floor so a broken router-mount (silently dropping routes) is caught even
     if the snapshot were regenerated against the breakage.
 
-    The floor tracks the real surface (400 of 430 lines) instead of a number it
+    The floor tracks the real surface (420 of 445 lines) instead of a number it
     long outgrew: regenerating the snapshot against a broken mount is exactly the
     case the snapshot diff cannot catch, so this is the only guard left — and a
     guard 250 routes below reality guards nothing.

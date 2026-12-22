@@ -170,11 +170,29 @@ def install_redaction_filter(root_logger: logging.Logger | None = None) -> None:
                 uvicorn_logger.addFilter(HFTokenRedactor())
 
 
+class RetainedRequestIdRedactor(logging.Filter):
+    """Keep retained-request ids out of the access log.
+
+    The id is what reads a kept transcript back (core/retained_requests.py),
+    and the access log is written to disk.
+    """
+
+    _PREFIX = "/system/requests/"
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 5 and str(args[2]).startswith(self._PREFIX):
+            record.args = (*args[:2], self._PREFIX + "[id]", *args[3:])
+        return True
+
+
 def install_access_log_filter(logger: logging.Logger | None = None) -> None:
     """Install the routine-health filter on Uvicorn's access logger once."""
     target = logger or logging.getLogger("uvicorn.access")
     if not any(isinstance(item, RoutineHealthAccessFilter) for item in target.filters):
         target.addFilter(RoutineHealthAccessFilter())
+    if not any(isinstance(item, RetainedRequestIdRedactor) for item in target.filters):
+        target.addFilter(RetainedRequestIdRedactor())
 
 
 def install_asyncio_transport_filter(logger: logging.Logger | None = None) -> None:
