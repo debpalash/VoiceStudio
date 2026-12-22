@@ -1,11 +1,14 @@
 """faster-whisper decodes segment by segment; a cancelled request stops between them."""
 import pytest
 
-from services.asr_backend import _collect_segments
-from services.inference_cancellation import InferenceCancellation, InferenceCancelled
+# App modules are imported inside each test: other suites purge and re-import
+# ``services.*``, which leaves a module-level import stale.
 
 
 def test_cancelled_request_stops_draining_segments():
+    from services.asr_backend import _collect_segments
+    from services.inference_cancellation import InferenceCancellation, InferenceCancelled
+
     decoded = []
     cancellation = InferenceCancellation()
 
@@ -22,6 +25,9 @@ def test_cancelled_request_stops_draining_segments():
 
 
 def test_segments_drain_fully_without_cancellation():
+    from services.asr_backend import _collect_segments
+    from services.inference_cancellation import InferenceCancellation
+
     assert _collect_segments(iter(range(5))) == [0, 1, 2, 3, 4]
     with InferenceCancellation().activate():
         assert _collect_segments(iter(range(3))) == [0, 1, 2]
@@ -29,6 +35,7 @@ def test_segments_drain_fully_without_cancellation():
 
 def test_a_cancelled_reference_pass_starts_no_further_recognizer():
     from services.asr_backend import _try_reference_candidates
+    from services.inference_cancellation import InferenceCancelled
 
     tried = []
 
@@ -52,6 +59,7 @@ def test_mlx_whisper_stops_around_its_single_decode_call(monkeypatch, cancel_dur
     import types
 
     from services import asr_backend
+    from services.inference_cancellation import InferenceCancellation, InferenceCancelled
 
     calls = []
     cancellation = InferenceCancellation()

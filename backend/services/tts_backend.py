@@ -4300,9 +4300,6 @@ class GPTSoVITSBackend(TTSBackend):
 # ── Sherpa-ONNX adapter (universal ONNX runtime, WASM-ready) ───────────────
 
 
-from services.sherpa_voices import model_file as _sherpa_model_file
-
-
 def _sherpa_vits_extras(model_dir: str) -> dict[str, str]:
     """Optional phonemizer resources found next to a VITS/Piper model.
 

@@ -1,14 +1,18 @@
 """A long request's answer survives the client that asked for it reloading."""
 import asyncio
+import importlib
 
 import pytest
-from core import retained_requests as retained
 
 RID = 'abcdef0123456789abcdef'
+# Resolved per test: other suites purge and re-import ``core.*``.
+retained = None
 
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
+    global retained
+    retained = importlib.import_module('core.retained_requests')
     monkeypatch.setattr(retained, '_entries', {})
 
 
@@ -232,14 +236,45 @@ def test_running_requests_count_towards_the_entry_cap(monkeypatch):
 
 
 def test_an_idle_backend_drops_the_answer_on_time(monkeypatch):
-    monkeypatch.setattr(retained, 'RETENTION_SECONDS', -0.99)
+    scheduled = []
 
     async def main():
+        monkeypatch.setattr(asyncio.get_running_loop(), 'call_later',
+                            lambda delay, callback, *args: scheduled.append((delay, callback)))
         await retained.RetainedRequestMiddleware(json_endpoint())(scope(), receive, _ignore)
-        await asyncio.sleep(0.05)
-        assert retained._entries == {}
 
     asyncio.run(main())
+    assert RID in retained._entries
+    (delay, callback), = scheduled
+    later = retained._entries[RID].finished_at + delay
+    monkeypatch.setattr(retained.time, 'time', lambda: later)
+    callback()
+    assert retained._entries == {}
+
+
+def test_running_answers_share_the_total_byte_limit(monkeypatch):
+    monkeypatch.setattr(retained, 'MAX_TOTAL_BYTES', 40)
+    delivered = []
+
+    async def main():
+        release = asyncio.Event()
+
+        async def waits_in_send(message):
+            if message['type'] == 'http.response.body':
+                delivered.append(message['body'])
+                await release.wait()
+
+        middleware = retained.RetainedRequestMiddleware(json_endpoint(b'{"text":"0123456789"}'))
+        tasks = [asyncio.create_task(middleware(scope(rid=f'{n:032d}'), receive, waits_in_send))
+                 for n in range(4)]
+        while len(delivered) < 4:
+            await asyncio.sleep(0.001)
+        assert sum(len(c) for e in retained._entries.values() for c in e.chunks) <= 40
+        release.set()
+        await asyncio.gather(*tasks)
+
+    asyncio.run(main())
+    assert delivered == [b'{"text":"0123456789"}'] * 4
 
 
 def test_cancel_of_a_running_request_does_not_claim_the_engine_stopped():
@@ -253,7 +288,8 @@ def test_cancel_of_a_running_request_does_not_claim_the_engine_stopped():
     }
 
 
-def test_the_access_log_never_carries_the_id(caplog):
+@pytest.mark.parametrize('prefix', ['', '/studio'])
+def test_the_access_log_never_carries_the_id(caplog, prefix):
     import logging
 
     from core.logging_filter import install_access_log_filter
@@ -261,8 +297,8 @@ def test_the_access_log_never_carries_the_id(caplog):
     log = logging.getLogger('test.retained.access')
     install_access_log_filter(log)
     with caplog.at_level(logging.INFO, logger=log.name):
-        log.info('%s - "%s %s HTTP/%s" %d', '127.0.0.1:1', 'GET', f'/system/requests/{RID}', '1.1', 200)
-    assert RID not in caplog.text and '/system/requests/[id]' in caplog.text
+        log.info('%s - "%s %s HTTP/%s" %d', '127.0.0.1:1', 'GET', f'{prefix}/system/requests/{RID}', '1.1', 200)
+    assert RID not in caplog.text and f'{prefix}/system/requests/[id]' in caplog.text
 
 
 @pytest.mark.parametrize('route', ['get', 'delete'])

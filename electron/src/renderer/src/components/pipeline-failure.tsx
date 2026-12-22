@@ -52,7 +52,9 @@ export function PipelineFailure({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const { remote: remoteBackend } = useBackendStatus();
+  const backend = useBackendStatus();
+  // A web page or a shell that has not reported yet has no base URL.
+  const localDesktop = Boolean(backend.baseUrl) && !backend.remote;
   const fallbackSummary = fallback
     .split(/\s+(?:See Settings\b|Underlying error:)|\r?\n/, 1)[0]
     ?.trim();
@@ -91,10 +93,9 @@ export function PipelineFailure({
     : cause
       ? t(`failureCause.${cause}.title`)
       : rawText;
-  // Proxy advice only fits where a proxy can be in the way: a remote backend, or
-  // a gateway's own page. A desktop's own backend timing out needs other fixes.
-  const behindProxy =
-    remoteBackend || htmlBody || looksLikeHtml(visibleFailure?.diagnostic ?? '');
+  // Proxy advice fits wherever a proxy can be in the way: anything but a desktop's
+  // own local backend, or a gateway's own page.
+  const behindProxy = !localDesktop || htmlBody || looksLikeHtml(visibleFailure?.diagnostic ?? '');
   const fixKey = cause === 'timeout' && !behindProxy ? 'localFix' : 'fix';
   const fixes = cause ? [1, 2].map((n) => t(`failureCause.${cause}.${fixKey}${n}`)) : [];
   const rawDetail = (topic || cause) && rawText !== title ? rawText : '';

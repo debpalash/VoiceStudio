@@ -46,7 +46,7 @@ def git(*args: str, check: bool = True) -> str:
 def is_test(path: str) -> bool:
     name = PurePosixPath(path).name
     return (name.startswith("test_") and name.endswith(".py")) or bool(
-        re.search(r"\.test\.[mc]?[jt]sx?$", name)) or bool(re.search(r"-smoke\.mjs$", name))
+        re.search(r"\.test\.[mc]?[jt]sx?$", name)) or bool(re.search(r"-(?:smoke|contract)\.mjs$", name))
 
 
 class Graph:
@@ -317,7 +317,13 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"#{p['number']} is already contained in #{p['inside'][0]}")
         return 0
 
-    graph = Graph(tracked())
+    files = tracked()
+    if args.command == "impact":
+        # A deleted file still has users; its own (missing) source links nothing.
+        args.files = args.files or changed(args.base)
+        gone = git("ls-tree", "-r", "--name-only", git("merge-base", args.base, "HEAD").strip())
+        files += sorted(set(args.files) & set(gone.splitlines()) - set(files))
+    graph = Graph(files)
     if args.command == "overview":
         print(overview(graph, args.edges))
     elif args.command == "why":
@@ -328,7 +334,7 @@ def main(argv: list[str] | None = None) -> int:
         unknown = [f for f in args.files if f not in graph.files]
         if unknown:
             parser.error(f"not in the repository: {', '.join(unknown)}")
-        result = impact(graph, args.files or changed(args.base), args.depth)
+        result = impact(graph, args.files, args.depth)
         if args.json:
             print(json.dumps(result, indent=2))
         else:

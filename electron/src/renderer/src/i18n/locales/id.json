@@ -553,7 +553,7 @@
     "copy_failed": "Penyalinan gagal",
     "exported": "Transkripsi yang diekspor",
     "failed": "Transkripsi gagal",
-    "interrupted": "VoiceStudio dimulai ulang sebelum transkripsi ini selesai. Transkripsikan file itu lagi.",
+    "interrupted": "Hasil transkripsi ini sudah tidak tersedia: sudah kedaluwarsa atau VoiceStudio dimulai ulang. Transkripsikan file itu lagi.",
     "identify_speakers": "Kenali pembicara",
     "speakers_unavailable": "Pengenalan pembicara tidak tersedia. Transkrip disimpan tanpa label pembicara.",
     "missing_model": "Tidak ada model ucapan-ke-teks yang terpasang — fitur ini membutuhkannya untuk mentranskripsi audio.",

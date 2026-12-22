@@ -39,7 +39,12 @@ function nextTranscriptionId(entries) {
 /** Append a completed transcript using the existing 200-entry storage contract. */
 export function addTranscription(entry) {
   const existing = loadTranscriptions();
+  // A request's answer can reach two tabs; it is one row.
+  const requestId = typeof entry.request_id === 'string' ? entry.request_id : '';
+  const duplicate = requestId && existing.find((item) => item?.request_id === requestId);
+  if (duplicate) return duplicate;
   const newEntry = {
+    ...(requestId ? { request_id: requestId } : {}),
     id: nextTranscriptionId(existing),
     text: entry.text || '',
     language: entry.language || 'unknown',

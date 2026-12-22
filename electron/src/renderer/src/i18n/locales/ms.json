@@ -1003,7 +1003,7 @@
     "copy_failed": "Gagal menyalin",
     "exported": "Transkripsi diekspor.",
     "failed": "Gagal untuk mentranskripsi",
-    "interrupted": "VoiceStudio dimulakan semula sebelum transkripsi ini selesai. Transkripsikan fail itu sekali lagi.",
+    "interrupted": "Hasil transkripsi ini tidak lagi tersedia: ia telah tamat tempoh atau VoiceStudio dimulakan semula. Transkripsikan fail itu sekali lagi.",
     "identify_speakers": "Kenal pasti penutur",
     "speakers_unavailable": "Pengenalan pembicara tidak tersedia. Transkripsi disimpan tanpa label pembicara.",
     "missing_model": "Tiada model ucapan-ke-teks dipasang — ciri ini memerlukan satu untuk mentranskripsi audio.",

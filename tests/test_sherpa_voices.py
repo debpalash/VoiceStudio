@@ -314,3 +314,27 @@ def test_ws_tts_treats_openai_names_as_the_default_voice(voice, sent):
     from api.routers.tts_stream import build_stream_kwargs
 
     assert build_stream_kwargs({"text": "hi", "voice": voice}).get("voice") == sent
+
+
+def test_a_speaker_named_like_a_fallback_label_hides_nobody(tmp_path, monkeypatch):
+    path = piper(tmp_path, "duo", speakers=["a", "b"])
+    config = json.loads((path / "duo.onnx.json").read_text(encoding="utf-8"))
+    config["speaker_id_map"] = {"Speaker 1": 0}
+    (path / "duo.onnx.json").write_text(json.dumps(config), encoding="utf-8")
+    voices = sherpa_voices.catalogue(str(tmp_path)).voices()
+    assert {name: sid for name, (_, sid) in voices.items()} == {
+        "duo · Speaker 1": 0, "duo · Speaker 1 (#1)": 1}
+
+
+def test_a_folder_named_like_a_reserved_voice_stays_selectable(tmp_path, monkeypatch, sherpa):
+    from api.routers import openai_compat
+
+    for name in ("alpha", "default", "Nova"):
+        piper(tmp_path, name)
+    use(monkeypatch, tmp_path)
+    voices = tts_backend.preset_voices_of(Sherpa)
+    assert voices == ["alpha", "default · Speaker 0", "Nova · Speaker 0"]
+    assert not any(openai_compat._name_is_reserved(voice) for voice in voices)
+    assert openai_compat._OPENAI_VOICE_ALIASES < sherpa_voices.RESERVED_NAMES
+    Sherpa().generate("hi", voice="default · Speaker 0")
+    assert pathlib.Path(sherpa.rendered[-1][0]).parent.name == "default"

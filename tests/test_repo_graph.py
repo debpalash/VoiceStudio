@@ -72,3 +72,25 @@ def test_plan_ignores_generated_overlaps_and_contained_prs():
     ])
     assert overlaps == {1: {}, 2: {3: ["backend/b.py"]}, 3: {2: ["backend/b.py"]}, 4: {}}
     assert order == [2, 3, 1, 4]
+
+
+def test_contract_checks_count_as_tests():
+    sources = {"electron/builder.mjs": "", "electron/tests/packaging-contract.mjs":
+               "import x from '../builder.mjs';\n"}
+    found = rg.impact(rg.Graph(list(sources), sources.__getitem__), ["electron/builder.mjs"], 3)
+    assert found["smoke"] == ["electron/tests/packaging-contract.mjs"]
+
+
+def test_a_deleted_file_still_finds_the_tests_of_its_users(monkeypatch, capsys, tmp_path):
+    gone = "backend/services/engine.py"
+    for name, text in SOURCES.items():
+        if name != gone:
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(rg, "ROOT", tmp_path)
+    monkeypatch.setattr(rg, "tracked", lambda: [n for n in SOURCES if n != gone])
+    monkeypatch.setattr(rg, "changed", lambda _base: [gone])
+    monkeypatch.setattr(rg, "git", lambda *args, **_kw: "\n".join(SOURCES))
+    assert rg.main(["impact"]) == 0
+    assert "tests/test_engine.py" in capsys.readouterr().out

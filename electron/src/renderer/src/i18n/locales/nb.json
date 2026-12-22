@@ -1003,7 +1003,7 @@
     "copy_failed": "Kopiering mislyktes",
     "exported": "Transkripsjon eksportert.",
     "failed": "Transkripsjon mislyktes",
-    "interrupted": "VoiceStudio startet på nytt før denne transkripsjonen var ferdig. Transkriber filen på nytt.",
+    "interrupted": "Resultatet av denne transkripsjonen er ikke lenger tilgjengelig: det er utløpt, eller VoiceStudio har startet på nytt. Transkriber filen på nytt.",
     "identify_speakers": "Identifiser talere",
     "speakers_unavailable": "Taleidentifikasjon er ikke tilgjengelig. Transkripsjonen ble lagret uten taleretiketter.",
     "missing_model": "Ingen tale-til-tekst-modell er installert – denne funksjonen trenger en for å transkribere lyd.",

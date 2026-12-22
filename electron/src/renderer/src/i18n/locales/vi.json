@@ -553,7 +553,7 @@
     "copy_failed": "Sao chép không thành công",
     "exported": "Bản chép lời đã xuất",
     "failed": "Phiên âm không thành công",
-    "interrupted": "VoiceStudio đã khởi động lại trước khi bản chép lời này hoàn tất. Hãy chép lời tệp lại.",
+    "interrupted": "Kết quả của bản chép lời này không còn nữa: đã hết hạn hoặc VoiceStudio đã khởi động lại. Hãy chép lời tệp lại.",
     "identify_speakers": "Nhận diện người nói",
     "speakers_unavailable": "Không thể nhận diện người nói. Bản chép lời đã được lưu mà không có nhãn người nói.",
     "missing_model": "Chưa cài đặt mô hình chuyển giọng nói thành văn bản — tính năng này cần một mô hình để phiên âm.",

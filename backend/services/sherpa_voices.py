@@ -141,6 +141,13 @@ def _positive_int(*values: object) -> Optional[int]:
     return None
 
 
+#: Voice names every speech endpoint reads as "the engine's own default".
+RESERVED_NAMES = frozenset((
+    "default", "alloy", "ash", "ballad", "cedar", "coral", "echo", "fable", "marin",
+    "nova", "onyx", "sage", "shimmer", "verse",
+))
+
+
 def _clean_name(value: object) -> Optional[str]:
     if not isinstance(value, str):
         return None
@@ -159,10 +166,16 @@ class Model:
     sample_rate: Optional[int]
 
     def speaker_label(self, sid: int) -> str:
-        return dict(self.names).get(sid) or f"Speaker {sid}"
+        names = dict(self.names)
+        if sid in names:
+            return names[sid]
+        label = f"Speaker {sid}"
+        # Another speaker may really be called that; both must stay selectable.
+        return f"{label} (#{sid})" if label in names.values() else label
 
     def voices(self) -> list[tuple[str, int]]:
-        if self.speakers == 1:
+        # A folder called "default" or "alloy" would be read as the default voice.
+        if self.speakers == 1 and " ".join(self.key.split()).casefold() not in RESERVED_NAMES:
             return [(self.key, 0)]
         return [
             (f"{self.key} · {self.speaker_label(sid)}", sid)
