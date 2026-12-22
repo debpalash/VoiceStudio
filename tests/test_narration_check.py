@@ -180,9 +180,7 @@ def test_cancellation_propagates_from_either_pass(on_retry):
 
 def test_custom_cached_recognizer_uses_snapshot_path(monkeypatch, tmp_path):
     from services import asr_backend
-    from api.routers.setup import models
-
-    monkeypatch.setattr(models, "get_model_catalog", lambda: {})
+    from services import model_catalogue as models
     monkeypatch.setattr(models, "_snapshot_dirs", lambda repo: [str(tmp_path)])
     monkeypatch.setattr(models, "snapshot_is_complete", lambda meta, path: True)
     with asr_backend.local_sources_only():

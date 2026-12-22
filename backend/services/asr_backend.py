@@ -5262,9 +5262,9 @@ def _local_model_source(name: str) -> str:
     source = _resolve_model_source(name)
     if _local_only.get() and not (os.path.isabs(source) and os.path.isdir(source)):
         # The catalogue resolver does not cover user-configured repositories.
-        from api.routers.setup import models
+        from services import model_catalogue as models
         repo = _fw_repo(name)
-        if repo and repo not in models.get_model_catalog():
+        if repo and models.catalogue_entry(repo) is None:
             snapshots = [path for path in models._snapshot_dirs(repo)
                          if os.path.isabs(path) and models.snapshot_is_complete({"repo_id": repo}, path)]
             if snapshots:

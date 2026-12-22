@@ -43,6 +43,7 @@ from api.dependencies import consumer_generation, require_consumer_reads_admin_w
 from pydantic import BaseModel, ConfigDict, Field
 
 from services.audiobook import (
+    StaleReview,
     ExpressiveOptions,
     _note_chunk_done,
     parse_audiobook_script,
@@ -1057,7 +1058,7 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
     if verifier and verifier.source is not None:
         verifier.report["source"] = verifier.source.hexdigest()
     if verifier and verifier.selected:
-        raise ValueError("The selected line no longer exists")
+        raise StaleReview("The selected line no longer exists")
     unmarked = audio
     audio = trace_call("watermark", mark_synthetic, audio, sr, context="longform.chapter")
     missed = will_mark() and not mark_embedded(unmarked, audio)
@@ -1282,15 +1283,19 @@ async def _render_longform_sse(
             except Exception:
                 pass  # best-effort job history
 
+    review_history_complete = True
+
     def _emit(payload: dict, *, persist: bool = True, completed_chapter: int | None = None) -> str:
         # `progress` events (#3417) are live-only: one per chunk would flood
         # job history, and a reader of it needs only the chapter outcomes.
+        nonlocal review_history_complete
         if persist and job_store is not None:
             try:
                 job_store.append_event(job_id, json.dumps(payload),
                                        completed_chapter=completed_chapter)
             except Exception:
-                pass  # best-effort job history; never block the stream
+                if completed_chapter is not None:
+                    review_history_complete = False
         return f"data: {json.dumps(payload)}\n\n"
 
     if not plan.chapters:
@@ -1440,6 +1445,11 @@ async def _render_longform_sse(
                 if _drain():  # reports that landed with the chapter's result
                     yield _progress_event(i)
                 wav_path, dur, was_cached, seg_stats = task.result()
+            except StaleReview as exc:
+                longform_resume.clear_manifest(job_type, job_id)
+                _retire_failed(job_store, job_id, str(exc))
+                yield _emit({"type": "error", "error": str(exc), "reason": str(exc)})
+                return
             except Exception as e:  # isolate a bad chapter — keep going
                 logger.warning("[%s] chapter %d (%s) failed to render",
                                job_id, i, chapter.title, exc_info=True)
@@ -1509,6 +1519,7 @@ async def _render_longform_sse(
             if selected_takes and (
                 len(review_sources or []) != total or not review or review.get("source") != review_sources[i]
             ):
+                longform_resume.clear_manifest(job_type, job_id)
                 reason = "The original performance changed. Review the narration again."
                 _retire_failed(job_store, job_id, reason)
                 yield _emit({"type": "error", "error": reason, "reason": reason})
@@ -1551,6 +1562,8 @@ async def _render_longform_sse(
             return
 
         if selected_takes and (failed or not selected_takes.keys() <= set(range(total))):
+            if not failed:
+                longform_resume.clear_manifest(job_type, job_id)
             reason = "Could not apply all retakes. Review the narration again."
             _retire_failed(job_store, job_id, reason)
             yield _emit({"type": "error", "error": reason, "reason": reason})
@@ -1663,14 +1676,17 @@ async def _render_longform_sse(
         recorded = False
         if job_store is not None:
             try:
-                job_store.append_event(job_id, json.dumps(done))
-                recorded = True
+                seq = job_store.append_event(job_id, json.dumps(done))
+                recorded = review_history_complete and (
+                    verification != "review" or seq <= job_store._EVENT_CAP_PER_JOB
+                )
             except Exception:
                 logger.debug("[%s] completion history unavailable", job_id, exc_info=True)
             try:
                 job_store.mark_done(job_id)
             except Exception:
-                pass
+                recorded = False
+                logger.debug("[%s] completion status unavailable", job_id, exc_info=True)
         if recorded or (verification == "off" and not selected_takes):
             longform_resume.clear_manifest(job_type, job_id)
             if on_completed is not None and not failed:

@@ -280,6 +280,10 @@ def parse_audiobook_script(text: str, *, default_voice: Optional[str] = None) ->
 MAX_JOIN_SILENCE_MS = 15 * 60 * 1000
 
 
+class StaleReview(ValueError):
+    """The selected performance is no longer available for an approved export."""
+
+
 class ChapterRenderCancelled(RuntimeError):
     """The chapter's GPU job was abandoned; stopped between chunks (#2287)."""
 
@@ -520,16 +524,21 @@ def synthesize_chapter(
 
             if audio is None:
                 if verifier is not None and verifier.applying:
-                    raise ValueError("Original narration expired. Review the narration again.")
+                    raise StaleReview("Original narration expired. Review the narration again.")
                 audio = render_span()
                 if audio is not None and segment_cache is not None:
                     trace_call("cache", segment_cache.store, span, audio, nonce=occ)
                     if verifier is not None and verifier.source is not None:
                         # Review the exact stored samples, including WAV quantization.
-                        audio = segment_cache.load(span, nonce=occ)
-                        if audio is None:
-                            raise ValueError("Could not store the original narration for review")
-                        segment_cache.hits -= 1
+                        stored = segment_cache.load(span, nonce=occ)
+                        if stored is None:
+                            # Preserve the in-memory performance but disallow approval.
+                            segment_cache.misses -= 1
+                            verifier.source = None
+                            verifier.takes = None
+                        else:
+                            audio = stored
+                            segment_cache.hits -= 1
                 if span_end > progress_done:
                     # Whitespace the splitter dropped: settle the span without
                     # feeding a zero-length "chunk" into the rate.

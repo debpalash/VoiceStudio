@@ -957,7 +957,8 @@ def test_apply_never_regenerates_a_pruned_original(tmp_path, monkeypatch):
     assert events[-1]["type"] == "error"
 
 
-def test_checkpoint_is_kept_until_completion_is_durable(tmp_path, monkeypatch):
+@pytest.mark.parametrize("failure", ["done", "chapter", "status"])
+def test_checkpoint_is_kept_until_completion_is_durable(tmp_path, monkeypatch, failure):
     from core import job_store
     from services import longform_resume
 
@@ -967,8 +968,24 @@ def test_checkpoint_is_kept_until_completion_is_durable(tmp_path, monkeypatch):
     def unavailable(*args, **kwargs):
         raise OSError("history unavailable")
 
-    monkeypatch.setattr(job_store, "append_event", unavailable)
+    def append(job_id, payload, **kw):
+        if json.loads(payload)["type"] == failure:
+            unavailable()
+        return 1
+
+    if failure == "status":
+        monkeypatch.setattr(job_store, "mark_done", unavailable)
+    monkeypatch.setattr(job_store, "append_event", append)
     events = _collect_events(_plan(("One", "Hello.")), monkeypatch, tmp_path,
                              job_id="nohistory", verification="review")
     assert events[-1]["type"] == "done"
     assert longform_resume.has_manifest("audiobook", "nohistory")
+
+
+def test_review_still_exports_when_cache_write_fails(tmp_path, monkeypatch):
+    from services.longform_render import SegmentCache
+
+    monkeypatch.setattr(SegmentCache, "store", lambda *a, **kw: None)
+    events = _collect_events(_plan(("One", "Hello.")), monkeypatch, tmp_path, verification="review")
+    assert events[-1]["type"] == "done"
+    assert "source" not in next(e["verification"] for e in events if e["type"] == "chapter")

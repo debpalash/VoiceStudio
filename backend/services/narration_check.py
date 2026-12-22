@@ -10,6 +10,7 @@ from pathlib import Path
 
 from services.audiobook import (
     ChapterRenderCancelled,
+    StaleReview,
     _note_chunk_done,
     _stop_if_abandoned,
 )
@@ -71,13 +72,13 @@ class ReviewTakes:
         from services.longform_render import wav_is_complete
 
         if not re.fullmatch(self._prefix(index) + "[0-9a-f]{32}", token):
-            raise ValueError("The script or voice changed. Review the narration again.")
+            raise StaleReview("The script or voice changed. Review the narration again.")
         path = self._path(token)
         if not wav_is_complete(path):
-            raise ValueError("The retake expired. Review the narration again.")
+            raise StaleReview("The retake expired. Review the narration again.")
         audio, rate = load_audio(path)
         if rate != self.rate or not 0 < audio.shape[-1] <= 120 * rate:
-            raise ValueError("Invalid retake audio")
+            raise StaleReview("Invalid retake audio")
         return audio
 
 
