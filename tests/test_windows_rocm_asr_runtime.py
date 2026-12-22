@@ -54,7 +54,11 @@ def hip(monkeypatch, tmp_path):
     # These tests exercise the loaders' device and precision decisions. Since
     # #4706 every Windows ROCm backend runs them in the isolated ASR worker;
     # that routing is covered by test_windows_rocm_asr_worker.py.
-    from core.windows_rocm import asr_isolation, isolation_policy
+    # Resolve them the way the loader does (sys.modules): after another test's
+    # module surgery the package attribute can be a different copy, and patching
+    # that one leaves the loader on the real policy.
+    asr_isolation = importlib.import_module("core.windows_rocm.asr_isolation")
+    isolation_policy = importlib.import_module("core.windows_rocm.isolation_policy")
 
     monkeypatch.setattr(isolation_policy, "isolation_required", lambda: False)
     monkeypatch.setattr(asr_isolation, "isolation_required", lambda: False)

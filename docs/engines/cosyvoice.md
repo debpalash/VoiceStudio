@@ -50,9 +50,10 @@ It differs from upstream's own setup:
   its ARM64 torchaudio 2.7.0 without a `+cu128` or `+cpu` label.
 - **Leaner dependencies.** No TensorRT, DeepSpeed or GPU onnxruntime, and no
   third-party package index. Upstream uses them for extra speed on Linux;
-  synthesis works without them. PyWORLD requires a C++ compiler: Xcode Command
-  Line Tools on macOS, Visual Studio Build Tools with C++ on Windows, or the
-  distribution’s C++ build tools on Linux. Without one, the install stops
+  synthesis works without them. On Windows x64 PyWORLD installs from its
+  published wheel and needs no compiler. Elsewhere it requires one: Xcode
+  Command Line Tools on macOS, Visual Studio Build Tools with C++ on Windows
+  ARM64, or the distribution’s C++ build tools on Linux. Without one, the install stops
   with "no C++ compiler found" and names the tools for your system; install
   them and click **Install** again to resume. SoX is not needed.
 - **Patched dependencies.** Where upstream pins a release with a published

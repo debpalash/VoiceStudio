@@ -140,7 +140,13 @@ def _normalize(tokens: dict) -> dict[str, list[str]]:
         raw = tokens.get(dim) or []
         if not isinstance(raw, list):
             continue
-        cleaned = [str(v).strip().lower() for v in raw if str(v).strip().lower() in allowed]
+        # Only real strings: str() on a deeply nested value (e.g.
+        # {"energy": [[[[...]]]]}) can itself raise RecursionError.
+        cleaned = [
+            v.strip().lower()
+            for v in raw
+            if isinstance(v, str) and v.strip().lower() in allowed
+        ]
         if cleaned:
             out[dim] = cleaned
     return out
@@ -166,13 +172,37 @@ def parse(text: str) -> Direction:
         d.error = "llm-parse-failed"
         return d
 
-    raw = body.strip()
+    if not isinstance(body, str):
+        logger.warning("director got non-text LLM reply — falling back to heuristic")
+        d = _heuristic_parse(text)
+        d.error = "llm-invalid-json"
+        return d
+
+    raw = body.strip().lstrip("\ufeff").strip()
     # Some providers wrap JSON in fences; strip them.
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()
     try:
         parsed = json.loads(raw)
-    except json.JSONDecodeError:
-        logger.warning("director got non-JSON: %r — falling back to heuristic", raw[:120])
+    except (ValueError, RecursionError):
+        # ValueError covers JSONDecodeError and Python's int digit limit
+        # (a huge JSON integer raises plain ValueError, not a decode error);
+        # RecursionError: deeply nested replies blow the decoder stack.
+        # All take the same fallback as any other invalid reply.
+        logger.warning("director got non-JSON reply — falling back to heuristic")
+        d = _heuristic_parse(text)
+        d.error = "llm-invalid-json"
+        return d
+
+    if not isinstance(parsed, dict):
+        # Valid JSON, wrong shape ([], null, "urgent", 42): small local
+        # models legitimately reply like this when no direction applies.
+        # Treat it like any other invalid LLM response instead of letting
+        # _normalize() crash on tokens.get().
+        # Log only the type: the reply may echo private direction text.
+        logger.warning(
+            "director got non-object JSON (%s) — falling back to heuristic",
+            type(parsed).__name__,
+        )
         d = _heuristic_parse(text)
         d.error = "llm-invalid-json"
         return d

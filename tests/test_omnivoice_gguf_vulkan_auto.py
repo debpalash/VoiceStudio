@@ -74,14 +74,14 @@ def vk(monkeypatch):
     monkeypatch.setattr(compute, "binary_has_vulkan_module", lambda bin_dir=None: True)
     state = SimpleNamespace(text=None, ram=31.3, loader=False, gpus=())
     monkeypatch.setattr(mod, "_run_vulkaninfo", lambda: state.text)
+    monkeypatch.setattr(compute, "_bundled_devices", lambda: [])
     monkeypatch.setattr(mod, "system_ram_gb", lambda: state.ram)
     monkeypatch.setattr(mod, "has_vulkan_loader", lambda: state.loader)
     inventory = importlib.import_module("core.gpu_inventory")
     monkeypatch.setattr(inventory, "detect_host_gpus", lambda: state.gpus)
-    compute._promotion_for.cache_clear()
+    monkeypatch.setattr(compute, "_RUNTIME_CACHE", {})
     mod.detect_vulkan_profile.cache_clear()
     yield SimpleNamespace(mod=mod, compute=compute, state=state)
-    compute._promotion_for.cache_clear()
     mod.detect_vulkan_profile.cache_clear()
 
 
@@ -356,7 +356,7 @@ def quants(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "installed_pair", lambda *args: None)
     monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
     mod._job.update(state="idle", quant=None, error=None)
-    monkeypatch.setattr(mod, "_RUNTIME_CACHE", {})
+    monkeypatch.setattr(importlib.import_module("engines.omnivoice_gguf.compute"), "_RUNTIME_CACHE", {})
     return mod
 
 
@@ -429,7 +429,6 @@ def test_bad_backend_pin_does_not_break_the_picker(vk, quants, monkeypatch):
     monkeypatch.setenv("OMNIVOICE_GGUF_DEVICE", "not-a-number")
     status = quants.quant_status()
     assert status["recommended"] == "omnivoice-base-Q4_K_M.gguf"
-    vk.compute._promotion_for.cache_clear()
     assert vk.compute.vulkan_eligible() is False
 
 

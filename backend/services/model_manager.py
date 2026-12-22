@@ -1181,6 +1181,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 # thread was computing, not wedged (#4705).
                 wedged=(_stack_shows_a_wedge(_own_stack if _job_ident is not None else stacks)
                         and _job_ident not in _COMPILE_THREAD_DELEGATES),
+                stopped=cancellation.stops_child,
             )
         ) from timeout_exc
 
@@ -1358,17 +1359,33 @@ def _stack_shows_a_wedge(stacks: "str | None") -> bool:
     """
     if not stacks:
         return False
-    deepest = None
+    frames = []
     for line in str(stacks).splitlines():
+        if line.startswith("--- "):
+            frames = []
+            continue
         m = _FRAME_HEAD.match(line)
         if m:
-            deepest = m
-    if deepest is None:
+            frames.append(m)
+    if not frames:
         return False
-    func = deepest.group("func")
-    if func not in _WEDGE_FUNCTIONS:
+    deepest = frames[-1]
+    if deepest.group("func") not in _WEDGE_FUNCTIONS:
         return False
-    path = deepest.group("file").replace("\\", "/")
+    if not _in_wedge_stdlib_file(deepest):
+        return False
+    # #4803: subprocess.communicate() joins its pipe-reader threads on Windows,
+    # so a worker waiting on a running child process also ends in a thread
+    # join. The child is the one computing; that is not a wedge.
+    for frame in reversed(frames):
+        if not _in_wedge_stdlib_file(frame):
+            path = frame.group("file").replace("\\", "/")
+            return not path.endswith("/subprocess.py")
+    return True
+
+
+def _in_wedge_stdlib_file(frame) -> bool:
+    path = frame.group("file").replace("\\", "/")
     return any(
         path.endswith(tail.replace("\\", "/")) for tail in _WEDGE_STDLIB_FILES
     )
@@ -1376,6 +1393,7 @@ def _stack_shows_a_wedge(stacks: "str | None") -> bool:
 
 def _timeout_guidance(
     what: str, timeout: float, min_vram_gb: float = 0.0, *, wedged: bool = False,
+    stopped: bool = False,
 ) -> str:
     """Device-aware timeout message (#896): a CPU-only host must never be told
     to "set the engine to CPU" or blamed on VRAM — on CPU the job is simply
@@ -1416,7 +1434,12 @@ def _timeout_guidance(
     common = (
         f"{what} ran for more than {timeout:.0f}s of actual compute time and "
         "was abandoned — the backend is running, but this job was too heavy "
-        "for the available compute. The abandoned job cannot be killed: it "
+        "for the available compute. "
+    ) + (
+        # The render ran in its own process, which cancelling ends (#4803).
+        "Its engine process is being stopped, so you can retry in a moment; "
+        if stopped else
+        "The abandoned job cannot be killed: it "
         "keeps running and keeps holding the device until it finishes on its "
         "own, so an immediate retry competes with it. Wait for the current "
         "job to drain (or restart the backend) before retrying; "

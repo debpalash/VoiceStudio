@@ -104,7 +104,7 @@ in **Music → Make Music**. See the [setup and model terms](docs/engines/ace-mu
 
 - **Dictate & transcribe** — A floating dictation widget and local transcription
 - **Narrate & batch** — Stories, audiobooks and queued jobs
-- **Connect & automate** — Local API, MCP, reusable recipes and watch folders
+- **Connect & automate** — Local API, MCP, reusable recipes and watch folders. In **Settings → Sharing & Remote Access**, choose MCP access separately for the PIN-protected LAN share (on by default) and private Tailscale Serve (off by default).
 
 Start with **VoiceStudio** (default, powered by k2-fsa/OmniVoice), or pick from dozens of other engines in the Model Manager. See the [features & engine catalog](docs/feature-catalog.md).
 
@@ -155,7 +155,9 @@ process before saving them, preserving fallback when an installed runtime fails.
 
 Choose your system, then expand an installation method.
 
-Native GGUF engines additionally support engine-specific Vulkan acceleration on AMD, Intel and NVIDIA GPUs ([OmniVoice](docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF selects its GPU and model size automatically on Windows and Linux. Vulkan discovery retries a stalled hidden probe with a native summary; Windows and Linux desktop builds fail rather than silently ship without their Vulkan module.
+Native GGUF engines support Vulkan on AMD, Intel and NVIDIA GPUs ([OmniVoice](docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](docs/engines/cosyvoice-gguf.md)). The Windows and Linux x64 desktop installers include OmniVoice GGUF with Vulkan. Linux x64 builds target glibc 2.35.
+
+[Radeon voice cloning](docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) can use Vulkan without ROCm. Choose **Settings → Performance → Processing device → Auto (recommended)**, then **Settings → Models → OmniVoice (GGUF)**. Download the suggested weights if needed and run **Technical details → Self-test**. A Vulkan result names the GPU that ran the speech model.
 
 <a id="install-macos"></a>
 
@@ -459,6 +461,8 @@ Desktop and phone installers are on the [latest release](https://github.com/debp
 ## Get started
 
 Install using the options above. Then open **Voice cloning**, pick a voice or add a clean reference recording, type your text and generate. The app asks before it downloads any model.
+
+For inline reactions such as laughter and whispers, choose Fish Audio Drama 3. VoiceStudio suggests one model file based on dedicated GPU memory and can run on CPU with smaller GPUs. Review the Fish Audio Community License before use.
 
 <details>
 <summary><strong>More install options</strong>: a specific version, current main, uninstall, from source, with a coding agent</summary>

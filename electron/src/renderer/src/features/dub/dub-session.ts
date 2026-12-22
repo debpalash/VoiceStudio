@@ -1261,6 +1261,17 @@ const trimmedTextRange = (text: string, from: number, to: number) => {
   };
 };
 
+/**
+ * A resize sets a row's speed to `original_duration` over its new length (see
+ * commitMoveResize). A split or merge changes the length without a resize, so
+ * restate that baseline from the speed the row keeps. Otherwise the next
+ * resize divides the old row's length by the new one and replaces the speed.
+ */
+const rebaseResizeSpeed = (segment: DubSegment): DubSegment =>
+  segment.original_duration === undefined
+    ? segment
+    : { ...segment, original_duration: (segment.speed ?? 1) * (segment.end - segment.start) };
+
 export function splitDubSegment(id: string, cursorPosition: number) {
   const segments = dubSession.state.segments;
   const index = segments.findIndex((segment) => segment.id === id);
@@ -1308,7 +1319,12 @@ export function splitDubSegment(id: string, cursorPosition: number) {
       attributionAt(parts, rightRange.from),
     ) as DubSegment,
   );
-  commitSegmentEdit([...segments.slice(0, index), left, right, ...segments.slice(index + 1)]);
+  commitSegmentEdit([
+    ...segments.slice(0, index),
+    rebaseResizeSpeed(left),
+    rebaseResizeSpeed(right),
+    ...segments.slice(index + 1),
+  ]);
 }
 
 /** Merges two neighbours; returns the surviving row's id (the earlier one), or
@@ -1345,8 +1361,11 @@ export function mergeDubSegment(
     merge_parts: mergedParts(first, second),
     merge_parts_original: mergedOriginalParts(first, second),
   });
-  return commitSegmentEdit([...segments.slice(0, index), merged, ...segments.slice(index + 2)]) ===
-    false
+  return commitSegmentEdit([
+    ...segments.slice(0, index),
+    rebaseResizeSpeed(merged),
+    ...segments.slice(index + 2),
+  ]) === false
     ? undefined
     : first.id;
 }
