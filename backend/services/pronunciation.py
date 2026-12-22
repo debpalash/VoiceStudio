@@ -233,15 +233,15 @@ def _compile(lexicon: dict[str, str]) -> tuple[Optional[re.Pattern], dict[str, s
 
 def _lexicon_matcher(lexicon: Optional[dict]):
     """``text -> text`` applying ``lexicon`` in one pass, or ``None`` when empty.
-    A list passed as ``spans`` collects the ``(start, end)`` of what it replaced."""
+    A list passed as ``hits`` collects ``(start, end, replacement)``."""
     pattern, lookup = _compile(normalize_lexicon(lexicon))
     if pattern is None:
         return None
 
-    def _substitute(text: str, spans: Optional[list] = None) -> str:
+    def _substitute(text: str, hits: Optional[list] = None) -> str:
         def replace(m: re.Match) -> str:
-            if spans is not None:
-                spans.append(m.span())
+            if hits is not None:
+                hits.append((*m.span(), lookup[m.lastgroup]))
             return lookup[m.lastgroup]
 
         return pattern.sub(replace, text)
@@ -887,7 +887,7 @@ def _contextual_matcher(rules: list[ContextualRule]):
                 return hit
         return None
 
-    def _substitute(text: str, spans: Optional[list] = None) -> str:
+    def _substitute(text: str, hits: Optional[list] = None) -> str:
         # A span whose context fails is not consumed: shorter terms at the same
         # start are tried, then the scan moves one character on, so an
         # overlapping term (``York Times`` after a ``New York`` that wanted
@@ -906,8 +906,8 @@ def _contextual_matcher(rules: list[ContextualRule]):
             end, replacement = hit
             out.append(text[emitted:m.start()])
             out.append(replacement)
-            if spans is not None:
-                spans.append((m.start(), end))
+            if hits is not None:
+                hits.append((m.start(), end, replacement))
             emitted = pos = max(end, m.start() + 1)
         out.append(text[emitted:])
         return "".join(out)
@@ -1291,6 +1291,49 @@ def apply_inline_overrides(text: str) -> str:
     return _INLINE_RE.sub(_inline_replacement, text)
 
 
+def _apply_around_brackets(text: str, matcher, literal_matcher) -> str:
+    """Apply ``matcher`` to ``text`` but never inside ordinary ``[brackets]``,
+    where its phoneme markup would nest; ``literal_matcher`` serves those.
+
+    Both see the whole text, so a context or a term may include brackets. Only
+    a replacement that takes in a whole bracket ("Vitamin [B12]") removes it.
+    """
+    brackets = [m.span() for m in _BRACKET_TOKEN_RE.finditer(text)]
+    hits: list[tuple[int, int, str]] = []
+    literal_hits: list[tuple[int, int, str]] = []
+    if matcher is not None:
+        matcher(text, hits)
+    if literal_matcher is not None:
+        literal_matcher(text, literal_hits)
+
+    edits: list[tuple[int, int, str]] = []
+    replaced: set[int] = set()
+    at = 0  # hits and brackets both run left to right
+    for start, end, replacement in hits:
+        while at < len(brackets) and brackets[at][1] <= start:
+            at += 1
+        last = at
+        while last < len(brackets) and brackets[last][0] < end:
+            last += 1
+        if all(start <= b and e <= end for b, e in brackets[at:last]):
+            edits.append((start, end, replacement))
+            replaced.update(range(at, last))
+    at = 0
+    for start, end, replacement in literal_hits:
+        while at < len(brackets) and brackets[at][1] < end:
+            at += 1
+        if at < len(brackets) and brackets[at][0] <= start and at not in replaced:
+            edits.append((start, end, replacement))
+
+    out: list[str] = []
+    done = 0
+    for start, end, replacement in sorted(edits):
+        out += (text[done:start], replacement)
+        done = end
+    out.append(text[done:])
+    return "".join(out)
+
+
 def _apply_matcher_and_overrides(
     text: str,
     matcher,
@@ -1314,67 +1357,33 @@ def _apply_matcher_and_overrides(
     if "[" not in text:
         return matcher(text) if matcher is not None else text
 
-    def apply(active, piece: str) -> str:
+    def apply(piece: str) -> str:
+        if lowers_phonemes and not spell_depth and "[" in piece:
+            return _apply_around_brackets(piece, matcher, literal_matcher)
+        active = literal_matcher if spell_depth else matcher
         return active(piece) if active is not None else piece
 
-    # Naming a whole tag opts it back in. A longer term around ordinary brackets
-    # ("Vitamin [B12]") needs its text in one piece, but only where it is really
-    # replaced: an entry this engine cannot use, or whose context or word
-    # boundary fails, leaves the brackets protected.
-    named_tags = {t.lower() for t in bracket_terms if _BRACKET_TOKEN_RE.fullmatch(t)}
-    spans: list[tuple[int, int]] = []
-    if lowers_phonemes and matcher is not None and any(t.lower() not in named_tags for t in bracket_terms):
-        start = 0
-        for m in [*_BRACKET_TOKEN_RE.finditer(text), None]:
-            if m is not None and m.group(1) is None and not _is_control_tag(m.group(0)):
-                continue
-            found: list[tuple[int, int]] = []
-            matcher(text[start:m.start() if m else len(text)], found)
-            spans += [(start + b, start + e) for b, e in found if "[" in text[start + b:start + e]]
-            if m is not None:
-                start = m.end()
-
-    next_span = 0
-
-    def _inside_span(m: re.Match) -> bool:
-        # Spans and brackets both run left to right, so one cursor serves all.
-        nonlocal next_span
-        while next_span < len(spans) and spans[next_span][1] < m.end():
-            next_span += 1
-        return (
-            next_span < len(spans) and spans[next_span][0] <= m.start()
-            and spans[next_span] != m.span()
-        )
-
+    named_tags = {t.lower() for t in bracket_terms}  # naming a control tag opts it back in
     out: list[str] = []
     spell_depth = 0
     last = 0
     for m in _BRACKET_TOKEN_RE.finditer(text):
         tag = m.group(0)
         inline = m.group(1) is not None
-        control = not inline and _is_control_tag(tag)
-        if not inline and not control and not lowers_phonemes:
+        if not inline and not _is_control_tag(tag):
             continue  # ordinary text: matched together with its surroundings
-        if not inline and not control and _inside_span(m):
-            continue
-        piece = text[last:m.start()]
-        if piece:
-            out.append(apply(literal_matcher if spell_depth else matcher, piece))
+        out.append(apply(text[last:m.start()]))
+        last = m.end()
         if inline:
             out.append(_inline_replacement(m))
-        elif tag.lower() in named_tags and (named := apply(matcher, tag)) != tag:
+        elif tag.lower() in named_tags and matcher is not None and (named := matcher(tag)) != tag:
             out.append(named)
-        elif control:
+        else:
             out.append(tag)
             spell = _SPELL_TAG_RE.fullmatch(tag)
             if spell is not None:
                 spell_depth = max(0, spell_depth - 1) if spell.group(1) else spell_depth + 1
-        else:
-            out.append(apply(literal_matcher, tag))
-        last = m.end()
-    tail = text[last:]
-    if tail:
-        out.append(apply(literal_matcher if spell_depth else matcher, tail))
+    out.append(apply(text[last:]))
     return "".join(out)
 
 

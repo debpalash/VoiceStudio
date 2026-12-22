@@ -273,9 +273,9 @@ class Catalogue:
             if voice != voice.strip():
                 digest = hashlib.sha256(voice.encode("utf-8", "surrogatepass")).hexdigest()
                 base = voice.strip() or "Voice"
-                voice = f"{base} ({digest[:8]})"
-                if voice in literal:  # a folder really called that keeps its ID
-                    voice = f"{base} ({digest})"
+                # A folder really called that keeps its ID.
+                while (voice := f"{base} ({digest[:8]})") in literal:
+                    digest = hashlib.sha256(digest.encode()).hexdigest()
             voices.setdefault(voice, target)
         return voices
 
