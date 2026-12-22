@@ -209,7 +209,9 @@ A render that keeps finishing chunks (a long Generate text or an audiobook
 chapter) is not abandoned when it reaches its budget. It gets extra time while
 chunks keep landing, up to three times its own budget or 30 minutes, whichever
 is longer (#2287). A render that finishes no chunk within 5 minutes after its
-budget is still abandoned.
+budget is still abandoned. Finishing a chapter counts too: joining, watermarking
+and writing it report progress, so a long chapter is not dropped after its last
+chunk (#4903).
 
 Subprocess-engine unload skips a sidecar while an operation holds its lock, including engine-switch unloads. An idle sidecar is released immediately and respawns on its next request. Explicit shutdown remains the termination path for application exit and failed operations.
 
