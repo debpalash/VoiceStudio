@@ -1331,9 +1331,21 @@ def _apply_matcher_and_overrides(
                 continue
             found: list[tuple[int, int]] = []
             matcher(text[start:m.start() if m else len(text)], found)
-            spans += [(start + b, start + e) for b, e in found]
+            spans += [(start + b, start + e) for b, e in found if "[" in text[start + b:start + e]]
             if m is not None:
                 start = m.end()
+
+    next_span = 0
+
+    def _inside_span(m: re.Match) -> bool:
+        # Spans and brackets both run left to right, so one cursor serves all.
+        nonlocal next_span
+        while next_span < len(spans) and spans[next_span][1] < m.end():
+            next_span += 1
+        return (
+            next_span < len(spans) and spans[next_span][0] <= m.start()
+            and spans[next_span] != m.span()
+        )
 
     out: list[str] = []
     spell_depth = 0
@@ -1344,9 +1356,7 @@ def _apply_matcher_and_overrides(
         control = not inline and _is_control_tag(tag)
         if not inline and not control and not lowers_phonemes:
             continue  # ordinary text: matched together with its surroundings
-        if not inline and not control and any(
-            b <= m.start() and m.end() <= e and (b, e) != m.span() for b, e in spans
-        ):
+        if not inline and not control and _inside_span(m):
             continue
         piece = text[last:m.start()]
         if piece:

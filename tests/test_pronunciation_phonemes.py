@@ -1085,3 +1085,18 @@ def test_a_bracket_phrase_applies_where_its_context_holds():
     text = "Please [read] now, please [read] this"
     assert apply_pronunciation(text, rows, "en", engine="omnivoice") == (
         "please reed now, please [read] this")
+
+
+def test_bracket_protection_stays_linear_on_long_text():
+    from time import process_time
+
+    from services.pronunciation import apply_pronunciation
+
+    count = 12_000
+    rows = [_row("read", "R EH1 D", etype="cmu", language="en"),
+            _row("Vitamin [B12]", "bee twelve")]
+    start = process_time()
+    spoken = apply_pronunciation("Vitamin [B12] [read] " * count, rows, "en", engine="omnivoice")
+    # About 0.1 s; checking every replacement for every bracket takes many seconds.
+    assert process_time() - start < 2
+    assert spoken == "bee twelve [read] " * count

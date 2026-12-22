@@ -265,13 +265,17 @@ class Catalogue:
         # Callers strip the voice they send, so an ID never starts or ends with
         # whitespace (a folder can). The suffix comes from the exact name alone:
         # installing another folder must never move a saved ID to another model.
+        literal = {voice for voice, _ in listed if voice == voice.strip()}
         voices: dict[str, tuple[Model, int]] = {}
         for voice, target in listed:
             if len(voices) >= MAX_VOICES:
                 break
             if voice != voice.strip():
-                digest = hashlib.sha256(voice.encode("utf-8", "surrogatepass")).hexdigest()[:8]
-                voice = f"{voice.strip() or 'Voice'} ({digest})"
+                digest = hashlib.sha256(voice.encode("utf-8", "surrogatepass")).hexdigest()
+                base = voice.strip() or "Voice"
+                voice = f"{base} ({digest[:8]})"
+                if voice in literal:  # a folder really called that keeps its ID
+                    voice = f"{base} ({digest})"
             voices.setdefault(voice, target)
         return voices
 
