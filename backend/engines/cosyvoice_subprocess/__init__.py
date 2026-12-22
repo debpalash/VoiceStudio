@@ -131,6 +131,13 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
             msg["seed"] = int(seed)
         return self._exchange(msg, deadline_text="")
 
+    @staticmethod
+    def _resolved_model_dir() -> str:
+        """The folder the sidecar loads: the same rule as ``main.py``."""
+        return os.environ.get("OMNIVOICE_COSYVOICE_MODEL") or os.path.join(
+            os.environ[VENV_ENV_VAR], *MANAGED_MODEL_SUBDIR.split("/")
+        )
+
     def model_identity(self) -> str:
         # v1/v2/v3 share the one "cosyvoice" id; the folder name tells them
         # apart, as it does for the in-process engine.

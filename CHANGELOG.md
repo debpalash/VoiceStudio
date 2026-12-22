@@ -8,14 +8,40 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.6.2] — 2026-12-22
+
+**Privacy fix:** on macOS and Linux, VoiceStudio 0.5.1 to 0.6.1 and 0.6.2-beta.1 bundled a Microsoft library (ONNX Runtime) that reported usage to Microsoft by default. It sent a permanent device ID, hardware details, the OS version and the file names of the AI models it loaded. We found no audio, text or voice names in the events we checked. We missed this, and it should never have happened without your yes. This version turns it off, so please update. The phone apps were not affected. You can also delete the `Microsoft/DeveloperTools/.onnxruntime` folder it may have left in your user data folder, though other apps can share it. [More about what was sent](https://github.com/debpalash/VoiceStudio/blob/v0.6.2/docs/electron-privacy.md#onnx-runtime-usage-reporting) (#4916)
+
+**Highlights**
+
+- Create songs on your own computer with ACE Music, with your lyrics and singer direction, and find them in the Music gallery
+- Privacy fix for computers: a bundled Microsoft library no longer reports device details and AI model file names
+- Long transcriptions survive a window reload or sleep, and Whisper large-v3 Turbo now gives timed subtitles
+- Match imported subtitles to source clips, then hear the original, dubbed and background tracks on a dubbing timeline
+- Check narration in Stories and Audiobook and redo single lines, and find saved voices faster with descriptions and list view
+
+![Music Gallery with local tracks and playback controls](https://raw.githubusercontent.com/debpalash/VoiceStudio/v0.6.2/docs/assets/releases/0.6.2-beta.1-music.png)
+
 ### Changed
 
+- Voice Design keeps profile controls closer, and search covers integrations, calls and API activity (#4886)
+- Batch render and backend wait durations use compact, localized hours, minutes, and seconds (#4830)
 - Saved voices gains compact browsing, and Music keeps lyrics, vocal direction and export settings with each track (#4874)
 - Start making music from Home or an empty gallery and keep the track name visible during playback (#4869)
 - The store apps are now named "VoiceStudio: AI Voice & Dub", with the App Store subtitle "Clone, Dub & Create Voices" (#4826)
 
 ### Added
 
+- The form that saves a recording or a take as a voice profile has an optional Description field (#4920) — thanks @Roshan-w!
+- Stories and Audiobook can check narration locally and let you audition and apply individual retakes (#4915)
+- OpenAI /v1/audio/transcriptions and /v1/models now expose CPU capture/dictation ASR targets (capture-asr, sherpa-onnx-asr, parakeet, and built-in dictation model ids) without switching the active engine (#4891) — thanks @CaoYuhaoCarl!
+- Dubbing: **Tracks** on the Segment timeline shows the original voice, dubbed voice and background as separate lanes with mute and solo, for listening only (#4850)
+- Settings now lets you switch MCP access on or off separately for LAN sharing and Tailscale Serve (#4847) — thanks @dutch2005!
+- Sherpa-ONNX offers installed voices and speakers (up to 256 per model, 1000 in all) in the preset voice picker, from a folder of models, and now loads Kokoro models on CPU (#4833, #4702) — thanks @kevin-h-source!
+- New opt-in Cohere Transcribe 2 Nano speech-to-text engine: 14 languages with word timestamps on NVIDIA, Apple Silicon, Linux AMD or CPU (not Intel Macs) (#4818) — thanks @paoloantinori!
+- Voice cloning can record a reference from system audio on Windows and macOS 14.2+ once you turn it on in Settings; it is off by default (#4737) — thanks @Violet-Evergarden1041!
+- OmniVoice speaks validated CMU ARPABET pronunciation entries as phonemes, and other engines fall back to a saved respelling, if available (#4727) — thanks @Gaazi!
+- Apple Silicon Macs can opt in to running OmniVoice on MLX in Settings → Performance (non-commercial weights, accepted before download), with batched requests and a 429 with Retry-After when the queue is full (#4725) — thanks @mehdic!
 - Home brings recent work and saved voices into view, Transcribe adds GGUF import and transcript editing, and workspaces adapt to smaller windows (#4867)
 - Open nine audio tools from the Tools page or directly from the sidebar (#4865)
 - Create songs with ACE Music V1 Flash and revisit them in the Music gallery (#4862)
@@ -25,8 +51,51 @@ metadata and the backend fallback mirror it.
 - Dubbing can use eligible source clips for imported cues and adds Skip to audio, separate SRT inputs and a segment timeline (#4787) — thanks @kingrootkingroot363-code!
 - A **Word replacements** list fixes names and terms the speech recognizer gets wrong in dictation, Transcribe and saved reference transcripts, with every engine and offline (#4784) — thanks @Olaf2Olaf2323!
 
+### Docs
+
+- All 19 translated READMEs include the disclaimer and the Fish Audio Drama 3 licence note (#4912, #4911) — thanks @museagent001!
+- The performance guide explains how to turn on faster CUDA kernels in Docker (#4899)
+
 ### Fixed
 
+- Transcribing with Whisper large-v3 Turbo and other local Whisper models now gives timed subtitles for SRT export, and Parakeet splits them into sentence-sized captions instead of one block (#4921)
+- Voice descriptions keep the joining characters Persian and Indic words need, instead of saving them misspelled (#4920)
+- Stop the bundled ONNX Runtime from reporting usage to Microsoft on macOS and Linux: it sent a device ID, hardware details and model file names by default, and could crash the backend as it closed (#4916)
+- Exported voices (.ovsvoice and .omnivoice) and project files keep each voice's description, and importing them restores it (#4914) — thanks @Roshan-w!
+- Voices made with the MCP design_voice tool now keep their description on the saved profile (#4913) — thanks @Roshan-w!
+- A transcription started on another computer's backend is collected when the window reconnects to it, and Docker without an API key or PIN no longer keeps transcripts nobody could read back (#4912, #4900) — thanks @greenwoodc!
+- With several Sherpa-ONNX voices installed, the requested one is loaded and kept, even when a saved profile shares its name or its folder has stray spaces (#4909)
+- Preset-voice engines such as KittenTTS now point you to their preset voice picker instead of suggesting cloning they can't do (#4907)
+- A local generation timeout now suggests a faster engine and checking the device; proxy advice only appears for a remote backend or a gateway page (#4906)
+- Fixed Convert voice failing with "Backend unreachable: fetch failed" when a conversion took longer than five minutes, and a lost backend connection now says so (#4905)
+- Dubbing's Next: Generate audio step now opens the generation review with a single target language, and a blocked generate says why instead of doing nothing (#4904)
+- A long audiobook chapter is no longer abandoned at 100% while it is being watermarked and saved, and a timeout now says finished segments are reused (#4903)
+- Windows and Linux setup no longer hangs at 0 KB on the NVIDIA cuDNN 8 download: it resumes, switches source when one stalls, and finishes without it if it cannot be fetched (#4901)
+- Long transcriptions no longer vanish when the window reloads or the computer sleeps, Cancel now stops the work at the engine's next safe point, and the computer stays awake while a job runs; a finished result waits up to an hour for the window to come back (#4900) — thanks @greenwoodc!
+- Updated the filelock dependency to 4.7.0 for its security fixes (#4899)
+- Installing an engine on Windows no longer risks crashing the whole backend while it checks downloads (#4899)
+- CosyVoice 3 installs on Windows x64 without Visual Studio (#4899)
+- Slow OmniVoice GGUF renders keep going while the engine is working, and a cancelled or timed-out one stops its process instead of slowing the next attempt (#4899)
+- Directorial AI no longer crashes when the LLM replies with non-object JSON; it falls back to the heuristic parser (#4898) — thanks @nikhilxbuild!
+- Long text no longer breaks a sentence after abbreviations such as e.g., a.m. or U.S. (#4893) — thanks @rittikraushan!
+- Microsoft Store first-run runtime setup now stages bundled backend files when Windows copyfile fails on Store-encrypted files (#4890) — thanks @CaoYuhaoCarl!
+- Bound offline sherpa-onnx transcription into 120s (30s for Whisper) chunks at quiet boundaries to avoid high memory use on long recordings (#4889) — thanks @souravkaripody!
+- Resizing a dubbing line after splitting or merging it adjusts the speed it had instead of replacing it (#4888) — thanks @HEOJUNFO!
+- Screen readers announce when an API Activity search finds nothing (#4878)
+- Slovak remaining-time estimates use natural wording during setup, audiobook generation and model downloads (#4872) — thanks @anujiuee!
+- A watermark checkpoint left incomplete by an interrupted download is removed and fetched again, and audiobook chapters and dub takes that missed their mark get it the next time they are used (#4861)
+- On Windows, sidecar installs that pin a CPU torch are labelled Install for CPU (#4859) — thanks @felixpy!
+- Setup shows download progress while the CUDA 12.6 torch build downloads on older NVIDIA cards, instead of staying at 0 KB (#4852) — thanks @felixpy!
+- Source slice dubbing now generates every line with a usable clip and lists the others, instead of refusing the whole track; finished lines are reused on the next run unless RVC is on (#4851)
+- With `USE_HUB_KERNELS=1`, Hub kernels now apply only to the TTS model while it is on the GPU, so offloading it to the CPU no longer breaks generation (#4849)
+- Model downloads that fall back to the standard downloader now show their real progress instead of staying at 1% (#4848) — thanks @Roshan-w!
+- OmniVoice GGUF explains CPU overrides and verifies Radeon Vulkan use. Drama 3 suggests weights for your GPU memory, offers a CPU fallback and supports inline reactions (#4843) — thanks @dutch2005!
+- Dubbing requires a spoken language before preparing a project with an imported original SRT, instead of leaving it stuck on Auto (#4840) — thanks @shichen521!
+- The Microsoft Store version on Windows now gives the Python installer its real folder, which should end setup failures about a missing Python link or `0xc0000135` (#4835)
+- Text normalization keeps arithmetic like 2*3*4 as written, so a second pass no longer glues the spoken numbers together (#4825) — thanks @mertkayacs!
+- A generate that outlasts its time budget while the OmniVoice GGUF engine is still running no longer reports a VoiceStudio lock bug (#4810) — thanks @Roshan-w!
+- The shared outbound HTTP client docs now show the import that works, instead of a property object with no request methods (#4805) — thanks @DeryFerd!
+- Archetype and community audio previews now require consumer access even on a server with anonymous discovery (#4804) — thanks @DeryFerd!
 - Windows ARM64 installers build the local speech recognition worker with MSVC. (#4877)
 - Keep workspace actions reachable on narrow screens and inspect media directly from a selected file (#4868)
 - Respect local development port settings when an installed app is already using the default port (#4813)
@@ -37,6 +106,7 @@ metadata and the backend fallback mirror it.
 
 ### CI
 
+- iOS checks compile the app before starting the simulator to reduce memory use on hosted runners (#4878)
 - Store releases resubmit a rejected App Store submission with the new build instead of failing (#4822)
 
 ## [0.6.2-beta.1] — 2026-12-19

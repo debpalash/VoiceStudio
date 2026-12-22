@@ -15,13 +15,13 @@ from core.upload_copy import copy_upload
 from core.prefs import delete as prefs_delete, set_ as prefs_set
 from services import network_share
 from services import tailscale as _tailscale
+from api.routers import sharing
 from api.schemas import SysinfoResponse, SystemInfoResponse, ModelStatusResponse
 from api.dependencies import (
     is_loopback,
     require_admin,
     require_admin_action,
     require_admin_diagnostics,
-    require_loopback,
 )
 from fastapi.responses import FileResponse, StreamingResponse
 import torch
@@ -49,6 +49,7 @@ from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
 # /system/info, /system/logs, /system/logs/tauri, /system/logs/stream.
 # Native Tauri/dev callers remain loopback and need no credential.
 router = APIRouter(dependencies=[Depends(require_admin)])
+router.include_router(sharing.router)
 logger = logging.getLogger("omnivoice.api")
 
 def _probe_accelerators(torch_module, cpu_pinned: bool) -> tuple[bool, bool, bool, bool]:
@@ -1687,21 +1688,13 @@ async def network_rotate_pin(request: Request):
 
 @router.get("/system/tailscale/status", dependencies=[Depends(reject_cross_site_get)])
 async def tailscale_status():
-    st = await asyncio.to_thread(_tailscale.status)
-    # A share started earlier (or at startup) shows its link and Disable.
-    st["serving_url"] = (
-        await asyncio.to_thread(_tailscale.serving_url, st.get("magic_dns_name", ""))
-        if st.get("running")
-        else ""
-    )
-    return st
+    return await asyncio.to_thread(sharing.tailscale_status)
 
 
 @router.post("/system/tailscale/enable")
 async def tailscale_enable(request: Request):
-    result = await asyncio.to_thread(_tailscale.serve_enable)
+    result = await asyncio.to_thread(_tailscale.serve_enable, app=request.app)
     if result.get("ok"):
-        _tailscale.sync_mcp_tailnet_host(request.app, result.get("url", ""))
         return result
     error = public_failure(
         logger,
@@ -1714,56 +1707,7 @@ async def tailscale_enable(request: Request):
 
 @router.post("/system/tailscale/disable")
 async def tailscale_disable(request: Request):
-    result = await asyncio.to_thread(_tailscale.serve_disable)
-    if result.get("ok"):
-        _tailscale.set_mcp_tailnet_host(request.app, "", enabled=False)
-    return result
-
-
-AUTO_ENABLE_LAN_PREF = "auto_enable_lan_share"
-AUTO_ENABLE_TAILSCALE_PREF = "auto_enable_tailscale_serve"
-
-
-class _SharingAutoEnableBody(BaseModel):
-    lan_share: Optional[bool] = None
-    tailscale_serve: Optional[bool] = None
-
-
-def _sharing_auto_enable_state() -> dict:
-    from core import prefs
-
-    return {
-        "lan_share": bool(prefs.get(AUTO_ENABLE_LAN_PREF, False)),
-        "tailscale_serve": bool(prefs.get(AUTO_ENABLE_TAILSCALE_PREF, False)),
-    }
-
-
-@router.get(
-    "/system/sharing/auto-enable",
-    dependencies=[Depends(require_loopback), Depends(reject_cross_site_get)],
-)
-def get_sharing_auto_enable():
-    """Whether LAN sharing and/or Tailscale serve auto-enable on startup."""
-    return _sharing_auto_enable_state()
-
-
-@router.put(
-    "/system/sharing/auto-enable",
-    dependencies=[Depends(require_loopback)],
-)
-def set_sharing_auto_enable(body: _SharingAutoEnableBody):
-    """Persist startup auto-enable preferences for LAN sharing and Tailscale serve."""
-    from core import prefs
-
-    try:
-        if body.lan_share is not None:
-            prefs.set_(AUTO_ENABLE_LAN_PREF, bool(body.lan_share))
-        if body.tailscale_serve is not None:
-            prefs.set_(AUTO_ENABLE_TAILSCALE_PREF, bool(body.tailscale_serve))
-    except Exception:
-        logger.exception("set_sharing_auto_enable failed")
-        raise HTTPException(status_code=500, detail="Failed to persist setting")
-    return _sharing_auto_enable_state()
+    return await asyncio.to_thread(_tailscale.serve_disable, app=request.app)
 
 
 # ── Local-only usage insights (the user's own numbers, never transmitted) ───

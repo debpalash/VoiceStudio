@@ -38,13 +38,14 @@ from urllib.parse import urljoin, urlparse
 from fastapi import APIRouter, HTTPException, Query, Depends
 from fastapi.responses import FileResponse
 
-from api.dependencies import require_admin
+from api.dependencies import require_admin, require_consumer_credential
 from core import archetypes
 from core.audio_validation import is_playable_wav, resolve_regular_file
 from core.config import DATA_DIR, VOICES_DIR
 from core.browser_guard import reject_cross_site_get
 from services.model_licenses import license_category
 
+from services.mlx_batch_broker import BrokerQueueFull
 logger = logging.getLogger("omnivoice.community")
 router = APIRouter()
 
@@ -706,7 +707,10 @@ def _copy_atomic(source: Path, destination: Path) -> None:
         raise
 
 
-@router.get("/community/items/{item_id}/preview", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/community/items/{item_id}/preview",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 async def community_preview(
     item_id: str,
     local: bool = Query(False, description="Bypass canonical gallery audio after decode failure"),
@@ -729,7 +733,8 @@ async def community_preview(
             path = await _render_preset_atomic(item, _preset_preview_path(item))
         else:
             path = await asyncio.to_thread(_cached_voice_audio, item)
-    except HTTPException:
+    except (HTTPException, BrokerQueueFull):
+        # BrokerQueueFull: the app-wide handler answers 429 + Retry-After.
         raise
     except Exception as exc:
         logger.warning("Community preview unavailable (%s)", type(exc).__name__)

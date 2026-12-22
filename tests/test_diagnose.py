@@ -107,6 +107,20 @@ def test_asr_evidence_failure_does_not_drop_tts_evidence(monkeypatch):
     assert rows["asr"]["evidence_state"] == "collection_failed"
 
 
+def test_diagnostics_name_the_runner_that_serves_omnivoice(monkeypatch):
+    from services import omnivoice_runner, tts_backend
+
+    monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "omnivoice")
+    monkeypatch.setattr(omnivoice_runner, "effective_engine_id", lambda _id: "omnivoice-mlx")
+    monkeypatch.setattr(tts_backend, "list_backends", lambda **_kw: [
+        {"id": "omnivoice", "available": False, "execution_evidence": {"evidence_state": "wrong"}},
+        {"id": "omnivoice-mlx", "available": True, "execution_evidence": {"evidence_state": "loaded"}},
+    ])
+    assert diagnose._check_engines()["detail"].startswith("active: omnivoice-mlx")
+    rows = {row["family"]: row for row in run_diagnostics(include_network=False)["engine_execution"]}
+    assert (rows["tts"]["engine_id"], rows["tts"]["evidence_state"]) == ("omnivoice-mlx", "loaded")
+
+
 # ── Deep synthesis check (mocked — no real model load in CI) ─────────────
 
 
@@ -116,6 +130,7 @@ def test_deep_off_by_default(report):
 
 def test_deep_check_success(monkeypatch):
     class FakeBackend:
+        id = "omnivoice-mlx"  # what ran, not the setting it was chosen through
         sample_rate = 24000
         def generate(self, text, **kw):
             import torch
@@ -126,6 +141,7 @@ def test_deep_check_success(monkeypatch):
     check = diagnose._check_deep_synthesis()
     assert check["status"] == OK
     assert "1.0s of audio" in check["detail"]
+    assert "omnivoice-mlx" in check["detail"]
 
 
 def test_deep_check_timeout_cancels_the_worker(monkeypatch):

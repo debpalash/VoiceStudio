@@ -2300,6 +2300,68 @@
       }
     },
     {
+      "id": "mlx-community/OmniVoice-bf16",
+      "license": "CC-BY-NC (version unspecified); Higgs Audio 2; Meta Llama 3",
+      "commercial_use": false,
+      "review_status": "noncommercial",
+      "credit": "OmniVoice \u2014 Han Zhu and coauthors; MLX conversion by mlx-community; tokenizer by Boson AI / Meta",
+      "source_url": "https://huggingface.co/mlx-community/OmniVoice-bf16",
+      "evidence_url": "https://huggingface.co/mlx-community/OmniVoice-bf16/tree/8fb0b754cad788aaefec690cd55c207e8a628f85",
+      "revision": "8fb0b754cad788aaefec690cd55c207e8a628f85",
+      "engines": [
+        "omnivoice-mlx"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "The conversion repository publishes no model card or licence file, and omits the tokenizer's LICENSE; the upstream k2-fsa/OmniVoice weight terms and the separate Boson and Meta tokenizer terms apply. See docs/model-credits.md.",
+      "runtime_revision": "8fb0b754cad788aaefec690cd55c207e8a628f85",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "restricted",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "noncommercial_reported",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [
+          {
+            "url": "https://huggingface.co/mlx-community/OmniVoice-bf16/tree/8fb0b754cad788aaefec690cd55c207e8a628f85",
+            "checked_at": "2026-12-22",
+            "method": "read_primary_source"
+          },
+          {
+            "url": "https://huggingface.co/k2-fsa/OmniVoice/blob/c5fdb5ccb189668d56333f77ba2629f4cd7535f4/README.md",
+            "checked_at": "2026-12-22",
+            "method": "read_primary_source"
+          },
+          {
+            "url": "https://huggingface.co/k2-fsa/OmniVoice/blob/c5fdb5ccb189668d56333f77ba2629f4cd7535f4/audio_tokenizer/LICENSE",
+            "checked_at": "2026-12-22",
+            "method": "read_primary_source"
+          }
+        ],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": [
+          "OmniVoice weights (MLX conversion)",
+          "Qwen-derived text tokenizer/backbone: provenance review needed",
+          "audio_tokenizer: Higgs Audio 2 / Meta Llama 3"
+        ]
+      }
+    },
+    {
       "id": "Supertone/supertonic-3",
       "license": "openrail",
       "commercial_use": false,
@@ -3964,7 +4026,7 @@
         "audiocpp-drama3"
       ],
       "configured_at": "backend/config/models.yaml",
-      "notes": "Q3_K_S GGUF repack of Fish Audio Drama 3 (35B-A3B MoE) with tokenizer and 44.1 kHz Fish DAC codec, governed by the Fish Audio Community License v1.0 (fishaudio/drama-3 LICENSE at the pinned revision). Free for research and non-commercial use; commercial use only below USD 500k annual revenue; no Hosted Service (API, model hosting or TTS/voice-generation service) under any revenue; users are bound to its voice-consent, no-impersonation and no-training restrictions; 'Built with Fish Audio' attribution required. Owner-approved for the free app on 2026-11-23 behind first-use licence acceptance; not cleared for Pro.",
+      "notes": "Q2_K, Q3_K_S and Q4_K_S GGUF repacks of Fish Audio Drama 3 (35B-A3B MoE) with tokenizer and 44.1 kHz Fish DAC codec, governed by the Fish Audio Community License v1.0 (fishaudio/drama-3 LICENSE at the pinned revision). Free for research and non-commercial use; commercial use only below USD 500k annual revenue; no Hosted Service (API, model hosting or TTS/voice-generation service) under any revenue; users are bound to its voice-consent, no-impersonation and no-training restrictions; 'Built with Fish Audio' attribution required. Owner-approved for the free app on 2026-11-23 behind first-use licence acceptance; not cleared for Pro.",
       "runtime_revision": "060acc8e5d9e5d16baf647c775dfe1a1438f5f35",
       "runtime_pin_scope": "central",
       "runtime_pin_source": "backend/services/hf_revisions.py",
@@ -4561,6 +4623,48 @@
       "configured_at": "backend/config/models.yaml",
       "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
       "runtime_revision": "5c10586263806666c0a8b4905a3346a7c679803e",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "CohereLabs/cohere-transcribe-2.0-nano",
+      "license": "apache-2.0",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "Cohere",
+      "source_url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+      "evidence_url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano/blob/bb5db01cc62986c11ea68c7e141ca95a262cc35b/README.md",
+      "revision": "bb5db01cc62986c11ea68c7e141ca95a262cc35b",
+      "engines": [
+        "cohere-transcribe"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Licence identifier is upstream model-card metadata, not verified permission for this distribution. Component terms and attribution text require review.",
+      "runtime_revision": "bb5db01cc62986c11ea68c7e141ca95a262cc35b",
       "runtime_pin_scope": "central",
       "runtime_pin_source": "backend/services/hf_revisions.py",
       "component_closure": "incomplete",

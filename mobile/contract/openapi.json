@@ -611,6 +611,15 @@
       ],
       "title": "Postprocess Output"
      },
+     "review_sources": {
+      "items": {
+       "pattern": "^[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Review Sources",
+      "type": "array"
+     },
      "seed": {
       "anyOf": [
        {
@@ -623,6 +632,20 @@
        }
       ],
       "title": "Seed"
+     },
+     "selected_takes": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "maxProperties": 8,
+       "minProperties": 1,
+       "type": "object"
+      },
+      "maxProperties": 10000,
+      "title": "Selected Takes",
+      "type": "object"
      },
      "text": {
       "title": "Text",
@@ -637,6 +660,17 @@
       "default": false,
       "title": "Vary Repeats",
       "type": "boolean"
+     },
+     "verification": {
+      "default": "off",
+      "enum": [
+       "off",
+       "check",
+       "retake",
+       "review"
+      ],
+      "title": "Verification",
+      "type": "string"
      },
      "voice_map": {
       "anyOf": [
@@ -1050,7 +1084,7 @@
      },
      "model": {
       "default": "whisper-1",
-      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; a VoiceStudio ASR engine id must name the active engine (400 otherwise).",
+      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr' uses the app's own dictation recognizer; 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU recognizer. None of these switches the active engine; any other VoiceStudio ASR engine id must name the active engine (400 otherwise).",
       "title": "Model",
       "type": "string"
      },
@@ -1142,7 +1176,7 @@
      },
      "model": {
       "default": "whisper-1",
-      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; a VoiceStudio ASR engine id must name the active engine (400 otherwise).",
+      "description": "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine and 'capture-asr' by the app's dictation recognizer; either must support translation, such as a multilingual Whisper model or an OpenAI-compatible server (400 otherwise). 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids always return 400.",
       "title": "Model",
       "type": "string"
      },
@@ -3893,6 +3927,15 @@
       ],
       "title": "Postprocess Output"
      },
+     "review_sources": {
+      "items": {
+       "pattern": "^[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Review Sources",
+      "type": "array"
+     },
      "seed": {
       "anyOf": [
        {
@@ -3906,6 +3949,20 @@
       ],
       "title": "Seed"
      },
+     "selected_takes": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "maxProperties": 8,
+       "minProperties": 1,
+       "type": "object"
+      },
+      "maxProperties": 10000,
+      "title": "Selected Takes",
+      "type": "object"
+     },
      "trim_edges": {
       "default": false,
       "title": "Trim Edges",
@@ -3915,6 +3972,17 @@
       "default": false,
       "title": "Vary Repeats",
       "type": "boolean"
+     },
+     "verification": {
+      "default": "off",
+      "enum": [
+       "off",
+       "check",
+       "retake",
+       "review"
+      ],
+      "title": "Verification",
+      "type": "string"
      },
      "voice_map": {
       "anyOf": [
@@ -4091,6 +4159,19 @@
      "status"
     ],
     "title": "ModelStatusResponse",
+    "type": "object"
+   },
+   "OmniVoiceRunnerBody": {
+    "properties": {
+     "runner": {
+      "title": "Runner",
+      "type": "string"
+     }
+    },
+    "required": [
+     "runner"
+    ],
+    "title": "OmniVoiceRunnerBody",
     "type": "object"
    },
    "ParseSubtitleTextRequest": {
@@ -4594,6 +4675,17 @@
    },
    "PronTestRequest": {
     "properties": {
+     "engine": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engine"
+     },
      "language": {
       "anyOf": [
        {
@@ -5100,6 +5192,35 @@
      "prompt"
     ],
     "title": "SfxRequest",
+    "type": "object"
+   },
+   "SharingMcpBody": {
+    "additionalProperties": false,
+    "properties": {
+     "lan_share": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lan Share"
+     },
+     "tailscale_serve": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tailscale Serve"
+     }
+    },
+    "title": "SharingMcpBody",
     "type": "object"
    },
    "Song": {
@@ -13460,7 +13581,8 @@
        "default": "dictation",
        "enum": [
         "dictation",
-        "transcribe"
+        "transcribe",
+        "narration"
        ],
        "title": "Purpose",
        "type": "string"
@@ -15785,6 +15907,52 @@
      }
     },
     "summary": "Dub Export Srt"
+   }
+  },
+  "/dub/stem/{job_id}/{stem}": {
+   "get": {
+    "description": "One separated stem, for listening in the timeline's track lanes (#4850).\n\n404 until separation produced it: a job without a separate voice keeps the\nfull mix in ``vocals_path``, which is not the voice on its own.",
+    "operationId": "dub_stem_audio_dub_stem__job_id___stem__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "stem",
+      "required": true,
+      "schema": {
+       "enum": [
+        "vocals",
+        "background"
+       ],
+       "title": "Stem",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Stem Audio"
    }
   },
   "/dub/stems/{job_id}": {
@@ -18550,6 +18718,58 @@
      }
     },
     "summary": "Select Omnivoice Gguf Quant"
+   }
+  },
+  "/engines/omnivoice/runner": {
+   "get": {
+    "description": "Which runner serves `omnivoice`: the choice, whether MLX is usable, env pin.",
+    "operationId": "omnivoice_runner_status_engines_omnivoice_runner_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Omnivoice Runner Status"
+   },
+   "post": {
+    "description": "Persist the runner choice; `mlx` needs the MLX engine to be available.",
+    "operationId": "set_omnivoice_runner_engines_omnivoice_runner_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OmniVoiceRunnerBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Omnivoice Runner"
    }
   },
   "/engines/select": {
@@ -23348,7 +23568,7 @@
   },
   "/pronunciation/test": {
    "post": {
-    "description": "Show the post-substitution text for ``req.text`` \u2014 no model call.\n\nApplies the same dictionary + inline ``[[\u2026]]`` resolution the synth path\nruns, so the user sees exactly what the engine will be handed.",
+    "description": "Show the post-substitution text for ``req.text`` \u2014 no model call.\n\nApplies the same dictionary + inline ``[[\u2026]]`` resolution the synth path\nruns for ``req.engine`` (or the active TTS engine when omitted), so the user\nsees the exact text or lowered phoneme markup the engine will be handed.",
     "operationId": "test_substitution_pronunciation_test_post",
     "requestBody": {
      "content": {
@@ -24303,6 +24523,70 @@
      }
     },
     "summary": "Set Sharing Auto Enable"
+   }
+  },
+  "/system/sharing/mcp": {
+   "get": {
+    "description": "Report effective choices, including pre-existing Tailscale opt-ins.",
+    "operationId": "get_sharing_mcp_system_sharing_mcp_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Get Sharing Mcp System Sharing Mcp Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Sharing Mcp"
+   },
+   "put": {
+    "description": "Change MCP availability without restarting either web share.",
+    "operationId": "set_sharing_mcp_system_sharing_mcp_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SharingMcpBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Set Sharing Mcp System Sharing Mcp Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Sharing Mcp"
    }
   },
   "/system/tailscale/disable": {

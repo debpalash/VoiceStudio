@@ -151,7 +151,9 @@ def test_tts_sherpa_resolver_prioritizes_conventional_filename(tmp_path):
     expected.write_bytes(b"")
     (tmp_path / "alternate.onnx").write_bytes(b"")
 
-    assert tts_backend._sherpa_model_file(str(tmp_path)) == str(expected)
+    from services.sherpa_voices import model_file
+
+    assert model_file(str(tmp_path)) == str(expected)
 
 
 def test_tts_sherpa_loads_piper_phonemizer_data(monkeypatch, tmp_path):

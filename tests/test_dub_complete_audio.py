@@ -1016,13 +1016,68 @@ def test_plan_reports_a_silent_saved_take_like_generation(render_dub):
     assert render_dub.run(regen_only=[])[-1]['error_code'] == 'dub_speech_missing'
 
 
-def test_checkpoint_is_not_kept_when_the_promised_mark_was_skipped(render_dub, monkeypatch):
+def _flaky_marking(monkeypatch):
+    """Marking that fails until ``state['works']``; a mark adds 0.02."""
     import api.routers.dub_generate as dg
+    from services import watermark
+
+    state = {'works': False}
+
+    def mark(audio, *_args, **_kwargs):
+        return audio + 0.02 if state['works'] else audio
+
+    monkeypatch.setattr(dg, 'mark_synthetic_async', AsyncMock(side_effect=mark))
+    monkeypatch.setattr(watermark, 'mark_synthetic', mark)
     monkeypatch.setattr(dg, 'will_mark', lambda: True)
-    # The preference flips off (or the pool drains): marking returns the input.
-    monkeypatch.setattr(dg, 'mark_synthetic_async', AsyncMock(side_effect=lambda a, *args, **kw: a))
+    monkeypatch.setattr(watermark, 'will_mark', lambda: True)
+    return state
+
+
+def _level(path):
+    from services.audio_io import load_audio
+    return pytest.approx(float(load_audio(str(path))[0].max()), abs=0.002)
+
+
+@pytest.mark.parametrize('rerender', [{}, {'regen_only': []}], ids=['checkpoint', 'published'])
+def test_take_whose_mark_failed_is_marked_later_without_synthesis(render_dub, monkeypatch, rerender):
+    marking = _flaky_marking(monkeypatch)
+    seg = render_dub.path / 'seg_en_a.wav'
     assert render_dub.run()[-1]['type'] == 'done'
-    assert not list((render_dub.path / '.speech-checkpoints').glob('*.wav'))
+    assert _level(seg) == 0.1
+
+    assert render_dub.run(**rerender)[-1]['type'] == 'done'  # still broken
+    assert _level(seg) == 0.1
+
+    marking['works'] = True
+    assert render_dub.run(**rerender)[-1]['type'] == 'done'
+    assert _level(seg) == 0.12
+    assert render_dub.run(**rerender)[-1]['type'] == 'done'
+    assert _level(seg) == 0.12  # marked once, not again
+    assert len(render_dub.generated) == 1
+
+
+def test_rvc_output_never_becomes_the_kept_take(render_dub, monkeypatch):
+    """Marking a reused take after RVC used to save the converted voice over it."""
+    import api.routers.dub_generate as dg
+    from services.audio_io import atomic_save_wav, load_audio
+
+    def convert(path):
+        audio, rate = load_audio(path)
+        atomic_save_wav(path, audio * 5, rate)
+
+    marking = _flaky_marking(monkeypatch)
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    seg = render_dub.path / 'seg_en_a.wav'
+    assert render_dub.run()[-1]['type'] == 'done'
+
+    marking['works'] = True
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    assert render_dub.run()[-1]['type'] == 'done'
+    assert _level(seg) == 0.52
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: False)
+    assert render_dub.run()[-1]['type'] == 'done'
+    assert _level(seg) == 0.12
+    assert len(render_dub.generated) == 1
 
 
 def test_missing_reference_warning_names_no_home_path(caplog):

@@ -107,6 +107,7 @@ def build_manifest(
             "language": profile.get("language") or "Auto",
             "personality": profile.get("personality") or "",
             "instruct": profile.get("instruct") or "",
+            "description": profile.get("description") or "",
             "ref_text": profile.get("ref_text") or "",
             "seed": profile.get("seed"),                 # int or None (A16)
             "is_locked": bool(profile.get("is_locked")),
@@ -160,6 +161,7 @@ def _legacy_metadata(profile: dict, omnivoice_version: str) -> dict:
         "profile_name": profile.get("name") or "",
         "ref_text": profile.get("ref_text") or "",
         "instruct": profile.get("instruct") or "",
+        "description": profile.get("description") or "",
         "language": profile.get("language") or "Auto",
         "personality": profile.get("personality") or "",
         "seed": profile.get("seed"),
@@ -196,7 +198,7 @@ def _generate_preview(profile: dict, embed_fn) -> tuple[bytes, bool, float]:
     import torch  # noqa: F401  (torchaudio needs it loaded)
     import torchaudio
     from services.audio_io import _safe_torchaudio_save
-    from services.watermark import _check_available
+    from services.watermark import _check_available, mark_embedded
 
     candidates = [profile.get("locked_audio_path"), profile.get("ref_audio_path")]
     wav = None
@@ -225,8 +227,9 @@ def _generate_preview(profile: dict, embed_fn) -> tuple[bytes, bool, float]:
 
     # Forced watermark — bypasses the user pref but still no-ops without AudioSeal.
     fn = embed_fn or _default_embed
+    source = wav
     wav = fn(wav, PREVIEW_SAMPLE_RATE)
-    watermarked = bool(_check_available())  # best-effort honesty (A11)
+    watermarked = bool(_check_available()) and mark_embedded(source, wav)  # A11
 
     duration_s = round(wav.shape[-1] / PREVIEW_SAMPLE_RATE, 3)
     buf = io.BytesIO()
@@ -391,6 +394,7 @@ def parse_persona_bundle(content: bytes) -> ParsedPersona:
                 "language": legacy.get("language") or "Auto",
                 "personality": legacy.get("personality") or "",
                 "instruct": legacy.get("instruct") or "",
+                "description": legacy.get("description"),
                 "ref_text": legacy.get("ref_text") or "",
                 "seed": legacy.get("seed"),
                 "is_locked": bool(legacy.get("is_locked")),

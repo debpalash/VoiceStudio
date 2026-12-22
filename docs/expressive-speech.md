@@ -18,6 +18,7 @@ ignores.
 | An audible breath **on demand** | ⊕ Insert → `[breath]` | CosyVoice 3 only (opt-in) — see [Breaths](#breaths-specifically) |
 | Whispering | Style → `whisper` (the voice-design/style field) | Default engine |
 | Emotion ("scared, then excited", graded intensity) | **Voice Cloning → Emotion**: sliders or a description on IndexTTS2, a written delivery direction on CosyVoice 3 and VoxCPM2. Also Audiobook Production Overrides (IndexTTS2) and the `/generate` / `/ws/tts` APIs | Opt-in engines only |
+| A change of emotion within a line | Use ⊕ Insert or type `[excited] We did it! [laughing] This is going to be so much fun!` | [Fish Audio Drama 3](#fish-audio-drama-3-opt-in) |
 | A different emotion per line in a book | `[emotion:quietly terrified]` in an Audiobook or Stories script (toolbar → **Emotion**); `[emotion:]` resets. See [Per-line emotion](#per-line-emotion-audiobook-and-stories) | IndexTTS2, CosyVoice 3, VoxCPM2 |
 | The same take again | Pin the seed / lock the profile | Default engine |
 
@@ -155,16 +156,20 @@ Both fields are optional, accept comma-, pipe-, or newline-separated phrases, ap
 
 The dictionary file picker supports UTF-8 and UTF-16 with a byte-order mark.
 
-Spoken text is normalized first, then saved respellings and explicit inline
-overrides are resolved before sentence splitting or synthesis. Respellings are
+**CMU phoneme lowering and fallback.** Enabled CMU ARPABET entries (such as `B EY1 S`) are validated on save against the 39 standard ARPABET phonemes (15 vowels with optional `0-2` stress, 24 unstressed consonants), returning the offending token(s) on invalid input, and lower automatically to inline bracketed markup (`[B EY1 S]`) on OmniVoice engines (`omnivoice`, `omnivoice-subprocess`, and `omnivoice-gguf`), including contextual `preceded_by` / `followed_by` matches. When a term carries both a CMU entry and a respelling fallback in the same scope, OmniVoice uses the phoneme markup while other engines fall back cleanly to the respelling (`list_backends()` exposes each adapter's `phoneme_formats`). Unsupported notations (such as IPA on all engines or CMU on non-OmniVoice engines) are never injected into the grapheme stream; `/pronunciation/test` accepts an optional `engine`, returns `engine` and `phoneme_formats`, filters `inert_entries` to terms actually matching the tested sentence (honoring context, ignoring inline `[[…]]` overrides, and deduplicating across scopes under Unicode regex equivalence), and Settings surfaces the active engine capability while suppressing contradictory "No entries match" text when an entry is inert. Long-text chunking (`chunked_tts`) preserves `[…]` tags across Unicode whitespace and hard cuts without splitting Unicode combining marks (diacritics, harakat, Indic matras, or NFD accents). Note: CMU ARPABET targets English phonology; non-English native words and English loanwords whose local pronunciation requires non-English consonants (such as retroflex stops in Urdu, Hindi, or Bengali vs soft dental reads of English `D`/`T`) should use language-scoped (`ur`/`hi`/`bn`) or per-voice (`This voice` / `profile_id`) native-script respellings/diacritics—which automatically override a global `*` CMU rule—while contextual respelling remains available for short English homographs where a model favors respelling.
+
+Only recognized speech controls (`[pause …]`, `[slow]`/`[fast]`/`[emphasis]`/`[spell]`, `[voice:…]`, `[emotion:…]`), reaction tags and upper-case phoneme markup are protected from the dictionary; other bracketed text such as `[read]` is matched like any text (inside it, only respellings apply, so brackets never nest). A saved term that is itself a whole tag, such as `[breath]`, still replaces it. History, locked-take transcripts and Convert replies keep the readable text, never lowered phoneme markup. A take whose own script holds phoneme markup is transcribed from its audio when locked. The dictionary **Test** box follows synthesis: the same text cleanup, the active engine, and `OMNIVOICE_PRONUNCIATION=0`. Importing a backup still accepts CMU rows saved before strict validation; they are listed as not applied until edited.
+
+Spoken text is normalized first, then saved respellings, supported phonemes, and explicit inline
+overrides are resolved before sentence splitting or synthesis. Replacements are
 not processed a second time. Async speech requests read the current saved
 entries off the event loop, so a slow dictionary read does not stall other
 requests. Dub and batch dubbing keep one snapshot throughout a render, including native-batch
 fallbacks and retries, so editing the dictionary affects the next render.
 Dub's **Regen changed** compares the effective spoken text: an edited saved
-respelling regenerates only lines whose speech changes, while unrelated
+entry regenerates only lines whose speech changes, while unrelated
 voices, terms and explicit inline overrides retain their cached audio.
-Phone greeting caches use that same prepared speech, so a changed respelling
+Phone greeting caches use that same prepared speech, so a changed entry
 refreshes the affected greeting without reapplying substitutions during synthesis.
 Removing a whole line with an inline or saved respelling keeps its Dub slot
 silent and replaces its older cached speech without invoking TTS. Long
@@ -293,6 +298,15 @@ own words, so one line can be scared and the next excited:
   "whispering" were not followed in testing; emotion words fare better.
 - Lines without the tag keep their cached audio; a tagged line renders once
   and is cached like any other.
+
+### Fish Audio Drama 3 (opt-in)
+
+Choose [Drama 3](engines/audio-cpp.md) and supply a reference recording with
+its transcript. Add a cue in the script immediately before the words it
+affects. Try `[surprised] Whoa! [short pause] Where did that come from?`.
+The **Insert** menu offers examples. You can also type a cue directly.
+The separate **Emotion** controls are unavailable for this engine.
+Timing and delivery vary by voice, wording and seed.
 
 ### CosyVoice 3 (opt-in)
 

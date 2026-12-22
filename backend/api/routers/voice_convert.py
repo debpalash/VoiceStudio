@@ -591,11 +591,14 @@ async def convert_speech(
 
         # Use the shared speech-text ordering after ASR cleanup and language
         # resolution, scoped to the target saved voice.
-        from services.pronunciation import prepare_speech_text
+        from services.pronunciation import prepare_speech_text, transcript_of
         language = cond["language"]
-        text = await asyncio.to_thread(
+        prepared = await asyncio.to_thread(
             prepare_speech_text, text, language, profile_id=profile_id,
+            engine=backend,
         )
+        # The engine input may hold phoneme markup; history and the reply don't.
+        text, transcript_text = str(prepared), transcript_of(prepared)
 
         used_seed = cond["seed"]
         if used_seed is None:
@@ -625,6 +628,7 @@ async def convert_speech(
 
         start_time = time.time()
         from services.performance_profiles import tts_defaults
+        # runner-agnostic on purpose: default step count only; no engine is loaded; generation routes map it with effective_engine_id().
         _profile_defaults = tts_defaults(active_backend_id())
         _render = functools.partial(
             _run_backend_inference,
@@ -678,7 +682,7 @@ async def convert_speech(
             audio_tensor, sample_rate, context="convert.finalize",
         )
         _, meta = await _finalize_generation(
-            audio_tensor, sample_rate, text=text, history_mode="convert",
+            audio_tensor, sample_rate, text=transcript_text, history_mode="convert",
             ref_audio_path=cond["ref_audio_path"], language=language,
             instruct=cond["instruct"], resolved_profile_id=profile_id,
             used_seed=used_seed, start_time=start_time,
@@ -688,7 +692,7 @@ async def convert_speech(
         return {
             "id": meta["id"],
             "audio_url": f"/audio/{meta['filename']}",
-            "text": text,
+            "text": transcript_text,
             "duration_s": meta["duration"],
             "gen_time_s": meta["gen_time"],
         }

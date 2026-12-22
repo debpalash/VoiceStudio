@@ -1,0 +1,26 @@
+# Cohere Transcribe 2 Nano sidecar requirements for VoiceStudio's one-click
+# install (issue #4814).
+#
+# transformers 5.27 conflicts with the app's pinned 5.15.1 (pyproject.toml),
+# which is why this engine runs in its own venv. The [torch,audio] extras add
+# accelerate and torchaudio (word-timestamp alignment needs torchaudio).
+#
+# torch and torchaudio are not listed here. The installer pins the pair per
+# host (sidecar_install torch_pins): +cu128 on NVIDIA GPUs, matching ROCm on
+# Linux AMD, +cpu on other Windows and Linux machines, the regular build on
+# macOS. The model weights are NOT installed from this file: they ride the
+# normal Model Catalogue snapshot (engines: [cohere-transcribe] in
+# backend/config/models.yaml).
+# Exact pins, resolved together for Linux (x86_64 and aarch64), Windows and
+# Apple Silicon with torch 2.11.0. 5.27.1 carries the cohere_asr_v2 code this
+# adapter was reviewed against. No torchcodec: the app decodes the media with
+# its own FFmpeg and hands the sidecar plain PCM.
+transformers[torch,audio]==5.27.1
+accelerate==1.16.0
+kernels==0.19.3
+huggingface-hub==2.8.0
+tokenizers==0.23.3
+safetensors==0.8.0
+numpy==2.4.6
+soundfile==0.14.0
+soxr==1.2.0

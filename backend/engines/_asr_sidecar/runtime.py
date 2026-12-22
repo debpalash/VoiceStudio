@@ -54,7 +54,21 @@ def get_model(configuration=None):
         except Exception:
             print("asr-sidecar: device probe failed — using cpu", file=sys.stderr, flush=True)
             device = "cpu"
-    candidates = _ct_candidates(device)
+    candidates = None
+    if device == "cuda":
+        # The parent hides this engine when cuDNN 8 is missing, but an explicit
+        # selection still reaches here, and CTranslate2 aborts natively on a
+        # CUDA load without it (#1371, #4901). HIP builds report usable.
+        from core.cudnn8 import ctranslate2_cudnn_status
+
+        usable, detail = ctranslate2_cudnn_status()
+        if not usable:
+            print(f"asr-sidecar: {detail} Using cpu.", file=sys.stderr, flush=True)
+            device = "cpu"
+            candidates = ["int8", "float32"]  # a CUDA-only override cannot apply
+            _fallback_reason = "cuDNN 8 is not available"
+            _fallback_stage = "model_load"
+    candidates = candidates or _ct_candidates(device)
     while True:
         last_error = None
         for compute in candidates:

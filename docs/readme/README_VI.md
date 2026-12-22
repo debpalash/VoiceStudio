@@ -153,6 +153,8 @@ Chọn hệ thống của bạn, sau đó mở rộng phương pháp cài đặt
 
 Các bộ máy GGUF gốc cũng hỗ trợ tăng tốc Vulkan riêng cho từng bộ máy trên GPU AMD, Intel và NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF tự động chọn GPU và kích thước mô hình trên Windows và Linux. Nếu phép kiểm tra ẩn bị treo, quá trình phát hiện Vulkan thử lại bằng bản tóm tắt gốc; các bản dựng máy tính Windows và Linux sẽ thất bại thay vì âm thầm được phát hành mà thiếu mô-đun Vulkan.
 
+[Nhân bản giọng nói trên Radeon](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) có thể dùng Vulkan mà không cần ROCm. Chọn **Cài đặt → Hiệu suất → Thiết bị tính toán → Tự động (khuyên dùng)**, rồi chọn **Cài đặt → Mô hình → OmniVoice (GGUF)**. Nếu cần, hãy tải trọng số mô hình được đề xuất rồi chạy **Chi tiết kỹ thuật → Tự kiểm tra**. Khi dùng Vulkan, kết quả sẽ hiển thị tên GPU đã chạy mô hình. Phiên bản Linux x64 được biên dịch cho glibc 2.35.
+
 <a id="install-macos"></a>
 
 <details>
@@ -460,6 +462,8 @@ Trình cài đặt cho máy tính và điện thoại có trong [bản phát hà
 
 Cài đặt bằng các tùy chọn ở trên. Sau đó mở **Nhân bản giọng nói**, chọn giọng nói hoặc thêm bản ghi tham chiếu rõ ràng, nhập văn bản của bạn và tạo. Ứng dụng sẽ hỏi trước khi tải xuống bất kỳ mô hình nào.
 
+Để thêm các phản ứng trong văn bản như tiếng cười và tiếng thì thầm, hãy chọn Fish Audio Drama 3. VoiceStudio đề xuất một tệp mô hình dựa trên bộ nhớ GPU chuyên dụng và có thể chạy trên CPU với các GPU nhỏ hơn. Hãy đọc Fish Audio Community License trước khi sử dụng.
+
 <details>
 <summary><strong>Tùy chọn cài đặt khác</strong>: phiên bản cụ thể, nhánh main hiện tại, gỡ cài đặt, cài từ mã nguồn hoặc dùng trợ lý lập trình</summary>
 
@@ -582,3 +586,7 @@ Cảm ơn tất cả những người đã gửi mã, báo cáo, bản dịch v�
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**Tuyên bố miễn trừ trách nhiệm**
+
+Nghiêm cấm người dùng VoiceStudio sử dụng ứng dụng để nhân bản giọng nói trái phép, mạo danh giọng nói, gian lận, lừa đảo hoặc bất kỳ hoạt động bất hợp pháp hay phi đạo đức nào khác. Mọi người dùng phải bảo đảm tuân thủ đầy đủ luật pháp, quy định địa phương và các chuẩn mực đạo đức hiện hành. Các nhà phát triển không chịu trách nhiệm về việc sử dụng sai mục đích VoiceStudio, ủng hộ việc phát triển và sử dụng AI có trách nhiệm, đồng thời khuyến khích cộng đồng tuân thủ các nguyên tắc an toàn và đạo đức trong nghiên cứu và ứng dụng AI.

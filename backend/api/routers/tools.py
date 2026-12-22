@@ -150,13 +150,18 @@ def plan_incremental(req: IncrementalReq):
     def uses_profile_steps(seg: dict) -> bool:
         return seg.get("num_step") is None and ("num_step" in seg or "guidance_scale" in seg)
 
+    from services.tts_backend import active_backend_id
+    # The engine a dub renders with (runner applied), so the fingerprint's
+    # spoken text and step count match it. Nothing is loaded.
+    from services.omnivoice_runner import effective_engine_id
+
+    active_engine = effective_engine_id(active_backend_id())
     profile_steps = None
     if any(uses_profile_steps(seg) for seg in req.segments):
         from services.performance_profiles import tts_defaults
-        from services.tts_backend import active_backend_id
 
-        profile_steps = tts_defaults(active_backend_id()).get("num_step", 16)
-    prepare_text = speech_text_preparer()
+        profile_steps = tts_defaults(active_engine).get("num_step", 16)
+    prepare_text = speech_text_preparer(engine=active_engine)
     segments = []
     for seg in req.segments:
         prepared = {**seg, "text": prepare_text(

@@ -1,3 +1,4 @@
+import type { MediaPlayerInstance } from '@/components/media-player';
 import { useTranslation } from 'react-i18next';
 import { DownloadIcon, ListIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import type { DropSlot } from './story-timeline-model';
 import { SyncedAudiobookPlayer } from './synced-audiobook-player';
 
 interface ResultActions {
+  playerRef?: React.RefObject<MediaPlayerInstance | null>;
   draft: Draft;
   /** Whether the render has chapter cues to save as a cue sheet. */
   canSaveCues: boolean;
@@ -22,6 +24,7 @@ const audioSrc = (output: string) => apiPath('/audio/' + encodeURIComponent(outp
 /** Stories' bottom dock: the last render's play bar and the timeline of the script. */
 export function StoriesResultDock({
   draft,
+  playerRef,
   canSaveCues,
   exporting,
   onSaveCues,
@@ -37,6 +40,7 @@ export function StoriesResultDock({
   const { t } = useTranslation();
   return (
     <StoryTimeline
+      playerRef={playerRef}
       draft={draft}
       onMoveLine={onMoveLine}
       onChangeLines={onChangeLines}
@@ -77,6 +81,7 @@ export function StoriesResultDock({
 /** The Audiobook page's last render: its notes, downloads and a chapter-synced player. */
 export function AudiobookResult({
   draft,
+  playerRef,
   canSaveCues,
   exporting,
   onSaveCues,
@@ -113,6 +118,7 @@ export function AudiobookResult({
         </div>
       </div>
       <SyncedAudiobookPlayer
+        playerRef={playerRef}
         src={audioSrc(draft.output)}
         script={draft.outputScript}
         chapters={draft.outputChapters}

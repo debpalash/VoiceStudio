@@ -15,7 +15,7 @@ import zipfile
 from functools import partial
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryFile
-from typing import Annotated, Any, BinaryIO, Optional
+from typing import Annotated, Any, BinaryIO, Literal, Optional
 
 from core.config import DUB_DIR
 from core.http_headers import content_disposition
@@ -1768,6 +1768,29 @@ async def dub_get_audio(job_id: str):
         raise HTTPException(status_code=404, detail="Job not found")
     audio = _dub_artifact(job.get("audio_path"), job_id, missing_detail="Audio file not found")
     return FileResponse(audio, media_type="audio/wav")
+
+@router.get("/dub/stem/{job_id}/{stem}", dependencies=[Depends(reject_cross_site_get)],
+            response_class=FileResponse)
+def dub_stem_audio(job_id: str, stem: Literal["vocals", "background"]):
+    """One separated stem, for listening in the timeline's track lanes (#4850).
+
+    404 until separation produced it: a job without a separate voice keeps the
+    full mix in ``vocals_path``, which is not the voice on its own.
+    """
+    _job_dir_or_400(job_id)
+    job = _get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    key = "vocals_path" if stem == "vocals" else "no_vocals_path"
+    path = _optional_dub_artifact(job.get(key), job_id)
+    # A reused job keeps its own copy of that mix, so the path alone cannot tell.
+    # Stems the user supplied are real whatever the marker says.
+    mixed = (job.get("background_separation") in ("skipped", "failed") and not job.get("external_stems")) or (
+        path == _optional_dub_artifact(job.get("audio_path"), job_id))
+    if not path or (stem == "vocals" and mixed):
+        raise HTTPException(status_code=404, detail="Audio was not separated")
+    return FileResponse(path, media_type="audio/wav")
+
 
 def _seg_wav_candidates(job: dict, lang: "str | None", seg_keys: tuple) -> list:
     """Per-segment WAV name candidates, language-keyed first (P1.3).

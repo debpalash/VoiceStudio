@@ -44,6 +44,76 @@ def test_director_ignores_unknown_tokens(monkeypatch):
     assert d.is_empty()
 
 
+@pytest.mark.parametrize("reply", ["[]", "null", '"urgent"', "42"])
+def test_director_non_object_json_falls_back_to_heuristic(monkeypatch, reply):
+    # Valid JSON that is not an object must not crash parse() (#4896);
+    # it degrades to the heuristic parser like invalid JSON does.
+    class _Fake:
+        id = "openai-compat"
+
+        def chat(self, **kw):
+            return reply
+
+    monkeypatch.setattr(director, "get_active_llm_backend", lambda: _Fake())
+    d = director.parse("make it urgent")
+    assert d.method == "heuristic"
+    assert d.error == "llm-invalid-json"
+    assert "urgent" in d.tokens.get("energy", [])
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "9" * 5000,  # over Python's int digit limit: plain ValueError
+        "[" * 10000 + "]" * 10000,  # blows the decoder stack: RecursionError
+    ],
+)
+def test_director_decoder_failure_falls_back_to_heuristic(monkeypatch, reply):
+    # json.loads can fail with more than JSONDecodeError; every decoder
+    # failure must take the heuristic fallback, not raise.
+    class _Fake:
+        id = "openai-compat"
+
+        def chat(self, **kw):
+            return reply
+
+    monkeypatch.setattr(director, "get_active_llm_backend", lambda: _Fake())
+    d = director.parse("make it urgent")
+    assert d.method == "heuristic"
+    assert d.error == "llm-invalid-json"
+    assert "urgent" in d.tokens.get("energy", [])
+
+
+@pytest.mark.parametrize(
+    "reply,method,error",
+    [
+        ("", "heuristic", "llm-invalid-json"),  # empty reply
+        ("NaN", "heuristic", "llm-invalid-json"),  # non-object float
+        ("Infinity", "heuristic", "llm-invalid-json"),
+        (None, "heuristic", "llm-invalid-json"),  # non-text reply
+        ('\ufeff{"energy": ["urgent"]}', "llm", None),  # BOM before object
+        ('```json\n{"energy": ["urgent"]}\n```', "llm", None),  # fenced
+        # nested value inside an object must not crash _normalize; depth
+        # stays under the decoder recursion limit (that path is covered
+        # by the decoder-failure test above)
+        ('{"energy": ' + "[" * 100 + "]" * 100 + "}", "llm", None),
+        ('{"energy": "urgent"}', "llm", None),  # non-list value dropped
+        ('{"energy": [1, null, {"x": 1}]}', "llm", None),  # non-string items
+    ],
+)
+def test_director_reply_edge_cases(monkeypatch, reply, method, error):
+    class _Fake:
+        id = "openai-compat"
+
+        def chat(self, **kw):
+            return reply
+
+    monkeypatch.setattr(director, "get_active_llm_backend", lambda: _Fake())
+    d = director.parse("make it urgent")
+    assert d.method == method
+    assert d.error == error
+
+
 # ── speech_rate (4.4) ──────────────────────────────────────────────────────
 
 

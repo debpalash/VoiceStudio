@@ -94,7 +94,7 @@ models:
     note: "dots.tts on the native audio.cpp runtime, including Windows. Apache-2.0 weights."
 
   - repo_id: "Jmica/Drama-3-GGUF"
-    label: "audio.cpp Fish Audio Drama 3 (Q3_K_S, 35B MoE multilingual, 24 GB+ GPU)"
+    label: "audio.cpp Fish Audio Drama 3"
     role: TTS
     engines: [audiocpp-drama3]
     size_gb: 18.93
@@ -102,7 +102,7 @@ models:
       - "drama-3-backbone-8bit-experts-Q3_K_S.gguf"
     allow_patterns:
       - "drama-3-backbone-8bit-experts-Q3_K_S.gguf"
-    note: "Built with Fish Audio. Fish Audio Drama 3 (35B-A3B MoE) Q3_K_S GGUF on the native audio.cpp v0.9.7 runtime; 24 GB+ GPU recommended. Fish Audio Community License v1.0 — review terms before commercial use."
+    note: "Built with Fish Audio. Drama 3 (35B-A3B MoE) on audio.cpp v0.9.7 selects one GGUF for your device. Below 8 GB dedicated VRAM, auto mode uses CPU. Allow extra system RAM and fast local storage. Fish Audio Community License v1.0 — review terms before commercial use."
 
   # ── ASR (optional — curated per platform) ─────────────────────────────
   # No ASR model is required to boot: TTS-only installs work. Dubbing,
@@ -499,6 +499,48 @@ models:
     tag: offline
     note: "Legacy sherpa-onnx model."
 
+  # ── Cohere Transcribe 2 (own-venv sidecar, issue #4814) ────────────────
+  # Fast multilingual transcription on CUDA/MPS/CPU: 14 languages, word
+  # timestamps, auto language detection. The engine installs from Model
+  # Catalogue → Engines (its own venv holds transformers>=5.27); the weights
+  # download here as an ordinary snapshot.
+
+  - repo_id: "CohereLabs/cohere-transcribe-2.0-nano"
+    label: "Cohere Transcribe 2 Nano (fast multilingual ASR, 14 langs)"
+    role: ASR
+    engines: [cohere-transcribe]
+    size_gb: 0.9
+    # The engine's own-venv installer rejects Intel Macs (no such torch
+    # build), so the weights are hidden there instead of offered into a
+    # runtime that cannot load them.
+    platforms: [darwin-arm64, win32, linux, cuda, rocm]
+    # Opt-in: no curated_on, so no host is told to download it.
+    # required_files is what snapshot_is_complete checks; a snapshot with only
+    # the weights would otherwise pass and the child would then fail loading.
+    required_files:
+      - "config.json"
+      - "model.safetensors"
+      - "processor_config.json"
+      - "tokenizer.json"
+      - "tokenizer_config.json"
+      - "special_tokens_map.json"
+      - "generation_config.json"
+      - "chat_template.jinja"
+      - "alignment_tokenizer/tokenizer.json"
+      - "alignment_tokenizer/tokenizer_config.json"
+    known_files:
+      - "config.json"
+      - "model.safetensors"
+      - "processor_config.json"
+      - "tokenizer.json"
+      - "tokenizer_config.json"
+      - "special_tokens_map.json"
+      - "generation_config.json"
+      - "chat_template.jinja"
+      - "alignment_tokenizer/tokenizer.json"
+      - "alignment_tokenizer/tokenizer_config.json"
+    note: "Faster than realtime on CPU (measured 1.9-3.1x on one M3 Pro; issue #4814). Install the engine from Model Catalogue → Engines."
+
   # ── Translation ──────────────────────────────────────────────────────
 
   - repo_id: "facebook/nllb-200-distilled-600M"
@@ -748,6 +790,27 @@ models:
     size_gb: 0.2
     note: "Apple Silicon only — via mlx-audio backend."
     platforms: [darwin-arm64]
+
+  - repo_id: "mlx-community/OmniVoice-bf16"
+    label: "OmniVoice MLX bf16 (600+ languages, voice cloning, mlx-audio)"
+    role: TTS
+    engines: [omnivoice-mlx]
+    size_gb: 1.53
+    note: "Apple Silicon only. Install this for the OmniVoice MLX runner; the engine only loads it from the local cache and never downloads it while generating."
+    platforms: [darwin-arm64]
+    # Non-commercial weights the owner approved as opt-in only: the terms are
+    # accepted before the download, not just before first use.
+    accept_before_download: true
+    # Every file mlx-audio's OmniVoice loader opens: the text tokenizer
+    # (AutoTokenizer) and the audio tokenizer's config next to its weights.
+    required_files:
+      - config.json
+      - model.safetensors
+      - tokenizer.json
+      - tokenizer_config.json
+      - audio_tokenizer/config.json
+      - audio_tokenizer/model.safetensors
+      - audio_tokenizer/preprocessor_config.json
 
   # ── Sound effects (not speech) ────────────────────────────────────────
 

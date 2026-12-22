@@ -37,6 +37,23 @@ Missing endpoints, different hosts or ports, and embedded-origin schemes such as
 explicit local development configuration; redirects remain disabled. Account
 features stay off until enabled, independently of analytics consent.
 
+## ONNX Runtime usage reporting
+
+Some speech models run on ONNX Runtime. Its official macOS and Linux builds
+report usage to Microsoft by default: a permanent device ID, computer model, CPU,
+memory, OS version, and the names of the AI model files it loads. VoiceStudio
+turns this off (`ORT_DISABLE_TELEMETRY=1`) in the backend, engine processes,
+command line tools and Docker image.
+
+Desktop, Docker and source installs from 0.5.1 to 0.6.1, and 0.6.2-beta.1, did
+not turn it off on macOS and Linux. The Android and iPhone apps use a build without it.
+On Windows, ONNX Runtime does not upload anything itself: it writes events to
+Windows' own diagnostics, which follow your Windows privacy settings.
+
+ONNX Runtime may have left a `Microsoft/DeveloperTools/.onnxruntime` folder with
+that device ID in your user data. Other apps can share it, so VoiceStudio leaves
+it alone; you can delete it.
+
 ## Automatic error reports
 
 Automatic reports have their own explicit consent, separate from usage analytics
@@ -254,3 +271,13 @@ invisible watermark. Further load attempts wait ten minutes, avoiding repeated
 network timeouts on each render; a later render retries automatically. This
 cooldown does not change startup's default cache-only policy; explicitly setting
 `OMNIVOICE_PRELOAD_WATERMARK=1` allows startup to download an uncached checkpoint.
+
+A checkpoint left incomplete by an interrupted download is removed from
+AudioSeal's cache folder (generator and detector, once each per run) and
+downloaded again on the next render or detection. Startup only removes it unless
+`OMNIVOICE_PRELOAD_WATERMARK=1` is set. Links and checkpoint files outside that
+folder are never removed.
+
+Audiobook chapters and dub takes saved while marking was failing are noted in
+their own cache folder and marked the next time they are used, without being
+synthesized again.

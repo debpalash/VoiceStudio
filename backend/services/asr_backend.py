@@ -44,12 +44,14 @@ from core.asr_budget import transcribe_budget_s
 
 from abc import ABC, abstractmethod
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Iterator, Optional
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from services.asr_vocabulary import Vocabulary
+
+from services.inference_cancellation import InferenceCancelled, raise_if_cancelled
 
 logger = logging.getLogger("omnivoice.asr")
 
@@ -206,6 +208,16 @@ async def probe_transcribe_deadline(path: str, *, on_abandon=None) -> float:
         if isinstance(exc, asyncio.CancelledError):
             raise
         raise ASRTimeoutError(f"ASR duration probe exceeded {probe_budget:g}s") from None
+
+
+def _collect_segments(segments_iter) -> list:
+    """Drain faster-whisper's lazy segment generator, stopping between segments
+    once the request was cancelled (each segment is a separate native decode)."""
+    segments = []
+    for segment in segments_iter:
+        raise_if_cancelled()
+        segments.append(segment)
+    return segments
 
 
 async def run_transcribe_guarded(executor, fn, *, what: str = "ASR",
@@ -1147,7 +1159,7 @@ class WhisperXBackend(ASRBackend):
         self._allow_vad_pickle_globals()
         try:
             self._asr = whisperx.load_model(
-                _local_model_source(self._model_name),
+                _whisper_source(self._model_name),
                 device=self._device,
                 compute_type=self._compute_type,
                 # vad_method="silero" is the default; keep it so short gaps
@@ -1175,7 +1187,7 @@ class WhisperXBackend(ASRBackend):
                     self._compute_type = ct
                     try:
                         self._asr = whisperx.load_model(
-                            _local_model_source(self._model_name),
+                            _whisper_source(self._model_name),
                             device=self._device,
                             compute_type=self._compute_type,
                         )
@@ -1206,7 +1218,7 @@ class WhisperXBackend(ASRBackend):
                     pass
                 self._device, self._compute_type = "cpu", "int8"
                 self._asr = whisperx.load_model(
-                    _local_model_source(self._model_name),
+                    _whisper_source(self._model_name),
                     device=self._device,
                     compute_type=self._compute_type,
                 )
@@ -1383,6 +1395,7 @@ class WhisperXBackend(ASRBackend):
             logger.info("whisperx found no speech segments")
             result = {"segments": [], "language": language or "en"}
         lang = result.get("language", "en")
+        raise_if_cancelled()
 
         # Forced alignment when available — drastically improves word boundary
         # accuracy (±10-30 ms vs Whisper's ±100-300 ms). Skip for rare-language
@@ -1543,7 +1556,7 @@ class FasterWhisperBackend(ASRBackend):
             for ct in candidates:
                 try:
                     self._model = WhisperModel(
-                        _local_model_source(self._model_name), device=device, compute_type=ct,
+                        _whisper_source(self._model_name), device=device, compute_type=ct,
                         **_whisper_thread_kwargs(device),
                     )
                     self._device, self._compute_type = device, ct
@@ -1644,7 +1657,7 @@ class FasterWhisperBackend(ASRBackend):
                     segments_iter, info = pipeline.transcribe(
                         audio_path, batch_size=whisper_batch_size(),
                         without_timestamps=False, **decode_kwargs)
-                    segments_iter = list(segments_iter)
+                    segments_iter = _collect_segments(segments_iter)
                 # The batched decoder (faster-whisper 1.2.x) skips the sequential
                 # path's no-speech rejection; apply the same rule (defaults:
                 # no_speech_threshold 0.6, log_prob_threshold -1.0).
@@ -1655,6 +1668,8 @@ class FasterWhisperBackend(ASRBackend):
                         and (getattr(seg, "avg_logprob", None) if getattr(seg, "avg_logprob", None) is not None else 0.0) < -1.0
                     )
                 ]
+            except InferenceCancelled:
+                raise
             except Exception as e:  # noqa: BLE001 — any batched failure → sequential path
                 from core.scrub import scrub_text
                 logger.warning(
@@ -1664,7 +1679,7 @@ class FasterWhisperBackend(ASRBackend):
                 segments = info = None
         if segments is None:
             segments_iter, info = self._model.transcribe(audio_path, **decode_kwargs)
-            segments = list(segments_iter)
+            segments = _collect_segments(segments_iter)
         # Normalise to the shape segment_transcript(...) expects: a dict with
         # `chunks` (for backwards compat with mlx output) AND `segments` +
         # `language` (so callers that peek at language metadata keep working).
@@ -1794,6 +1809,9 @@ class MLXWhisperBackend(ASRBackend):
         # mlx_whisper runs a bare `ffmpeg` from PATH, which a from-source
         # install may not have (same fix WhisperX got in #479).
         audio = _decode_audio_16k_mono(audio_path)
+        # mlx_whisper decodes the whole file in one call with no hook, so a
+        # cancelled request can only stop before it and before alignment.
+        raise_if_cancelled()
         result = mlx_whisper.transcribe(
             audio,
             path_or_hf_repo=_local_model_source(self._model_name),
@@ -1801,6 +1819,7 @@ class MLXWhisperBackend(ASRBackend):
             **WHISPER_LONG_FORM_OPTIONS,
             **whisper_request_options(language, initial_prompt, temperature, task),
         )
+        raise_if_cancelled()
         if word_timestamps and result.get("segments"):
             # wav2vec2 alignment gives ~10-30 ms word edges vs Whisper's
             # 100-300 ms, which matters for dub lip-sync. Reuses `audio`.
@@ -2350,6 +2369,9 @@ class NeMoASRBackend(ASRBackend):
             return
         import nemo.collections.asr as nemo_asr
         logger.info("NeMo loading %s", self._model_name)
+        if getattr(self, "_offline_archive", None):
+            self._model = nemo_asr.models.ASRModel.restore_from(restore_path=self._offline_archive)
+            return
         self._model = nemo_asr.models.ASRModel.from_pretrained(
             model_name=self._model_name
         )
@@ -2599,10 +2621,16 @@ class MoonshineASRBackend(ASRBackend):
         # Try moonshine_onnx first (lighter), then moonshine_voice
         try:
             import moonshine_onnx
-            text = moonshine_onnx.transcribe(audio_path, model=self._model_name)
+            if getattr(self, "_offline_directory", None) and self._transcriber is None:
+                self._transcriber = moonshine_onnx.MoonshineOnnxModel(
+                    models_dir=self._offline_directory, model_name=self._model_name,
+                )
+            text = moonshine_onnx.transcribe(audio_path, model=self._transcriber or self._model_name)
             if isinstance(text, list):
                 text = " ".join(text)
         except ImportError:
+            if getattr(self, "_offline_directory", None):
+                raise  # never fall through to a by-name download
             from moonshine_voice import Transcriber
             if self._transcriber is None:
                 self._transcriber = Transcriber(model=self._model_name)
@@ -2675,6 +2703,67 @@ def _load_audio_16k_mono_f32(audio_path: str):
         # Container soundfile can't read (WebM/Opus) — use the validated ffmpeg
         # path, which already yields 16 kHz mono float32.
         return _decode_audio_16k_mono(audio_path), 16000
+
+
+_SHERPA_OFFLINE_MAX_CHUNK_S = 120.0
+_SHERPA_OFFLINE_WHISPER_MAX_CHUNK_S = 30.0
+_SHERPA_OFFLINE_SEARCH_FRACTION = 0.25
+_SHERPA_OFFLINE_MAX_SEARCH_S = 15.0
+_SHERPA_OFFLINE_FRAME_S = 0.1
+_SHERPA_OFFLINE_MIN_TAIL_S = 1.0
+
+
+def _split_sherpa_offline_chunks(samples, sr: int | float, max_chunk_s: float) -> list:
+    """Partition ``samples`` into bounded chunks, preferring quiet cuts.
+
+    Feeding a long recording into a single sherpa-onnx offline stream exhausts
+    memory (#4885) because offline Conformer/Whisper encoders process the whole
+    sequence in one pass. Audio within ``max_chunk_s`` stays in a single chunk
+    without copying; longer buffers cut at the quietest 100 ms frame inside the
+    tail search window ending at ``max_chunk_s``.
+    """
+    total = len(samples)
+    if total == 0:
+        return []
+    if not sr or sr <= 0 or max_chunk_s <= 0:
+        return [samples]
+    max_samples = max(1, int(round(max_chunk_s * sr)))
+    if total <= max_samples:
+        return [samples]
+
+    import numpy as np
+
+    search_s = min(_SHERPA_OFFLINE_MAX_SEARCH_S, max_chunk_s * _SHERPA_OFFLINE_SEARCH_FRACTION)
+    search_samples = int(round(search_s * sr))
+    frame_len = max(1, int(round(_SHERPA_OFFLINE_FRAME_S * sr)))
+    # Avoid stranding a tiny terminal chunk with zero fbank frames in sherpa-onnx.
+    min_tail = min(int(round(_SHERPA_OFFLINE_MIN_TAIL_S * sr)), max_samples // 2)
+
+    chunks = []
+    start = 0
+    while start < total:
+        end = start + max_samples
+        if end >= total:
+            chunks.append(samples[start:])
+            break
+        upper = end if total - end >= min_tail else max(start + 1, total - min_tail)
+        search_start = max(start + frame_len, upper - search_samples)
+        cut = upper
+        if search_start < upper:
+            window = np.asarray(samples[search_start:upper], dtype=np.float32)
+            n_frames = len(window) // frame_len
+            if n_frames >= 2:
+                frames = window[: n_frames * frame_len].reshape(n_frames, frame_len)
+                energies = np.mean(frames * frames, axis=1)
+                if float(energies.min()) < float(energies.max()):
+                    # Break ties toward the latest quiet frame to keep chunks full.
+                    min_idx = n_frames - 1 - int(np.argmin(energies[::-1]))
+                    cut = search_start + min_idx * frame_len + frame_len // 2
+        if cut <= start:
+            cut = upper
+        chunks.append(samples[start:cut])
+        start = cut
+    return chunks
 
 
 class SherpaDictationBackend(ASRBackend):
@@ -2769,14 +2858,40 @@ class SherpaDictationBackend(ASRBackend):
             text = self._decode_offline(samples, sr)
         return _sherpa_result(text, samples, sr)
 
+    def _offline_max_chunk_s(self) -> float:
+        if getattr(self._spec, "kind", None) == "offline-whisper":
+            return _SHERPA_OFFLINE_WHISPER_MAX_CHUNK_S
+        return _SHERPA_OFFLINE_MAX_CHUNK_S
+
     def _decode_offline(self, samples, sr, hint="") -> str:
         if self._spec.kind == "transcribe-cpp":
             self._ensure_rec()
             return self._rec.decode(samples, sr, hint)["text"]
-        s = self._rec.create_stream()
-        s.accept_waveform(sr, samples)
-        self._rec.decode_stream(s)
-        return (s.result.text or "").strip()
+        max_chunk_s = self._offline_max_chunk_s()
+        chunks = _split_sherpa_offline_chunks(samples, sr, max_chunk_s)
+        if not chunks:
+            return ""
+        if len(chunks) > 1:
+            logger.info(
+                "sherpa-onnx offline decode split %.1fs audio into %d chunks (max=%.0fs)",
+                len(samples) / float(sr), len(chunks), max_chunk_s,
+            )
+        from services.inference_cancellation import current_cancellation
+
+        scope = current_cancellation()
+        parts = []
+        for chunk in chunks:
+            if scope is not None and scope.cancelled.is_set():
+                raise RuntimeError("Inference request was cancelled")
+            s = self._rec.create_stream()
+            s.accept_waveform(sr, chunk)
+            self._rec.decode_stream(s)
+            text = (s.result.text or "").strip()
+            if text:
+                parts.append(text)
+        from services.dictation_cleanup import join_dictation_pieces
+
+        return join_dictation_pieces(parts)
 
     def _decode_online_oneshot(self, samples, sr) -> str:
         """One-shot decode of a whole buffer through the streaming recognizer
@@ -3292,12 +3407,20 @@ def _whisper_cpp():
     return WhisperCppBackend
 
 
+def _cohere_transcribe():
+    """Lazy import so listing/selecting the engine doesn't pull the subprocess
+    stack unless it's used."""
+    from services.subprocess_asr import CohereTranscribeBackend
+    return CohereTranscribeBackend
+
+
 class _LazyASRRegistry(dict):
     """Registry with one lazily-resolved entry (Wave 4.2). Mirrors the TTS
     registry's lazy pattern so listing/selecting the crash-isolated ASR
     backend doesn't import the subprocess stack unless it's used."""
 
     _LAZY = {
+        "cohere-transcribe": _cohere_transcribe,
         "faster-whisper-isolated": _isolated_faster_whisper,
         "whisper-cpp": _whisper_cpp,
     }
@@ -3345,6 +3468,7 @@ _REGISTRY: dict[str, type[ASRBackend]] = _LazyASRRegistry({
     "funasr":          FunASRBackend,
     "sherpa-onnx-asr": SherpaDictationBackend,
     "openai-compat-asr": OpenAICompatASRBackend,
+    # "cohere-transcribe": resolved lazily (own-venv subprocess sidecar).
     # "faster-whisper-isolated": resolved lazily (crash-isolated subprocess).
 })
 
@@ -3388,6 +3512,11 @@ _INSTALL_HINTS: dict[str, str] = {
         "to reclaim a hung transcribe and its VRAM (#730). Slightly slower per "
         "call than in-process faster-whisper."
     ),
+    "cohere-transcribe": (
+        "Install from Model Catalogue → Engines (its own sidecar venv, "
+        "transformers>=5.27) and the CohereLabs/cohere-transcribe-2.0-nano "
+        "weights (Apache-2.0). Fast multilingual transcription on CUDA/MPS/CPU."
+    ),
 }
 
 # Most-recent failure per backend, so a transient probe error survives between
@@ -3428,20 +3557,32 @@ def _deep_import_reason(cls: type["ASRBackend"], exc: ImportError) -> str:
     )
 
 
+def _sidecar_installable_ids() -> frozenset[str]:
+    """Engine ids whose sidecar installer can provision them on THIS host.
+    Same deferred, defensive shape as the TTS registry's helper (the
+    EngineInstall button must never take the picker down)."""
+    try:
+        from services.sidecar_install import installable_engine_ids
+        return installable_engine_ids()
+    except Exception:  # pragma: no cover, defensive only
+        return frozenset()
+
+
 def list_backends() -> list[dict]:
     """Enumerate every ASR backend with the **same 11-key shape as TTS** so the
     Engine Compatibility Matrix renders all families uniformly.
 
     Per-entry: id, display_name, available, reason (scrubbed), install_hint,
     last_error, isolation_mode, gpu_compat, effective_device, routing_status,
-    routing_reason. A backend whose ``is_available()`` raises is reported
-    ``available: false`` (never a 500), exactly like TTS.
+    routing_reason, one_click_install. A backend whose ``is_available()``
+    raises is reported ``available: false`` (never a 500), exactly like TTS.
     """
     from core.device_caps import detect_host_caps
     from core.scrub import scrub_text
     from services.engine_evidence import snapshot as execution_snapshot
     from services.engine_routing import runtime_compute_profile
     caps = detect_host_caps()
+    installable = _sidecar_installable_ids()
 
     out: list[dict] = []
     for bid, cls in _REGISTRY.items():
@@ -3492,6 +3633,7 @@ def list_backends() -> list[dict]:
             # pre-existing token-leak gap, matching TTS's redaction guarantee).
             "reason": None if ok else scrub_text(msg),
             "install_hint": _INSTALL_HINTS.get(bid),
+            "one_click_install": bid in installable,
             "last_error": _LAST_ERRORS.get(bid),
             "isolation_mode": isolation,
             "gpu_compat": list(gpu_compat),
@@ -3865,6 +4007,10 @@ def load_active_asr_backend(
             if missing is not None:
                 raise ASRModelMissingError(missing)
         try:
+            if require_installed and bid in _OPTIONAL_LOCAL_ASR:
+                # Bind the verified files to the actual instance before loading it.
+                if not _bind_installed_asr(backend):
+                    raise ASRModelMissingError(_manual_asr_missing(bid))
             backend.ensure_loaded()
             from core.device_caps import detect_host_caps
             from services.engine_evidence import snapshot as execution_snapshot
@@ -3944,12 +4090,23 @@ def _load_warm_transcription_backend(*, require_installed: bool) -> ASRBackend:
     key = _backend_identity(selected)
     with _transcribe_backend_lock:
         cached = _transcribe_backend if _transcribe_backend_key == key else None
+    if (cached is not None and require_installed and selected.id in _OPTIONAL_LOCAL_ASR
+            and not getattr(cached, "_installed_only", False)):
+        cached = None
+    if cached is not None and require_installed and _local_only.get():
+        missing = asr_model_missing_error(backend_id=selected.id, require_installed=True)
+        if missing is not None:
+            raise ASRModelMissingError(missing)
+        if not getattr(cached, "_local_only_load", False):
+            cached = None
     if cached is not None:
         ensure_backend_licence(cached)  # per use: a revoked acceptance applies now
         with _transcribe_backend_lock:
             _transcribe_last_used = time.monotonic()
         return cached
     backend = load_active_asr_backend(require_installed=require_installed)
+    if require_installed and _local_only.get():
+        backend._local_only_load = True
     with _transcribe_backend_lock:
         _transcribe_backend = backend
         _transcribe_backend_key = _backend_identity(backend)
@@ -4276,6 +4433,8 @@ def _try_reference_candidates(
                 if on_success is not None:
                     on_success(backend)
                 return candidate_text
+        except InferenceCancelled:
+            raise  # nobody is waiting: do not start the next recognizer
         except ModelLicenceNotAccepted:
             logger.info("transcribe_reference: %s skipped — model licence not accepted", backend.id)
         except Exception:  # noqa: BLE001 - try the next local engine
@@ -4900,6 +5059,7 @@ ASR_MODEL_MISSING = "asr_model_missing"
 
 _PYTORCH_ASR_DEFAULT = "openai/whisper-large-v3-turbo"
 _FASTER_WHISPER_DEFAULT = "Systran/faster-whisper-large-v3"
+_COHERE_TRANSCRIBE_DEFAULT = "CohereLabs/cohere-transcribe-2.0-nano"
 #: The catalogue's curated PyTorch Whisper checkpoint for AMD GPUs
 #: (backend/config/models.yaml: engines: [pytorch-whisper], curated_on: [rocm]).
 #: The ROCm capture pick loads this one so that installing the model the Model
@@ -5019,6 +5179,17 @@ def faster_whisper_model_id() -> str:
     )
 
 
+def cohere_transcribe_model_id() -> str:
+    """Resolve the Cohere Transcribe model, with env pins authoritative."""
+    from core import prefs
+
+    return str(prefs.resolve(
+        "asr_model_cohere_transcribe",
+        env="ASR_MODEL_COHERE_TRANSCRIBE",
+        default=_COHERE_TRANSCRIBE_DEFAULT,
+    ))
+
+
 def select_faster_whisper_model(repo_id: str) -> None:
     """Persist and apply a CTranslate2 model selection for this process."""
     from core import prefs
@@ -5058,7 +5229,69 @@ def _fw_repo(name: str) -> str | None:
     return name if "/" in name else _FW_ALIAS_REPOS.get(name.lower())
 
 
+def _configured_fw_source(name: str) -> str | None:
+    """:func:`_fw_repo` for the model this install is configured with, which may
+    also be a local folder (a Windows path has no "/"). Never pass a name from a
+    request: this looks at the disk."""
+    return name if name and os.path.isdir(name) else _fw_repo(name)
+
+
+def _holds_local_weights(source: str) -> bool:
+    """True for a user-supplied model folder that has weights in it. Only an
+    absolute path counts: a folder that happens to be named like a repo id in
+    the working directory is not where an engine loads that repo from."""
+    if not os.path.isabs(source):
+        return False
+    try:
+        with os.scandir(source) as entries:
+            return any(
+                entry.name.lower().endswith((".bin", ".safetensors", ".npz", ".pt"))
+                and entry.is_file() and entry.stat().st_size > 0
+                for entry in entries
+            )
+    except OSError:
+        return False
+
+
+_local_only = contextvars.ContextVar("asr_local_only", default=False)
+
+
+@contextlib.contextmanager
+def local_sources_only() -> Iterator[None]:
+    """Cover eager and lazy ASR loads in this worker without changing other jobs."""
+    token = _local_only.set(True)
+    try:
+        yield
+    finally:
+        _local_only.reset(token)
+
+
+def _whisper_source(name: str) -> str:
+    source = _local_model_source(name)
+    if _local_only.get():
+        # faster-whisper otherwise resolves the tokenizer separately on the Hub.
+        tokenizer = os.path.join(source, "tokenizer.json")
+        if not os.path.isfile(tokenizer) or not os.path.getsize(tokenizer):
+            raise FileNotFoundError("The local Whisper tokenizer is missing")
+    return source
+
+
 def _local_model_source(name: str) -> str:
+    source = _resolve_model_source(name)
+    if _local_only.get() and not (os.path.isabs(source) and os.path.isdir(source)):
+        # The catalogue resolver does not cover user-configured repositories.
+        from services import model_catalogue as models
+        repo = _fw_repo(name)
+        if repo and models.catalogue_entry(repo) is None:
+            snapshots = [path for path in models._snapshot_dirs(repo)
+                         if os.path.isabs(path) and models.snapshot_is_complete({"repo_id": repo}, path)]
+            if snapshots:
+                return max(snapshots, key=os.path.getmtime)
+        raise FileNotFoundError("Local speech recognition weights are unavailable")
+    return source
+
+
+def _resolve_model_source(name: str) -> str:
     """What an ASR backend should hand its loader: the installed snapshot
     directory when ``name`` (repo id or faster-whisper alias) is installed,
     otherwise ``name`` unchanged.
@@ -5081,6 +5314,107 @@ def _local_model_source(name: str) -> str:
         return name
 
 
+_OPTIONAL_LOCAL_ASR = {"moonshine", "funasr", "nemo-parakeet"}
+
+
+def _manual_asr_missing(bid):
+    return {"error": ASR_MODEL_MISSING, "missing_repo_id": bid,
+            "reason": "manual_install", "recommended": None}
+
+
+def _bind_installed_asr(backend):
+    """Prove every component is local. Never give a by-name loader a cache hint."""
+    from pathlib import Path
+
+    def present(path):
+        return path.is_absolute() and path.is_file() and path.stat().st_size > 0
+
+    try:
+        name = backend._model_name
+        if backend.id == "funasr":
+            # These can each be a ModelScope alias. Only explicit folders are safe.
+            if not all(_holds_local_weights(folder) for folder in
+                       [name, backend._vad_model] + ([backend._spk_model] if backend._spk_model else [])):
+                return False
+            # Do not let an optional tokenizer resolve a remote repository.
+            for folder in (name, backend._vad_model, backend._spk_model):
+                if folder:
+                    config = Path(folder) / "config.yaml"
+                    metadata = Path(folder) / "configuration.json"
+                    if metadata.exists():
+                        import json
+                        options = json.loads(metadata.read_text(encoding="utf-8"))
+                        if not isinstance(options, dict):
+                            return False
+                        metas = options.get("file_path_metas", {})
+                        if not isinstance(metas, dict):
+                            return False
+                        if "config" in metas:
+                            config = Path(folder) / str(metas["config"])
+                            if not present(config) or not config.resolve().is_relative_to(Path(folder).resolve()):
+                                return False
+                    if config.exists():
+                        import yaml
+                        try:
+                            options = yaml.safe_load(config.read_text(encoding="utf-8"))
+                        except yaml.YAMLError:
+                            return False
+                        if not isinstance(options, dict):
+                            return False
+                        names = options.get("tokenizer")
+                        configs = options.get("tokenizer_conf")
+                        for i, tokenizer in enumerate(names if isinstance(names, list) else [names]):
+                            if str(tokenizer).lower() != "huggingfacetokenizer":
+                                continue
+                            if isinstance(configs, list):
+                                settings = configs[i] if i < len(configs) else None
+                            else:
+                                settings = configs
+                            if not isinstance(settings, dict):
+                                return False
+                            directory = Path(str(settings.get("init_param_path", "")))
+                            if not any(present(directory / file) for file in
+                                       ("tokenizer.json", "vocab.txt", "tokenizer.model")):
+                                return False
+        elif backend.id == "moonshine":
+            import importlib.util
+            if importlib.util.find_spec("moonshine_onnx") is None:
+                return False
+            directory = Path(name)
+            if directory.name not in ("base", "tiny"):
+                return False
+            if not directory.is_absolute():
+                from huggingface_hub import try_to_load_from_cache
+                encoder = try_to_load_from_cache(
+                    "UsefulSensors/moonshine",
+                    f"onnx/merged/{directory.name}/float/encoder_model.onnx",
+                )
+                if not isinstance(encoder, str):
+                    return False
+                directory = Path(encoder).parent
+            if not all(present(directory / file) for file in
+                       ("encoder_model.onnx", "decoder_model_merged.onnx")):
+                return False
+            backend._offline_directory = str(directory)
+        elif backend.id == "nemo-parakeet":
+            archive = Path(name)
+            if not archive.is_absolute():
+                from huggingface_hub import try_to_load_from_cache
+                local = try_to_load_from_cache(name, archive.name + ".nemo")
+                if not isinstance(local, str):
+                    return False
+                archive = Path(local)
+            if archive.suffix != ".nemo" or not present(archive):
+                return False
+            backend._offline_archive = str(archive)
+        else:
+            return False
+    except (OSError, ValueError, ImportError):
+        return False
+    backend._installed_only = True
+    return True
+
+
 def _offline_asr_repo(backend_id: str | None = None) -> str | None:
     """The HF repo the active *offline* (dub/batch) ASR backend would download
     on first load, or None when the selection can't be preflighted (FunASR /
@@ -5091,15 +5425,15 @@ def _offline_asr_repo(backend_id: str | None = None) -> str | None:
     when a preloaded ``asr_pipe`` steers selection (Greptile review, #1198)."""
     bid = backend_id or active_backend_id()
     if bid == "whisperx":
-        return _fw_repo(os.environ.get("ASR_MODEL_WHISPERX", "large-v3"))
+        return _configured_fw_source(os.environ.get("ASR_MODEL_WHISPERX", "large-v3"))
     if bid == "faster-whisper":
-        return _fw_repo(faster_whisper_model_id())
+        return _configured_fw_source(faster_whisper_model_id())
     if bid == "faster-whisper-isolated":
         # Mirror the sidecar's own resolution (_asr_sidecar/main.py):
         # ASR_MODEL_FW is a sidecar-only override, otherwise the shared
         # ASR_MODEL_FASTER selection applies — so the preflight can never
         # download a different repo than the sidecar will load.
-        return _fw_repo(
+        return _configured_fw_source(
             os.environ.get("ASR_MODEL_FW")
             or faster_whisper_model_id()
             or _FASTER_WHISPER_DEFAULT
@@ -5120,6 +5454,10 @@ def _offline_asr_repo(backend_id: str | None = None) -> str | None:
             return None
     if bid == "pytorch-whisper":
         return os.environ.get("OMNIVOICE_PYTORCH_ASR_MODEL", _PYTORCH_ASR_DEFAULT)
+    if bid == "cohere-transcribe":
+        # Same resolution the backend hands its sidecar (extra_spawn_env),
+        # so the preflight can never name a repo the child will not load.
+        return cohere_transcribe_model_id()
     if bid == "whisper-cpp":
         # The physical target decides the repository: a cached model is a
         # symlink into a content-addressed blob, and the repository holding
@@ -5157,7 +5495,7 @@ def _capture_whisper_repo() -> str | None:
         # resolve but our alias table doesn't know) yields None here — FAIL
         # OPEN rather than coerce to the default repo and demand a download
         # of a model the user never picked.
-        return _fw_repo(faster_whisper_model_id())
+        return _configured_fw_source(faster_whisper_model_id())
     # Last resort: on a ROCm host the picker's PyTorch fallback loads the ROCm
     # checkpoint, so the preflight has to name that one instead of the default.
     if _rocm_torch():
@@ -5315,6 +5653,13 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
     a broken preflight must degrade to the old behaviour, not block ASR.
     """
     try:
+        if require_installed and purpose != "dictation":
+            bid = backend_id or active_backend_id()
+            if bid in _OPTIONAL_LOCAL_ASR:
+                cls = _REGISTRY[bid]
+                if cls.is_available()[0] and _bind_installed_asr(cls()):
+                    return None
+                return _manual_asr_missing(bid)
         if purpose != "dictation" and (backend_id or active_backend_id()) == "whisper-cpp":
             from engines.whisper_cpp.bootstrap import resolve_model
             if resolve_model() is not None:
@@ -5357,8 +5702,19 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
                     "recommended": None,
                 }
             return None  # explicit opt-in engine — can't (and shouldn't) preflight
+        if _holds_local_weights(repo):
+            return None  # weights the user supplied: loaded from there, never downloaded
         from api.routers.setup.models import get_model_catalog
         if require_installed:
+            if os.path.isabs(repo) or os.path.isdir(repo):
+                # A configured folder without usable weights. The payload goes to
+                # API clients, so it never names a path on this computer.
+                return {
+                    "error": ASR_MODEL_MISSING,
+                    "missing_repo_id": "unverified-local-model",
+                    "reason": "verification_failed",
+                    "recommended": None,
+                }
             if _repo_installed(repo, refresh=True):
                 return None
             return {
@@ -5406,6 +5762,8 @@ def asr_model_missing_detail(payload: dict) -> str:
     """Human-readable (English) fallback message for the typed payload —
     what legacy clients / logs see; the frontend renders its own i18n copy."""
     if payload.get("reason") == "manual_install":
+        if payload.get("missing_repo_id") in _OPTIONAL_LOCAL_ASR:
+            return f"Configure local {payload['missing_repo_id']} weights in speech recognition setup."
         return ("whisper.cpp needs a local GGML model. Set OMNIVOICE_WHISPER_CPP_MODEL "
                 "to its file path; see the whisper.cpp setup guide in README.md.")
     if payload.get("reason") == "verification_failed":

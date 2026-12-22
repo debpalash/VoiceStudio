@@ -63,6 +63,7 @@ import { useTimelineEdits } from './use-timeline-edits';
  * moves the playhead there.
  */
 export function StoryTimeline({
+  playerRef,
   draft,
   src,
   actions,
@@ -70,6 +71,7 @@ export function StoryTimeline({
   onMoveLine,
   onChangeLines,
 }: {
+  playerRef?: React.RefObject<MediaPlayerInstance | null>;
   draft: Draft;
   /** Replace the script's lines (blade, marks); absent while editing is locked. */
   onChangeLines?: (lines: Line[]) => void;
@@ -134,7 +136,8 @@ export function StoryTimeline({
 
   // Editing-suite keys for the render: Space plays or pauses, J jumps back,
   // K pauses, L plays (again for faster), Home/End go to either end.
-  const player = useRef<MediaPlayerInstance | null>(null);
+  const fallbackPlayer = useRef<MediaPlayerInstance | null>(null);
+  const player = playerRef ?? fallbackPlayer;
   const [skimming, toggleSkimming] = useSkimming();
   const shown = open && timeline.clips.length > 0;
   // Line steps need a render whose clips match its audio.

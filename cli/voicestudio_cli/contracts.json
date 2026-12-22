@@ -215,10 +215,13 @@
       "paragraph_gap_ms",
       "position_temperature",
       "postprocess_output",
+      "review_sources",
       "seed",
+      "selected_takes",
       "text",
       "trim_edges",
       "vary_repeats",
+      "verification",
       "voice_map"
     ],
     "query": [],
@@ -1399,6 +1402,7 @@
     "body_required": true,
     "encoding": "application/json",
     "fields": [
+      "engine",
       "language",
       "profile_id",
       "text"
@@ -1611,9 +1615,12 @@
       "paragraph_gap_ms",
       "position_temperature",
       "postprocess_output",
+      "review_sources",
       "seed",
+      "selected_takes",
       "trim_edges",
       "vary_repeats",
+      "verification",
       "voice_map"
     ],
     "query": [],

@@ -421,7 +421,9 @@ _UPLOAD_CHUNK_BYTES = 1024 * 1024
 async def _resolve_batch_execution(voice: dict):
     """Resolve the local TTS backend for a batch job."""
     ensure_active_engine_licence()
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    engine_id = effective_engine_id(active_backend_id())
     backend = await resolve_generation_backend(
         require_cloning=voice["requires_cloning"],
         cloning_purpose="this batch job's pinned voice",
@@ -638,11 +640,11 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
     # propagates to _worker()'s existing except-Exception handling, which
     # already records a structured job failure via core.failure.build_failure.
     voice = _batch_voice(job.get("voice_id"))
-    from services.pronunciation import speech_text_preparer
-
-    prepare_text = await asyncio.to_thread(speech_text_preparer)
     lease.hold(voice.get("ref_audio"))
     engine_id, backend = await _resolve_batch_execution(voice)
+    from services.pronunciation import speech_text_preparer
+
+    prepare_text = await asyncio.to_thread(speech_text_preparer, engine=backend or engine_id)
     sr = backend.sample_rate if backend is not None else 0
     from services.performance_profiles import tts_defaults
     _profile_defaults = tts_defaults(engine_id)
@@ -799,8 +801,12 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                 ]
 
                 def _render_native_batch():
-                    if voice["seed"] is not None:
-                        torch.manual_seed(voice["seed"])
+                    # Same seeding as the per-segment path: re-seeds torch and
+                    # forwards the seed to engines that take one (MLX), so a
+                    # designed speaker stays fixed across batches (#3730).
+                    seed_kw = seed_engine_call(voice["seed"], backend)
+                    if getattr(backend, "id", None) != "omnivoice-mlx":
+                        seed_kw = {}  # torch is seeded above; others unchanged
                     generated = backend.generate_batch(
                         batch_texts,
                         language=target_lang,
@@ -813,6 +819,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                         speed=1.0,
                         denoise=True,
                         postprocess_output=_batch_postprocess,
+                        **seed_kw,
                     )
                     if len(generated) != len(batch_indices):
                         raise RuntimeError(

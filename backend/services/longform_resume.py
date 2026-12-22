@@ -25,6 +25,7 @@ from core.durable_io import flush_dir, flush_fd
 from services.pronunciation import lexicon_signature
 
 MANIFEST_VERSION = 1
+REVIEW_VERSION = 2  # Older readers must decline checkpoints with narration choices.
 _MANIFEST_NAME = "resume.json"
 # Longform front doors that produce a resumable work dir (job_type → dir prefix).
 RESUMABLE_TYPES = ("audiobook", "story")
@@ -85,7 +86,7 @@ def build_manifest(
     the render kwargs (default_voice / fmt / bitrate / loudness / cover_path /
     metadata / lexicon). Pure — no I/O."""
     return {
-        "version": MANIFEST_VERSION,
+        "version": REVIEW_VERSION if params.get("verification") or params.get("selected_takes") else MANIFEST_VERSION,
         "job_id": job_id,
         "job_type": job_type,
         "title": title or "",
@@ -153,7 +154,7 @@ def read_manifest(job_type: str, job_id: str) -> Optional[dict]:
             data = json.load(f)
     except (OSError, ValueError):
         return None
-    if not isinstance(data, dict) or data.get("version") != MANIFEST_VERSION:
+    if not isinstance(data, dict) or data.get("version") not in (MANIFEST_VERSION, REVIEW_VERSION):
         return None
     if not isinstance(data.get("plan"), list):
         return None
@@ -222,7 +223,7 @@ def load_manifest_file(path: str) -> Optional[dict]:
             data = json.load(f)
     except (OSError, ValueError):
         return None
-    if not isinstance(data, dict) or data.get("version") != MANIFEST_VERSION:
+    if not isinstance(data, dict) or data.get("version") not in (MANIFEST_VERSION, REVIEW_VERSION):
         return None
     if not isinstance(data.get("plan"), list):
         return None

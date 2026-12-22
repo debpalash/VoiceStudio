@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
+import { formatCompactDuration } from '@/lib/format-duration';
 
 export type BackendPillState = 'starting' | 'recovering' | 'failed';
 
@@ -35,7 +36,7 @@ export function useActiveSeconds(active: boolean): number {
     startedAt.current = Date.now();
   }, [active]);
   useVisibleInterval(
-    () => setSeconds(Math.floor((Date.now() - startedAt.current) / 1000)),
+    () => setSeconds(Math.round((Date.now() - startedAt.current) / 1000)),
     1000,
     active,
   );
@@ -53,6 +54,7 @@ export function BackendStatusPill({
   repeats: number;
 }) {
   const { t } = useTranslation();
+  const time = formatCompactDuration(t, seconds);
   const failed = state === 'failed';
   return (
     <div
@@ -73,7 +75,7 @@ export function BackendStatusPill({
       )}
       <span className="truncate">{t(`backend.pill_${state}`)}</span>
       {!failed ? (
-        <span className="font-mono tabular-nums">{t('backend.elapsed', { seconds })}</span>
+        <span className="font-mono tabular-nums">{t('backend.elapsed', { time })}</span>
       ) : null}
       {failed && repeats > 1 ? (
         <span className="tabular-nums">{t('backend.pill_repeats', { count: repeats })}</span>
@@ -85,6 +87,7 @@ export function BackendStatusPill({
 /** Slim, non-blocking bar shown while a live engine is busy and not answering. */
 export function BackendOfflineBar({ seconds }: { seconds: number }) {
   const { t } = useTranslation();
+  const time = formatCompactDuration(t, seconds);
   return (
     <div
       role="status"
@@ -95,7 +98,7 @@ export function BackendOfflineBar({ seconds }: { seconds: number }) {
         <Spinner className="size-3 shrink-0 text-warning" aria-hidden="true" />
         <span className="truncate">{t('backend.offline_bar')}</span>
         <span className="font-mono tabular-nums text-muted-foreground">
-          {t('backend.elapsed', { seconds })}
+          {t('backend.elapsed', { time })}
         </span>
       </div>
     </div>

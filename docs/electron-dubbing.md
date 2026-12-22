@@ -35,9 +35,11 @@ their divider to give either pane more room. The waveform spans both panes.
 On a smaller screen, **Project setup** opens the source, language and cast
 controls. **Next** below the picture opens the next incomplete step. In Project setup,
 use **Skip to audio generation** when the source, target text and voices are
-ready. After the current audio is generated, use **Skip to export** to open
-the export controls. Both shortcuts only navigate; they do not generate or
-save anything and never skip an unfinished requirement.
+ready, or **Next: Generate audio** below the picture: both open the generation
+review, and nothing is generated until you confirm there. If generation cannot
+start, a message says why. After the current audio is generated, use **Skip to
+export** to open the export controls. Neither shortcut skips an unfinished
+requirement.
 
 On wide screens, choose **Layout → Review** to show the optional review pane.
 It starts hidden and the app remembers your choice. Install missing Argos
@@ -401,7 +403,7 @@ modes show icons alone (their names stay in tooltips and for screen readers), fo
 tiles fill as many columns as fit, and wrapping rows replace clipped ones. The inspector follows the
 guide: when the next step settles on a new one (source, text or voice), its
 pane opens, while a running job's temporary step moves nothing. Choosing a guide step
-opens its pane. The Cast tab appears once speakers are known and shows their count;
+opens its pane; choosing the audio step while audio is next opens the generation review. The Cast tab appears once speakers are known and shows their count;
 Timing steps aside while a merged script is in use. Before media is loaded, the main workspace presents the
 three actual steps—upload and transcribe, translate, generate—and hides inactive
 generation actions.
@@ -663,6 +665,35 @@ Below 40rem of workspace width, Dubbing stacks its controls above the editor wit
 Global speed/quality changes preserve explicit Dubbing production steps, including settings restored from projects. Unset steps continue to follow the backend's current preset.
 
 NLLB resolves explicit FLORES language/script codes, unambiguous ISO-639-3 codes and common short aliases, including Traditional Chinese. Unsupported or script-ambiguous source, target or per-segment languages are rejected before model loading instead of silently translating to English.
+
+### Track lanes
+
+**Tracks** in the Segment timeline's header adds three lanes under the lines,
+scrolling and zooming with them. The choice is remembered on this device.
+
+| Lane | What it plays | When it is empty |
+| --- | --- | --- |
+| Original voice | The voice separated from the source | The source was not separated |
+| Dubbed voice | The generated voice track of the previewed (or edited) language, one clip per line | That language has not been generated |
+| Background | The separated music and effects | The source was not separated |
+
+Switching Tracks on sounds like the preview did just before: previewing a dub
+starts with **Original voice** muted, previewing **Original** starts with
+**Dubbed voice** muted, and **Background** is muted when the dub preview leaves
+it out. The mix follows a preview switch until you change it.
+
+Once every lane has loaded, the lanes replace the preview's sound and follow its
+play, pause, seek and speed. The preview's own mute and volume control stays
+yours and applies to all lanes. If a lane that should be heard is unavailable,
+the preview keeps playing instead; you can still unmute the other voice to hear
+it over the preview. Each lane has mute and solo. This is listening only:
+exports are not changed. Click a clip to select its line; double-click it, or
+press Enter, to play that line. Arrow keys, Home and End move between clips.
+
+Clips cannot be dragged: a clip is where the rendered speech is, so change a
+line's timing on the line track above and regenerate. A dub that retimes the
+video has a different length from the source, so its lane and the source lanes
+play separately: pick the language or **Original** above the picture.
 
 ### Speech integrity and timing
 

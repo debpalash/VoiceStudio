@@ -734,6 +734,9 @@ function childEnv(
   delete env.PYTHONPATH;
   env.PYTHONUNBUFFERED = '1';
   env.PYTHONUTF8 = '1';
+  // ONNX Runtime reports usage to Microsoft unless told not to before it loads.
+  // Setup checks run Python without the backend's own guard (backend/core).
+  env.ORT_DISABLE_TELEMETRY = '1';
   if (app.isPackaged && !runtimeSetupSupported()) {
     const selectedData = env.OMNIVOICE_DATA_DIR;
     Object.assign(env, bundledRuntimeEnv(backendRoot(), app.getPath('userData')));
@@ -2070,8 +2073,8 @@ export class BackendSupervisor extends EventEmitter<{
 
   /**
    * uv prints nothing while a large wheel downloads, so watch its cache for
-   * in-flight bytes: the setup screen names the source host, and a download
-   * that stops receiving data shows as stalled instead of frozen (#3411).
+   * in-flight bytes. Growth keeps the stall watchdog alive (#3411) and is the
+   * byte count on the setup card when uv prints no received/total line (#4836).
    */
   private watchSetupDownloads(gen: number, signal: AbortSignal): () => void {
     const reporter = new SetupDownloadReporter();

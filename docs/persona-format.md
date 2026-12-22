@@ -46,7 +46,7 @@ afterwards.
 
 | Member | Purpose | Presence |
 |--------|---------|----------|
-| `manifest.json` | format + schema version, persona identity, engine/design params, license, tags, preview metadata | required |
+| `manifest.json` | format + schema version, persona identity and description, engine/design params, license, tags, preview metadata | required |
 | `metadata.json` | legacy-shaped copy so older VoiceStudio can still read the ref audio | always written |
 | `preview.wav` | watermarked preview (24 kHz mono) | required |
 | `consent.json` | attestation: method, statement text, verified flag, timestamp | optional |

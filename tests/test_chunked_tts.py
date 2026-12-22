@@ -46,6 +46,60 @@ def test_abbreviations_do_not_split():
         assert c.endswith(("lab.", "day.")), f"chunk ended off-sentence: {c[-12:]!r}"
 
 
+@pytest.mark.parametrize(
+    "abbr",
+    ["e.g.", "i.e.", "a.m.", "p.m.", "U.S.", "U.S.A.", "U.K."],
+)
+def test_dotted_abbreviations_do_not_split(abbr: str):
+    text = (
+        f"First sentence is here. Then we discuss {abbr} "
+        "several detailed examples and cases in great depth for a while."
+    )
+    chunks = split_text_into_chunks(text, 60)
+    assert chunks[0] == "First sentence is here."
+    assert len(chunks) >= 3
+    assert all(len(c) <= 60 for c in chunks)
+    assert not any(c.endswith(abbr) for c in chunks)
+
+
+def test_parenthesized_dotted_abbreviation_does_not_split():
+    text = (
+        "First sentence is here. Some options (e.g. local voices and styles) "
+        "keep running smoothly for a while."
+    )
+    chunks = split_text_into_chunks(text, 60)
+    assert chunks[0] == "First sentence is here."
+    assert not chunks[1].endswith("e.g.")
+
+
+def test_numbered_domain_still_splits_sentence():
+    text = (
+        "Visit example2.com. Then we discuss several detailed examples "
+        "and cases in great depth for a while."
+    )
+    chunks = split_text_into_chunks(text, 60)
+    assert chunks[0] == "Visit example2.com."
+
+
+def test_numeric_ellipsis_still_splits_sentence():
+    text = (
+        "Count down from 3... Then we discuss several detailed examples "
+        "for a while."
+    )
+    chunks = split_text_into_chunks(text, 60)
+    assert chunks[0] == "Count down from 3..."
+
+
+def test_ellipsis_before_simple_abbreviation_does_not_split():
+    text = (
+        "First sentence is here. Then we met...Dr. Smith and talked "
+        "for a while."
+    )
+    chunks = split_text_into_chunks(text, 60)
+    assert chunks[0] == "First sentence is here."
+    assert not chunks[1].endswith("Dr.")
+
+
 def test_decimals_do_not_split():
     text = ("The value rose to 3.14159 which pleased everyone greatly today " * 16).strip()
     for c in split_text_into_chunks(text, 150):
