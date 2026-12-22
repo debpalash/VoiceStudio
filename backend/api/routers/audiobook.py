@@ -196,7 +196,7 @@ async def audiobook_import(file: UploadFile = File(...)) -> dict:
     )
 
     name = (file.filename or "").lower()
-    data = await file.read()
+    data = await file.read(_IMPORT_MAX_BYTES + 1)
     if not data:
         raise HTTPException(status_code=400, detail="empty file")
     if len(data) > _IMPORT_MAX_BYTES:
@@ -231,7 +231,7 @@ async def audiobook_cover(cover: UploadFile = File(...)) -> dict:
     ext = os.path.splitext(cover.filename or "")[1].lower()
     if ext not in (".jpg", ".jpeg", ".png"):
         raise HTTPException(status_code=400, detail="cover must be a .jpg or .png")
-    data = await cover.read()
+    data = await cover.read(_COVER_MAX_BYTES + 1)
     if not data or len(data) > _COVER_MAX_BYTES:
         raise HTTPException(status_code=400, detail="cover must be between 1 byte and 8 MB")
     cover_dir = os.path.join(OUTPUTS_DIR, "audiobook_covers")

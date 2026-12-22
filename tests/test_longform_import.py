@@ -394,6 +394,23 @@ def test_import_endpoint_returns_chapter_count():
     assert asyncio.run(audiobook_import(_upload("book.pdf", pdf)))["chapters"] == 2
 
 
+def test_import_endpoint_reads_with_byte_cap():
+    from fastapi import HTTPException
+    from api.routers.audiobook import _IMPORT_MAX_BYTES
+
+    seen_limits: list[int] = []
+
+    class RecordingUpload(UploadFile):
+        async def read(self, size: int = -1) -> bytes:
+            seen_limits.append(size)
+            return b"x" * (_IMPORT_MAX_BYTES + 1)
+
+    with pytest.raises(HTTPException) as ei:
+        asyncio.run(audiobook_import(RecordingUpload(io.BytesIO(b""), filename="big.epub")))
+    assert ei.value.status_code == 400
+    assert seen_limits == [_IMPORT_MAX_BYTES + 1]
+
+
 @pytest.mark.parametrize("wide", ["utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"])
 @pytest.mark.parametrize("whitespace", [" ", "\t\r\n "])
 def test_epub_wide_document_with_leading_whitespace(wide, whitespace):

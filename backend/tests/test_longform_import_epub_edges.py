@@ -80,10 +80,60 @@ def test_optional_budget_refusal_does_not_decompress_and_unreadable_members_are_
         book.writestr("chapter.xhtml", b"12345")
     with zipfile.ZipFile(io.BytesIO(stream.getvalue())) as book:
         budget = li._ReadBudget(4, 100)
-        with patch.object(book, "read", wraps=book.read) as read:
+        with patch.object(book, "open", wraps=book.open) as opener:
             assert li._read_member(book, "chapter.xhtml", budget) is None
-            read.assert_not_called()
+            opener.assert_not_called()
         budget = li._ReadBudget(10, 100)
-        with patch.object(book, "read", side_effect=RuntimeError("encrypted")):
+        with patch.object(book, "open", side_effect=RuntimeError("encrypted")):
             with pytest.raises(ValueError, match="chapter.xhtml.*unreadable"):
+                li._read_member(book, "chapter.xhtml", budget)
+
+
+def test_spoofed_central_directory_size_cannot_trigger_unbounded_decompression():
+    import struct
+    import tracemalloc
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as book:
+        book.writestr("META-INF/container.xml", b"A" * 5_000_000)
+
+    raw = bytearray(buf.getvalue())
+    cd_offset = raw.find(b"PK\x01\x02")
+    assert cd_offset != -1
+    struct.pack_into("<I", raw, cd_offset + 24, 10)
+
+    tracemalloc.start()
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as book:
+            budget = li._ReadBudget(50, 100)
+            with pytest.raises(ValueError, match="unreadable"):
+                li._read_member(book, "META-INF/container.xml", budget, required=True)
+        _current, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 1_000_000
+
+
+@pytest.mark.parametrize("method", [zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA])
+def test_unsupported_compression_methods_are_rejected_before_opening(method):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w", compression=method) as book:
+        book.writestr("chapter.xhtml", b"<html><body><p>Hello</p></body></html>")
+    with zipfile.ZipFile(io.BytesIO(stream.getvalue())) as book:
+        budget = li._ReadBudget(1024, 4096)
+        with patch.object(book, "open", wraps=book.open) as opener:
+            with pytest.raises(ValueError, match="unsupported compression method"):
+                li._read_member(book, "chapter.xhtml", budget)
+            opener.assert_not_called()
+
+
+def test_streamed_member_exceeding_remaining_budget_is_rejected():
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as book:
+        book.writestr("chapter.xhtml", b"1234")
+    with zipfile.ZipFile(io.BytesIO(stream.getvalue())) as book:
+        budget = li._ReadBudget(10, 10)
+        budget.used = 6
+        with patch.object(book, "open", return_value=io.BytesIO(b"12345")):
+            with pytest.raises(ValueError, match="chapter.xhtml.*exceeds the import size limit"):
                 li._read_member(book, "chapter.xhtml", budget)
