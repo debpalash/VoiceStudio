@@ -149,19 +149,43 @@ export function useDubWorkflowActions({
       argosInstall.setState(() => '');
     }
   };
+  /** Why a dub cannot be generated right now, for a click that would otherwise do nothing. */
+  const generationBlock = () => {
+    if (!code) return t('disabledReason.language_required');
+    if (ttsBlocker !== null)
+      return t(ttsBlocker === 'engine' ? 'engines.none_ready_title' : 'capture.model_loading');
+    return undefined;
+  };
   const executeGeneration = async (regenOnly?: string[]) => {
-    if (!code || ttsBlocker !== null) return;
+    const blocked = generationBlock();
+    if (!code || blocked) {
+      toast.error(blocked);
+      return;
+    }
     if (batchTargets.length <= 1 || regenOnly?.length) {
       await generateDub(target, code, { regenOnly });
       return;
     }
-    if (batchTranslationBlock) return;
+    if (batchTranslationBlock) {
+      toast.error(batchTranslationBlock);
+      return;
+    }
     const skipped = await generateDubBatch(batchTargets, provider?.id);
     if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
   };
 
   const generateTargets = (regenOnly?: string[]) => {
-    if (!code || ttsBlocker !== null || busy || session.recovery) return;
+    const blocked =
+      generationBlock() ??
+      (session.recovery
+        ? t('disabledReason.recovery_pending')
+        : busy
+          ? t('disabledReason.generating')
+          : undefined);
+    if (blocked) {
+      toast.error(blocked);
+      return;
+    }
     setGenerationReview({
       options: { regenOnly },
       segments: regenOnly?.length ? session.segments : undefined,
@@ -178,7 +202,9 @@ export function useDubWorkflowActions({
     setGuideDestination('export');
   };
   const selectGuideStep = (step: DubGuideStep) => {
-    if (step === 'audio' && batchTargets.length > 1) {
+    // "Next: Generate audio" opens the generation review, like "Skip to audio".
+    // Once audio exists, one language still opens the step's pane instead.
+    if (step === 'audio' && (batchTargets.length > 1 || guide.nextStep === 'audio')) {
       generateTargets();
       return;
     }
