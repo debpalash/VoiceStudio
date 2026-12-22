@@ -230,7 +230,7 @@ eval = [
 ]
 # `omnivoice-demo` (omnivoice/cli/demo.py) is the only gradio importer.
 ui = [
-    "gradio>=6.15.1",
+    "gradio>=6.33.1",
     "gradio_client",
     "requests",
 ]

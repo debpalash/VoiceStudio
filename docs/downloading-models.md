@@ -206,28 +206,39 @@ failed download at once. Caveats:
 
 ## Manual download
 
-Use this when the app cannot finish a download itself. The models folder uses
-the standard Hugging Face cache layout, one `models--<owner>--<name>` folder per
-model. Its location is shown, and can be moved to another drive, in
-**Settings → Storage**.
+Use this when the app cannot finish a download itself. Models live in a standard
+Hugging Face cache: one `models--<owner>--<name>` folder per model.
 
-- **With the `hf` command** (`pip install -U huggingface_hub`), point it at the
-  models folder. Finished files are kept, so you can repeat the command until it
-  completes:
+**Find the folder.** **Settings → Storage** shows the models folder, and can move it
+to another drive. If you chose the folder yourself, use it as shown. If it is still
+the default (`…/.cache/huggingface`, or your `HF_HOME`), use the `hub` folder inside it.
+
+**Then add the model**, either way:
+
+- **With the `hf` command** (`pip install -U huggingface_hub`). Finished files are
+  kept, so repeat the command until it completes:
 
   ```
-  hf download k2-fsa/OmniVoice --cache-dir "D:\VoiceStudio\models"
+  hf download k2-fsa/OmniVoice --revision <revision> --cache-dir "D:\VoiceStudio\models"
   ```
 
-  Add `HF_ENDPOINT=https://hf-mirror.com` to the environment if
-  `huggingface.co` is blocked.
-- **From another computer** that already has the model, copy the whole
-  `models--<owner>--<name>` folder, with its `blobs`, `refs` and `snapshots`
-  subfolders, into the models folder.
+  `<revision>` is the version VoiceStudio has reviewed: the model's
+  `runtime_revision` in
+  [`backend/config/model_licenses.json`](../backend/config/model_licenses.json).
+  Set `HF_ENDPOINT=https://hf-mirror.com` first if `huggingface.co` is blocked.
+- **From another computer** that already has it: copy the whole
+  `models--<owner>--<name>` folder, with everything inside. Some models need others
+  too: speaker diarization (`pyannote/speaker-diarization-3.1`) also needs
+  `pyannote/segmentation-3.0` and `pyannote/wespeaker-voxceleb-resnet34-LM`, and
+  downloading it needs a Hugging Face token with access to those repositories.
 
-Loose files downloaded from the website are not recognised, because the app
-finds a model through those subfolders. Restart VoiceStudio afterwards; the model
-then shows as installed in **Model Catalogue**. Engines that need their own
+Restart VoiceStudio. If **Model Catalogue** still does not show the model as
+installed, press **Install**: finished files are reused, not downloaded again. On a
+computer with no connection, delete the file `voicestudio-installing` from the model's
+folder instead (an interrupted download leaves it there), but only once every file is
+in place.
+
+Loose files saved from the website are not recognised. Engines that need their own
 Python packages still have to be installed from Model Catalogue.
 
 ## Cancelling a download

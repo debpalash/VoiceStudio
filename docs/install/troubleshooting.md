@@ -973,8 +973,9 @@ a long script can be the middle. It usually means the clip was cut after it was
 transcribed, or speech recognition misheard its ending.
 
 Open the voice, play the clip and make its **Transcript** say exactly what you hear,
-including the last word. If the clip ends mid-word, use one that ends in a short
-pause, 5 to 12 seconds long.
+including the last word. If the clip ends mid-word, or is longer than 20 seconds
+(OmniVoice then picks and transcribes a passage itself and ignores your transcript),
+use one that ends in a short pause, 5 to 12 seconds long.
 
 ## "Backend unreachable: fetch failed" on Convert voice
 

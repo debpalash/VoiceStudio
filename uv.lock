@@ -4279,7 +4279,7 @@ requires-dist = [
     { name = "faster-whisper", specifier = ">=1.0.0" },
     { name = "funasr", marker = "extra == 'eval'" },
     { name = "google-auth", specifier = ">=2.29,<3" },
-    { name = "gradio", marker = "extra == 'ui'", specifier = ">=6.15.1" },
+    { name = "gradio", marker = "extra == 'ui'", specifier = ">=6.33.1" },
     { name = "gradio-client" },
     { name = "gradio-client", marker = "extra == 'ui'" },
     { name = "hf-xet", specifier = ">=1.1" },
