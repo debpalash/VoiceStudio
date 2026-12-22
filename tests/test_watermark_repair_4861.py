@@ -58,7 +58,7 @@ def env(monkeypatch, tmp_path, watermark):
                 raise OSError("no connection")
             state.downloads.append(card)
             path.write_bytes(state.served)
-        torch.load(path, map_location="cpu", weights_only=False)
+        torch.load(path, map_location="cpu", weights_only=False, weights_only=True)
         return SimpleNamespace(eval=lambda: None)
 
     fake = types.ModuleType("audioseal")
