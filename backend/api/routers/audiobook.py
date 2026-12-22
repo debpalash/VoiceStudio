@@ -998,7 +998,7 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
         language, opts, voice_map, cache_lease, pause_fill=pause_fill,
     )
     verifier = None
-    if verification in ("check", "retake", "review") or selected:
+    if verification in ("check", "retake", "review") or selected is not None:
         from services.narration_check import NarrationCheck, ReviewTakes
         takes = (ReviewTakes(cache_dir, os.path.basename(wav_path), chapter_index, sr, cache_lease)
                  if verification == "review" or selected else None)
@@ -1120,7 +1120,7 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                         chapter, synth, sr, engine_id, resolve, cache_dir, lexicon,
                         language, opts, voice_map, cache_lease, on_progress=on_progress,
                         **({"chapter_index": chapter_index, "selected": selected}
-                           if verification == "review" or selected else {}),
+                           if verification == "review" or selected is not None else {}),
                         **({"verification": verification} if verification != "off" else {}),
                     ),
                     what="Audiobook chapter",
@@ -1407,7 +1407,7 @@ async def _render_longform_sse(
                 opts=opts, voice_map=voice_map, lexicon=lexicon,
                 cache_dir=cache_dir, lease=voice_lease, cache_lease=cache_lease,
                 reserve_cache=reserve_cache, on_progress=_progress_sink(i),
-                **({"chapter_index": i, "selected": (selected_takes or {}).get(i)}
+                **({"chapter_index": i, "selected": selected_takes.get(i, {}) if selected_takes else None}
                    if verification == "review" or selected_takes else {}),
                 **({"verification": verification} if verification != "off" else {}),
             ))

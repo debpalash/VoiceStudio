@@ -9,7 +9,7 @@ afterEach(cleanup);
 it('requires a separate opt-in before making retakes', () => {
   const onChange = vi.fn();
   const client = new QueryClient();
-  client.setQueryData(['transcription-readiness', 'accurate'], { ready: true });
+  client.setQueryData(['transcription-readiness', 'narration'], { ready: true });
   const settings = (mode: 'off' | 'check') => (
     <QueryClientProvider client={client}>
       <NarrationSettings mode={mode} onChange={onChange} disabled={false} remote={false} />

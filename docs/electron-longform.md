@@ -8,13 +8,13 @@
 
 ### Check narration
 
-In Stories or Audiobook, turn on **Check narration** in the setup sidebar before generating. It uses the installed local speech recognition engine to compare each spoken passage with the script after pronunciation overrides. The check is off by default and adds processing time. If you need a model, use the install button. Remote recognition is excluded.
+In Stories or Audiobook, turn on **Check narration** in the setup sidebar before generating. It uses the installed local speech recognition engine to compare each spoken passage with the script after pronunciation overrides. The check is off by default and adds processing time. If you need a model, use the install button. Remote recognition is excluded. For manual engines, Moonshine ONNX needs the local encoder and merged decoder in a base or tiny model folder, NeMo needs a local .nemo archive, and FunASR needs local folders for recognition, voice activity detection and any enabled speaker model. These checks never request weights by name.
 
 Expand the result in the sidebar and select a timestamp to listen. The report counts all mismatches and shows up to eight comparisons per chapter. Recognition can mishear names and spell numbers differently. Treat the flags as listening cues. Passages longer than two minutes or 2,048 characters and passages without usable recognition are skipped.
 
 **Retake mismatched lines once** is a separate opt-in. It makes one additional take per mismatch and uses it only if the new transcript is nonempty and closer to the script. A better take can still be flagged. Earlier exports and cached first takes stay intact. Resume uses the original job's choices.
 
-For manual approval, enable **Review mode** under **Retake mismatched lines once** before generating. The first export keeps the original performance. Open the report, play the timestamp for context, and audition **Retaken** for an alternative. Mark **Use** on the lines you want and apply the selection together to create a new export. Review prepares up to eight alternatives per chapter. These clips use the local audio cache. If the cache is cleared or the selected chapter's script, voice or rendering settings change, run the review again.
+For manual approval, enable **Review mode** under **Retake mismatched lines once** before generating. The first export keeps the original performance. Open the report, play the timestamp for context, and audition **Retaken** for an alternative. Mark **Use** on the lines you want and apply the selection together to create a new export. Review prepares up to eight alternatives per chapter. These clips use the local audio cache. If an original segment or chosen alternative has expired, or the selected chapter's script, voice or rendering settings change, run the review again. Applying choices stops if any original is missing so other lines cannot be silently regenerated.
 
 ### Working with a script
 

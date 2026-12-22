@@ -2369,6 +2369,9 @@ class NeMoASRBackend(ASRBackend):
             return
         import nemo.collections.asr as nemo_asr
         logger.info("NeMo loading %s", self._model_name)
+        if getattr(self, "_offline_archive", None):
+            self._model = nemo_asr.models.ASRModel.restore_from(restore_path=self._offline_archive)
+            return
         self._model = nemo_asr.models.ASRModel.from_pretrained(
             model_name=self._model_name
         )
@@ -2618,10 +2621,16 @@ class MoonshineASRBackend(ASRBackend):
         # Try moonshine_onnx first (lighter), then moonshine_voice
         try:
             import moonshine_onnx
-            text = moonshine_onnx.transcribe(audio_path, model=self._model_name)
+            if getattr(self, "_offline_directory", None) and self._transcriber is None:
+                self._transcriber = moonshine_onnx.MoonshineOnnxModel(
+                    models_dir=self._offline_directory, model_name=self._model_name,
+                )
+            text = moonshine_onnx.transcribe(audio_path, model=self._transcriber or self._model_name)
             if isinstance(text, list):
                 text = " ".join(text)
         except ImportError:
+            if getattr(self, "_offline_directory", None):
+                raise  # never fall through to a by-name download
             from moonshine_voice import Transcriber
             if self._transcriber is None:
                 self._transcriber = Transcriber(model=self._model_name)
@@ -3998,6 +4007,10 @@ def load_active_asr_backend(
             if missing is not None:
                 raise ASRModelMissingError(missing)
         try:
+            if require_installed and bid in _OPTIONAL_LOCAL_ASR:
+                # Bind the verified files to the actual instance before loading it.
+                if not _bind_installed_asr(backend):
+                    raise ASRModelMissingError(_manual_asr_missing(bid))
             backend.ensure_loaded()
             from core.device_caps import detect_host_caps
             from services.engine_evidence import snapshot as execution_snapshot
@@ -4077,6 +4090,9 @@ def _load_warm_transcription_backend(*, require_installed: bool) -> ASRBackend:
     key = _backend_identity(selected)
     with _transcribe_backend_lock:
         cached = _transcribe_backend if _transcribe_backend_key == key else None
+    if (cached is not None and require_installed and selected.id in _OPTIONAL_LOCAL_ASR
+            and not getattr(cached, "_installed_only", False)):
+        cached = None
     if cached is not None:
         ensure_backend_licence(cached)  # per use: a revoked acceptance applies now
         with _transcribe_backend_lock:
@@ -5252,6 +5268,67 @@ def _local_model_source(name: str) -> str:
         return name
 
 
+_OPTIONAL_LOCAL_ASR = {"moonshine", "funasr", "nemo-parakeet"}
+
+
+def _manual_asr_missing(bid):
+    return {"error": ASR_MODEL_MISSING, "missing_repo_id": bid,
+            "reason": "manual_install", "recommended": None}
+
+
+def _bind_installed_asr(backend):
+    """Prove every component is local. Never give a by-name loader a cache hint."""
+    from pathlib import Path
+
+    def present(path):
+        return path.is_absolute() and path.is_file() and path.stat().st_size > 0
+
+    try:
+        name = backend._model_name
+        if backend.id == "funasr":
+            # These can each be a ModelScope alias. Only explicit folders are safe.
+            if not all(_holds_local_weights(folder) for folder in
+                       [name, backend._vad_model] + ([backend._spk_model] if backend._spk_model else [])):
+                return False
+        elif backend.id == "moonshine":
+            import importlib.util
+            if importlib.util.find_spec("moonshine_onnx") is None:
+                return False
+            directory = Path(name)
+            if directory.name not in ("base", "tiny"):
+                return False
+            if not directory.is_absolute():
+                from huggingface_hub import try_to_load_from_cache
+                encoder = try_to_load_from_cache(
+                    "UsefulSensors/moonshine",
+                    f"onnx/merged/{directory.name}/float/encoder_model.onnx",
+                )
+                if not isinstance(encoder, str):
+                    return False
+                directory = Path(encoder).parent
+            if not all(present(directory / file) for file in
+                       ("encoder_model.onnx", "decoder_model_merged.onnx")):
+                return False
+            backend._offline_directory = str(directory)
+        elif backend.id == "nemo-parakeet":
+            archive = Path(name)
+            if not archive.is_absolute():
+                from huggingface_hub import try_to_load_from_cache
+                local = try_to_load_from_cache(name, archive.name + ".nemo")
+                if not isinstance(local, str):
+                    return False
+                archive = Path(local)
+            if archive.suffix != ".nemo" or not present(archive):
+                return False
+            backend._offline_archive = str(archive)
+        else:
+            return False
+    except (OSError, ValueError, ImportError):
+        return False
+    backend._installed_only = True
+    return True
+
+
 def _offline_asr_repo(backend_id: str | None = None) -> str | None:
     """The HF repo the active *offline* (dub/batch) ASR backend would download
     on first load, or None when the selection can't be preflighted (FunASR /
@@ -5490,6 +5567,13 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
     a broken preflight must degrade to the old behaviour, not block ASR.
     """
     try:
+        if require_installed and purpose != "dictation":
+            bid = backend_id or active_backend_id()
+            if bid in _OPTIONAL_LOCAL_ASR:
+                cls = _REGISTRY[bid]
+                if cls.is_available()[0] and _bind_installed_asr(cls()):
+                    return None
+                return _manual_asr_missing(bid)
         if purpose != "dictation" and (backend_id or active_backend_id()) == "whisper-cpp":
             from engines.whisper_cpp.bootstrap import resolve_model
             if resolve_model() is not None:

@@ -84,7 +84,7 @@ class NarrationCheck:
     def __init__(self, sample_rate: int, *, retake: bool, takes=None, selected=None):
         self.takes = takes
         self.selected = dict(selected or {})
-        self.applying = bool(selected)
+        self.applying = selected is not None
         self.index = -1
         self.sample_rate = sample_rate
         self.retake = retake

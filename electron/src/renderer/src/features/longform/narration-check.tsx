@@ -15,11 +15,11 @@ import { SettingRow } from './setting-row';
 function LocalRecognizer({ remote }: { remote: boolean }) {
   const { t } = useTranslation();
   const readiness = useQuery({
-    queryKey: ['transcription-readiness', 'accurate'],
+    queryKey: ['transcription-readiness', 'narration'],
     enabled: !remote,
     queryFn: ({ signal }) =>
       apiJson<{ ready: boolean; missing?: { missing_repo_id?: string; reason?: string } | null }>(
-        '/dictation/readiness?purpose=transcribe',
+        '/dictation/readiness?purpose=narration',
         { signal },
       ),
     refetchInterval: (query) => (query.state.data?.ready === false ? 15000 : false),

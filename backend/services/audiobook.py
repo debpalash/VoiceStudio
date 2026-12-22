@@ -519,6 +519,8 @@ def synthesize_chapter(
                 return policy.stitch(paragraph_renders, sample_rate)
 
             if audio is None:
+                if verifier is not None and verifier.applying:
+                    raise ValueError("Original narration expired. Review the narration again.")
                 audio = render_span()
                 if audio is not None and segment_cache is not None:
                     trace_call("cache", segment_cache.store, span, audio, nonce=occ)

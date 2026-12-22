@@ -920,9 +920,33 @@ def test_manual_review_reuses_only_the_selected_take(tmp_path, monkeypatch, mode
                              fail_on=lambda _: True)
     assert result[-1]["type"] == "done"
     assert (out / review[-1]["output"]).is_file()
-    assert next(e["verification"] for e in result if e.get("verification"))["replaced"] == 1
+    assert sum(e["verification"]["replaced"] for e in result if e.get("verification")) == 1
     assert [e["duration_ms"] for e in result if e["type"] == "chapter"] == [100, 200]
     assert [e["duration_ms"] for e in review if e["type"] == "chapter"] == [100, 100]
     for stale in ({0: {0: take}}, {1: {1: take}}, {3: {0: take}}):
         events = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=stale)
         assert events[-1]["type"] == "error"
+
+
+def test_apply_never_regenerates_a_pruned_original(tmp_path, monkeypatch):
+    from services import asr_backend
+
+    class Recognizer:
+        id = "faster-whisper"
+
+        def transcribe(self, path, **kwargs):
+            return {"text": "different"}
+
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "faster-whisper")
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda **kw: Recognizer())
+    plan = _plan(("One", "Keep this."), ("Two", "Replace this."))
+    out = tmp_path / "outputs"
+    events = _collect_events(plan, monkeypatch, out, verification="review")
+    take = [e["verification"] for e in events if e["type"] == "chapter"][1]["examples"][0]["take"]
+    for segment in (out / "longform_cache" / "segments").glob("*.wav"):
+        segment.unlink()
+    calls = []
+    events = _collect_events(plan, monkeypatch, out, selected_takes={1: {0: take}},
+                             fail_on=lambda text: calls.append(text))
+    assert calls == []
+    assert events[-1]["type"] == "error"

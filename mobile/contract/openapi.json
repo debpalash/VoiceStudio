@@ -13563,7 +13563,8 @@
        "default": "dictation",
        "enum": [
         "dictation",
-        "transcribe"
+        "transcribe",
+        "narration"
        ],
        "title": "Purpose",
        "type": "string"

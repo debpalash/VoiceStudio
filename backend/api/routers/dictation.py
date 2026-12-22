@@ -121,13 +121,14 @@ def list_dictation_models():
 @router.get("/dictation/readiness", dependencies=[Depends(require_local)])
 def dictation_readiness(
     model_id: str | None = None,
-    purpose: Literal["dictation", "transcribe"] = "dictation",
+    purpose: Literal["dictation", "transcribe", "narration"] = "dictation",
 ) -> dict:
     """Check a selected ASR path without loading or downloading weights."""
     from services.asr_backend import asr_model_missing_error
 
     missing = asr_model_missing_error(
-        purpose=purpose,
+        purpose="transcribe" if purpose == "narration" else purpose,
+        **({"require_installed": True} if purpose == "narration" else {}),
         sherpa_model_id=(model_id or _read_prefs()["model_id"])
         if purpose == "dictation"
         else None,
