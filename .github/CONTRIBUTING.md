@@ -682,8 +682,7 @@ test-only PR. Docker Hub overview edits still publish through the small
     (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27), and on
     NVIDIA hosts the one cuDNN 8 wheel outside the lock, fetched the same way
     from its pinned PyPI URL or that mirror
-    (`electron/src/main/cudnn8-wheel.ts`; if setup had to skip it, a later
-    start of the desktop app tries it once); the
+    (`electron/src/main/cudnn8-wheel.ts`, only during setup or repair); the
     Auto region's speed check, which reads the start of one locked wheel from
     files.pythonhosted.org and mirrors.aliyun.com (one ranged request each,
     timed out, no retries) and keeps PyPI on any doubt

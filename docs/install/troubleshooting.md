@@ -730,11 +730,10 @@ CPU, AMD and Apple machines skip it.
 
 If it still can't be fetched, setup finishes without it and writes the reason to
 the setup log. Transcription then runs without the NVIDIA GPU for WhisperX and
-faster-whisper. The app tries again once per run after the backend starts; the
-libraries take effect on the start after that.
-
-If the automatic install can't run (offline / restricted network), install
-manually into the backend venv, then restart:
+faster-whisper. The next run of setup or repair fetches it, resuming the partial
+download. A working install has no button that runs setup again, so to add the
+libraries sooner (or offline, or on a restricted network), install them into the
+backend venv by hand, then restart:
 
 ```
 uv pip install --no-deps --python .venv\Scripts\python.exe --target .venv\Lib\site-packages\cudnn8_compat nvidia-cudnn-cu12==8.9.7.29

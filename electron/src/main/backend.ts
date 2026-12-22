@@ -23,7 +23,6 @@ import { checkSetupConnection, setupProbeUrl } from './setup-connection-check';
 import { downloadProxyEnv } from './proxy-env';
 import {
   installRuntime,
-  retryPendingCudnn8,
   MISSING_SYSTEM_LIBRARY_CODE,
   OUTDATED_SYSTEM_LIBRARY_CODE,
   TORCH_DLL_INIT_FAILED_CODE,
@@ -1380,8 +1379,6 @@ export class BackendSupervisor extends EventEmitter<{
   private readonly setupLog = new SetupLog(join(app.getPath('userData'), 'setup.log'));
   private setupCheck: Promise<SetupConnectionCheck> | null = null;
   private installation: AbortController | null = null;
-  /** The one post-ready attempt at skipped libraries this app run. */
-  private optionalRetry: AbortController | undefined;
   private installationSettled: Promise<void> = Promise.resolve();
   private installStopTimeoutMs = 30_000;
   private cleaningRuntime = false;
@@ -1817,9 +1814,6 @@ export class BackendSupervisor extends EventEmitter<{
       this.runtimeProject ?? join(storedRuntimeRoot() ?? defaultRuntimeRoot(), 'project');
     this.runtimeProject = project;
     this.setupCancelled = false;
-    // Setup installs the same libraries itself; two writers must not race.
-    this.optionalRetry?.abort();
-    this.optionalRetry = undefined;
     const controller = new AbortController();
     this.installation = controller;
     let settled = () => {};
@@ -2294,41 +2288,6 @@ export class BackendSupervisor extends EventEmitter<{
     await this.restart();
   }
 
-  /**
-   * Once per app run, after a managed backend is up: fetch the CUDA
-   * transcription libraries setup had to skip (#4901). The running backend
-   * already probed without them, so they take effect on its next start.
-   */
-  private async retryOptionalLibraries(gen: number): Promise<void> {
-    const project = this.runtimeProject;
-    if (this.optionalRetry || !app.isPackaged || !this.managed || this.remoteUrl || !project) return;
-    const uv = findUv() ?? join(project, '.tools', process.platform === 'win32' ? 'uv.exe' : 'uv');
-    const controller = new AbortController();
-    this.optionalRetry = controller;
-    const log = (line: string) => {
-      if (gen === this.generation) this.pushLog('out', line);
-    };
-    try {
-      await retryPendingCudnn8(
-        project,
-        uv,
-        (command, args, cwd, env, options) =>
-          runRuntimeProbe(
-            command,
-            args,
-            cwd,
-            { ...childEnv(this.port, this.runtimeRegion), ...env },
-            { timeoutMs: options?.timeoutMs ?? 600_000, signal: controller.signal },
-          ),
-        controller.signal,
-        this.runtimeRegion,
-        { log },
-      );
-    } catch (error) {
-      if (!controller.signal.aborted) log(`cuDNN 8 retry failed: ${runtimeFailureMessage(error)}`);
-    }
-  }
-
   /** Kill the managed child (if any) and run the attach-or-spawn sequence again. */
   async restart(): Promise<void> {
     if (this.installation) {
@@ -2350,7 +2309,6 @@ export class BackendSupervisor extends EventEmitter<{
     this.generation++;
     this.shuttingDown = true;
     this.installation?.abort();
-    this.optionalRetry?.abort();
     await this.killChild(true);
     this.exitCode = undefined;
     this.exitSignal = undefined;
@@ -3190,7 +3148,6 @@ export class BackendSupervisor extends EventEmitter<{
       this.childErrorLog.length = 0;
       this.readyGeneration = gen;
       this.setStage('ready', patch);
-      void this.retryOptionalLibraries(gen);
     } else if (credentials === 'rejected') {
       if (this.diagnosis !== 'auth_required' || this.stage !== 'failed') {
         this.setStage('failed', {

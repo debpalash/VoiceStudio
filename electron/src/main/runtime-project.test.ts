@@ -64,8 +64,6 @@ import {
   LEGACY_CUDA_FALLBACK_MARKER,
   LIBCUDA_NOT_FOUND,
   UV_VERSION,
-  CUDNN8_PENDING_MARKER,
-  retryPendingCudnn8,
 } from './runtime-project';
 
 vi.mock('./runtime-download', () => ({ downloadRuntimeInstaller: vi.fn() }));
@@ -1632,8 +1630,8 @@ describe('packaged runtime setup', () => {
         log: (line) => logs.push(line),
       });
     const pip = () => run.mock.calls.filter(([, args]) => args[0] === 'pip').map(([, args]) => args);
-    const pending = () => existsSync(join(project, CUDNN8_PENDING_MARKER));
-    return { bundle, project, sitePackages, run, logs, install, pip, pending };
+    const downloads = join(project, '..', '.tmp', 'cudnn8-wheel');
+    return { bundle, project, sitePackages, run, logs, install, pip, downloads };
   }
 
   it('installs cuDNN 8 from the hash-verified download, not from an index (#4901)', async () => {
@@ -1643,7 +1641,6 @@ describe('packaged runtime setup', () => {
     expect(host.pip()).toHaveLength(1);
     expect(host.pip()[0]!.at(-1)).toMatch(/nvidia_cudnn_cu12-test\.whl$/);
     expect(host.pip()[0]).toContain(join(host.sitePackages, 'cudnn8_compat'));
-    expect(host.pending()).toBe(false);
     expect(await runtimeReady(host.bundle, host.project)).toBe(true);
   });
 
@@ -1666,7 +1663,6 @@ describe('packaged runtime setup', () => {
       vi.useRealTimers();
     }
     expect(host.pip()).toEqual([]);
-    expect(host.pending()).toBe(true);
     expect(host.logs.join('\n')).toContain('Setup continues');
     expect(await runtimeReady(host.bundle, host.project)).toBe(true);
   }, 30_000);
@@ -1684,7 +1680,6 @@ describe('packaged runtime setup', () => {
     fakeCudnnWheel(servePayload);
     const host = await cudaHost(false);
     await host.install();
-    expect(host.pending()).toBe(true);
     expect(await runtimeReady(host.bundle, host.project)).toBe(true);
   });
 
@@ -1699,17 +1694,21 @@ describe('packaged runtime setup', () => {
     expect(await runtimeReady(host.bundle, host.project)).toBe(false);
   });
 
-  it('adds the skipped libraries on a later attempt and clears the marker', async () => {
+  it('adds the skipped libraries the next time setup runs, and clears old downloads (#4901)', async () => {
     fakeCudnnWheel(async () => Promise.reject(new HttpStatusError(404, 'host')));
     const host = await cudaHost();
     await host.install();
-    expect(host.pending()).toBe(true);
+    expect(host.pip()).toHaveLength(0);
+    // A wheel left over from an earlier pin must not stay beside the new one.
+    await mkdir(host.downloads, { recursive: true });
+    await writeFile(join(host.downloads, 'nvidia_cudnn_cu12-old.whl.part'), 'stale');
+    fakeCudnnWheel(async () => Promise.reject(new HttpStatusError(404, 'host')));
+    await host.install();
+    expect(existsSync(join(host.downloads, 'nvidia_cudnn_cu12-old.whl.part'))).toBe(false);
     fakeCudnnWheel(servePayload);
-    const retry = () =>
-      retryPendingCudnn8(host.project, 'uv', host.run, new AbortController().signal, 'global');
-    expect(await retry()).toBe(true);
-    expect(host.pending()).toBe(false);
-    expect(await retry()).toBe(false);
+    await host.install();
+    expect(host.pip()).toHaveLength(1);
+    expect(existsSync(host.downloads)).toBe(false);
   });
 
   it('pins one PyPI wheel per NVIDIA platform', () => {

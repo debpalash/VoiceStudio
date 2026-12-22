@@ -5,7 +5,7 @@
  * nvidia-cudnn-cu12 8.9.7.29, and the download is rejected unless it matches.
  */
 
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PYPI_FILES_ORIGIN } from './pypi-mirror';
 import {
@@ -68,6 +68,12 @@ export async function fetchCudnn8Wheel(
   const { signal, log = () => {}, transfer } = options;
   const name = 'nvidia-cudnn-cu12';
   await mkdir(dir, { recursive: true });
+  // Only the pinned wheel's own files (whole or partial) are kept: an earlier
+  // pin's download would otherwise stay on disk for good.
+  for (const entry of await readdir(dir)) {
+    if (!entry.startsWith(artifact.filename))
+      await rm(join(dir, entry), { recursive: true, force: true });
+  }
   const dest = join(dir, artifact.filename);
   const ready = await stat(dest).then(
     (info) => info.isFile() && info.size === artifact.size,
