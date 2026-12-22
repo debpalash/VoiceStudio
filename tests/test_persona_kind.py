@@ -13,6 +13,7 @@ import importlib
 import io
 import json
 import os
+import uuid
 import zipfile
 from pathlib import Path
 
@@ -325,3 +326,31 @@ def test_persona_round_trip_keeps_the_profile_description(iso):
         ).fetchone()
 
     assert row["description"] == "Warm narrator, French, studio mic"
+
+
+@pytest.mark.parametrize("bundle", ["voice", "project"])
+@pytest.mark.parametrize("stored, expected", [
+    ("Warm narrator\x07", "Warm narrator"), (["not", "text"], ""), (None, ""),
+])
+def test_voice_and_project_bundles_keep_the_description(
+    iso, tmp_path, monkeypatch, bundle, stored, expected,
+):
+    _, db, marketplace = iso
+    from api.routers import project_bundles
+
+    metadata = marketplace._bundle_metadata({"name": "Noted", "description": stored})
+    if bundle == "voice":
+        profile_id = uuid.uuid4().hex[:12]
+        marketplace._insert_bundle_profile(metadata, profile_id, "noted.wav", None, default_name="Voice")
+    else:
+        monkeypatch.setattr(project_bundles, "VOICES_DIR", str(tmp_path))
+        clip = tmp_path / "ref.wav"
+        clip.write_bytes(_wav_bytes())
+        manifest = {"title": "Project", "voices": [
+            {"id": "old", "metadata": metadata, "reference": "voices/ref.wav"}]}
+        with db.db_conn() as conn:
+            mapping = project_bundles._install_voices(manifest, {"voices/ref.wav": clip}, conn, [])
+        profile_id = mapping["old"]
+    with db.db_conn() as conn:
+        row = conn.execute("SELECT description FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
+    assert row["description"] == expected

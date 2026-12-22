@@ -184,9 +184,8 @@ async def import_persona(file: UploadFile = File(...)):
     if not isinstance(persona, dict):
         raise HTTPException(status_code=400, detail="Invalid persona metadata")
     design_recipe = _import_design_recipe(persona)
-    from api.routers.profiles import _clean_description
-    description = persona.get("description")
-    description = _clean_description(description) if isinstance(description, str) else ""
+    from api.routers.profiles import imported_description
+    description = imported_description(persona.get("description"))
     written: list[str] = []
 
     def _gen_id() -> str:
