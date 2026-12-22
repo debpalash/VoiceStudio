@@ -323,22 +323,30 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
     setupFailed &&
     Boolean(status.runtimePath) &&
     (failureCode === 'DISK_FULL' || causeAction === 'choose_folder');
+  // A setup stop nothing recognises keeps its own words: "could not start" alone
+  // gave the user, and their report, nothing to act on (#4902).
+  const unexplainedSetup =
+    setup && !cause && !status.setupIssue && !status.runtimeRepairFailed && !status.diagnosis;
   const problemText =
     (failed || setup) && status.message && !status.diagnosis && !(cause && !setup)
       ? status.message === 'VOICESTUDIO_PROXY_BYPASS_UNSUPPORTED'
         ? t('backend.proxy_bypass_help')
-        : setup
-          ? t(
-              status.setupIssue
-                ? `backend.setup_${status.setupIssue}`
-                : status.runtimeRepairFailed
-                  ? 'backend.repair_failed'
-                  : 'backend.failed',
-              { gib: status.setupRequiredGib },
-            )
-          : status.message
+        : unexplainedSetup
+          ? `${t('backend.failed')} ${scrubText(status.message)}`
+          : setup
+            ? t(
+                status.setupIssue
+                  ? `backend.setup_${status.setupIssue}`
+                  : status.runtimeRepairFailed
+                    ? 'backend.repair_failed'
+                    : 'backend.failed',
+                { gib: status.setupRequiredGib },
+              )
+            : status.message
       : null;
-  const logText = [cause && status.message, ...status.logTail].filter(Boolean).join('\n');
+  const logText = [(cause || setup) && status.message, ...status.logTail]
+    .filter(Boolean)
+    .join('\n');
   const canTroubleshoot = !installing && (setupFailed || failed || logText.length > 0);
   const togglePanel = (next: SetupPanel) => {
     setMounted((current) => (current[next] ? current : { ...current, [next]: true }));
@@ -406,7 +414,13 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                 className="absolute inset-0 -z-10 bg-linear-to-r from-[#0b0c12] via-[#0b0c12]/90 to-transparent rtl:bg-linear-to-l"
               />
               <div className="flex items-center gap-4 px-5 py-5 sm:gap-6 sm:px-7 sm:py-6">
-                <img src={studioCat} alt="" width={96} height={96} className="size-16 shrink-0 object-contain sm:size-24" />
+                <img
+                  src={studioCat}
+                  alt=""
+                  width={96}
+                  height={96}
+                  className="size-16 shrink-0 object-contain sm:size-24"
+                />
                 <div className="min-w-0">
                   <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
                     {t('setup.welcome_title')}
