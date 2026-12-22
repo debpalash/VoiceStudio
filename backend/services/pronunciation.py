@@ -1210,14 +1210,31 @@ def _is_control_tag(tag: str) -> bool:
     )
 
 
-def _named_tags(rows, lexicon: Optional[dict] = None) -> frozenset[str]:
-    """Saved terms that are a whole bracket tag: naming one opts it back in."""
+def _named_tags(
+    rows,
+    lexicon: Optional[dict] = None,
+    *,
+    language: Optional[str] = None,
+    profile_id: Optional[str] = None,
+) -> frozenset[str]:
+    """Saved terms in force here that are a whole bracket tag: naming one opts
+    it back in. A disabled entry, or one for another language or voice, does not."""
     terms = [str(t) for t in normalize_lexicon(lexicon)]
+    scope_matches = _scope_matcher(language)
     for row in rows:
         try:
-            terms.append(str(row["term"] or "").strip())
-        except (KeyError, IndexError, TypeError):
+            term = str(row["term"] or "").strip()
+            if not term.startswith("[") or not int(row["enabled"]):
+                continue
+            voice = _row_profile(row)
+            if voice and voice != (profile_id or "").strip():
+                continue
+            scope = (row["language"] or _ALL_LANG).strip() or _ALL_LANG
+            if scope != _ALL_LANG and (scope_matches is None or not scope_matches(scope)):
+                continue
+        except (KeyError, IndexError, TypeError, ValueError):
             continue
+        terms.append(term)
     return frozenset(t.lower() for t in terms if t.startswith("[") and t.endswith("]"))
 
 
@@ -1302,8 +1319,8 @@ def _apply_matcher_and_overrides(
             out.append(apply(literal_matcher if spell_depth else matcher, piece))
         if inline:
             out.append(_inline_replacement(m))
-        elif tag.lower() in named_tags:
-            out.append(apply(matcher, tag))
+        elif tag.lower() in named_tags and (named := apply(matcher, tag)) != tag:
+            out.append(named)
         elif control:
             out.append(tag)
             spell = _SPELL_TAG_RE.fullmatch(tag)
@@ -1377,7 +1394,7 @@ def apply_pronunciation(
     )
     return _apply_matcher_and_overrides(
         text, matcher, literal_matcher=literal, lowers_phonemes=lowers,
-        named_tags=_named_tags(rows, lexicon),
+        named_tags=_named_tags(rows, lexicon, language=language, profile_id=profile_id),
     )
 
 
@@ -1593,7 +1610,6 @@ def speech_text_preparer(
             rows = []
     # Key the snapshot once; every segment of the batch then reuses one matcher.
     rows_key = _rows_key(rows)
-    named_tags = _named_tags(rows)
     lowering = bool(phoneme_formats_for_engine(engine))
 
     def prepare(text: str, language: Optional[str] = None, *, profile_id: Optional[str] = None) -> str:
@@ -1604,6 +1620,11 @@ def speech_text_preparer(
         normalized = normalize_for_tts(text.strip(), language)
         if not normalized:
             return ""
+
+        named_tags = (
+            _named_tags(rows, language=language, profile_id=profile_id)
+            if "[" in normalized else frozenset()
+        )
 
         def substitute(target) -> str:
             matcher = _cached_matcher(rows, rows_key, language, profile_id, None, target)

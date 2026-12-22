@@ -1039,3 +1039,15 @@ def test_legacy_invalid_cmu_row_can_be_disabled_via_put(client, monkeypatch, tmp
     bad_type = client.put("/pronunciation/legacy-resp-1", json={"type": "cmu"})
     assert bad_type.status_code == 400
     assert "BAR" in bad_type.json()["detail"]
+
+
+@pytest.mark.parametrize("inactive", [
+    {"enabled": 0}, {"language": "de"}, {"profile_id": "another-voice"},
+])
+def test_an_inactive_entry_named_like_spell_leaves_the_control_alone(inactive):
+    from services.pronunciation import apply_pronunciation
+
+    rows = [_row("read", "R EH1 D", etype="cmu", language="en"),
+            _row("[spell]", "spelled", **inactive)]
+    assert apply_pronunciation("[spell]read[/spell] read", rows, "en", engine="omnivoice") == (
+        "[spell]read[/spell] [R EH1 D]")

@@ -1450,6 +1450,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             kept = dub_resume.DubResumeJournal(
                 _resume_journal_root(job_id, f"{lang_code}.kept"),
             )
+            if not planning:
+                await _run_journal_io(kept.prune, {str(sid) for sid in seg_order})
         # Existing interrupted-render evidence takes precedence. Never mask a
         # corrupt journal entry with another private copy, or bypass explicit
         # partial regeneration with provisional audio.
@@ -1732,6 +1734,12 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 kept_key and str(seg_id) not in forced_speech_ids
                 and await _run_journal_io(kept.has, seg_id, kept_key)
             )
+            if reuse_kept and planning:
+                # Promise only what the render will accept: it checks the audio.
+                reuse_kept = await _run_journal_io(lambda: kept.recover(
+                    seg_id, kept_key, backend.sample_rate, _recovered_intact,
+                    discard_invalid=False,
+                )) is not None
 
             # Partial regen: if this segment isn't in the allow-list, reuse its
             # previously-rendered WAV so the final mix still covers the timeline.
@@ -2545,6 +2553,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         )
                     if (
                         missing and kept_key and not _from_kept
+                        # The key says whether marking is on; never keep a take
+                        # whose mark was skipped or failed under that promise.
+                        and _was_marked == bool(will_mark())
                         and str(seg_id) not in _oom_degraded
                     ):
                         await _run_journal_io(

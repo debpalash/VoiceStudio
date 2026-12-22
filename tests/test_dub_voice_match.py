@@ -1106,3 +1106,67 @@ def test_source_slices_outlive_a_started_worker_when_the_guard_raises_unexpected
         assert not directory.exists()
 
     asyncio.run(verify())
+
+
+def _kept_wavs(tmp_path):
+    return sorted((tmp_path / "jobX" / ".resume").rglob("*.wav"))
+
+
+def test_plan_does_not_promise_a_damaged_kept_take(run_dub_async, monkeypatch, tmp_path):
+    from api.routers import dub_generate as dg
+
+    job, body = _partial_slice_job(tmp_path)
+
+    async def plan():
+        await run_dub_async(job, body)
+        damaged = _kept_wavs(tmp_path)[0]
+        damaged.write_bytes(damaged.read_bytes()[:100])
+        monkeypatch.setattr(dg, "_get_job", lambda _job_id: job)
+        return await dg.dub_generation_plan("jobX", DubRequest(**body))
+
+    result = asyncio.run(plan())
+    assert (result["synthesize"], result["reuse"]) == (1, 1)
+    assert len(_kept_wavs(tmp_path)) == 2  # planning never deletes
+
+
+def test_kept_takes_of_removed_lines_are_pruned(patched_generate, tmp_path):
+    job, body = _partial_slice_job(tmp_path)
+    patched_generate(job, body)
+    assert len(_kept_wavs(tmp_path)) == 2
+
+    shorter = dict(body, segments=body["segments"][1:], segment_ids=body["segment_ids"][1:])
+    patched_generate(job, shorter)
+    assert len(_kept_wavs(tmp_path)) == 1
+
+
+def test_a_take_whose_mark_failed_is_not_kept_as_marked(patched_generate, monkeypatch, tmp_path):
+    from api.routers import dub_generate as dg
+
+    async def fails(audio, _rate, **_kw):
+        return audio
+
+    monkeypatch.setattr(dg, "will_mark", lambda: True)
+    monkeypatch.setattr(dg, "mark_synthetic_async", fails)
+    job, body = _partial_slice_job(tmp_path)
+    patched_generate(job, body)
+    assert _kept_wavs(tmp_path) == []
+
+
+def test_cosyvoice_sidecar_weights_are_part_of_the_key(monkeypatch, tmp_path):
+    from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend as Cosy
+    from services import dub_resume
+
+    backend = Cosy.__new__(Cosy)
+    monkeypatch.delenv("OMNIVOICE_COSYVOICE_MODEL", raising=False)
+    monkeypatch.setenv("OMNIVOICE_COSYVOICE_DIR", str(tmp_path))
+    weights = tmp_path / "pretrained_models" / "Fun-CosyVoice3-0.5B" / "llm.pt"
+    weights.parent.mkdir(parents=True)
+    weights.write_bytes(b"one")
+    managed = dub_resume.configured_model("cosyvoice", backend)
+    weights.write_bytes(b"other weights")
+    refilled = dub_resume.configured_model("cosyvoice", backend)
+    same_name = tmp_path / "elsewhere" / "Fun-CosyVoice3-0.5B"
+    same_name.mkdir(parents=True)
+    monkeypatch.setenv("OMNIVOICE_COSYVOICE_MODEL", str(same_name))
+    other = dub_resume.configured_model("cosyvoice", backend)
+    assert managed != refilled != other != managed

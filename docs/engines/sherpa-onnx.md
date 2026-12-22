@@ -110,8 +110,10 @@ The **Preset voice** picker lists what is installed:
 - The folder is scanned one level deep. Subfolders without a usable model, with
   several `.onnx` files and no `model.onnx`, or that link outside the folder are
   skipped.
-- At most 256 speakers per model and 1000 voices are listed. API callers can
-  reach any speaker of the default model with `speaker_id`.
+- At most 256 speakers per model and 1000 voices are listed; the rest cannot be
+  picked.
+- A single-speaker folder named like a reserved voice (`default`, `alloy`, …) is
+  listed as `folder · Speaker 0`, because those names mean the default voice.
 - The API takes the same names (`preset_voice` on `/generate`, `voice` on
   `/v1/audio/speech`). An unknown name is refused.
 
