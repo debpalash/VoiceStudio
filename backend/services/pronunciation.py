@@ -62,6 +62,7 @@ _ENGINE_PHONEME_FORMATS: dict[str, tuple[str, ...]] = {
     "omnivoice-subprocess": OMNIVOICE_PHONEME_FORMATS,
     "omnivoice-mps-subprocess": OMNIVOICE_PHONEME_FORMATS,
     "omnivoice-gguf": OMNIVOICE_PHONEME_FORMATS,
+    "omnivoice-mlx": OMNIVOICE_PHONEME_FORMATS,
 }
 
 

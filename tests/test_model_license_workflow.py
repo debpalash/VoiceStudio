@@ -376,7 +376,7 @@ class ProductionTests(unittest.TestCase):
 
     def test_production_rows_never_use_synthetic_positive_fixtures(self):
         registry = ml.load_registry()
-        self.assertEqual(len(registry["models"]), 92)
+        self.assertEqual(len(registry["models"]), 93)
         self.assertEqual(len(registry["dynamic_assets"]), 7)
         for row in registry["models"]:
             self.assertEqual(row["component_closure"], "incomplete")
@@ -407,7 +407,7 @@ class ProductionTests(unittest.TestCase):
         expected = {r["id"]: r["runtime_revision"] for r in data["models"]
                     if r["runtime_pin_scope"] == "central"}
         self.assertEqual(CURATED_REVISIONS, expected)
-        self.assertEqual(len(expected), 68)
+        self.assertEqual(len(expected), 69)
         speech_pins = {
             "handy-computer/parakeet-tdt-0.6b-v3-gguf": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
             "handy-computer/cohere-transcribe-2.0-gguf": "c5ee570b152bafdede71a08da15a10526d889209",
@@ -455,6 +455,9 @@ class ProductionTests(unittest.TestCase):
         # Qwen3-TTS 1.7B Base on CUDA (#4694): its catalogue row.
         self.assertEqual(expected.pop("Qwen/Qwen3-TTS-12Hz-1.7B-Base"),
                          "fd4b254389122332181a7c3db7f27e918eec64e3")
+        # OmniVoice MLX runner checkpoint (#4725): pinned to the reviewed card.
+        self.assertEqual(expected.pop("mlx-community/OmniVoice-bf16"),
+                         "8fb0b754cad788aaefec690cd55c207e8a628f85")
         # Preserve ALL 42 pre-existing pins from base 06c6e077 unchanged.
         self.assertEqual(ml.digest(expected), "1f4811c855d9f70882aa325ad5cd44f2036cd9fc2e676bac9c1ff23008695816")
         self.assertEqual(expected["openbmb/VoxCPM2"], "bffb3df5a29440629464e5e839f4d214c8714c3d")
