@@ -4924,5 +4924,17 @@
     "layout_portrait": "Immagine verticale",
     "layout_script": "Prima il copione",
     "layout_picture": "Prima l’immagine"
+  },
+  "dubTracks": {
+    "original": "Voce originale",
+    "dubbed": "Voce doppiata",
+    "background": "Sottofondo",
+    "solo": "Solo",
+    "no_voice": "Voce non separata",
+    "no_dub": "Non ancora generata",
+    "no_background": "Nessun sottofondo separato",
+    "other_timing": "Tempi diversi",
+    "preview_plays": "Si sente l’anteprima: una traccia non è disponibile.",
+    "listen_only": "Solo ascolto. L’esportazione non cambia."
   }
 }

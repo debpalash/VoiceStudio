@@ -4896,5 +4896,17 @@
     "layout_portrait": "بلند تصویر",
     "layout_script": "سکرپٹ پہلے",
     "layout_picture": "تصوير اول"
+  },
+  "dubTracks": {
+    "original": "اصل آواز",
+    "dubbed": "ڈب آواز",
+    "background": "پس منظر",
+    "solo": "سولو",
+    "no_voice": "آواز الگ نہیں کی گئی",
+    "no_dub": "ابھی تیار نہیں",
+    "no_background": "الگ پس منظر نہیں",
+    "other_timing": "مختلف ٹائمنگ",
+    "preview_plays": "پیش منظر چل رہا ہے: ایک ٹریک دستیاب نہیں۔",
+    "listen_only": "صرف سننے کے لیے۔ ایکسپورٹ نہیں بدلتی۔"
   }
 }

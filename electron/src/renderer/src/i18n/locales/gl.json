@@ -4896,5 +4896,17 @@
     "layout_portrait": "Imaxe vertical",
     "layout_script": "Guión primeiro",
     "layout_picture": "Imaxe primeiro"
+  },
+  "dubTracks": {
+    "original": "Voz orixinal",
+    "dubbed": "Voz dobrada",
+    "background": "Fondo",
+    "solo": "Solo",
+    "no_voice": "Voz sen separar",
+    "no_dub": "Aínda sen xerar",
+    "no_background": "Sen fondo separado",
+    "other_timing": "Sincronización distinta",
+    "preview_plays": "Soa a vista previa: falta unha pista.",
+    "listen_only": "Só para escoitar. A exportación non cambia."
   }
 }

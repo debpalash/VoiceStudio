@@ -4924,5 +4924,17 @@
     "layout_portrait": "Imagem vertical",
     "layout_script": "Roteiro primeiro",
     "layout_picture": "Imagem primeiro"
+  },
+  "dubTracks": {
+    "original": "Voz original",
+    "dubbed": "Voz dobrada",
+    "background": "Fundo",
+    "solo": "Solo",
+    "no_voice": "Voz não separada",
+    "no_dub": "Ainda não gerada",
+    "no_background": "Sem fundo separado",
+    "other_timing": "Temporização diferente",
+    "preview_plays": "A reproduzir a pré-visualização: falta uma pista.",
+    "listen_only": "Apenas para ouvir. A exportação não muda."
   }
 }

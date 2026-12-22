@@ -4924,5 +4924,17 @@
     "layout_portrait": "Imatge alta",
     "layout_script": "Primer l' script",
     "layout_picture": "Primer la imatge"
+  },
+  "dubTracks": {
+    "original": "Veu original",
+    "dubbed": "Veu doblada",
+    "background": "Fons",
+    "solo": "Solo",
+    "no_voice": "Veu no separada",
+    "no_dub": "Encara no generada",
+    "no_background": "Sense fons separat",
+    "other_timing": "Temporització diferent",
+    "preview_plays": "Sona la previsualització: falta una pista.",
+    "listen_only": "Només per escoltar. L’exportació no canvia."
   }
 }

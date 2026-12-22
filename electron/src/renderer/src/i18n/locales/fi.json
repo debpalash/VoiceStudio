@@ -4896,5 +4896,17 @@
     "layout_portrait": "Pystysuora kuva",
     "layout_script": "Komentosarja ensin",
     "layout_picture": "Kuva ensin"
+  },
+  "dubTracks": {
+    "original": "Alkuperäinen ääni",
+    "dubbed": "Dubattu ääni",
+    "background": "Tausta",
+    "solo": "Soolo",
+    "no_voice": "Ääntä ei ole eroteltu",
+    "no_dub": "Ei vielä luotu",
+    "no_background": "Ei eroteltua taustaa",
+    "other_timing": "Eri ajoitus",
+    "preview_plays": "Esikatselu soi: yksi raita ei ole saatavilla.",
+    "listen_only": "Vain kuunteluun. Vienti ei muutu."
   }
 }

@@ -4952,5 +4952,17 @@
     "layout_portrait": "Vysoký obrázok",
     "layout_script": "Skript najprv",
     "layout_picture": "Obrázok prvý"
+  },
+  "dubTracks": {
+    "original": "Pôvodný hlas",
+    "dubbed": "Dabovaný hlas",
+    "background": "Pozadie",
+    "solo": "Sólo",
+    "no_voice": "Hlas nie je oddelený",
+    "no_dub": "Zatiaľ nevygenerované",
+    "no_background": "Žiadne oddelené pozadie",
+    "other_timing": "Iné časovanie",
+    "preview_plays": "Hrá náhľad: niektorá stopa nie je dostupná.",
+    "listen_only": "Len na počúvanie. Export sa nemení."
   }
 }

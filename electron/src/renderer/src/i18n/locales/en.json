@@ -4896,5 +4896,17 @@
     "layout_portrait": "Tall picture",
     "layout_script": "Script first",
     "layout_picture": "Picture first"
+  },
+  "dubTracks": {
+    "original": "Original voice",
+    "dubbed": "Dubbed voice",
+    "background": "Background",
+    "solo": "Solo",
+    "no_voice": "Voice not separated",
+    "no_dub": "Not generated yet",
+    "no_background": "No separated background",
+    "other_timing": "Different timing",
+    "preview_plays": "Playing the preview: a track is unavailable.",
+    "listen_only": "Listening only. Export is unchanged."
   }
 }

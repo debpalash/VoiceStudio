@@ -4896,5 +4896,17 @@
     "layout_portrait": "세로 영상",
     "layout_script": "대본 우선",
     "layout_picture": "영상 우선"
+  },
+  "dubTracks": {
+    "original": "원본 음성",
+    "dubbed": "더빙 음성",
+    "background": "배경음",
+    "solo": "솔로",
+    "no_voice": "음성이 분리되지 않음",
+    "no_dub": "아직 생성 안 됨",
+    "no_background": "분리된 배경음 없음",
+    "other_timing": "타이밍이 다름",
+    "preview_plays": "미리보기 재생 중: 사용할 수 없는 트랙이 있습니다.",
+    "listen_only": "듣기 전용. 내보내기는 바뀌지 않습니다."
   }
 }

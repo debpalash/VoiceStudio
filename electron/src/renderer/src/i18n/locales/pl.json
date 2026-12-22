@@ -4952,5 +4952,17 @@
     "layout_portrait": "Wysoki obraz",
     "layout_script": "Najpierw skrypt",
     "layout_picture": "Najpierw obraz"
+  },
+  "dubTracks": {
+    "original": "Głos oryginalny",
+    "dubbed": "Głos dubbingu",
+    "background": "Tło",
+    "solo": "Solo",
+    "no_voice": "Głos nierozdzielony",
+    "no_dub": "Jeszcze nie wygenerowano",
+    "no_background": "Brak oddzielonego tła",
+    "other_timing": "Inne taktowanie",
+    "preview_plays": "Gra podgląd: jedna ścieżka jest niedostępna.",
+    "listen_only": "Tylko do odsłuchu. Eksport się nie zmienia."
   }
 }

@@ -122,6 +122,7 @@ GET /dub/segments-text/{job_id}
 GET /dub/speech-preview/{job_id}/{render_id}/{token}
 GET /dub/srt/{job_id}
 GET /dub/srt/{job_id}/{filename}
+GET /dub/stem/{job_id}/{stem}
 GET /dub/thumb/{job_id}
 GET /dub/tracks/{job_id}
 GET /dub/transcribe-stream/{job_id}

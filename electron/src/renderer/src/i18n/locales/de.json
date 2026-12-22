@@ -4896,5 +4896,17 @@
     "layout_portrait": "Hohes Bild",
     "layout_script": "Skript zuerst",
     "layout_picture": "Bild zuerst"
+  },
+  "dubTracks": {
+    "original": "Originalstimme",
+    "dubbed": "Synchronstimme",
+    "background": "Hintergrund",
+    "solo": "Solo",
+    "no_voice": "Stimme nicht getrennt",
+    "no_dub": "Noch nicht erzeugt",
+    "no_background": "Kein getrennter Hintergrund",
+    "other_timing": "Abweichendes Timing",
+    "preview_plays": "Vorschau läuft: Eine Spur ist nicht verfügbar.",
+    "listen_only": "Nur zum Anhören. Der Export bleibt unverändert."
   }
 }

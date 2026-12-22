@@ -4896,5 +4896,17 @@
     "layout_portrait": "উচ্চ ছবি",
     "layout_script": "স্ক্রিপ্ট প্রথম",
     "layout_picture": "ছবি প্রথমে"
+  },
+  "dubTracks": {
+    "original": "মূল কণ্ঠ",
+    "dubbed": "ডাব করা কণ্ঠ",
+    "background": "পটভূমি",
+    "solo": "একক",
+    "no_voice": "কণ্ঠ আলাদা করা হয়নি",
+    "no_dub": "এখনও তৈরি হয়নি",
+    "no_background": "আলাদা পটভূমি নেই",
+    "other_timing": "ভিন্ন টাইমিং",
+    "preview_plays": "প্রিভিউ চলছে: একটি ট্র্যাক অনুপলব্ধ।",
+    "listen_only": "শুধু শোনার জন্য। এক্সপোর্ট অপরিবর্তিত থাকে।"
   }
 }

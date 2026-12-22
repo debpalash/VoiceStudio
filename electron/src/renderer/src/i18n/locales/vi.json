@@ -4896,5 +4896,17 @@
     "layout_portrait": "Hình dọc",
     "layout_script": "Ưu tiên kịch bản",
     "layout_picture": "Ưu tiên hình ảnh"
+  },
+  "dubTracks": {
+    "original": "Giọng gốc",
+    "dubbed": "Giọng lồng tiếng",
+    "background": "Âm nền",
+    "solo": "Đơn độc",
+    "no_voice": "Chưa tách giọng nói",
+    "no_dub": "Chưa tạo",
+    "no_background": "Không có âm nền đã tách",
+    "other_timing": "Thời gian khác",
+    "preview_plays": "Đang phát bản xem trước: thiếu một rãnh.",
+    "listen_only": "Chỉ để nghe. Tệp xuất không đổi."
   }
 }

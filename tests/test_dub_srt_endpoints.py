@@ -112,7 +112,7 @@ def test_from_srt_persists_a_real_job_that_survives_a_restart(api):
 
 @pytest.mark.parametrize("path", [
     "/dub/media/{id}", "/dub/audio/{id}", "/dub/thumb/{id}", "/dub/onsets/{id}",
-    "/dub/preview/{id}/0",
+    "/dub/preview/{id}/0", "/dub/stem/{id}/vocals", "/dub/stem/{id}/background",
 ])
 def test_every_media_read_on_a_subtitle_only_job_is_a_clean_404(api, path):
     job_id = _create(api).json()["job_id"]

@@ -4896,5 +4896,17 @@
     "layout_portrait": "Magas kép",
     "layout_script": "Elsőként a szkript",
     "layout_picture": "Kép először"
+  },
+  "dubTracks": {
+    "original": "Eredeti hang",
+    "dubbed": "Szinkronhang",
+    "background": "Háttér",
+    "solo": "Szóló",
+    "no_voice": "A hang nincs leválasztva",
+    "no_dub": "Még nincs legenerálva",
+    "no_background": "Nincs leválasztott háttér",
+    "other_timing": "Eltérő időzítés",
+    "preview_plays": "Az előnézet szól: egy sáv nem érhető el.",
+    "listen_only": "Csak meghallgatásra. Az export nem változik."
   }
 }

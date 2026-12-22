@@ -4896,5 +4896,17 @@
     "layout_portrait": "Høyt bilde",
     "layout_script": "Skript først",
     "layout_picture": "Bilde først"
+  },
+  "dubTracks": {
+    "original": "Original stemme",
+    "dubbed": "Dubbet stemme",
+    "background": "Bakgrunn",
+    "solo": "Solo",
+    "no_voice": "Stemmen er ikke skilt ut",
+    "no_dub": "Ikke generert ennå",
+    "no_background": "Ingen separat bakgrunn",
+    "other_timing": "Annen timing",
+    "preview_plays": "Spiller forhåndsvisningen: et spor mangler.",
+    "listen_only": "Kun for lytting. Eksporten endres ikke."
   }
 }

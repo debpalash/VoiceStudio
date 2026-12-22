@@ -4896,5 +4896,17 @@
     "layout_portrait": "直向畫面",
     "layout_script": "劇本優先",
     "layout_picture": "畫面優先"
+  },
+  "dubTracks": {
+    "original": "原聲",
+    "dubbed": "配音",
+    "background": "背景音",
+    "solo": "獨奏",
+    "no_voice": "人聲未分離",
+    "no_dub": "尚未產生",
+    "no_background": "沒有分離的背景音",
+    "other_timing": "時間軸不同",
+    "preview_plays": "正在播放預覽：有音軌無法使用。",
+    "listen_only": "僅供試聽，匯出內容不變。"
   }
 }
