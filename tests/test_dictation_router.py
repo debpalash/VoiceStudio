@@ -302,3 +302,76 @@ def test_installed_whisper_remains_available(client, monkeypatch, saved):
     assert tiny in {m["id"] for m in client.get("/dictation/models").json()["models"]}
     assert asr_backend.dictation_model_id() == tiny
     assert asr_backend.sherpa_engine_model_id() == tiny
+
+
+_WORKER_V2 = """
+import struct, sys
+source = sys.stdin.buffer
+def number(value):
+    return struct.pack('<I', value)
+def text(value):
+    return number(len(value)) + value
+def send(data):
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+send(number(2))
+while size := source.read(4):
+    source.read(struct.unpack('<I', size)[0])
+    source.read(struct.unpack('<I', source.read(4))[0] * 4)
+    rows = [(0, 1500, b' First line.'), (1500, 1500, b' Tail.'), (1500, 2400, b' Second line.')]
+    send(number(0) + text(b'First line. Tail. Second line.') + text(b'en') + number(0) + number(len(rows))
+         + b''.join(number(a) + number(b) + text(t) for a, b, t in rows))
+"""
+
+
+def test_segment_timed_models_return_captions(tmp_path, monkeypatch):
+    """Whisper models time segments, not words: the timing used to be dropped (#4921)."""
+    import hashlib
+    import sys
+
+    import numpy as np
+    from services import speech_gguf as speech
+    from services.asr_backend import has_recognition_timestamps
+
+    worker = tmp_path / "worker.py"
+    worker.write_text(_WORKER_V2)
+    spec = speech.spec_for("asr-whisper-turbo")
+    monkeypatch.setattr(speech, "weights", lambda _: worker)
+    monkeypatch.setitem(speech.CATALOG[spec.id], "sha256", hashlib.sha256(worker.read_bytes()).hexdigest())
+    monkeypatch.setattr(speech, "executable", lambda: sys.executable)
+    session = speech.Session(spec)
+    # Decoding twice proves the segment rows leave the pipe aligned.
+    results = [session.decode(np.zeros(32000), 16000) for _ in range(2)]
+    session.close()
+    assert results[0] == results[1]
+    # The span ends with the recording, and a line without its own span keeps its text.
+    assert [(c["start"], c["end"], c["text"]) for c in results[0]["segments"]] == [
+        (0.0, 1.5, "First line. Tail."), (1.5, 2.0, "Second line."),
+    ]
+    assert results[0]["text"] == "First line. Tail. Second line."
+    assert has_recognition_timestamps(results[0])
+
+
+def test_word_timed_models_return_sentence_sized_captions():
+    from services.speech_gguf import _captions
+
+    words = []
+    for sentence in range(4):
+        for i, word in enumerate(["The", "quick", "brown", "fox", "jumps", "again."]):
+            start = sentence * 6 + i
+            words.append({"word": word, "start": float(start), "end": start + 0.9})
+    text = " ".join(w["word"] for w in words)
+    cues = _captions(text, words, [], 24.0)
+    assert len(cues) == 4
+    assert " ".join(c["text"] for c in cues) == text
+    assert [w for c in cues for w in c["words"]] == words
+    # Words that do not add up to the transcript never replace it.
+    whole = _captions(text + " Extra.", words, [], 24.0)
+    assert [c["text"] for c in whole] == [text + " Extra."]
+
+
+def test_unusable_segment_timing_stays_untimed():
+    from services.speech_gguf import _captions
+
+    assert _captions("Hi there", [], [(0.0, 0.0, "Hi there")], 2.0) == []
+    assert _captions("Hi there", [], [], 2.0) == []

@@ -178,6 +178,7 @@ export function SaveProfileForm({
                 rows={2}
                 maxLength={2000}
                 value={field.state.value}
+                disabled={create.isPending}
                 className="min-h-14 resize-y"
                 onChange={(event) => field.handleChange(event.target.value)}
                 onBlur={field.handleBlur}

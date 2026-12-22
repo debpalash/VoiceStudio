@@ -356,6 +356,12 @@ def test_voice_and_project_bundles_keep_the_description(
     assert row["description"] == expected
 
 
+def test_a_description_keeps_the_joiners_persian_and_indic_words_need():
+    from api.routers.profiles import _clean_description
+
+    assert _clean_description(" \u0645\u06cc\u200c\u0631\u0648\u0645\x07\u202e ") == "\u0645\u06cc\u200c\u0631\u0648\u0645"
+
+
 def test_the_apps_importer_keeps_a_voice_bundles_description(iso):
     """The app imports ``.omnivoice`` files through /personas/import."""
     _, db, marketplace = iso

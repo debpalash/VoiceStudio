@@ -163,9 +163,11 @@ def _clean_instruct(value: str) -> str:
 
 
 def _clean_description(value: str) -> str:
-    """A user's note about a saved voice (#4701), cleaned by the same rule as
-    Style. Empty clears it. Unlike Style it is never sent to an engine."""
-    return _clean_instruct(value)
+    """A user's note about a saved voice (#4701). Control characters out, as for
+    Style, but the zero-width (non-)joiners stay: Persian and Indic words are
+    misspelled without them, and it is never sent to an engine. Empty clears it."""
+    cleaned = "".join(ch for ch in value if ch.isprintable() or ch in "\n\t\u200c\u200d")
+    return cleaned.strip()[:_MAX_INSTRUCT_CHARS]
 
 
 def imported_description(value) -> str:
