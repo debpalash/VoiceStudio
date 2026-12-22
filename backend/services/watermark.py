@@ -367,8 +367,9 @@ def _is_damaged_checkpoint(path: Path, exc: BaseException) -> bool:
     """Whether ``exc`` or the bytes of ``path`` show a broken download.
 
     Cutting a torch zip can also surface as ``OSError`` or ``EOFError``, so the
-    file itself is checked too: empty, zero-filled (power loss), or a zip
-    without its central directory. Anything else (memory, permissions, an
+    file itself is checked too: empty, zero-filled (power loss), a web page
+    saved in its place (proxy, blocked site), or a zip without its central
+    directory. Anything else (memory, permissions, an
     incompatible version) leaves the file alone.
     """
     if is_corrupt_model_file_message(str(exc)):
@@ -376,7 +377,7 @@ def _is_damaged_checkpoint(path: Path, exc: BaseException) -> bool:
     try:
         with path.open("rb") as fh:
             head = fh.read(4)
-        return head in (b"", bytes(4)) or (
+        return head in (b"", bytes(4)) or head.lstrip()[:1] == b"<" or (
             head == b"PK\x03\x04" and not zipfile.is_zipfile(path)
         )
     except OSError:
