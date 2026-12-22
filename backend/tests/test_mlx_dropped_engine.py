@@ -104,3 +104,19 @@ def test_an_engine_wanted_again_survives_the_lease_it_was_retired_under(loads):
         assert tts_backend.get_engine_instance(OmniVoiceMLXBackend) is engine
     assert engine.is_loaded and engine._broker is not None
     assert not tts_backend._RETIRED_ENGINES
+
+
+def test_a_lookup_while_a_retired_engine_unloads_gets_a_new_one(loads, monkeypatch):
+    engine = tts_backend.get_engine_instance(OmniVoiceMLXBackend)
+    during = []
+    unload = OmniVoiceMLXBackend.unload
+
+    def look_up_then_unload(self):
+        during.append(tts_backend.get_engine_instance(OmniVoiceMLXBackend))
+        unload(self)
+
+    with tts_backend.engine_in_use(engine):
+        tts_backend._retire_engine(engine)
+        monkeypatch.setattr(OmniVoiceMLXBackend, "unload", look_up_then_unload)
+    assert during[0] is not engine
+    assert tts_backend._ENGINE_INSTANCES[OmniVoiceMLXBackend] is during[0]
