@@ -71,3 +71,37 @@ it('does not show a clean verdict when recognition is unavailable', () => {
   expect(screen.queryByText(/match the script/)).toBeNull();
   expect(screen.getAllByText(/Skipped 2/).length).toBeGreaterThan(0);
 });
+
+it('keeps the original until a particular take is selected and applied', () => {
+  const apply = vi.fn();
+  const take = 'a'.repeat(64);
+  render(
+    <NarrationReview
+      onPlay={vi.fn()}
+      onApply={apply}
+      chapters={[
+        { title: 'Introduction', status: 'done' },
+        {
+          title: 'Chapter',
+          status: 'done',
+          verification: {
+            checked: 1,
+            flagged: 1,
+            replaced: 0,
+            skipped: 0,
+            examples: [
+              { expected: 'Four', heard: 'For', start_s: 1, span: 3, revised: 'Four', take },
+            ],
+          },
+        },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByText(/1 of 1 lines/, { selector: 'summary' }));
+  const accept = screen.getByRole('checkbox');
+  expect(accept).not.toBeChecked();
+  fireEvent.click(accept);
+  expect(apply).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: /Apply/ }));
+  expect(apply).toHaveBeenCalledWith({ 1: { 3: take } });
+});

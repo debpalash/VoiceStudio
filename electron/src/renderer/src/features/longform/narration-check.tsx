@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { WaveformPlayer } from '@/components/waveform-player';
 import { useQuery } from '@tanstack/react-query';
 import { PlayIcon, RotateCcwIcon, ShieldCheckIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -5,8 +8,8 @@ import { SetUpLink } from '@/components/engine-notice';
 import { InstallSttButton } from '@/components/install-stt-button';
 import { formatClock } from '@/components/media-clock';
 import { Switch } from '@/components/ui/switch';
-import { apiJson } from '@/lib/api/client';
-import type { AudiobookRenderChapter, Verification } from './longform-session';
+import { apiJson, apiPath } from '@/lib/api/client';
+import type { AudiobookRenderChapter, TakeSelection, Verification } from './longform-session';
 import { SettingRow } from './setting-row';
 
 function LocalRecognizer({ remote }: { remote: boolean }) {
@@ -70,10 +73,21 @@ export function NarrationSettings({
               size="sm"
               aria-label={t('audiobook.retry_mismatch')}
               disabled={disabled}
-              checked={mode === 'retake'}
+              checked={mode === 'retake' || mode === 'review'}
               onCheckedChange={(on) => onChange(on ? 'retake' : 'check')}
             />
           </SettingRow>
+          {(mode === 'retake' || mode === 'review') && (
+            <SettingRow wide icon={PlayIcon} label={t('settings.review_mode')}>
+              <Switch
+                size="sm"
+                aria-label={t('settings.review_mode')}
+                disabled={disabled}
+                checked={mode === 'review'}
+                onCheckedChange={(on) => onChange(on ? 'review' : 'retake')}
+              />
+            </SettingRow>
+          )}
           <LocalRecognizer remote={remote} />
         </>
       )}
@@ -92,7 +106,7 @@ function readReport(value: unknown) {
     !count(skipped) ||
     !count(replaced) ||
     flagged > checked ||
-    replaced > checked
+    (checked > 0 && replaced > checked)
   )
     return;
   return {
@@ -117,19 +131,28 @@ function readReport(value: unknown) {
 export function NarrationReview({
   chapters,
   onPlay,
+  onApply,
+  onPreview,
+  disabled,
 }: {
+  onPreview?: () => void;
+  onApply?: (takes: TakeSelection) => void;
+  disabled?: boolean;
   chapters: AudiobookRenderChapter[];
   onPlay: (seconds: number) => void;
 }) {
   const { t } = useTranslation();
+  const [preview, setPreview] = useState('');
+  const [selection, setSelection] = useState<TakeSelection>({});
+  const count = Object.values(selection).reduce((sum, lines) => sum + Object.keys(lines).length, 0);
   let offset = 0;
-  const rows = chapters.flatMap((chapter) => {
+  const rows = chapters.flatMap((chapter, chapterIndex) => {
     const start = offset;
     offset += chapter.duration_ms != null ? chapter.duration_ms / 1000 : (chapter.duration_s ?? 0);
     const report = readReport(chapter.verification);
-    return report ? [{ ...report, start, title: chapter.title }] : [];
+    return report ? [{ ...report, start, chapterIndex, title: chapter.title }] : [];
   });
-  if (!rows.some((r) => r.checked || r.skipped)) return null;
+  if (!rows.some((r) => r.checked || r.skipped || r.replaced)) return null;
   const total = rows.reduce((n, r) => n + r.checked, 0);
   const flagged = rows.reduce((n, r) => n + r.flagged, 0);
   const skipped = rows.reduce((n, r) => n + r.skipped, 0);
@@ -144,7 +167,8 @@ export function NarrationReview({
         {replaced > 0 && (
           <span>
             {' '}
-            · {t('audiobook.retaken')} {replaced}
+            {total > 0 && ' · '}
+            {t('audiobook.retaken')} {replaced}
           </span>
         )}
         {skipped > 0 && (
@@ -168,6 +192,12 @@ export function NarrationReview({
                     : t('dub.qc_clean', { total: row.checked })}
                 </>
               )}
+              {row.replaced > 0 && (
+                <>
+                  {' '}
+                  · {t('audiobook.retaken')} {row.replaced}
+                </>
+              )}
               {row.skipped > 0 && (
                 <>
                   {' '}
@@ -180,7 +210,10 @@ export function NarrationReview({
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded px-1 py-0.5 font-mono text-primary hover:bg-muted"
-                  onClick={() => onPlay(row.start + e.start_s)}
+                  onClick={() => {
+                    setPreview('');
+                    onPlay(row.start + e.start_s);
+                  }}
                 >
                   <PlayIcon className="size-3" aria-hidden="true" />
                   <span className="sr-only">{t('player.play')} </span>
@@ -194,11 +227,74 @@ export function NarrationReview({
                   <span className="text-muted-foreground">{t('convert.transcript')} · </span>
                   {e.heard || '—'}
                 </div>
+                {onApply &&
+                  typeof e.take === 'string' &&
+                  /^[0-9a-f]{64}$/.test(e.take) &&
+                  Number.isSafeInteger(e.span) &&
+                  e.span >= 0 &&
+                  typeof e.revised === 'string' && (
+                    <div className="mt-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-pressed={preview === e.take}
+                          onClick={() => {
+                            onPreview?.();
+                            setPreview(preview === e.take ? '' : e.take);
+                          }}
+                        >
+                          <PlayIcon />
+                          {t('audiobook.retaken')}
+                        </Button>
+                        <label className="flex items-center gap-1">
+                          <input
+                            type="checkbox"
+                            disabled={disabled}
+                            checked={selection[row.chapterIndex]?.[e.span] === e.take}
+                            onChange={(event) => {
+                              const lines = { ...selection[row.chapterIndex] };
+                              if (event.target.checked) lines[e.span] = e.take;
+                              else delete lines[e.span];
+                              const next = { ...selection };
+                              if (Object.keys(lines).length) next[row.chapterIndex] = lines;
+                              else delete next[row.chapterIndex];
+                              setSelection(next);
+                            }}
+                          />
+                          {t('gallery.use')}
+                        </label>
+                      </div>
+                      <div className="text-muted-foreground">{e.revised || '—'}</div>
+                      {preview === e.take && (
+                        <WaveformPlayer
+                          autoPlay
+                          showWaveform={false}
+                          source="chapter-preview"
+                          src={apiPath(
+                            '/audio/' + encodeURIComponent('longform_cache/' + e.take + '.wav'),
+                          )}
+                        />
+                      )}
+                    </div>
+                  )}
               </div>
             ))}
           </div>
         ))}
       </div>
+      {count > 0 && onApply && (
+        <Button
+          type="button"
+          disabled={disabled}
+          size="sm"
+          className="mt-2 w-full"
+          onClick={() => onApply(selection)}
+        >
+          {t('dub.paste_translation_apply', { count })}
+        </Button>
+      )}
     </details>
   );
 }

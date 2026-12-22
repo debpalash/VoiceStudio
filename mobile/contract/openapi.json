@@ -624,6 +624,20 @@
       ],
       "title": "Seed"
      },
+     "selected_takes": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "maxProperties": 8,
+       "minProperties": 1,
+       "type": "object"
+      },
+      "maxProperties": 10000,
+      "title": "Selected Takes",
+      "type": "object"
+     },
      "text": {
       "title": "Text",
       "type": "string"
@@ -643,7 +657,8 @@
       "enum": [
        "off",
        "check",
-       "retake"
+       "retake",
+       "review"
       ],
       "title": "Verification",
       "type": "string"
@@ -3916,6 +3931,20 @@
       ],
       "title": "Seed"
      },
+     "selected_takes": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "maxProperties": 8,
+       "minProperties": 1,
+       "type": "object"
+      },
+      "maxProperties": 10000,
+      "title": "Selected Takes",
+      "type": "object"
+     },
      "trim_edges": {
       "default": false,
       "title": "Trim Edges",
@@ -3931,7 +3960,8 @@
       "enum": [
        "off",
        "check",
-       "retake"
+       "retake",
+       "review"
       ],
       "title": "Verification",
       "type": "string"

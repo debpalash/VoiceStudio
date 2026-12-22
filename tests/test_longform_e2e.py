@@ -47,7 +47,7 @@ def _stub_build_synth(*, fail_on=None, exc=None):
         def synth(text, voice_id, speed=None, *, retake=False):
             if fail_on is not None and fail_on(text):
                 raise exc if exc is not None else RuntimeError("stub synth deliberately failed")
-            return 0.1 * torch.sin(torch.arange(2400) * (2 * torch.pi * 440 / 24000))
+            return 0.1 * torch.sin(torch.arange(4800 if retake else 2400) * (2 * torch.pi * 440 / 24000))
         return {"mode": "generic", "resolve": _resolve, "engine_id": "stub",
                 "synth": synth, "sample_rate": 24000}
     return _factory
@@ -884,3 +884,35 @@ def test_verified_render_reuses_good_spans_and_keeps_original_cache(tmp_path, mo
     assert not list(out.rglob("retake-*.wav"))
     regular = _collect_events(plan, monkeypatch, out, job_type=mode)
     assert regular[-1]["cached_chapters"] == 1
+
+
+@pytest.mark.parametrize("mode", ["story", "audiobook"])
+def test_manual_review_reuses_only_the_selected_take(tmp_path, monkeypatch, mode):
+    from services import asr_backend
+
+    class Recognizer:
+        id = "faster-whisper"
+
+        def transcribe(self, path, **kwargs):
+            return {"text": "Meet me at eleven"}
+
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "faster-whisper")
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda **kw: Recognizer())
+    plan = _plan(("One", "Meet me at seven."), ("Two", "Go now."))
+    out = tmp_path / "outputs"
+    review = _collect_events(plan, monkeypatch, out, job_type=mode, verification="review")
+    reports = [e["verification"] for e in review if e["type"] == "chapter"]
+    assert [r["replaced"] for r in reports] == [0, 0]
+    take = reports[1]["examples"][0]["take"]
+    assert (out / "longform_cache" / (take + ".wav")).is_file()
+    selected = {1: {0: take}}
+    result = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=selected,
+                             fail_on=lambda _: True)
+    assert result[-1]["type"] == "done"
+    assert (out / review[-1]["output"]).is_file()
+    assert next(e["verification"] for e in result if e.get("verification"))["replaced"] == 1
+    assert [e["duration_ms"] for e in result if e["type"] == "chapter"] == [100, 200]
+    assert [e["duration_ms"] for e in review if e["type"] == "chapter"] == [100, 100]
+    for stale in ({0: {0: take}}, {1: {1: take}}, {3: {0: take}}):
+        events = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=stale)
+        assert events[-1]["type"] == "error"

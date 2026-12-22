@@ -45,7 +45,8 @@ export interface Line {
   text: string;
   profileId: string | null;
 }
-export type Verification = 'off' | 'check' | 'retake';
+export type Verification = 'off' | 'check' | 'retake' | 'review';
+export type TakeSelection = Record<number, Record<number, string>>;
 export interface AudiobookRenderChapter {
   verification?: unknown;
   title: string;
@@ -88,6 +89,7 @@ export interface Session {
     draft: Draft;
     resumeId?: string;
     verification?: Verification;
+    selectedTakes?: TakeSelection;
     connection: number;
   };
   failure: PublicFailure | null;
@@ -756,6 +758,7 @@ export async function renderLongform(
   mode: Mode,
   resumeId?: string,
   verification: Verification = 'off',
+  selectedTakes?: TakeSelection,
 ) {
   if (controller || persistenceClosed) return;
   cancelRecovery(mode);
@@ -816,6 +819,7 @@ export async function renderLongform(
           : {
               body: JSON.stringify({
                 ...renderBody(mode, draft),
+                ...(selectedTakes ? { selected_takes: selectedTakes } : {}),
                 ...(verification === 'off' ? {} : { verification }),
               }),
               headers: { 'Content-Type': 'application/json' },
@@ -945,7 +949,14 @@ export async function renderLongform(
     if (mayPresent()) {
       patch({
         error: error instanceof Error ? error.message : String(error),
-        failedRender: { mode, draft, verification, resumeId: jobId || resumeId, connection },
+        failedRender: {
+          mode,
+          draft,
+          verification,
+          selectedTakes,
+          resumeId: jobId || resumeId,
+          connection,
+        },
       });
     }
   } finally {
@@ -974,8 +985,8 @@ function canRetryLongform(session: Session): boolean {
 async function retryLongform() {
   const session = longformSession.state;
   if (!canRetryLongform(session) || !session.failedRender) return;
-  const { mode, resumeId, verification } = session.failedRender;
-  await renderLongform(mode, resumeId, verification);
+  const { mode, resumeId, verification, selectedTakes } = session.failedRender;
+  await renderLongform(mode, resumeId, verification, selectedTakes);
 }
 
 export function chapterPreviewBody(draft: Draft, chapter_index: number) {

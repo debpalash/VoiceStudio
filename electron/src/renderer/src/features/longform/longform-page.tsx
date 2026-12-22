@@ -301,6 +301,10 @@ export function LongformPage({ mode }: { mode: Mode }) {
           />
           {draft.output && (
             <NarrationReview
+              key={draft.output}
+              disabled={locked || Boolean(blocker)}
+              onPreview={() => void resultPlayer.current?.pause()}
+              onApply={(takes) => void renderLongform(mode, undefined, 'off', takes)}
               chapters={draft.outputChapters}
               onPlay={(seconds) => {
                 const player = resultPlayer.current;

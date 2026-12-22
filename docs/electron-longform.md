@@ -14,6 +14,8 @@ Expand the result in the sidebar and select a timestamp to listen. The report co
 
 **Retake mismatched lines once** is a separate opt-in. It makes one additional take per mismatch and uses it only if the new transcript is nonempty and closer to the script. A better take can still be flagged. Earlier exports and cached first takes stay intact. Resume uses the original job's choices.
 
+For manual approval, enable **Review mode** under **Retake mismatched lines once** before generating. The first export keeps the original performance. Open the report, play the timestamp for context, and audition **Retaken** for an alternative. Mark **Use** on the lines you want and apply the selection together to create a new export. Review prepares up to eight alternatives per chapter. These clips use the local audio cache. If the cache is cleared or the selected chapter's script, voice or rendering settings change, run the review again.
+
 ### Working with a script
 
 In Stories, add a line or load the sample to reveal Stems. In Audiobook, the script uses the full editor width until you add a chapter heading. Start a line with `# ` and a title to open the chapter list. Choose a chapter to jump to its heading.

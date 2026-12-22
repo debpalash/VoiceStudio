@@ -156,6 +156,16 @@ it('only sends narration verification on opt-in and attaches review to the finis
   expect(JSON.parse(fetchMock.mock.calls[1][1].body)).not.toHaveProperty('verification');
 });
 
+it('sends only the chosen takes and preserves the export if a clip expired', async () => {
+  const takes = { 0: { 2: 'a'.repeat(64) } };
+  fetchMock.mockResolvedValue(eventResponse([{ type: 'error', error: 'Expired clip' }]));
+  await renderLongform('audiobook', undefined, 'off', takes);
+  const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+  expect(body.selected_takes).toEqual(takes);
+  expect(body).not.toHaveProperty('verification');
+  expect(longformSession.state.drafts.audiobook.output).toBe('old.m4b');
+});
+
 it('only sends cast assignments used by the current script', () => {
   const draft = {
     ...longformSession.state.drafts.audiobook,

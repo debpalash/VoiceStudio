@@ -30,7 +30,7 @@ import time
 import uuid
 
 from collections.abc import Awaitable, Callable
-from typing import Literal
+from typing import Annotated, Literal
 
 from core import voice_leases
 from services.reference_transcript import stored_reference_transcript
@@ -243,8 +243,13 @@ async def audiobook_cover(cover: UploadFile = File(...)) -> dict:
     return {"path": path}
 
 
+TakeId = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+ChapterTakes = Annotated[dict[int, TakeId], Field(min_length=1, max_length=8)]
+
+
 class AudiobookRequest(ExpressiveMixin):
-    verification: Literal["off", "check", "retake"] = "off"
+    verification: Literal["off", "check", "retake", "review"] = "off"
+    selected_takes: dict[int, ChapterTakes] = Field(default_factory=dict, max_length=10000)
     text: str
     default_voice: str | None = None   # voice profile id; None = engine default
     language: str | None = None        # None/"Auto" → profile language, else autodetect (#505)
@@ -926,7 +931,8 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
 
 def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, lexicon=None,
                            language=None, opts=None, voice_map=None, cache_lease=None,
-                           on_progress=None, verification="off"):
+                           on_progress=None, verification="off",
+                       chapter_index=0, selected=None):
     """Render one chapter, content-addressed so a re-run reuses it (resume).
 
     Returns ``(wav_path, duration_s, was_cached, seg_stats)``. Two cache
@@ -978,9 +984,11 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
         language, opts, voice_map, cache_lease, pause_fill=pause_fill,
     )
     verifier = None
-    if verification in ("check", "retake"):
-        from services.narration_check import NarrationCheck
-        verifier = NarrationCheck(sr, retake=verification == "retake")
+    if verification in ("check", "retake", "review") or selected:
+        from services.narration_check import NarrationCheck, ReviewTakes
+        takes = (ReviewTakes(cache_dir, os.path.basename(wav_path), chapter_index, sr, cache_lease)
+                 if verification == "review" or selected else None)
+        verifier = NarrationCheck(sr, retake=verification == "retake", takes=takes, selected=selected)
     for candidate in (() if verifier else dict.fromkeys((wav_path, *legacy_paths))):
         if not os.path.exists(candidate):
             continue
@@ -1029,6 +1037,8 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
     # Joining, marking and writing a long chapter run after its last chunk:
     # report each step so the pool guard does not abandon a finished render.
     _note_chunk_done()
+    if verifier and verifier.selected:
+        raise ValueError("The selected line no longer exists")
     audio = trace_call("watermark", mark_synthetic, audio, sr, context="longform.chapter")
     _note_chunk_done()
     # Durable: a power-off right after this chapter must not leave a torn
@@ -1048,7 +1058,8 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
 
 async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                        lexicon, cache_dir, lease=None, cache_lease=None,
-                       reserve_cache=None, on_progress=None, verification="off"):
+                       reserve_cache=None, on_progress=None, verification="off",
+                       chapter_index=0, selected=None):
     """Render one chapter on this machine through the guarded GPU pool.
 
     ``on_progress`` is called from the GPU thread after every chunk (#3417)."""
@@ -1088,6 +1099,8 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                     fn=lambda: _render_chapter_cached(
                         chapter, synth, sr, engine_id, resolve, cache_dir, lexicon,
                         language, opts, voice_map, cache_lease, on_progress=on_progress,
+                        **({"chapter_index": chapter_index, "selected": selected}
+                           if verification == "review" or selected else {}),
                         **({"verification": verification} if verification != "off" else {}),
                     ),
                     what="Audiobook chapter",
@@ -1164,6 +1177,7 @@ async def _render_longform_sse(
     opts: ExpressiveOptions | None = None,
     voice_map: dict | None = None,
     verification: str = "off",
+    selected_takes=None,
     job_type: str = "audiobook",
     job_id: str | None = None,
     resume: bool = False,
@@ -1216,6 +1230,7 @@ async def _render_longform_sse(
                 # #1208: persist the expressive knobs so a resumed render is
                 # byte-consistent with the interrupted one (same cache keys).
                 "expressive": opts.to_manifest(),
+                **({"selected_takes": selected_takes} if selected_takes else {}),
                 **({"verification": verification} if verification != "off" else {}),
                 # #1217: persist the cast map so a resumed render resolves and
                 # caches every [voice:NAME] identically to the interrupted one.
@@ -1367,6 +1382,8 @@ async def _render_longform_sse(
                 opts=opts, voice_map=voice_map, lexicon=lexicon,
                 cache_dir=cache_dir, lease=voice_lease, cache_lease=cache_lease,
                 reserve_cache=reserve_cache, on_progress=_progress_sink(i),
+                **({"chapter_index": i, "selected": (selected_takes or {}).get(i)}
+                   if verification == "review" or selected_takes else {}),
                 **({"verification": verification} if verification != "off" else {}),
             ))
             try:
@@ -1479,6 +1496,12 @@ async def _render_longform_sse(
             yield _emit({"type": "stopped", "rendered": len(chapter_files),
                          "total": total, "cached_chapters": cached_n,
                          "failed_chapters": failed})
+            return
+
+        if selected_takes and (failed or not selected_takes.keys() <= set(range(total))):
+            reason = "Could not apply all retakes. Review the narration again."
+            _retire_failed(job_store, job_id, reason)
+            yield _emit({"type": "error", "error": reason, "reason": reason})
             return
 
         if not chapter_files:
@@ -1681,7 +1704,7 @@ async def audiobook_synthesize(req: AudiobookRequest, request: Request = None):
             fmt=req.format, bitrate=req.bitrate,
             loudness=req.loudness, cover_path=req.cover_path, metadata=req.metadata,
             lexicon=req.lexicon, opts=_expressive_opts(req), voice_map=req.voice_map,
-            verification=req.verification,
+            verification=req.verification, selected_takes=req.selected_takes,
             job_type="audiobook",
             is_disconnected=request.is_disconnected if request is not None else None,
         ),
@@ -1707,7 +1730,8 @@ class LongformChapter(BaseModel):
 
 
 class LongformRenderRequest(ExpressiveMixin):
-    verification: Literal["off", "check", "retake"] = "off"
+    verification: Literal["off", "check", "retake", "review"] = "off"
+    selected_takes: dict[int, ChapterTakes] = Field(default_factory=dict, max_length=10000)
     chapters: list[LongformChapter] = []
     default_voice: str | None = None
     language: str | None = None        # None/"Auto" → profile language, else autodetect (#505)
@@ -1750,7 +1774,7 @@ async def longform_render(req: LongformRenderRequest, request: Request = None):
             fmt=req.format, bitrate=req.bitrate,
             loudness=req.loudness, cover_path=req.cover_path, metadata=req.metadata,
             lexicon=req.lexicon, opts=_expressive_opts(req), voice_map=req.voice_map,
-            verification=req.verification,
+            verification=req.verification, selected_takes=req.selected_takes,
             job_type="story",
             is_disconnected=request.is_disconnected if request is not None else None,
         ),
@@ -1844,6 +1868,8 @@ async def resume_longform(job_id: str, request: Request = None):
             opts=ExpressiveOptions.from_manifest(p.get("expressive")),
             voice_map=p.get("voice_map"),
             verification=p.get("verification", "off"),
+            selected_takes={int(k): {int(i): v for i, v in lines.items()}
+                            for k, lines in p.get("selected_takes", {}).items()},
             job_type=entry["job_type"],
             on_completed=retire_checkpoint,
             is_disconnected=request.is_disconnected if request is not None else None,

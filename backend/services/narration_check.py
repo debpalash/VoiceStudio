@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
 import tempfile
+import uuid
 from pathlib import Path
 
 from services.audiobook import (
@@ -35,8 +38,54 @@ def _excerpts(expected: str, heard: str) -> tuple[str, str]:
     return excerpt(expected, left), excerpt(heard, right)
 
 
+class ReviewTakes:
+    """Short-lived audition clips share the chapter cache's eviction policy."""
+
+    def __init__(self, directory, chapter_key, chapter_index, rate, lease):
+        self.directory = Path(directory)
+        self.key = f"{chapter_key}:{chapter_index}"
+        self.rate = rate
+        self.lease = lease
+
+    def _prefix(self, index):
+        return hashlib.sha256(f"{self.key}:{index}".encode()).hexdigest()[:32]
+
+    def _path(self, token):
+        path = str(self.directory / (token + ".wav"))
+        if self.lease is not None:
+            self.lease.hold(path)
+        return path
+
+    def save(self, index, audio):
+        from services.audio_io import atomic_save_wav
+        from services.watermark import mark_synthetic
+
+        token = self._prefix(index) + uuid.uuid4().hex
+        marked = mark_synthetic(audio, self.rate, context="longform.chapter")
+        atomic_save_wav(self._path(token), marked, self.rate)
+        return token
+
+    def load(self, index, token):
+        from services.audio_io import load_audio
+        from services.longform_render import wav_is_complete
+
+        if not re.fullmatch(self._prefix(index) + "[0-9a-f]{32}", token):
+            raise ValueError("The script or voice changed. Review the narration again.")
+        path = self._path(token)
+        if not wav_is_complete(path):
+            raise ValueError("The retake expired. Review the narration again.")
+        audio, rate = load_audio(path)
+        if rate != self.rate or not 0 < audio.shape[-1] <= 120 * rate:
+            raise ValueError("Invalid retake audio")
+        return audio
+
+
 class NarrationCheck:
-    def __init__(self, sample_rate: int, *, retake: bool):
+    def __init__(self, sample_rate: int, *, retake: bool, takes=None, selected=None):
+        self.takes = takes
+        self.selected = dict(selected or {})
+        self.applying = bool(selected)
+        self.index = -1
         self.sample_rate = sample_rate
         self.retake = retake
         self.unavailable = False
@@ -72,6 +121,13 @@ class NarrationCheck:
     def review(self, expected, audio, retry, *, start_s=0):
         _stop_if_abandoned()
         report = self.report
+        self.index += 1
+        if self.applying:
+            if self.index in self.selected:
+                replacement = self.takes.load(self.index, self.selected.pop(self.index))
+                audio = replacement.reshape(*audio.shape[:-1], -1).to(audio)
+                report["replaced"] += 1
+            return audio
         # Bound ASR input and quadratic edit distance on unsegmented manuscripts.
         if (
             self.unavailable
@@ -94,7 +150,8 @@ class NarrationCheck:
         drift = word_error_rate(expected, heard)
         if not drift:
             return audio
-        if self.retake:
+        extra = {}
+        if self.retake or (self.takes and len(report["examples"]) < 8):
             _stop_if_abandoned()
             try:
                 candidate = retry()
@@ -105,7 +162,13 @@ class NarrationCheck:
                 ):
                     revised = self._listen(candidate)
                     score = word_error_rate(expected, revised)
-                    if revised and score < drift:
+                    if self.takes:
+                        extra = {
+                            "take": self.takes.save(self.index, candidate),
+                            "span": self.index,
+                            "revised": _excerpts(expected, revised)[1],
+                        }
+                    elif revised and score < drift:
                         audio, heard = candidate, revised
                         report["replaced"] += 1
                         if not score:
@@ -120,6 +183,7 @@ class NarrationCheck:
             expected, heard = _excerpts(expected, heard)
             report["examples"].append(
                 {
+                    **extra,
                     "expected": expected,
                     "heard": heard,
                     "start_s": round(start_s, 3),
