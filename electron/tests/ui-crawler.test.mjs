@@ -248,3 +248,37 @@ test('dev servers proxy /api itself, not app paths that start with it', () => {
       assert.doesNotMatch(url, proxied, `${config} ${url}`);
   }
 });
+
+/** A page whose requests take 700 ms, reloading at each of `reloads` (ms). */
+async function settleAcrossReloads(reloads) {
+  let time = 0;
+  const traffic = createTraffic({ now: () => time });
+  const events = reloads.flatMap((at, i) => [
+    [at, () => {
+      traffic.start(`document ${i}`, { navigation: true });
+      traffic.committed();
+      traffic.start(`data ${i}`);
+    }],
+    [at + 700, () => traffic.finish(`data ${i}`)],
+  ]).sort((a, b) => a[0] - b[0]);
+  const result = await waitForQuietRequests(traffic, {
+    graceMs: 400, budgetMs: 1000, now: () => time,
+    wait: async (duration) => {
+      time += duration;
+      while (events.length && events[0][0] <= time) events.shift()[1]();
+    },
+  });
+  return { settled: result.settled, time };
+}
+
+test('a click that reloads the page gives the new document its own budget', async () => {
+  const { settled, time } = await settleAcrossReloads([300]);
+  assert.equal(settled, true);
+  assert.ok(time >= 1400 && time < 1500, `settled at ${time}`);
+});
+
+test('a page that keeps reloading still fails', async () => {
+  const { settled, time } = await settleAcrossReloads([300, 900, 1500, 2100, 2700]);
+  assert.equal(settled, false);
+  assert.ok(time < 1500, `gave up at ${time}`);
+});
