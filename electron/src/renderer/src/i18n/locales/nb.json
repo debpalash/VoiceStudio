@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Generering tidsavbrutt",
       "fix1": "Prøv en kortere passasje",
-      "fix2": "Øk mellomtjenerens tidsavbrudd"
+      "fix2": "Øk mellomtjenerens tidsavbrudd",
+      "localFix1": "Bruk en raskere eller lettere motor",
+      "localFix2": "Sjekk hvilken enhet som brukes"
     },
     "bad_response": {
       "title": "Uventet svar fra tjeneren",

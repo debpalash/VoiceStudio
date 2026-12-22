@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Zeitüberschreitung bei der Erzeugung",
       "fix1": "Einen kürzeren Abschnitt versuchen",
-      "fix2": "Proxy-Timeout erhöhen"
+      "fix2": "Proxy-Timeout erhöhen",
+      "localFix1": "Schnellere oder leichtere Engine nutzen",
+      "localFix2": "Verwendetes Gerät prüfen"
     },
     "bad_response": {
       "title": "Unerwartete Antwort des Servers",

@@ -4651,7 +4651,9 @@
     "timeout": {
       "title": "Čas generovania vypršal",
       "fix1": "Skúste kratší odsek",
-      "fix2": "Zvýšte časový limit proxy"
+      "fix2": "Zvýšte časový limit proxy",
+      "localFix1": "Použite rýchlejší alebo ľahší engine",
+      "localFix2": "Skontrolujte používané zariadenie"
     },
     "bad_response": {
       "title": "Neočakávaná odpoveď zo servera",

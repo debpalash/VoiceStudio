@@ -721,14 +721,19 @@ folder only ever lived in the dev-loop setup script, which isn't bundled into
 the packaged app. **Packaged installs never had these libraries at all**, so
 reinstalling never fixed it ([#827](https://github.com/debpalash/VoiceStudio/issues/827)).
 
-**Fix:** update to the latest build and relaunch — the app's bootstrap now
-detects a CUDA machine and installs the cuDNN-8 libraries into the backend venv
-automatically at launch ([#869](https://github.com/debpalash/VoiceStudio/pull/869)).
-(The check is skipped — and its negative result cached — on CPU/AMD/Apple
-machines, so non-NVIDIA launches stay instant.)
+**Fix:** update to the latest build. Setup on a CUDA machine downloads the
+cuDNN-8 wheel (about 700 MB), checks it against its published SHA-256 and adds
+it to the backend venv ([#869](https://github.com/debpalash/VoiceStudio/pull/869)).
+The download resumes where it stopped and switches between PyPI and the regional
+mirror when one stalls ([#4901](https://github.com/debpalash/VoiceStudio/issues/4901)).
+CPU, AMD and Apple machines skip it.
 
-If the automatic install can't run (offline / restricted network), install
-manually into the backend venv, then restart:
+If it still can't be fetched, setup finishes without it and writes the reason to
+the setup log. Transcription then runs without the NVIDIA GPU for WhisperX and
+faster-whisper. The next run of setup or repair fetches it, resuming the partial
+download. A working install has no button that runs setup again, so to add the
+libraries sooner (or offline, or on a restricted network), install them into the
+backend venv by hand, then restart:
 
 ```
 uv pip install --no-deps --python .venv\Scripts\python.exe --target .venv\Lib\site-packages\cudnn8_compat nvidia-cudnn-cu12==8.9.7.29
