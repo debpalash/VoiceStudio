@@ -263,3 +263,30 @@ it('stays light with hundreds of lines', async () => {
   expect(list.querySelectorAll('[data-lane-clip]').length).toBeLessThan(3);
   expect(list.querySelector('path')!.getAttribute('d')!.split('M').length - 1).toBe(900);
 });
+
+it('never routes a preview it could leave silent', async () => {
+  const route = vi.fn(() => ({ connect: () => {} }));
+  vi.stubGlobal(
+    'AudioContext',
+    class extends FakeAudioContext {
+      createMediaElementSource = route;
+    },
+  );
+  const media = document.createElement('video');
+  media.setAttribute('src', 'https://elsewhere.example/dub/media/job');
+  vi.resetModules();
+  const { silencePreview } = await import('./preview-silencer');
+  expect(await silencePreview(media)).toBeNull();
+  vi.stubGlobal(
+    'AudioContext',
+    class extends FakeAudioContext {
+      state = 'suspended';
+      createMediaElementSource = route;
+    },
+  );
+  vi.resetModules();
+  const fresh = await import('./preview-silencer');
+  media.setAttribute('src', '/dub/media/job');
+  expect(await fresh.silencePreview(media)).toBeNull();
+  expect(route).not.toHaveBeenCalled();
+});

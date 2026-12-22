@@ -119,120 +119,123 @@ export function DubTrackLanes({
   };
 
   return (
-    <div data-slot="dub-track-lanes" style={{ width }} className="relative mt-0.5">
-      {LANES.map((lane) => (
-        // Time runs left to right, so the name column stays on the left in every language.
-        <div
-          key={lane}
-          dir="ltr"
-          data-lane={lane}
-          data-status={status[lane]}
-          className="mt-0.5 flex h-6 items-center"
-        >
+    <div data-slot="dub-track-lanes" style={{ width }} className="mt-0.5">
+      {/* The playhead ends with the lanes; the note below them is not on the time axis. */}
+      <div className="relative">
+        {LANES.map((lane) => (
+          // Time runs left to right, so the name column stays on the left in every language.
           <div
-            className="sticky left-0 z-[3] flex h-full shrink-0 items-center gap-0.5 bg-card pe-1 text-[10px] text-muted-foreground"
-            style={{ width: LANE_GUTTER }}
+            key={lane}
+            dir="ltr"
+            data-lane={lane}
+            data-status={status[lane]}
+            className="mt-0.5 flex h-6 items-center"
           >
-            <span dir="auto" title={names[lane]} className="min-w-0 flex-1 truncate font-medium">
-              {names[lane]}
-            </span>
-            {(
-              [
-                ['muted', t('player.mute'), mix.muted.includes(lane) ? VolumeXIcon : Volume2Icon],
-                ['solo', t('dubTracks.solo'), HeadphonesIcon],
-              ] as const
-            ).map(([kind, label, Icon]) => (
-              <Button
-                key={kind}
-                size="icon-xs"
-                variant={mix[kind].includes(lane) ? 'secondary' : 'ghost'}
-                aria-pressed={mix[kind].includes(lane)}
-                aria-label={`${label} · ${names[lane]}`}
-                title={label}
-                disabled={
-                  status[lane] !== 'ready' || (previewPlays && !contained.muted.includes(lane))
-                }
-                onClick={() => setChosen(toggleLane(mix, kind, lane))}
-              >
-                <Icon />
-              </Button>
-            ))}
-          </div>
-          <div
-            className={cn(
-              'relative h-full min-w-0 flex-1 rounded-md border border-border/50 bg-muted/20',
-              status[lane] === 'ready' && 'overflow-hidden',
-              status[lane] === 'ready' && !laneAudible(mix, lane, status) && 'opacity-40',
-              status[lane] !== 'ready' && 'border-dashed',
-            )}
-          >
-            {(status[lane] === 'missing' || status[lane] === 'timing') && (
-              <span
-                role="status"
-                dir="auto"
-                className="absolute inset-0 truncate px-2 text-[10px] leading-[22px] text-muted-foreground"
-              >
-                {status[lane] === 'timing' ? t('dubTracks.other_timing') : reasons[lane]}
+            <div
+              className="sticky left-0 z-[3] flex h-full shrink-0 items-center gap-0.5 bg-card pe-1 text-[10px] text-muted-foreground"
+              style={{ width: LANE_GUTTER }}
+            >
+              <span dir="auto" title={names[lane]} className="min-w-0 flex-1 truncate font-medium">
+                {names[lane]}
               </span>
-            )}
-            {status[lane] === 'ready' && lane === 'original' && (
-              <LaneWave peaks={peaks} duration={duration} sourceDuration={sourceDuration} />
-            )}
-            {status[lane] === 'ready' && lane === 'background' && (
-              <span
-                aria-hidden="true"
-                className="absolute inset-y-1.5 left-0 rounded-sm bg-muted-foreground/25"
-                style={{ width: `${Math.min(1, sourceDuration / duration || 1) * 100}%` }}
-              />
-            )}
-            {status[lane] === 'ready' && lane === 'dubbed' && (
-              <ClipLane
-                label={names.dubbed}
-                clips={clips}
-                duration={duration}
-                viewport={viewport}
-                selectedId={selectedId}
-                onSelect={onSelect}
-                onPlayClip={onPlayClip}
+              {(
+                [
+                  ['muted', t('player.mute'), mix.muted.includes(lane) ? VolumeXIcon : Volume2Icon],
+                  ['solo', t('dubTracks.solo'), HeadphonesIcon],
+                ] as const
+              ).map(([kind, label, Icon]) => (
+                <Button
+                  key={kind}
+                  size="icon-xs"
+                  variant={mix[kind].includes(lane) ? 'secondary' : 'ghost'}
+                  aria-pressed={mix[kind].includes(lane)}
+                  aria-label={`${label} · ${names[lane]}`}
+                  title={label}
+                  disabled={
+                    status[lane] !== 'ready' || (previewPlays && !contained.muted.includes(lane))
+                  }
+                  onClick={() => setChosen(toggleLane(mix, kind, lane))}
+                >
+                  <Icon />
+                </Button>
+              ))}
+            </div>
+            <div
+              className={cn(
+                'relative h-full min-w-0 flex-1 rounded-md border border-border/50 bg-muted/20',
+                status[lane] === 'ready' && 'overflow-hidden',
+                status[lane] === 'ready' && !laneAudible(mix, lane, status) && 'opacity-40',
+                status[lane] !== 'ready' && 'border-dashed',
+              )}
+            >
+              {(status[lane] === 'missing' || status[lane] === 'timing') && (
+                <span
+                  role="status"
+                  dir="auto"
+                  className="absolute inset-0 truncate px-2 text-[10px] leading-[22px] text-muted-foreground"
+                >
+                  {status[lane] === 'timing' ? t('dubTracks.other_timing') : reasons[lane]}
+                </span>
+              )}
+              {status[lane] === 'ready' && lane === 'original' && (
+                <LaneWave peaks={peaks} duration={duration} sourceDuration={sourceDuration} />
+              )}
+              {status[lane] === 'ready' && lane === 'background' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-1.5 left-0 rounded-sm bg-muted-foreground/25"
+                  style={{ width: `${Math.min(1, sourceDuration / duration || 1) * 100}%` }}
+                />
+              )}
+              {status[lane] === 'ready' && lane === 'dubbed' && (
+                <ClipLane
+                  label={names.dubbed}
+                  clips={clips}
+                  duration={duration}
+                  viewport={viewport}
+                  selectedId={selectedId}
+                  onSelect={onSelect}
+                  onPlayClip={onPlayClip}
+                />
+              )}
+            </div>
+            {sources[lane] && (
+              <audio
+                key={sources[lane]}
+                data-lane-audio={lane}
+                src={sources[lane]}
+                preload="metadata"
+                ref={(element) => {
+                  players.current[lane] = element;
+                }}
+                onLoadedMetadata={(event) => {
+                  const length = event.currentTarget.duration;
+                  setLoads((value) => ({
+                    ...value,
+                    [lane]: {
+                      url: sources[lane]!,
+                      failed: false,
+                      duration: Number.isFinite(length) ? length : 0,
+                    },
+                  }));
+                }}
+                onCanPlay={() => sync.current()}
+                onError={() =>
+                  setLoads((value) => ({
+                    ...value,
+                    [lane]: { url: sources[lane]!, failed: true, duration: 0 },
+                  }))
+                }
               />
             )}
           </div>
-          {sources[lane] && (
-            <audio
-              key={sources[lane]}
-              data-lane-audio={lane}
-              src={sources[lane]}
-              preload="metadata"
-              ref={(element) => {
-                players.current[lane] = element;
-              }}
-              onLoadedMetadata={(event) => {
-                const length = event.currentTarget.duration;
-                setLoads((value) => ({
-                  ...value,
-                  [lane]: {
-                    url: sources[lane]!,
-                    failed: false,
-                    duration: Number.isFinite(length) ? length : 0,
-                  },
-                }));
-              }}
-              onCanPlay={() => sync.current()}
-              onError={() =>
-                setLoads((value) => ({
-                  ...value,
-                  [lane]: { url: sources[lane]!, failed: true, duration: 0 },
-                }))
-              }
-            />
-          )}
+        ))}
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 z-[2]"
+          style={{ left: LANE_GUTTER }}
+        >
+          <Playhead source={playbackSource} duration={duration} />
         </div>
-      ))}
-      <div
-        className="pointer-events-none absolute inset-y-0 right-0 z-[2]"
-        style={{ left: LANE_GUTTER }}
-      >
-        <Playhead source={playbackSource} duration={duration} />
       </div>
       <p className="sticky left-0 mt-0.5 w-fit text-[10px] text-muted-foreground">
         {previewPlays && <span role="status">{t('dubTracks.preview_plays')} </span>}
