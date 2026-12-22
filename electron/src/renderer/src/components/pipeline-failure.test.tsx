@@ -172,9 +172,15 @@ it.each([
   ['a local backend', false, 'Audiobook chapter took more than 2892s', 'localFix'],
   ['a remote backend', true, 'Request timed out after 300s', 'fix'],
   ['a gateway page', false, '<html><title>504 Gateway Time-out</title></html>', 'fix'],
-])('gives timeout advice that fits %s', (_name, remote, raw, key) => {
+  ['a web page or unknown backend', false, 'Gateway timeout: timed out', 'fix', ''],
+])('gives timeout advice that fits %s', (_name, remote, raw, key, baseUrl?: string) => {
   backend.remote = remote;
-  render(<PipelineFailure fallback={remote || raw.startsWith('<') ? raw : `${raw}: timed out`} />);
+  backend.baseUrl = baseUrl ?? backend.baseUrl;
+  render(
+    <PipelineFailure
+      fallback={remote || raw.startsWith('<') || baseUrl === '' ? raw : `${raw}: timed out`}
+    />,
+  );
   expect(screen.getByText(`failureCause.timeout.${key}1`)).toBeInTheDocument();
   expect(screen.getByText(`failureCause.timeout.${key}2`)).toBeInTheDocument();
 });
