@@ -256,6 +256,21 @@ function newRequestId(): string {
   return crypto.randomUUID().replace(/-/g, '');
 }
 
+/**
+ * Whether this caller may read a kept answer back. A credential-free Docker
+ * client may not, so the backend keeps nothing for it: the live connection is
+ * its only way to the result. Asked with a throwaway id: "unknown" means yes.
+ */
+async function canCollectRetained(signal: AbortSignal): Promise<boolean> {
+  try {
+    await apiJson(`/system/requests/${newRequestId()}`, { signal });
+    return true;
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    return !(error instanceof ApiError && (error.status === 401 || error.status === 403));
+  }
+}
+
 export function useTranscriptionJob(): JobState {
   return useStore(transcriptionJob, (state) => state);
 }
@@ -322,23 +337,26 @@ export async function startTranscription(
     if (ctl.signal.aborted) return (outcome = 'cancelled');
     body.set('refine', String(refinement.auto));
     diagnosticConsent = observeDiagnosticConsent();
+    const retained = await canCollectRetained(ctl.signal);
     const requestId = newRequestId();
-    activeRequestIds.add(requestId);
     const origin = currentOrigin() ?? undefined;
-    writePending([...readPending(), { id: requestId, name: audio.name, origin, at: Date.now() }]);
+    if (retained) {
+      activeRequestIds.add(requestId);
+      writePending([...readPending(), { id: requestId, name: audio.name, origin, at: Date.now() }]);
+    }
     let result: TranscriptResult;
     try {
       result = await apiJson<TranscriptResult>('/transcribe', {
         method: 'POST',
         body,
-        headers: { [REQUEST_ID_HEADER]: requestId },
+        headers: retained ? { [REQUEST_ID_HEADER]: requestId } : undefined,
         signal: ctl.signal,
       });
     } catch (error) {
       // A dropped connection or a proxy error does not stop the backend:
       // collect the answer it kept. Any other HTTP answer is the job's own.
-      if (isAbortError(error) || !isTransient(error)) {
-        if (!isAbortError(error)) settlePending(requestId);
+      if (!retained || isAbortError(error) || !isTransient(error)) {
+        if (retained && !isAbortError(error)) settlePending(requestId);
         throw error;
       }
       try {
@@ -358,7 +376,7 @@ export async function startTranscription(
     if (ctl.signal.aborted) return (outcome = 'cancelled');
     // Saved first: a failed history write keeps the kept answer for a reload.
     const saved = addTranscription({ ...result, request_id: requestId });
-    settlePending(requestId);
+    if (retained) settlePending(requestId);
     if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
     transcriptionJob.setState((state) => ({ ...state, saved: { id: saved.id, file: audio } }));
     outcome = 'saved';
@@ -393,17 +411,47 @@ export async function startTranscription(
       running: false,
       awaitingModel: outcome === 'not-ready',
     }));
+    runDeferredResume();
   }
+}
+
+/** A resume was asked for while another job held the slot. */
+let resumeDeferred = false;
+
+function resumeInBackground(): void {
+  runRendererTask('Resume transcription', async () => {
+    await resumeTranscription();
+  });
+}
+
+function runDeferredResume(): void {
+  if (!resumeDeferred) return;
+  resumeDeferred = false;
+  resumeInBackground();
+}
+
+/** Collect pending jobs again whenever the window reaches another backend. */
+export function watchPendingTranscriptions(): () => void {
+  let seen = currentOrigin();
+  return subscribeBackendStatus(() => {
+    const now = currentOrigin();
+    if (now === seen) return;
+    seen = now;
+    if (now !== null && hasPendingTranscription()) resumeInBackground();
+  });
 }
 
 /**
  * Collect the transcriptions a previous load of this window (or another tab)
- * started. Called once at startup. All are waited on together, so one that is
+ * started. Called at startup and when the backend changes. All are waited on together, so one that is
  * still running never lets a finished one expire.
  */
 export async function resumeTranscription(): Promise<TranscriptionOutcome | null> {
   await originReported();
-  if (controller) return null;
+  if (controller) {
+    resumeDeferred = true;
+    return null;
+  }
   const now = Date.now();
   writePending(
     readPending().filter(
@@ -428,6 +476,7 @@ export async function resumeTranscription(): Promise<TranscriptionOutcome | null
     controller = null;
     activeRequestIds.clear();
     transcriptionJob.setState((state) => ({ ...state, running: false }));
+    runDeferredResume();
   }
 }
 

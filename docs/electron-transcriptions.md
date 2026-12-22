@@ -70,7 +70,10 @@ interrupted: faster-whisper stops at its next segment and speaker
 identification at its next batch, but MLX Whisper, WhisperX and other
 in-process engines that decode a file in one call finish that call first, so the next job can wait
 for it. The response says so (`work_may_continue`). Kept answers exist only in
-memory, only for transcriptions, bounded to 64 requests and 64 MB together. If the backend restarted before the job finished, the window says so.
+memory, only for transcriptions, bounded to 64 requests and 64 MB together. They are kept only for a caller that may
+read them back: a Docker deployment with no API key or share PIN gets its result over
+the live connection only, so a reload there loses the job. A job started on another
+backend is collected when the window connects to that backend again. If the backend restarted before the job finished, the window says so.
 While any work is running, the desktop app keeps the computer from idle sleep
 (the display can still sleep, and closing a laptop lid still sleeps it), so a
 long job is not frozen part-way.

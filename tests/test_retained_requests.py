@@ -343,3 +343,31 @@ def test_delete_cancels_the_inference_scope_of_the_guarded_decode():
 
     asyncio.run(main())
     assert stopped.is_set()
+
+
+def test_a_caller_who_cannot_read_the_answer_back_is_not_retained():
+    """A credential-free Docker client keeps only its live answer."""
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = retained.RetainedRequestMiddleware(json_endpoint(), can_collect=lambda _scope: False)
+    asyncio.run(middleware(scope(), receive, send))
+    assert sent[0]['status'] == 200
+    assert retained.get(RID) is None
+
+
+def test_the_app_retains_only_for_callers_with_the_read_tier(monkeypatch):
+    """The real app asks the same tier GET /system/requests/{id} requires."""
+    import main
+    from api import dependencies
+
+    (wired,) = [m for m in main.app.user_middleware if m.cls.__name__ == 'RetainedRequestMiddleware']
+    assert wired.kwargs['can_collect'].__name__ == 'holds_consumer_credential'
+    caller = {**scope(), 'client': ('127.0.0.1', 50000)}
+    assert dependencies.holds_consumer_credential(caller) is True
+    monkeypatch.setenv('OMNIVOICE_SERVER_MODE', '1')
+    monkeypatch.delenv('OMNIVOICE_API_KEY', raising=False)
+    remote = {**scope(), 'app': main.app, 'query_string': b'', 'client': ('172.17.0.1', 50000)}
+    assert dependencies.holds_consumer_credential(remote) is False
