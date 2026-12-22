@@ -23,7 +23,9 @@ import {
   PREFETCH_MIN_BYTES,
   RangeUnsupportedError,
   type RangeTransport,
+  HttpStatusError,
 } from './wheel-prefetch';
+import { CUDNN8_WHEELS } from './cudnn8-wheel';
 import * as pthAscii from './pth-ascii';
 import { PYPI_SPEED_SAMPLE_BYTES } from './pypi-mirror';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
@@ -62,6 +64,8 @@ import {
   LEGACY_CUDA_FALLBACK_MARKER,
   LIBCUDA_NOT_FOUND,
   UV_VERSION,
+  CUDNN8_PENDING_MARKER,
+  retryPendingCudnn8,
 } from './runtime-project';
 
 vi.mock('./runtime-download', () => ({ downloadRuntimeInstaller: vi.fn() }));
@@ -124,6 +128,28 @@ async function interpreter(project: string) {
   await writeFile(runtimePython(project), 'interpreter');
   await writeFile(join(project, '.venv', 'pyvenv.cfg'), 'home = managed');
 }
+/** A small stand-in for the pinned cuDNN wheel, served by a fake transport (no network). */
+function fakeCudnnWheel(serve: (start: number, end: number) => Promise<AsyncIterable<Buffer>>) {
+  const payload = Buffer.from('cudnn wheel');
+  for (const key of ['linux-x64', 'win32-x64'])
+    CUDNN8_WHEELS[key] = {
+      filename: 'nvidia_cudnn_cu12-test.whl',
+      url: `https://files.pythonhosted.org/packages/test/nvidia_cudnn_cu12-test.whl`,
+      sha256: createHash('sha256').update(payload).digest('hex'),
+      size: payload.length,
+    };
+  vi.mocked(httpsRangeTransport).mockImplementation(() => ({
+    transport: async (_url, start, end) => serve(start, end),
+    probeSize: async () => payload.length,
+    close: () => {},
+  }));
+  return payload;
+}
+const servePayload = async (start: number, end: number) =>
+  (async function* () {
+    yield Buffer.from('cudnn wheel').subarray(start, end + 1);
+  })();
+const pinnedCudnnWheels = { ...CUDNN8_WHEELS };
 function forcePlatform(platform: NodeJS.Platform) {
   vi.spyOn(process, 'platform', 'get').mockReturnValue(platform);
 }
@@ -144,6 +170,8 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.mocked(statfs).mockClear();
+  vi.mocked(httpsRangeTransport).mockReset();
+  Object.assign(CUDNN8_WHEELS, pinnedCudnnWheels);
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
@@ -1577,83 +1605,121 @@ describe('packaged runtime setup', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(run.mock.calls[0]?.[0]).toBe(executable);
   });
-  it.skipIf(process.platform === 'darwin')(
-    'installs and validates cuDNN 8 compatibility on a CUDA runtime',
-    async () => {
-      const { bundle, project } = await fixture();
-      const sitePackages = join(project, '.venv', 'Lib', 'site-packages');
-      const run = vi.fn(async (command: string, args: string[]) => {
-        if (args[0] === 'sync') await interpreter(project);
-        if (command === runtimePython(project) && args[1]?.includes('VOICESTUDIO_CUDNN8_PROBE=')) {
-          return `VOICESTUDIO_CUDNN8_PROBE=${JSON.stringify({ device: 'cuda', sitePackages })}\n`;
-        }
-        if (args[0] === 'pip') {
-          const libDir = join(
-            sitePackages,
-            'cudnn8_compat',
-            'nvidia',
-            'cudnn',
-            process.platform === 'win32' ? 'bin' : 'lib',
-          );
-          await mkdir(libDir, { recursive: true });
-          await Promise.all(
-            Array.from({ length: 5 }, (_, index) =>
-              writeFile(
-                join(
-                  libDir,
-                  process.platform === 'win32'
-                    ? `cudnn-${index}64_8.dll`
-                    : `libcudnn-${index}.so.8`,
-                ),
-                'library',
-              ),
-            ),
-          );
-        }
-        return undefined;
+  async function cudaHost(complete = true) {
+    forcePlatform('linux');
+    vi.spyOn(process, 'arch', 'get').mockReturnValue('x64');
+    const { bundle, project } = await fixture();
+    const sitePackages = join(project, '.venv', 'lib', 'python3.11', 'site-packages');
+    const run = vi.fn(async (command: string, args: string[]) => {
+      if (args[0] === 'sync') await interpreter(project);
+      if (command === runtimePython(project) && args[1]?.includes('VOICESTUDIO_CUDNN8_PROBE=')) {
+        return `VOICESTUDIO_CUDNN8_PROBE=${JSON.stringify({ device: 'cuda', sitePackages })}\n`;
+      }
+      if (args[0] === 'pip' && complete) {
+        const libDir = join(sitePackages, 'cudnn8_compat', 'nvidia', 'cudnn', 'lib');
+        await mkdir(libDir, { recursive: true });
+        await Promise.all(
+          Array.from({ length: 5 }, (_, index) =>
+            writeFile(join(libDir, `libcudnn-${index}.so.8`), 'library'),
+          ),
+        );
+      }
+      return undefined;
+    });
+    const logs: string[] = [];
+    const install = (signal = new AbortController().signal) =>
+      installRuntime(bundle, project, 'uv', run, signal, undefined, 'global', {
+        log: (line) => logs.push(line),
       });
-      await installRuntime(
-        bundle,
-        project,
-        'uv',
-        run,
-        new AbortController().signal,
-        undefined,
-        'global',
-      );
-      const compatInstall = run.mock.calls.find(([, args]) => args[0] === 'pip');
-      expect(compatInstall?.[1]).toContain(CUDNN8_COMPAT_PIN);
-      expect(compatInstall?.[1]).toContain(join(sitePackages, 'cudnn8_compat'));
-      expect(await runtimeReady(bundle, project)).toBe(true);
-    },
-  );
-  it.skipIf(process.platform === 'darwin')(
-    'keeps a CUDA runtime incomplete when the compatibility wheel is partial',
-    async () => {
-      const { bundle, project } = await fixture();
-      const sitePackages = join(project, '.venv', 'Lib', 'site-packages');
-      const run = vi.fn(async (command: string, args: string[]) => {
-        if (args[0] === 'sync') await interpreter(project);
-        if (command === runtimePython(project) && args[1]?.includes('VOICESTUDIO_CUDNN8_PROBE=')) {
-          return `VOICESTUDIO_CUDNN8_PROBE=${JSON.stringify({ device: 'cuda', sitePackages })}\n`;
-        }
-        return undefined;
-      });
-      await expect(
-        installRuntime(
-          bundle,
-          project,
-          'uv',
-          run,
-          new AbortController().signal,
-          undefined,
-          'global',
-        ),
-      ).rejects.toThrow('did not install completely');
-      expect(await runtimeReady(bundle, project)).toBe(false);
-      expect(await runtimeCompatible(bundle, project)).toBe(false);
-    },
-  );
+    const pip = () => run.mock.calls.filter(([, args]) => args[0] === 'pip').map(([, args]) => args);
+    const pending = () => existsSync(join(project, CUDNN8_PENDING_MARKER));
+    return { bundle, project, sitePackages, run, logs, install, pip, pending };
+  }
+
+  it('installs cuDNN 8 from the hash-verified download, not from an index (#4901)', async () => {
+    fakeCudnnWheel(servePayload);
+    const host = await cudaHost();
+    await host.install();
+    expect(host.pip()).toHaveLength(1);
+    expect(host.pip()[0]!.at(-1)).toMatch(/nvidia_cudnn_cu12-test\.whl$/);
+    expect(host.pip()[0]).toContain(join(host.sitePackages, 'cudnn8_compat'));
+    expect(host.pending()).toBe(false);
+    expect(await runtimeReady(host.bundle, host.project)).toBe(true);
+  });
+
+  it.each([
+    ['the download fails', async () => Promise.reject(new HttpStatusError(503, 'host'))],
+    [
+      'the file does not match its hash',
+      async (start: number, end: number) =>
+        (async function* () {
+          yield Buffer.alloc(end - start + 1);
+        })(),
+    ],
+  ])('finishes setup and records the reason when %s (#4901)', async (_name, serve) => {
+    vi.useFakeTimers({ toFake: ['setTimeout'], shouldAdvanceTime: true, advanceTimeDelta: 1_000 });
+    fakeCudnnWheel(serve);
+    const host = await cudaHost();
+    try {
+      await host.install();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(host.pip()).toEqual([]);
+    expect(host.pending()).toBe(true);
+    expect(host.logs.join('\n')).toContain('Setup continues');
+    expect(await runtimeReady(host.bundle, host.project)).toBe(true);
+  }, 30_000);
+
+  it('asks uv for the pin when a proxy strips byte ranges, without its 900 s timeout', async () => {
+    fakeCudnnWheel(async () => Promise.reject(new RangeUnsupportedError('https://proxy.test/x')));
+    const host = await cudaHost();
+    await host.install();
+    expect(host.pip()[0]!.at(-1)).toBe(CUDNN8_COMPAT_PIN);
+    const env = (host.run.mock.calls.find(([, args]) => args[0] === 'pip') as unknown[])[3];
+    expect(env).toMatchObject({ UV_HTTP_TIMEOUT: '60' });
+  });
+
+  it('keeps setup going when uv leaves a partial library set', async () => {
+    fakeCudnnWheel(servePayload);
+    const host = await cudaHost(false);
+    await host.install();
+    expect(host.pending()).toBe(true);
+    expect(await runtimeReady(host.bundle, host.project)).toBe(true);
+  });
+
+  it('stops on cancel during the cuDNN download instead of finishing setup', async () => {
+    const controller = new AbortController();
+    fakeCudnnWheel(async () => {
+      controller.abort(new Error('cancelled'));
+      throw new Error('cancelled');
+    });
+    const host = await cudaHost();
+    await expect(host.install(controller.signal)).rejects.toThrow('cancelled');
+    expect(await runtimeReady(host.bundle, host.project)).toBe(false);
+  });
+
+  it('adds the skipped libraries on a later attempt and clears the marker', async () => {
+    fakeCudnnWheel(async () => Promise.reject(new HttpStatusError(404, 'host')));
+    const host = await cudaHost();
+    await host.install();
+    expect(host.pending()).toBe(true);
+    fakeCudnnWheel(servePayload);
+    const retry = () =>
+      retryPendingCudnn8(host.project, 'uv', host.run, new AbortController().signal, 'global');
+    expect(await retry()).toBe(true);
+    expect(host.pending()).toBe(false);
+    expect(await retry()).toBe(false);
+  });
+
+  it('pins one PyPI wheel per NVIDIA platform', () => {
+    for (const [platform, artifact] of Object.entries(pinnedCudnnWheels)) {
+      expect(['linux-x64', 'win32-x64']).toContain(platform);
+      expect(artifact!.url.startsWith('https://files.pythonhosted.org/packages/')).toBe(true);
+      expect(artifact!.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(artifact!.filename).toContain('8.9.7.29');
+    }
+  });
   it('clears CTranslate2 executable-stack requests in Linux ELF libraries', async () => {
     const { project } = await fixture();
     const sitePackages = join(project, '.venv', 'lib', 'python3.11', 'site-packages');

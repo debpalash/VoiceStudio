@@ -54,7 +54,9 @@ import {
   planWheelPrefetch,
   prefetchConnections,
   prefetchWheels,
+  RangeUnsupportedError,
 } from './wheel-prefetch';
+import { CUDNN8_WHEELS, fetchCudnn8Wheel } from './cudnn8-wheel';
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
@@ -632,6 +634,14 @@ async function acceptedStamps(bundle: string): Promise<string[]> {
   return stamps;
 }
 
+/** Present while a CUDA runtime is missing its cuDNN 8 libraries (#4901). */
+export const CUDNN8_PENDING_MARKER = '.cudnn8-pending';
+
+type Cudnn8Downloads = Pick<MirrorReporter, 'log' | 'transfer'> & {
+  mirror?: string | null;
+  fallbackMirror?: string | null;
+};
+
 interface Cudnn8Probe {
   device: 'cuda' | 'hip' | 'none' | 'unknown';
   sitePackages: string;
@@ -674,8 +684,10 @@ async function ensureCudnn8Compat(
   env: NodeJS.ProcessEnv,
   signal: AbortSignal,
   variant: TorchVariant,
+  downloads: Cudnn8Downloads,
 ): Promise<void> {
   if (process.platform === 'darwin') return;
+  const pendingPath = join(project, CUDNN8_PENDING_MARKER);
   const python = runtimePython(project);
   const script = [
     'import json, sysconfig',
@@ -715,19 +727,86 @@ async function ensureCudnn8Compat(
   if (!probe) return;
   await clearCtranslate2ExecutableStack(probe.sitePackages);
   signal.throwIfAborted();
-  if (probe.device !== 'cuda') return;
-  const compatDir = join(probe.sitePackages, 'cudnn8_compat');
-  if (await hasCudnn8Libraries(compatDir)) return;
-  await run(
-    uv,
-    ['pip', 'install', '--no-deps', '--target', compatDir, '--python', python, CUDNN8_COMPAT_PIN],
-    project,
-    env,
-  );
-  signal.throwIfAborted();
-  if (!(await hasCudnn8Libraries(compatDir))) {
-    throw new Error('CUDA transcription compatibility libraries did not install completely.');
+  if (probe.device !== 'cuda') {
+    await rm(pendingPath, { force: true });
+    return;
   }
+  const compatDir = join(probe.sitePackages, 'cudnn8_compat');
+  if (await hasCudnn8Libraries(compatDir)) {
+    await rm(pendingPath, { force: true });
+    return;
+  }
+  try {
+    await installCudnn8Compat(uv, project, compatDir, run, env, signal, downloads);
+    signal.throwIfAborted();
+    if (!(await hasCudnn8Libraries(compatDir))) {
+      throw new Error('CUDA transcription compatibility libraries did not install completely.');
+    }
+    await rm(pendingPath, { force: true });
+    await rm(cudnn8DownloadDir(project), { recursive: true, force: true }).catch(() => undefined);
+  } catch (error) {
+    signal.throwIfAborted();
+    // Only CTranslate2 (WhisperX, faster-whisper) on CUDA needs these, and the
+    // backend probes for them before using the GPU (backend/core/cudnn8.py), so
+    // their absence must not cost the user the whole runtime (#4901).
+    const why = scrubText(errorSummary(error));
+    downloads.log?.(
+      `Could not add the cuDNN 8 libraries (${why}). Setup continues: transcription does not use ` +
+        'the NVIDIA GPU until they are added, which is tried again after a later start.',
+    );
+    await writeFile(pendingPath, why);
+  }
+}
+
+/** Fetch the pinned wheel with the stall guards, then let uv unpack the local file. */
+async function installCudnn8Compat(
+  uv: string,
+  project: string,
+  compatDir: string,
+  run: RuntimeRunner,
+  env: NodeJS.ProcessEnv,
+  signal: AbortSignal,
+  { log, transfer, mirror, fallbackMirror }: Cudnn8Downloads,
+): Promise<void> {
+  const install = (source: string, installEnv: NodeJS.ProcessEnv = env) =>
+    run(
+      uv,
+      // prettier-ignore
+      ['pip', 'install', '--no-deps', '--target', compatDir, '--python', runtimePython(project), source],
+      project,
+      installEnv,
+    );
+  const artifact = CUDNN8_WHEELS[`${process.platform}-${process.arch}`];
+  if (!artifact) throw new Error(`No cuDNN 8 build for ${process.platform}-${process.arch}`);
+  let wheelPath: string;
+  try {
+    wheelPath = await fetchCudnn8Wheel(artifact, cudnn8DownloadDir(project), {
+      env,
+      signal,
+      mirror,
+      fallbackMirror,
+      log,
+      transfer,
+    });
+  } catch (error) {
+    signal.throwIfAborted();
+    // A proxy that strips byte ranges, or a user's own index, can still deliver
+    // it through uv. Its default 900 s read timeout is what hid the stall.
+    if (
+      !(error instanceof RangeUnsupportedError) &&
+      !process.env.UV_INDEX_URL &&
+      !process.env.UV_DEFAULT_INDEX
+    )
+      throw error;
+    await install(CUDNN8_COMPAT_PIN, { ...env, UV_HTTP_TIMEOUT: '60' });
+    return;
+  }
+  await install(wheelPath);
+}
+
+/** Beside the runtime so a later attempt resumes it; `.tmp` is already a runtime entry. */
+function cudnn8DownloadDir(project: string): string {
+  return join(project, '..', '.tmp', 'cudnn8-wheel');
 }
 
 export const RUNTIME_INSTALLING_MARKER = '.runtime-installing';
@@ -2238,7 +2317,12 @@ export async function installRuntime(
     );
     signal.throwIfAborted();
   }
-  await ensureCudnn8Compat(uv, project, run, env, signal, legacyFallback ? 'cpu' : torch.variant);
+  await ensureCudnn8Compat(uv, project, run, env, signal, legacyFallback ? 'cpu' : torch.variant, {
+    log: downloads.log,
+    transfer: downloads.transfer,
+    mirror,
+    fallbackMirror: region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
+  });
   signal.throwIfAborted();
   // A non-English profile path in uv's editable .pth crashes Python 3.11 at
   // startup on a non-UTF-8 Windows code page (#1783).
@@ -2295,6 +2379,47 @@ export async function installRuntime(
     maxRetries: 5,
     retryDelay: 200,
   }).catch(() => undefined);
+}
+
+/**
+ * Add the cuDNN 8 libraries a finished setup had to skip (#4901). Returns
+ * false when nothing is pending. A failure leaves the marker for next time.
+ */
+export async function retryPendingCudnn8(
+  project: string,
+  uv: string,
+  run: RuntimeRunner,
+  signal: AbortSignal,
+  region: RuntimeRegion = 'auto',
+  downloads: MirrorReporter = {},
+): Promise<boolean> {
+  const pending = await stat(join(project, CUDNN8_PENDING_MARKER)).then(
+    (info) => info.isFile(),
+    () => false,
+  );
+  if (!pending) return false;
+  await primeTorchVariantProbe();
+  const downloadRegion = await effectiveRegion(region, signal);
+  const scratch = join(project, '..', '.tmp');
+  await mkdir(scratch, { recursive: true });
+  const env: NodeJS.ProcessEnv = {
+    ...downloadProxyEnv(),
+    ...runtimeDownloadEnv(downloadRegion),
+    UV_CACHE_DIR: runtimeUvCache(project),
+    TEMP: scratch,
+    TMP: scratch,
+    TMPDIR: scratch,
+  };
+  const mirror =
+    region === 'auto'
+      ? await autoPypiMirror(project, signal, downloads)
+      : pypiFilesMirror(downloadRegion);
+  await ensureCudnn8Compat(uv, project, run, env, signal, resolveTorchVariant().variant, {
+    log: downloads.log,
+    mirror,
+    fallbackMirror: region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
+  });
+  return true;
 }
 
 /** Move caches created by Electron runtime v1 outside the replaceable project. */
