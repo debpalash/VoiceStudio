@@ -184,6 +184,11 @@ def build_stream_kwargs(data: dict) -> dict:
     # Resolve voice profile
     voice = data.get("voice")
     if voice:
+        from api.routers.openai_compat import _name_is_reserved
+
+        # "default" and OpenAI's names ("alloy") mean the engine's own voice, as
+        # on /v1/audio/speech: engines with named voices reject them otherwise.
+        preset = {} if _name_is_reserved(voice) else {"voice": voice}
         try:
             from core.db import db_conn
             from core.config import VOICES_DIR
@@ -204,9 +209,9 @@ def build_stream_kwargs(data: dict) -> dict:
                 if row["instruct"] and not data.get("instruct"):
                     kw["instruct"] = row["instruct"]
             else:
-                kw["voice"] = voice
+                kw.update(preset)
         except Exception:
-            kw["voice"] = voice
+            kw.update(preset)
     return kw
 
 
