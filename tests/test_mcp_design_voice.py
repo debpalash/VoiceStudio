@@ -93,6 +93,13 @@ def test_profile_save_uses_the_preview_recipe(voice_tools):
     assert result["unmatched"] == ["luminous"]
 
 
+def test_profile_save_keeps_the_written_description(voice_tools):
+    server, journal = voice_tools
+    _call(server, "design_voice", name="Harbour", description="elderly female luminous")
+
+    assert journal.profiles[0]["description"] == "elderly female luminous"
+
+
 def test_unrecognized_words_do_not_create_a_profile(voice_tools):
     server, journal = voice_tools
     refusal = _call(server, "design_voice", name="Blank", description="silvery textured")
