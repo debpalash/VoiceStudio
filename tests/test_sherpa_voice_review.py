@@ -33,6 +33,13 @@ def test_installing_another_folder_never_moves_a_padded_id():
     assert len(later) == 3
 
 
+def test_a_folder_named_like_a_padded_id_keeps_its_own_model():
+    (padded,) = _voices(" beta")
+    both = _voices(" beta", padded)
+    assert both[padded][0].key == padded
+    assert {model.key for model, _ in both.values()} == {" beta", padded}
+
+
 def test_stable_ids_keep_their_names():
     assert list(_voices("amy", "bob ", speakers=2)) == [
         "amy · Speaker 0", "amy · Speaker 1", "bob  · Speaker 0", "bob  · Speaker 1",
