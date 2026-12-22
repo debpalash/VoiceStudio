@@ -728,6 +728,7 @@
     "no_audio_track": "Sellel failil ei ole heliriba, seega ei ole kõnet, mida transkribeeritaks, dubleeritaks või kloonitaks. Valige video- või helifail, mis sisaldab heli.",
     "source_language_required": "Kõnetuvastus ei teatanud, millises keeles seda videot räägitakse, seega ei saa seda siin tõlkida. Avage video Dubbingis ja valige selle lähtekeel või valige kõnetuvastusmudel, mis keele tuvastab.",
     "transcription_media_tool": "Transkriptsiooni vajadused ffmpeg, mida VoiceStudio ei leitud ega käivitatud. Ava Seaded → Audio tööriistad ja kasuta Download/Repair või paigalda ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: oma paketihaldur) ja taaskäivitage VoiceStudio. Samuti võite osutada FFMPEG_PATH binaarsele ffmpeg.",
+    "backend_connection_lost": "Ühendus VoiceStudio taustaprogrammiga katkes: see peatus, taaskäivitus või ei tööta veel. Vaadake Settings → Logs → Backend ja proovige uuesti.",
     "transcription_pipe_lost": "Backend kaotas transkriptsiooni ajal rakendusele väljundpistiku (katki toru). Taaskäivitage VoiceStudio ja proovige uuesti.",
     "reference_transcript_required": "Selle hääle viiteklippil puudub transkriptsioon, mida see mootor vajab selle kloonimiseks. Lisa transkriptsioon hääleprofiilile või paigalda kõne tekstiks mudel, et seda saaks automaatselt transkribeeritavaks muuta.",
     "gpu_oom": "GPU mälu on otsa saanud. Sulgege teised GPU-rasked rakendused või tühjendage mudelid ja proovige uuesti. Võite valida ka CPU Seaded → Jõudlus ja seade või valida väiksema TTS mootori.",

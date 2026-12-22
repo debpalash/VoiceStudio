@@ -965,6 +965,10 @@ files land where the app looks.)
 
 **Linked issue:** [#622](https://github.com/debpalash/VoiceStudio/issues/622)
 
+## "Backend unreachable: fetch failed" on Convert voice
+
+Builds up to 0.6.2-beta.1 gave up after five minutes on a conversion that was still running. Update, then convert again. A current build that says it **lost the connection to the backend** means the backend stopped or restarted: check **Settings → Logs → Backend**.
+
 ## 14. "Can't reach the local backend" *during* generation / transcription / dubbing
 
 **Symptom:** the app worked at startup (you reached the main menu and the model
