@@ -4467,11 +4467,35 @@ class SherpaOnnxBackend(TTSBackend):
             )
         return voices[name]
 
-    def _ensure_loaded(self):
-        """Load the default model unless one is already resident."""
+    def ensure_ready(self, **request) -> None:
+        """Warm the model this request will render (``voice``, ``language``),
+        so its load stays under the model-load budget."""
+        self._ensure_loaded(request or None)
+
+    def _ensure_loaded(self, request: Optional[dict] = None):
+        """Load ``request``'s model; without one, the default unless a model is
+        already resident."""
         with self._lock:
-            if self._tts is None:
+            if request is not None:
+                model, _sid, lang = self._plan(request)
+                self._load(model, lang)
+            elif self._tts is None:
                 self._load(self._resolve_voice(None)[0], "")
+
+    def _plan(self, kw: dict):
+        """``(model, speaker id, espeak lang)`` for one request's arguments."""
+        model, sid = self._resolve_voice(kw.get("voice"))
+        if sid is None:
+            # No voice named: speaker_id (multi-speaker models), else 0.
+            sid = int(kw.get("speaker_id", 0))
+        lang = ""
+        if model is not None and model.kind == "kokoro":
+            from services import sherpa_voices
+
+            lang = sherpa_voices.espeak_lang(
+                dict(model.names).get(sid), self._normalize_language_code(kw.get("language"))
+            )
+        return model, sid, lang
 
     def _load(self, model, lang: str):
         """Make ``model`` the resident one. The caller holds ``_lock``."""
@@ -4537,17 +4561,7 @@ class SherpaOnnxBackend(TTSBackend):
         import numpy as np
 
         speed = float(kw.get("speed", 1.0))
-        model, sid = self._resolve_voice(kw.get("voice"))
-        if sid is None:
-            # No voice named: speaker_id (multi-speaker models), else 0.
-            sid = int(kw.get("speaker_id", 0))
-        lang = ""
-        if model is not None and model.kind == "kokoro":
-            from services import sherpa_voices
-
-            lang = sherpa_voices.espeak_lang(
-                dict(model.names).get(sid), self._normalize_language_code(kw.get("language"))
-            )
+        model, sid, lang = self._plan(kw)
         with self._lock:
             self._load(model, lang)
             tts = self._tts
