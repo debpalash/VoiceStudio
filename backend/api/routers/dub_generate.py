@@ -2581,9 +2581,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         )
                     if (
                         missing and kept_key and not _from_kept
-                        # The key says whether marking is on; never keep a take
-                        # whose mark was skipped or failed under that promise.
-                        and _was_marked == bool(will_mark())
+                        # The key says whether marking is on. A take whose mark
+                        # failed was noted above and is marked when reused; one
+                        # marked although marking is now off is not kept.
+                        and (_missed or _was_marked == bool(will_mark()))
                         and str(seg_id) not in _oom_degraded
                     ):
                         await _run_journal_io(
