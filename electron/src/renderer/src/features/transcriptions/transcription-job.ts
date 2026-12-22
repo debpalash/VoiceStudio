@@ -7,7 +7,11 @@ import { beginAppActivity } from '@/lib/app-activity';
 import { recordActionBreadcrumb } from '@/lib/report-breadcrumb';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { captureDiagnosticException, observeDiagnosticConsent } from '@/lib/diagnostic-reports';
-import { addTranscription, type TranscriptEntry } from '@shared/utils/transcriptionsStore';
+import {
+  addTranscription,
+  loadTranscriptions,
+  type TranscriptEntry,
+} from '@shared/utils/transcriptionsStore';
 import { transcriptionFailureFrom, type TranscriptionFailureState } from './transcription-failure';
 
 export type TranscriptionMode = 'fast' | 'accurate';
@@ -36,6 +40,8 @@ export const transcriptionJob = new Store<JobState>({
 });
 
 let controller: AbortController | null = null;
+/** The request this window's job is waiting on: what its Cancel stops. */
+let activeRequestId: string | null = null;
 let viewing = false;
 
 /**
@@ -54,35 +60,44 @@ interface PendingTranscription {
   name: string;
 }
 
-function readPending(): PendingTranscription | null {
+/**
+ * Every unsaved request, oldest first. Tabs share this storage, so each one
+ * only ever adds or removes its own id.
+ */
+function readPending(): PendingTranscription[] {
   try {
     const raw = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as unknown;
-    if (raw && typeof raw === 'object') {
-      const { id, name } = raw as Record<string, unknown>;
-      if (typeof id === 'string' && typeof name === 'string') return { id, name };
-    }
+    return (Array.isArray(raw) ? raw : [raw]).filter(
+      (item): item is PendingTranscription =>
+        typeof (item as PendingTranscription | null)?.id === 'string' &&
+        typeof (item as PendingTranscription).name === 'string',
+    );
   } catch {
-    // A corrupt record cannot be collected; it is cleared below.
+    // A corrupt record cannot be collected; the next write replaces it.
+    return [];
   }
-  return null;
 }
 
-function writePending(pending: PendingTranscription | null): void {
+function writePending(pending: PendingTranscription[]): void {
   try {
-    if (pending) localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+    if (pending.length) localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
     else localStorage.removeItem(PENDING_KEY);
   } catch {
     // Without storage the job still runs; it just cannot survive a reload.
   }
 }
 
+function isPending(id: string): boolean {
+  return readPending().some((item) => item.id === id);
+}
+
 export function hasPendingTranscription(): boolean {
-  return readPending() !== null;
+  return readPending().length > 0;
 }
 
 /** The job's outcome is known and saved (or final): drop its pending id and kept answer. */
 function settlePending(id: string): void {
-  writePending(null);
+  writePending(readPending().filter((item) => item.id !== id));
   forgetRequest(id);
 }
 
@@ -121,6 +136,9 @@ type TranscriptResult = Partial<TranscriptEntry> & { diarization_error?: string 
  */
 const TRANSIENT_STATUSES = new Set([0, 502, 503, 504]);
 
+/** The backend holds no answer under this id (expired, evicted, restarted, or collected). */
+class RetainedAnswerGone extends ApiError {}
+
 /** Sign-in is needed before the kept answer can be read; the job is not lost. */
 class RetainedAnswerLocked extends Error {}
 
@@ -138,8 +156,7 @@ async function collectRetained(id: string, signal: AbortSignal): Promise<Transcr
       });
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
-        // The backend restarted (or predates kept answers): the work is gone.
-        throw new ApiError(404, i18next.t('transcriptions.interrupted'));
+        throw new RetainedAnswerGone(404, i18next.t('transcriptions.interrupted'));
       }
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
         throw new RetainedAnswerLocked(error.detail);
@@ -192,11 +209,7 @@ export function setTranscriptionsViewing(value: boolean): void {
 export function cancelTranscription(): void {
   controller?.abort();
   // The backend keeps working on a request its client stopped waiting for.
-  const pending = readPending();
-  if (pending) {
-    writePending(null);
-    forgetRequest(pending.id);
-  }
+  if (activeRequestId) settlePending(activeRequestId);
 }
 
 export function clearTranscriptionFailure(): void {
@@ -251,7 +264,8 @@ export async function startTranscription(
     body.set('refine', String(refinement.auto));
     diagnosticConsent = observeDiagnosticConsent();
     const requestId = newRequestId();
-    writePending({ id: requestId, name: audio.name });
+    activeRequestId = requestId;
+    writePending([...readPending(), { id: requestId, name: audio.name }]);
     let result: TranscriptResult;
     try {
       result = await apiJson<TranscriptResult>('/transcribe', {
@@ -271,14 +285,17 @@ export async function startTranscription(
         result = await collectRetained(requestId, ctl.signal);
       } catch (collectError) {
         if (!isAbortError(collectError) && settles(collectError)) settlePending(requestId);
-        // Never kept: the request did not reach the backend, so its own error stands.
-        if (collectError instanceof ApiError && collectError.status === 404) throw error;
-        throw collectError;
+        if (!(collectError instanceof RetainedAnswerGone)) throw collectError;
+        // Another tab may have collected it first; otherwise it never reached
+        // the backend, so the request's own error stands.
+        const collected = loadTranscriptions().find((entry) => entry.request_id === requestId);
+        if (!collected) throw error;
+        result = collected;
       }
     }
     if (ctl.signal.aborted) return (outcome = 'cancelled');
     // Saved first: a failed history write keeps the kept answer for a reload.
-    const saved = addTranscription(result);
+    const saved = addTranscription({ ...result, request_id: requestId });
     settlePending(requestId);
     if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
     transcriptionJob.setState((state) => ({ ...state, saved: { id: saved.id, file: audio } }));
@@ -308,6 +325,7 @@ export async function startTranscription(
     );
     finishActivity();
     controller = null;
+    activeRequestId = null;
     transcriptionJob.setState((state) => ({
       ...state,
       running: false,
@@ -317,35 +335,47 @@ export async function startTranscription(
 }
 
 /**
- * Collect a transcription a previous load of this window started. Called once
- * at startup; the backend's kept answer is saved exactly as a live one would be.
+ * Collect the transcriptions a previous load of this window (or another tab)
+ * started. Called once at startup; each kept answer is saved as a live one
+ * would be.
  */
 export async function resumeTranscription(): Promise<TranscriptionOutcome | null> {
-  const pending = readPending();
-  if (!pending || controller) return null;
+  let outcome: TranscriptionOutcome | null = null;
+  for (const { id } of readPending()) {
+    const pending = readPending().find((item) => item.id === id);
+    if (!pending) continue;
+    if (controller) break;
+    outcome = await resumeOne(pending);
+    if (outcome === null) break;
+  }
+  return outcome;
+}
+
+async function resumeOne(pending: PendingTranscription): Promise<TranscriptionOutcome | null> {
   const ctl = new AbortController();
   controller = ctl;
+  activeRequestId = pending.id;
   transcriptionJob.setState((state) => ({ ...state, running: true, error: null }));
   const finishActivity = beginAppActivity('transcription');
-  let outcome: TranscriptionOutcome = 'failed';
   try {
     const result = await collectRetained(pending.id, ctl.signal);
-    if (ctl.signal.aborted) return (outcome = 'cancelled');
-    addTranscription(result);
+    if (ctl.signal.aborted) return 'cancelled';
+    addTranscription({ ...result, request_id: pending.id });
     settlePending(pending.id);
     if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
-    outcome = 'saved';
     if (!viewing) {
       toast.success(i18next.t('transcriptions.title'), {
         description: pending.name,
         action: { label: i18next.t('common.open'), onClick: openTranscriptions },
       });
     }
-    return outcome;
+    return 'saved';
   } catch (error) {
-    if (ctl.signal.aborted || isAbortError(error)) return (outcome = 'cancelled');
+    if (ctl.signal.aborted || isAbortError(error)) return 'cancelled';
     // Sign-in first: the job stays pending and resumes on the next load.
     if (error instanceof RetainedAnswerLocked) return null;
+    // Another tab saved or cancelled it while this one was waiting.
+    if (error instanceof RetainedAnswerGone && !isPending(pending.id)) return 'cancelled';
     // A failed history write keeps the answer for the next load; others settle.
     if (settles(error) && error instanceof ApiError) settlePending(pending.id);
     const failure = transcriptionFailureFrom(error);
@@ -356,10 +386,11 @@ export async function resumeTranscription(): Promise<TranscriptionOutcome | null
         action: { label: i18next.t('common.open'), onClick: openTranscriptions },
       });
     }
-    return outcome;
+    return 'failed';
   } finally {
     finishActivity();
     controller = null;
+    activeRequestId = null;
     transcriptionJob.setState((state) => ({ ...state, running: false }));
   }
 }

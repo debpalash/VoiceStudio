@@ -21,15 +21,20 @@ function shell(support: string) {
   return setSystemAudioEnabled;
 }
 
-it('is off until switched on, then says plainly where it cannot work', async () => {
-  const save = shell('linux');
+it('shows the option disabled with its reason where it cannot work', async () => {
+  shell('linux');
   render(<SystemAudioSettings />);
   const toggle = await screen.findByRole('switch', { name: 'recording.system_audio_setting' });
   expect(toggle.getAttribute('aria-checked')).toBe('false');
-  expect(screen.queryByText('recording.system_audio_linux')).toBeNull();
-  fireEvent.click(toggle);
-  await waitFor(() => expect(save).toHaveBeenCalledWith(true));
+  expect(toggle.hasAttribute('data-disabled') || toggle.hasAttribute('disabled')).toBe(true);
   expect(screen.getByText('recording.system_audio_linux')).toBeTruthy();
+});
+
+it('saves the choice where capture works', async () => {
+  const save = shell('supported');
+  render(<SystemAudioSettings />);
+  fireEvent.click(await screen.findByRole('switch', { name: 'recording.system_audio_setting' }));
+  await waitFor(() => expect(save).toHaveBeenCalledWith(true));
 });
 
 it('renders nothing without the desktop shell', () => {

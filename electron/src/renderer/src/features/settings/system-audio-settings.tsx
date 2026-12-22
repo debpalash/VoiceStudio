@@ -50,7 +50,7 @@ export function SystemAudioSettings() {
         toast.error(t('settings.save_failed'));
       });
   };
-  const unavailableKey = state.enabled ? systemAudioUnavailableKey(state.support) : null;
+  const unavailableKey = systemAudioUnavailableKey(state.support);
 
   return (
     <SettingsSection collapsible icon={AudioLinesIcon} title={t('recording.source_system')}>
@@ -61,6 +61,8 @@ export function SystemAudioSettings() {
       >
         <Switch
           checked={state.enabled}
+          // A choice saved earlier can still be switched off.
+          disabled={Boolean(unavailableKey) && !state.enabled}
           aria-label={t('recording.system_audio_setting')}
           onCheckedChange={change}
         />

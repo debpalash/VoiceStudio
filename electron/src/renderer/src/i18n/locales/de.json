@@ -553,7 +553,7 @@
     "copy_failed": "Das Kopieren ist fehlgeschlagen",
     "exported": "Exportierte Transkriptionen",
     "failed": "Transkription fehlgeschlagen",
-    "interrupted": "VoiceStudio wurde neu gestartet, bevor diese Transkription fertig war. Transkribiere die Datei erneut.",
+    "interrupted": "Das Ergebnis dieser Transkription ist nicht mehr verfügbar: Es ist abgelaufen oder VoiceStudio wurde neu gestartet. Transkribiere die Datei erneut.",
     "identify_speakers": "Sprecher erkennen",
     "speakers_unavailable": "Die Sprechererkennung ist nicht verfügbar. Das Transkript wurde ohne Sprecherkennzeichnung gespeichert.",
     "missing_model": "Es ist kein Sprache-zu-Text-Modell installiert — diese Funktion benötigt eines zum Transkribieren.",

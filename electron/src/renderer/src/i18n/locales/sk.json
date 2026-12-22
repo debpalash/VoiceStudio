@@ -1016,7 +1016,7 @@
     "copy_failed": "Kopírovanie zlyhalo",
     "exported": "Prepis exportovaný.",
     "failed": "Prepis zlyhal",
-    "interrupted": "VoiceStudio sa reštartovalo skôr, než sa tento prepis dokončil. Prepíšte súbor znova.",
+    "interrupted": "Výsledok tohto prepisu už nie je k dispozícii: vypršal alebo sa VoiceStudio reštartovalo. Prepíšte súbor znova.",
     "identify_speakers": "Identifikujte reproduktory",
     "speakers_unavailable": "Identifikácia rečníka nie je k dispozícii. Prepis bol uložený bez značiek rečníka.",
     "missing_model": "Nie je nainštalovaný žiadny model prevodu reči na text – táto funkcia ho vyžaduje na prepis zvuku.",

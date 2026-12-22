@@ -181,8 +181,11 @@ class RetainedRequestIdRedactor(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
-        if isinstance(args, tuple) and len(args) >= 5 and str(args[2]).startswith(self._PREFIX):
-            record.args = (*args[:2], self._PREFIX + "[id]", *args[3:])
+        if isinstance(args, tuple) and len(args) >= 5:
+            # The logged path may carry a reverse proxy's prefix.
+            path, found, _ = str(args[2]).partition(self._PREFIX)
+            if found:
+                record.args = (*args[:2], path + self._PREFIX + "[id]", *args[3:])
         return True
 
 

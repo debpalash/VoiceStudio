@@ -19,7 +19,7 @@ const { navigate, apiJson } = vi.hoisted(() => ({
   apiJson: vi.fn(() => Promise.resolve({ ram_after: 1, vram_after: 0, unloaded_model: true })),
 }));
 vi.mock('@/router', () => ({ router: { navigate } }));
-const backend = vi.hoisted(() => ({ remote: false }));
+const backend = vi.hoisted(() => ({ remote: false, baseUrl: 'http://127.0.0.1:3900' }));
 vi.mock('@/hooks/use-backend-status', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/use-backend-status')>()),
   useBackendStatus: () => backend,
@@ -32,6 +32,7 @@ vi.mock('./install-stt-button', () => ({ InstallSttButton: () => <button>install
 
 afterEach(() => {
   backend.remote = false;
+  backend.baseUrl = 'http://127.0.0.1:3900';
   cleanup();
   vi.clearAllMocks();
 });
@@ -171,9 +172,15 @@ it.each([
   ['a local backend', false, 'Audiobook chapter took more than 2892s', 'localFix'],
   ['a remote backend', true, 'Request timed out after 300s', 'fix'],
   ['a gateway page', false, '<html><title>504 Gateway Time-out</title></html>', 'fix'],
-])('gives timeout advice that fits %s', (_name, remote, raw, key) => {
+  ['a web page or unknown backend', false, 'Gateway timeout: timed out', 'fix', ''],
+])('gives timeout advice that fits %s', (_name, remote, raw, key, baseUrl?: string) => {
   backend.remote = remote;
-  render(<PipelineFailure fallback={remote || raw.startsWith('<') ? raw : `${raw}: timed out`} />);
+  backend.baseUrl = baseUrl ?? backend.baseUrl;
+  render(
+    <PipelineFailure
+      fallback={remote || raw.startsWith('<') || baseUrl === '' ? raw : `${raw}: timed out`}
+    />,
+  );
   expect(screen.getByText(`failureCause.timeout.${key}1`)).toBeInTheDocument();
   expect(screen.getByText(`failureCause.timeout.${key}2`)).toBeInTheDocument();
 });
@@ -245,9 +252,8 @@ describe('licence-required failure (#4729)', () => {
     `${key}:${String(options?.models ?? '')}`;
 
   async function clickAccept() {
-    const { MODEL_LICENCE_REQUIRED_EVENT } = await import(
-      '@/features/settings/model-license-contract'
-    );
+    const { MODEL_LICENCE_REQUIRED_EVENT } =
+      await import('@/features/settings/model-license-contract');
     const opened = vi.fn();
     window.addEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
     fireEvent.click(screen.getByRole('button', { name: /modelLicense.accept/ }));
@@ -268,7 +274,10 @@ describe('licence-required failure (#4729)', () => {
 
   it('still recognises a failure shown before a language change', async () => {
     const { licenceFailureMessage } = await import('@/features/settings/model-license-contract');
-    const german = licenceFailureMessage([model('org/de')], (_k, o) => `Lizenz zuerst akzeptieren (${String(o?.models)})`);
+    const german = licenceFailureMessage(
+      [model('org/de')],
+      (_k, o) => `Lizenz zuerst akzeptieren (${String(o?.models)})`,
+    );
     render(<PipelineFailure fallback={german} />);
     expect(await clickAccept()).toEqual(['org/de']);
   });
