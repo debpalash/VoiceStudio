@@ -1328,6 +1328,9 @@ _CORRUPT_MODEL_FILE_PHRASES = (
     # would force a multi-GB re-download of an undamaged cache (CodeRabbit). It
     # therefore needs a weight-file co-marker, like the entry below.
     "invalid load key",
+    # torch.load on a cut-off zip checkpoint ("... failed finding central
+    # directory" / "failed reading file data/N") (#4861).
+    "pytorchstreamreader failed reading",
     ("unexpected end of file", "safetensors"),
     ("unexpected end of file", "pytorch_model"),
     ("unexpected end of file", "checkpoint"),

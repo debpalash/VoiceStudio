@@ -111,6 +111,10 @@ def patched_generate(monkeypatch, tmp_path):
     monkeypatch.setattr(dg, "rvc_is_enabled", lambda: False)
     monkeypatch.setattr(dg, "mark_synthetic", lambda wav, sr, **kw: wav)
     monkeypatch.setattr(dg, "mark_synthetic_async", AsyncMock(side_effect=lambda wav, sr, **kw: wav))
+    # The identity mark above embeds nothing, so marking reports as off.
+    from services import watermark
+    monkeypatch.setattr(watermark, "will_mark", lambda: False)
+    monkeypatch.setattr(dg, "will_mark", lambda: False)
     monkeypatch.setattr(dg, "apply_mastering", lambda a, sample_rate=None: a)
     monkeypatch.setattr(dg, "get_effect_chain", lambda preset: None)
     monkeypatch.setattr(dg, "apply_effects_chain", lambda a, **k: a)
