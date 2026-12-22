@@ -15,8 +15,9 @@ from services import tts_backend
 def _clean(monkeypatch, tmp_path):
     monkeypatch.delenv("OMNIVOICE_RUNNER", raising=False)
     monkeypatch.setattr("core.prefs._PREFS_PATH", str(tmp_path / "prefs.json"))
-    monkeypatch.setattr(runner, "_warned", False)
+    runner.reset_load_failure()
     monkeypatch.setattr(runner, "mlx_available", lambda: (True, "ready"))
+    monkeypatch.setattr(runner, "_weights_installed", lambda: True)
 
 
 def _set(value):
@@ -92,7 +93,7 @@ def test_api_rejects_unknown_runner_and_unavailable_mlx(client, monkeypatch):
     assert client.post("/engines/omnivoice/runner", json={"runner": "cuda"}).status_code == 400
     monkeypatch.setattr(runner, "mlx_available", lambda: (False, "no apple silicon"))
     assert client.post("/engines/omnivoice/runner", json={"runner": "mlx"}).status_code == 409
-    assert client.get("/engines/omnivoice/runner").json()["mlx_reason"] == "no apple silicon"
+    assert client.get("/engines/omnivoice/runner").json()["mlx_reason"] == "unavailable"
 
 
 def test_switching_back_to_pytorch_retires_the_mlx_engine(client):

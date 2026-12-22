@@ -1348,6 +1348,8 @@
     "omnivoice_runner_help": "MLX: Apple Silicon で高速、複数のリクエストを同時に処理します。",
     "omnivoice_runner_load_failed": "OmniVoice ランナーの設定を読み込めませんでした。",
     "omnivoice_runner_save_failed": "OmniVoice ランナーを保存できませんでした。",
+    "omnivoice_runner_fallback_not_installed": "MLXモデルが未インストールのため、PyTorchを使用します。設定 → モデル：OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLXを読み込めなかったため、PyTorchを使用します。再試行するにはMLXをもう一度選択してください。",
     "generate_timeout_cpu_note": "生成が CPU 上で実行される場合に使用されます。ここで保存すると、この値は上のアクセラレーテッド予算とは関係なく、常に CPU での生成を管理します。",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Eager モードを使う",

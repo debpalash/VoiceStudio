@@ -55,7 +55,7 @@ def captured(monkeypatch, mods):
 
     monkeypatch.setattr(model_manager, "run_on_gpu_pool_guarded", fake_guarded)
     monkeypatch.setattr(model_manager, "generate_timeout_s", lambda s, engine=None: 5.0)
-    monkeypatch.setattr(tts_stream, "split_stream_sentences", lambda t, l, p=None: ["One.", "Two."])
+    monkeypatch.setattr(tts_stream, "split_stream_sentences", lambda t, l, p=None, **_k: ["One.", "Two."])
     return calls
 
 

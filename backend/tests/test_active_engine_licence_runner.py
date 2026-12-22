@@ -24,6 +24,7 @@ def checked(monkeypatch):
 def test_mlx_runner_checks_the_mlx_engine_licence(checked, monkeypatch):
     monkeypatch.setattr(omnivoice_runner, "configured_runner", lambda: "mlx")
     monkeypatch.setattr(omnivoice_runner, "mlx_available", lambda: (True, ""))
+    monkeypatch.setattr(omnivoice_runner, "_weights_installed", lambda: True)
     tb.ensure_active_engine_licence()
     assert checked == [tb.get_backend_class("omnivoice-mlx")]
 

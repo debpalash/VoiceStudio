@@ -2306,13 +2306,13 @@
       "review_status": "noncommercial",
       "credit": "OmniVoice \u2014 Han Zhu and coauthors; MLX conversion by mlx-community; tokenizer by Boson AI / Meta",
       "source_url": "https://huggingface.co/mlx-community/OmniVoice-bf16",
-      "evidence_url": "https://huggingface.co/mlx-community/OmniVoice-bf16/blob/8fb0b754cad788aaefec690cd55c207e8a628f85/README.md",
+      "evidence_url": "https://huggingface.co/mlx-community/OmniVoice-bf16/tree/8fb0b754cad788aaefec690cd55c207e8a628f85",
       "revision": "8fb0b754cad788aaefec690cd55c207e8a628f85",
       "engines": [
         "omnivoice-mlx"
       ],
       "configured_at": "backend/config/models.yaml",
-      "notes": "Conversion card names no licence; the upstream k2-fsa/OmniVoice weight terms and the separate tokenizer terms apply. See docs/model-credits.md.",
+      "notes": "The conversion repository publishes no model card or licence file, and omits the tokenizer's LICENSE; the upstream k2-fsa/OmniVoice weight terms and the separate Boson and Meta tokenizer terms apply. See docs/model-credits.md.",
       "runtime_revision": "8fb0b754cad788aaefec690cd55c207e8a628f85",
       "runtime_pin_scope": "central",
       "runtime_pin_source": "backend/services/hf_revisions.py",
@@ -2332,13 +2332,33 @@
           "status": "not_assessed",
           "ownership_or_all_rights_cleared": false
         },
-        "sources": [],
+        "sources": [
+          {
+            "url": "https://huggingface.co/mlx-community/OmniVoice-bf16/tree/8fb0b754cad788aaefec690cd55c207e8a628f85",
+            "checked_at": "2026-12-22",
+            "method": "read_primary_source"
+          },
+          {
+            "url": "https://huggingface.co/k2-fsa/OmniVoice/blob/c5fdb5ccb189668d56333f77ba2629f4cd7535f4/README.md",
+            "checked_at": "2026-12-22",
+            "method": "read_primary_source"
+          },
+          {
+            "url": "https://huggingface.co/k2-fsa/OmniVoice/blob/c5fdb5ccb189668d56333f77ba2629f4cd7535f4/audio_tokenizer/LICENSE",
+            "checked_at": "2026-12-22",
+            "method": "read_primary_source"
+          }
+        ],
         "open_questions": [
           "Governing terms at installed revision and relevant required components",
           "Attribution/NOTICE/redistribution duties",
           "Reference voice and input rights, consent, training-provenance scope"
         ],
-        "identified_components": []
+        "identified_components": [
+          "OmniVoice weights (MLX conversion)",
+          "Qwen-derived text tokenizer/backbone: provenance review needed",
+          "audio_tokenizer: Higgs Audio 2 / Meta Llama 3"
+        ]
       }
     },
     {

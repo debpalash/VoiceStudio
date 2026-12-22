@@ -21,6 +21,7 @@ def runner(monkeypatch):
     state = {"runner": "pytorch"}
     monkeypatch.setattr(mod, "configured_runner", lambda: state["runner"])
     monkeypatch.setattr(mod, "mlx_available", lambda: (True, "ready"))
+    monkeypatch.setattr(mod, "_weights_installed", lambda: True)
     monkeypatch.setattr("services.tts_backend.active_backend_id", lambda: "omnivoice")
     return state
 

@@ -1348,6 +1348,8 @@
     "omnivoice_runner_help": "MLX: Apple Silicon'da daha hızlı, birden fazla isteği aynı anda işler.",
     "omnivoice_runner_load_failed": "OmniVoice çalıştırıcı ayarı okunamadı.",
     "omnivoice_runner_save_failed": "OmniVoice çalıştırıcısı kaydedilemedi.",
+    "omnivoice_runner_fallback_not_installed": "MLX modeli yüklü değil: PyTorch kullanılıyor. Ayarlar → Modeller: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX yüklenemedi: PyTorch kullanılıyor. Yeniden denemek için MLX’i tekrar seçin.",
     "generate_timeout_cpu_note": "Üretim CPU üzerinde çalıştığında kullanılır. Burada kaydedildikten sonra bu değer, yukarıdaki hızlandırılmış bütçeden bağımsız olarak her zaman CPU üretimini yönetir.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Eager modunu kullan",

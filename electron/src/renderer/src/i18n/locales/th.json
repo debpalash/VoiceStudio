@@ -1348,6 +1348,8 @@
     "omnivoice_runner_help": "MLX: เร็วกว่าบน Apple Silicon และรองรับหลายคำขอพร้อมกัน",
     "omnivoice_runner_load_failed": "อ่านการตั้งค่าตัวรัน OmniVoice ไม่ได้",
     "omnivoice_runner_save_failed": "บันทึกตัวรัน OmniVoice ไม่ได้",
+    "omnivoice_runner_fallback_not_installed": "ยังไม่ได้ติดตั้งโมเดล MLX จึงใช้ PyTorch ตั้งค่า → โมเดล: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "โหลด MLX ไม่สำเร็จ จึงใช้ PyTorch เลือก MLX อีกครั้งเพื่อลองใหม่",
     "generate_timeout_cpu_note": "ใช้เมื่อการสร้างทำงานบน CPU เมื่อบันทึกที่นี่แล้ว ค่านี้จะควบคุมการสร้างบน CPU เสมอ — โดยไม่ขึ้นกับงบแบบเร่งความเร็วด้านบน",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "ใช้โหมด eager",

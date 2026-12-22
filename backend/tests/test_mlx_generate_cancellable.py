@@ -53,7 +53,7 @@ def _call_in_scope(fn, scope):
         try:
             with scope.activate():
                 box["value"] = fn()
-        except BaseException as e:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             box["error"] = e
 
     t = threading.Thread(target=target, daemon=True)

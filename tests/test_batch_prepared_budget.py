@@ -78,7 +78,7 @@ def test_native_batch_forwards_the_voice_seed_to_seed_capable_engines(
     calls = []
 
     class _SeededBatchEngine(tb.TTSBackend):
-        id = "fake-seeded-batch"
+        id = "omnivoice-mlx"  # the engine torch.manual_seed cannot reach
         display_name = "Fake Seeded Batch Engine"
         supports_cloning = True
         supports_generation_seed = True

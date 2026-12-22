@@ -805,6 +805,8 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                     # forwards the seed to engines that take one (MLX), so a
                     # designed speaker stays fixed across batches (#3730).
                     seed_kw = seed_engine_call(voice["seed"], backend)
+                    if getattr(backend, "id", None) != "omnivoice-mlx":
+                        seed_kw = {}  # torch is seeded above; others unchanged
                     generated = backend.generate_batch(
                         batch_texts,
                         language=target_lang,

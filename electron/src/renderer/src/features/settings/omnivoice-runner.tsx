@@ -12,7 +12,8 @@ export interface OmniVoiceRunnerState {
   runner: 'pytorch' | 'mlx';
   runners: string[];
   mlx_available: boolean;
-  mlx_reason: string | null;
+  /** Why MLX cannot serve OmniVoice now; a code, not a message. */
+  mlx_reason: 'unavailable' | 'not_installed' | 'load_failed' | null;
   env_override: boolean;
 }
 
@@ -79,6 +80,11 @@ export function OmniVoiceRunner() {
           </Button>
         ))}
       </SettingsRow>
+      {state.runner === 'mlx' && state.mlx_reason && (
+        <p role="status" className="text-muted-foreground px-4 pb-3 text-sm">
+          {t('settings.omnivoice_runner_fallback_' + state.mlx_reason)}
+        </p>
+      )}
       {action.error && (
         <div className="p-4">
           <SettingsActionError

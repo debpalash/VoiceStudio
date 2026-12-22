@@ -12,7 +12,7 @@ def test_load_logs_label_not_home_path(monkeypatch, caplog):
     mod = importlib.import_module("engines.omnivoice_mlx.backend")
     snapshot = "/Users/someone/.cache/huggingface/hub/models--x/snapshots/abc"
     monkeypatch.setattr(
-        "services.tts_backend._mlx_audio_installed_snapshot", lambda repo: snapshot)
+        "services.tts_backend._installed_tts_snapshot", lambda repo: snapshot)
     monkeypatch.setattr("mlx_audio.utils.get_model_name_parts", lambda repo: ["x"])
     loaded = []
     monkeypatch.setattr(

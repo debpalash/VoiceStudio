@@ -52,8 +52,9 @@ def _env(monkeypatch, tmp_path):
     _bind_current_modules()
     monkeypatch.delenv("OMNIVOICE_RUNNER", raising=False)
     monkeypatch.setattr("core.prefs._PREFS_PATH", str(tmp_path / "prefs.json"))
-    monkeypatch.setattr(runner, "_warned", False)
+    runner.reset_load_failure()
     monkeypatch.setattr(runner, "mlx_available", lambda: (True, "ready"))
+    monkeypatch.setattr(runner, "_weights_installed", lambda: True)
     monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "omnivoice")
     monkeypatch.setattr(tts_backend, "ensure_engine_licence", lambda cls: None)
     real = tts_backend.get_backend_class
@@ -248,9 +249,9 @@ def test_runner_switch_back_and_forth_keeps_one_mlx_instance(monkeypatch, first)
         old = tts_backend.get_active_tts_backend()
         assert tts_backend.get_engine_instance_for("omnivoice-mlx") is old
 
-        engines.set_omnivoice_runner(engines.OmniVoiceRunnerBody(runner="pytorch"))
+        asyncio.run(engines.set_omnivoice_runner(engines.OmniVoiceRunnerBody(runner="pytorch")))
         assert old.unloads == 1 and old.stopped == 1
-        engines.set_omnivoice_runner(engines.OmniVoiceRunnerBody(runner="mlx"))
+        asyncio.run(engines.set_omnivoice_runner(engines.OmniVoiceRunnerBody(runner="mlx")))
 
         def active():
             return tts_backend.get_active_tts_backend()

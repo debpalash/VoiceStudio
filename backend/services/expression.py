@@ -51,6 +51,7 @@ def native_reaction_tags_by_engine() -> dict[str, list[str]]:
         "omnivoice": list(OMNIVOICE_INLINE_TAGS),
         "omnivoice-subprocess": list(OMNIVOICE_INLINE_TAGS),
         "omnivoice-gguf": list(OMNIVOICE_INLINE_TAGS),
+        "omnivoice-mlx": list(OMNIVOICE_INLINE_TAGS),
         "cosyvoice": list(COSYVOICE_INLINE_TAGS),
         "audiocpp-drama3": list(DRAMA3_INLINE_TAGS),
     }

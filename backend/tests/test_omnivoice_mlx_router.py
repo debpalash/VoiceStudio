@@ -65,7 +65,7 @@ def env(monkeypatch):
 
     monkeypatch.setattr("services.engine_memory.evict_other_tts_engines", no_evict)
     monkeypatch.setattr("services.pronunciation.prepare_speech_text",
-                        lambda t, lang, profile_id=None: t)
+                        lambda t, *a, **k: t)
     calls["backends"] = {}
     monkeypatch.setattr(oc, "_resolve_engine", lambda mid: calls["backends"][mid])
     yield calls

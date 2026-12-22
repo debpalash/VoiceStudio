@@ -11,7 +11,7 @@ pytest.importorskip("mlx_audio")
 
 from engines.omnivoice_mlx import backend as mod  # noqa: E402
 from engines.omnivoice_mlx.backend import OmniVoiceMLXBackend  # noqa: E402
-from services import mlx_batch_broker, tts_backend  # noqa: E402
+from services import tts_backend  # noqa: E402
 
 
 class _Res:
@@ -160,7 +160,6 @@ def test_n4_unreadable_reference_rejected_before_queueing(be):
 
 def test_batch_level_model_error_retries_items_singly_once(be):
     state = {"n": 0}
-    orig = be.m.generate_batch
 
     def flaky(**kw):
         state["n"] += 1

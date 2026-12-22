@@ -92,11 +92,25 @@ it('shows the save error and retries the same choice', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   await waitFor(() =>
     expect(
-      mock.api.mock.calls.filter(([path]) => path === '/engines/omnivoice/runner' ).length,
+      mock.api.mock.calls.filter(([path]) => path === '/engines/omnivoice/runner').length,
     ).toBeGreaterThanOrEqual(3),
   );
-  await waitFor(() => expect(screen.queryByText('Could not save the OmniVoice runner.')).toBeNull());
-  const posts = mock.api.mock.calls.filter(([, init]) => (init as { method?: string })?.method === 'POST');
+  await waitFor(() =>
+    expect(screen.queryByText('Could not save the OmniVoice runner.')).toBeNull(),
+  );
+  const posts = mock.api.mock.calls.filter(
+    ([, init]) => (init as { method?: string })?.method === 'POST',
+  );
   expect(posts).toHaveLength(2);
-  expect(posts.every(([, init]) => (init as { body: string }).body === JSON.stringify({ runner: 'mlx' }))).toBe(true);
+  expect(
+    posts.every(
+      ([, init]) => (init as { body: string }).body === JSON.stringify({ runner: 'mlx' }),
+    ),
+  ).toBe(true);
+});
+
+it('says PyTorch is serving when the MLX weights are missing', async () => {
+  mock.api.mockResolvedValue(state({ runner: 'mlx', mlx_reason: 'not_installed' }));
+  show();
+  expect((await screen.findByRole('status')).textContent).toContain('using PyTorch');
 });

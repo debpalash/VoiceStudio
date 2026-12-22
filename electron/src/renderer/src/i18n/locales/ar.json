@@ -1392,6 +1392,8 @@
     "omnivoice_runner_help": "MLX: أسرع على Apple Silicon، ويعالج عدة طلبات في وقت واحد.",
     "omnivoice_runner_load_failed": "تعذّرت قراءة إعداد مشغّل OmniVoice.",
     "omnivoice_runner_save_failed": "تعذّر حفظ مشغّل OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "نموذج MLX غير مثبّت: يُستخدم PyTorch. الإعدادات → النماذج: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "تعذّر تحميل MLX: يُستخدم PyTorch. اختر MLX مرة أخرى لإعادة المحاولة.",
     "generate_timeout_cpu_note": "تُستخدم عند تشغيل التوليد على المعالج المركزي (CPU). بمجرد حفظها هنا، تحكم دائمًا في توليد فئة المعالج المركزي — بمعزل عن ميزانية المسرَّع أعلاه.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "استخدام الوضع الفوري",

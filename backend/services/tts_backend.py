@@ -4735,7 +4735,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "indextts2":     "git clone --branch indextts-2.5 https://github.com/index-tts/index-tts.git && cd index-tts && uv venv .venv && uv pip install --python .venv/bin/python -e .  (Windows: .venv\\Scripts\\python.exe; NOT uv sync --all-extras)",
     "gpt-sovits":    "External API server — start api_v2.py on port 9880",
     "sherpa-onnx":   "pip install sherpa-onnx  (universal ONNX runtime, WASM-ready)",
-    "omnivoice-mlx": "pip install mlx-audio  (Apple Silicon only), then install the mlx-community/OmniVoice-bf16 checkpoint from the Model Catalogue (the engine never downloads it while generating); override the model with OMNIVOICE_MLX_OMNIVOICE_MODEL)",
+    "omnivoice-mlx": "pip install mlx-audio  (Apple Silicon only), then install the mlx-community/OmniVoice-bf16 checkpoint from the Model Catalogue (the engine never downloads it while generating); override the model with OMNIVOICE_MLX_OMNIVOICE_MODEL",
     "omnivoice-gguf":"Bundled — runs the C++ omnivoice-tts binary in bin/. An installed quant pair is reused; a missing one downloads from Serveurperso/OmniVoice-GGUF (pinned revision) on first generate. Offline hosts: see docs/engines/omnivoice-gguf.md.",
     "supertonic3":   "uv sync --extra supertonic  (CPU-only ONNX, 31 langs, ~400 MB model on first use; OpenRAIL-M model license)",
     "pockettts":     "uv sync --extra pockettts  (Kyutai, CPU-only, ~100 MB model on first use; MIT code + CC-BY-4.0 weights; HF-gated, review terms and set HF_TOKEN)",
@@ -4939,12 +4939,16 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     from services.engine_disk_usage import disk_summary_for
     from services.engine_evidence import snapshot as execution_snapshot
     from services.sidecar_install import install_compute_device
+    from core.device_caps import mlx_supported
     caps = detect_host_caps()
     installable = _sidecar_installable_ids()
 
     out: list[dict] = []
     for bid, cls in _REGISTRY.items():
         if not include_hidden and caps.family == "mps" and bid == "omnivoice-subprocess":
+            continue
+        # The MLX twin of OmniVoice is not listed where MLX cannot exist.
+        if not include_hidden and bid == "omnivoice-mlx" and not mlx_supported()[0]:
             continue
         cls = _effective_backend_class(bid, cls, caps.family)
         try:

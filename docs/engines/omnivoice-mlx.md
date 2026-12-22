@@ -24,10 +24,17 @@ of three ways:
 3. A local snapshot folder anywhere on disk: set `OMNIVOICE_MLX_OMNIVOICE_MODEL` to its path.
    The folder must hold the weights, the text tokenizer files and `audio_tokenizer/`.
 
-Then choose Settings → OmniVoice runner → MLX. If the weights are missing, generation fails
-with a message pointing to the Model Catalogue and the PyTorch runner keeps working.
+Then choose Settings → OmniVoice runner → MLX. If the weights are missing or MLX fails to
+load, `omnivoice` keeps working on PyTorch: Settings says why and the backend log records it.
+A request for `omnivoice-mlx` by name is not redirected; it fails with a message pointing to
+the Model Catalogue.
 
 ## Behaviour
+- Inline CMU pronunciations and reaction tags work as with PyTorch OmniVoice: mlx-audio uses
+  the same text tokenizer and tag split.
+- Seeds: a seeded single request runs alone and repeats. Seeded batches (dub, batch) repeat
+  only with the same batch composition.
+- Not listed on hosts without MLX (Windows, Linux, Intel Mac).
 - Batching: `generate_batch` uses mlx-audio native `Model.generate_batch`; mixed voices in one call.
 - One lock owns every model call. Reference tokens are cached in a 64-entry LRU keyed by (path, mtime, ref text).
 - `speed != 1.0` is folded into the estimated `duration_s` (same rule as the PyTorch engine); an explicit `duration` wins.
@@ -77,8 +84,12 @@ The engine id `omnivoice` is served by PyTorch unless you opt in to MLX.
   `OMNIVOICE_RUNNER` overrides it. Unknown values mean `pytorch`.
 - API: `GET /engines/omnivoice/runner` reports the choice and whether MLX is usable;
   `POST /engines/omnivoice/runner` (admin) changes it.
-- With `mlx`, `omnivoice` is served by `omnivoice-mlx` when that engine is available; if not,
-  it falls back to PyTorch with one warning.
+- With `mlx`, `omnivoice` is served by `omnivoice-mlx` when that engine is available, its
+  weights are installed and its last load did not fail; otherwise it falls back to PyTorch with
+  a warning naming the reason (`unavailable`, `not_installed`, `load_failed`), also reported as
+  `mlx_reason`. After a failed load, choose MLX again or restart to retry.
+- Choosing `mlx` releases an idle PyTorch model (unless
+  `OMNIVOICE_SINGLE_ENGINE_RESIDENT=0`).
 - With `pytorch`, `omnivoice` never reaches the broker and keeps its admission 429.
   Requesting `omnivoice-mlx` explicitly always uses the broker, whatever the setting.
 - Switching back to `pytorch` frees the MLX engine and stops its queue. Switching to `mlx`

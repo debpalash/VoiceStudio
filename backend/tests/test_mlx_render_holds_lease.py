@@ -65,7 +65,7 @@ def test_engine_stays_leased_after_the_caller_abandons_its_wait(be):
         try:
             with scope.activate():
                 box["v"] = be.generate("late")
-        except BaseException as e:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             box["e"] = e
 
     t = threading.Thread(target=caller, daemon=True)

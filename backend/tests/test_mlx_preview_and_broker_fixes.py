@@ -122,9 +122,6 @@ def test_abandoned_preview_cancels_its_broker_future():
 def test_community_preview_propagates_queue_full(monkeypatch):
     from api.routers import community
 
-    async def load(*a):
-        return None, [{"id": "x", "type": "preset"}], None, None
-
     async def to_thread(fn, *a):
         return (None, [{"id": "x", "type": "preset"}], None, None)
 

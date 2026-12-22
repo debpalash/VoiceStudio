@@ -69,7 +69,10 @@ def waiter_pool():
             from concurrent.futures import ThreadPoolExecutor
 
             _WAITER_POOL = ThreadPoolExecutor(
-                max_workers=_env_queue() + 8, thread_name_prefix="mlx-wait")
+                # Above queued + running, so one caller past a full broker
+                # reaches it and gets its 429 instead of waiting in this pool.
+                max_workers=_env_queue() + env_max_batch() + 8,
+                thread_name_prefix="mlx-wait")
         return _WAITER_POOL
 
 
@@ -130,6 +133,14 @@ def _env_queue() -> int:
         return DEFAULT_MAX_QUEUE
 
 
+def env_max_batch() -> int:
+    """Batch width cap: one value for the engine, the broker and the waiters."""
+    try:
+        return max(1, int(os.environ.get("OMNIVOICE_MLX_MAX_BATCH", "") or 8))
+    except ValueError:
+        return 8
+
+
 class _Item:
     __slots__ = ("payload", "key", "future", "fn", "counted", "discarded")
 
@@ -173,6 +184,7 @@ class MLXBatchBroker:
         self._start_lock = threading.Lock()
         self._stop = False
         self._closed = False
+        self._unfinished = 0  # items (and control calls) not yet resolved
         self._last_batch_s = 2.0
         self.batch_sizes: list[int] = []  # recent batch sizes (observability)
 
@@ -199,15 +211,32 @@ class MLXBatchBroker:
         ``RuntimeError("broker shut down")`` (a batch already running
         finishes). Later submits raise the same error. Join is bounded."""
         with self._lock:
-            self._closed = True
-            self._stop = True
-            self._q.put([_Item(None, None, Future(), lambda: None)])  # wake
+            self._close_locked()
         t = self._thread
         if t is not None and t.is_alive():
             if wait and t is not threading.current_thread():
                 t.join(timeout)
         else:
             self._fail_pending()
+
+    def shutdown_if_idle(self) -> bool:
+        """Stop the worker only when nothing is queued or running; never blocks."""
+        with self._lock:
+            if self._unfinished:
+                return False
+            self._close_locked()
+        if self._thread is None or not self._thread.is_alive():
+            self._fail_pending()
+        return True
+
+    def _close_locked(self) -> None:
+        self._closed = True
+        self._stop = True
+        self._q.put([_Item(None, None, Future(), lambda: None)])  # wake
+
+    def _finished(self, _future) -> None:
+        with self._lock:
+            self._unfinished -= 1
 
     def _fail_pending(self) -> None:
         items = list(self._carry)
@@ -240,13 +269,13 @@ class MLXBatchBroker:
         return float(min(120, max(1, round(waves * self._last_batch_s))))
 
     def _put(self, items: list) -> list:
-        if self._closed:
-            raise RuntimeError("broker shut down")
-        self._ensure_thread()
         control = len(items) == 1 and items[0].fn is not None
         with self._lock:
             if self._closed:
                 raise RuntimeError("broker shut down")
+            # Under the lock: a concurrent shutdown cannot be undone by a
+            # restart that resets the stop flag.
+            self._ensure_thread()
             if not control and self._waiting and (
                     self._waiting + len(items) > self.max_queue):
                 raise BrokerQueueFull(
@@ -257,7 +286,10 @@ class MLXBatchBroker:
                 self._waiting += len(items)
                 for it in items:
                     it.counted = True
+            self._unfinished += len(items)
             self._q.put(items)
+        for it in items:
+            it.future.add_done_callback(self._finished)
         if not control:
             # A caller that gives up on a still-queued item (timeout, client
             # gone) frees its slot now, not when the worker reaches it: with a
@@ -400,6 +432,23 @@ class MLXBatchBroker:
             self._run_group(g)
 
     def _run_group(self, group: list) -> None:
+        # Nothing may kill the worker with a caller still waiting: a failure
+        # outside the model call (the hold itself, a BaseException) fails this
+        # group's futures and the broker carries on with the next one.
+        try:
+            self._run_held(group)
+        except BaseException as e:  # noqa: BLE001 - delivered to the callers
+            logger.error("MLX batch aborted (%s)", type(e).__name__)
+            err = e if isinstance(e, Exception) else RuntimeError(
+                f"MLX batch aborted ({type(e).__name__})")
+            for it in group:
+                if it.future.done():
+                    continue
+                if it.future.running() or it.future.set_running_or_notify_cancel():
+                    it.future.set_exception(err)
+                    self._discard(it)
+
+    def _run_held(self, group: list) -> None:
         # Enter the hold (e.g. the engine lease) BEFORE claiming the items: a
         # caller that gives up after its item is claimed may drop the last
         # other lease, and the engine must not be retired in that window.

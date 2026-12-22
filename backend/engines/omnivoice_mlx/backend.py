@@ -37,11 +37,12 @@ import os
 import threading
 from collections import OrderedDict
 from pathlib import Path
-from typing import Optional
 
 import torch
 
-from services.mlx_batch_broker import MLXBatchBroker
+from services.expression import OMNIVOICE_INLINE_TAGS
+from services.mlx_batch_broker import MLXBatchBroker, env_max_batch
+from services.pronunciation import OMNIVOICE_PHONEME_FORMATS
 from services.tts_backend import TTSBackend
 
 # The recognizer (MLX Whisper) is not safe to load or run from several threads
@@ -59,10 +60,7 @@ _REF_CACHE_MAX = 64
 
 #: Batch width cap: ONE value for the engine and the broker (default 8, the
 #: mlx-audio Model.generate_batch default); env override for tuning.
-try:
-    _MAX_BATCH_SIZE = max(1, int(os.environ.get("OMNIVOICE_MLX_MAX_BATCH", "") or 8))
-except ValueError:
-    _MAX_BATCH_SIZE = 8
+_MAX_BATCH_SIZE = env_max_batch()
 
 #: Reference-clip trim ceiling, matching the PyTorch engine's best-window
 #: behaviour (omnivoice.utils.audio.CLONE_REF_TEXT_MAX_SECONDS = 15 s).
@@ -110,6 +108,11 @@ class OmniVoiceMLXBackend(TTSBackend):
     id = "omnivoice-mlx"
     display_name = "OmniVoice MLX (Apple Silicon, batched, mlx-audio)"
     instruct_vocabulary = "tags"
+    # mlx-audio tokenizes the text as PyTorch OmniVoice does (same tokenizer,
+    # same reaction-tag split), so inline CMU markup and reactions both reach
+    # the model.
+    inline_tags = OMNIVOICE_INLINE_TAGS
+    phoneme_formats = OMNIVOICE_PHONEME_FORMATS
     supports_voice_design = True
     supports_generation_seed = True
     gpu_compat = ("mps", "cpu")
@@ -131,7 +134,7 @@ class OmniVoiceMLXBackend(TTSBackend):
         self._ref_cache_lock = threading.Lock()
         # Broker thread = the only caller of the model (created lazily).
         self._broker: "MLXBatchBroker | None" = None
-        self._broker_lock = threading.Lock()
+        self._broker_lock = threading.RLock()
         self._model_id = os.environ.get(MODEL_ENV, "").strip() or DEFAULT_MODEL
 
     @property
@@ -182,13 +185,19 @@ class OmniVoiceMLXBackend(TTSBackend):
         # A repo id resolves to the installed local snapshot, never a fresh
         # download (same discipline as the mlx-audio adapter #3776).
         if not os.path.exists(target):
-            from services.tts_backend import _mlx_audio_installed_snapshot
+            from services.tts_backend import _installed_tts_snapshot
             from mlx_audio.utils import get_model_name_parts
 
             load_kwargs["model_name_parts"] = get_model_name_parts(target)
-            target = Path(_mlx_audio_installed_snapshot(target))
+            target = Path(_installed_tts_snapshot(target))
         logger.info("Loading OmniVoice MLX model %s", label)
-        self._model = load_model(target, **load_kwargs)
+        try:
+            self._model = load_model(target, **load_kwargs)
+        except Exception as exc:
+            from services.omnivoice_runner import mark_load_failed
+
+            mark_load_failed(type(exc).__name__)
+            raise
         return self._model
 
     def unload(self) -> None:
@@ -199,6 +208,11 @@ class OmniVoiceMLXBackend(TTSBackend):
             self._model = None
             with self._ref_cache_lock:
                 self._ref_cache.clear()
+            # Every drop path calls unload(), so the worker thread ends with
+            # it. Busy (queued work) keeps it: those items reload lazily.
+            with self._broker_lock:
+                if self._broker is not None and self._broker.shutdown_if_idle():
+                    self._broker = None
         return None
 
     # ── Reference-token LRU ──────────────────────────────────────────────
@@ -395,6 +409,11 @@ class OmniVoiceMLXBackend(TTSBackend):
                 )
             return self._broker
 
+    def _enqueue(self, put):
+        """Queue on the live broker; atomic against unload() retiring it."""
+        with self._broker_lock:
+            return put(self._get_broker())
+
     def shutdown_broker(self) -> None:
         with self._broker_lock:
             broker, self._broker = self._broker, None
@@ -411,7 +430,7 @@ class OmniVoiceMLXBackend(TTSBackend):
             from services.tts_backend import engine_in_use
 
             with engine_in_use(self):
-                self._get_broker().call(self._load_locked).result()
+                self._enqueue(lambda b: b.call(self._load_locked)).result()
 
     def _load_locked(self) -> None:
         # Returns nothing: the broker's control future must not keep a second
@@ -450,7 +469,7 @@ class OmniVoiceMLXBackend(TTSBackend):
         """
         item = self._make_item(text, kw)
         try:
-            return self._get_broker().submit(item, item.group_key)
+            return self._enqueue(lambda b: b.submit(item, item.group_key))
         except BaseException:
             self._drop_ref(item.ref)
             raise
@@ -494,8 +513,8 @@ class OmniVoiceMLXBackend(TTSBackend):
             if len(seeds) == 1 and None not in seeds:
                 for it in items:
                     it.bundle_seed, it.seed = it.seed, None
-            futs = self._get_broker().submit_many(
-                items, [it.group_key for it in items])
+            futs = self._enqueue(lambda b: b.submit_many(
+                items, [it.group_key for it in items]))
         except BaseException:
             for it in items:
                 self._drop_ref(it.ref)

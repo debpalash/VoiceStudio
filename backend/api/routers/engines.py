@@ -578,18 +578,19 @@ def omnivoice_runner_status():
     import os
     from services import omnivoice_runner as runner
 
-    ok, why = runner.mlx_available()
+    ok = runner.mlx_available()[0]
     return {
         "runner": runner.configured_runner(),
         "runners": list(runner.RUNNERS),
         "mlx_available": ok,
-        "mlx_reason": None if ok else why,
+        # A fixed code, never exception text (paths, internals).
+        "mlx_reason": runner.mlx_blocker(),
         "env_override": bool(os.environ.get("OMNIVOICE_RUNNER", "").strip()),
     }
 
 
 @router.post("/engines/omnivoice/runner", dependencies=[Depends(require_admin)])
-def set_omnivoice_runner(req: OmniVoiceRunnerBody):
+async def set_omnivoice_runner(req: OmniVoiceRunnerBody):
     """Persist the runner choice; `mlx` needs the MLX engine to be available."""
     from services import omnivoice_runner as runner
 
@@ -599,12 +600,20 @@ def set_omnivoice_runner(req: OmniVoiceRunnerBody):
     if choice == "mlx" and not runner.mlx_available()[0]:
         raise HTTPException(status_code=409, detail="OmniVoice MLX is not available on this machine")
     prefs.set_("omnivoice_runner", choice)
+    runner.reset_load_failure()
+    if choice == "mlx" and runner.mlx_blocker() is None:
+        # Release an idle PyTorch model now; both resident is the memory cost
+        # the runner exists to avoid.
+        from services.engine_memory import release_omnivoice_core, single_engine_resident
+
+        if single_engine_resident():
+            await release_omnivoice_core()
     if choice == "pytorch":
         # Switching back to PyTorch: free the MLX model and its broker thread
         # now instead of leaving them resident next to the PyTorch model.
         from services import tts_backend
 
-        tts_backend.drop_engine_instance(runner.MLX_ENGINE_ID)
+        await asyncio.to_thread(tts_backend.drop_engine_instance, runner.MLX_ENGINE_ID)
     return omnivoice_runner_status()
 
 

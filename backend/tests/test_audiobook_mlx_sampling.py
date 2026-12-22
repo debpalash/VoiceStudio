@@ -33,6 +33,7 @@ def audiobook(monkeypatch, tmp_path):
     ab = importlib.import_module("api.routers.audiobook")
     monkeypatch.setattr(runner, "configured_runner", lambda: "mlx")
     monkeypatch.setattr(runner, "mlx_available", lambda: (True, "ready"))
+    monkeypatch.setattr(runner, "_weights_installed", lambda: True)
     monkeypatch.setattr(tb, "active_backend_id", lambda: "omnivoice")
     monkeypatch.setattr(ab, "active_backend_id", lambda: "omnivoice", raising=False)
     monkeypatch.setattr(tb, "ensure_engine_licence", lambda cls: None)

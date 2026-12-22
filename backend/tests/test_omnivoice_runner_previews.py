@@ -62,8 +62,9 @@ def _env(monkeypatch, tmp_path):
     monkeypatch.delenv("OMNIVOICE_RUNNER", raising=False)
     monkeypatch.delenv("OMNIVOICE_PRELOAD_TTS_ASR", raising=False)
     monkeypatch.setattr("core.prefs._PREFS_PATH", str(tmp_path / "prefs.json"))
-    monkeypatch.setattr(runner, "_warned", False)
+    runner.reset_load_failure()
     monkeypatch.setattr(runner, "mlx_available", lambda: (True, "ready"))
+    monkeypatch.setattr(runner, "_weights_installed", lambda: True)
     monkeypatch.setattr(tts_backend, "ensure_engine_licence", lambda cls: None)
     real = tts_backend.get_backend_class
     monkeypatch.setattr(

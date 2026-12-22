@@ -439,7 +439,6 @@ class _PreviewLease:
         thread is already running. Otherwise the lease is left by the last job
         or broker future to finish, in its own thread.
         """
-        import asyncio
 
         with self._lock:
             self._closing = True

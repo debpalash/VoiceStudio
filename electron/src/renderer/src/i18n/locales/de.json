@@ -1348,6 +1348,8 @@
     "omnivoice_runner_help": "MLX: schneller auf Apple Silicon, verarbeitet mehrere Anfragen gleichzeitig.",
     "omnivoice_runner_load_failed": "Die Einstellung der OmniVoice-Laufzeit konnte nicht gelesen werden.",
     "omnivoice_runner_save_failed": "Die OmniVoice-Laufzeit konnte nicht gespeichert werden.",
+    "omnivoice_runner_fallback_not_installed": "MLX-Modell nicht installiert: PyTorch wird verwendet. Einstellungen → Modelle: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX konnte nicht geladen werden: PyTorch wird verwendet. MLX erneut wählen, um es nochmals zu versuchen.",
     "generate_timeout_cpu_note": "Wird verwendet, wenn die Generierung auf der CPU läuft. Einmal hier gespeichert, bestimmt dieser Wert immer die CPU-Generierung — unabhängig vom beschleunigten Budget oben.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Eager-Modus verwenden",
