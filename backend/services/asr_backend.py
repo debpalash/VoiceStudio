@@ -44,7 +44,7 @@ from core.asr_budget import transcribe_budget_s
 
 from abc import ABC, abstractmethod
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Iterator, Optional
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1159,7 +1159,7 @@ class WhisperXBackend(ASRBackend):
         self._allow_vad_pickle_globals()
         try:
             self._asr = whisperx.load_model(
-                _local_model_source(self._model_name),
+                _whisper_source(self._model_name),
                 device=self._device,
                 compute_type=self._compute_type,
                 # vad_method="silero" is the default; keep it so short gaps
@@ -1187,7 +1187,7 @@ class WhisperXBackend(ASRBackend):
                     self._compute_type = ct
                     try:
                         self._asr = whisperx.load_model(
-                            _local_model_source(self._model_name),
+                            _whisper_source(self._model_name),
                             device=self._device,
                             compute_type=self._compute_type,
                         )
@@ -1218,7 +1218,7 @@ class WhisperXBackend(ASRBackend):
                     pass
                 self._device, self._compute_type = "cpu", "int8"
                 self._asr = whisperx.load_model(
-                    _local_model_source(self._model_name),
+                    _whisper_source(self._model_name),
                     device=self._device,
                     compute_type=self._compute_type,
                 )
@@ -1556,7 +1556,7 @@ class FasterWhisperBackend(ASRBackend):
             for ct in candidates:
                 try:
                     self._model = WhisperModel(
-                        _local_model_source(self._model_name), device=device, compute_type=ct,
+                        _whisper_source(self._model_name), device=device, compute_type=ct,
                         **_whisper_thread_kwargs(device),
                     )
                     self._device, self._compute_type = device, ct
@@ -4093,12 +4093,20 @@ def _load_warm_transcription_backend(*, require_installed: bool) -> ASRBackend:
     if (cached is not None and require_installed and selected.id in _OPTIONAL_LOCAL_ASR
             and not getattr(cached, "_installed_only", False)):
         cached = None
+    if cached is not None and require_installed and _local_only.get():
+        missing = asr_model_missing_error(backend_id=selected.id, require_installed=True)
+        if missing is not None:
+            raise ASRModelMissingError(missing)
+        if not getattr(cached, "_local_only_load", False):
+            cached = None
     if cached is not None:
         ensure_backend_licence(cached)  # per use: a revoked acceptance applies now
         with _transcribe_backend_lock:
             _transcribe_last_used = time.monotonic()
         return cached
     backend = load_active_asr_backend(require_installed=require_installed)
+    if require_installed and _local_only.get():
+        backend._local_only_load = True
     with _transcribe_backend_lock:
         _transcribe_backend = backend
         _transcribe_backend_key = _backend_identity(backend)
@@ -5249,13 +5257,23 @@ _local_only = contextvars.ContextVar("asr_local_only", default=False)
 
 
 @contextlib.contextmanager
-def local_sources_only():
+def local_sources_only() -> Iterator[None]:
     """Cover eager and lazy ASR loads in this worker without changing other jobs."""
     token = _local_only.set(True)
     try:
         yield
     finally:
         _local_only.reset(token)
+
+
+def _whisper_source(name: str) -> str:
+    source = _local_model_source(name)
+    if _local_only.get():
+        # faster-whisper otherwise resolves the tokenizer separately on the Hub.
+        tokenizer = os.path.join(source, "tokenizer.json")
+        if not os.path.isfile(tokenizer) or not os.path.getsize(tokenizer):
+            raise FileNotFoundError("The local Whisper tokenizer is missing")
+    return source
 
 
 def _local_model_source(name: str) -> str:
@@ -5322,6 +5340,19 @@ def _bind_installed_asr(backend):
             for folder in (name, backend._vad_model, backend._spk_model):
                 if folder:
                     config = Path(folder) / "config.yaml"
+                    metadata = Path(folder) / "configuration.json"
+                    if metadata.exists():
+                        import json
+                        options = json.loads(metadata.read_text(encoding="utf-8"))
+                        if not isinstance(options, dict):
+                            return False
+                        metas = options.get("file_path_metas", {})
+                        if not isinstance(metas, dict):
+                            return False
+                        if "config" in metas:
+                            config = Path(folder) / str(metas["config"])
+                            if not present(config) or not config.resolve().is_relative_to(Path(folder).resolve()):
+                                return False
                     if config.exists():
                         import yaml
                         try:

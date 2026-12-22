@@ -795,6 +795,7 @@ export async function renderLongform(
   });
   let done = false;
   let jobId = '';
+  let reviewExpired = false;
   let outputChapters: AudiobookRenderChapter[] = [];
   try {
     if (
@@ -838,6 +839,7 @@ export async function renderLongform(
       if (current.signal.aborted || persistenceClosed || draftGeneration[mode] !== generation)
         return;
       if (event.type === 'error') {
+        reviewExpired = event.review_expired === true;
         const failure = publicFailureFromEvent(event, 'Render failed');
         if (mayPresent()) patch({ failure });
         throw new Error(failure.reason);
@@ -961,14 +963,16 @@ export async function renderLongform(
     if (mayPresent()) {
       patch({
         error: error instanceof Error ? error.message : String(error),
-        failedRender: {
-          mode,
-          draft,
-          verification,
-          selectedTakes,
-          resumeId: jobId || resumeId,
-          connection,
-        },
+        failedRender: reviewExpired
+          ? undefined
+          : {
+              mode,
+              draft,
+              verification,
+              selectedTakes,
+              resumeId: jobId || resumeId,
+              connection,
+            },
       });
     }
   } finally {

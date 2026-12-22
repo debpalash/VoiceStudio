@@ -7,6 +7,11 @@ import re
 import tempfile
 import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING, Callable
+
+if TYPE_CHECKING:
+    from torch import Tensor
+    from services.longform_render import CacheLease
 
 from services.audiobook import (
     ChapterRenderCancelled,
@@ -43,22 +48,23 @@ def _excerpts(expected: str, heard: str) -> tuple[str, str]:
 class ReviewTakes:
     """Short-lived audition clips share the chapter cache's eviction policy."""
 
-    def __init__(self, directory, chapter_key, chapter_index, rate, lease):
+    def __init__(self, directory: str, chapter_key: str, chapter_index: int,
+                 rate: int, lease: CacheLease | None) -> None:
         self.directory = Path(directory)
         self.key = f"{chapter_key}:{chapter_index}"
         self.rate = rate
         self.lease = lease
 
-    def _prefix(self, index):
+    def _prefix(self, index: int) -> str:
         return hashlib.sha256(f"{self.key}:{index}".encode()).hexdigest()[:32]
 
-    def _path(self, token):
+    def _path(self, token: str) -> str:
         path = str(self.directory / (token + ".wav"))
         if self.lease is not None:
             self.lease.hold(path)
         return path
 
-    def save(self, index, audio):
+    def save(self, index: int, audio: Tensor) -> str:
         from services.audio_io import atomic_save_wav
         from services.watermark import mark_synthetic
 
@@ -67,7 +73,7 @@ class ReviewTakes:
         atomic_save_wav(self._path(token), marked, self.rate)
         return token
 
-    def load(self, index, token):
+    def load(self, index: int, token: str) -> Tensor:
         from services.audio_io import load_audio
         from services.longform_render import wav_is_complete
 
@@ -83,7 +89,8 @@ class ReviewTakes:
 
 
 class NarrationCheck:
-    def __init__(self, sample_rate: int, *, retake: bool, takes=None, selected=None):
+    def __init__(self, sample_rate: int, *, retake: bool, takes: ReviewTakes | None = None,
+                 selected: dict[int, str] | None = None) -> None:
         self.takes = takes
         self.selected = dict(selected or {})
         self.applying = selected is not None
@@ -100,7 +107,7 @@ class NarrationCheck:
             "examples": [],
         }
 
-    def _listen(self, audio) -> str:
+    def _listen(self, audio: Tensor) -> str:
         from services import asr_backend
         from services.audio_io import atomic_save_wav
 
@@ -122,7 +129,8 @@ class NarrationCheck:
             raise ValueError("Recognition result too large")
         return text.strip()
 
-    def review(self, expected, audio, retry, *, start_s=0):
+    def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
+               *, start_s: float = 0) -> Tensor:
         _stop_if_abandoned()
         report = self.report
         self.index += 1

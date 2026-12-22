@@ -25,7 +25,10 @@ from __future__ import annotations
 import json
 import zlib
 from dataclasses import dataclass, field
-from typing import Callable, ClassVar, Optional
+from typing import TYPE_CHECKING, Callable, ClassVar, Optional
+
+if TYPE_CHECKING:
+    from services.narration_check import NarrationCheck
 
 
 #: Mix constant for the per-occurrence seed nonce (#1208) — a large odd
@@ -401,7 +404,7 @@ def synthesize_chapter(
     trim_edges: bool = False,
     lexicon: Optional[dict] = None,
     segment_cache: Optional["object"] = None,
-    verifier=None,
+    verifier: NarrationCheck | None = None,
     on_progress: Optional[Callable[..., None]] = None,
     pause_fill: Optional[str] = None,
 ):

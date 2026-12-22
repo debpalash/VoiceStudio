@@ -1083,7 +1083,7 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
 async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                        lexicon, cache_dir, lease=None, cache_lease=None,
                        reserve_cache=None, on_progress=None, verification="off",
-                       chapter_index=0, selected=None):
+                       chapter_index=0, selected=None, temporary_path=None):
     """Render one chapter on this machine through the guarded GPU pool.
 
     ``on_progress`` is called from the GPU thread after every chunk (#3417)."""
@@ -1112,8 +1112,8 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
         engine_class = None
     spoken_text = "\n".join(span.text for span in chapter.spans)
     budget = generate_timeout_s(spoken_text, engine=engine_class)
-    temporary_path = (os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav")
-                      if verification != "off" or selected is not None else None)
+    if temporary_path is None and (verification != "off" or selected is not None):
+        temporary_path = os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav")
 
     def discard_abandoned():
         if temporary_path:
@@ -1421,8 +1421,13 @@ async def _render_longform_sse(
                     interrupted = True
                     break
             tracker.start_chapter(i)
+            # Own the path before a progress yield can suspend the stream.
+            # The worker also removes it if it publishes after cancellation.
+            if verification != "off" or selected_takes:
+                verified_paths.append(os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav"))
             task = asyncio.ensure_future(_run_chapter(
                 chapter, default_voice=default_voice, language=resolved_lang,
+                **({"temporary_path": verified_paths[-1]} if verified_paths else {}),
                 opts=opts, voice_map=voice_map, lexicon=lexicon,
                 cache_dir=cache_dir, lease=voice_lease, cache_lease=cache_lease,
                 reserve_cache=reserve_cache, on_progress=_progress_sink(i),
@@ -1448,7 +1453,7 @@ async def _render_longform_sse(
             except StaleReview as exc:
                 longform_resume.clear_manifest(job_type, job_id)
                 _retire_failed(job_store, job_id, str(exc))
-                yield _emit({"type": "error", "error": str(exc), "reason": str(exc)})
+                yield _emit({"type": "error", "error": str(exc), "reason": str(exc), "review_expired": True})
                 return
             except Exception as e:  # isolate a bad chapter — keep going
                 logger.warning("[%s] chapter %d (%s) failed to render",
@@ -1500,8 +1505,6 @@ async def _render_longform_sse(
                     task.cancel()
                     task.add_done_callback(
                         lambda t: t.cancelled() or t.exception())
-            if (seg_stats or {}).get("verification"):
-                verified_paths.append(wav_path)
             chapter_files.append(wav_path)
             chapter_ms = round(dur * 1000)
             chapters_meta.append((chapter.title, int(chapter_ms)))
@@ -1522,7 +1525,7 @@ async def _render_longform_sse(
                 longform_resume.clear_manifest(job_type, job_id)
                 reason = "The original performance changed. Review the narration again."
                 _retire_failed(job_store, job_id, reason)
-                yield _emit({"type": "error", "error": reason, "reason": reason})
+                yield _emit({"type": "error", "error": reason, "reason": reason, "review_expired": True})
                 return
             if review:
                 ev["verification"] = {key: value for key, value in review.items() if key != "examples"}

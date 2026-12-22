@@ -185,3 +185,27 @@ def test_custom_cached_recognizer_uses_snapshot_path(monkeypatch, tmp_path):
     monkeypatch.setattr(models, "snapshot_is_complete", lambda meta, path: True)
     with asr_backend.local_sources_only():
         assert asr_backend._local_model_source("my-org/custom") == str(tmp_path)
+
+
+def test_local_whisper_load_requires_tokenizer(tmp_path):
+    from services import asr_backend
+
+    (tmp_path / "model.bin").write_bytes(b"weights")
+    with asr_backend.local_sources_only():
+        with pytest.raises(FileNotFoundError):
+            asr_backend._whisper_source(str(tmp_path))
+        (tmp_path / "tokenizer.json").write_text("{}")
+        assert asr_backend._whisper_source(str(tmp_path)) == str(tmp_path)
+
+
+def test_funasr_follows_configuration_metadata(tmp_path):
+    from services import asr_backend
+
+    folder = str(tmp_path)
+    backend = SimpleNamespace(id="funasr", _model_name=folder, _vad_model=folder, _spk_model="")
+    (tmp_path / "model.pt").write_bytes(b"weights")
+    (tmp_path / "configuration.json").write_text('{"file_path_metas":{"config":"other.yaml"}}')
+    (tmp_path / "other.yaml").write_text(
+        "tokenizer: [HuggingfaceTokenizer]\ntokenizer_conf: [{init_param_path: remote/model}]\n"
+    )
+    assert not asr_backend._bind_installed_asr(backend)
