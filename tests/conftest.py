@@ -5,6 +5,9 @@ import sys
 import tempfile
 import time
 
+# Before any test loads ONNX Runtime, which otherwise reports usage to Microsoft.
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+
 # Backend runs with `--app-dir backend`, so tests must do the same.
 _BACKEND = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend"))
 if _BACKEND not in sys.path:
