@@ -65,3 +65,52 @@ def test_batch_whole_line_deletion_never_dispatches_empty_speech(
     actual = [text for group in batches for text in group] + [text for text, _kw in fake_engine.calls]
     assert actual == ["dogs"]
     assert not job.get("warnings")
+
+
+@pytest.mark.usefixtures("asr_model_installed")
+def test_native_batch_forwards_the_voice_seed_to_seed_capable_engines(
+    batch_env, monkeypatch,
+):
+    """A designed voice's seed must reach ``generate_batch`` (MLX ignores
+    ``torch.manual_seed``), so one speaker holds across batches."""
+    batch, make_job = batch_env
+    tb = importlib.import_module("services.tts_backend")
+    calls = []
+
+    class _SeededBatchEngine(tb.TTSBackend):
+        id = "fake-seeded-batch"
+        display_name = "Fake Seeded Batch Engine"
+        supports_cloning = True
+        supports_generation_seed = True
+        gpu_compat = ("cpu",)
+        sample_rate = 24000
+        supported_languages = ["multi"]
+
+        @classmethod
+        def is_available(cls):
+            return True, "ready"
+
+        def generate(self, text, **kw):  # pragma: no cover
+            raise AssertionError("native batch should not use single-item generate")
+
+        def generate_batch(self, texts, **kw):
+            calls.append(kw)
+            return [torch.zeros(1, 24000) for _ in texts]
+
+    monkeypatch.setitem(tb._REGISTRY, "fake-seeded-batch", _SeededBatchEngine)
+    tb.reset_active_backend()
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "fake-seeded-batch")
+    monkeypatch.setenv(batch.BATCH_WIDTH_ENV, "4")
+    real_voice = batch._batch_voice
+    monkeypatch.setattr(
+        batch, "_batch_voice", lambda vid: dict(real_voice(vid), seed=1234))
+
+    async def transcript(*_a, **_k):
+        return ([dict(id=str(i), start=float(i), end=float(i + 1), text=f"line {i}")
+                 for i in range(4)], "en")
+
+    monkeypatch.setattr("services.asr_backend.run_transcribe_guarded", transcript)
+    job = make_job("native-batch-seed")
+    asyncio.run(batch._run_batch_pipeline(job["id"], job))
+    assert calls and all(kw.get("seed") == 1234 for kw in calls), calls
+    assert not job.get("warnings"), job.get("warnings")

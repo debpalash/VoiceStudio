@@ -421,7 +421,9 @@ _UPLOAD_CHUNK_BYTES = 1024 * 1024
 async def _resolve_batch_execution(voice: dict):
     """Resolve the local TTS backend for a batch job."""
     ensure_active_engine_licence()
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    engine_id = effective_engine_id(active_backend_id())
     backend = await resolve_generation_backend(
         require_cloning=voice["requires_cloning"],
         cloning_purpose="this batch job's pinned voice",
@@ -799,8 +801,10 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                 ]
 
                 def _render_native_batch():
-                    if voice["seed"] is not None:
-                        torch.manual_seed(voice["seed"])
+                    # Same seeding as the per-segment path: re-seeds torch and
+                    # forwards the seed to engines that take one (MLX), so a
+                    # designed speaker stays fixed across batches (#3730).
+                    seed_kw = seed_engine_call(voice["seed"], backend)
                     generated = backend.generate_batch(
                         batch_texts,
                         language=target_lang,
@@ -813,6 +817,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                         speed=1.0,
                         denoise=True,
                         postprocess_output=_batch_postprocess,
+                        **seed_kw,
                     )
                     if len(generated) != len(batch_indices):
                         raise RuntimeError(
