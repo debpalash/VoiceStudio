@@ -1,0 +1,65 @@
+"""A request holding a dropped MLX engine must not load it a second time (#4912 review)."""
+from __future__ import annotations
+
+import weakref
+
+import pytest
+
+from engines.omnivoice_mlx.backend import OmniVoiceMLXBackend
+from services import tts_backend
+
+
+@pytest.fixture
+def loads(monkeypatch):
+    for name in ("_ENGINE_INSTANCES", "_ENGINE_IN_USE", "_RETIRED_ENGINES", "_ENGINE_LAST_USED"):
+        monkeypatch.setattr(tts_backend, name, {})
+    monkeypatch.setattr(tts_backend, "_DROPPED_ENGINES", weakref.WeakSet())
+    monkeypatch.setattr(tts_backend, "_active_instance", None)
+    monkeypatch.setattr(tts_backend, "ensure_engine_licence", lambda _cls: None)
+    loaded: list[OmniVoiceMLXBackend] = []
+
+    def load(self):
+        if self._model is None:
+            self._model = object()
+            loaded.append(self)
+        return self._model
+
+    monkeypatch.setattr(OmniVoiceMLXBackend, "_ensure_loaded", load)
+    yield loaded
+    for engine in {id(e): e for e in loaded}.values():
+        engine.shutdown_broker()
+
+
+def test_a_dropped_engine_hands_over_to_the_cached_one(loads):
+    held = tts_backend.get_engine_instance(OmniVoiceMLXBackend)
+    assert tts_backend.drop_engine_instance("omnivoice-mlx")
+
+    held.ensure_ready()
+    current = tts_backend._ENGINE_INSTANCES[OmniVoiceMLXBackend]
+    assert current is not held
+    assert loads == [current]
+    assert held._model is None and held._broker is None
+
+    seen = []
+    held._enqueue(lambda broker: seen.append(broker))
+    assert seen == [current._broker]
+    current.ensure_ready()
+    assert loads == [current]  # one model, and the cache can free it
+    assert not tts_backend._ENGINE_IN_USE
+
+
+def test_a_live_engine_loads_itself(loads):
+    engine = tts_backend.get_engine_instance(OmniVoiceMLXBackend)
+    engine.ensure_ready()
+    engine.ensure_ready()
+    assert loads == [engine]
+
+
+def test_an_engine_dropped_during_a_request_finishes_it_then_unloads(loads):
+    engine = tts_backend.get_engine_instance(OmniVoiceMLXBackend)
+    with tts_backend.engine_in_use(engine):
+        tts_backend.drop_engine_instance("omnivoice-mlx")
+        engine.ensure_ready()
+        assert loads == [engine]
+        assert OmniVoiceMLXBackend not in tts_backend._ENGINE_INSTANCES
+    assert engine._model is None and engine._broker is None

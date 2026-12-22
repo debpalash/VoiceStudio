@@ -5634,6 +5634,18 @@ def engine_dropped(instance) -> bool:
             return False
 
 
+def engine_released(instance) -> bool:
+    """True when ``instance`` was dropped and its unload is no longer pending.
+
+    A dropped engine that a request still leases is parked until the lease ends
+    and may keep serving it; once released, loading it again would leave a model
+    outside the cache that nothing ever frees.
+    """
+    with _ENGINE_CACHE_LOCK:
+        parked = any(old is instance for old in _RETIRED_ENGINES.get(type(instance), ()))
+        return engine_dropped(instance) and not parked
+
+
 def _retire_engine(instance) -> bool:
     """Unload a replaced model once every request holding its class has finished.
 

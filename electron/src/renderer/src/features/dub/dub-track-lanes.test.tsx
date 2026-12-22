@@ -153,6 +153,39 @@ it('leaves the background out for a dub previewed without it', async () => {
   expect(heard()).toEqual(['dubbed']);
 });
 
+it('keeps a background boosted over 100% as loud as the preview had it', async () => {
+  const gains = new Map<HTMLMediaElement, { value: number }>();
+  let last = { value: 1 };
+  vi.stubGlobal(
+    'AudioContext',
+    class extends FakeAudioContext {
+      createGain = () => ({ gain: (last = { value: 1 }), connect: () => {} });
+      createMediaElementSource = (media?: HTMLMediaElement) => {
+        gains.set(media!, last);
+        return { connect: () => {} };
+      };
+    },
+  );
+  vi.resetModules();
+  const { DubSegmentTimeline: Fresh } = await import('./dub-segment-timeline');
+  const base = setup();
+  cleanup();
+  const at = (bedLevel: number) =>
+    ({
+      ...base.model,
+      preview: 'es',
+      session: { ...base.model.session, exportOptions: { preserveBg: true, bedLevel } },
+    }) as DubPageModel;
+  const view = render(<Fresh model={at(250)} />);
+  fireEvent.click(tracks());
+  await loadAll();
+  const player = audio('background');
+  await vi.waitFor(() => expect(gains.get(player)?.value).toBe(2.5));
+  expect(player.volume).toBe(1);
+  await act(async () => view.rerender(<Fresh model={at(50)} />));
+  expect([gains.get(player)!.value, player.volume]).toEqual([1, 0.5]);
+});
+
 it('silences every lane with the preview mute, and never changes that mute', async () => {
   const { master } = setup();
   master.muted = true; // muted before Tracks

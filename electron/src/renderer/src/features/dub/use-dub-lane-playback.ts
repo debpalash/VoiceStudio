@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { followPlayer, LANES, type LaneId } from './dub-lanes';
-import { silencePreview } from './preview-silencer';
+import { boostMedia, silencePreview } from './preview-silencer';
 
 type Flags = Record<LaneId, boolean>;
 
@@ -104,6 +104,9 @@ export function useDubLanePlayback({
 
   useEffect(() => {
     sync.current();
+    // The part of the level an element's own volume cannot reach (over 100%).
+    const background = players.current.background;
+    if (background) boostMedia(background, backgroundGain);
   });
 
   // `failed`: the preview cannot be silenced here, so it stays the sound.

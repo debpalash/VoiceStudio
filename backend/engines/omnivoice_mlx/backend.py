@@ -409,10 +409,25 @@ class OmniVoiceMLXBackend(TTSBackend):
                 )
             return self._broker
 
+    def _current(self) -> "OmniVoiceMLXBackend":
+        """This engine, or the cached one when this one was already released.
+
+        A request can look the engine up, wait on something else, and get here
+        after a runner switch or idle sweep freed it (``engine_released``).
+        Call it inside ``engine_in_use``: a drop from then on waits for the lease.
+        """
+        from services.tts_backend import engine_released, get_engine_instance
+
+        return get_engine_instance(type(self)) if engine_released(self) else self
+
     def _enqueue(self, put):
         """Queue on the live broker; atomic against unload() retiring it."""
-        with self._broker_lock:
-            return put(self._get_broker())
+        from services.tts_backend import engine_in_use
+
+        with engine_in_use(self):
+            live = self._current()
+            with live._broker_lock:
+                return put(live._get_broker())
 
     def shutdown_broker(self) -> None:
         with self._broker_lock:
@@ -422,15 +437,16 @@ class OmniVoiceMLXBackend(TTSBackend):
 
     def ensure_ready(self) -> None:
         """Load on the broker thread, the only thread that touches the model."""
-        if self._model is None:
-            # Hold an engine lease across the cold load: a runner switch that
-            # retires this engine meanwhile defers unload() until the load
-            # finishes, so unload (waiting for _model_lock, held by the load)
-            # and the load never wait on each other.
-            from services.tts_backend import engine_in_use
+        # Hold an engine lease across the cold load: a runner switch that
+        # retires this engine meanwhile defers unload() until the load
+        # finishes, so unload (waiting for _model_lock, held by the load)
+        # and the load never wait on each other.
+        from services.tts_backend import engine_in_use
 
-            with engine_in_use(self):
-                self._enqueue(lambda b: b.call(self._load_locked)).result()
+        with engine_in_use(self):
+            live = self._current()
+            if live._model is None:
+                live._enqueue(lambda b: b.call(live._load_locked)).result()
 
     def _load_locked(self) -> None:
         # Returns nothing: the broker's control future must not keep a second
