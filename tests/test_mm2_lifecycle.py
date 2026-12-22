@@ -11,6 +11,7 @@ import asyncio
 import importlib
 import os
 import sys
+import weakref
 
 import pytest
 
@@ -23,6 +24,13 @@ import api.routers.setup.download as dl
 
 def _run(coro):
     return asyncio.run(coro)
+
+
+@pytest.fixture(autouse=True)
+def _own_sidecar_registry(monkeypatch):
+    """The registry is process-wide: an engine another test left running on the
+    same worker would be counted (and shut down) here."""
+    monkeypatch.setattr(sb, "_LIVE_BACKENDS", weakref.WeakSet())
 
 
 # ── MM2-01 / MM2-02: registry reuse + unload-on-switch ──────────────────────
