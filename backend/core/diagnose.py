@@ -212,6 +212,7 @@ def _diagnostic_catalogue(module, family: str) -> list[dict]:
 def _check_engines() -> dict:
     try:
         from services import tts_backend
+        # runner-agnostic on purpose: diagnostics display; generation routes map it with effective_engine_id().
         active = tts_backend.active_backend_id()
         backends = _diagnostic_catalogue(tts_backend, "tts")
     except Exception as e:
@@ -326,6 +327,7 @@ def _check_deep_synthesis() -> dict:
         with cancellation.activate():
             backend = get_active_tts_backend(model=mm.model)
             wav = backend.generate("Diagnostics check, one two three.", num_step=4)
+            # runner-agnostic on purpose: diagnostics label of the engine it just ran; generation routes map it with effective_engine_id().
             return active_backend_id(), int(wav.shape[-1]) / max(1, backend.sample_rate)
 
     t0 = _time.perf_counter()
@@ -416,6 +418,7 @@ def run_diagnostics(include_network: bool = True, deep: bool = False) -> dict:
         active = "unknown"
         try:
             module = importlib.import_module(f"services.{family}_backend")
+            # runner-agnostic on purpose: diagnostics catalogue display; generation routes map it with effective_engine_id().
             active = module.active_backend_id()
             rows = _diagnostic_catalogue(module, family)
             row = next((item for item in rows if item.get("id") == active), None)
