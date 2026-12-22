@@ -136,7 +136,9 @@ def _torch_unusable(host_code: str, compat: tuple) -> str:
     return "host_gpu_unusable"
 
 
-def _engine_entry(row: dict, kind: str, host_code: str) -> dict[str, Any]:
+def _engine_entry(
+    row: dict, kind: str, host_code: str, *, self_test_failed: bool = False,
+) -> dict[str, Any]:
     compat = tuple(row.get("gpu_compat") or ())
     status = row.get("routing_status")
     device = row.get("effective_device") or "cpu"
@@ -154,6 +156,8 @@ def _engine_entry(row: dict, kind: str, host_code: str) -> dict[str, Any]:
             # A sidecar in its own venv (IndexTTS) has its own PyTorch build,
             # so the parent's missing kernels say nothing about its device.
             and not row.get("own_torch_build")
+            # The self-test verdict moves only engines whose loader reads it.
+            and not (self_test_failed and row.get("ignores_self_test"))
         ):
             device, code = "cpu", _torch_unusable(host_code, compat)
         else:

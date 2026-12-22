@@ -14,7 +14,7 @@ import functools
 import logging
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from pathlib import Path
 
 from .vulkan_parse import (
@@ -98,8 +98,13 @@ def _probe(fallback: Callable[[], list[dict]] | None) -> VulkanProfile:
 
 
 @functools.lru_cache(maxsize=1)
-def detect_vulkan_profile(fallback: Callable[[], list[dict]] | None = None) -> VulkanProfile:
-    """Allow a native runtime to supply its own probe when Vulkan Tools is absent."""
+def detect_vulkan_profile(
+    fallback: Callable[[], list[dict]] | None = None, bundle: Hashable = None,
+) -> VulkanProfile:
+    """Allow a native runtime to supply its own probe when Vulkan Tools is absent.
+
+    ``bundle`` identifies the runtime behind ``fallback``: a new one is probed again.
+    """
     try:
         return _probe(fallback)
     except Exception:

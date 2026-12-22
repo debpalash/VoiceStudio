@@ -30,9 +30,9 @@ _REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_REPO / "scripts"))
 from dump_api_routes import SNAPSHOT  # noqa: E402
 
-#: Floor for the route census below; the live surface is 445 lines. Kept within
+#: Floor for the route census below; the live surface is 447 lines. Kept within
 #: 10% of reality by `test_the_route_floor_never_drifts_far_below_the_surface`.
-_ROUTE_FLOOR = 420
+_ROUTE_FLOOR = 430
 
 
 @pytest.fixture(scope="module")

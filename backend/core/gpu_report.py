@@ -69,8 +69,8 @@ def build_gpu_report(
         else:
             options = ()
     engines = [
-        *(_engine_entry(r, "tts", host_code) for r in tts_rows),
-        *(_engine_entry(r, "asr", host_code) for r in asr_rows),
+        *(_engine_entry(r, "tts", host_code, self_test_failed=rocm_failed) for r in tts_rows),
+        *(_engine_entry(r, "asr", host_code, self_test_failed=rocm_failed) for r in asr_rows),
     ]
     return {
         "platform": plat_key,
@@ -147,8 +147,17 @@ def collect_gpu_report() -> dict[str, Any]:
         Asks the cheap ``shares_parent_torch()`` and never ``venv_python()``,
         which for some engines (IndexTTS) probes imports or bootstraps a venv:
         opening Settings must not start an engine setup.
+
+        Also mark the engines whose loader never reads the parent's GPU
+        self-test: its failure does not move them to the CPU.
         """
+        from services.engine_routing import parent_self_test_policy
+
         for row in rows_:
+            try:
+                row["ignores_self_test"] = parent_self_test_policy(registry[row["id"]]) == "independent"
+            except Exception:  # noqa: BLE001 - unknown policy: keep the host verdict
+                row["ignores_self_test"] = False
             if row.get("isolation_mode") != "subprocess":
                 continue
             try:

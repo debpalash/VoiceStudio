@@ -5163,7 +5163,10 @@ _FW_ALIAS_REPOS = {
 def _fw_repo(name: str) -> str | None:
     """HF repo for a faster-whisper/WhisperX model name (alias or repo id)."""
     name = (name or "").strip()
-    return name if "/" in name else _FW_ALIAS_REPOS.get(name.lower())
+    # A local model directory is its own source, however the OS spells paths.
+    if "/" in name or os.path.isdir(name):
+        return name
+    return _FW_ALIAS_REPOS.get(name.lower())
 
 
 def _local_model_source(name: str) -> str:
@@ -5465,6 +5468,8 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
                     "recommended": None,
                 }
             return None  # explicit opt-in engine — can't (and shouldn't) preflight
+        if os.path.isdir(repo):
+            return None  # weights the user supplied: loaded from there, never downloaded
         from api.routers.setup.models import get_model_catalog
         if require_installed:
             if _repo_installed(repo, refresh=True):
