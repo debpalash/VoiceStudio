@@ -72,15 +72,19 @@ const wantedBoost = new WeakMap<HTMLMediaElement, number>();
 /** Play `media` louder than its own volume allows. A gain up to 1 needs no boost. */
 export function boostMedia(media: HTMLMediaElement, gain: number): void {
   const boost = Math.max(1, gain);
+  // Setup applies whatever was asked for last, even once the graph exists.
+  const settingUp = wantedBoost.has(media);
+  if (settingUp) {
+    wantedBoost.set(media, boost);
+    return;
+  }
   const route = routes.get(media);
   if (route) {
     route.gain.gain.value = boost;
     return;
   }
-  const settingUp = wantedBoost.has(media);
-  if (!settingUp && boost === 1) return;
+  if (boost === 1) return;
   wantedBoost.set(media, boost);
-  if (settingUp) return;
   void routed(media).then((ready) => {
     if (ready) ready.gain.gain.value = wantedBoost.get(media) ?? 1;
     wantedBoost.delete(media);

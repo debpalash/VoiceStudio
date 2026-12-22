@@ -354,3 +354,28 @@ it('still plays the other voice over a preview it cannot silence', async () => {
   expect(new Set(played)).toEqual(new Set([audio('dubbed')])); // never what the preview has
   expect(audio('dubbed').muted).toBe(false);
 });
+
+it('keeps the newest background level when it changes during setup', async () => {
+  const waiting: (() => void)[] = [];
+  vi.stubGlobal(
+    'AudioContext',
+    class extends FakeAudioContext {
+      resume = () => new Promise<void>((resolve) => waiting.push(resolve));
+    },
+  );
+  vi.resetModules();
+  const { boostMedia } = await import('./preview-silencer');
+  const media = document.createElement('audio');
+  const settle = async () => {
+    waiting.splice(0).forEach((resume) => resume());
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+  boostMedia(media, 3);
+  await settle(); // the graph exists, but its second resume is still pending
+  expect(waiting.length).toBe(1);
+  boostMedia(media, 2);
+  await settle();
+  expect(gain.value).toBe(2);
+  boostMedia(media, 1);
+  expect(gain.value).toBe(1);
+});
