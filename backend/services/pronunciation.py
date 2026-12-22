@@ -42,7 +42,14 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from core.language_variants import VARIANT_CODES as _VARIANT_CODES
+from services.cmu_arpabet import CMU_TAG_RE, CMU_TOKEN
 from services.dub_qc import _NO_SPACE_SCRIPT
+from services.expression import (
+    COSYVOICE_INLINE_TAGS,
+    DRAMA3_INLINE_TAGS,
+    OMNIVOICE_INLINE_TAGS,
+)
+from services.reference_transcript import _CONTROL_TAG_RE, _EMOTION_TAG_RE
 
 logger = logging.getLogger("omnivoice.pronunciation")
 
@@ -64,16 +71,15 @@ def phoneme_formats_for_engine(engine=None) -> tuple[str, ...]:
         return ()
     if isinstance(engine, str):
         bid = engine.strip().lower()
-        found = _ENGINE_PHONEME_FORMATS.get(bid)
-        if found is not None:
-            return found
-        tts_mod = sys.modules.get("services.tts_backend")
-        registry = getattr(tts_mod, "_REGISTRY", None) if tts_mod is not None else None
-        if isinstance(registry, dict):
-            cls = registry.get(bid) or registry.get(engine.strip())
-            if cls is not None:
-                return phoneme_formats_for_engine(cls)
-        return ()
+        # The registry synthesis resolves through is the authority; the static
+        # table only covers callers that have not loaded it.
+        resolve = getattr(sys.modules.get("services.tts_backend"), "get_backend_class", None)
+        if resolve is not None:
+            try:
+                return phoneme_formats_for_engine(resolve(bid))
+            except Exception:  # noqa: BLE001 — unknown or unimportable engine
+                logger.debug("No registered engine for phoneme lookup", exc_info=True)
+        return _ENGINE_PHONEME_FORMATS.get(bid, ())
     declared = getattr(engine, "phoneme_formats", None)
     if isinstance(declared, (tuple, list, set, frozenset)):
         items = sorted(declared, key=str) if isinstance(declared, (set, frozenset)) else declared
@@ -99,11 +105,6 @@ def phoneme_formats_for_engine(engine=None) -> tuple[str, ...]:
 # (15 vowels with optional stress digit 0-2, plus 24 consonants without
 # stress digits).
 IPA_BAD = re.compile(r"[\[\]\|\x00-\x1f]")
-CMU_TOKEN = re.compile(
-    r"^(?:(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[0-2]?|"
-    r"B|CH|D|DH|F|G|HH|JH|K|L|M|N|NG|P|R|S|SH|T|TH|V|W|Y|Z|ZH)$",
-    re.IGNORECASE,
-)
 
 
 def phonemes_ok(kind: str, text: str) -> bool:
@@ -1179,28 +1180,56 @@ def inert_entries_for_language(
 # chars is far more than any real ``[[term|replacement]]`` needs.
 _INLINE_RE = re.compile(r"\[\[([^\]]{0,256})\]\]")
 _SPELL_TAG_RE = re.compile(r"\[(/?)spell\]", re.IGNORECASE)
-# Protected spans skipped by dictionary matching and inert-entry scanning:
-#   1. Inline ``[[term|replacement]]`` / ``[[replacement]]`` overrides (resolved)
-#   2. Multiline ``[emotion:...]`` directions (preserved verbatim)
-#   3. Single-line ``[...]`` speech controls (``[slow]``, ``[pause ...]``,
-#      ``[voice:...]``, ``[laughter]``, lowered ``[B EY1 S]``, etc.)
-# Each alternative forbids inner ``[`` / ``]`` (or caps ``[[...]]`` at 256 chars),
-# keeping matching strictly linear (ReDoS-safe).
-_PROTECTED_SPAN_RE = re.compile(
+# Every bracketed span: an inline override (group 1), a multiline
+# ``[emotion:...]`` direction, or a single-line ``[...]``. No alternative allows
+# an inner bracket (``[[...]]`` is capped), so matching stays linear.
+_BRACKET_TOKEN_RE = re.compile(
     r"\[\[([^\]]{0,256})\]\]"
     r"|\[emotion:[^\[\]]*\]"
     r"|\[[^\[\]\n]*\]",
     re.IGNORECASE,
 )
+_REACTION_TAGS = frozenset(
+    tag.lower()
+    for tags in (OMNIVOICE_INLINE_TAGS, COSYVOICE_INLINE_TAGS, DRAMA3_INLINE_TAGS)
+    for tag in tags
+)
+
+
+def _is_control_tag(tag: str) -> bool:
+    """True for a recognised speech control, reaction tag or phoneme markup.
+
+    Only these are protected from the dictionary. Any other bracketed text is
+    ordinary text (``docs/specs/01-expressive-tts.md``).
+    """
+    return (
+        tag.lower() in _REACTION_TAGS
+        or _CONTROL_TAG_RE.fullmatch(tag) is not None
+        or _EMOTION_TAG_RE.fullmatch(tag) is not None
+        or CMU_TAG_RE.fullmatch(tag) is not None
+    )
+
+
+def _named_tags(rows, lexicon: Optional[dict] = None) -> frozenset[str]:
+    """Saved terms that are a whole bracket tag: naming one opts it back in."""
+    terms = [str(t) for t in normalize_lexicon(lexicon)]
+    for row in rows:
+        try:
+            terms.append(str(row["term"] or "").strip())
+        except (KeyError, IndexError, TypeError):
+            continue
+    return frozenset(t.lower() for t in terms if t.startswith("[") and t.endswith("]"))
 
 
 def _plain_text_segments(text: str) -> list[str]:
-    """Return spoken segments of ``text`` outside inline overrides and bracket tags."""
+    """Spoken segments of ``text`` outside inline overrides and control tags."""
     if "[" not in text:
         return [text]
     segs: list[str] = []
     last = 0
-    for m in _PROTECTED_SPAN_RE.finditer(text):
+    for m in _BRACKET_TOKEN_RE.finditer(text):
+        if m.group(1) is None and not _is_control_tag(m.group(0)):
+            continue
         if m.start() > last:
             segs.append(text[last:m.start()])
         last = m.end()
@@ -1237,41 +1266,55 @@ def _apply_matcher_and_overrides(
     text: str,
     matcher,
     *,
-    spell_matcher=None,
-    protect_spell: bool = False,
+    literal_matcher=None,
+    lowers_phonemes: bool = False,
+    named_tags: frozenset[str] = frozenset(),
 ) -> str:
+    """Apply ``matcher`` to the spoken parts of ``text`` and resolve ``[[…]]``.
+
+    With ``lowers_phonemes``, ``literal_matcher`` is the respelling-only matcher
+    used inside ``[spell]`` and inside bracketed text that is not a control,
+    where phoneme markup would be spelled out or nest its brackets.
+    """
     if not text:
         return text or ""
-    if matcher is None and (not protect_spell or spell_matcher is None):
+    if not lowers_phonemes:
+        literal_matcher = matcher
+    if matcher is None and literal_matcher is None:
         return apply_inline_overrides(text)
     if "[" not in text:
         return matcher(text) if matcher is not None else text
+
+    def apply(active, piece: str) -> str:
+        return active(piece) if active is not None else piece
+
     out: list[str] = []
     spell_depth = 0
     last = 0
-    for m in _PROTECTED_SPAN_RE.finditer(text):
+    for m in _BRACKET_TOKEN_RE.finditer(text):
+        tag = m.group(0)
+        inline = m.group(1) is not None
+        control = not inline and _is_control_tag(tag)
+        if not inline and not control and not lowers_phonemes:
+            continue  # ordinary text: matched together with its surroundings
         piece = text[last:m.start()]
         if piece:
-            active = spell_matcher if (protect_spell and spell_depth > 0) else matcher
-            out.append(active(piece) if active is not None else piece)
-        if m.group(1) is not None:
+            out.append(apply(literal_matcher if spell_depth else matcher, piece))
+        if inline:
             out.append(_inline_replacement(m))
-        else:
-            tag = m.group(0)
+        elif tag.lower() in named_tags:
+            out.append(apply(matcher, tag))
+        elif control:
             out.append(tag)
-            if protect_spell:
-                sm = _SPELL_TAG_RE.fullmatch(tag)
-                if sm is not None:
-                    if sm.group(1) == "/":
-                        if spell_depth > 0:
-                            spell_depth -= 1
-                    else:
-                        spell_depth += 1
+            spell = _SPELL_TAG_RE.fullmatch(tag)
+            if spell is not None:
+                spell_depth = max(0, spell_depth - 1) if spell.group(1) else spell_depth + 1
+        else:
+            out.append(apply(literal_matcher, tag))
         last = m.end()
     tail = text[last:]
     if tail:
-        active = spell_matcher if (protect_spell and spell_depth > 0) else matcher
-        out.append(active(tail) if active is not None else tail)
+        out.append(apply(literal_matcher if spell_depth else matcher, tail))
     return "".join(out)
 
 
@@ -1286,7 +1329,9 @@ def apply_lexicon_and_overrides(text: str, lexicon: Optional[dict]) -> str:
     """
     if not text:
         return text or ""
-    return _apply_matcher_and_overrides(text, _lexicon_matcher(lexicon))
+    return _apply_matcher_and_overrides(
+        text, _lexicon_matcher(lexicon), named_tags=_named_tags((), lexicon),
+    )
 
 
 def apply_pronunciation(
@@ -1324,14 +1369,15 @@ def apply_pronunciation(
     rows = entries or []
     rows_key = _rows_key(rows)
     matcher = _cached_matcher(rows, rows_key, language, profile_id, lexicon, engine)
-    protect_spell = bool(phoneme_formats_for_engine(engine)) and "[spell" in text.lower()
-    spell_matcher = (
+    lowers = bool(phoneme_formats_for_engine(engine)) and "[" in text
+    literal = (
         _cached_matcher(rows, rows_key, language, profile_id, lexicon, None)
-        if protect_spell
+        if lowers
         else None
     )
     return _apply_matcher_and_overrides(
-        text, matcher, spell_matcher=spell_matcher, protect_spell=protect_spell,
+        text, matcher, literal_matcher=literal, lowers_phonemes=lowers,
+        named_tags=_named_tags(rows, lexicon),
     )
 
 
@@ -1507,21 +1553,48 @@ def prepare_speech_text(
     )
 
 
-def speech_text_preparer(*, dictionary: Optional[bool] = None, engine=None) -> Callable[..., str]:
+class PreparedText(str):
+    """Engine input that carries its readable text when the two differ.
+
+    ``transcript`` is the same speech without lowered phoneme markup
+    (respellings kept): what history, reference transcripts and character
+    counts store. Any string operation returns a plain ``str``, so read it
+    from the value the preparer returned, with :func:`transcript_of`.
+    """
+
+    transcript: str
+
+    def __new__(cls, spoken: str, transcript: str) -> "PreparedText":
+        value = super().__new__(cls, spoken)
+        value.transcript = transcript
+        return value
+
+
+def transcript_of(prepared: str) -> str:
+    """The readable text of a preparer's result, as a plain ``str``."""
+    return str(getattr(prepared, "transcript", prepared))
+
+
+def speech_text_preparer(
+    *, dictionary: Optional[bool] = None, engine=None, rows=None,
+) -> Callable[..., str]:
     """Snapshot saved entries for one render, including batch/retry attempts.
 
     Prepared cache inputs and actual inference must use the same substitutions
     even when another request edits the dictionary while a render is running.
     Each new render reads fresh entries; no process-wide cache can go stale.
+    ``rows`` supplies the entries for a caller that already loaded them.
     """
-    enabled = dictionary_enabled() if dictionary is None else dictionary
-    try:
-        rows = load_entries_from_db() if enabled else []
-    except Exception:  # noqa: BLE001 — same missing/locked-DB fallback as Generate
-        rows = []
+    if rows is None:
+        enabled = dictionary_enabled() if dictionary is None else dictionary
+        try:
+            rows = load_entries_from_db() if enabled else []
+        except Exception:  # noqa: BLE001 — same missing/locked-DB fallback as Generate
+            rows = []
     # Key the snapshot once; every segment of the batch then reuses one matcher.
     rows_key = _rows_key(rows)
-    has_phoneme_lowering = bool(phoneme_formats_for_engine(engine))
+    named_tags = _named_tags(rows)
+    lowering = bool(phoneme_formats_for_engine(engine))
 
     def prepare(text: str, language: Optional[str] = None, *, profile_id: Optional[str] = None) -> str:
         from services.text_normalization import normalize_for_tts
@@ -1531,15 +1604,24 @@ def speech_text_preparer(*, dictionary: Optional[bool] = None, engine=None) -> C
         normalized = normalize_for_tts(text.strip(), language)
         if not normalized:
             return ""
-        matcher = _cached_matcher(rows, rows_key, language, profile_id, None, engine)
-        protect_spell = has_phoneme_lowering and "[spell" in normalized.lower()
-        spell_matcher = (
-            _cached_matcher(rows, rows_key, language, profile_id, None, None)
-            if protect_spell
-            else None
-        )
-        return _apply_matcher_and_overrides(
-            normalized, matcher, spell_matcher=spell_matcher, protect_spell=protect_spell,
-        ).strip()
+
+        def substitute(target) -> str:
+            matcher = _cached_matcher(rows, rows_key, language, profile_id, None, target)
+            lowers = bool(phoneme_formats_for_engine(target)) and "[" in normalized
+            literal = (
+                _cached_matcher(rows, rows_key, language, profile_id, None, None)
+                if lowers
+                else None
+            )
+            return _apply_matcher_and_overrides(
+                normalized, matcher, literal_matcher=literal, lowers_phonemes=lowers,
+                named_tags=named_tags,
+            ).strip()
+
+        spoken = substitute(engine)
+        if not lowering:
+            return spoken
+        transcript = substitute(None)
+        return spoken if transcript == spoken else PreparedText(spoken, transcript)
 
     return prepare

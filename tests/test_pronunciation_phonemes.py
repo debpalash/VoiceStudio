@@ -24,6 +24,13 @@ import torch
 from test_text_normalization_routes import client, fake_engine  # noqa: F401
 
 
+@pytest.fixture(autouse=True)
+def _switches_on(monkeypatch):
+    """These tests describe the default switches, whatever the shell exports."""
+    monkeypatch.setenv("OMNIVOICE_PRONUNCIATION", "1")
+    monkeypatch.setenv("OMNIVOICE_TEXT_NORMALIZATION", "1")
+
+
 def _use_isolated_db(monkeypatch, tmp_path, filename: str):
     db = importlib.import_module("core.db")
     monkeypatch.setattr(db, "DB_PATH", str(tmp_path / filename))
@@ -607,9 +614,9 @@ def test_multilingual_chunk_and_phoneme_fuzz_1000_cases():
         expected_counts = {tag: spoken.count(tag) for tag in protected}
         for max_chars in (45, 90):
             chunks = split_text_into_chunks(spoken, max_chars=max_chars)
-            joined = " ".join(chunks)
+            # Per chunk: rejoining would repair a tag split at its own space.
             for tag, count in expected_counts.items():
-                assert joined.count(tag) == count
+                assert sum(c.count(tag) for c in chunks) == count
             for c in chunks:
                 assert not unicodedata.category(c[0]).startswith("M")
 
@@ -814,13 +821,11 @@ def test_spell_tag_skips_phoneme_lowering_but_preserves_outside_and_respelling(t
         "Please [R EH1 D] [spell]read[/spell], then [slow][spell]read[/spell][/slow] and [spell]U.S.A.[/spell]."
     )
     spans = plan_spans(out)
+    # Spelled runs stay in their surrounding speech unless the speed changes.
     assert [s.text for s in spans] == [
-        "Please [R EH1 D] ",
+        "Please [R EH1 D] r e a d, then ",
         "r e a d",
-        ", then ",
-        "r e a d",
-        " and ",
-        "U . S . A ..",
+        " and U . S . A ..",
     ]
 
     # prepare_speech_text path (used by /generate and telephony) also respects [spell] even with CMU-only DB.
@@ -925,7 +930,7 @@ def test_pronunciation_preserves_speech_control_and_bracket_tags():
     # and applies CMU outside [spell].
     nested = apply_pronunciation("[slow][spell]slow[/spell] slow[/slow]", rows, "en", engine="omnivoice")
     assert nested == "[slow][spell]slow[/spell] [S L OW1][/slow]"
-    assert plan_spans(nested) == [Span(text="s l o w", pause_ms=0, speed_factor=0.85), Span(text=" [S L OW1]", pause_ms=0, speed_factor=0.85)]
+    assert plan_spans(nested) == [Span(text="s l o w [S L OW1]", pause_ms=0, speed_factor=0.85)]
 
     # Inline overrides (including empty [[]]) inside tagged text resolve without touching tags.
     inline_out = apply_pronunciation("a [[]] [slow][[slow|sloh]] slow[/slow]", rows, "en", engine="omnivoice")

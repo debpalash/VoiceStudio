@@ -24,6 +24,7 @@ import unicodedata
 from typing import List
 
 from core.render_trace import timed as _render_timed
+from services.cmu_arpabet import CMU_TAG_RE as _CMU_TAG_RE
 
 logger = logging.getLogger("omnivoice.chunked_tts")
 
@@ -52,15 +53,13 @@ _SCRIPT_SENTENCE_ENDERS = "\u06d4\u061f\u0964\u0965"
 _SCRIPT_CLAUSE_MARKS = "\u060c\u061b"
 
 # Inline bracket tags (paralinguistic tags like [laugh], lowered phoneme
-# sequences like [B EY1 S], or [pause 300ms]). Excluding '[' and '\n' keeps
-# matching strictly linear (ReDoS-safe) and prevents a stray unclosed '[' from
-# spanning across later tags, while ``max_tag_len`` bounds atomic spans to ``max_chars``.
-_BRACKET_TAG_RE = re.compile(r"\[[^\[\]\n]*\]")
-_CMU_PHONEME_ALT = (
-    r"(?:(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[0-2]?|"
-    r"B|CH|D|DH|F|G|HH|JH|K|L|M|N|NG|P|R|S|SH|T|TH|V|W|Y|Z|ZH)"
-)
-_CMU_TAG_RE = re.compile(rf"\[{_CMU_PHONEME_ALT}(?: {_CMU_PHONEME_ALT})*\]")
+# sequences like [B EY1 S], or [pause 300ms]). Excluding '[' keeps matching
+# strictly linear (ReDoS-safe) and prevents a stray unclosed '[' from spanning
+# across later tags, while ``max_tag_len`` bounds atomic spans to ``max_chars``.
+# A tag may wrap onto a second line (``[emotion:...]`` directions do).
+_BRACKET_TAG_RE = re.compile(r"\[[^\[\]]*\]")
+# Spaces that bind the words around them ("10\u202f000", French "\u00a0!").
+_NO_BREAK_SPACES = "\u00a0\u2007\u202f"
 
 # Dense scripts (CJK ideographs, kana, Hangul) where ~1 character = 1 syllable,
 # so an N-char chunk is far more *speech* than N Latin chars. Counted by code
@@ -152,14 +151,11 @@ def _tag_probe_window(remaining: str, max_chars: int) -> str:
     open_idx = remaining.rfind("[", 0, max_chars)
     if open_idx != -1:
         between = remaining[open_idx + 1: max_chars]
-        if "]" not in between and "\n" not in between:
+        if "]" not in between:
             close_limit = min(len(remaining), open_idx + max_chars)
             close_idx = remaining.find("]", max_chars, close_limit)
             if close_idx != -1:
-                if (
-                    remaining.find("[", max_chars, close_idx) == -1
-                    and remaining.find("\n", max_chars, close_idx) == -1
-                ):
+                if remaining.find("[", max_chars, close_idx) == -1:
                     probe_end = max(probe_end, close_idx + 1)
             else:
                 m = _CMU_TAG_RE.match(remaining, open_idx)
@@ -453,6 +449,7 @@ def _find_last_space_outside_brackets(text: str, limit: int) -> int:
     spans = _bracket_tag_spans(text, max_tag_len=limit)
     pos = min(limit, len(text)) - 1
     span_idx = len(spans) - 1
+    no_break = -1
     while pos >= 0:
         while span_idx >= 0 and spans[span_idx][0] >= pos:
             span_idx -= 1
@@ -460,13 +457,11 @@ def _find_last_space_outside_brackets(text: str, limit: int) -> int:
             pos = spans[span_idx][0] - 1
             continue
         if text[pos].isspace():
-            return pos
+            if text[pos] not in _NO_BREAK_SPACES:
+                return pos
+            no_break = max(no_break, pos)
         pos -= 1
-    return -1
-
-
-def _inside_bracket_tag(text: str, pos: int, max_tag_len: int | None = None) -> bool:
-    return _pos_in_spans(pos, _bracket_tag_spans(text, max_tag_len=max_tag_len))
+    return no_break
 
 
 def _safe_hard_cut(segment: str, max_chars: int) -> int:
@@ -475,6 +470,9 @@ def _safe_hard_cut(segment: str, max_chars: int) -> int:
     # (Urdu/Arabic harakat, Indic matras, Thai tone marks, NFD accents).
     while cut > 0 and cut + 1 < len(segment) and unicodedata.category(segment[cut + 1]).startswith("M"):
         cut -= 1
+    if cut == 0:
+        # Nothing but marks: cutting anywhere beats one character per chunk.
+        cut = min(max_chars, len(segment)) - 1
     for m in _BRACKET_TAG_RE.finditer(segment):
         if (
             (m.end() - m.start()) > max_chars

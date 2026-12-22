@@ -45,12 +45,13 @@ from services.pronunciation import (
     IPA_BAD as _IPA_BAD,
     MAX_CONTEXT_CHARS,
     active_terms_for_language,
-    apply_pronunciation,
     canonical_context,
     inert_entries_for_language,
     language_scope_key,
     load_entries_from_db,
+    dictionary_enabled,
     phoneme_formats_for_engine,
+    speech_text_preparer,
 )
 
 logger = logging.getLogger("omnivoice.pronunciation")
@@ -88,7 +89,12 @@ def _validate_context(field_name: str, value: Optional[str]) -> str:
 # applies them when choosing among a lexeme's readings.
 
 
-def _validate_type_replacement(etype: str, replacement: str) -> None:
+# The token shape saved before strict ARPABET validation. A backup holding such
+# rows must still restore; they stay inert and are reported as not applied.
+_LEGACY_CMU_TOKEN = re.compile(r"^[A-Za-z]{1,3}[0-2]?$")
+
+
+def _validate_type_replacement(etype: str, replacement: str, *, restoring: bool = False) -> None:
     """Raise 400 on a phoneme replacement that's obviously malformed.
 
     Respelling rows accept any text. IPA rows must be a non-empty string free of
@@ -113,7 +119,8 @@ def _validate_type_replacement(etype: str, replacement: str) -> None:
             )
     elif etype == "cmu":
         tokens = rep.split()
-        bad = [tok for tok in tokens if not _CMU_TOKEN.match(tok)]
+        accepted = _LEGACY_CMU_TOKEN if restoring else _CMU_TOKEN
+        bad = [tok for tok in tokens if not accepted.match(tok)]
         if not tokens or bad:
             bad_preview = ", ".join(bad[:5])
             raise HTTPException(
@@ -316,29 +323,40 @@ def test_substitution(req: PronTestRequest):
     runs for ``req.engine`` (or the active TTS engine when omitted), so the user
     sees the exact text or lowered phoneme markup the engine will be handed.
     """
-    from services.tts_backend import active_backend_id
+    from services.text_normalization import normalize_for_tts
+    from services.tts_backend import active_backend_id, get_backend_class
 
-    # Same rows in the same order as synthesis, so duplicate terms resolve alike.
-    rows = load_entries_from_db()
     pid = _check_profile(req.profile_id)
     target_engine = (req.engine or "").strip() or active_backend_id()
-    substituted = apply_pronunciation(
-        req.text, rows, req.language, profile_id=pid, engine=target_engine,
-    )
-    applied_terms = active_terms_for_language(rows, req.language, pid, engine=target_engine)
+    try:
+        engine = get_backend_class(target_engine)
+    except ValueError:
+        engine = None  # unknown engine: no phoneme support to report
+    language = req.language
+    if language and language.strip().lower() in ("*", "auto"):
+        language = None
+    # Same rows in the same order as synthesis, so duplicate terms resolve alike;
+    # none when the dictionary is switched off (inline overrides still apply).
+    rows = load_entries_from_db() if dictionary_enabled() else []
+    prepare = speech_text_preparer(engine=engine, rows=rows)
+    substituted = str(prepare(req.text, language, profile_id=pid))
+    applied_terms = active_terms_for_language(rows, language, pid, engine=engine)
     # Unsupported phoneme rows that match req.text (e.g. IPA on OmniVoice, or
     # CMU on non-OmniVoice engines) stay inert and are surfaced separately so
     # the UI can explain why (#1949) without noisy hits for absent terms.
-    inert = inert_entries_for_language(rows, req.language, pid, engine=target_engine, text=req.text)
+    inert = inert_entries_for_language(
+        rows, language, pid, engine=engine,
+        text=normalize_for_tts(req.text.strip(), language),
+    )
     return {
         "input": req.text,
         "substituted": substituted,
-        "changed": substituted != req.text,
+        "changed": substituted != req.text.strip(),
         "applied_terms": applied_terms,
         # Present but not honoured on this engine: [{term, type}, …]. Empty when honoured.
         "inert_entries": inert,
         "engine": target_engine,
-        "phoneme_formats": list(phoneme_formats_for_engine(target_engine)),
+        "phoneme_formats": list(phoneme_formats_for_engine(engine)),
     }
 
 
@@ -447,7 +465,7 @@ def import_entries(req: PronImportRequest):
                 status_code=400,
                 detail=f"Entry {term!r}: unknown type {e.type!r}.",
             )
-        _validate_type_replacement(etype, e.replacement)
+        _validate_type_replacement(etype, e.replacement, restoring=True)
         preceded_by = _validate_context("preceded_by", e.preceded_by)
         followed_by = _validate_context("followed_by", e.followed_by)
         cleaned.append((str(uuid.uuid4())[:12], term, e.replacement, etype,
