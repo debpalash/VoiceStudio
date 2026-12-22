@@ -124,7 +124,9 @@ A system library the engine needs is missing or too old. The setup screen names 
 
 On Windows the usual one is the Microsoft Visual C++ Redistributable. `OSError: [WinError 1114] A dynamic link library (DLL) initialization routine failed ... torch\lib\c10.dll` while importing `faster_whisper`, `ctranslate2` or `torch` means the installed copy is too old or damaged (VoiceStudio reports its `msvcp140.dll` version when it can read it). Reinstalling the Python packages cannot fix it. Install the latest [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe), restart Windows, then press Retry.
 
-`Querying Python at ... python.exe failed with exit status exit code: 0xc0000135` means Windows could not load a DLL the downloaded Python needs. Install the same redistributable first. If it is already installed, choose a runtime folder outside `AppData` (for example `C:\VoiceStudio`) and retry; the Microsoft Store version sees a redirected copy of `AppData`.
+`Querying Python at ... python.exe failed with exit status exit code: 0xc0000135` means Windows could not load a DLL the downloaded Python needs. Install the same redistributable first. If it is already installed, choose a runtime folder outside `AppData` (for example `C:\VoiceStudio`) and retry.
+
+The Microsoft Store version sees a redirected copy of `AppData`, which can cause both that error and `Missing expected target directory for Python minor version link` just before it. Current builds give the setup tool the real folder; update, then press Retry. If it still happens, use a runtime folder outside `AppData`.
 
 ### `UNSUPPORTED_PLATFORM`
 
@@ -962,6 +964,10 @@ files land where the app looks.)
 > stranding you on this page — update once the fix is in your channel.
 
 **Linked issue:** [#622](https://github.com/debpalash/VoiceStudio/issues/622)
+
+## "Backend unreachable: fetch failed" on Convert voice
+
+Builds up to 0.6.2-beta.1 gave up after five minutes on a conversion that was still running. Update, then convert again. A current build that says it **lost the connection to the backend** means the backend stopped or restarted: check **Settings → Logs → Backend**.
 
 ## 14. "Can't reach the local backend" *during* generation / transcription / dubbing
 

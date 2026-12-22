@@ -733,6 +733,7 @@
     "no_audio_track": "בקובץ זה אין פס שמע, כך שאין דיבור שניתן לכתוב, לשכפל או לשכפל. בחר קובץ וידאו או אודיו המכיל צליל.",
     "source_language_required": "זיהוי דיבור לא דיווח באיזו שפה הוידאו הזה נאמר, אז לא ניתן לתרגם אותו כאן. פתח את הסרטון ב- Dubbing ובחר את שפת המקור שלו, או בחר מודל זיהוי דיבור שזוהה עם השפה.",
     "transcription_media_tool": "העתקה זקוקה לffmpeg, שVoiceStudio לא יכולה למצוא או להריץ. פתח את Settings → Audio tools ושימוש Download/Repair, או להתקין ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: your package manager) ולהריץ מחדש את VoiceStudio. ניתן גם להצביע על FFMPEG_PATH ב-ffmpeg בינארי.",
+    "backend_connection_lost": "החיבור לשרת של VoiceStudio אבד: הוא נעצר, הופעל מחדש או עדיין לא פועל. בדקו את Settings → Logs → Backend ונסו שוב.",
     "transcription_pipe_lost": "הצד האחורי איבד את צינור הפלט שלו לתוכנה בזמן הכתיבה (צינור שבור). התחל מחדש VoiceStudio ונסה שוב.",
     "reference_transcript_required": "לקטע הייחוס של הקול הזה אין תמליל. המנוע זקוק לתמליל כדי לשכפל את הקול. אפשר להוסיף את התמליל לפרופיל הקול או להתקין מודל להמרת דיבור לטקסט כדי לתמלל את הקטע אוטומטית.",
     "gpu_oom": "GPU לא היה מספיק זיכרון. סגרו תוכנות אחרות הדורשות הרבה GPUאו פנו את הדגמים, ואז נסו שוב. ניתן גם לבחור CPU בהגדרות → ביצועים ומכשיר או לבחור מנוע TTS קטן יותר.",
@@ -1644,6 +1645,14 @@
     "compute_device_title": "מכשיר עיבוד",
     "compute_device_env_pinned": "מושתל על ידי משתנה הסביבה OMNIVOICE_DEVICE",
     "perf_title": "ביצועים",
+    "omnivoice_runner_title": "מנוע ההרצה של OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: מהיר יותר ב-Apple Silicon ומטפל בכמה בקשות בו-זמנית.",
+    "omnivoice_runner_load_failed": "לא ניתן לקרוא את הגדרת מנוע ההרצה של OmniVoice.",
+    "omnivoice_runner_save_failed": "לא ניתן לשמור את מנוע ההרצה של OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "מודל MLX אינו מותקן: נעשה שימוש ב-PyTorch. הגדרות → מודלים: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "טעינת MLX נכשלה: נעשה שימוש ב-PyTorch. בחרו שוב ב-MLX כדי לנסות שוב.",
     "generate_timeout_cpu_note": "משתמשים בו כאשר הדור מתחיל בCPU. כאשר הוא נשמר כאן, הוא תמיד מנהל את הדור של CPU-משפחה - ללא קשר לתקציב המהיר מעלה.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "נכבה את torch.compile",
@@ -4924,5 +4933,17 @@
     "layout_portrait": "תמונה גבוהה",
     "layout_script": "תסריט קודם",
     "layout_picture": "תמונה ראשונה"
+  },
+  "dubTracks": {
+    "original": "קול מקורי",
+    "dubbed": "קול מדובב",
+    "background": "רקע",
+    "solo": "סולו",
+    "no_voice": "הקול לא הופרד",
+    "no_dub": "טרם נוצר",
+    "no_background": "אין רקע מופרד",
+    "other_timing": "תזמון שונה",
+    "preview_plays": "מושמעת התצוגה המקדימה: רצועה אחת לא זמינה.",
+    "listen_only": "להאזנה בלבד. הייצוא לא משתנה."
   }
 }

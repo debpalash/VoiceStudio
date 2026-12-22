@@ -728,6 +728,7 @@
     "no_audio_track": "Ang file na ito ay walang track ng audio, kaya walang boses na kailangang isalin, i-double o i-clone. Pumili ng isang file ng video o audio na may tunog.",
     "source_language_required": "Hindi iniulat ng pagkilala sa boses kung anong wika ang sinasalita sa video na ito, kaya hindi ito maisalin dito. Buksan ang video sa Dubbing at piliin ang wikang pinagmulan nito, o pumili ng modelo ng pagkilala sa boses na nakakatuklas ng wika.",
     "transcription_media_tool": "Pagsalin ng mga pangangailangan ffmpeg, na VoiceStudio ay hindi maaaring mahanap o tumakbo. Buksan ang Mga Setting → Audio tool at gamitin ang I-download / Pag-aayos, o i-install. ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: ang iyong package manager) at muling simulan. VoiceStudio. Maaari mo ring i-point FFMPEG_PATH sa isang ffmpeg binary.",
+    "backend_connection_lost": "Naputol ang koneksyon sa VoiceStudio backend: huminto ito, nag-restart o hindi pa tumatakbo. Tingnan ang Settings → Logs → Backend, saka subukang muli.",
     "transcription_pipe_lost": "Ang backend nawala ang output pipe nito sa app habang transcribe (nasira pipe). I-restart VoiceStudio at subukan muli.",
     "reference_transcript_required": "Ang reference clip ng boses na ito ay walang transcript, na kailangan ng engine na ito upang i-clone ito. Idagdag ang transcript sa profile ng boses, o mag-install ng isang modelo ng pagsasalita-sa-text upang ito ay maaaring i-transcribe nang awtomatikong.",
     "gpu_oom": "Ang GPU ay naubos ang memorya. Isara ang iba pang GPU-mabigat na mga app o i-unload ang mga modelo, pagkatapos ay subukan muli. Maaari mo ring piliin ang CPU sa Mga Setting → Pagganap & Device o pumili ng isang mas maliit na TTS engine.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Pagpoproseso ng aparato",
     "compute_device_env_pinned": "Pinatay ng OMNIVOICE_DEVICE variable ng kapaligiran",
     "perf_title": "Pagganap",
+    "omnivoice_runner_title": "Runner ng OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: mas mabilis sa Apple Silicon, kayang sabay-sabay ang ilang kahilingan.",
+    "omnivoice_runner_load_failed": "Hindi mabasa ang setting ng runner ng OmniVoice.",
+    "omnivoice_runner_save_failed": "Hindi ma-save ang runner ng OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "Hindi naka-install ang MLX model: PyTorch ang gamit. Mga setting → Modelo: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "Hindi na-load ang MLX: PyTorch ang gamit. Piliin ulit ang MLX para subukang muli.",
     "generate_timeout_cpu_note": "Ginamit kapag henerasyon ay tumatakbo sa CPU. Kapag nai-save dito, ito ay palaging pamahalaan CPU-family henerasyon — malaya ng accelerated badyet sa itaas.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Huwag paganahin ang torch.compile",
@@ -4896,5 +4905,17 @@
     "layout_portrait": "Mataas na larawan",
     "layout_script": "Script muna",
     "layout_picture": "Una ang larawan"
+  },
+  "dubTracks": {
+    "original": "Orihinal na boses",
+    "dubbed": "Dub na boses",
+    "background": "Background",
+    "solo": "Solo",
+    "no_voice": "Hindi nahiwalay ang boses",
+    "no_dub": "Hindi pa nabubuo",
+    "no_background": "Walang hiwalay na background",
+    "other_timing": "Ibang timing",
+    "preview_plays": "Preview ang tumutugtog: may track na wala.",
+    "listen_only": "Pakikinig lang. Hindi nagbabago ang export."
   }
 }

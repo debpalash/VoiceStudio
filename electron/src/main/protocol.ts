@@ -1,4 +1,5 @@
 import { open, type FileHandle } from 'node:fs/promises';
+import { request as httpRequest } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { net, protocol } from 'electron';
@@ -112,6 +113,66 @@ export function installAppProtocol(
 // Large file uploads: dubbing videos and voice-changer video clips.
 const STREAMED_UPLOAD_PATHS = new Set(['/dub/upload', '/convert']);
 
+const BODILESS_STATUSES = new Set([204, 205, 304]);
+const RESPONSE_HOP_HEADERS = new Set(['connection', 'keep-alive', 'transfer-encoding']);
+// The failures that mean the backend is gone rather than the request being wrong:
+// Node error codes and messages from the upload path, `net::` errors from the rest.
+const CONNECTION_LOST_RE =
+  /ECONNREFUSED|ECONNRESET|EPIPE|socket hang up|ERR_CONNECTION_(REFUSED|RESET|CLOSED|ABORTED)|ERR_EMPTY_RESPONSE/;
+
+/**
+ * Stream an upload to the loopback backend with no client time limit. Node's
+ * `fetch` gives up after 300 s without response headers, and `/convert` sends
+ * none until the whole conversion is done (#4905). A backend that dies closes
+ * the socket, which still fails the request at once. Redirects are refused: an
+ * upload is never replayed somewhere else.
+ */
+function uploadToBackend(
+  destination: URL,
+  headers: Headers,
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const source = Readable.fromWeb(body as Parameters<typeof Readable.fromWeb>[0]);
+    const outgoing = httpRequest(
+      destination,
+      // A fresh connection: a stale kept-alive socket would fail an upload that
+      // cannot be replayed.
+      { method: 'POST', headers: Object.fromEntries(headers), signal, agent: false },
+      (incoming) => {
+        const status = incoming.statusCode ?? 502;
+        if (status >= 300 && status < 400 && status !== 304) {
+          incoming.destroy();
+          source.destroy();
+          reject(new Error('unexpected redirect'));
+          return;
+        }
+        const responseHeaders = new Headers();
+        for (let index = 0; index < incoming.rawHeaders.length; index += 2) {
+          const name = incoming.rawHeaders[index]!;
+          if (!RESPONSE_HOP_HEADERS.has(name.toLowerCase()))
+            responseHeaders.append(name, incoming.rawHeaders[index + 1]!);
+        }
+        const empty = BODILESS_STATUSES.has(status);
+        if (empty) incoming.resume();
+        resolve(
+          new Response(empty ? null : (Readable.toWeb(incoming) as ReadableStream<Uint8Array>), {
+            status,
+            headers: responseHeaders,
+          }),
+        );
+      },
+    );
+    outgoing.on('error', (error) => {
+      source.destroy();
+      reject(error);
+    });
+    source.on('error', (error) => outgoing.destroy(error));
+    source.pipe(outgoing);
+  });
+}
+
 async function proxyToBackend(
   request: Request,
   backendBase: string,
@@ -141,11 +202,10 @@ async function proxyToBackend(
       const destination = new URL(target);
       if (destination.protocol === 'http:' && LOOPBACK_HOSTS.has(destination.hostname)) {
         // Electron net.fetch buffers the whole request before sending it.
-        // Node fetch streams the multipart body with backpressure instead.
-        // Keep routing and credentials in main, and never replay an upload
-        // at a redirect destination.
+        // Node's HTTP client streams the multipart body with backpressure
+        // instead. Routing and credentials stay in main.
         headers.set('accept-encoding', 'identity');
-        return await fetch(destination, { ...options, redirect: 'error' });
+        return await uploadToBackend(destination, headers, options.body, request.signal);
       }
     }
     // The backend Response is returned untouched: status, headers and the
@@ -156,7 +216,13 @@ async function proxyToBackend(
     });
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
-    return new Response(JSON.stringify({ detail: `Backend unreachable: ${detail}` }), {
+    // The renderer translates the code; `detail` keeps the cause for reports.
+    const lost = CONNECTION_LOST_RE.test(`${(err as { code?: unknown })?.code ?? ''} ${detail}`);
+    const payload = {
+      detail: `Backend unreachable: ${detail}`,
+      ...(lost ? { code: 'backend_connection_lost' } : {}),
+    };
+    return new Response(JSON.stringify(payload), {
       status: 503,
       headers: { 'content-type': 'application/json; charset=utf-8' },
     });

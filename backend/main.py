@@ -159,7 +159,7 @@ if sys.platform == "win32":
 # NotImplementedError until a restart. Eager layers run on every device, and
 # this also stops the load from fetching and running kernel binaries from the
 # Hub. Applied after .env and saved settings load so a user value such as
-# "1" wins; must precede any Transformers import.
+# "1" wins (gated below); must precede any Transformers import.
 os.environ.setdefault("USE_HUB_KERNELS", "0")
 
 # The other half of that crash class is the read itself: transformers
@@ -171,6 +171,12 @@ from omnivoice.utils.safetensors_windows import install as _install_safetensors_
 
 _install_safetensors_pread()
 
+# Only with the USE_HUB_KERNELS=1 opt-in: stop Transformers binding Hub kernels
+# to every model it loads; services.hub_kernels binds the TTS model (#4849).
+from services.hub_kernels import install_gate as _gate_hub_kernels  # noqa: E402
+
+_gate_hub_kernels()
+
 # Model loads use huggingface_hub's default endpoint, fixed from HF_ENDPOINT at
 # import. With nothing chosen explicitly, make the remembered automatic pick
 # (e.g. the mirror where huggingface.co is blocked, #4503) that default too.
@@ -181,6 +187,7 @@ _apply_auto_hf_endpoint()
 # A mirror in HF_ENDPOINT must never receive the Hugging Face token, here or in
 # engine processes that inherit this environment.
 from services.hf_auth import apply_process_token_policy as _apply_hf_token_policy  # noqa: E402
+from services.mlx_batch_broker import BrokerQueueFull  # noqa: E402
 
 _apply_hf_token_policy()
 
@@ -1875,6 +1882,16 @@ async def model_licence_handler(request: Request, exc: ModelLicenceNotAccepted):
     )
 
 
+@app.exception_handler(BrokerQueueFull)
+async def broker_queue_full_handler(request: Request, exc: BrokerQueueFull):
+    """429 + Retry-After when the MLX runner's bounded queue is full, on every
+    route that can reach it (not only /v1/audio/speech)."""
+    headers = dict(_cors_headers_for(request))
+    headers["Retry-After"] = str(int(exc.retry_after))
+    headers["X-OmniVoice-Retryable"] = "true"
+    return JSONResponse(status_code=429, content={"detail": str(exc)}, headers=headers)
+
+
 @app.exception_handler(InvalidMediaFileError)
 async def invalid_media_file_handler(request: Request, exc: InvalidMediaFileError):
     """422 for an upload that is unreadable or not media at all (a playlist or
@@ -2407,7 +2424,8 @@ app.add_middleware(ActivityMiddleware)
 from core.retained_requests import RetainedRequestMiddleware
 # Outside activity (the retained request still counts as work) and inside every
 # auth gate: only accepted requests are kept for a client that reloads.
-app.add_middleware(RetainedRequestMiddleware)
+from api.dependencies import holds_consumer_credential  # noqa: E402
+app.add_middleware(RetainedRequestMiddleware, can_collect=holds_consumer_credential)
 from core.render_trace import RenderTraceMiddleware
 app.add_middleware(RenderTraceMiddleware)
 app.add_middleware(StartupGateMiddleware)
@@ -2524,6 +2542,7 @@ def _probe_health_engine() -> str | None:
     """The id of the active TTS backend."""
     from services.tts_backend import active_backend_id
 
+    # runner-agnostic on purpose: health display; generation routes map it with effective_engine_id().
     return active_backend_id()
 
 

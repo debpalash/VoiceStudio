@@ -738,6 +738,7 @@
     "no_audio_track": "Tento súbor nemá žiadnu zvukovú stopu, takže nie je žiadna reč na prepis, nahrávanie alebo klonovanie Vyberte video alebo audio súbor, ktorý obsahuje zvuk.",
     "source_language_required": "Rozpoznávanie reči neoznámilo, v akom jazyku sa toto video hovorí, takže ho tu nie je možné preložiť. Otvorte video v aplikácii Dubbing a vyberte zdrojový jazyk alebo vyberte model rozpoznávania reči, ktorý rozpozná jazyk.",
     "transcription_media_tool": "Transkripcia potrebuje ffmpeg, ktorý VoiceStudio nemohol nájsť alebo spustiť. Otvorte Nastavenia → Audio nástroje a použite Download/Repair, alebo nainštalujte ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: váš správca balíkov) a reštartujte VoiceStudio. Môžete tiež ukázať FFMPEG_PATH na ffmpeg binárny súbor.",
+    "backend_connection_lost": "Spojenie s backendom VoiceStudio sa stratilo: zastavil sa, reštartoval sa alebo ešte nebeží. Skontrolujte Settings → Logs → Backend a skúste to znova.",
     "transcription_pipe_lost": "Backend stratil výstupné potrubie do aplikácie počas prepisu (porušené potrubie). Reštartujte VoiceStudio a skúste to znova.",
     "reference_transcript_required": "Referenčný klip tohto hlasu nemá prepis, ktorý tento nástroj potrebuje na klonovanie. Pridajte prepis do hlasového profilu alebo nainštalujte model premeny reči na text, aby sa mohol automaticky prepísať.",
     "gpu_oom": "GPU sa vyčerpala pamäť, zatvorte iné GPUnáročné aplikácie alebo vyberte modely a skúste to znova. Môžete tiež vybrať CPU v Nastavenia → Výkon a zariadenie alebo vybrať menší TTS motor.",
@@ -1655,6 +1656,14 @@
     "compute_device_title": "Zariadenie na spracovanie",
     "compute_device_env_pinned": "Pripnuté premennou prostredia OMNIVOICE_DEVICE",
     "perf_title": "Výkon",
+    "omnivoice_runner_title": "Spúšťač OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: rýchlejší na Apple Silicon, zvláda viac požiadaviek naraz.",
+    "omnivoice_runner_load_failed": "Nastavenie spúšťača OmniVoice sa nepodarilo načítať.",
+    "omnivoice_runner_save_failed": "Spúšťač OmniVoice sa nepodarilo uložiť.",
+    "omnivoice_runner_fallback_not_installed": "Model MLX nie je nainštalovaný: používa sa PyTorch. Nastavenia → Modely: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX sa nepodarilo načítať: používa sa PyTorch. Zvoľte MLX znova pre ďalší pokus.",
     "generate_timeout_cpu_note": "Používa sa, keď generovanie beží na CPU.Po uložení tu, toto vždy riadi generovanie CPU-family — nezávisle od zrýchleného rozpočtu vyššie.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Zakázať torch.compile",
@@ -4952,5 +4961,17 @@
     "layout_portrait": "Vysoký obrázok",
     "layout_script": "Skript najprv",
     "layout_picture": "Obrázok prvý"
+  },
+  "dubTracks": {
+    "original": "Pôvodný hlas",
+    "dubbed": "Dabovaný hlas",
+    "background": "Pozadie",
+    "solo": "Sólo",
+    "no_voice": "Hlas nie je oddelený",
+    "no_dub": "Zatiaľ nevygenerované",
+    "no_background": "Žiadne oddelené pozadie",
+    "other_timing": "Iné časovanie",
+    "preview_plays": "Hrá náhľad: niektorá stopa nie je dostupná.",
+    "listen_only": "Len na počúvanie. Export sa nemení."
   }
 }

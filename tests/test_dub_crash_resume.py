@@ -426,6 +426,29 @@ def test_job_deleted_mid_render_leaves_no_recovery_copies(dub, monkeypatch):
     assert not (dub.path / ".resume").exists()
 
 
+def test_resume_after_repair_marks_recovered_speech_without_synthesis(dub, monkeypatch):
+    from services import watermark
+    from services.audio_io import load_audio
+
+    works = [False]
+
+    def mark(audio, *_args, **_kwargs):
+        return audio + 0.02 if works[0] else audio
+
+    monkeypatch.setattr(dub.dg, "mark_synthetic_async", AsyncMock(side_effect=mark))
+    monkeypatch.setattr(watermark, "mark_synthetic", mark)
+    monkeypatch.setattr(dub.dg, "will_mark", lambda: True)
+    monkeypatch.setattr(watermark, "will_mark", lambda: True)
+    _crash_after(dub, 2)
+
+    works[0] = True
+    assert any(event["type"] == "done" for event in dub.run())
+    assert [g["text"] for g in dub.generated] == ["line 2", "line 3"]
+    for sid in IDS:
+        audio, _ = load_audio(str(dub.path / f"seg_en_{sid}.wav"))
+        assert float(audio.max()) == pytest.approx(0.12, abs=0.002), sid
+
+
 @pytest.mark.parametrize("marked_at_crash", [False, True])
 def test_watermark_state_change_rerenders(dub, monkeypatch, marked_at_crash):
     monkeypatch.setattr(dub.dg, "will_mark", lambda: marked_at_crash)

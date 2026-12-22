@@ -190,6 +190,12 @@ export function ApiActivityPage() {
               {t(forbidden ? 'api_activity.admin_only' : 'api_activity.load_error')}
             </p>
           )}
+          {/* Always mounted, so a search that finds nothing is announced while focus stays in the field. */}
+          <p aria-live="polite" className="sr-only">
+            {!forbidden && !loadFailed && needle && requests.length > 0 && !filtered.length
+              ? t('api_activity.no_matches')
+              : ''}
+          </p>
           {!forbidden &&
             (!loadFailed || requests.length > 0) &&
             (activity.isPending ? (

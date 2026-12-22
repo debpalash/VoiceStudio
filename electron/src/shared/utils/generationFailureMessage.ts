@@ -15,6 +15,9 @@ export function generationFailureMessage(
       return translate('tts_errors.disk_full');
     case 'transcription_pipe_lost':
       return translate('tts_errors.transcription_pipe_lost');
+    case 'backend_connection_lost':
+      // Sent by the desktop proxy (main/protocol.ts), not the backend.
+      return translate('tts_errors.backend_connection_lost');
     case 'reference_transcript_required':
       return translate('tts_errors.reference_transcript_required');
   }

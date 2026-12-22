@@ -560,6 +560,12 @@ _COSYVOICE_REQUIREMENTS = str(
     Path(__file__).resolve().parents[1] / "engines" / "cosyvoice_subprocess" / "requirements.txt"
 )
 
+# Cohere Transcribe 2 Nano's trimmed requirements ship with the app (see that
+# file for why the engine needs its own venv at all).
+_COHERE_TRANSCRIBE_REQUIREMENTS = str(
+    Path(__file__).resolve().parents[1] / "engines" / "cohere_transcribe" / "requirements.txt"
+)
+
 
 def _pyworld_install_args(
     system: str = sys.platform, machine: str = platform.machine(),
@@ -1020,6 +1026,36 @@ SPECS: dict[str, SidecarSpec] = {
             "CosyVoice 3 needs a PyTorch version that has no Intel Mac build."
         ),
     ),
+    # Cohere Transcribe 2 Nano (#4814): a pure PyPI engine, since its
+    # transformers>=5.27 conflicts with the app's pinned 5.15.1, so the venv
+    # holds only the engine's own dependency set. The weights are NOT fetched
+    # here: they ride the normal Model Catalogue snapshot (models.yaml,
+    # engines: [cohere-transcribe]), which the backend resolves to a local
+    # path and hands the sidecar at spawn.
+    "cohere-transcribe": SidecarSpec(
+        engine_id="cohere-transcribe",
+        display_name="Cohere Transcribe 2 (Nano)",
+        repo_url="",
+        tarball_url="",
+        checkout_dirname="cohere-transcribe",
+        env_var="OMNIVOICE_COHERE_TRANSCRIBE_DIR",
+        probe_module="transformers",
+        probe_code="import transformers, torch",
+        has_source=False,
+        venv_args=("--python", "3.11"),
+        install_args=("-r", _COHERE_TRANSCRIBE_REQUIREMENTS),
+        torch_pins=("torch==2.11.0", "torchaudio==2.11.0"),
+        docs_path="docs/engines/cohere-transcribe-nano.md",
+        # CUDA torch (~5 GB unpacked) + transformers[torch,audio]; weights
+        # come from the Model Catalogue and are not part of this estimate.
+        required_bytes=10 * _GIB,
+        dependency_bytes=8 * _GIB,
+        temporary_free_bytes=8 * _GIB,
+        disk_confidence="estimated",
+        host_supported=_no_intel_mac(
+            "Cohere Transcribe 2 pins a PyTorch version that has no Intel Mac build."
+        ),
+    ),
 }
 
 
@@ -1189,6 +1225,32 @@ def _default_uv_cache_root() -> Path:
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "uv"
 
 
+_PACKAGE_STORE_RE = re.compile(r"[\\/]Packages[\\/][^\\/]+[\\/]LocalCache(?:[\\/]|$)", re.I)
+
+
+def _package_store_folder(folder: "Path | str") -> Optional[str]:
+    """Where files written to *folder* really land, when Windows redirects them.
+
+    A Microsoft Store (MSIX) app's new AppData files go into its package folder
+    while junctions keep the unredirected path, which breaks uv's version links
+    and managed Python (#4835). ``None`` for every folder that is not redirected.
+    """
+    if sys.platform != "win32":
+        return None
+    try:
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        handle, probe = tempfile.mkstemp(dir=folder, prefix=".store-probe-")
+        os.close(handle)
+        try:
+            real = os.path.dirname(os.path.realpath(probe))
+        finally:
+            os.remove(probe)
+    except OSError:
+        return None
+    redirected = _PACKAGE_STORE_RE.search(real) and not _PACKAGE_STORE_RE.search(str(folder))
+    return real if redirected else None
+
+
 def uv_subprocess_env(cache_parent: Path) -> "dict[str, str]":
     """Environment for ``uv`` subprocesses that install into *cache_parent*'s volume.
 
@@ -1217,7 +1279,14 @@ def uv_subprocess_env(cache_parent: Path) -> "dict[str, str]":
     """
     env = dict(os.environ)
     env["UV_NO_CONFIG"] = "1"
-    if _same_volume(cache_parent, _default_uv_cache_root()):
+    # A Store app cannot use uv's default AppData folders either (#4835).
+    store = _package_store_folder(cache_parent)
+    appdata = env.get("APPDATA")
+    redirected = store or (appdata and _package_store_folder(appdata))
+    if redirected:
+        logger.info("Windows redirects AppData for this Store app; keeping uv's files in its own folder")
+        cache_parent = Path(store or cache_parent)
+    elif _same_volume(cache_parent, _default_uv_cache_root()):
         return env
     if not env.get("UV_CACHE_DIR"):  # explicit user choice always wins
         env["UV_CACHE_DIR"] = str(Path(cache_parent) / ".uv-cache")

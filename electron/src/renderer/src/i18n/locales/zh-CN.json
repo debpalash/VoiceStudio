@@ -1412,6 +1412,14 @@
     "device_family_xpu": "Intel GPU (XPU)",
     "compute_device_env_pinned": "已被环境变量 OMNIVOICE_DEVICE 固定",
     "perf_title": "性能",
+    "omnivoice_runner_title": "OmniVoice 运行器",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX：在 Apple Silicon 上更快，可同时处理多个请求。",
+    "omnivoice_runner_load_failed": "无法读取 OmniVoice 运行器设置。",
+    "omnivoice_runner_save_failed": "无法保存 OmniVoice 运行器。",
+    "omnivoice_runner_fallback_not_installed": "未安装 MLX 模型：正在使用 PyTorch。设置 → 模型：OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX 加载失败：正在使用 PyTorch。再次选择 MLX 即可重试。",
     "generate_timeout_cpu_note": "当生成运行在 CPU 上时使用。一旦在此处保存，该值将始终控制 CPU 生成——与上面的加速预算无关。",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "关闭 torch.compile",
@@ -3250,6 +3258,7 @@
     "no_audio_track": "此文件没有音轨，因此没有可转录、配音或克隆的语音。请选择包含声音的视频或音频文件。",
     "source_language_required": "语音识别未报告此视频所用的语言，因此无法在此翻译。请在配音中打开该视频并选择其源语言，或选择能检测语言的语音识别模型。",
     "transcription_media_tool": "转录需要 ffmpeg，但 VoiceStudio 无法找到或运行它。请打开设置 → 音频工具并使用下载/修复，或安装 ffmpeg（macOS：brew install ffmpeg；Windows：winget install Gyan.FFmpeg；Linux：你的包管理器），然后重启 VoiceStudio。你也可以将 FFMPEG_PATH 指向 ffmpeg 可执行文件。",
+    "backend_connection_lost": "与 VoiceStudio 后端的连接已断开：后端已停止、已重启或尚未运行。请查看 Settings → Logs → Backend，然后重试。",
     "transcription_pipe_lost": "转录期间后端丢失了通往应用的输出管道（broken pipe）。请重启 VoiceStudio 后重试。",
     "reference_transcript_required": "此声音的参考音频没有文字稿，而该引擎克隆声音需要它。请将文字稿添加到声音配置文件，或安装语音转文字模型以自动转写。",
     "gpu_oom": "GPU 显存不足。请关闭其他占用 GPU 的应用或卸载模型后重试。你也可以在 设置 → 性能与设备 中选择 CPU，或选择更小的 TTS 引擎。",
@@ -4896,5 +4905,17 @@
     "layout_portrait": "竖向画面",
     "layout_script": "剧本优先",
     "layout_picture": "画面优先"
+  },
+  "dubTracks": {
+    "original": "原声",
+    "dubbed": "配音",
+    "background": "背景音",
+    "solo": "独奏",
+    "no_voice": "人声未分离",
+    "no_dub": "尚未生成",
+    "no_background": "没有分离的背景音",
+    "other_timing": "时间轴不同",
+    "preview_plays": "正在播放预览：有音轨不可用。",
+    "listen_only": "仅试听，导出内容不变。"
   }
 }

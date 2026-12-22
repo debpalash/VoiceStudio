@@ -1,9 +1,16 @@
-/** Wait for a continuous API-quiet window, including traffic between samples. */
+/**
+ * Wait for a continuous API-quiet window, including traffic between samples.
+ *
+ * A click that reloads the page has the whole app to load again, so the new document gets the
+ * budget afresh. Only once: a page that keeps reloading never settles.
+ */
 export async function waitForQuietRequests(
   traffic,
   { wait, graceMs, budgetMs, now = () => performance.now(), snapshot = async () => undefined },
 ) {
-  const deadline = now() + budgetMs;
+  let deadline = now() + budgetMs;
+  const document = traffic.documents;
+  let reloaded = false;
   let revision = traffic.activity;
   let quietSince = traffic.inflight.size ? null : now();
   while (true) {
@@ -11,6 +18,10 @@ export async function waitForQuietRequests(
     if (revision !== traffic.activity || traffic.inflight.size) {
       revision = traffic.activity;
       quietSince = traffic.inflight.size ? null : time;
+    }
+    if (!reloaded && traffic.documents !== document) {
+      reloaded = true;
+      deadline = time + budgetMs;
     }
     if (time >= deadline) return { settled: false, pending: traffic.inflight.size };
     if (quietSince !== null && time - quietSince >= graceMs) {
@@ -54,6 +65,10 @@ export function createTraffic({ now = () => performance.now() } = {}) {
   let document = 0;
   let navigating = false;
   const traffic = {
+    /** How many documents the main frame has loaded. */
+    get documents() {
+      return document;
+    },
     inflight: new Set(),
     activity: 0,
     /** What the crawler is doing now; a request that never finishes names it. */

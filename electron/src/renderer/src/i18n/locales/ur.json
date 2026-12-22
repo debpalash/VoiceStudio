@@ -728,6 +728,7 @@
     "no_audio_track": "اس فائ لز ميں او ديو تر يک نا هے ، اس ليے اس ميں نقل کر نے کے ليے کوئی آواز نہیں هے ، دو ب يا کلون کر نے کے لے کوئی آواز نهيں هے ويڈیو يا او ديو فائل منتخب کريں جس ميں آواز ہو",
     "source_language_required": "زبانی شناخت نے یہ نہیں بتایا کہ یہ ویڈیو کس زبان میں بولی جاتی ہے، اس لئے اس کا یہاں ترجمہ نہیں کیا جاسکتا. ویڈیو کو ڈبنگ میں کھولیں اور اس کی اصل زبان منتخب کریں، یا ایک زبان پہچاننے والا ماڈل منتخب کریں جو زبان کو دریافت کرتا ہے.",
     "transcription_media_tool": "نقل کی ضرورت ffmpegہے، جو VoiceStudio نہیں مل سکا یا چل نہیں سکتا. ترتیبات کھولیں → آڈیو ٹولز اور ڈاؤن لوڈ/پیاڑ استعمال کریں، یا نصب کریں ffmpeg (macOS: brew install ffmpeg؛ Windows: winget install Gyan.FFmpeg؛ Linux: آپ کا پیکج منیجر) اور دوبارہ شروع کریں VoiceStudio. آپ FFMPEG_PATH کو ffmpeg بائنري پر اشارہ کر سکتے هيں",
+    "backend_connection_lost": "VoiceStudio بیک اینڈ سے رابطہ ٹوٹ گیا: وہ رک گیا ہے، دوبارہ شروع ہوا ہے یا ابھی چل نہیں رہا۔ Settings → Logs → Backend دیکھیں اور دوبارہ کوشش کریں۔",
     "transcription_pipe_lost": "باقائدہ اپلیکیشن کو نقل کرتے ہوئے باقائده اپلیکیشن نے اپنا آؤٹ پائیپ کھو دیا (برک پائپ) دوبارہ شروع کریں VoiceStudio اور دوبارہ کوشش کریں.",
     "reference_transcript_required": "اس آواز کے حوالہ کلیپ میں کوئی نقل نہیں ہے، جسے اس انجن کو کلون کرنے کے لیے ضرورت ہے آواز کے پروفائل میں نقل شامل کریں، یا ایک لفظ سے متن ماڈل انسٹال کریں تاکہ وہ خودکار طور پر نقل کیا جاسکتا ہو.",
     "gpu_oom": "GPU ميمري سے باہر آ گيا ۔ ديگر GPU- بھاری ايپليکيشن بند کريں يا ماڈل لا ود کريں ، پھر دوباري کوشش کريں آپ CPU کو بھی منتخب کر سکتے هيں ترتيبات → پرفارمنس اور ڈیوائس يا کو نچلي TTS انجني منتخب کريں",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "پروسیسنگ ڈیوائس",
     "compute_device_env_pinned": "ماحولیاتي متغیر OMNIVOICE_DEVICE کے ذریعے پینٹ کی گيا هے",
     "perf_title": "کارکردگی",
+    "omnivoice_runner_title": "OmniVoice رنر",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: Apple Silicon پر زیادہ تیز، ایک ساتھ کئی درخواستیں سنبھالتا ہے۔",
+    "omnivoice_runner_load_failed": "OmniVoice رنر کی ترتیب پڑھی نہیں جا سکی۔",
+    "omnivoice_runner_save_failed": "OmniVoice رنر محفوظ نہیں ہو سکا۔",
+    "omnivoice_runner_fallback_not_installed": "MLX ماڈل انسٹال نہیں: PyTorch استعمال ہو رہا ہے۔ ترتیبات → ماڈلز: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX لوڈ نہیں ہو سکا: PyTorch استعمال ہو رہا ہے۔ دوبارہ کوشش کے لیے MLX پھر منتخب کریں۔",
     "generate_timeout_cpu_note": "استعمال ہوتا ہے جب نسل CPUپر چلتا ہے ایک بار یہاں محفوظ کیا گیا تو، یہ ہمیشہ CPU- خاندان نسل کو حاکم کرتا ہے - اوپر تیزی سے بجٹ سے آزاد.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "torch.compile کو غیرفعال کریں",
@@ -4896,5 +4905,17 @@
     "layout_portrait": "بلند تصویر",
     "layout_script": "سکرپٹ پہلے",
     "layout_picture": "تصوير اول"
+  },
+  "dubTracks": {
+    "original": "اصل آواز",
+    "dubbed": "ڈب آواز",
+    "background": "پس منظر",
+    "solo": "سولو",
+    "no_voice": "آواز الگ نہیں کی گئی",
+    "no_dub": "ابھی تیار نہیں",
+    "no_background": "الگ پس منظر نہیں",
+    "other_timing": "مختلف ٹائمنگ",
+    "preview_plays": "پیش منظر چل رہا ہے: ایک ٹریک دستیاب نہیں۔",
+    "listen_only": "صرف سننے کے لیے۔ ایکسپورٹ نہیں بدلتی۔"
   }
 }

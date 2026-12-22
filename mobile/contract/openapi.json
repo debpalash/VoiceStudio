@@ -4093,6 +4093,19 @@
     "title": "ModelStatusResponse",
     "type": "object"
    },
+   "OmniVoiceRunnerBody": {
+    "properties": {
+     "runner": {
+      "title": "Runner",
+      "type": "string"
+     }
+    },
+    "required": [
+     "runner"
+    ],
+    "title": "OmniVoiceRunnerBody",
+    "type": "object"
+   },
    "ParseSubtitleTextRequest": {
     "description": "Raw pasted subtitle text (SRT/VTT-ish) to be parsed into timed cues.\n\nUsed by the \"paste translation from an external source\" flow: the user\npastes what ChatGPT/DeepL/a human gave them and the client needs the\nSAME lenient cue parsing the .srt import path uses \u2014 parsing it here\nkeeps `services.srt_parser` the single source of truth instead of\ngrowing a second, subtly-different implementation in JavaScript.",
     "properties": {
@@ -15827,6 +15840,52 @@
     "summary": "Dub Export Srt"
    }
   },
+  "/dub/stem/{job_id}/{stem}": {
+   "get": {
+    "description": "One separated stem, for listening in the timeline's track lanes (#4850).\n\n404 until separation produced it: a job without a separate voice keeps the\nfull mix in ``vocals_path``, which is not the voice on its own.",
+    "operationId": "dub_stem_audio_dub_stem__job_id___stem__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "stem",
+      "required": true,
+      "schema": {
+       "enum": [
+        "vocals",
+        "background"
+       ],
+       "title": "Stem",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Stem Audio"
+   }
+  },
   "/dub/stems/{job_id}": {
    "post": {
     "description": "Register externally separated WAVs with a prepared dubbing job.",
@@ -18590,6 +18649,58 @@
      }
     },
     "summary": "Select Omnivoice Gguf Quant"
+   }
+  },
+  "/engines/omnivoice/runner": {
+   "get": {
+    "description": "Which runner serves `omnivoice`: the choice, whether MLX is usable, env pin.",
+    "operationId": "omnivoice_runner_status_engines_omnivoice_runner_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Omnivoice Runner Status"
+   },
+   "post": {
+    "description": "Persist the runner choice; `mlx` needs the MLX engine to be available.",
+    "operationId": "set_omnivoice_runner_engines_omnivoice_runner_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OmniVoiceRunnerBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Omnivoice Runner"
    }
   },
   "/engines/select": {

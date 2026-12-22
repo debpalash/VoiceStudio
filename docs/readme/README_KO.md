@@ -463,6 +463,8 @@ IPA를 내려받고 서명 및 사이드로드 안내를 따르세요.
 
 위 방법으로 설치한 다음 **음성 복제**을 열고, 음성을 선택하거나 깨끗한 참조 녹음을 추가하고, 텍스트를 입력해 생성하세요. 앱은 모델을 다운로드하기 전에 동의를 구합니다.
 
+웃음이나 속삭임 같은 반응을 문장 안에 넣으려면 Fish Audio Drama 3를 선택하세요. VoiceStudio는 전용 GPU 메모리에 따라 모델 파일 하나를 추천하며, GPU가 작으면 CPU에서도 실행할 수 있습니다. 사용하기 전에 Fish Audio Community License를 검토하세요.
+
 <details>
 <summary><strong>다른 설치 방법</strong>: 특정 버전, 최신 main, 제거, 소스에서 설치, 코딩 에이전트로 설치</summary>
 
@@ -587,3 +589,7 @@ VoiceStudio 개발자들이 만드는 다른 오픈 소스 도구도 살펴보�
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**면책 조항**
+
+VoiceStudio를 무단 음성 복제, 음성 사칭, 사기 또는 그 밖의 불법적이거나 비윤리적인 활동에 사용하는 것은 엄격히 금지됩니다. 모든 사용자는 해당 지역의 법률, 규정 및 윤리 기준을 완전히 준수해야 합니다. 개발자는 VoiceStudio의 오용에 대해 어떠한 책임도 지지 않으며, 책임 있는 AI 개발과 사용을 지지하고, 커뮤니티가 AI 연구와 응용에서 안전과 윤리 원칙을 지키도록 권장합니다.

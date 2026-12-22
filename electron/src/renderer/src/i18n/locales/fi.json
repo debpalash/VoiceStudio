@@ -728,6 +728,7 @@
     "no_audio_track": "Tässä tiedostossa ei ole ääniraitaa, joten siinä ei ole puheentunnistusta, dublaamista tai kloonausta. Valitse video- tai äänitiedosto, joka sisältää ääntä.",
     "source_language_required": "Puheentunnistus ei ilmoittanut, millä kielellä tämä video on puhuttu, joten sitä ei voida kääntää täällä. Avaa video Dubbing-toiminnossa ja valitse sen lähdekieli tai valitse puheentunnistamomalli, joka tunnistaa kielen.",
     "transcription_media_tool": "Transkriptio tarvitsee ffmpeg, jota VoiceStudio ei löytänyt tai ajanut. Avaa Asetukset → Äänityökalut ja käytä Download/Repair-toimintoa tai asenna ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: paketinhallintaohjelmasi) ja käynnistä VoiceStudio uudelleen. Voit myös osoittaa FFMPEG_PATH binääriin ffmpeg.",
+    "backend_connection_lost": "Yhteys VoiceStudion taustapalveluun katkesi: se pysähtyi, käynnistyi uudelleen tai ei ole vielä käynnissä. Tarkista Settings → Logs → Backend ja yritä uudelleen.",
     "transcription_pipe_lost": "Backend menetti ulostuloputkensa sovellukseen transkriptiota tehtäessä (rikkinäinen putki). Käynnistä VoiceStudio uudelleen ja yritä uudelleen.",
     "reference_transcript_required": "Tämän äänen viiteleikkeen transkripti puuttuu, koska moottori tarvitsee sen kloonausta varten. Lisää transkripti ääniprofiiliin tai asenna puheesta tekstiin -malli, jotta se voidaan transkriptoida automaattisesti.",
     "gpu_oom": "GPU:n muisti loppui, sulje muut GPU-raskaat sovellukset tai poista mallit ja yritä uudelleen. Voit myös valita CPU Asetukset → Suorituskyky ja laite -valikosta tai valita pienemmän TTS moottorin.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Käsittelylaite",
     "compute_device_env_pinned": "Pinnattu ympäristömuuttujalla OMNIVOICE_DEVICE",
     "perf_title": "Suorituskyky",
+    "omnivoice_runner_title": "OmniVoice-ajoympäristö",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: nopeampi Apple Silicon -laitteilla, käsittelee useita pyyntöjä kerralla.",
+    "omnivoice_runner_load_failed": "OmniVoice-ajoympäristön asetusta ei voitu lukea.",
+    "omnivoice_runner_save_failed": "OmniVoice-ajoympäristöä ei voitu tallentaa.",
+    "omnivoice_runner_fallback_not_installed": "MLX-mallia ei ole asennettu: käytetään PyTorchia. Asetukset → Mallit: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX:n lataus epäonnistui: käytetään PyTorchia. Yritä uudelleen valitsemalla MLX.",
     "generate_timeout_cpu_note": "Käytetään, kun sukupolvi toimii CPU:ssä. Kun tämä on tallennettu, se ohjaa aina CPU-perheen sukupolvea — riippumatta yllä olevasta nopeutetusta budjetista.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Poista torch.compile käytöstä",
@@ -4896,5 +4905,17 @@
     "layout_portrait": "Pystysuora kuva",
     "layout_script": "Komentosarja ensin",
     "layout_picture": "Kuva ensin"
+  },
+  "dubTracks": {
+    "original": "Alkuperäinen ääni",
+    "dubbed": "Dubattu ääni",
+    "background": "Tausta",
+    "solo": "Soolo",
+    "no_voice": "Ääntä ei ole eroteltu",
+    "no_dub": "Ei vielä luotu",
+    "no_background": "Ei eroteltua taustaa",
+    "other_timing": "Eri ajoitus",
+    "preview_plays": "Esikatselu soi: yksi raita ei ole saatavilla.",
+    "listen_only": "Vain kuunteluun. Vienti ei muutu."
   }
 }

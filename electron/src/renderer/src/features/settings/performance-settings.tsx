@@ -10,6 +10,7 @@ import {
 import { GpuAcceleration } from './gpu-acceleration';
 import type { DeviceUsage } from '@/hooks/use-device-usage';
 import { useGpuReading } from '@/hooks/use-gpu-reading';
+import { OmniVoiceRunner } from './omnivoice-runner';
 import { SystemPreflight } from './system-preflight';
 import { PerformanceProfile } from '@/components/performance-profile';
 import { familyIcons, modelFamilies } from './model-family';
@@ -133,6 +134,7 @@ export function PerformanceSettings() {
       </SettingsSection>
       <ComputeDevice />
       <GpuAcceleration />
+      <OmniVoiceRunner />
       <CompileSetting />
       <MemoryManagement />
       <SettingsSection collapsible icon={CpuIcon} title={t('settings.generate_budget_title')}>

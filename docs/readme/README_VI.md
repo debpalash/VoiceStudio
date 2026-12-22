@@ -462,6 +462,8 @@ Trình cài đặt cho máy tính và điện thoại có trong [bản phát hà
 
 Cài đặt bằng các tùy chọn ở trên. Sau đó mở **Nhân bản giọng nói**, chọn giọng nói hoặc thêm bản ghi tham chiếu rõ ràng, nhập văn bản của bạn và tạo. Ứng dụng sẽ hỏi trước khi tải xuống bất kỳ mô hình nào.
 
+Để thêm các phản ứng trong văn bản như tiếng cười và tiếng thì thầm, hãy chọn Fish Audio Drama 3. VoiceStudio đề xuất một tệp mô hình dựa trên bộ nhớ GPU chuyên dụng và có thể chạy trên CPU với các GPU nhỏ hơn. Hãy đọc Fish Audio Community License trước khi sử dụng.
+
 <details>
 <summary><strong>Tùy chọn cài đặt khác</strong>: phiên bản cụ thể, nhánh main hiện tại, gỡ cài đặt, cài từ mã nguồn hoặc dùng trợ lý lập trình</summary>
 
@@ -584,3 +586,7 @@ Cảm ơn tất cả những người đã gửi mã, báo cáo, bản dịch v�
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**Tuyên bố miễn trừ trách nhiệm**
+
+Nghiêm cấm người dùng VoiceStudio sử dụng ứng dụng để nhân bản giọng nói trái phép, mạo danh giọng nói, gian lận, lừa đảo hoặc bất kỳ hoạt động bất hợp pháp hay phi đạo đức nào khác. Mọi người dùng phải bảo đảm tuân thủ đầy đủ luật pháp, quy định địa phương và các chuẩn mực đạo đức hiện hành. Các nhà phát triển không chịu trách nhiệm về việc sử dụng sai mục đích VoiceStudio, ủng hộ việc phát triển và sử dụng AI có trách nhiệm, đồng thời khuyến khích cộng đồng tuân thủ các nguyên tắc an toàn và đạo đức trong nghiên cứu và ứng dụng AI.

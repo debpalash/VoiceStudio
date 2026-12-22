@@ -1139,17 +1139,29 @@ def test_kept_takes_of_removed_lines_are_pruned(patched_generate, tmp_path):
     assert len(_kept_wavs(tmp_path)) == 1
 
 
-def test_a_take_whose_mark_failed_is_not_kept_as_marked(patched_generate, monkeypatch, tmp_path):
+def test_a_kept_take_whose_mark_failed_is_marked_when_reused(patched_generate, monkeypatch, tmp_path):
     from api.routers import dub_generate as dg
+    from services import watermark
 
     async def fails(audio, _rate, **_kw):
         return audio
 
-    monkeypatch.setattr(dg, "will_mark", lambda: True)
+    marked = []
+
+    async def works(audio, _rate, **_kw):
+        marked.append(1)
+        return audio.clone()
+
+    for module in (dg, watermark):
+        monkeypatch.setattr(module, "will_mark", lambda: True)
     monkeypatch.setattr(dg, "mark_synthetic_async", fails)
     job, body = _partial_slice_job(tmp_path)
     patched_generate(job, body)
-    assert _kept_wavs(tmp_path) == []
+    assert len(_kept_wavs(tmp_path)) == 2
+
+    monkeypatch.setattr(dg, "mark_synthetic_async", works)
+    assert patched_generate(job, body).refs == []  # reused, not synthesized
+    assert len(marked) == 2
 
 
 def test_cosyvoice_sidecar_weights_are_part_of_the_key(monkeypatch, tmp_path):

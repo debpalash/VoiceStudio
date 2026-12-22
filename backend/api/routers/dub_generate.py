@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import re
 import json
 import struct
@@ -55,7 +56,10 @@ from services.dub_issues import (
     MIN_SPOKEN_SEGMENT_S, cue_issues, describe_issues, segment_id_issues, uses_fixed_windows,
 )
 from services.fit_planner import FitParams, plan_fit
-from services.watermark import mark_synthetic, mark_synthetic_async, will_mark
+from services.watermark import (
+    mark_embedded, mark_owed_file, mark_synthetic, mark_synthetic_async, owes_mark,
+    remember_unmarked, will_mark,
+)
 from services import dub_pipeline, dub_resume
 from services.speaker_clone import auto_profile_id
 from api.routers.dub_core import _get_job, _save_job
@@ -103,7 +107,9 @@ def _validate_render_languages(backend, req, seg_ids, regen_only, spoken_texts, 
 async def _resolve_dub_execution():
     """Resolve the local cloning-capable backend for a dub."""
     ensure_active_engine_licence()
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    engine_id = effective_engine_id(active_backend_id())
     return engine_id, await resolve_generation_backend(require_cloning=True)
 
 
@@ -1290,7 +1296,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         # Keyed by segment id: the checkpoint path (model proof taken right
         # after synthesis) and the takes that came from a checkpoint.
         _fresh_takes: dict[str, object] = {}
-        _checkpoint_hits: set[str] = set()
+        # Segment id -> the checkpoint file that supplied its take.
+        _checkpoint_hits: dict[str, Path] = {}
+        # Where this job notes saved speech whose mark failed (#4861).
+        mark_root = os.path.dirname(dub_seg_path(job_id, "checkpoint"))
 
         seg_ids = req.segment_ids or []
         subtitle_only = bool(job.get("subtitle_only"))
@@ -1758,6 +1767,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                             seg_wav_path = _legacy
                             break
                 if os.path.exists(seg_wav_path):
+                    if not planning:
+                        await asyncio.to_thread(
+                            mark_owed_file, seg_wav_path, mark_root, context="dub_generate.cached",
+                        )
                     if planning:
                         # Generation refuses a spoken row whose saved take is
                         # silent (dub_speech_missing); report it the same way.
@@ -2005,7 +2018,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 if reuse_checkpoints and str(effective_seg_id) not in forced_speech_ids:
                     recovered = checkpoints.read(prepared)
                     if recovered is not None:
-                        _checkpoint_hits.add(str(effective_seg_id))
+                        _checkpoint_hits[str(effective_seg_id)] = checkpoints.last_read
                         return recovered
 
                 def keep(audio):
@@ -2474,8 +2487,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # when RVC is active (uncommon path).
                 _rvc_converted = False
                 _rvc_on = rvc_is_enabled()
-                _from_checkpoint = str(seg_id) in _checkpoint_hits
-                _checkpoint_hits.discard(str(seg_id))
+                _checkpoint_file = _checkpoint_hits.pop(str(seg_id), None)
+                _from_checkpoint = _checkpoint_file is not None
                 if _from_checkpoint:
                     # Saved takes are keyed by the same model proof as the
                     # journal, so they share its mixed-weights guard below.
@@ -2501,26 +2514,37 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # track inherits the mark. Cached reuse is already marked and
                 # silence has nothing to mark, so nothing else marks again.
                 # Recovered audio and private checkpoints were marked when
-                # first rendered; only a waveform RVC replaced needs a mark.
+                # first rendered; only a waveform RVC replaced, or one whose
+                # mark failed then, needs a mark.
                 _unmarked = audio_tensor
-                if (_recovered_wav is None and not _from_checkpoint) or _rvc_converted:
+                _reused_file = _recovered_wav or _checkpoint_file
+                _owed = bool(_reused_file) and await asyncio.to_thread(
+                    owes_mark, _reused_file, mark_root,
+                )
+                _marking = (_recovered_wav is None and not _from_checkpoint) or _rvc_converted or _owed
+                if _marking:
                     audio_tensor = await mark_synthetic_async(
                         audio_tensor, backend.sample_rate, context="dub_generate.segment"
                     )
-                # Checkpoints hold marked TTS output. An RVC waveform is never
-                # kept: reusing it would convert the voice a second time. The
-                # identity records whether marking was on; when the mark was
-                # skipped anyway (preference changed mid-render, pool draining)
-                # or applied unexpectedly, the take is used but never kept, so
-                # a later render cannot reuse it under the wrong provenance.
-                _was_marked = audio_tensor is not _unmarked
-                if (_fresh_checkpoint is not None and not _rvc_on
+                # Checkpoints hold TTS output. An RVC waveform is never kept:
+                # reusing it would convert the voice a second time. The identity
+                # records whether marking was on. A take whose mark failed is
+                # kept and noted, so a later render marks it instead of
+                # synthesizing it again; one marked although the identity says
+                # otherwise (preference changed mid-render) is used, not kept.
+                _was_marked = mark_embedded(_unmarked, audio_tensor)
+                _missed = _marking and not _was_marked and will_mark()
+                if _owed and _was_marked and _checkpoint_file is not None and not _rvc_converted:
+                    await _run_journal_io(checkpoints.write_at, _checkpoint_file, audio_tensor)
+                if (_fresh_checkpoint is not None and not _rvc_on and not _missed
                         and _fresh_checkpoint[0] != _was_marked):
                     logger.info("speech checkpoint skipped for %s: provenance mark state changed",
                                 log_safe(seg_id))
                 elif _fresh_checkpoint is not None and not _rvc_on:
                     try:
                         await _run_journal_io(checkpoints.write_at, _fresh_checkpoint[1], audio_tensor)
+                        if _missed and _fresh_checkpoint[1]:
+                            await asyncio.to_thread(remember_unmarked, _fresh_checkpoint[1], mark_root)
                     except Exception as err:  # noqa: BLE001
                         # A cache failure never discards usable speech.
                         logger.warning("speech checkpoint skipped for %s: %s", log_safe(seg_id), type(err).__name__)
@@ -2539,12 +2563,16 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
                 seg_wav_path = _staged_seg_path(seg_id)
                 try:
-                    if _recovered_wav is None:
+                    # Recovered speech is already on disk, unless just marked.
+                    _rewritten = _recovered_wav is None or (_owed and _was_marked)
+                    if _rewritten:
                         atomic_save_wav(seg_wav_path, audio_tensor, backend.sample_rate)
+                    if _missed:
+                        await asyncio.to_thread(remember_unmarked, seg_wav_path, mark_root)
                     _staged[seg_id] = (seg_wav_path, _seg_lang_path(seg_id))
                     if (
                         journal is not None
-                        and _recovered_wav is None
+                        and _rewritten
                         and _resume_key
                         and str(seg_id) not in _oom_degraded
                     ):
@@ -2553,9 +2581,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         )
                     if (
                         missing and kept_key and not _from_kept
-                        # The key says whether marking is on; never keep a take
-                        # whose mark was skipped or failed under that promise.
-                        and _was_marked == bool(will_mark())
+                        # The key says whether marking is on. A take whose mark
+                        # failed was noted above and is marked when reused; one
+                        # marked although marking is now off is not kept.
+                        and (_missed or _was_marked == bool(will_mark()))
                         and str(seg_id) not in _oom_degraded
                     ):
                         await _run_journal_io(

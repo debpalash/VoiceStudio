@@ -728,6 +728,7 @@
     "no_audio_track": "Este ficheiro non ten pista de audio, polo que non hai voz para transcribir, duplicar ou clonar. Escolla un ficheiro de vídeo ou audio que conteña son.",
     "source_language_required": "O recoñecemento de voz non informou en que idioma se fala este vídeo, polo que non se pode traducir aquí. Abre o vídeo en Dobraxe e escolle o seu idioma de orixe ou escolle un modelo de recoñecemento de voz que detecte o idioma.",
     "transcription_media_tool": "A transcrición precisa ffmpeg, que VoiceStudio non puido atopar nin executar. Abra Configuración → Ferramentas de audio e use Descargar/Reparar ou instale ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: o seu xestor de paquetes) e reinicie VoiceStudio. Tamén pode apuntar FFMPEG_PATH a un binario ffmpeg.",
+    "backend_connection_lost": "Perdeuse a conexión co servidor de VoiceStudio: detívose, reiniciouse ou aínda non está en execución. Revise Settings → Logs → Backend e ténteo de novo.",
     "transcription_pipe_lost": "O backend perdeu o seu tubo de saída para a aplicación durante a transcrición (tubo roto). Reinicia VoiceStudio e téntao de novo.",
     "reference_transcript_required": "O clip de referencia desta voz non ten transcrición, que este motor precisa para clonala. Engade a transcrición ao perfil de voz ou instala un modelo de voz a texto para transcribila automaticamente.",
     "gpu_oom": "A GPU quedou sen memoria. Pecha outras aplicacións con GPU pesada ou descarga modelos e, a continuación, téntao de novo. Tamén podes escoller CPU en Configuración → Rendemento e dispositivo ou seleccionar un motor TTS máis pequeno.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Dispositivo de procesamento",
     "compute_device_env_pinned": "Fixado pola variable de ambiente OmniVoice_DEVICE",
     "perf_title": "Rendemento",
+    "omnivoice_runner_title": "Motor de OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: máis rápido en Apple Silicon, atende varias solicitudes á vez.",
+    "omnivoice_runner_load_failed": "Non se puido ler o axuste do motor de OmniVoice.",
+    "omnivoice_runner_save_failed": "Non se puido gardar o motor de OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "Modelo MLX non instalado: úsase PyTorch. Configuración → Modelos: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "Non se puido cargar MLX: úsase PyTorch. Escolle MLX de novo para tentalo outra vez.",
     "generate_timeout_cpu_note": "Úsase cando a xeración se executa na CPU. Unha vez gardado aquí, isto sempre rexe a xeración da familia de CPU, independentemente do orzamento acelerado anterior.",
     "device_family_rocm": "GPU AMD (ROCm)",
     "perf_torch_compile": "Desactivar torch.compile",
@@ -4896,5 +4905,17 @@
     "layout_portrait": "Imaxe vertical",
     "layout_script": "Guión primeiro",
     "layout_picture": "Imaxe primeiro"
+  },
+  "dubTracks": {
+    "original": "Voz orixinal",
+    "dubbed": "Voz dobrada",
+    "background": "Fondo",
+    "solo": "Solo",
+    "no_voice": "Voz sen separar",
+    "no_dub": "Aínda sen xerar",
+    "no_background": "Sen fondo separado",
+    "other_timing": "Sincronización distinta",
+    "preview_plays": "Soa a vista previa: falta unha pista.",
+    "listen_only": "Só para escoitar. A exportación non cambia."
   }
 }

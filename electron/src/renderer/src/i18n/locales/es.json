@@ -1353,6 +1353,14 @@
     "compute_device_title": "Dispositivo de cómputo",
     "compute_device_env_pinned": "Fijado por la variable de entorno OMNIVOICE_DEVICE",
     "perf_title": "Rendimiento",
+    "omnivoice_runner_title": "Motor de OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: más rápido en Apple Silicon, atiende varias solicitudes a la vez.",
+    "omnivoice_runner_load_failed": "No se pudo leer el ajuste del motor de OmniVoice.",
+    "omnivoice_runner_save_failed": "No se pudo guardar el motor de OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "Modelo MLX no instalado: se usa PyTorch. Ajustes → Modelos: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "No se pudo cargar MLX: se usa PyTorch. Vuelve a elegir MLX para reintentar.",
     "generate_timeout_cpu_note": "Se usa cuando la generación se ejecuta en la CPU. Una vez guardado aquí, este valor siempre rige la generación en CPU, independientemente del presupuesto acelerado de arriba.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Usar modo inmediato",
@@ -3279,6 +3287,7 @@
     "no_audio_track": "Este archivo no tiene pista de audio, así que no hay voz que transcribir, doblar o clonar. Elige un archivo de vídeo o audio que tenga sonido.",
     "source_language_required": "El reconocimiento de voz no indicó en qué idioma está este video, así que no se puede traducir aquí. Abre el video en Doblaje y elige su idioma de origen, o selecciona un modelo de reconocimiento de voz que detecte el idioma.",
     "transcription_media_tool": "La transcripción necesita ffmpeg, que VoiceStudio no pudo encontrar o ejecutar. Abre Ajustes → Herramientas de audio y usa Descargar/Reparar, o instala ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: tu gestor de paquetes) y reinicia VoiceStudio. También puedes apuntar FFMPEG_PATH a un binario de ffmpeg.",
+    "backend_connection_lost": "Se perdió la conexión con el backend de VoiceStudio: se detuvo, se reinició o aún no está en ejecución. Revise Settings → Logs → Backend e inténtelo de nuevo.",
     "transcription_pipe_lost": "El backend perdió su canal de salida con la aplicación durante la transcripción (broken pipe). Reinicia VoiceStudio e inténtalo de nuevo.",
     "reference_transcript_required": "El clip de referencia de esta voz no tiene transcripción, que este motor necesita para clonarla. Añade la transcripción al perfil de voz o instala un modelo de voz a texto para transcribirlo automáticamente.",
     "gpu_oom": "La GPU se quedó sin memoria. Cierra otras apps que usen mucho la GPU o descarga modelos y vuelve a intentarlo. También puedes elegir CPU en Ajustes → Rendimiento y dispositivo o seleccionar un motor TTS más pequeño.",
@@ -4924,5 +4933,17 @@
     "layout_portrait": "Imagen vertical",
     "layout_script": "Guion primero",
     "layout_picture": "Imagen primero"
+  },
+  "dubTracks": {
+    "original": "Voz original",
+    "dubbed": "Voz doblada",
+    "background": "Fondo",
+    "solo": "Solo",
+    "no_voice": "Voz sin separar",
+    "no_dub": "Aún sin generar",
+    "no_background": "Sin fondo separado",
+    "other_timing": "Sincronización distinta",
+    "preview_plays": "Suena la vista previa: falta una pista.",
+    "listen_only": "Solo para escuchar. La exportación no cambia."
   }
 }
