@@ -134,7 +134,7 @@ def _positive_int(*values: object) -> Optional[int]:
     for value in values:
         try:
             number = int(value)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):  # 1e400 parses as infinity
             continue
         if number > 0:
             return number
@@ -257,12 +257,25 @@ class Catalogue:
     models: tuple[Model, ...]
 
     def voices(self) -> dict[str, tuple[Model, int]]:
+        listed = [
+            (voice, (model, sid))
+            for model in self.models for voice, sid in model.voices()
+        ]
+        # Callers strip the voice they send, so an ID never starts or ends with
+        # whitespace (a folder can). IDs that already survive keep their name.
+        taken = {voice for voice, _ in listed if voice == voice.strip()}
         voices: dict[str, tuple[Model, int]] = {}
-        for model in self.models:
-            for voice, sid in model.voices():
-                if len(voices) >= MAX_VOICES:
-                    return voices
-                voices.setdefault(voice, (model, sid))
+        for voice, target in listed:
+            if len(voices) >= MAX_VOICES:
+                break
+            if voice != voice.strip():
+                base = voice.strip() or "Voice"
+                voice, n = base, 1
+                while voice in taken or voice.casefold() in RESERVED_NAMES:
+                    n += 1
+                    voice = f"{base} ({n})"
+                taken.add(voice)
+            voices.setdefault(voice, target)
         return voices
 
 
