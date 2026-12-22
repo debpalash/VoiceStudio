@@ -1,3 +1,6 @@
+import { EmotionInsert } from './emotion-insert';
+import { useEngines } from '@/hooks/use-engines';
+import { engineShortName, expressionCaps } from '@/lib/expression';
 import { memo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -251,27 +254,13 @@ export function StoryBlock({
       content={(close) => (
         <>
           <PopoverHeading>{t('stories.tune')}</PopoverHeading>
-          <div className="flex flex-wrap gap-1 px-1">
-            {STORY_TONES.map((tone) => {
-              const Icon = tone.icon;
-              return (
-                <Button
-                  key={tone.tag}
-                  size="xs"
-                  variant="outline"
-                  disabled={disabled}
-                  title={tone.tag}
-                  onClick={() => {
-                    onInsert(tone.tag);
-                    close();
-                  }}
-                >
-                  <Icon />
-                  {t(`stories.tones.${tone.key}`)}
-                </Button>
-              );
-            })}
-          </div>
+          <StoryDirections
+            disabled={disabled}
+            insert={(tag) => {
+              onInsert(tag);
+              close();
+            }}
+          />
           <div className="space-y-1 border-t border-border/50 px-1 pt-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium">{t('stories.speed')}</span>
@@ -511,3 +500,45 @@ export function sameStoryBlock(a: StoryBlockProps, b: StoryBlockProps) {
 
 /** A StoryBlock that re-renders only when what it shows changes. */
 export const MemoStoryBlock = memo(StoryBlock, sameStoryBlock);
+
+function StoryDirections({
+  disabled,
+  insert,
+}: {
+  disabled: boolean;
+  insert: (tag: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { activeTts } = useEngines();
+  const caps = expressionCaps(activeTts);
+  const known = STORY_TONES.filter((tone) => caps.tags.includes(tone.tag));
+  const tags = known.length ? known.map((tone) => tone.tag as string) : caps.tags;
+  if (known.length && caps.tags.includes('[breath]')) tags.push('[breath]');
+  return (
+    <div className="flex flex-wrap gap-1 px-1">
+      <EmotionInsert
+        caps={caps}
+        engine={engineShortName(activeTts) || t('engineSidebar.tts')}
+        disabled={disabled}
+        insert={insert}
+      />
+      {tags.map((tag) => {
+        const tone = known.find((tone) => tone.tag === tag);
+        const Icon = tone?.icon;
+        return (
+          <Button
+            key={tag}
+            size="xs"
+            variant="outline"
+            disabled={disabled}
+            title={tag}
+            onClick={() => insert(tag)}
+          >
+            {Icon && <Icon />}
+            {tone ? t(`stories.tones.${tone.key}`) : tag}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}

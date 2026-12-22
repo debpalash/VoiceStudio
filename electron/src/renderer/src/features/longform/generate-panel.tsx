@@ -32,6 +32,7 @@ function statusLine(
   mine: boolean,
   blocker: GenerateBlocker | null,
 ): string {
+  if (!mine && blocker === 'cloning') return t('convert.cloning_required');
   if (!mine) return blocker ? t(`audiobook.blocked.${blocker}`) : '';
   switch (session.stage) {
     case 'assembling':

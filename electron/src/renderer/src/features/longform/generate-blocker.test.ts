@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateBlocker, type GenerateBlockerInput } from './generate-blocker';
+import { generateBlocker, longformReadiness, type GenerateBlockerInput } from './generate-blocker';
 
 const allClear = (mode: GenerateBlockerInput['mode']): GenerateBlockerInput => ({
   mode,
@@ -48,4 +48,11 @@ it('shows the voice problem before the lexicon one', () => {
   expect(
     generateBlocker({ ...allClear('audiobook'), duplicateLexicon: true, voicesReady: false }),
   ).toBe('voice');
+});
+
+it('blocks saved-profile narration on Caramel-2 while allowing cloning engines', () => {
+  expect(longformReadiness(null, 'caramel-2')).toBe('cloning');
+  expect(longformReadiness('loading', 'caramel-2')).toBe('loading');
+  expect(longformReadiness(null, 'cosyvoice')).toBeNull();
+  expect(generateBlocker({ ...allClear('stories'), tts: 'cloning' })).toBe('cloning');
 });

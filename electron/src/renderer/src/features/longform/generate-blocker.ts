@@ -3,6 +3,7 @@ const REASONS = [
   'importing',
   'engine_loading',
   'engine',
+  'cloning',
   'no_lines',
   'no_script',
   'voice',
@@ -16,7 +17,7 @@ export type GenerateBlockerInput = {
   mode: 'stories' | 'audiobook';
   busyElsewhere: boolean;
   importing: boolean;
-  tts: 'engine' | 'loading' | null;
+  tts: 'engine' | 'loading' | 'cloning' | null;
   usable: boolean;
   voicesReady: boolean;
   duplicateLexicon: boolean;
@@ -31,6 +32,7 @@ const RULES: readonly Rule[] = [
   ['importing', (i) => i.importing],
   ['engine_loading', (i) => i.tts === 'loading'],
   ['engine', (i) => i.tts === 'engine'],
+  ['cloning', (i) => i.tts === 'cloning'],
   ['no_lines', (i) => !i.usable && i.mode === 'stories'],
   ['no_script', (i) => !i.usable && i.mode === 'audiobook'],
   ['voice', (i) => !i.voicesReady],
@@ -40,4 +42,10 @@ const RULES: readonly Rule[] = [
 
 export function generateBlocker(input: GenerateBlockerInput): GenerateBlocker | null {
   return RULES.find(([, applies]) => applies(input))?.[0] ?? null;
+}
+
+// Both workspaces require saved voices. The audiobook renderer explicitly
+// rejects them for Caramel-2, even when its built-in voices are installed.
+export function longformReadiness(readiness: 'loading' | 'engine' | null, engineId?: string) {
+  return readiness ?? (engineId === 'caramel-2' ? 'cloning' : null);
 }
