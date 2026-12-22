@@ -1100,3 +1100,13 @@ def test_bracket_protection_stays_linear_on_long_text():
     # About 0.1 s; checking every replacement for every bracket takes many seconds.
     assert process_time() - start < 2
     assert spoken == "bee twelve [read] " * count
+
+
+@pytest.mark.parametrize("engine", ["omnivoice", None])
+def test_bracketed_text_still_counts_as_context(engine):
+    from services.pronunciation import apply_pronunciation
+
+    after = [_row("read", "reed", followed_by="[B12]")]
+    before = [_row("read", "reed", preceded_by="[B12]")]
+    assert apply_pronunciation("read [B12], read", after, "en", engine=engine) == "reed [B12], read"
+    assert apply_pronunciation("read, [B12] read", before, "en", engine=engine) == "read, [B12] reed"
