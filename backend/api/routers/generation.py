@@ -2429,9 +2429,13 @@ async def generate_speech(
     if _backend is not None:
         from services import gpu_gateway
         try:
+            # A folder of Sherpa-ONNX models loads the one the voice names.
             await gpu_gateway.prewarm(
                 backend=_backend, engine=engine_id,
-                executor=_broker_executor_for(_backend))
+                executor=_broker_executor_for(_backend),
+                request={"voice": preset_voice, "language": language}
+                if engine_id == "sherpa-onnx" else None,
+            )
         # Builtin TimeoutError base, not GpuJobTimeoutError — reload-proof
         # class identity (see the twin catch in openai_compat.py).
         except (TimeoutError, gpu_gateway.ModelLoadTimeout) as exc:

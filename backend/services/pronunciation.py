@@ -1211,21 +1211,21 @@ def _is_control_tag(tag: str) -> bool:
     )
 
 
-def _named_tags(
+def _bracket_terms(
     rows,
     lexicon: Optional[dict] = None,
     *,
     language: Optional[str] = None,
     profile_id: Optional[str] = None,
 ) -> frozenset[str]:
-    """Saved terms in force here that are a whole bracket tag: naming one opts
-    it back in. A disabled entry, or one for another language or voice, does not."""
+    """Saved terms in force here that contain a bracket. A disabled entry, or one
+    for another language or voice, is not in force."""
     terms = [str(t) for t in normalize_lexicon(lexicon)]
     scope_matches = _scope_matcher(language)
     for row in rows:
         try:
             term = str(row["term"] or "").strip()
-            if not term.startswith("[") or not int(row["enabled"]):
+            if "[" not in term or not int(row["enabled"]):
                 continue
             voice = _row_profile(row)
             if voice and voice != (profile_id or "").strip():
@@ -1236,7 +1236,7 @@ def _named_tags(
         except (KeyError, IndexError, TypeError, ValueError):
             continue
         terms.append(term)
-    return frozenset(t.lower() for t in terms if t.startswith("[") and t.endswith("]"))
+    return frozenset(t for t in terms if "[" in t)
 
 
 def _plain_text_segments(text: str) -> list[str]:
@@ -1286,7 +1286,7 @@ def _apply_matcher_and_overrides(
     *,
     literal_matcher=None,
     lowers_phonemes: bool = False,
-    named_tags: frozenset[str] = frozenset(),
+    bracket_terms: frozenset[str] = frozenset(),
 ) -> str:
     """Apply ``matcher`` to the spoken parts of ``text`` and resolve ``[[…]]``.
 
@@ -1306,6 +1306,14 @@ def _apply_matcher_and_overrides(
     def apply(active, piece: str) -> str:
         return active(piece) if active is not None else piece
 
+    # Naming a whole tag opts it back in. A longer term around ordinary brackets
+    # ("Vitamin [B12]") needs its text in one piece.
+    named_tags = {t.lower() for t in bracket_terms if _BRACKET_TOKEN_RE.fullmatch(t)}
+    phrases = sorted((t for t in bracket_terms if t.lower() not in named_tags), key=len, reverse=True)
+    spans = [
+        m.span() for m in re.finditer("|".join(map(re.escape, phrases)), text, re.IGNORECASE)
+    ] if phrases else []
+
     out: list[str] = []
     spell_depth = 0
     last = 0
@@ -1315,6 +1323,8 @@ def _apply_matcher_and_overrides(
         control = not inline and _is_control_tag(tag)
         if not inline and not control and not lowers_phonemes:
             continue  # ordinary text: matched together with its surroundings
+        if not inline and not control and any(b <= m.start() and m.end() <= e for b, e in spans):
+            continue
         piece = text[last:m.start()]
         if piece:
             out.append(apply(literal_matcher if spell_depth else matcher, piece))
@@ -1348,7 +1358,7 @@ def apply_lexicon_and_overrides(text: str, lexicon: Optional[dict]) -> str:
     if not text:
         return text or ""
     return _apply_matcher_and_overrides(
-        text, _lexicon_matcher(lexicon), named_tags=_named_tags((), lexicon),
+        text, _lexicon_matcher(lexicon), bracket_terms=_bracket_terms((), lexicon),
     )
 
 
@@ -1395,7 +1405,7 @@ def apply_pronunciation(
     )
     return _apply_matcher_and_overrides(
         text, matcher, literal_matcher=literal, lowers_phonemes=lowers,
-        named_tags=_named_tags(rows, lexicon, language=language, profile_id=profile_id),
+        bracket_terms=_bracket_terms(rows, lexicon, language=language, profile_id=profile_id),
     )
 
 
@@ -1622,8 +1632,8 @@ def speech_text_preparer(
         if not normalized:
             return ""
 
-        named_tags = (
-            _named_tags(rows, language=language, profile_id=profile_id)
+        bracket_terms = (
+            _bracket_terms(rows, language=language, profile_id=profile_id)
             if "[" in normalized else frozenset()
         )
 
@@ -1637,7 +1647,7 @@ def speech_text_preparer(
             )
             return _apply_matcher_and_overrides(
                 normalized, matcher, literal_matcher=literal, lowers_phonemes=lowers,
-                named_tags=named_tags,
+                bracket_terms=bracket_terms,
             ).strip()
 
         spoken = substitute(engine)

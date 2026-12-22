@@ -1148,8 +1148,12 @@ async def _create_speech(req: SpeechRequest, backend, lease_box):
             raise OpenAIError(400, "Caramel-2 requires a built-in preset voice.", param="voice")
         kw["voice"] = voice
     elif not _name_is_reserved(voice):
+        # Sherpa-ONNX cannot clone: a listed preset must not lose to a saved
+        # profile that happens to share its name. A profile id still wins.
+        sherpa = backend.id == "sherpa-onnx"
+        preset = sherpa and voice.strip() in backend.PRESET_VOICES
         row = _resolve_voice_profile(voice)
-        if row:
+        if row and not (preset and row["id"] != voice):
             pronunciation_profile_id = row["id"]
             from core.config import VOICES_DIR
             if row["is_locked"] and row["locked_audio_path"]:
@@ -1168,7 +1172,7 @@ async def _create_speech(req: SpeechRequest, backend, lease_box):
                 kw["seed"] = row["seed"]
         else:
             # Not a profile — forward as an engine preset name.
-            if backend.id == "sherpa-onnx" and voice not in backend.PRESET_VOICES:
+            if sherpa and not preset:
                 raise OpenAIError(400, "Unknown voice. Use an installed Sherpa-ONNX voice.", param="voice")
             kw["voice"] = voice
 
@@ -1219,6 +1223,9 @@ async def _create_speech(req: SpeechRequest, backend, lease_box):
 
     def load_for_request():
         update_current(stage="loading_model")
+        if backend.id == "sherpa-onnx":
+            # Load the requested voice's model, not the folder's first.
+            return backend.ensure_ready(voice=kw.get("voice"), language=kw.get("language"))
         return backend.ensure_ready()
 
     # omnivoice-mlx ONLY: generation goes through the

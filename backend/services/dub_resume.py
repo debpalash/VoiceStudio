@@ -173,6 +173,10 @@ def configured_model(engine_id: str, backend) -> list:
         read = getattr(backend, name, None)
         if callable(read):
             found.append(read())
+    # Sidecar engines read their checkpoint from the environment and report no
+    # identity. A change meant for another engine only costs one more render.
+    chosen = sorted(name for name in os.environ if re.fullmatch(r"OMNIVOICE_\w*MODEL", name))
+    found += chosen + [os.environ[name] for name in chosen]
     # Paths are compared with their files: a folder can be refilled in place.
     return [
         tree_fingerprint(os.path.realpath(value))

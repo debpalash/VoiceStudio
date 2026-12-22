@@ -686,6 +686,10 @@ def _build_synth(
     # so a long book on unified memory (Apple Silicon) piled up model copies
     # and ground into swap with the GPU pegged.
     backend = get_engine_instance(cls)
+    # An installed-set default voice (a Sherpa-ONNX folder) is read once: the
+    # cache keys and every call use it, even if a model is installed mid-render.
+    resolve.engine_voice = _engine_voice_identity(engine_id)
+    pinned = {"voice": resolve.engine_voice} if resolve.engine_voice else {}
     native_proxy = bool(getattr(cls, "supports_native_omnivoice_controls", False))
     extra = (_omnivoice_sampling_kwargs(opts) if native_proxy
              else _generic_extra_kwargs(opts))
@@ -709,7 +713,7 @@ def _build_synth(
         return backend.generate(
             text, language=language, ref_audio=v["ref_audio"],
             ref_text=v["ref_text"], instruct=instruct, duration=None,
-            speed=float(speed) if speed else 1.0, **call_extra,
+            speed=float(speed) if speed else 1.0, **pinned, **call_extra,
         )
     return {"mode": "generic", "resolve": resolve, "engine_id": engine_id,
             "synth": synth, "sample_rate": backend.sample_rate}
@@ -845,7 +849,7 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
     # An engine whose default voice depends on what is installed (a folder of
     # Sherpa-ONNX models) names it, so another voice never replays this audio.
     # None for every other setup: released cache keys stay byte-identical.
-    engine_voice = _engine_voice_identity(engine_id)
+    engine_voice = getattr(resolve, "engine_voice", None)
     if engine_voice:
         sig["\x00enginevoice"] = engine_voice
         seg_extra_sig = f"{seg_extra_sig}\x00enginevoice={engine_voice}"

@@ -1051,3 +1051,13 @@ def test_an_inactive_entry_named_like_spell_leaves_the_control_alone(inactive):
             _row("[spell]", "spelled", **inactive)]
     assert apply_pronunciation("[spell]read[/spell] read", rows, "en", engine="omnivoice") == (
         "[spell]read[/spell] [R EH1 D]")
+
+
+def test_a_term_around_ordinary_brackets_still_matches_with_phonemes():
+    from services.pronunciation import apply_pronunciation
+
+    rows = [_row("read", "R EH1 D", etype="cmu", language="en"),
+            _row("Vitamin [B12]", "vitamin bee twelve")]
+    text = "read vitamin [B12], then [read] this"
+    assert apply_pronunciation(text, rows, "en", engine="omnivoice") == (
+        "[R EH1 D] vitamin bee twelve, then [read] this")

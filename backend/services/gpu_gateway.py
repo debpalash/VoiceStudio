@@ -42,15 +42,17 @@ async def prewarm(
     engine: str = "",
     timeout: Optional[float] = None,
     executor=None,
+    request: Optional[dict] = None,
 ) -> None:
-    """Make a local engine ready under the model-load budget."""
+    """Make a local engine ready under the model-load budget. ``request`` names
+    what will be rendered, for an engine whose model depends on it."""
     if backend is None:
         return
     def load():
         # Requests waiting for a GPU worker stay queued; loading starts here.
         from core.api_activity import update_current
         update_current(stage="loading_model")
-        return backend.ensure_ready()
+        return backend.ensure_ready(**request) if request else backend.ensure_ready()
 
     call = LocalCall(
         load,

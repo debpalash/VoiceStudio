@@ -338,3 +338,30 @@ def test_a_folder_named_like_a_reserved_voice_stays_selectable(tmp_path, monkeyp
     assert openai_compat._OPENAI_VOICE_ALIASES < sherpa_voices.RESERVED_NAMES
     Sherpa().generate("hi", voice="default · Speaker 0")
     assert pathlib.Path(sherpa.rendered[-1][0]).parent.name == "default"
+
+
+@pytest.mark.parametrize("voice", ["beta", " beta "])
+def test_openai_speech_prefers_a_listed_preset_to_a_profile_name(tmp_path, monkeypatch, sherpa, voice):
+    """A profile that shares a preset's name used to select the first model (#4909)."""
+    from fastapi.testclient import TestClient
+    import main
+    from api.routers import openai_compat
+    from services import tts_backend
+
+    # A fresh engine: the process-wide one remembers an earlier test's folder.
+    monkeypatch.setattr(tts_backend, "_ENGINE_INSTANCES", {})
+    piper(tmp_path, "alpha")
+    piper(tmp_path, "beta")
+    use(monkeypatch, tmp_path)
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "sherpa-onnx")
+    monkeypatch.setattr(openai_compat, "_resolve_voice_profile", lambda _voice: {
+        "id": "p1", "is_locked": 0, "locked_audio_path": None, "ref_audio_path": None,
+        "ref_text": None, "instruct": None, "seed": None})
+    client = TestClient(main.app, client=("127.0.0.1", 50000))
+
+    response = client.post("/v1/audio/speech", json={
+        "model": "sherpa-onnx", "input": "hi", "voice": voice})
+
+    assert response.status_code == 200, response.text
+    # Warmup and render both used the requested model only.
+    assert [pathlib.Path(m.model).parent.name for m in sherpa.loaded] == ["beta"]

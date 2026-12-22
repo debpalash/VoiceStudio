@@ -170,7 +170,9 @@ it('tags the request so its answer outlives this page, and forgets it once saved
   await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
   const id = requestIdSent();
   expect(id).toMatch(/^[0-9a-f]{32}$/);
-  expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([{ id, name: 'talk.wav' }]);
+  expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toMatchObject([
+    { id, name: 'talk.wav', origin: window.location.origin },
+  ]);
   finish({ text: 'hello' });
   expect(await run).toBe('saved');
   expect(localStorage.getItem(PENDING_KEY)).toBeNull();
@@ -410,5 +412,117 @@ describe('two tabs (#4900)', () => {
     expect(await job.resumeTranscription()).toBe('saved');
     expect(loadTranscriptions()).toHaveLength(2);
     expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+});
+
+describe('dropped bodies, several jobs and other backends (#4900)', () => {
+  const record = (letter: string, extra = {}) => ({
+    id: letter.repeat(32),
+    name: `${letter}.wav`,
+    ...extra,
+  });
+  const done = { state: 'done', status: 200, body: { text: 'kept' } };
+  const noUpload = () => Promise.reject(new Error('no new upload'));
+
+  it('recovers when the connection drops while the answer is being read', async () => {
+    respond(
+      () => Promise.reject(new TypeError('network error')),
+      (init) => Promise.resolve(init?.method === 'DELETE' ? { forgotten: true } : done),
+    );
+    expect(await job.startTranscription(audio, 'accurate')).toBe('saved');
+    expect(loadTranscriptions()[0].text).toBe('kept');
+  });
+
+  it('a malformed answer is final', async () => {
+    respond(() => Promise.reject(new SyntaxError('Unexpected token')));
+    expect(await job.startTranscription(audio, 'accurate')).toBe('failed');
+    expect(apiJson.mock.calls.filter(([, init]) => !init?.method)).not.toContainEqual([
+      expect.stringContaining('/system/requests/'),
+      expect.anything(),
+    ]);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it('saves a finished job while an older one is still running', async () => {
+    localStorage.setItem(PENDING_KEY, JSON.stringify([record('f'), record('g')]));
+    respond(noUpload, (init) => Promise.resolve(init?.method === 'DELETE' ? {} : done));
+    const answers = apiJson.getMockImplementation()!;
+    apiJson.mockImplementation((path: string, init?: RequestInit) =>
+      path.endsWith('f'.repeat(32)) && !init?.method
+        ? Promise.resolve({ state: 'running' })
+        : answers(path, init),
+    );
+    const resumed = job.resumeTranscription();
+    await vi.waitFor(() => expect(loadTranscriptions()).toHaveLength(1));
+    expect(job.transcriptionJob.state.running).toBe(true);
+    job.cancelTranscription();
+    expect(await resumed).toBe('cancelled');
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it('leaves a request held by another backend untouched', async () => {
+    const other = record('h', { origin: 'https://old.example', at: Date.now() });
+    localStorage.setItem(PENDING_KEY, JSON.stringify([other]));
+    respond(noUpload);
+    expect(await job.resumeTranscription()).toBeNull();
+    expect(apiJson).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([other]);
+  });
+
+  it('keeps the record when the backend changes before its 404 arrives', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    const status = await import('@/hooks/use-backend-status');
+    const reported = vi.spyOn(status, 'getBackendStatusSnapshot').mockReturnValue({
+      ...status.FALLBACK_BACKEND_STATUS,
+      remote: true,
+      baseUrl: 'https://user:secret@old.example/studio',
+    });
+    window.voicestudio = { backend: {} } as never;
+    const mine = record('i', { origin: 'https://old.example' });
+    localStorage.setItem(PENDING_KEY, JSON.stringify([mine]));
+    respond(noUpload, () => {
+      reported.mockReturnValue({
+        ...status.FALLBACK_BACKEND_STATUS,
+        baseUrl: 'http://127.0.0.1:1',
+      });
+      return Promise.reject(new ApiError(404, 'Unknown request'));
+    });
+    try {
+      expect(await job.resumeTranscription()).toBeNull();
+      expect(deletes()).toEqual([]);
+      expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([mine]);
+    } finally {
+      reported.mockRestore();
+      delete (window as { voicestudio?: unknown }).voicestudio;
+    }
+  });
+
+  it('waits for the shell to say which backend this is before judging records', async () => {
+    const status = await import('@/hooks/use-backend-status');
+    let report!: () => void;
+    const snapshot = vi
+      .spyOn(status, 'getBackendStatusSnapshot')
+      .mockReturnValue(status.FALLBACK_BACKEND_STATUS);
+    const subscribe = vi.spyOn(status, 'subscribeBackendStatus').mockImplementation((listener) => {
+      report = listener;
+      return () => {};
+    });
+    window.voicestudio = { backend: {} } as never;
+    localStorage.setItem(PENDING_KEY, JSON.stringify([record('j', { origin: 'local' })]));
+    respond(noUpload, (init) => Promise.resolve(init?.method === 'DELETE' ? {} : done));
+    try {
+      const resumed = job.resumeTranscription();
+      expect(apiJson).not.toHaveBeenCalled();
+      snapshot.mockReturnValue({
+        ...status.FALLBACK_BACKEND_STATUS,
+        baseUrl: 'http://127.0.0.1:1',
+      });
+      report();
+      expect(await resumed).toBe('saved');
+    } finally {
+      snapshot.mockRestore();
+      subscribe.mockRestore();
+      delete (window as { voicestudio?: unknown }).voicestudio;
+    }
   });
 });
