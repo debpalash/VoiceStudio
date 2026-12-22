@@ -4625,7 +4625,9 @@
     "timeout": {
       "title": "A geração excedeu o tempo limite",
       "fix1": "Tente um trecho mais curto",
-      "fix2": "Aumente o tempo limite do proxy"
+      "fix2": "Aumente o tempo limite do proxy",
+      "localFix1": "Use um motor mais rápido ou leve",
+      "localFix2": "Verifique o dispositivo em uso"
     },
     "bad_response": {
       "title": "Resposta inesperada do servidor",

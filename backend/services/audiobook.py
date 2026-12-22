@@ -518,6 +518,7 @@ def synthesize_chapter(
                     progress_done = span_end
                     report(progress_done, 0.0, True)
             elif span_end > progress_done:
+                _note_chunk_done()  # loading a finished segment is progress too
                 progress_done = span_end
                 report(progress_done, 0.0, True)
             if audio is not None:

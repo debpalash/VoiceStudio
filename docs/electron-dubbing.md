@@ -35,9 +35,11 @@ their divider to give either pane more room. The waveform spans both panes.
 On a smaller screen, **Project setup** opens the source, language and cast
 controls. **Next** below the picture opens the next incomplete step. In Project setup,
 use **Skip to audio generation** when the source, target text and voices are
-ready. After the current audio is generated, use **Skip to export** to open
-the export controls. Both shortcuts only navigate; they do not generate or
-save anything and never skip an unfinished requirement.
+ready, or **Next: Generate audio** below the picture: both open the generation
+review, and nothing is generated until you confirm there. If generation cannot
+start, a message says why. After the current audio is generated, use **Skip to
+export** to open the export controls. Neither shortcut skips an unfinished
+requirement.
 
 On wide screens, choose **Layout → Review** to show the optional review pane.
 It starts hidden and the app remembers your choice. Install missing Argos
@@ -401,7 +403,7 @@ modes show icons alone (their names stay in tooltips and for screen readers), fo
 tiles fill as many columns as fit, and wrapping rows replace clipped ones. The inspector follows the
 guide: when the next step settles on a new one (source, text or voice), its
 pane opens, while a running job's temporary step moves nothing. Choosing a guide step
-opens its pane. The Cast tab appears once speakers are known and shows their count;
+opens its pane; choosing the audio step while audio is next opens the generation review. The Cast tab appears once speakers are known and shows their count;
 Timing steps aside while a merged script is in use. Before media is loaded, the main workspace presents the
 three actual steps—upload and transcribe, translate, generate—and hides inactive
 generation actions.

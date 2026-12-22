@@ -4625,7 +4625,9 @@
     "timeout": {
       "title": "La generación agotó el tiempo",
       "fix1": "Prueba un fragmento más corto",
-      "fix2": "Aumenta el tiempo de espera del proxy"
+      "fix2": "Aumenta el tiempo de espera del proxy",
+      "localFix1": "Usa un motor más rápido o ligero",
+      "localFix2": "Comprueba el dispositivo en uso"
     },
     "bad_response": {
       "title": "Respuesta inesperada del servidor",

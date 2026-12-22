@@ -4651,7 +4651,9 @@
     "timeout": {
       "title": "Przekroczono limit czasu generowania",
       "fix1": "Spróbuj krótszego fragmentu",
-      "fix2": "Zwiększ limit czasu proxy"
+      "fix2": "Zwiększ limit czasu proxy",
+      "localFix1": "Użyj szybszego lub lżejszego silnika",
+      "localFix2": "Sprawdź używane urządzenie"
     },
     "bad_response": {
       "title": "Nieoczekiwana odpowiedź serwera",

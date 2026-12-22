@@ -4651,7 +4651,9 @@
     "timeout": {
       "title": "Generace vypršela",
       "fix1": "Zkuste kratší pasáž",
-      "fix2": "Zvýšení časového limitu proxy serveru"
+      "fix2": "Zvýšení časového limitu proxy serveru",
+      "localFix1": "Použijte rychlejší nebo lehčí engine",
+      "localFix2": "Zkontrolujte používané zařízení"
     },
     "bad_response": {
       "title": "Neočekávaná odpověď ze serveru",

@@ -4625,7 +4625,9 @@
     "timeout": {
       "title": "La génération a expiré",
       "fix1": "Essayez un passage plus court",
-      "fix2": "Augmentez le délai d'attente du proxy"
+      "fix2": "Augmentez le délai d'attente du proxy",
+      "localFix1": "Utiliser un moteur plus rapide ou léger",
+      "localFix2": "Vérifier l'appareil utilisé"
     },
     "bad_response": {
       "title": "Réponse inattendue du serveur",

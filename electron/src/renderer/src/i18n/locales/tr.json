@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Oluşturma zaman aşımına uğradı",
       "fix1": "Daha kısa bir bölüm deneyin",
-      "fix2": "Proxy zaman aşımını artırın"
+      "fix2": "Proxy zaman aşımını artırın",
+      "localFix1": "Daha hızlı veya hafif bir motor kullanın",
+      "localFix2": "Kullanılan aygıtı kontrol edin"
     },
     "bad_response": {
       "title": "Sunucudan beklenmeyen yanıt",

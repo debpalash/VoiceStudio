@@ -461,6 +461,9 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
       ``ref_audio``, so re-rendering a saved voice there would silently use
       a preset voice instead.
 
+    An engine that can't clone is never told to: the message points at its
+    preset voices instead.
+
     Plain preset-voice TTS (no reference, no description) stays allowed, and
     a model-dependent ``supports_cloning`` property is judged by the loaded
     model later, not here. Refusing before any model load turns both into an
@@ -488,14 +491,20 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
             design_profile = cond["kind"] == "design"
             designing = designing or design_profile
     name = getattr(backend_cls, "display_name", None) or getattr(backend_cls, "id", "This engine")
+    # What a preset-voice engine can do instead, on the same engine (#4907).
+    pick_preset = (
+        "Pick one of its voices in the preset voice picker"
+        if preset_voices_of(backend_cls) else None
+    )
     if reference:
         if getattr(backend_cls, "supports_cloning", True) is False:
-            return (
-                f"{name} can't use reference audio: it only speaks with its own "
-                "preset voices, so it can't render this voice from its sample. "
-                "Choose an engine that supports voice cloning (for example "
-                "OmniVoice)."
-            )
+            other = "an engine that supports voice cloning (for example OmniVoice)"
+            if pick_preset:
+                return (
+                    f"{name} can't use reference audio: it speaks only with its "
+                    f"built-in preset voices. {pick_preset}, or choose {other}."
+                )
+            return f"{name} can't use reference audio. Choose {other}."
         # Model-dependent engines (MLX-Audio) expose ``supports_cloning`` as
         # a property: judge the model the request would load, before any
         # synthesis, so a saved profile is never silently dropped for a
@@ -529,6 +538,15 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
             return None
         if getattr(backend_cls, "id", None) == "qwen3-tts":
             return "This CustomVoice checkpoint cannot apply a delivery direction. Clear the direction or use the 1.7B checkpoint."
+    if getattr(backend_cls, "supports_cloning", True) is False:
+        design = "choose an engine that supports Voice Design (for example OmniVoice)"
+        if pick_preset:
+            return (
+                f"{name} can't design a voice from a description: it speaks only "
+                f"with its built-in preset voices. {pick_preset} and clear the "
+                f"voice description, or {design}."
+            )
+        return f"{name} can't design a voice from a description. {design[0].upper()}{design[1:]}."
     return (
         f"{name} can't design a voice from a description: it needs a reference "
         "clip for the timbre. Choose an engine that supports Voice Design "

@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Pembuatan melewati batas waktu",
       "fix1": "Coba bagian yang lebih pendek",
-      "fix2": "Naikkan batas waktu proxy"
+      "fix2": "Naikkan batas waktu proxy",
+      "localFix1": "Gunakan mesin yang lebih cepat atau ringan",
+      "localFix2": "Periksa perangkat yang digunakan"
     },
     "bad_response": {
       "title": "Respons tak terduga dari server",

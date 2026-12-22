@@ -4625,7 +4625,9 @@
     "timeout": {
       "title": "Generacija je istekla",
       "fix1": "Pokušajte s kraćim odlomkom",
-      "fix2": "Povećaj vrijeme trajanja proxyja"
+      "fix2": "Povećaj vrijeme trajanja proxyja",
+      "localFix1": "Koristite brži ili lakši mehanizam",
+      "localFix2": "Provjerite koji se uređaj koristi"
     },
     "bad_response": {
       "title": "Neočekivani odgovor s poslužitelja",

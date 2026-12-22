@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Generering tydverstreke",
       "fix1": "Probeer 'n korter passage",
-      "fix2": "Verhoog die volmag tydverstreke"
+      "fix2": "Verhoog die volmag tydverstreke",
+      "localFix1": "Gebruik 'n vinniger of ligter enjin",
+      "localFix2": "Kontroleer watter toestel gebruik word"
     },
     "bad_response": {
       "title": "Onverwagte antwoord van die bediener",

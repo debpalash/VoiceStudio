@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Generáció időtúllépése",
       "fix1": "Próbáljon ki egy rövidebb részt",
-      "fix2": "A proxy időtúllépési idejének növelése"
+      "fix2": "A proxy időtúllépési idejének növelése",
+      "localFix1": "Használjon gyorsabb vagy könnyebb motort",
+      "localFix2": "Ellenőrizze a használt eszközt"
     },
     "bad_response": {
       "title": "Váratlan válasz a szervertől",

@@ -4625,7 +4625,9 @@
     "timeout": {
       "title": "Generarea a expirat",
       "fix1": "Încercați un pasaj mai scurt",
-      "fix2": "Creșteți timpul de expirare al proxy-ului"
+      "fix2": "Creșteți timpul de expirare al proxy-ului",
+      "localFix1": "Folosiți un motor mai rapid sau mai ușor",
+      "localFix2": "Verificați dispozitivul folosit"
     },
     "bad_response": {
       "title": "Răspuns neașteptat de la server",

@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Uzazi wa muda nje",
       "fix1": "Jaribu sehemu fupi",
-      "fix2": "Kuongeza muda wa kumaliza wa proxy"
+      "fix2": "Kuongeza muda wa kumaliza wa proxy",
+      "localFix1": "Tumia injini yenye kasi au nyepesi zaidi",
+      "localFix2": "Angalia kifaa kinachotumika"
     },
     "bad_response": {
       "title": "Majibu yasiyotarajiwa kutoka server",

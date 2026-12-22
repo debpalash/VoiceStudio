@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Generatsiooni aeg möödus",
       "fix1": "Proovi lühemat lõiku",
-      "fix2": "Puhverserveri ajapiirangu tõstmine"
+      "fix2": "Puhverserveri ajapiirangu tõstmine",
+      "localFix1": "Kasutage kiiremat või kergemat mootorit",
+      "localFix2": "Kontrollige kasutatavat seadet"
     },
     "bad_response": {
       "title": "Serveri ootamatu vastus",

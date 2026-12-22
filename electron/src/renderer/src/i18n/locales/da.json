@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Generationen er timet ud",
       "fix1": "Prøv en kortere passage",
-      "fix2": "Forøg proxy-timeout"
+      "fix2": "Forøg proxy-timeout",
+      "localFix1": "Brug en hurtigere eller lettere motor",
+      "localFix2": "Tjek hvilken enhed der bruges"
     },
     "bad_response": {
       "title": "Uventet svar fra serveren",

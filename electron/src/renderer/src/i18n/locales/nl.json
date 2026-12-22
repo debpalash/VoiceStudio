@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "De generatie is verlopen",
       "fix1": "Probeer een korter fragment",
-      "fix2": "Verhoog de proxy-timeout"
+      "fix2": "Verhoog de proxy-timeout",
+      "localFix1": "Gebruik een snellere of lichtere engine",
+      "localFix2": "Controleer welk apparaat wordt gebruikt"
     },
     "bad_response": {
       "title": "Onverwacht antwoord van de server",

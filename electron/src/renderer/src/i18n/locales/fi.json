@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Sukupolvi aikakatkaistu",
       "fix1": "Kokeile lyhyempää reittiä",
-      "fix2": "Nosta välityspalvelimen aikakatkaisua"
+      "fix2": "Nosta välityspalvelimen aikakatkaisua",
+      "localFix1": "Käytä nopeampaa tai kevyempää moottoria",
+      "localFix2": "Tarkista käytössä oleva laite"
     },
     "bad_response": {
       "title": "Palvelimen odottamaton vastaus",

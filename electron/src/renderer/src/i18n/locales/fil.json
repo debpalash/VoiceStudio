@@ -4599,7 +4599,9 @@
     "timeout": {
       "title": "Pagbuo ng timeout",
       "fix1": "Subukan ang isang mas maikling pasahe",
-      "fix2": "Palakihin ang oras ng pag-expire ng proxy"
+      "fix2": "Palakihin ang oras ng pag-expire ng proxy",
+      "localFix1": "Gumamit ng mas mabilis o mas magaan na engine",
+      "localFix2": "Tingnan ang device na ginagamit"
     },
     "bad_response": {
       "title": "Hindi inaasahang tugon mula sa server",
