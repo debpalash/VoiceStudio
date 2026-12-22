@@ -145,9 +145,15 @@ def running_count() -> int:
     return sum(1 for entry in _entries.values() if entry.running)
 
 
+def _route_path(scope: Scope) -> str:
+    """The path the router matches: without the prefix of a reverse proxy."""
+    path, root = str(scope.get("path") or ""), str(scope.get("root_path") or "").rstrip("/")
+    return path[len(root):] if root and path.startswith(root + "/") else path
+
+
 def _request_id(scope: Scope) -> Optional[str]:
     if (scope.get("type") != "http" or scope.get("method") != "POST"
-            or scope.get("path") not in RETAINABLE_PATHS):
+            or _route_path(scope) not in RETAINABLE_PATHS):
         return None
     for name, value in scope.get("headers") or ():
         if name == HEADER:
@@ -175,7 +181,7 @@ class RetainedRequestMiddleware:
         if len(_entries) >= MAX_ENTRIES:
             await self.app(scope, receive, send)
             return
-        entry = RetainedRequest(id=rid, path=str(scope.get("path") or ""))
+        entry = RetainedRequest(id=rid, path=_route_path(scope))
         _entries[rid] = entry
         started = False
 

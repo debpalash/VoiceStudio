@@ -56,6 +56,17 @@ def test_keeps_error_answers_for_the_client_to_explain():
     assert retained.get(RID)['body'] == {'detail': 'model missing'}
 
 
+@pytest.mark.parametrize('root', ['/studio', '/studio/'])
+def test_keeps_the_answer_behind_a_reverse_proxy_prefix(root):
+    async def send(_message):
+        pass
+
+    middleware = retained.RetainedRequestMiddleware(json_endpoint())
+    prefixed = {**scope(path='/studio/transcribe'), 'root_path': root}
+    asyncio.run(middleware(prefixed, receive, send))
+    assert retained.get(RID)['body'] == {'text': 'hello'}
+
+
 def test_only_opted_in_posts_with_a_valid_id_are_kept():
     sent = []
 

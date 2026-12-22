@@ -655,6 +655,28 @@ def test_source_slice_rerun_reuses_good_takes_then_publishes(patched_generate, t
     assert not (tmp_path / "jobX" / ".resume").exists()
 
 
+def test_source_slice_rerun_never_mixes_two_models(patched_generate, tmp_path, monkeypatch):
+    job, body = _partial_slice_job(tmp_path)
+    monkeypatch.setenv("OMNIVOICE_MODEL", "someone/voice-a")
+    patched_generate(job, body)
+    assert patched_generate(job, body).refs == []
+
+    monkeypatch.setenv("OMNIVOICE_MODEL", "someone/voice-b")
+    assert _used_clips(patched_generate(job, body)) == ["seg_ref_0.wav", "seg_ref_2.wav"]
+
+
+def test_a_refilled_local_model_folder_is_another_model(monkeypatch, tmp_path):
+    from services import dub_resume
+
+    weights = tmp_path / "model.safetensors"
+    weights.write_bytes(b"one")
+    monkeypatch.setenv("OMNIVOICE_MODEL", str(tmp_path))
+    before = dub_resume.configured_model("omnivoice", object())
+    assert before == dub_resume.configured_model("omnivoice", object())
+    weights.write_bytes(b"other weights")
+    assert dub_resume.configured_model("omnivoice", object()) != before
+
+
 def test_source_slice_partial_regen_never_reuses_other_audio_for_missing_line(
     patched_generate, tmp_path,
 ):
