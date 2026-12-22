@@ -299,3 +299,29 @@ def test_persona_import_refuses_bundle_audio_that_is_not_audio(iso, member):
     assert err.value.status_code == 400, err.value.detail
     assert "could not be read" in err.value.detail
     assert _voice_files(cfg) == before
+
+
+def test_persona_round_trip_keeps_the_profile_description(iso):
+    _, db, _ = iso
+    from fastapi import UploadFile
+    from api.routers import personas
+    from services.persona_bundle import build_manifest
+
+    manifest = build_manifest(
+        {"name": "Noted", "description": "Warm narrator, French, studio mic\x07"},
+        license_spdx="CC-BY-4.0",
+        tags=[],
+        members={"ref_audio": "ref_audio.wav", "locked_audio": None, "consent_audio": None},
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("manifest.json", json.dumps(manifest))
+        zf.writestr("ref_audio.wav", _wav_bytes())
+    file = UploadFile(filename="noted.ovsvoice", file=io.BytesIO(buf.getvalue()))
+    result = asyncio.run(personas.import_persona(file))
+    with db.db_conn() as conn:
+        row = conn.execute(
+            "SELECT description FROM voice_profiles WHERE id=?", (result["profile_id"],)
+        ).fetchone()
+
+    assert row["description"] == "Warm narrator, French, studio mic"
