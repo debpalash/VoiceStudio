@@ -3,6 +3,7 @@ import { AgentFixButton } from '@/components/agent-fix-button';
 import type { useReferenceTranscript } from '@/hooks/use-reference-transcript';
 import { useReferenceAsrInstall } from '@/hooks/use-reference-asr-install';
 import { InstallProgress } from '@/components/model-install-progress';
+import { ReferenceCleanup } from './reference-cleanup';
 import { profileAudioUrl } from '@/lib/api/client';
 import { PortraitSearch } from './portrait-search';
 import { ProfileImageEditor } from './profile-image-editor';
@@ -39,6 +40,7 @@ import { revokeObjectUrl } from '@/lib/audio/object-url';
 interface SaveProfileFormProps {
   metadata?: { refText: string; instruct: string; language: string; seed: number | null };
   selectOnSave?: boolean;
+  pending?: boolean;
   transcribing?: boolean;
   file: File;
   onDone: () => void;
@@ -47,6 +49,7 @@ interface SaveProfileFormProps {
 export function SaveProfileForm({
   file,
   onDone,
+  pending = false,
   transcribing = false,
   metadata,
   selectOnSave = true,
@@ -74,7 +77,7 @@ export function SaveProfileForm({
   const form = useForm({
     defaultValues: { name: '', description: '' },
     onSubmit: async ({ value }) => {
-      if (transcribing || create.isPending) return;
+      if (pending || transcribing || create.isPending) return;
       try {
         const created = await create.mutateAsync({
           name: value.name.trim(),
@@ -189,7 +192,11 @@ export function SaveProfileForm({
         <div className="flex items-center justify-end gap-2">
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
-              <Button type="submit" size="default" disabled={isSubmitting || transcribing}>
+              <Button
+                type="submit"
+                size="default"
+                disabled={pending || isSubmitting || transcribing}
+              >
                 {isSubmitting || transcribing ? (
                   <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
                 ) : (
@@ -205,7 +212,12 @@ export function SaveProfileForm({
               </Button>
             )}
           </form.Subscribe>
-          <Button type="button" variant="ghost" disabled={create.isPending} onClick={onDone}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={pending || create.isPending}
+            onClick={onDone}
+          >
             {t(selectOnSave ? 'profileIdentity.use_once' : 'common.cancel')}
           </Button>
         </div>
@@ -435,6 +447,7 @@ export function ReferencePanel({
                 compact
               />
             ) : null}
+            <ReferenceCleanup />
             <ReferenceUsageNote durationSeconds={reference.durationSeconds} />
           </div>
         ) : null}
@@ -469,6 +482,7 @@ export function ReferencePanel({
           saving ? (
             <SaveProfileForm
               file={file}
+              pending={reference.pending}
               transcribing={transcription?.state === 'busy'}
               onDone={() => setSaving(false)}
             />

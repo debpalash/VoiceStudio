@@ -1,3 +1,4 @@
+import { CleanupSwitch } from '@/components/cleanup-switch';
 import { revokeObjectUrl } from '@/lib/audio/object-url';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,7 @@ function fileSession() {
   return createGenerationSession({
     file: null as File | null,
     format: 'wav',
+    fourStems: false,
     result: null as Blob | null,
   });
 }
@@ -36,14 +38,17 @@ function Preview({ audio, title }: { audio: Blob; title: string }) {
 export function AudioFileTool({ tool }: { tool: keyof typeof audioSessions }) {
   const { t } = useTranslation();
   const session = audioSessions[tool];
-  const { file, format, result, error, request } = session.useSession();
+  const [cleaned, setCleaned] = useState(true);
+  const { file, format, fourStems, result, error, request } = session.useSession();
   const [saving, setSaving] = useState(false);
-  const action = tool === 'converter' ? format : tool;
+  const four = tool === 'separate' && fourStems;
+  const action = tool === 'converter' ? format : four ? 'separate4' : tool;
   const extension = tool === 'separate' ? 'zip' : tool === 'cleanup' ? 'wav' : format;
-  const name = file?.name.replace(/\.[^.]+$/, '') + '-' + tool + '.' + extension;
+  const name = file?.name.replace(/\.[^.]+$/, '') + '-' + (four ? 'separate4' : tool) + '.' + extension;
   const run = async () => {
     if (!file || session.request) return;
     const controller = new AbortController();
+    setCleaned(true);
     session.start(controller);
     session.patch({ result: null });
     try {
@@ -85,13 +90,31 @@ export function AudioFileTool({ tool }: { tool: keyof typeof audioSessions }) {
 
   return (
     <div className="mx-auto max-w-2xl studio-panel p-4 @min-[36rem]:p-6 space-y-5">
-      <p className="text-sm text-muted-foreground">{t('tools.' + tool + '_desc')}</p>
+      <p className="text-sm text-muted-foreground">{t(four ? 'tools.separate_four_desc' : 'tools.' + tool + '_desc')}</p>
       <MediaInput
         label={t('clone.upload_audio')}
         file={file}
         disabled={!!request || saving}
         onFile={(next) => session.patch({ file: next, result: null, error: '' })}
       />
+      {tool === 'separate' && (
+        <fieldset disabled={!!request || saving} className="flex gap-2">
+          <legend className="mb-2 text-sm">{t('stories.format')}</legend>
+          {[false, true].map((value) => (
+            <Button
+              key={String(value)}
+              type="button"
+              aria-pressed={four === value}
+              variant={four === value ? 'secondary' : 'outline'}
+              onClick={() => {
+                if (four !== value) session.patch({ fourStems: value, result: null, error: '' });
+              }}
+            >
+              {t('tools.stem_format', { tracks: value ? 4 : 2 })}
+            </Button>
+          ))}
+        </fieldset>
+      )}
       {tool === 'converter' && (
         <fieldset disabled={!!request || saving} className="flex gap-2">
           <legend className="mb-2 text-sm">{t('stories.format')}</legend>
@@ -121,7 +144,11 @@ export function AudioFileTool({ tool }: { tool: keyof typeof audioSessions }) {
       {result && (
         <div className="studio-panel space-y-3 p-4">
           <p role="status" className="break-all text-sm">{name}</p>
-          {tool !== 'separate' && <Preview audio={result} title={file?.name ?? name} />}
+          {tool === 'cleanup' && <CleanupSwitch cleaned={cleaned} onChange={setCleaned} />}
+          {tool !== 'separate' && <Preview
+            audio={tool === 'cleanup' && !cleaned && file ? file : result}
+            title={tool === 'cleanup' && cleaned ? name : file?.name ?? name}
+          />}
           <Button disabled={saving} onClick={save}>{t('clone.download')}</Button>
         </div>
       )}

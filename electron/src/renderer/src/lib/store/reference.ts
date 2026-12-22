@@ -8,6 +8,7 @@ import { patchCloneSettings } from './clone-settings';
 
 export interface ReferenceState {
   pending?: boolean;
+  variants?: Record<'original' | 'cleaned', { file: File; durationSeconds: number | null }>;
   file: File | null;
   durationSeconds: number | null;
   objectUrl: string | null;
@@ -97,4 +98,37 @@ export async function setReferenceFile(file: File | null): Promise<SetReferenceR
     replaceState({ file, durationSeconds, objectUrl: createObjectUrl(file) });
   }
   return { ok: true, durationSeconds, tooLong };
+}
+
+export function selectReferenceVariant(choice: 'original' | 'cleaned'): void {
+  const { variants, file, pending } = referenceStore.state;
+  if (!variants || pending || variants[choice].file === file) return;
+  const next = variants[choice];
+  replaceState({ ...next, variants, objectUrl: createObjectUrl(next.file) });
+}
+
+export async function cleanReference(load: (file: File) => Promise<Blob>, signal: AbortSignal) {
+  const { file, durationSeconds, pending, variants } = referenceStore.state;
+  if (!file || pending || variants) return;
+  const pick = ++latestPick;
+  referenceStore.setState((state) => ({ ...state, pending: true }));
+  try {
+    const blob = await load(file);
+    if (signal.aborted || pick !== latestPick) return;
+    const wav = new File([blob], file.name.replace(/\.[^.]+$/, '') + '-cleanup.wav', {
+      type: 'audio/wav',
+    });
+    const duration = await probeAudioDuration(wav, REF_HARD_MAX_SECONDS);
+    if (signal.aborted || pick !== latestPick) return;
+    if (!wav.size || !duration || duration > REF_HARD_MAX_SECONDS) throw new Error('Invalid WAV');
+    const cleaned = { file: wav, durationSeconds: duration };
+    replaceState({
+      ...cleaned,
+      variants: { original: { file, durationSeconds }, cleaned },
+      objectUrl: createObjectUrl(wav),
+    });
+  } finally {
+    if (pick === latestPick && referenceStore.state.pending)
+      referenceStore.setState(({ pending: _pending, ...state }) => state);
+  }
 }

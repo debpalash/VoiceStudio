@@ -22,9 +22,19 @@ Use Back and Forward to revisit individual tools.
 - Compare Voices reads the same script with two voices.
 - Voice Changer replaces the speaker in an audio or video recording.
 - Sound Effects generates a sound from a text description on supported hardware.
-- Audio Cleanup reduces noise and evens out volume, then exports a WAV.
+- Audio Cleanup reduces background noise and short clicks, trims quiet edges,
+  and levels speech. It softens quiet breaths and room reflections between
+  phrases while keeping internal pauses. Strong echoes overlapping speech may
+  remain. Switch between Original and Audio Cleanup to listen. Save as always
+  exports the cleaned WAV.
+- In Voice → Clone, choose Audio Cleanup below an uploaded or recorded sample.
+  The selected version is used for saving or cloning. Switch back to Original
+  at any time before saving. Both versions share the same transcript and
+  direction. Cleanup runs on the configured VoiceStudio backend without an extra model download. With a remote backend, choosing Audio Cleanup uploads the original clip to that server. Decoded audio must be under 512 MiB.
 - Audio Converter exports the first audio track as WAV, MP3 or FLAC.
-- Vocal Separator saves a ZIP with vocals.wav and background.wav. It needs
+- Vocal Separator defaults to two WAV files in a ZIP, vocals.wav and
+  background.wav. Choose **4 × WAV** for vocals.wav, drums.wav, bass.wav and
+  other.wav instead. Both modes use
   the Demucs package and cached htdemucs weights. Once the package is installed,
   download the weights by running Dubbing with
   **Keep music and ambience** enabled. The separator never downloads weights.
@@ -101,3 +111,13 @@ Dubbing background preservation and long export filter graphs support both legac
 If FFmpeg rejects the legacy option before processing, VoiceStudio retries once
 with the modern spelling; filter contents stay in a file to avoid Windows command
 line limits. Actual decoding/filter errors are reported without retrying.
+
+### Preview a voice from the microphone
+
+In Voice Changer, enable Keep my delivery, select a voice with a saved recording,
+put on headphones and choose Live Preview. A compatible voice conversion engine
+must be installed. Speak in short phrases. The microphone sends up to three
+seconds of speech at a time to your configured VoiceStudio backend. Playback
+starts after conversion. On slower machines only the newest waiting phrase is
+kept. This preview does not create history entries or a virtual microphone.
+Stop recording or leave the tool to end the session. Use Convert for a saved take.

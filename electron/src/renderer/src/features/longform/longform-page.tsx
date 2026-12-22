@@ -48,7 +48,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { GeneratePanel } from './generate-panel';
 import { LongformResultRecovery } from './result-recovery';
-import { generateBlocker } from './generate-blocker';
+import { generateBlocker, longformReadiness } from './generate-blocker';
 import { EngineNotice } from '@/components/engine-notice';
 import { ValidationWarnings, type ScriptWarning } from './validation-warnings';
 import { useProfiles } from '@/hooks/use-profiles';
@@ -74,7 +74,6 @@ export function LongformPage({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const session = useLongformSession();
   const ttsOperation = mode === 'stories' ? 'longform' : 'audiobook';
-  const ttsBlocker = useTtsReadiness(ttsOperation);
   const draft = session.drafts[mode];
   const text =
     mode === 'audiobook' ? draft.script : draft.lines.map((line) => line.text).join('\n');
@@ -116,6 +115,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
       ? storyVoicesReady(draft, profiles)
       : profiles.some((profile) => profile.id === draft.voice));
   const { activeTts, data: engines } = useEngines();
+  const ttsBlocker = longformReadiness(useTtsReadiness(ttsOperation), activeTts?.id);
   const resultPlayer = useRef<MediaPlayerInstance>(null);
   const [verification, setVerification] = useState<Verification>('off');
   // Name the engine only when it skips [emotion:] (#3422), so the warning can say so.
@@ -162,7 +162,11 @@ export function LongformPage({ mode }: { mode: Mode }) {
         active={session.active !== null}
         disabled={locked || ttsBlocker !== null}
         disabledReason={
-          ttsBlocker !== null ? t('engines.none_ready_title') : t('audiobook.recovery_busy')
+          ttsBlocker === 'cloning'
+            ? t('convert.cloning_required')
+            : ttsBlocker !== null
+              ? t('engines.none_ready_title')
+              : t('audiobook.recovery_busy')
         }
         onResume={resumeRender}
       />
