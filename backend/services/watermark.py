@@ -33,9 +33,11 @@ import time
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
+import zipfile
 
 import torch
 
+from core.failure import is_corrupt_model_file_message
 from core.prefs import resolve
 
 logger = logging.getLogger("omnivoice.watermark")
@@ -84,6 +86,15 @@ _KNOWN_CHECKPOINTS = {
 
 class _GeneratorLoadDeferred(RuntimeError):
     """The generator load failed recently and its retry is deferred."""
+
+
+class _DamagedCheckpointDiscarded(RuntimeError):
+    """A damaged checkpoint was removed by a caller that may not download."""
+
+
+#: Cards whose damaged checkpoint was already discarded once by this process.
+#: One repair each: a download that arrives damaged again must not loop.
+_repaired_cards: set[str] = set()
 
 # 16-bit message: "OM" in ASCII = 0x4F 0x4D = 0100_1111 0100_1101
 # This is our signature — every VoiceStudio-generated audio carries it.
@@ -222,7 +233,34 @@ def _check_available() -> bool:
     return _audioseal_available
 
 
-def _get_generator(mark_prefetched: bool = False):
+def _load_audioseal_model(card_name: str, load, *, may_download: bool = True):
+    """``load(card_name)``, repairing a damaged cached checkpoint once (#4861).
+
+    torch.hub saves a connection that closes early as a finished file, and
+    AudioSeal reads whatever is there, so a cut download failed on every load
+    after every restart. The repair removes that one cache file and, when this
+    caller may download, loads again. Call with the model's lock held.
+    """
+    try:
+        return load(card_name)
+    except Exception as exc:
+        if not _discard_damaged_checkpoint(card_name, exc):
+            raise
+        if not may_download:
+            raise _DamagedCheckpointDiscarded(
+                "Damaged AudioSeal checkpoint removed; the next use downloads it again"
+            ) from exc
+    try:
+        return load(card_name)
+    except Exception:
+        logger.warning(
+            "AudioSeal still cannot load after its damaged checkpoint was removed "
+            "(no connection, or the new download failed); audio stays unmarked."
+        )
+        raise
+
+
+def _get_generator(mark_prefetched: bool = False, *, may_download: bool = True):
     """Lazy-load the AudioSeal generator model.
 
     Owns the idle-reaper grace in ONE critical section: the startup prefetch
@@ -244,7 +282,11 @@ def _get_generator(mark_prefetched: bool = False):
                 )
             from audioseal import AudioSeal
             try:
-                _generator = AudioSeal.load_generator(_GENERATOR_CARD)
+                _generator = _load_audioseal_model(
+                    _GENERATOR_CARD, AudioSeal.load_generator, may_download=may_download
+                )
+            except _DamagedCheckpointDiscarded:
+                raise  # no cooldown: the first real embed downloads right away
             except Exception:
                 _generator_failed_at = time.monotonic()
                 raise
@@ -264,7 +306,7 @@ def _get_detector():
         _last_used = time.monotonic()
         if _detector is None:
             from audioseal import AudioSeal
-            _detector = AudioSeal.load_detector(_DETECTOR_CARD)
+            _detector = _load_audioseal_model(_DETECTOR_CARD, AudioSeal.load_detector)
             _detector.eval()
             logger.info("AudioSeal detector loaded (16-bit message mode)")
         return _detector
@@ -288,6 +330,14 @@ def _generator_card_checkpoint() -> str:
     return _card_checkpoint(_GENERATOR_CARD)
 
 
+def _audioseal_cache_dir() -> Path:
+    """AudioSeal's own download folder, resolved the way its loader does."""
+    for env in ("AUDIOSEAL_CACHE_DIR", "XDG_CACHE_HOME"):
+        if os.environ.get(env):
+            return Path(os.environ[env]) / "audioseal"
+    return Path("~/.cache").expanduser().resolve() / "audioseal"
+
+
 def _audioseal_checkpoint_path(checkpoint: str) -> Path:
     """Where ``audioseal.loader.load_model_checkpoint`` reads ``checkpoint``.
 
@@ -302,12 +352,7 @@ def _audioseal_checkpoint_path(checkpoint: str) -> Path:
     """
     if Path(checkpoint).is_file():
         return Path(checkpoint)
-    for env in ("AUDIOSEAL_CACHE_DIR", "XDG_CACHE_HOME"):
-        if os.environ.get(env):
-            cache_dir = Path(os.environ[env]) / "audioseal"
-            break
-    else:
-        cache_dir = Path("~/.cache").expanduser().resolve() / "audioseal"
+    cache_dir = _audioseal_cache_dir()
     for repo in ("facebook/audioseal", "meta-adtp/audioseal"):
         if checkpoint.startswith(repo):
             return cache_dir / checkpoint[len(repo) + 1:]
@@ -316,6 +361,59 @@ def _audioseal_checkpoint_path(checkpoint: str) -> Path:
     url_path = urlparse(checkpoint).path
     digest = hashlib.sha1(url_path.encode(), usedforsecurity=False).hexdigest()
     return cache_dir / digest[:24]
+
+
+def _is_damaged_checkpoint(path: Path, exc: BaseException) -> bool:
+    """Whether ``exc`` or the bytes of ``path`` show a broken download.
+
+    Cutting a torch zip can also surface as ``OSError`` or ``EOFError``, so the
+    file itself is checked too: empty, zero-filled (power loss), or a zip
+    without its central directory. Anything else (memory, permissions, an
+    incompatible version) leaves the file alone.
+    """
+    if is_corrupt_model_file_message(str(exc)):
+        return True
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(4)
+        return head in (b"", bytes(4)) or (
+            head == b"PK\x03\x04" and not zipfile.is_zipfile(path)
+        )
+    except OSError:
+        return False
+
+
+def _discard_damaged_checkpoint(card_name: str, exc: BaseException) -> bool:
+    """Delete ``card_name``'s damaged cache file; True when it was removed.
+
+    Only the exact file AudioSeal downloaded is ever touched: never a card
+    that points at a local file, and never a link or anything that resolves
+    outside AudioSeal's cache folder. Never raises.
+    """
+    if card_name in _repaired_cards:
+        return False
+    try:
+        checkpoint = _card_checkpoint(card_name)
+        if Path(checkpoint).is_file():
+            return False
+        path = _audioseal_checkpoint_path(checkpoint)
+        if path.is_symlink() or not path.is_file():
+            return False
+        if not path.resolve().is_relative_to(_audioseal_cache_dir().resolve()):
+            return False
+        if not _is_damaged_checkpoint(path, exc):
+            return False
+        path.unlink()
+    except Exception as err:  # noqa: BLE001 — a failed repair keeps the load error
+        logger.warning(
+            "Could not remove the damaged AudioSeal checkpoint (%s); "
+            "delete it from AudioSeal's cache folder by hand.",
+            type(err).__name__,
+        )
+        return False
+    _repaired_cards.add(card_name)
+    logger.warning("Removed a damaged AudioSeal checkpoint (incomplete download): %s", path.name)
+    return True
 
 
 def _generator_checkpoint_cached() -> bool:
@@ -355,8 +453,10 @@ def prefetch_generator(*, allow_download: bool = False) -> None:
         if not allow_download and not _generator_checkpoint_cached():
             logger.info("Watermark prefetch skipped: AudioSeal checkpoint is not cached")
             return
-        _get_generator(mark_prefetched=True)
+        _get_generator(mark_prefetched=True, may_download=allow_download)
         logger.info("AudioSeal generator prefetched in the background")
+    except _DamagedCheckpointDiscarded as exc:
+        logger.info("Watermark prefetch skipped: %s", exc)
     except Exception:
         logger.warning(
             "Watermark prefetch failed; embeds retry inline after the load cooldown",

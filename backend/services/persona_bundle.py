@@ -225,8 +225,10 @@ def _generate_preview(profile: dict, embed_fn) -> tuple[bytes, bool, float]:
 
     # Forced watermark — bypasses the user pref but still no-ops without AudioSeal.
     fn = embed_fn or _default_embed
+    source = wav
     wav = fn(wav, PREVIEW_SAMPLE_RATE)
-    watermarked = bool(_check_available())  # best-effort honesty (A11)
+    # A failed embed returns its input unchanged, so never claim a mark then.
+    watermarked = bool(_check_available()) and wav is not source  # A11
 
     duration_s = round(wav.shape[-1] / PREVIEW_SAMPLE_RATE, 3)
     buf = io.BytesIO()
