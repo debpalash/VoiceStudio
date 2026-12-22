@@ -45,8 +45,10 @@ missing or invalid timings, SRT is unavailable and the page explains why; plain
 text remains available. Desktop opens Save As; the web app downloads the file.
 The existing **Export** action keeps its dated history format and metadata.
 New REST and buffered-dictation results preserve an explicit recognition-timing
-flag in history. Sherpa and basic Moonshine clip-duration spans do not qualify
-as subtitle timings. Older saved results without that flag keep their text and
+flag in history. The local GGUF models time their own captions: Whisper models by
+segment, Parakeet and other word-timed models in sentence-sized lines. Models that
+return text only, and Sherpa and basic Moonshine clip-duration spans, do not
+qualify as subtitle timings. Older saved results without that flag keep their text and
 history exports, but cannot export SRT; transcribe again with an engine that
 supplies real segment timings to create timed captions.
 

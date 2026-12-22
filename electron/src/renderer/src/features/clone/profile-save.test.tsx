@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-const mock = vi.hoisted(() => ({ save: vi.fn(), start: vi.fn() }));
+const mock = vi.hoisted(() => ({ save: vi.fn(), start: vi.fn(), pending: false }));
 vi.mock('@/hooks/use-reference-asr-install', () => ({
   useReferenceAsrInstall: () => ({
     start: mock.start,
@@ -12,7 +12,7 @@ vi.mock('@/hooks/use-reference-asr-install', () => ({
   }),
 }));
 vi.mock('@/hooks/use-profiles', () => ({
-  useCreateCloneProfile: () => ({ mutateAsync: mock.save, isPending: false }),
+  useCreateCloneProfile: () => ({ mutateAsync: mock.save, isPending: mock.pending }),
   useProfiles: () => ({ data: [] }),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -27,6 +27,7 @@ import { OptionalDetails, SaveProfileForm } from './reference-panel';
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mock.pending = false;
 });
 
 it('blocks direct submission while transcribing and permits saving afterward', async () => {
@@ -47,6 +48,31 @@ it('blocks direct submission while transcribing and permits saving afterward', a
   await waitFor(() => expect(done).toHaveBeenCalledOnce());
   expect(mock.save).toHaveBeenCalledWith(
     expect.objectContaining({ name: 'Voice', refAudio: file }),
+  );
+});
+
+it('saves the description written in the save dialog (#4701)', async () => {
+  const file = new File(['audio'], 'voice.wav', { type: 'audio/wav' });
+  const done = vi.fn();
+  mock.save.mockResolvedValue({ id: 'saved', name: 'Voice' });
+  const { container } = render(<SaveProfileForm file={file} onDone={done} selectOnSave={false} />);
+  fireEvent.change(screen.getByLabelText('clone.profile_name'), { target: { value: 'Voice' } });
+  fireEvent.change(screen.getByLabelText('clone.profile_description'), {
+    target: { value: '  warm narrator, studio mic ' },
+  });
+  fireEvent.submit(container.querySelector('form')!);
+  await waitFor(() => expect(done).toHaveBeenCalledOnce());
+  expect(mock.save).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'Voice', description: 'warm narrator, studio mic' }),
+  );
+});
+
+it('locks the description while the voice is being saved', () => {
+  mock.pending = true;
+  const file = new File(['audio'], 'voice.wav', { type: 'audio/wav' });
+  render(<SaveProfileForm file={file} onDone={vi.fn()} selectOnSave={false} />);
+  expect(screen.getByLabelText<HTMLTextAreaElement>('clone.profile_description').disabled).toBe(
+    true,
   );
 });
 
