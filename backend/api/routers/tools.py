@@ -331,22 +331,24 @@ async def normalize_workflow_speech(
     return Response(encoded, media_type="audio/wav")
 
 
-def _pack_stems(path: Path, stems: tuple[str, str]) -> None:
+def _pack_stems(path: Path, stems: tuple[str, ...]) -> None:
     with zipfile.ZipFile(path, "w") as archive:
-        archive.write(stems[0], "vocals.wav")
-        archive.write(stems[1], "background.wav")
+        names = ("vocals", "background") if len(stems) == 2 else ("vocals", "drums", "bass", "other")
+        for stem, name in zip(stems, names, strict=True):
+            archive.write(stem, f"{name}.wav")
 
 
 @router.post("/tools/audio/{action}", dependencies=[Depends(require_admin)], response_class=FileResponse)
 async def process_audio(
-    action: Literal["cleanup", "separate", "wav", "mp3", "flac"],
+    action: Literal["cleanup", "separate", "separate4", "wav", "mp3", "flac"],
     audio: UploadFile = File(...),
 ) -> FileResponse:
     """Process an uploaded recording locally. Source and results are temporary."""
     from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
-    from services.video_voice_swap import separate_vocals, separation_available
+    from services.video_voice_swap import separate_four_stems, separate_vocals, separation_available
 
-    if action == "separate":
+    separating = action in ("separate", "separate4")
+    if separating:
         from api.routers.elevenlabs_compat import isolation_weights_cached
 
         if not separation_available():
@@ -365,9 +367,10 @@ async def process_audio(
         result = root / {"mp3": "track.mp3", "flac": "track.flac"}.get(action, "track.wav")
         options = {
             "cleanup": ["-af", "highpass=f=70,afftdn=nr=12:tn=1,dynaudnorm"],
-            "separate": ["-ac", "2", "-ar", "44100"],
             "mp3": ["-ac", "2", "-b:a", "192k"],
         }
+        if separating:
+            options[action] = ["-ac", "2", "-ar", "44100"]
         try:
             rc, _, _ = await run_ffmpeg([
                 ffmpeg, "-nostdin", "-loglevel", "error",
@@ -378,8 +381,12 @@ async def process_audio(
             raise HTTPException(504, "FFmpeg") from exc
         if rc or not result.is_file() or not result.stat().st_size:
             raise HTTPException(422, "FFmpeg")
-        if action == "separate":
-            stems = await separate_vocals(str(result), temp.name, offline=True)
+        if separating:
+            stems = (
+                await separate_four_stems(str(result), temp.name)
+                if action == "separate4"
+                else await separate_vocals(str(result), temp.name, offline=True)
+            )
             if not stems:
                 raise HTTPException(500, "Demucs")
             result = root / "stems.zip"

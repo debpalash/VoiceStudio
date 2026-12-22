@@ -1784,6 +1784,8 @@
     "cleanup_desc": "降低背景雜訊，平衡人聲音量。",
     "converter": "音訊轉換器",
     "separate": "人聲分離",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "人聲、鼓、貝斯和其他樂器",
     "separate_desc": "將人聲和伴奏分成兩個 WAV 檔案。",
     "split": "分離",
     "compare_desc": "試聽兩種聲音朗讀同一段文字。",

@@ -1795,6 +1795,8 @@
     "cleanup_desc": "Reduza o ruído e nivele o volume da fala.",
     "converter": "Conversor de áudio",
     "separate": "Separador de voz",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Voz, bateria, baixo e outros instrumentos",
     "separate_desc": "Separe voz e música em dois arquivos WAV.",
     "split": "Separar",
     "compare_desc": "Ouça duas vozes lendo o mesmo texto.",

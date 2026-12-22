@@ -24790,6 +24790,7 @@
        "enum": [
         "cleanup",
         "separate",
+        "separate4",
         "wav",
         "mp3",
         "flac"

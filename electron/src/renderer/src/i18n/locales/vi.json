@@ -1784,6 +1784,8 @@
     "cleanup_desc": "Giảm nhiễu và cân bằng âm lượng lời nói.",
     "converter": "Đổi định dạng âm thanh",
     "separate": "Tách giọng hát",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Giọng hát, trống, bass và các nhạc cụ khác",
     "separate_desc": "Tách giọng hát và nhạc nền thành hai tệp WAV.",
     "split": "Tách",
     "compare_desc": "Nghe hai giọng đọc cùng một kịch bản.",

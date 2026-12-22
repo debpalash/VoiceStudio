@@ -1999,6 +1999,8 @@
     "cleanup_desc": "Vähenda müra ja ühtlusta kõne tugevust.",
     "converter": "Helimuundur",
     "separate": "Laulu eraldaja",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Laul, trummid, bass ja muud pillid",
     "separate_desc": "Salvesta laul ja muusika kahte WAV-faili.",
     "split": "Eralda",
     "compare_desc": "Kuula sama teksti kahe häälega.",

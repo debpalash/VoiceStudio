@@ -1999,6 +1999,8 @@
     "cleanup_desc": "Kurangkan hingar dan ratakan kelantangan pertuturan.",
     "converter": "Penukar audio",
     "separate": "Pemisah vokal",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Vokal, dram, bes dan alat muzik lain",
     "separate_desc": "Pisahkan vokal dan muzik ke dalam dua fail WAV.",
     "split": "Pisahkan",
     "compare_desc": "Dengar teks yang sama dalam dua suara.",

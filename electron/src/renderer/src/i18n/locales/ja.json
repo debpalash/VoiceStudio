@@ -1784,6 +1784,8 @@
     "cleanup_desc": "雑音を抑え、声の音量を均一にします。",
     "converter": "音声形式の変換",
     "separate": "ボーカル分離",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "ボーカル、ドラム、ベース、その他の楽器",
     "separate_desc": "歌声と伴奏を2つのWAVファイルに分けます。",
     "split": "分離",
     "compare_desc": "同じ文章を2つの声で聴き比べます。",

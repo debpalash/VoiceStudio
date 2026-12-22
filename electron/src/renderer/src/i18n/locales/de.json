@@ -1784,6 +1784,8 @@
     "cleanup_desc": "Rauschen reduzieren und Sprachpegel ausgleichen.",
     "converter": "Audiokonverter",
     "separate": "Gesang isolieren",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Gesang, Schlagzeug, Bass und weitere Instrumente",
     "separate_desc": "Gesang und Musik in zwei WAV-Dateien trennen.",
     "split": "Trennen",
     "compare_desc": "Denselben Text mit zwei Stimmen hören.",

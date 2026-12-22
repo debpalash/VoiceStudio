@@ -2021,6 +2021,8 @@
     "cleanup_desc": "Potlačte šum a vyrovnejte hlasitost řeči.",
     "converter": "Převod zvuku",
     "separate": "Oddělení zpěvu",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Zpěv, bicí, basa a ostatní nástroje",
     "separate_desc": "Uložte zpěv a hudbu do dvou souborů WAV.",
     "split": "Oddělit",
     "compare_desc": "Poslechněte si stejný text dvěma hlasy.",

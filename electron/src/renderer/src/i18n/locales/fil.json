@@ -1999,6 +1999,8 @@
     "cleanup_desc": "Bawasan ang ingay at pantayin ang lakas ng boses.",
     "converter": "Pag-convert ng audio",
     "separate": "Paghiwalay ng boses",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Bokal, drums, bass at iba pang instrumento",
     "separate_desc": "Ihiwalay ang kanta at tugtog sa dalawang WAV file.",
     "split": "Ihiwalay",
     "compare_desc": "Pakinggan ang parehong teksto sa dalawang boses.",

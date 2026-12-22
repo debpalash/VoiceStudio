@@ -1806,6 +1806,8 @@
     "cleanup_desc": "Ogranicz szum i wyrównaj głośność mowy.",
     "converter": "Konwerter audio",
     "separate": "Separacja wokalu",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Wokal, perkusja, bas i inne instrumenty",
     "separate_desc": "Rozdziel wokal i muzykę na dwa pliki WAV.",
     "split": "Rozdziel",
     "compare_desc": "Posłuchaj tego samego tekstu w dwóch głosach.",

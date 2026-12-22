@@ -1784,6 +1784,8 @@
     "cleanup_desc": "Minska brus och jämna ut talvolymen.",
     "converter": "Ljudkonverterare",
     "separate": "Sångseparering",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Sång, trummor, bas och övriga instrument",
     "separate_desc": "Dela upp sång och musik i två WAV-filer.",
     "split": "Separera",
     "compare_desc": "Hör två röster läsa samma text.",

@@ -75,3 +75,20 @@ it('announces dropped and replaced files and clears the previous result', async 
   expect(screen.getByRole('alert')).toHaveTextContent(/supported audio/);
   expect(screen.getByRole('status')).toHaveTextContent('new.wav');
 });
+
+it('offers a four-stem ZIP and clears it when returning to two stems', async () => {
+  const result = new Blob(['four stems']);
+  vi.mocked(apiFetch).mockResolvedValue({ blob: async () => result } as Response);
+  render(<AudioFileTool tool="separate" />);
+  fireEvent.change(screen.getByLabelText('Upload audio'), {
+    target: { files: [new File(['track'], 'song.wav')] },
+  });
+  expect(screen.getByRole('button', { name: '2 × WAV' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: '4 × WAV' }));
+  fireEvent.click(screen.getByText('Separate'));
+  fireEvent.click(await screen.findByText('Save as…'));
+  expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe('/tools/audio/separate4');
+  expect(saveLocalFile).toHaveBeenCalledWith(result, 'song-separate4.zip');
+  fireEvent.click(screen.getByRole('button', { name: '2 × WAV' }));
+  expect(screen.queryByText('Save as…')).toBeNull();
+});

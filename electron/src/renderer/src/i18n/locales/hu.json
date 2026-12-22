@@ -1999,6 +1999,8 @@
     "cleanup_desc": "Csökkentse a zajt és egyenlítse ki a beszéd hangerejét.",
     "converter": "Hangkonverter",
     "separate": "Ének leválasztása",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Ének, dob, basszus és egyéb hangszerek",
     "separate_desc": "Bontsa az éneket és a zenét két WAV-fájlra.",
     "split": "Szétválasztás",
     "compare_desc": "Hallgassa meg ugyanazt a szöveget két hangon.",

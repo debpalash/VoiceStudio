@@ -1784,6 +1784,8 @@
     "cleanup_desc": "잡음을 줄이고 음량을 고르게 맞춥니다.",
     "converter": "오디오 형식 변환",
     "separate": "보컬 분리",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "보컬, 드럼, 베이스 및 기타 악기",
     "separate_desc": "보컬과 반주를 두 개의 WAV 파일로 나눕니다.",
     "split": "분리",
     "compare_desc": "같은 대본을 두 목소리로 듣습니다.",

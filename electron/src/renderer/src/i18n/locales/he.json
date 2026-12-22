@@ -2010,6 +2010,8 @@
     "cleanup_desc": "הפחתת רעשים ואיזון עוצמת הדיבור.",
     "converter": "ממיר שמע",
     "separate": "הפרדת שירה",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "שירה, תופים, בס וכלי נגינה אחרים",
     "separate_desc": "פיצול השירה והליווי לשני קובצי WAV.",
     "split": "הפרדה",
     "compare_desc": "האזנה לאותו טקסט בשני קולות.",

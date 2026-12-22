@@ -1999,6 +1999,8 @@
     "cleanup_desc": "Vaimenna kohinaa ja tasaa puheen voimakkuutta.",
     "converter": "Äänitiedoston muunnos",
     "separate": "Laulun erottelu",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Laulu, rummut, basso ja muut soittimet",
     "separate_desc": "Erota laulu ja säestys kahteen WAV-tiedostoon.",
     "split": "Erottele",
     "compare_desc": "Kuuntele sama teksti kahdella äänellä.",

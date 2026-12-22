@@ -2010,6 +2010,8 @@
     "cleanup_desc": "Redu zgomotul și uniformizează volumul vorbirii.",
     "converter": "Convertor audio",
     "separate": "Separare voce",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Voce, tobe, bas și alte instrumente",
     "separate_desc": "Separă vocea și muzica în două fișiere WAV.",
     "split": "Separă",
     "compare_desc": "Ascultă același text cu două voci.",

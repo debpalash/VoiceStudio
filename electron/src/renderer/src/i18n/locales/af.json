@@ -1999,6 +1999,8 @@
     "cleanup_desc": "Verminder geraas en maak spraak ewe hard.",
     "converter": "Klankomsetter",
     "separate": "Sangskeier",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Sang, tromme, bas en ander instrumente",
     "separate_desc": "Verdeel sang en begeleiding in twee WAV-lêers.",
     "split": "Skei",
     "compare_desc": "Hoor dieselfde teks in twee stemme.",

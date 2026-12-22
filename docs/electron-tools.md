@@ -24,7 +24,9 @@ Use Back and Forward to revisit individual tools.
 - Sound Effects generates a sound from a text description on supported hardware.
 - Audio Cleanup reduces noise and evens out volume, then exports a WAV.
 - Audio Converter exports the first audio track as WAV, MP3 or FLAC.
-- Vocal Separator saves a ZIP with vocals.wav and background.wav. It needs
+- Vocal Separator defaults to two WAV files in a ZIP, vocals.wav and
+  background.wav. Choose **4 × WAV** for vocals.wav, drums.wav, bass.wav and
+  other.wav instead. Both modes use
   the Demucs package and cached htdemucs weights. Once the package is installed,
   download the weights by running Dubbing with
   **Keep music and ambience** enabled. The separator never downloads weights.

@@ -1784,6 +1784,8 @@
     "cleanup_desc": "Verminder ruis en egaliseer het spraakvolume.",
     "converter": "Audioconverter",
     "separate": "Zang isoleren",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Zang, drums, bas en overige instrumenten",
     "separate_desc": "Splits zang en muziek in twee WAV-bestanden.",
     "split": "Splitsen",
     "compare_desc": "Hoor twee stemmen dezelfde tekst lezen.",

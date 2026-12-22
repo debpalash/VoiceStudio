@@ -1999,6 +1999,8 @@
     "cleanup_desc": "نویز را کم و بلندی گفتار را یکنواخت کنید.",
     "converter": "مبدل صدا",
     "separate": "جداسازی آواز",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "آواز، درام، بیس و سازهای دیگر",
     "separate_desc": "آواز و موسیقی را در دو فایل WAV جدا کنید.",
     "split": "جداسازی",
     "compare_desc": "یک متن را با دو صدا بشنوید.",

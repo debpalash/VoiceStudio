@@ -2010,6 +2010,8 @@
     "cleanup_desc": "Smanjite šum i ujednačite glasnoću govora.",
     "converter": "Pretvarač zvuka",
     "separate": "Odvajanje vokala",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Vokali, bubnjevi, bas i ostali instrumenti",
     "separate_desc": "Odvojite vokale i glazbu u dvije WAV datoteke.",
     "split": "Odvoji",
     "compare_desc": "Poslušajte isti tekst s dva glasa.",

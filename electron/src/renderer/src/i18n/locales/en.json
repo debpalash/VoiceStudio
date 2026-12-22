@@ -1999,6 +1999,8 @@
     "cleanup_desc": "Reduce background noise and even out speech levels.",
     "converter": "Audio Converter",
     "separate": "Vocal Separator",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Vocals, drums, bass and other instruments",
     "separate_desc": "Split vocals and backing music into two WAV files.",
     "split": "Separate",
     "compare_desc": "Hear two voices read the same script.",

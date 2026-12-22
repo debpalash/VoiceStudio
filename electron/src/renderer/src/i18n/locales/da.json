@@ -1999,6 +1999,8 @@
     "cleanup_desc": "Dæmp støj og udjævn talens lydstyrke.",
     "converter": "Lydkonvertering",
     "separate": "Adskil sang",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Sang, trommer, bas og øvrige instrumenter",
     "separate_desc": "Del sang og musik i to WAV-filer.",
     "split": "Adskil",
     "compare_desc": "Hør samme tekst med to stemmer.",

@@ -1784,6 +1784,8 @@
     "cleanup_desc": "Gürültüyü azaltın ve konuşma seviyesini dengeleyin.",
     "converter": "Ses dönüştürücü",
     "separate": "Vokal ayırıcı",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "Vokal, davul, bas ve diğer enstrümanlar",
     "separate_desc": "Vokali ve müziği iki WAV dosyasına ayırın.",
     "split": "Ayır",
     "compare_desc": "Aynı metni iki farklı sesten dinleyin.",

@@ -1999,6 +1999,8 @@
     "cleanup_desc": "ਰੌਲਾ ਘਟਾਓ ਅਤੇ ਬੋਲਣ ਦੀ ਆਵਾਜ਼ ਬਰਾਬਰ ਕਰੋ।",
     "converter": "ਆਡੀਓ ਬਦਲੋ",
     "separate": "ਗਾਇਕੀ ਵੱਖ ਕਰੋ",
+    "stem_format": "{{tracks}} × WAV",
+    "separate_four_desc": "ਗਾਇਕੀ, ਡਰੱਮ, ਬੇਸ ਅਤੇ ਹੋਰ ਸਾਜ਼",
     "separate_desc": "ਗਾਇਕੀ ਤੇ ਸੰਗੀਤ ਦੋ WAV ਫਾਈਲਾਂ ਵਿੱਚ ਵੰਡੋ।",
     "split": "ਵੱਖ ਕਰੋ",
     "compare_desc": "ਇੱਕੋ ਲਿਖਤ ਦੋ ਆਵਾਜ਼ਾਂ ਵਿੱਚ ਸੁਣੋ।",
