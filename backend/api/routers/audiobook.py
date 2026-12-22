@@ -44,6 +44,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from services.audiobook import (
     ExpressiveOptions,
+    _note_chunk_done,
     parse_audiobook_script,
     synthesize_chapter,
 )
@@ -608,6 +609,16 @@ def _ensure_active_engine_licence() -> None:
     ensure_active_engine_licence()
 
 
+def _engine_voice_identity(engine_id: str) -> str | None:
+    from services.tts_backend import get_backend_class
+
+    try:
+        identity = getattr(get_backend_class(engine_id), "cache_identity", None)
+    except ValueError:
+        return None
+    return identity() if callable(identity) else None
+
+
 def _build_synth(
     default_voice: str | None,
     language: str | None = None,
@@ -672,6 +683,10 @@ def _build_synth(
     # so a long book on unified memory (Apple Silicon) piled up model copies
     # and ground into swap with the GPU pegged.
     backend = get_engine_instance(cls)
+    # An installed-set default voice (a Sherpa-ONNX folder) is read once: the
+    # cache keys and every call use it, even if a model is installed mid-render.
+    resolve.engine_voice = _engine_voice_identity(engine_id)
+    pinned = {"voice": resolve.engine_voice} if resolve.engine_voice else {}
     native_proxy = bool(getattr(cls, "supports_native_omnivoice_controls", False))
     extra = (_omnivoice_sampling_kwargs(opts) if native_proxy
              else _generic_extra_kwargs(opts))
@@ -687,7 +702,7 @@ def _build_synth(
         return backend.generate(
             text, language=language, ref_audio=v["ref_audio"],
             ref_text=v["ref_text"], instruct=instruct, duration=None,
-            speed=float(speed) if speed else 1.0, **call_extra,
+            speed=float(speed) if speed else 1.0, **pinned, **call_extra,
         )
     return {"mode": "generic", "resolve": resolve, "engine_id": engine_id,
             "synth": synth, "sample_rate": backend.sample_rate}
@@ -820,6 +835,13 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
     if language:
         sig["\x00language"] = language
         seg_extra_sig = f"{seg_extra_sig}\x00language={language}"
+    # An engine whose default voice depends on what is installed (a folder of
+    # Sherpa-ONNX models) names it, so another voice never replays this audio.
+    # None for every other setup: released cache keys stay byte-identical.
+    engine_voice = getattr(resolve, "engine_voice", None)
+    if engine_voice:
+        sig["\x00enginevoice"] = engine_voice
+        seg_extra_sig = f"{seg_extra_sig}\x00enginevoice={engine_voice}"
     # Room tone in the gaps (#3611) changes the chapter's audio. A spoken
     # segment only changes when its own paragraphs are joined with a gap, so
     # only those segments are re-keyed. The default (digital silence) adds
@@ -881,6 +903,8 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
         inputs["pause fill"] = pause_fill
     if language:
         inputs["language"] = language
+    if engine_voice:
+        inputs["engine voice"] = engine_voice
     for k, v in resolved.items():
         label = f"voice {re.sub(r'[^A-Za-z0-9_-]', '', k)[:40] or '(default)'}"
         inputs[f"{label} reference audio"] = _portable_ref_audio(v.get("ref_audio"))
@@ -1002,7 +1026,11 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
     # intermediate assembly inputs, re-marked here on every chapter render.
     # Already runs in the GPU-pool executor; never raises (degrades to
     # unmarked on failure).
+    # Joining, marking and writing a long chapter run after its last chunk:
+    # report each step so the pool guard does not abandon a finished render.
+    _note_chunk_done()
     audio = trace_call("watermark", mark_synthetic, audio, sr, context="longform.chapter")
+    _note_chunk_done()
     # Durable: a power-off right after this chapter must not leave a torn
     # file under its key (#2279).
     if verifier is not None:
@@ -1025,7 +1053,9 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
 
     ``on_progress`` is called from the GPU thread after every chunk (#3417)."""
     from services import gpu_gateway
-    from services.model_manager import await_free_engine, generate_timeout_s
+    from services.model_manager import (
+        GpuJobTimeoutError, await_free_engine, generate_timeout_s,
+    )
     from services.tts_backend import get_backend_class
     # Resolve and pin every take before rendering starts.  The former routing
     # setup did this even for local jobs; keeping it explicit prevents a
@@ -1051,20 +1081,27 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
     # the book assemble without it: wait for it inside the chapter's budget, off
     # the GPU worker. Each retry resumes from the segments already persisted, so
     # past the budget the busy error fails this chapter with its real reason.
-    return await await_free_engine(
-        lambda: gpu_gateway.run(
-            local=gpu_gateway.LocalCall(
-                fn=lambda: _render_chapter_cached(
-                    chapter, synth, sr, engine_id, resolve, cache_dir, lexicon,
-                    language, opts, voice_map, cache_lease, on_progress=on_progress,
-                    **({"verification": verification} if verification != "off" else {}),
-                ),
-                what="Audiobook chapter",
-                timeout=budget,
-            )
-        ),
-        budget_s=budget, what="Audiobook engine",
-    )
+    try:
+        return await await_free_engine(
+            lambda: gpu_gateway.run(
+                local=gpu_gateway.LocalCall(
+                    fn=lambda: _render_chapter_cached(
+                        chapter, synth, sr, engine_id, resolve, cache_dir, lexicon,
+                        language, opts, voice_map, cache_lease, on_progress=on_progress,
+                        **({"verification": verification} if verification != "off" else {}),
+                    ),
+                    what="Audiobook chapter",
+                    timeout=budget,
+                )
+            ),
+            budget_s=budget, what="Audiobook engine",
+        )
+    except GpuJobTimeoutError as timeout:
+        raise GpuJobTimeoutError(
+            f"{timeout} Segments that finished are saved and reused when you "
+            "render this book again."
+        ) from timeout
+
 
 class AudiobookPreviewRequest(ExpressiveMixin):
     text: str

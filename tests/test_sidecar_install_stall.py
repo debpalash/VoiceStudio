@@ -279,3 +279,23 @@ def test_output_that_resumes_as_the_stall_check_fires_is_not_killed(fake_uv, mon
     # Still stalled afterwards, so it is killed — but only after a new window.
     assert rc == si._RC_STALLED
     assert killed_after_polls and killed_after_polls[0] >= 1
+
+
+def test_windows_lists_open_files_outside_the_backend(tmp_path, monkeypatch):
+    """psutil's Windows handle walk can fault natively; in-process that ended
+    the backend mid-install (#4861). The throwaway child still finds the file."""
+    import psutil
+
+    held = tmp_path / ".tmpOPEN" / "wheel.bin"
+    held.parent.mkdir()
+    monkeypatch.setattr(si.sys, "platform", "win32")
+    monkeypatch.setattr(psutil.Process, "open_files",
+                        lambda self: pytest.fail("open_files() ran in the backend"))
+    with held.open("wb"):
+        assert os.path.normcase(".tmpOPEN") in si._uv_temp_entries_open_by(os.getpid(), tmp_path)
+
+
+def test_a_fault_while_listing_open_files_only_loses_the_sample(tmp_path, monkeypatch):
+    monkeypatch.setattr(si.sys, "platform", "win32")
+    monkeypatch.setattr(si, "_OPEN_FILES_SCRIPT", "import os; os.abort()")
+    assert si._uv_temp_entries_open_by(os.getpid(), tmp_path) == set()

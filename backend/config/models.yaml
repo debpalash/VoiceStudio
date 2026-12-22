@@ -94,7 +94,7 @@ models:
     note: "dots.tts on the native audio.cpp runtime, including Windows. Apache-2.0 weights."
 
   - repo_id: "Jmica/Drama-3-GGUF"
-    label: "audio.cpp Fish Audio Drama 3 (Q3_K_S, 35B MoE multilingual, 24 GB+ GPU)"
+    label: "audio.cpp Fish Audio Drama 3"
     role: TTS
     engines: [audiocpp-drama3]
     size_gb: 18.93
@@ -102,7 +102,7 @@ models:
       - "drama-3-backbone-8bit-experts-Q3_K_S.gguf"
     allow_patterns:
       - "drama-3-backbone-8bit-experts-Q3_K_S.gguf"
-    note: "Built with Fish Audio. Fish Audio Drama 3 (35B-A3B MoE) Q3_K_S GGUF on the native audio.cpp v0.9.7 runtime; 24 GB+ GPU recommended. Fish Audio Community License v1.0 — review terms before commercial use."
+    note: "Built with Fish Audio. Drama 3 (35B-A3B MoE) on audio.cpp v0.9.7 selects one GGUF for your device. Below 8 GB dedicated VRAM, auto mode uses CPU. Allow extra system RAM and fast local storage. Fish Audio Community License v1.0 — review terms before commercial use."
 
   # ── ASR (optional — curated per platform) ─────────────────────────────
   # No ASR model is required to boot: TTS-only installs work. Dubbing,

@@ -8,6 +8,8 @@ import {
   ZapIcon,
 } from 'lucide-react';
 import { GpuAcceleration } from './gpu-acceleration';
+import type { DeviceUsage } from '@/hooks/use-device-usage';
+import { useGpuReading } from '@/hooks/use-gpu-reading';
 import { SystemPreflight } from './system-preflight';
 import { PerformanceProfile } from '@/components/performance-profile';
 import { familyIcons, modelFamilies } from './model-family';
@@ -51,21 +53,6 @@ interface SystemInfo {
   cpu_generate_timeout_shadowed: boolean;
 }
 
-interface HardwareState {
-  cpu: number;
-  cpu_model: string;
-  cpu_physical_cores: number;
-  cpu_logical_cores: number;
-  cpu_frequency_ghz: number;
-  ram: number;
-  total_ram: number;
-  gpu_name: string;
-  gpu_utilization: number | null;
-  vram: number;
-  total_vram: number;
-  gpu_active: boolean;
-}
-
 function UsageBar({ label, value, percent }: { label: string; value: string; percent: number }) {
   const bounded = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0;
   return (
@@ -98,9 +85,10 @@ export function PerformanceSettings() {
   });
   const hardware = useQuery({
     queryKey: ['sysinfo'],
-    queryFn: ({ signal }) => apiJson<HardwareState>('/sysinfo', { signal }),
+    queryFn: ({ signal }) => apiJson<DeviceUsage>('/sysinfo', { signal }),
     refetchInterval: () => relaxWhenBackendBusy(5000),
   });
+  const gpu = useGpuReading(hardware.isError ? undefined : hardware.data, 2);
   const gb = (value: number | undefined) =>
     value == null || !Number.isFinite(value) ? '-' : value.toFixed(2) + ' GB';
   const memoryPercent = hardware.data?.total_ram
@@ -209,24 +197,20 @@ export function PerformanceSettings() {
           description={hardware.data?.gpu_name || t('modelSettings.unavailable')}
         >
           <div className="w-full space-y-2">
-            <p className="text-xs tabular-nums text-muted-foreground">
-              {hardware.data
-                ? hardware.data.total_vram > 0
-                  ? `${gb(hardware.data.vram)} / ${gb(hardware.data.total_vram)}`
-                  : t(hardware.data.gpu_active ? 'engineRuntime.working' : 'engineRuntime.idle')
-                : t('common.loading')}
-            </p>
-            <UsageBar
-              label={t('settings.device_family_gpu')}
-              value={
-                hardware.data?.gpu_utilization != null
-                  ? `${Math.round(hardware.data.gpu_utilization)}%`
-                  : hardware.data
-                    ? t(hardware.data.gpu_active ? 'engineRuntime.working' : 'engineRuntime.idle')
-                    : '—'
-              }
-              percent={hardware.data?.gpu_utilization ?? 0}
-            />
+            {gpu.memory && (
+              <p className="text-xs tabular-nums text-muted-foreground">{gpu.memory}</p>
+            )}
+            {gpu.percent == null ? (
+              <p className="text-xs text-muted-foreground">
+                {hardware.isLoading ? t('common.loading') : gpu.value}
+              </p>
+            ) : (
+              <UsageBar
+                label={t('settings.device_family_gpu')}
+                value={gpu.value}
+                percent={gpu.percent}
+              />
+            )}
           </div>
         </SettingsRow>
         <SettingsRow
@@ -573,7 +557,7 @@ function ComputeDevice() {
           </Button>
         ))}
       </SettingsRow>
-      <SettingsRow id="compute-active" title={t('batch.active')}>
+      <SettingsRow id="compute-active" title={t('settings.compute_active_pytorch')}>
         <span className="text-sm">
           {state ? t('settings.device_family_' + state.effective_family) : t('common.loading')}
         </span>

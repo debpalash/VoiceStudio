@@ -3,16 +3,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoaderCircleIcon, RefreshCwIcon, SparklesIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ApiError, apiJson, describeError, isAbortError } from '@/lib/api/client';
 import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { DubSession } from './dub-session';
-import { dubGenerationRequest, dubTextForLanguage, type DubGenerationOptions } from './dub-generation-request';
+import {
+  dubGenerationRequest,
+  dubTextForLanguage,
+  type DubGenerationOptions,
+} from './dub-generation-request';
 
 export interface DubGenerationPlan {
   total: number;
@@ -20,7 +19,7 @@ export interface DubGenerationPlan {
   reuse: number;
   silence: number;
   forced: number;
-  issues?: Array<{ segment_id: string; code: string }>;
+  issues?: Array<{ segment_id: string; code: string; cue?: number }>;
 }
 type TargetPlan = {
   language: string;
@@ -90,9 +89,10 @@ function OpenDubGenerationReview({
   );
   const jobId = session.jobId;
   const [revision, setRevision] = useState(0);
-  const request = useMemo(() => ({ encoded, jobId, open }), [
-    encoded, jobId, open, readinessMessage, revision,
-  ]);
+  const request = useMemo(
+    () => ({ encoded, jobId, open }),
+    [encoded, jobId, open, readinessMessage, revision],
+  );
   const [result, setResult] = useState<{
     request: typeof request;
     plans: TargetPlan[];
@@ -139,23 +139,34 @@ function OpenDubGenerationReview({
       if (!isAbortError(error) && !controller.signal.aborted) {
         setResult((previous) => ({
           request,
-          plans: previous?.request.encoded === encoded && previous.request.jobId === jobId
-            ? previous.plans : [],
+          plans:
+            previous?.request.encoded === encoded && previous.request.jobId === jobId
+              ? previous.plans
+              : [],
           error: describeError(error),
         }));
       }
     });
     return () => controller.abort();
   }, [request]);
-  const current = result && (
-    result.request === request ||
-    (readinessMessage && !result.error && result.request.encoded === encoded && result.request.jobId === jobId)
-  ) ? result : null;
+  const current =
+    result &&
+    (result.request === request ||
+      (readinessMessage &&
+        !result.error &&
+        result.request.encoded === encoded &&
+        result.request.jobId === jobId))
+      ? result
+      : null;
   const pending = !current;
   const localIssues = dubCueIssues(session);
   const serverIssues = current?.plans.flatMap((row) => row.plan?.issues || []) || [];
-  const blocked = localIssues.length > 0 || serverIssues.length > 0;
-  const issueId = localIssues[0]?.segment.id || serverIssues[0]?.segment_id;
+  // Lines without a source clip don't block: the others are still generated.
+  const noClip = serverIssues.filter((issue) => issue.code === 'dub_source_slice_missing');
+  const blocking = serverIssues.find((issue) => issue.code !== 'dub_source_slice_missing');
+  const blocked = localIssues.length > 0 || Boolean(blocking);
+  // Locate opens what blocks generation; a missing clip is only the warning.
+  const issueId = localIssues[0]?.segment.id || (blocking ?? noClip[0])?.segment_id;
   const force = Boolean(options.regenOnly?.length);
   const totalNew = useMemo(
     () => current?.plans.reduce((sum, row) => sum + (row.plan?.synthesize || 0), 0) || 0,
@@ -163,6 +174,7 @@ function OpenDubGenerationReview({
   );
   const mixOnly =
     !blocked &&
+    !noClip.length &&
     !pending &&
     !current?.error &&
     current?.plans.every((row) => row.plan) &&
@@ -172,15 +184,15 @@ function OpenDubGenerationReview({
     : current?.plans.some((row) => row.needsTranslation || row.unplanned)
       ? t('dub.generate_needed')
       : mixOnly
-    ? t('dub.assemble_track')
-    : force
-      ? t('dub.regen_changed', { count: totalNew })
-      : t(
-          current?.plans.some((row) => (row.plan?.reuse || 0) > 0)
-            ? 'dub.flow_continue_count'
-            : 'dub.flow_generate_count',
-          { amount: totalNew },
-        );
+        ? t('dub.assemble_track')
+        : force
+          ? t('dub.regen_changed', { count: totalNew })
+          : t(
+              current?.plans.some((row) => (row.plan?.reuse || 0) > 0)
+                ? 'dub.flow_continue_count'
+                : 'dub.flow_generate_count',
+              { amount: totalNew },
+            );
   const Title = inline ? 'h2' : DialogTitle;
   const Description = inline ? 'p' : DialogDescription;
   const content = (
@@ -206,24 +218,44 @@ function OpenDubGenerationReview({
           )}
         </div>
       )}
+      {!blocked && noClip.length > 0 && (
+        <div
+          role="status"
+          className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"
+        >
+          <p>{t('dub.issue_source_slice')}</p>
+          <p className="text-xs text-muted-foreground">
+            {[...new Set(noClip.map((issue) => issue.cue))]
+              .map((number) => t('dub.issue_segment', { number }))
+              .join(', ')}
+          </p>
+          {onFix && issueId && (
+            <Button size="sm" variant="outline" onClick={() => onFix(issueId)}>
+              {t('dub.issue_locate')}
+            </Button>
+          )}
+        </div>
+      )}
       {pending ? (
         <p role="status" className="flex items-center gap-2 text-sm">
           <LoaderCircleIcon className="size-4 animate-spin" />
           {t('dub.plan_checking')}
         </p>
-      ) : current.error && (
-        <div role="alert" className="space-y-2 text-sm">
-          <p>{current.error}</p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setResult(null);
-              setRevision((value) => value + 1);
-            }}
-          >
-            {t('common.retry')}
-          </Button>
-        </div>
+      ) : (
+        current.error && (
+          <div role="alert" className="space-y-2 text-sm">
+            <p>{current.error}</p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setResult(null);
+                setRevision((value) => value + 1);
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          </div>
+        )
       )}
       {current && (!current.error || (readinessMessage && current.plans.length > 0)) && (
         <div className="max-h-[45vh] space-y-3 overflow-auto">
@@ -261,7 +293,7 @@ function OpenDubGenerationReview({
               )}
             </section>
           ))}
-          {!blocked && !totalNew && current.plans.every((row) => row.plan) && (
+          {!blocked && !noClip.length && !totalNew && current.plans.every((row) => row.plan) && (
             <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
               {t('dub.plan_mix_only')}
             </p>

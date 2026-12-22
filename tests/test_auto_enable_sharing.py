@@ -52,7 +52,7 @@ def test_auto_enable_sharing_startup_hook(tmp_path, monkeypatch):
     prefs.set_("auto_enable_tailscale_serve", True)
     asyncio.run(main._auto_enable_sharing(main.app))
     enable_lan.assert_awaited_once_with(main.app)
-    enable_ts.assert_called_once_with(unless_stopped_after=tailscale.stop_count())
+    enable_ts.assert_called_once_with(app=main.app, unless_stopped_after=tailscale.stop_count())
 
 
 def test_auto_enable_sharing_is_non_fatal(tmp_path, monkeypatch):

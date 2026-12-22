@@ -69,18 +69,19 @@ def test_failed_native_probes_keep_inventory_sizing_without_gpu_promotion(monkey
     monkeypatch.setattr(compute, "_binary_identity", lambda: ())
     monkeypatch.setattr(caps, "detect_host_caps", lambda: SimpleNamespace(family="cpu"))
     auto.detect_vulkan_profile.cache_clear()
-    compute._promotion_for.cache_clear()
+    runtime = importlib.import_module("engines.omnivoice_gguf.quant_runtime")
+    monkeypatch.setattr(compute, "_RUNTIME_CACHE", {})
     try:
         assert auto.detect_vulkan_profile().source == "os"
         assert compute.automatic_compute_class() == "mid-vram"
         cls = SimpleNamespace(gpu_compat=("vulkan", "cpu"), min_vram_gb=0)
-        runtime = compute.runtime_profile(cls, None)
-        assert runtime["effective_device"] == "cpu"
-        assert runtime["runtime_device_verified"] is False
+        route = compute.runtime_profile(cls, None)
+        assert route["effective_device"] == "cpu"
+        assert route["runtime_device_verified"] is False
+        assert runtime._hardware()["backend"] == "unverified"
         assert compute.vulkan_eligible() is False
     finally:
         auto.detect_vulkan_profile.cache_clear()
-        compute._promotion_for.cache_clear()
 
 
 @pytest.mark.parametrize("vendor,name,memory,expected", [

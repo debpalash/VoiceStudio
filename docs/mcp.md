@@ -162,7 +162,15 @@ To bind this agent to a specific voice, send an
 `X-OmniVoice-Client-Id` header (e.g. `claude-code`). See
 [per-agent voices](#per-agent-voices).
 
-**Agents on another machine:** turn on **Settings → Sharing → Local network**.
+### Sharing with other devices
+
+Open **Settings → Sharing & Remote Access** on the host. Each MCP switch
+takes effect on the running share and persists across restarts. Neither
+switch starts a share or changes its startup preference. Turn both off to
+keep sharing the web UI while using MCP only locally on these listeners.
+
+**Offer MCP over LAN share** is on by default for existing clients.
+Turn on **Local network** to start the PIN-protected share.
 Use the displayed LAN address and share port with `/mcp/`, and send the shown
 access PIN as `X-OmniVoice-Pin`. Use the following HTTP example **only on a
 trusted LAN**: HTTP sends the PIN and MCP traffic without encryption, so a
@@ -181,8 +189,13 @@ url = "http://192.168.1.50:3901/mcp/"
 http_headers = { "X-OmniVoice-Pin" = "123456", "X-OmniVoice-Client-Id" = "codex-cli" }
 ```
 
+If you see several addresses, use one on the same network as your MCP client.
+VoiceStudio lists detected VPN tunnels last, even when a VPN owns the default
+route. The first QR code follows that order. All listed addresses remain available.
+
 VoiceStudio admits its current LAN addresses to the MCP DNS-rebinding guard
-only while PIN-gated sharing is enabled, and removes them when sharing stops.
+only while both LAN sharing and its MCP switch are on. Turning MCP off
+blocks MCP on the share port without changing the PIN or closing the web UI.
 Overlapping enable/disable requests are serialized so a listener or temporary
 MCP allowlist cannot be left behind by competing lifecycle changes.
 The same PIN protects both ordinary API requests and MCP sessions.
@@ -205,12 +218,28 @@ Keep this on a trusted LAN or behind TLS (Tailscale Serve, a reverse proxy
 with HTTPS) — the MCP transport has no additional authentication by default,
 so don't expose it on the open internet.
 
-**Tailscale Serve:** sharing through Tailscale Serve (Settings → Network)
-reaches `/mcp` with this machine's MagicDNS name as the Host, which the guard
-rejects with 421 Invalid Host. Set `OMNIVOICE_MCP_OVER_TAILSCALE=1` to admit
-that name while VoiceStudio's Serve share is on; it is removed when you stop
-the share. It is off by default. Pair it with `OMNIVOICE_MCP_REQUIRE_API_KEY=1`
-(below) so tailnet callers also need the API key.
+**Offer MCP over Tailscale** is off by default. Start private Tailscale Serve
+and enable the switch to use the displayed HTTPS address followed by `/mcp`.
+VoiceStudio admits this node's MagicDNS name while its Serve share is active
+and removes its temporary entries when you stop sharing. A background share
+is detected again at startup. Use private HTTPS and restrict access to
+trusted devices. Never publish MCP through Funnel. VoiceStudio skips
+automatic registration if it detects Funnel on that hostname.
+
+If VoiceStudio cannot read Tailscale status, enabling MCP leaves your
+previous choices intact. Retry once Tailscale responds. You can still turn
+MCP off. Stopping VoiceStudio's background share leaves private foreground
+sessions started outside VoiceStudio under their original owner's control.
+
+If you previously set `OMNIVOICE_MCP_OVER_TAILSCALE=1`, it remains the
+default until you save a Tailscale choice. The switch also recognizes an
+active Serve address already allowed by `OMNIVOICE_MCP_ALLOWED_HOSTS`.
+Turning it off blocks MCP requests to `.ts.net` hosts and leaves the file
+intact. You can remove the old MagicDNS entries after enabling the switch.
+
+For remote clients, configure `OMNIVOICE_API_KEY` and
+[`OMNIVOICE_MCP_REQUIRE_API_KEY=1`](#require-a-bearer-key-for-remote-mounted-mcp),
+then send the key as a Bearer header. Sharing alone does not require that key.
 
 ### stdio (clients that only speak stdio)
 

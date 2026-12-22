@@ -1,13 +1,13 @@
 """Shared HTTP client for outbound calls (HuggingFace, etc).
 
-Import the singleton ``http`` wherever you need to make external HTTP calls:
+Ask for the lazily-created singleton wherever you need to make an external HTTP
+call:
 
-    from api.http_client import http
-    resp = await http.get("https://huggingface.co/api/...")
+    from api.http_client import get_http_client
+    resp = await get_http_client().get("https://huggingface.co/api/...")
 
-The client is created lazily on first use and reuses connections via
-HTTP/2 + keep-alive, avoiding the overhead of creating a new connection
-per request.
+The client is created on first use and reuses connections via keep-alive,
+avoiding the overhead of creating a new connection per request.
 """
 from __future__ import annotations
 
@@ -40,7 +40,3 @@ async def close_http_client() -> None:
     if _client is not None:
         await _client.aclose()
         _client = None
-
-
-# Convenience alias
-http = property(lambda self: get_http_client())

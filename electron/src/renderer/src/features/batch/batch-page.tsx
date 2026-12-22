@@ -1,5 +1,4 @@
 import { batchPackInstall } from '@/lib/install-activity';
-import { splitRoundedMinutes } from '@shared/utils/timeFormat';
 import {
   ActivityIcon,
   AlertCircleIcon,
@@ -21,6 +20,7 @@ import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { EngineNotice, SetUpLink } from '@/components/engine-notice';
+import { formatCompactDuration } from '@/lib/format-duration';
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { WatchFolder } from './watch-folder';
 import { useEffect, useRef, useState } from 'react';
@@ -582,7 +582,7 @@ function BatchJobCard({
       )}
       {duration != null && (
         <p className="mt-3 text-xs tabular-nums text-muted-foreground">
-          {t('batch.completed_in', { duration: formatDuration(duration) })}
+          {t('batch.completed_in', { duration: formatCompactDuration(t, duration) })}
         </p>
       )}
       <BatchJobFailure job={job} />
@@ -659,11 +659,4 @@ function formatTimestamp(value: number, locale?: string) {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
-}
-
-function formatDuration(seconds: number) {
-  if (seconds < 59.95) return `${seconds.toFixed(1)}s`;
-  const { minutes, seconds: remainder } = splitRoundedMinutes(seconds);
-  if (minutes < 60) return `${minutes}m ${remainder}s`;
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }

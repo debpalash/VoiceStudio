@@ -32,6 +32,7 @@ import { useBackendStatus } from '@/hooks/use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
 import { engineFamilyState, useEngines } from '@/hooks/use-engines';
 import { useDeviceUsage } from '@/hooks/use-device-usage';
+import { useGpuReading } from '@/hooks/use-gpu-reading';
 import { useDictationSelection } from '@/hooks/use-dictation-selection';
 import { cn } from '@/lib/utils';
 import { useAppActivities } from '@/lib/app-activity';
@@ -84,7 +85,7 @@ function DeviceMetric({
   Icon: typeof CpuIcon;
   label: string;
   value: string;
-  percent: number;
+  percent: number | null;
   detail?: string;
   meta?: string;
 }) {
@@ -105,12 +106,14 @@ function DeviceMetric({
           {meta && <span className="shrink-0 tabular-nums">{meta}</span>}
         </div>
       )}
-      <div className="h-1 overflow-hidden rounded-full bg-muted/80" aria-hidden="true">
-        <span
-          className="block h-full rounded-full bg-primary transition-[width] duration-300"
-          style={{ width: `${boundedPercent(percent)}%` }}
-        />
-      </div>
+      {percent != null && (
+        <div className="h-1 overflow-hidden rounded-full bg-muted/80" aria-hidden="true">
+          <span
+            className="block h-full rounded-full bg-primary transition-[width] duration-300"
+            style={{ width: `${boundedPercent(percent)}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -174,6 +177,7 @@ export function StatusBar({
   const activities = useAppActivities();
   const activityCount = Object.values(activities).reduce((total, count) => total + count, 0);
   const deviceUsage = useDeviceUsage(deviceOpen);
+  const gpu = useGpuReading(deviceUsage.data);
   const { data, isLoading: enginesLoading, isError: enginesError } = useEngines();
   const model = useQuery({
     queryKey: ['sidebar-model-status'],
@@ -390,21 +394,10 @@ export function StatusBar({
           <DeviceMetric
             Icon={MonitorUpIcon}
             label={t('settings.device_family_gpu')}
-            value={
-              deviceUsage.data.gpu_utilization == null
-                ? t(deviceUsage.data.gpu_active ? 'about.yes' : 'about.no')
-                : `${Math.round(deviceUsage.data.gpu_utilization)}%`
-            }
-            percent={
-              deviceUsage.data.gpu_utilization ??
-              (deviceUsage.data.total_vram > 0
-                ? boundedPercent(deviceUsage.data.vram, deviceUsage.data.total_vram)
-                : deviceUsage.data.gpu_active
-                  ? 100
-                  : 0)
-            }
+            value={gpu.value}
+            percent={gpu.percent}
             detail={deviceUsage.data.gpu_name}
-            meta={formatMemory(deviceUsage.data.vram, deviceUsage.data.total_vram)}
+            meta={gpu.memory}
           />
         </div>
       ) : (

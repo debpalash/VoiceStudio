@@ -699,6 +699,21 @@ async function defaultFreeBytes(dir: string): Promise<number> {
 }
 
 /**
+ * Where to fetch a locked URL, in order: a chosen mirror then PyPI, or PyPI
+ * then the mirror Auto may fall back to. Other hosts are used as written.
+ */
+export function pypiCandidateUrls(
+  url: string,
+  mirror?: string | null,
+  fallbackMirror?: string | null,
+): string[] {
+  if (!url.startsWith(PYPI_FILES_ORIGIN)) return [url];
+  const mirrored = (prefix: string) => prefix + url.slice(PYPI_FILES_ORIGIN.length);
+  if (mirror) return [mirrored(mirror), url];
+  return fallbackMirror ? [url, mirrored(fallbackMirror)] : [url];
+}
+
+/**
  * Fetch `wheels` with {@link downloadSegmented} and return the lock URL to
  * `file://` URL map for the ones that arrived intact. Wheels that fail are
  * left out (uv downloads them); a cancellation rethrows.
@@ -772,14 +787,7 @@ export async function prefetchWheels(
     const target = join(options.dir, folder(wheel));
     await mkdir(target, { recursive: true });
     const dest = join(target, wheel.filename);
-    const onPypi = wheel.url.startsWith(PYPI_FILES_ORIGIN);
-    const mirrored = (prefix: string) => prefix + wheel.url.slice(PYPI_FILES_ORIGIN.length);
-    const urls =
-      options.mirror && onPypi
-        ? [mirrored(options.mirror), wheel.url]
-        : options.fallbackMirror && onPypi
-          ? [wheel.url, mirrored(options.fallbackMirror)]
-          : [wheel.url];
+    const urls = pypiCandidateUrls(wheel.url, options.mirror, options.fallbackMirror);
     const fileUrl = `${pathToFileURL(target).href}/${encodeURIComponent(wheel.filename)}`;
     const host = new URL(urls[0]!).host;
     // Never start a line with uv's `Downloading`/`Downloaded`: the progress tracker parses those.

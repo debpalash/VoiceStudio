@@ -1160,14 +1160,9 @@ def _register_bounded_selftest(tts_mod, engine_id, selftest):
 
 
 def _vulkan_route(monkeypatch, ggml_backend=""):
-    """Pin the GGUF compute route: a verified Vulkan adapter whose OS-order
-    name must never be shown, and the given ``GGML_BACKEND``."""
-    from types import SimpleNamespace
-
+    """Pin only the compute route. Device names come from this synthesis."""
     from engines.omnivoice_gguf import compute
 
-    monkeypatch.setattr(compute, "selected_vulkan_adapter",
-                        lambda: SimpleNamespace(index=0, name="OS-order guess"))
     monkeypatch.setattr(compute, "apply_compute_env",
                         lambda env: {**env, "GGML_BACKEND": ggml_backend})
 
@@ -1181,13 +1176,14 @@ def test_gguf_selftest_reports_vulkan_device_and_a_path_free_log(fresh_app, monk
     from services import tts_backend as tts_mod
 
     monkeypatch.setattr(engines_router, "_selftest_timeout_s", lambda: 42.0)
-    _vulkan_route(monkeypatch)  # automatic: GGML opens the first discrete GPU
+    _vulkan_route(monkeypatch)
     home = os.path.expanduser("~")
     log = "\n".join([
         r"load_backend: loaded Vulkan backend from C:\Program Files\VoiceStudio\bin\ggml-vulkan.dll",
         "ggml_vulkan: Found 2 Vulkan devices:",
         "ggml_vulkan: 0 = AMD Radeon(TM) Graphics (AMD proprietary driver) | uma: 1 | fp16: 1",
         "ggml_vulkan: 1 = AMD Radeon RX 5500M (AMD proprietary driver) | uma: 0 | fp16: 1",
+        "[Load] LM backend: Vulkan1 (CPU threads: 8)",
         "model on device Vulkan1: /opt/private dir/hub/omnivoice-base-Q8_0.gguf",
         f"backend cache {home}/models/omnivoice-tokenizer-Q8_0.gguf",
         "decoding chunk 3 of 8 from /srv/secret/input.txt",
@@ -1223,7 +1219,8 @@ def test_gguf_selftest_names_the_pinned_device_from_its_log(fresh_app, monkeypat
     adapter list's guess; a device the log never listed stays unnamed."""
     from services import tts_backend as tts_mod
 
-    log = "ggml_vulkan: 0 = AMD Radeon(TM) Graphics (AMD proprietary driver) | uma: 1"
+    log = ("ggml_vulkan: 0 = AMD Radeon(TM) Graphics (AMD proprietary driver) | uma: 1\n"
+           "[Load] LM backend: Vulkan0 (CPU threads: 8)")
     restore = _register_bounded_selftest(tts_mod, "fake-gguf-pin", lambda _t: ([0.0] * 10, log))
     try:
         _vulkan_route(monkeypatch, "Vulkan0")
@@ -1239,7 +1236,6 @@ def test_gguf_selftest_names_the_pinned_device_from_its_log(fresh_app, monkeypat
 def test_gguf_selftest_on_cpu_never_borrows_a_gpu_name(fresh_app, monkeypatch):
     """Vulkan found nothing (or the route is CPU): no device, even when the
     OS GPU list would offer one."""
-    from engines.omnivoice_gguf import compute
     from services import tts_backend as tts_mod
 
     restore = _register_bounded_selftest(
@@ -1250,8 +1246,8 @@ def test_gguf_selftest_on_cpu_never_borrows_a_gpu_name(fresh_app, monkeypatch):
         assert body["ok"] is True and body["runtime_device"] is None
         assert body["runtime_log"] == "ggml_vulkan: No devices found.\nusing CPU backend"
 
-        monkeypatch.setattr(compute, "selected_vulkan_adapter", lambda: None)
-        listed = "ggml_vulkan: 0 = AMD Radeon RX 5500M | uma: 0"
+        _vulkan_route(monkeypatch, "CPU")
+        listed = "ggml_vulkan: 0 = AMD Radeon RX 5500M | uma: 0\n[Load] LM backend: CPU (CPU threads: 8)"
         restore()
         restore = _register_bounded_selftest(tts_mod, "fake-gguf-cpu", lambda _t: ([0.0] * 10, listed))
         body = _client(fresh_app).post("/engines/fake-gguf-cpu/selftest").json()

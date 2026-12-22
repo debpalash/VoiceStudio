@@ -316,7 +316,12 @@ def test_managed_install_probes_late_imports_and_restores_dependencies():
         assert dependency in reqs
     assert 'cosyvoice.dataset.processor' in spec.probe_code
     assert 'matcha.utils' in spec.probe_code
-    assert '{checkout}/third_party/PyWorld' in spec.install_args
+    # Windows x64 has an upstream wheel; its source build needs a Visual Studio
+    # that setuptools often cannot find (#4853).
+    assert sidecar_install._pyworld_install_args('win32', 'AMD64') == ('pyworld==0.3.5', '--only-binary', 'pyworld')
+    for host in (('win32', 'ARM64'), ('linux', 'x86_64'), ('darwin', 'arm64')):
+        assert sidecar_install._pyworld_install_args(*host) == ('{checkout}/third_party/PyWorld',)
+    assert spec.install_args[2:] == sidecar_install._pyworld_install_args()
     assert spec.install_revision == 'rocm-routing-v5'
     sources = {source.path: source for source in spec.extra_sources}
     assert sources['third_party/PyWorld'].revision == 'f31ad88d543fdaebbda2d0c9a5e4d4f991ae0b6c'

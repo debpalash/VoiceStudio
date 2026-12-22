@@ -45,8 +45,10 @@ layout resolved per-OS (``Scripts/python.exe`` vs ``bin/python``).
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
+import platform
 import re
 import shutil
 import stat
@@ -373,6 +375,48 @@ def _spec_rocm_torch_args(spec: "SidecarSpec") -> Optional[list[str]]:
                            custom=bool(os.environ.get("OMNIVOICE_TORCH_INDEX")))
 
 
+def _rocm_host_requested() -> bool:
+    variant = os.environ.get("OMNIVOICE_TORCH_VARIANT", "").strip().lower()
+    return _host_family() == "rocm" or variant == "rocm"
+
+
+def install_compute_device(engine_id: str) -> str | None:
+    """Device family the one-click install pins into the sidecar venv.
+
+    The Settings install button uses this instead of the host accelerator.
+    It follows the torch arguments ``_step_install_deps`` appends. On Windows
+    a ROCm host still gets the CPU wheel, because ``_rocm_index_url`` is
+    Linux-only (#4827). None when this engine has no installer, or the
+    install leaves torch to upstream's own requirements.
+    """
+    spec = get_spec(engine_id)
+    if spec is None:
+        return None
+    if _spec_rocm_torch_args(spec):
+        return "rocm"
+    if spec.torch_pins:
+        if _host_family() == "cuda":
+            return "cuda"
+        if sys.platform in ("win32", "linux"):
+            return "cpu"
+        return None
+    if spec.cpu_torch_index:
+        return "cpu"
+    if spec.uses_cuda_index and _host_family() == "cuda":
+        return "cuda"
+    # uses_cuda_index engines take a ROCm build from upstream_torch on Linux.
+    # Off Linux that index is absent, and a ROCm host does not add the CUDA
+    # index either, so the unlabelled pin resolves to the CPU wheel.
+    if (
+        sys.platform != "linux"
+        and _rocm_host_requested()
+        and spec.uses_cuda_index
+        and _spec_torch_versions(spec) is not None
+    ):
+        return "cpu"
+    return None
+
+
 def venv_torch_hip(venv_dir: Path) -> Optional[bool]:
     """``True``/``False`` when the venv's torch is/isn't a ROCm build, ``None``
     when that cannot be told (no torch wheel found, unreadable file).
@@ -515,6 +559,20 @@ def _in_app_env(module: str) -> Callable[[], bool]:
 _COSYVOICE_REQUIREMENTS = str(
     Path(__file__).resolve().parents[1] / "engines" / "cosyvoice_subprocess" / "requirements.txt"
 )
+
+
+def _pyworld_install_args(
+    system: str = sys.platform, machine: str = platform.machine(),
+) -> tuple[str, ...]:
+    """How CosyVoice's environment gets PyWORLD.
+
+    Upstream publishes a Python 3.10 wheel of the release we pin for Windows
+    x64 only. Using it there means no Visual Studio, whose detection fails even
+    on machines that have it (#4853). Everywhere else it is built from source.
+    """
+    if system == "win32" and machine.lower() in ("amd64", "x86_64"):
+        return ("pyworld==0.3.5", "--only-binary", "pyworld")
+    return ("{checkout}/third_party/PyWorld",)
 
 
 SPECS: dict[str, SidecarSpec] = {
@@ -938,7 +996,7 @@ SPECS: dict[str, SidecarSpec] = {
             ),
         ),
         venv_args=("--python", "3.10"),
-        install_args=("-r", _COSYVOICE_REQUIREMENTS, "{checkout}/third_party/PyWorld"),
+        install_args=("-r", _COSYVOICE_REQUIREMENTS, *_pyworld_install_args()),
         install_revision="rocm-routing-v5",
         torch_pins=("torch==2.7.0", "torchaudio==2.7.0"),
         weights_repo_id="FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
@@ -1349,13 +1407,14 @@ def _output_shows_disk_full(lines: Iterable[str]) -> bool:
 
 
 # Output a source build prints when no C/C++ compiler is installed. CosyVoice
-# builds PyWORLD from source and dots.tts builds pynini, so on a machine
+# builds PyWORLD from source (except on Windows x64) and dots.tts builds pynini, so on a machine
 # without build tools the one-click install died with only "a network hiccup,
 # re-run" (#3423). Lower-cased substrings from setuptools/distutils, MSVC
 # detection, Xcode's stub tools and meson/CMake.
 _MISSING_COMPILER_MARKERS = (
     "microsoft visual c++ 14.0 or greater is required",
     "unable to find vcvarsall.bat",
+    "unable to find a compatible visual studio installation",
     "xcrun: error: invalid active developer path",
     "no developer tools were found",
     "unable to execute 'gcc'",
@@ -2607,6 +2666,68 @@ def _uv_temp_sizes(cache_dir: Path) -> dict[str, int]:
     return sizes
 
 
+# Prints every path a file of the given process tree has open, one JSON string
+# per line. Run in a child on Windows; see _open_file_paths.
+_OPEN_FILES_SCRIPT = """
+import json, sys
+import psutil
+try:
+    parent = psutil.Process(int(sys.argv[1]))
+    procs = [parent, *parent.children(recursive=True)]
+except (psutil.Error, OSError):
+    procs = []
+for p in procs:
+    try:
+        files = p.open_files()
+    except (psutil.Error, OSError):
+        continue
+    for f in files:
+        print(json.dumps(f.path), flush=True)
+"""
+
+
+def _open_file_paths(pid: int) -> list[str]:
+    """Paths open in *pid*'s process tree; empty when that cannot be told.
+
+    On Windows psutil walks raw system handles, which can fault natively: it
+    ended the whole backend with 0xC0000005 during an engine install (#4861).
+    There it runs in a throwaway child, so a fault only loses one sample.
+    """
+    if sys.platform == "win32":
+        try:
+            out = subprocess.run(
+                [sys.executable, "-c", _OPEN_FILES_SCRIPT, str(pid)],
+                capture_output=True, encoding="utf-8", errors="replace",
+                timeout=30, check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            return []
+        paths = []
+        for line in (out or "").splitlines():
+            try:
+                paths.append(str(json.loads(line)))
+            except ValueError:
+                continue  # cut off by a fault mid-line
+        return paths
+    try:
+        import psutil
+    except ImportError:
+        return []
+    try:
+        parent = psutil.Process(pid)
+        procs = [parent, *parent.children(recursive=True)]
+    except (psutil.Error, OSError):
+        return []
+    paths = []
+    for p in procs:
+        try:
+            paths += [f.path for f in p.open_files()]
+        except (psutil.Error, OSError):
+            continue
+    return paths
+
+
 def _uv_temp_entries_open_by(pid: int, cache_dir: Path) -> set[str]:
     """Cache-root ``.tmp*`` entries (normcased names) a file of *pid*'s tree has open.
 
@@ -2615,30 +2736,16 @@ def _uv_temp_entries_open_by(pid: int, cache_dir: Path) -> set[str]:
     has no name (uv's buffered fallback on Linux/macOS) is not listed, so such
     a download is never attributed — and therefore never judged stalled.
     """
-    try:
-        import psutil
-    except ImportError:
-        return set()
     root = os.path.normcase(os.path.realpath(cache_dir)) + os.sep
     owned: set[str] = set()
-    try:
-        parent = psutil.Process(pid)
-        procs = [parent, *parent.children(recursive=True)]
-    except (psutil.Error, OSError):
-        return owned
-    for p in procs:
-        try:
-            files = p.open_files()
-        except (psutil.Error, OSError):
-            continue
-        for f in files:
-            path = os.path.normcase(f.path)
-            if not path.startswith(root):
-                path = os.path.normcase(os.path.realpath(f.path))
-            if path.startswith(root):
-                name = path[len(root):].split(os.sep, 1)[0]
-                if name.startswith(".tmp"):
-                    owned.add(name)
+    for opened in _open_file_paths(pid):
+        path = os.path.normcase(opened)
+        if not path.startswith(root):
+            path = os.path.normcase(os.path.realpath(opened))
+        if path.startswith(root):
+            name = path[len(root):].split(os.sep, 1)[0]
+            if name.startswith(".tmp"):
+                owned.add(name)
     return owned
 
 

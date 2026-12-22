@@ -26,7 +26,7 @@ it('runs a local check on entry, opens system info and copies the displayed repo
   });
   api.mockImplementation(async (path: string) =>
     path === '/system/info'
-      ? {}
+      ? { device: 'cpu', gpu_name: 'AMD Radeon RX 6600 XT' }
       : report(path.endsWith('false') ? 'Local result' : 'Manual result'),
   );
   const writeText = vi.fn().mockResolvedValue(undefined);
@@ -43,6 +43,8 @@ it('runs a local check on entry, opens system info and copies the displayed repo
   expect(screen.getByText('about.self_check_warn · 1')).toBeVisible();
   const system = screen.getByText('preferences.audio_tools_origin_system').closest('details')!;
   expect(system.open).toBe(true);
+  expect(await screen.findByText('about.compute_device')).toBeVisible();
+  expect(screen.getByText('about.gpu_active')).toBeVisible();
   fireEvent.click(system.querySelector('summary')!);
   const copy = screen.getByRole('button', { name: 'about.copy_diagnostics' });
   expect(copy).toHaveAttribute('data-variant', 'default');

@@ -4,6 +4,13 @@ export interface SettingsEntry {
   label: string;
 }
 
+export const sharingLabels = [
+  'sharing.title',
+  'settings.remote_backend_title',
+  'sharing.offer_mcp_lan',
+  'sharing.offer_mcp_tailscale',
+];
+
 export const SETTINGS_ENTRIES: SettingsEntry[] = [
   { to: '/settings/general', label: 'settings.language' },
   { to: '/settings/general', label: 'settings.review_mode' },
@@ -16,8 +23,7 @@ export const SETTINGS_ENTRIES: SettingsEntry[] = [
   { to: '/settings/credentials', label: 'credentials.microsoft_key' },
   { to: '/settings/network', label: 'settings.network' },
   { to: '/settings/network', label: 'settings.proxy' },
-  { to: '/settings/sharing', label: 'sharing.title' },
-  { to: '/settings/sharing', label: 'settings.remote_backend_title' },
+  ...sharingLabels.map((label) => ({ to: '/settings/sharing', label })),
   { to: '/settings/performance', label: 'settings.compute_device_title' },
   { to: '/settings/performance', label: 'videoExport.title' },
   { to: '/settings/performance', label: 'videoExport.max_resolution' },

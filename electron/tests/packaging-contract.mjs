@@ -159,6 +159,7 @@ assert.equal(
   'Linux window and desktop entry share one identity',
 );
 assert(config.mac.extendInfo.NSMicrophoneUsageDescription.includes(PRODUCT_NAME));
+assert(config.mac.extendInfo.NSAudioCaptureUsageDescription.includes(PRODUCT_NAME));
 for (const entitlementFile of [config.mac.entitlements, config.mac.entitlementsInherit]) {
   const entitlements = readFileSync(resolve(root, entitlementFile), 'utf8');
   assert.match(entitlements, /<key>com\.apple\.security\.device\.audio-input<\/key>\s*<true\s*\/>/);

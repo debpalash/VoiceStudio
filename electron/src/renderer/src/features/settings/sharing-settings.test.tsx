@@ -1,114 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, expect, it, vi } from 'vitest';
-
-const mock = vi.hoisted(() => ({
-  api: vi.fn(),
-  qr: vi.fn(() => Promise.resolve('data:image/png;base64,qr')),
-  openExternal: vi.fn(),
-}));
-
-vi.mock('@/lib/api/client', async (load) => {
-  const actual = await load<typeof import('@/lib/api/client')>();
-  return { ...actual, apiJson: mock.api };
-});
-vi.mock('@/components/bridge', () => ({
-  getBridge: () => ({ files: { openExternal: mock.openExternal } }),
-}));
-vi.mock('qrcode', () => ({ default: { toDataURL: mock.qr } }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-
-import { SharingSettings } from './sharing-settings';
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
-
-function renderSettings(
-  overrides: {
-    tailscale?: object;
-    uiPort?: number | null;
-    check?: object;
-    autoEnableFailures?: number;
-    /** Holds the second read of the startup choices until the test releases it. */
-    slowRead?: Promise<void>;
-    /** Holds the reply to the first startup-choice save until the test releases it. */
-    slowFirstSave?: Promise<void>;
-  } = {},
-) {
-  let state: {
-    enabled: boolean;
-    share_port: number | null;
-    pin: string | null;
-    lan_addresses: string[];
-  } = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
-  let autoEnableState = { lan_share: false, tailscale_serve: false };
-  let autoEnableFailures = overrides.autoEnableFailures ?? 0;
-  let reads = 0;
-  let saves = 0;
-  mock.api.mockImplementation((path: string, init?: RequestInit) => {
-    if (path === '/system/network/state') return Promise.resolve(state);
-    if (path === '/system/info') {
-      return Promise.resolve({
-        backend_port: 3900,
-        ui_port: overrides.uiPort === undefined ? 3902 : overrides.uiPort,
-        share_port_base: 3901,
-      });
-    }
-    if (path === '/system/network/check') return Promise.resolve(overrides.check ?? {});
-    if (path === '/system/tailscale/status') {
-      return Promise.resolve(overrides.tailscale ?? { installed: false, running: false });
-    }
-    if (path === '/system/sharing/auto-enable') {
-      if (!init?.method && ++reads === 2 && overrides.slowRead) {
-        const before = { ...autoEnableState };
-        return overrides.slowRead.then(() => before);
-      }
-      if (!init?.method && autoEnableFailures > 0) {
-        autoEnableFailures -= 1;
-        return Promise.reject(new Error('offline'));
-      }
-      if (init?.method === 'PUT') {
-        const patch = JSON.parse(String(init.body ?? '{}')) as Partial<{
-          lan_share: boolean;
-          tailscale_serve: boolean;
-        }>;
-        autoEnableState = { ...autoEnableState, ...patch };
-        const reply = { ...autoEnableState };
-        if (++saves === 1 && overrides.slowFirstSave) {
-          return overrides.slowFirstSave.then(() => reply);
-        }
-        return Promise.resolve(reply);
-      }
-      return Promise.resolve(autoEnableState);
-    }
-    if (path === '/system/network/enable' && init?.method === 'POST') {
-      state = {
-        enabled: true,
-        share_port: 3901,
-        pin: '123456',
-        lan_addresses: ['192.168.1.4'],
-      };
-      return Promise.resolve(state);
-    }
-    if (path === '/system/network/disable' && init?.method === 'POST') {
-      state = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
-      return Promise.resolve(state);
-    }
-    if (path === '/system/tailscale/enable' && init?.method === 'POST') {
-      return Promise.resolve({ ok: true, url: 'https://studio.tailnet.ts.net', note: 'Private' });
-    }
-    return Promise.resolve({});
-  });
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <SharingSettings />
-    </QueryClientProvider>,
-  );
-}
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { mock, renderSettings } from './sharing-settings-fixture';
 
 it('confirms LAN exposure, shows its PIN/QR, and stops the listener', async () => {
   renderSettings();
@@ -296,4 +188,26 @@ it('keeps both startup choices when their saves reply out of order', async () =>
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(lan).toHaveAttribute('aria-checked', 'true');
   expect(ts).toHaveAttribute('aria-checked', 'true');
+});
+
+it('shows the current startup choice when a save reply arrives after a newer save', async () => {
+  let release = () => {};
+  renderSettings({ slowFirstSave: new Promise<void>((resolve) => (release = resolve)) });
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  await waitFor(() => expect(lan).toBeEnabled());
+  fireEvent.click(lan);
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith(
+      '/system/sharing/auto-enable',
+      expect.objectContaining({ method: 'PUT' }),
+    ),
+  );
+  // Another window turns it off again before the first reply lands.
+  await mock.api('/system/sharing/auto-enable', {
+    method: 'PUT',
+    body: JSON.stringify({ lan_share: false }),
+  });
+  release();
+  await waitFor(() => expect(lan).toBeEnabled());
+  await waitFor(() => expect(lan).not.toBeChecked());
 });

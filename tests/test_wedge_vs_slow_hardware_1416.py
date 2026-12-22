@@ -157,3 +157,39 @@ def test_windows_stdlib_paths_are_recognised(mm):
 
 def test_unparseable_text_is_not_a_claim(mm):
     assert not mm._stack_shows_a_wedge("something that is not a stack at all")
+
+
+# #4803: on Windows, subprocess.communicate() reads the child's pipes on helper
+# threads and joins them, so a worker waiting on a slow native engine binary
+# (OmniVoice GGUF) ends in threading.join -> _wait_for_tstate_lock. It is
+# waiting on another process that is computing, not on a lock in VoiceStudio.
+SUBPROCESS_WAIT_STACK = (
+    '  File "C:\\app\\backend\\engines\\omnivoice_gguf\\backend.py", line 1698, in _spawn\n'
+    "    return subprocess.run(\n"
+    '  File "C:\\Python311\\Lib\\subprocess.py", line 550, in run\n'
+    "    stdout, stderr = process.communicate(input, timeout=timeout)\n"
+    '  File "C:\\Python311\\Lib\\subprocess.py", line 1209, in communicate\n'
+    "    stdout, stderr = self._communicate(input, endtime, timeout)\n"
+    '  File "C:\\Python311\\Lib\\subprocess.py", line 1628, in _communicate\n'
+    "    self.stdout_thread.join(self._remaining_time(endtime))\n"
+    '  File "C:\\Python311\\Lib\\threading.py", line 1123, in join\n'
+    "    self._wait_for_tstate_lock(timeout=max(timeout, 0))\n"
+    '  File "C:\\Python311\\Lib\\threading.py", line 1139, in _wait_for_tstate_lock\n'
+    "    if lock.acquire(block, timeout):\n"
+)
+
+
+def test_waiting_on_a_child_process_is_not_a_wedge(mm):
+    """The #4803 capture: the GGUF binary was still running, yet the user was
+    told nothing had been computed and that VoiceStudio had a lock bug."""
+    assert not mm._stack_shows_a_wedge(SUBPROCESS_WAIT_STACK)
+
+
+def test_a_wedge_in_another_worker_after_a_subprocess_wait_still_counts(mm):
+    """The subprocess exemption covers only the worker whose deepest frames
+    belong to it, not a later worker parked on a real lock."""
+    stack = (
+        "--- gpu-pool_0 ---\n" + SUBPROCESS_WAIT_STACK
+        + "--- gpu-pool_1 ---\n" + WEDGED_STACKS[1]
+    )
+    assert mm._stack_shows_a_wedge(stack)
