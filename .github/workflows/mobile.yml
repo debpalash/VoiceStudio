@@ -285,11 +285,16 @@ jobs:
         timeout-minutes: 35
         if: steps.pass.outputs.hit != 'true'
         run: |
-          # First available iPhone simulator; runner images change names over time.
+          # An iPhone on iOS 27.2 where the image has it, else the first available one:
+          # on image 20261216.0451 the 27.0 simulators keep the runner overloaded
+          # (actions/runner-images#15553; its maintainers advise 27.2).
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devs = json.load(sys.stdin)["devices"]
-          print(next(d["udid"] for rt, ds in devs.items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")))')
+          phones = [(rt, d) for rt, ds in devs.items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")]
+          rt, d = min(phones, key=lambda p: (not p[0].endswith("iOS-27-2"), p[1]["name"] != "iPhone 18 Pro"))
+          print("Simulator:", d["name"], "on", rt, file=sys.stderr)
+          print(d["udid"])')
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
             -jobs 2 -scheme VoiceStudio -destination "id=$UDID" \
@@ -309,6 +314,14 @@ jobs:
           # for UI testing" (kAXErrorCannotComplete).
           xcrun simctl boot "$SIM_UDID" || true
           xcrun simctl bootstatus "$SIM_UDID" -b
+          # A starved runner looks like a hung test. Keep its load, free memory and
+          # busiest processes in the log, which survives a killed step.
+          ( while true; do
+              echo "[runner] $(date -u +%T) load $(sysctl -n vm.loadavg) $(memory_pressure -Q | tail -1)"
+              ps -Aro %cpu=,rss=,comm= | head -5 | sed 's/^/[runner]   /'
+              sleep 120
+            done ) &
+          trap "kill $! 2>/dev/null || true" EXIT
           xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
             -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
             -scheme VoiceStudio -destination "id=$SIM_UDID" \
@@ -359,7 +372,8 @@ jobs:
       - name: Unsigned iPhone build
         if: steps.pass.outputs.hit != 'true'
         run: |
-          xcrun simctl shutdown "$SIM_UDID"
+          # Fails when the device is already off, which is the state we want.
+          xcrun simctl shutdown "$SIM_UDID" || true
           xcodebuild -jobs 2 -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
             -scheme VoiceStudio -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" \

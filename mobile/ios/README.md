@@ -50,7 +50,7 @@ xcodebuild -project mobile/ios/VoiceStudio/VoiceStudio.xcodeproj \
   -scheme VoiceStudio -destination 'platform=iOS Simulator,name=iPhone 16' test
 ```
 
-CI compiles the UI tests with two parallel build jobs before booting the simulator to reduce peak memory use. It waits for the selected device to finish booting before starting XCTest.
+CI compiles the UI tests with two parallel build jobs before booting the simulator to reduce peak memory use. It waits for the selected device to finish booting before starting XCTest, prefers the iOS 27.2 runtime (actions/runner-images#15553) and logs runner load while the UI tests run.
 
 Choose an installed simulator name. The native build verifies pinned artifacts, builds missing simulator slices and exposes the frameworks expected by `project.yml`; see `mobile/native/ios/README.md` for integrity details and transitive checksum limits. No native libraries or model binaries are committed.
 

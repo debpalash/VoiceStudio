@@ -1,9 +1,12 @@
 """Guards for the iOS CI test harness: loopback hosts start fast, hangs fail fast and by name."""
 import importlib.util
 import io
+import json
 import re
 import shutil
+import subprocess
 import sys
+import textwrap
 import time
 from pathlib import Path
 
@@ -146,3 +149,35 @@ def test_ios_build_finishes_before_booting_simulator():
     assert "build-for-testing" in build["run"]
     assert 0 < build["timeout-minutes"] < 60
     assert smoke.index('simctl bootstatus "$SIM_UDID" -b') < smoke.index("test-without-building")
+
+
+def _pick_simulator(devices):
+    """Run the workflow's device-selection script against a fake ``simctl`` list."""
+    run = _ios_step("Build app and UI tests (simulator)")["run"]
+    script = run.split("python3 -c '", 1)[1].split("')", 1)[0]
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", textwrap.dedent(script)],
+        input=json.dumps({"devices": devices}), capture_output=True, text=True, check=True,
+    )
+    return done.stdout.strip()
+
+
+def test_simulator_choice_prefers_ios_27_2_and_falls_back_to_the_first_iphone():
+    prefix = "com.apple.CoreSimulator.SimRuntime."
+    phone = lambda name, udid: {"name": name, "udid": udid}
+    old = [phone("iPhone 18 Pro", "a"), phone("iPhone 17", "b")]
+    new = [phone("iPad (A16)", "c"), phone("iPhone 17", "d"), phone("iPhone 18 Pro", "e")]
+    assert _pick_simulator({prefix + "iOS-27-0": old, prefix + "iOS-27-2": new}) == "e"
+    assert _pick_simulator({prefix + "tvOS-27-2": new, prefix + "iOS-27-0": old}) == "a"
+    assert _pick_simulator({prefix + "iOS-27-0": old[1:]}) == "b"
+
+
+def test_simulator_shutdown_tolerates_a_device_that_is_already_off():
+    device = _ios_step("Unsigned iPhone build")["run"]
+    assert 'simctl shutdown "$SIM_UDID" || true' in device
+
+
+def test_ui_smoke_logs_runner_load_and_stops_the_sampler():
+    run = _ui_smoke_step()["run"]
+    assert run.index("vm.loadavg") < run.index("test-without-building")
+    assert 'trap "kill $!' in run
