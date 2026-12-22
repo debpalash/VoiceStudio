@@ -48,7 +48,7 @@ protobuf==5.29.6
 pydantic==2.7.0
 rich==13.7.1
 soundfile==0.12.1
-transformers==5.10.1
+transformers==5.25.0
 x-transformers==2.11.24
 
 gdown==6.4.0
