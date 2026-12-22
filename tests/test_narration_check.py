@@ -5,13 +5,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from services import asr_backend
-from services.audiobook import ChapterRenderCancelled
-from services.narration_check import NarrationCheck
 
 
 @pytest.mark.parametrize("heard", ["go now", "go go home now", "go home 4", ""])
 def test_check_only_keeps_audio_and_reports_timestamp(heard):
+    from services.narration_check import NarrationCheck
     check = NarrationCheck(100, retake=False)
     check._listen = Mock(return_value=heard)
     first = SimpleNamespace(shape=(1, 100))
@@ -25,6 +23,7 @@ def test_check_only_keeps_audio_and_reports_timestamp(heard):
 
 @pytest.mark.parametrize("second", ["go now", "try again", "", RuntimeError("failed")])
 def test_ties_worse_empty_or_failed_second_take_preserve_first(second):
+    from services.narration_check import NarrationCheck
     check = NarrationCheck(100, retake=True)
     check._listen = Mock(side_effect=["go home", second])
     first = SimpleNamespace(shape=(100,))
@@ -36,6 +35,7 @@ def test_ties_worse_empty_or_failed_second_take_preserve_first(second):
 
 
 def test_partial_improvement_still_needs_review():
+    from services.narration_check import NarrationCheck
     check = NarrationCheck(100, retake=True)
     check._listen = Mock(side_effect=["go", "go home"])
     candidate = SimpleNamespace(shape=(100,))
@@ -49,6 +49,8 @@ def test_partial_improvement_still_needs_review():
 
 @pytest.mark.parametrize("remote", [True, False])
 def test_unavailable_recognizer_skips_remaining_passages(monkeypatch, remote):
+    from services.narration_check import NarrationCheck
+    from services import asr_backend
     check = NarrationCheck(100, retake=True)
     monkeypatch.setattr(
         asr_backend,
@@ -68,6 +70,8 @@ def test_unavailable_recognizer_skips_remaining_passages(monkeypatch, remote):
 
 
 def test_bounds_and_cancellation():
+    from services.narration_check import NarrationCheck
+    from services.audiobook import ChapterRenderCancelled
     check = NarrationCheck(100, retake=True)
     check._listen = Mock(return_value="wrong")
     check.review("hello", SimpleNamespace(shape=(12001,)), None)
@@ -82,6 +86,7 @@ def test_bounds_and_cancellation():
 
 
 def test_snippet_shows_the_change_near_the_end_of_a_long_passage():
+    from services.narration_check import NarrationCheck
     check = NarrationCheck(100, retake=False)
     intro = "We are ready. " * 25
     check._listen = Mock(return_value=intro.lower() + "Go at 15.")
@@ -92,6 +97,7 @@ def test_snippet_shows_the_change_near_the_end_of_a_long_passage():
 
 @pytest.mark.parametrize("engine", ["moonshine", "nemo-parakeet", "funasr"])
 def test_optional_engines_require_local_files_for_narration(engine, tmp_path, monkeypatch):
+    from services import asr_backend
     from api.routers.dictation import dictation_readiness
 
     monkeypatch.setattr(asr_backend, "active_backend_id", lambda: engine)
@@ -114,3 +120,12 @@ def test_optional_engines_require_local_files_for_narration(engine, tmp_path, mo
         path.write_bytes(b"fixture")
     assert dictation_readiness(purpose="narration")["ready"]
     assert asr_backend.asr_model_missing_error(backend_id=engine, require_installed=True) is None
+
+
+def test_missing_optional_recognizer_does_not_suggest_whisper_cpp():
+    from services import asr_backend
+    from services.asr_backend import asr_model_missing_detail
+
+    detail = asr_model_missing_detail({"reason": "manual_install", "missing_repo_id": "funasr"})
+    assert "WHISPER_CPP" not in detail
+    assert "funasr" in detail

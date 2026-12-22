@@ -915,16 +915,20 @@ def test_manual_review_reuses_only_the_selected_take(tmp_path, monkeypatch, mode
         return render(*args, **kwargs)
 
     monkeypatch.setattr(audiobook, "_render_chapter_cached", prune_during_first_chapter)
+    sources = [r["source"] for r in reports]
     selected = {1: {0: take}}
-    result = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=selected,
+    result = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=selected, review_sources=sources,
                              fail_on=lambda _: True)
     assert result[-1]["type"] == "done"
     assert (out / review[-1]["output"]).is_file()
     assert sum(e["verification"]["replaced"] for e in result if e.get("verification")) == 1
     assert [e["duration_ms"] for e in result if e["type"] == "chapter"] == [100, 200]
     assert [e["duration_ms"] for e in review if e["type"] == "chapter"] == [100, 100]
+    changed = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=selected,
+                              review_sources=["0" * 64, sources[1]])
+    assert changed[-1]["type"] == "error"
     for stale in ({0: {0: take}}, {1: {1: take}}, {3: {0: take}}):
-        events = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=stale)
+        events = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=stale, review_sources=sources)
         assert events[-1]["type"] == "error"
 
 
@@ -943,10 +947,11 @@ def test_apply_never_regenerates_a_pruned_original(tmp_path, monkeypatch):
     out = tmp_path / "outputs"
     events = _collect_events(plan, monkeypatch, out, verification="review")
     take = [e["verification"] for e in events if e["type"] == "chapter"][1]["examples"][0]["take"]
+    sources = [e["verification"]["source"] for e in events if e["type"] == "chapter"]
     for segment in (out / "longform_cache" / "segments").glob("*.wav"):
         segment.unlink()
     calls = []
-    events = _collect_events(plan, monkeypatch, out, selected_takes={1: {0: take}},
+    events = _collect_events(plan, monkeypatch, out, selected_takes={1: {0: take}}, review_sources=sources,
                              fail_on=lambda text: calls.append(text))
     assert calls == []
     assert events[-1]["type"] == "error"

@@ -157,13 +157,24 @@ it('only sends narration verification on opt-in and attaches review to the finis
 });
 
 it('sends only the chosen takes and preserves the export if a clip expired', async () => {
+  const source = 'b'.repeat(64);
+  fetchMock.mockResolvedValueOnce(
+    eventResponse([
+      { type: 'started', chapters: 1 },
+      { type: 'chapter', index: 0, verification: { source } },
+      { type: 'done', output: 'review.m4b' },
+    ]),
+  );
+  await renderLongform('audiobook', undefined, 'review');
+  fetchMock.mockReset();
   const takes = { 0: { 2: 'a'.repeat(64) } };
   fetchMock.mockResolvedValue(eventResponse([{ type: 'error', error: 'Expired clip' }]));
   await renderLongform('audiobook', undefined, 'off', takes);
   const body = JSON.parse(fetchMock.mock.calls[0][1].body);
   expect(body.selected_takes).toEqual(takes);
+  expect(body.review_sources).toEqual([source]);
   expect(body).not.toHaveProperty('verification');
-  expect(longformSession.state.drafts.audiobook.output).toBe('old.m4b');
+  expect(longformSession.state.drafts.audiobook.output).toBe('review.m4b');
 });
 
 it('only sends cast assignments used by the current script', () => {

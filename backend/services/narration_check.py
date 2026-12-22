@@ -86,6 +86,7 @@ class NarrationCheck:
         self.selected = dict(selected or {})
         self.applying = selected is not None
         self.index = -1
+        self.source = hashlib.sha256(takes.key.encode()) if takes else None
         self.sample_rate = sample_rate
         self.retake = retake
         self.unavailable = False
@@ -122,6 +123,10 @@ class NarrationCheck:
         _stop_if_abandoned()
         report = self.report
         self.index += 1
+        if self.source is not None:
+            samples = audio.detach().cpu().float().contiguous()
+            self.source.update(samples.numel().to_bytes(8, "little"))
+            self.source.update(samples.numpy().tobytes())
         if self.applying:
             if self.index in self.selected:
                 replacement = self.takes.load(self.index, self.selected.pop(self.index))

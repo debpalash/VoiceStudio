@@ -819,7 +819,15 @@ export async function renderLongform(
           : {
               body: JSON.stringify({
                 ...renderBody(mode, draft),
-                ...(selectedTakes ? { selected_takes: selectedTakes } : {}),
+                ...(selectedTakes
+                  ? {
+                      selected_takes: selectedTakes,
+                      review_sources: draft.outputChapters.map(
+                        (chapter) =>
+                          (chapter.verification as { source?: string } | undefined)?.source ?? '',
+                      ),
+                    }
+                  : {}),
                 ...(verification === 'off' ? {} : { verification }),
               }),
               headers: { 'Content-Type': 'application/json' },

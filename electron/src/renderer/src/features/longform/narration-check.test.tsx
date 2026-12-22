@@ -72,7 +72,7 @@ it('does not show a clean verdict when recognition is unavailable', () => {
   expect(screen.getAllByText(/Skipped 2/).length).toBeGreaterThan(0);
 });
 
-it('keeps the original until a particular take is selected and applied', () => {
+it.each([true, false])('applies only selected takes with live excerpts %s', (live) => {
   const apply = vi.fn();
   const take = 'a'.repeat(64);
   render(
@@ -90,7 +90,12 @@ it('keeps the original until a particular take is selected and applied', () => {
             replaced: 0,
             skipped: 0,
             examples: [
-              { expected: 'Four', heard: 'For', start_s: 1, span: 3, revised: 'Four', take },
+              {
+                ...(live ? { expected: 'Four', heard: 'For', revised: 'Four' } : {}),
+                start_s: 1,
+                span: 3,
+                take,
+              },
             ],
           },
         },

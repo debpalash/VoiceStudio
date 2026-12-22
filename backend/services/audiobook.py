@@ -524,6 +524,12 @@ def synthesize_chapter(
                 audio = render_span()
                 if audio is not None and segment_cache is not None:
                     trace_call("cache", segment_cache.store, span, audio, nonce=occ)
+                    if verifier is not None and verifier.source is not None:
+                        # Review the exact stored samples, including WAV quantization.
+                        audio = segment_cache.load(span, nonce=occ)
+                        if audio is None:
+                            raise ValueError("Could not store the original narration for review")
+                        segment_cache.hits -= 1
                 if span_end > progress_done:
                     # Whitespace the splitter dropped: settle the span without
                     # feeding a zero-length "chunk" into the rate.

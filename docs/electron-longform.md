@@ -8,7 +8,7 @@
 
 ### Check narration
 
-In Stories or Audiobook, turn on **Check narration** in the setup sidebar before generating. It uses the installed local speech recognition engine to compare each spoken passage with the script after pronunciation overrides. The check is off by default and adds processing time. If you need a model, use the install button. Remote recognition is excluded. For manual engines, Moonshine ONNX needs the local encoder and merged decoder in a base or tiny model folder, NeMo needs a local .nemo archive, and FunASR needs local folders for recognition, voice activity detection and any enabled speaker model. These checks never request weights by name.
+In Stories or Audiobook, turn on **Check narration** in the setup sidebar before generating. It uses the installed local speech recognition engine to compare each spoken passage with the script after pronunciation overrides. The check is off by default and adds processing time. Use Install for catalog models. For manually configured engines, open speech recognition setup to configure local weights or choose another engine. Remote recognition is excluded. For manual engines, Moonshine ONNX needs the local encoder and merged decoder in a base or tiny model folder, NeMo needs a local .nemo archive, and FunASR needs local folders for recognition, voice activity detection and any enabled speaker model. These checks never request weights by name.
 
 Expand the result in the sidebar and select a timestamp to listen. The report counts all mismatches and shows up to eight comparisons per chapter. Recognition can mishear names and spell numbers differently. Treat the flags as listening cues. Passages longer than two minutes or 2,048 characters and passages without usable recognition are skipped.
 

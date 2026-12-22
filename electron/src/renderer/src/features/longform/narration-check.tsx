@@ -29,7 +29,12 @@ function LocalRecognizer({ remote }: { remote: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       {t('engineSidebar.localShort')} · {t('sidebarTools.asr')}
-      {remote || readiness.isError || missing?.reason === 'manual_install' ? (
+      {remote ||
+      readiness.isError ||
+      missing?.reason === 'manual_install' ||
+      missing?.reason === 'verification_failed' ||
+      !missing?.missing_repo_id ||
+      missing.missing_repo_id === 'unresolved-capture-fallback' ? (
         <SetUpLink family="asr" />
       ) : (
         <InstallSttButton
@@ -119,8 +124,10 @@ function readReport(value: unknown) {
           .slice(0, 8)
           .filter(
             (e) =>
-              typeof e?.expected === 'string' &&
-              typeof e.heard === 'string' &&
+              ((typeof e?.expected === 'string' && typeof e.heard === 'string') ||
+                (typeof e?.take === 'string' &&
+                  e.expected === undefined &&
+                  e.heard === undefined)) &&
               Number.isFinite(e.start_s) &&
               e.start_s >= 0,
           )
@@ -219,20 +226,24 @@ export function NarrationReview({
                   <span className="sr-only">{t('player.play')} </span>
                   {formatClock(row.start + e.start_s)}
                 </button>
-                <div>
-                  <span className="text-muted-foreground">{t('audiobook.script')} · </span>
-                  {e.expected}
-                </div>
-                <div>
-                  <span className="text-muted-foreground">{t('convert.transcript')} · </span>
-                  {e.heard || '—'}
-                </div>
+                {typeof e.expected === 'string' && (
+                  <>
+                    <div>
+                      <span className="text-muted-foreground">{t('audiobook.script')} · </span>
+                      {e.expected}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t('convert.transcript')} · </span>
+                      {e.heard || '—'}
+                    </div>
+                  </>
+                )}
                 {onApply &&
                   typeof e.take === 'string' &&
                   /^[0-9a-f]{64}$/.test(e.take) &&
                   Number.isSafeInteger(e.span) &&
                   e.span >= 0 &&
-                  typeof e.revised === 'string' && (
+                  (e.revised === undefined || typeof e.revised === 'string') && (
                     <div className="mt-1 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <Button
@@ -266,7 +277,7 @@ export function NarrationReview({
                           {t('gallery.use')}
                         </label>
                       </div>
-                      <div className="text-muted-foreground">{e.revised || '—'}</div>
+                      {e.revised && <div className="text-muted-foreground">{e.revised}</div>}
                       {preview === e.take && (
                         <WaveformPlayer
                           autoPlay

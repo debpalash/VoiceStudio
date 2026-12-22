@@ -309,6 +309,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
               onPlay={(seconds) => {
                 const player = resultPlayer.current;
                 if (!player) return;
+                player.dispatchEvent(new Event('narration-review'));
                 player.currentTime = seconds;
                 void player.play().catch((error) => setLocalError(describeError(error)));
               }}

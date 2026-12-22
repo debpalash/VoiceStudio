@@ -5290,6 +5290,12 @@ def _bind_installed_asr(backend):
             if not all(_holds_local_weights(folder) for folder in
                        [name, backend._vad_model] + ([backend._spk_model] if backend._spk_model else [])):
                 return False
+            # Do not let an optional tokenizer resolve a remote repository.
+            for folder in (name, backend._vad_model, backend._spk_model):
+                if folder:
+                    config = Path(folder) / "config.yaml"
+                    if config.exists() and "huggingfacetokenizer" in config.read_text(encoding="utf-8").lower():
+                        return False
         elif backend.id == "moonshine":
             import importlib.util
             if importlib.util.find_spec("moonshine_onnx") is None:
@@ -5676,6 +5682,8 @@ def asr_model_missing_detail(payload: dict) -> str:
     """Human-readable (English) fallback message for the typed payload —
     what legacy clients / logs see; the frontend renders its own i18n copy."""
     if payload.get("reason") == "manual_install":
+        if payload.get("missing_repo_id") in _OPTIONAL_LOCAL_ASR:
+            return f"Configure local {payload['missing_repo_id']} weights in speech recognition setup."
         return ("whisper.cpp needs a local GGML model. Set OMNIVOICE_WHISPER_CPP_MODEL "
                 "to its file path; see the whisper.cpp setup guide in README.md.")
     if payload.get("reason") == "verification_failed":

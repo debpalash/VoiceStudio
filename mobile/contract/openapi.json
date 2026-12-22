@@ -611,6 +611,15 @@
       ],
       "title": "Postprocess Output"
      },
+     "review_sources": {
+      "items": {
+       "pattern": "^[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Review Sources",
+      "type": "array"
+     },
      "seed": {
       "anyOf": [
        {
@@ -3917,6 +3926,15 @@
        }
       ],
       "title": "Postprocess Output"
+     },
+     "review_sources": {
+      "items": {
+       "pattern": "^[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Review Sources",
+      "type": "array"
      },
      "seed": {
       "anyOf": [
