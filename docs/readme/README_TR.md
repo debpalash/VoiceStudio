@@ -462,6 +462,8 @@ Masaüstü ve telefon kurulum programları [en son sürümde](https://github.com
 
 Yukarıdaki seçenekleri kullanarak kurulum yapın. Ardından **Ses klonlama**'yı açın, bir ses seçin veya temiz bir referans kaydı ekleyin, metninizi yazın ve oluşturun. Uygulama herhangi bir modeli indirmeden önce sorar.
 
+Metin içinde gülme ve fısıltı gibi tepkiler için Fish Audio Drama 3 seçin. VoiceStudio, ayrılmış GPU belleğine göre tek bir model dosyası önerir ve daha küçük GPU'larda CPU üzerinde çalışabilir. Kullanmadan önce Fish Audio Community License metnini inceleyin.
+
 <details>
 <summary><strong>Daha fazla kurulum seçeneği</strong>: belirli bir sürüm, güncel main dalı, kaldırma, kaynak koddan veya bir kodlama ajanıyla kurulum</summary>
 
@@ -584,3 +586,7 @@ Kod, rapor, çeviri ve fikir gönderen herkese teşekkür ederiz. [Katkıda bulu
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**Sorumluluk reddi**
+
+VoiceStudio kullanıcılarının onu izinsiz ses klonlama, ses taklidiyle kimliğe bürünme, sahtecilik, dolandırıcılık veya diğer yasa dışı ya da etik dışı faaliyetler için kullanması kesinlikle yasaktır. Tüm kullanıcılar geçerli yerel yasalara, düzenlemelere ve etik standartlara tam uyumu sağlamalıdır. Geliştiriciler VoiceStudio'nun kötüye kullanımından sorumlu değildir, yapay zekânın sorumlu şekilde geliştirilmesini ve kullanılmasını savunur ve topluluğu yapay zekâ araştırma ve uygulamalarında güvenlik ve etik ilkelerine uymaya teşvik eder.

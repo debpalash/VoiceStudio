@@ -462,6 +462,8 @@ Desktop- und Telefoninstallationsprogramme sind auf der [neuesten Version](https
 
 Installieren Sie mit den oben genannten Optionen. Öffnen Sie dann **Klonen von Stimmen**, wählen Sie eine Stimme aus oder fügen Sie eine saubere Referenzaufnahme hinzu, geben Sie Ihren Text ein und generieren Sie ihn. Die App fragt nach, bevor sie ein Modell herunterlädt.
 
+Für Reaktionen im Text wie Lachen und Flüstern wählen Sie Fish Audio Drama 3. VoiceStudio schlägt anhand des dedizierten Grafikspeichers eine Modelldatei vor und kann bei kleineren GPUs auf der CPU laufen. Lesen Sie vor der Nutzung die Fish Audio Community License.
+
 <details>
 <summary><strong>Weitere Installationsoptionen</strong>: eine bestimmte Version, aktuelle Hauptversion, deinstalliert, aus der Quelle, mit einem Codierungsagenten</summary>
 
@@ -584,3 +586,7 @@ Vielen Dank an alle, die Code, Berichte, Übersetzungen und Ideen senden. [Alle 
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**Haftungsausschluss**
+
+Nutzern von VoiceStudio ist es strengstens untersagt, es für unbefugtes Klonen von Stimmen, Stimmimitation, Betrug, Täuschung oder andere illegale oder unethische Aktivitäten zu verwenden. Alle Nutzer müssen die vollständige Einhaltung der geltenden örtlichen Gesetze, Vorschriften und ethischen Standards sicherstellen. Die Entwickler übernehmen keine Haftung für den Missbrauch von VoiceStudio, treten für eine verantwortungsvolle Entwicklung und Nutzung von KI ein und ermutigen die Community, in der KI-Forschung und ihren Anwendungen Sicherheits- und Ethikgrundsätze zu wahren.

@@ -462,6 +462,8 @@ Desktop- en telefooninstallatieprogramma's bevinden zich op de [laatste release]
 
 Installeer met behulp van de bovenstaande opties. Open vervolgens **Stemklonen**, kies een stem of voeg een schone referentie-opname toe, typ uw tekst en genereer. De app vraagt ​​dit voordat een model wordt gedownload.
 
+Kies Fish Audio Drama 3 voor reacties in de tekst, zoals lachen en fluisteren. VoiceStudio stelt één modelbestand voor op basis van het toegewezen GPU-geheugen en kan bij kleinere GPU's op de CPU draaien. Lees vóór gebruik de Fish Audio Community License.
+
 <details>
 <summary><strong>Meer installatieopties</strong>: een specifieke versie, huidige hoofdversie, verwijdering, van de bron, met een coderingsagent</summary>
 
@@ -584,3 +586,7 @@ Bedankt aan iedereen die code, rapporten, vertalingen en ideeën stuurt. [Alle b
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**Disclaimer**
+
+Het is gebruikers van VoiceStudio strikt verboden het te gebruiken voor het ongeoorloofd klonen van stemmen, stemimitatie, fraude, oplichting of andere illegale of onethische activiteiten. Alle gebruikers moeten zorgen voor volledige naleving van de geldende lokale wetten, regels en ethische normen. De ontwikkelaars aanvaarden geen aansprakelijkheid voor misbruik van VoiceStudio, pleiten voor verantwoorde ontwikkeling en verantwoord gebruik van AI en moedigen de community aan om veiligheids- en ethische principes te respecteren in AI-onderzoek en -toepassingen.

@@ -1,0 +1,1 @@
+- All 19 translated READMEs include the disclaimer and the Fish Audio Drama 3 licence note (#4912, #4911) — thanks @museagent001!

@@ -462,6 +462,8 @@ Pemasang desktop dan ponsel ada di [rilis terbaru](https://github.com/debpalash/
 
 Instal menggunakan opsi di atas. Kemudian buka **Kloning suara**, pilih suara atau tambahkan rekaman referensi yang bersih, ketik teks Anda dan buat. Aplikasi ini bertanya sebelum mengunduh model apa pun.
 
+Untuk reaksi di dalam teks seperti tawa dan bisikan, pilih Fish Audio Drama 3. VoiceStudio menyarankan satu berkas model berdasarkan memori GPU khusus dan dapat berjalan di CPU untuk GPU yang lebih kecil. Tinjau Fish Audio Community License sebelum menggunakannya.
+
 <details>
 <summary><strong>Opsi pemasangan lainnya</strong>: versi tertentu, versi utama saat ini, uninstall, dari sumber, dengan agen pengkodean</summary>
 
@@ -584,3 +586,7 @@ Terima kasih kepada semua orang yang mengirimkan kode, laporan, terjemahan, dan 
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**Penafian**
+
+Pengguna VoiceStudio dilarang keras menggunakannya untuk kloning suara tanpa izin, peniruan suara, penipuan, atau kegiatan ilegal maupun tidak etis lainnya. Semua pengguna wajib memastikan kepatuhan penuh terhadap hukum dan peraturan setempat serta standar etika yang berlaku. Pengembang tidak bertanggung jawab atas penyalahgunaan VoiceStudio, mendukung pengembangan dan penggunaan AI yang bertanggung jawab, serta mendorong komunitas untuk menjunjung prinsip keselamatan dan etika dalam penelitian dan penerapan AI.

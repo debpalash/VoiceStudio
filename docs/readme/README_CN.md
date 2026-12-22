@@ -463,6 +463,8 @@ iOS / iPadOS 17+ · 预览版 · 下载模型后可在设备上离线运行。
 
 按上方方式安装后，打开 **声音克隆**，选择一个声音或添加清晰的参考录音，输入文本并生成。应用会在下载模型前征求你的同意。
 
+如需在文本中加入笑声、耳语等语气反应，请选择 Fish Audio Drama 3。VoiceStudio 会根据独立显存推荐一个模型文件，显存较小时也可以在 CPU 上运行。使用前请阅读 Fish Audio Community License。
+
 <details>
 <summary><strong>更多安装方式</strong>：指定版本、当前 main、卸载、从源码安装、通过编码智能体安装</summary>
 
@@ -587,3 +589,7 @@ VoiceStudio 应用免费使用，不需要付费云服务。赞助者让它持�
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**免责声明**
+
+严禁 VoiceStudio 用户将其用于未经授权的声音克隆、声音冒充、欺诈、诈骗或任何其他非法或不道德的活动。所有用户均应确保完全遵守适用的当地法律法规和道德标准。开发者不对 VoiceStudio 的任何滥用行为承担责任，倡导负责任地开发和使用人工智能，并鼓励社区在人工智能研究和应用中坚守安全与道德原则。
