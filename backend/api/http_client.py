@@ -18,9 +18,12 @@ _client: httpx.AsyncClient | None = None
 
 
 def get_http_client() -> httpx.AsyncClient:
-    """Return the shared httpx client, creating it on first call."""
+    """Return the shared httpx client, creating it on first call.
+
+    A client someone closed directly is replaced: it can never send again (#4918).
+    """
     global _client
-    if _client is None:
+    if _client is None or _client.is_closed:
         _client = httpx.AsyncClient(
             timeout=httpx.Timeout(30.0, connect=10.0),
             limits=httpx.Limits(
@@ -37,6 +40,7 @@ def get_http_client() -> httpx.AsyncClient:
 async def close_http_client() -> None:
     """Close the shared client. Call during app shutdown."""
     global _client
-    if _client is not None:
-        await _client.aclose()
-        _client = None
+    # Forget it first, so a request arriving while it closes gets a fresh one.
+    client, _client = _client, None
+    if client is not None:
+        await client.aclose()

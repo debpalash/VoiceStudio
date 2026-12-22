@@ -230,7 +230,7 @@ eval = [
 ]
 # `omnivoice-demo` (omnivoice/cli/demo.py) is the only gradio importer.
 ui = [
-    "gradio>=6.15.1",
+    "gradio>=6.33.1",
     "gradio_client",
     "requests",
 ]
@@ -325,6 +325,9 @@ explicit = true
 default-groups = ["dev", "cuda"]
 conflicts = [[{ group = "cpu" }, { group = "cuda" }]]
 constraint-dependencies = [
+    # 6.33.1 replaced orjson (unpatched heap overflows, GHSA-x24x-6cph-g679) with
+    # the patched meteorjson fork.
+    "gradio>=6.33.1",
     "hydra-core>=1.3.8",
     "mako>=1.4.2",
     "msgpack>=1.2.3",
@@ -340,7 +343,7 @@ constraint-dependencies = [
     "torchaudio==2.10.0",
     "torchvision==0.25.0",
 ]
-# gradio caps pillow below 13 (still in 6.30), but Pillow's security fixes for
+# gradio capped pillow below 13 through 6.30, but Pillow's security fixes for
 # the FlashPix/JPEG heap overflows and bundled libopenjp2 start at 13.0.0.
 # gradio only uses Pillow's stable image I/O; tests and the Docker smoke run it.
 override-dependencies = ["pillow>=13.0.0"]

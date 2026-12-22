@@ -72,6 +72,29 @@ it('presents an interrupted runtime as a resumable install', () => {
   ).not.toBeInTheDocument();
 });
 
+it('shows the real error when setup stops for an unrecognised reason (#4902)', () => {
+  backendStatus.message = 'Runtime setup exited with code 2';
+  render(
+    <BackendGate>
+      <div>workspace</div>
+    </BackendGate>,
+  );
+  expect(
+    screen.getByText(`${i18n.t('backend.failed')} Runtime setup exited with code 2`),
+  ).toBeInTheDocument();
+});
+
+it('keeps the specific advice for a setup problem it recognises', () => {
+  backendStatus.message = 'raw detail';
+  backendStatus.setupIssue = 'files_locked';
+  render(
+    <BackendGate>
+      <div>workspace</div>
+    </BackendGate>,
+  );
+  expect(screen.queryByText(new RegExp(i18n.t('backend.failed')))).not.toBeInTheDocument();
+});
+
 it('keeps branded chrome outside the scrolling installer content', () => {
   backendStatus.stage = 'installing';
   backendStatus.elapsedMs = 30_000;

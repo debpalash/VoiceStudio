@@ -10,7 +10,9 @@ from packaging.version import Version
 PYTHON_FLOORS = {
     "aiohttp": "3.14.3",
     "cryptography": "50.0.0",
-    "gradio": "6.15.1",
+    # orjson heap overflows (GHSA-x24x-6cph-g679, no patched release): 6.33.1 is
+    # the first gradio that depends on the patched meteorjson fork instead.
+    "gradio": "6.33.1",
     # Hydra instantiate and logging-config callable resolution (1.3.7), and
     # the legacy target blacklist missing PyYAML unsafe loaders (1.3.8).
     "hydra-core": "1.3.8",
@@ -113,3 +115,13 @@ def test_installed_keeps_the_first_copy_on_sys_path(monkeypatch):
         md, "distributions", lambda: iter([Dist("Mako", "1.4.3"), Dist("mako", "1.3.2.dev0")])
     )
     assert security_floors.installed() == {"mako": "1.4.3"}
+
+
+def test_the_ui_extra_itself_requires_the_patched_gradio():
+    """pip ignores ``[tool.uv]`` constraints, so the published floor must match."""
+    from packaging.requirements import Requirement
+
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+    extra = {r.name: r for r in map(Requirement, project["project"]["optional-dependencies"]["ui"])}
+    assert not extra["gradio"].specifier.contains("6.33.0")
+    assert extra["gradio"].specifier.contains(PYTHON_FLOORS["gradio"])
