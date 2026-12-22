@@ -137,3 +137,30 @@ def test_cleanup_links_stereo_channels_and_handles_partial_frames(tmp_path, sile
     assert output.shape == (len(samples), 2)
     assert np.allclose(output[:, 0], -2 * output[:, 1], atol=0.0002)
     assert np.max(np.abs(output)) == 0 if silent else 0.12 < np.max(np.abs(output)) < 0.2
+
+
+def test_four_stems_uses_cached_demucs_and_requires_complete_split(process, monkeypatch):
+    monkeypatch.setattr(video_voice_swap, "separation_available", lambda: True)
+    monkeypatch.setattr("api.routers.elevenlabs_compat.isolation_weights_cached", lambda: False)
+    assert process("separate4").status_code == 409
+    monkeypatch.setattr("api.routers.elevenlabs_compat.isolation_weights_cached", lambda: True)
+    monkeypatch.setattr("services.model_manager.get_best_device", lambda: "cpu")
+    names = ["vocals", "drums", "bass"]
+
+    async def demucs(cmd, timeout, env):
+        assert env["HF_HUB_OFFLINE"] == "1"
+        assert "--two-stems" not in cmd
+        assert cmd[cmd.index("-n") + 1] == "htdemucs"
+        output = Path(cmd[cmd.index("-o") + 1]) / "htdemucs" / "track"
+        output.mkdir(parents=True)
+        for name in names:
+            (output / f"{name}.wav").write_bytes(name.encode())
+        return 0, b""
+
+    monkeypatch.setattr(video_voice_swap, "_ffmpeg", demucs)
+    assert process("separate4").status_code == 500
+    names.append("other")
+    with zipfile.ZipFile(io.BytesIO(process("separate4").content)) as archive:
+        assert archive.namelist() == [f"{name}.wav" for name in names]
+        for name in names:
+            assert archive.read(f"{name}.wav") == name.encode()

@@ -462,3 +462,26 @@ it('marks lines whose chapter failed in the last render, unless they changed sin
   ]);
   expect(failed[0].getAttribute('aria-label')).toBe(i18n.t('stories.lineFailed'));
 });
+
+const active = vi.hoisted(() => ({
+  display_name: 'CosyVoice 3',
+  expression_caps: { emotion: 'direction', tags: ['[laughter]', '[breath]'] },
+}));
+vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ activeTts: active }) }));
+
+it('only offers supported reactions and can scope emotion to selected story text', () => {
+  const draft = draftWith([{ id: 'a', text: 'Hello world.', profileId: null }]);
+  const change = vi.fn();
+  render(<StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={change} />);
+  const input = screen.getByDisplayValue('Hello world.') as HTMLTextAreaElement;
+  input.setSelectionRange(0, 5);
+  fireEvent.click(
+    screen.getByRole('button', { name: i18n.t('stories.toneChip', { speed: '1.00×' }) }),
+  );
+  expect(screen.queryByTitle('[sigh]')).toBeNull();
+  expect(screen.getByTitle('[breath]')).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('cloneEmotion.title') }));
+  expect(change).toHaveBeenCalledWith({
+    lines: [{ ...draft.lines[0], text: '[emotion:]Hello[emotion:] world.' }],
+  });
+});

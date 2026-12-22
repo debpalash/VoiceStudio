@@ -32,7 +32,9 @@ Use Back and Forward to revisit individual tools.
   at any time before saving. Both versions share the same transcript and
   direction. Cleanup runs locally without an extra model download.
 - Audio Converter exports the first audio track as WAV, MP3 or FLAC.
-- Vocal Separator saves a ZIP with vocals.wav and background.wav. It needs
+- Vocal Separator defaults to two WAV files in a ZIP, vocals.wav and
+  background.wav. Choose **4 × WAV** for vocals.wav, drums.wav, bass.wav and
+  other.wav instead. Both modes use
   the Demucs package and cached htdemucs weights. Once the package is installed,
   download the weights by running Dubbing with
   **Keep music and ambience** enabled. The separator never downloads weights.
@@ -109,3 +111,13 @@ Dubbing background preservation and long export filter graphs support both legac
 If FFmpeg rejects the legacy option before processing, VoiceStudio retries once
 with the modern spelling; filter contents stay in a file to avoid Windows command
 line limits. Actual decoding/filter errors are reported without retrying.
+
+### Preview a voice from the microphone
+
+In Voice Changer, enable Keep my delivery, select a voice with a saved recording,
+put on headphones and choose Live Preview. A compatible voice conversion engine
+must be installed. Speak in short phrases. The microphone sends up to three
+seconds of speech at a time to your configured VoiceStudio backend. Playback
+starts after conversion. On slower machines only the newest waiting phrase is
+kept. This preview does not create history entries or a virtual microphone.
+Stop recording or leave the tool to end the session. Use Convert for a saved take.

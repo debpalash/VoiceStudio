@@ -230,16 +230,25 @@ export function NarrationReview({
                   <span className="sr-only">{t('player.play')} </span>
                   {formatClock(row.start + e.start_s)}
                 </button>
+                {Array.isArray(e.pitch_hz) &&
+                  e.pitch_hz.length === 2 &&
+                  e.pitch_hz.every((hz: unknown) => Number.isSafeInteger(hz)) && (
+                    <span className="ms-2 tabular-nums">
+                      {t('clone.cat_Pitch')} · {e.pitch_hz[0]} Hz → {e.pitch_hz[1]} Hz
+                    </span>
+                  )}
                 {typeof e.expected === 'string' && (
                   <>
                     <div>
                       <span className="text-muted-foreground">{t('audiobook.script')} · </span>
                       {e.expected}
                     </div>
-                    <div>
-                      <span className="text-muted-foreground">{t('convert.transcript')} · </span>
-                      {e.heard || '—'}
-                    </div>
+                    {e.expected !== e.heard && (
+                      <div>
+                        <span className="text-muted-foreground">{t('convert.transcript')} · </span>
+                        {e.heard || '—'}
+                      </div>
+                    )}
                   </>
                 )}
                 {onApply &&

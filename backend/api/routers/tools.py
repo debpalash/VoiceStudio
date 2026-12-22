@@ -331,22 +331,24 @@ async def normalize_workflow_speech(
     return Response(encoded, media_type="audio/wav")
 
 
-def _pack_stems(path: Path, stems: tuple[str, str]) -> None:
+def _pack_stems(path: Path, stems: tuple[str, ...]) -> None:
     with zipfile.ZipFile(path, "w") as archive:
-        archive.write(stems[0], "vocals.wav")
-        archive.write(stems[1], "background.wav")
+        names = ("vocals", "background") if len(stems) == 2 else ("vocals", "drums", "bass", "other")
+        for stem, name in zip(stems, names, strict=True):
+            archive.write(stem, f"{name}.wav")
 
 
 @router.post("/tools/audio/{action}", dependencies=[Depends(require_admin)], response_class=FileResponse)
 async def process_audio(
-    action: Literal["cleanup", "separate", "wav", "mp3", "flac"],
+    action: Literal["cleanup", "separate", "separate4", "wav", "mp3", "flac"],
     audio: UploadFile = File(...),
 ) -> FileResponse:
     """Process an uploaded recording locally. Source and results are temporary."""
     from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
-    from services.video_voice_swap import separate_vocals, separation_available
+    from services.video_voice_swap import separate_four_stems, separate_vocals, separation_available
 
-    if action == "separate":
+    separating = action in ("separate", "separate4")
+    if separating:
         from api.routers.elevenlabs_compat import isolation_weights_cached
 
         if not separation_available():
@@ -366,9 +368,10 @@ async def process_audio(
         decoded = root / "filtered.wav" if action == "cleanup" else result
         options = {
             "cleanup": ["-af", "highpass=f=70,adeclick,afftdn=nr=12:tn=1"],
-            "separate": ["-ac", "2", "-ar", "44100"],
             "mp3": ["-ac", "2", "-b:a", "192k"],
         }
+        if separating:
+            options[action] = ["-ac", "2", "-ar", "44100"]
         try:
             rc, _, _ = await run_ffmpeg([
                 ffmpeg, "-nostdin", "-loglevel", "error",
@@ -383,8 +386,12 @@ async def process_audio(
             from services.speech_cleanup import finish_cleanup
 
             await run_in_threadpool(finish_cleanup, decoded, result)
-        if action == "separate":
-            stems = await separate_vocals(str(result), temp.name, offline=True)
+        if separating:
+            stems = (
+                await separate_four_stems(str(result), temp.name)
+                if action == "separate4"
+                else await separate_vocals(str(result), temp.name, offline=True)
+            )
             if not stems:
                 raise HTTPException(500, "Demucs")
             result = root / "stems.zip"
