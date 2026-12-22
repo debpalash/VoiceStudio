@@ -1312,6 +1312,11 @@ async def _render_longform_sse(
                     # boundary, without preventing the rest of the book.
                     logger.debug("[%s] chapter cache reservation skipped", job_id,
                                  exc_info=True)
+            # A concurrent prune may run before a later chapter loads its take.
+            for choices in (selected_takes or {}).values():
+                for token in choices.values():
+                    if re.fullmatch(r"[0-9a-f]{64}", token):
+                        cache_lease.hold(os.path.join(cache_dir, token + ".wav"))
             reserved_plan = True
             startup_lease.release()
 

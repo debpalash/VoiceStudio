@@ -943,7 +943,11 @@ export async function renderLongform(
       if (done || current.signal.aborted || !jobId) throw streamError;
       const finished = await persistedFinish(jobId, current.signal);
       if (!finished) throw streamError;
-      for (const event of finished) onEvent(event);
+      for (const event of finished) {
+        // Job history deliberately omits script excerpts and audition clips.
+        const live = event.type === 'chapter' && outputChapters[Number(event.index)]?.verification;
+        onEvent(live ? { ...event, verification: live } : event);
+      }
     }
   } catch (error) {
     if (mayPresent()) {

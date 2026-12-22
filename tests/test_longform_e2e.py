@@ -905,6 +905,16 @@ def test_manual_review_reuses_only_the_selected_take(tmp_path, monkeypatch, mode
     assert [r["replaced"] for r in reports] == [0, 0]
     take = reports[1]["examples"][0]["take"]
     assert (out / "longform_cache" / (take + ".wav")).is_file()
+    from api.routers import audiobook
+    from services.longform_render import prune_cache_dir
+
+    render = audiobook._render_chapter_cached
+
+    def prune_during_first_chapter(*args, **kwargs):
+        prune_cache_dir(str(out / "longform_cache"), max_bytes=0)
+        return render(*args, **kwargs)
+
+    monkeypatch.setattr(audiobook, "_render_chapter_cached", prune_during_first_chapter)
     selected = {1: {0: take}}
     result = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=selected,
                              fail_on=lambda _: True)
