@@ -1225,6 +1225,32 @@ def _default_uv_cache_root() -> Path:
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "uv"
 
 
+_PACKAGE_STORE_RE = re.compile(r"[\\/]Packages[\\/][^\\/]+[\\/]LocalCache(?:[\\/]|$)", re.I)
+
+
+def _package_store_folder(folder: "Path | str") -> Optional[str]:
+    """Where files written to *folder* really land, when Windows redirects them.
+
+    A Microsoft Store (MSIX) app's new AppData files go into its package folder
+    while junctions keep the unredirected path, which breaks uv's version links
+    and managed Python (#4835). ``None`` for every folder that is not redirected.
+    """
+    if sys.platform != "win32":
+        return None
+    try:
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        handle, probe = tempfile.mkstemp(dir=folder, prefix=".store-probe-")
+        os.close(handle)
+        try:
+            real = os.path.dirname(os.path.realpath(probe))
+        finally:
+            os.remove(probe)
+    except OSError:
+        return None
+    redirected = _PACKAGE_STORE_RE.search(real) and not _PACKAGE_STORE_RE.search(str(folder))
+    return real if redirected else None
+
+
 def uv_subprocess_env(cache_parent: Path) -> "dict[str, str]":
     """Environment for ``uv`` subprocesses that install into *cache_parent*'s volume.
 
@@ -1253,7 +1279,14 @@ def uv_subprocess_env(cache_parent: Path) -> "dict[str, str]":
     """
     env = dict(os.environ)
     env["UV_NO_CONFIG"] = "1"
-    if _same_volume(cache_parent, _default_uv_cache_root()):
+    # A Store app cannot use uv's default AppData folders either (#4835).
+    store = _package_store_folder(cache_parent)
+    appdata = env.get("APPDATA")
+    redirected = store or (appdata and _package_store_folder(appdata))
+    if redirected:
+        logger.info("Windows redirects AppData for this Store app; keeping uv inside %s", store or cache_parent)
+        cache_parent = Path(store or cache_parent)
+    elif _same_volume(cache_parent, _default_uv_cache_root()):
         return env
     if not env.get("UV_CACHE_DIR"):  # explicit user choice always wins
         env["UV_CACHE_DIR"] = str(Path(cache_parent) / ".uv-cache")
