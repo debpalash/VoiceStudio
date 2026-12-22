@@ -97,6 +97,15 @@ def test_incomplete_or_failed_native_probe_cannot_promote(host, changes):
         assert not host.calls
 
 
+def test_repairing_the_bundle_probes_the_gpu_again(host):
+    host.valid = False
+    assert host.compute.native_profile().source == "os"
+    host.valid = True  # e.g. a damaged library was replaced; the executable is unchanged
+    assert host.compute.native_profile().source == "ggml"
+    host.compute.native_profile()
+    assert len(host.calls) == 1  # an unchanged bundle stays cached
+
+
 def test_never_load_unlisted_module(host, monkeypatch):
     monkeypatch.setattr(host.backend, "_load_checksum_manifest", lambda: {})
     assert not host.compute.vulkan_eligible()

@@ -189,3 +189,25 @@ it('keeps both startup choices when their saves reply out of order', async () =>
   expect(lan).toHaveAttribute('aria-checked', 'true');
   expect(ts).toHaveAttribute('aria-checked', 'true');
 });
+
+it('shows the current startup choice when a save reply arrives after a newer save', async () => {
+  let release = () => {};
+  renderSettings({ slowFirstSave: new Promise<void>((resolve) => (release = resolve)) });
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  await waitFor(() => expect(lan).toBeEnabled());
+  fireEvent.click(lan);
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith(
+      '/system/sharing/auto-enable',
+      expect.objectContaining({ method: 'PUT' }),
+    ),
+  );
+  // Another window turns it off again before the first reply lands.
+  await mock.api('/system/sharing/auto-enable', {
+    method: 'PUT',
+    body: JSON.stringify({ lan_share: false }),
+  });
+  release();
+  await waitFor(() => expect(lan).toBeEnabled());
+  await waitFor(() => expect(lan).not.toBeChecked());
+});

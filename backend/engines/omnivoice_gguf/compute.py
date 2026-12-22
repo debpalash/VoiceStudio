@@ -57,7 +57,14 @@ def native_profile() -> VulkanProfile:
     """Share one cached, bundle-aware probe across routing, offers and the picker."""
     from .vulkan_auto import detect_vulkan_profile
 
-    return detect_vulkan_profile(_bundled_devices)
+    # The probe trusts only an intact bundle, so repairing it must ask again.
+    # Failed checks are never cached, which also catches a repaired library
+    # that leaves the executable itself unchanged.
+    try:
+        bundle = (_binary_identity(), runtime_status()["ready"])
+    except Exception:  # noqa: BLE001 - an unresolvable bundle has no native probe
+        bundle = None
+    return detect_vulkan_profile(_bundled_devices, bundle)
 
 
 def selected_vulkan_adapter() -> Optional["VulkanAdapter"]:

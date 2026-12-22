@@ -77,8 +77,8 @@ function SharingPreferenceRow({
         ...(current ?? updated),
         [row.field]: updated[row.field],
       }));
-      // A delayed reply may also have cancelled a newer Serve refresh for the other field.
-      if (mcp) await client.invalidateQueries({ queryKey: key });
+      // This reply may be older than another save, or have cancelled a newer refresh.
+      await client.invalidateQueries({ queryKey: key });
     } catch {
       toast.error(t('settings.save_failed'));
     } finally {
