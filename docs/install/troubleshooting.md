@@ -972,10 +972,11 @@ the transcript but not in the audio are spoken at the start of a passage, which 
 a long script can be the middle. It usually means the clip was cut after it was
 transcribed, or speech recognition misheard its ending.
 
-Open the voice, play the clip and make its **Transcript** say exactly what you hear,
-including the last word. If the clip ends mid-word, or is longer than 20 seconds
-(OmniVoice then picks and transcribes a passage itself and ignores your transcript),
-use one that ends in a short pause, 5 to 12 seconds long.
+1. Open the voice and play the clip. If it ends mid-word, or is longer than 20 seconds
+   (OmniVoice then picks and transcribes a passage itself and ignores your transcript),
+   replace it with one that ends in a short pause, 5 to 12 seconds long. Do this first:
+   choosing a new clip clears the transcript.
+2. Make the **Transcript** say exactly what you hear, including the last word, and save.
 
 ## "Backend unreachable: fetch failed" on Convert voice
 

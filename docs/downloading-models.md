@@ -216,21 +216,29 @@ the default (`…/.cache/huggingface`, or your `HF_HOME`), use the `hub` folder 
 **Then add the model**, either way:
 
 - **With the `hf` command** (`pip install -U huggingface_hub`). Finished files are
-  kept, so repeat the command until it completes:
+  kept, so repeat the command until it completes. Put the folder you found above
+  after `--cache-dir`:
 
   ```
-  hf download k2-fsa/OmniVoice --revision <revision> --cache-dir "D:\VoiceStudio\models"
+  hf download k2-fsa/OmniVoice --revision <revision> --cache-dir "<models folder>"
   ```
 
   `<revision>` is the version VoiceStudio has reviewed: the model's
   `runtime_revision` in
   [`backend/config/model_licenses.json`](../backend/config/model_licenses.json).
-  Set `HF_ENDPOINT=https://hf-mirror.com` first if `huggingface.co` is blocked.
+  If `huggingface.co` is blocked, set both `HF_ENDPOINT=https://hf-mirror.com` and
+  `HF_HUB_DISABLE_IMPLICIT_TOKEN=1` first. Without the second, `hf` sends your saved
+  Hugging Face token to the mirror. Models that need a token have to come from
+  `huggingface.co` itself.
 - **From another computer** that already has it: copy the whole
   `models--<owner>--<name>` folder, with everything inside. Some models need others
   too: speaker diarization (`pyannote/speaker-diarization-3.1`) also needs
   `pyannote/segmentation-3.0` and `pyannote/wespeaker-voxceleb-resnet34-LM`, and
   downloading it needs a Hugging Face token with access to those repositories.
+
+If you used `hf` and the model's folder already has a file named `voicestudio-revision`
+or `refs/main`, open it in a text editor and make sure it contains the `<revision>` you
+downloaded: VoiceStudio loads the version named there.
 
 Restart VoiceStudio. If **Model Catalogue** still does not show the model as
 installed, press **Install**: finished files are reused, not downloaded again. On a
