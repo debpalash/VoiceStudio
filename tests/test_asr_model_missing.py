@@ -226,7 +226,9 @@ class TestHelper:
                     return asr_backend.asr_model_missing_error(
                         purpose="dictation", skip_sherpa=True, require_installed=True)
 
-            assert missing() is not None  # an empty folder cannot transcribe
+            payload = missing()  # an empty folder cannot transcribe
+            assert payload["reason"] == "verification_failed"
+            assert folder not in str(payload)  # no local path in an API answer
             with open(os.path.join(folder, "model.bin"), "wb") as weights:
                 weights.write(b"x")
             assert missing() is None
