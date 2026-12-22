@@ -5173,6 +5173,23 @@ def _configured_fw_source(name: str) -> str | None:
     return name if name and os.path.isdir(name) else _fw_repo(name)
 
 
+def _holds_local_weights(source: str) -> bool:
+    """True for a user-supplied model folder that has weights in it. Only an
+    absolute path counts: a folder that happens to be named like a repo id in
+    the working directory is not where an engine loads that repo from."""
+    if not os.path.isabs(source):
+        return False
+    try:
+        with os.scandir(source) as entries:
+            return any(
+                entry.name.lower().endswith((".bin", ".safetensors", ".npz", ".pt"))
+                and entry.is_file() and entry.stat().st_size > 0
+                for entry in entries
+            )
+    except OSError:
+        return False
+
+
 def _local_model_source(name: str) -> str:
     """What an ASR backend should hand its loader: the installed snapshot
     directory when ``name`` (repo id or faster-whisper alias) is installed,
@@ -5472,7 +5489,7 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
                     "recommended": None,
                 }
             return None  # explicit opt-in engine — can't (and shouldn't) preflight
-        if os.path.isdir(repo):
+        if _holds_local_weights(repo):
             return None  # weights the user supplied: loaded from there, never downloaded
         from api.routers.setup.models import get_model_catalog
         if require_installed:

@@ -221,9 +221,15 @@ class TestHelper:
         from services import asr_backend
 
         with tempfile.TemporaryDirectory() as folder:
-            with patch.object(asr_backend, "_capture_whisper_repo", return_value=folder):
-                assert asr_backend.asr_model_missing_error(
-                    purpose="dictation", skip_sherpa=True, require_installed=True) is None
+            def missing():
+                with patch.object(asr_backend, "_capture_whisper_repo", return_value=folder):
+                    return asr_backend.asr_model_missing_error(
+                        purpose="dictation", skip_sherpa=True, require_installed=True)
+
+            assert missing() is not None  # an empty folder cannot transcribe
+            with open(os.path.join(folder, "model.bin"), "wb") as weights:
+                weights.write(b"x")
+            assert missing() is None
             # A Windows path has no "/": it is still a folder, not an unknown alias.
             with patch.object(asr_backend.os.path, "isdir", return_value=True):
                 assert asr_backend._configured_fw_source(r"D:\models\whisper") == r"D:\models\whisper"
