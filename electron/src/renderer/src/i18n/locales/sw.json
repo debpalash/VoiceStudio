@@ -1002,7 +1002,7 @@
     "copy_failed": "Nakala imeshindwa",
     "exported": "Transcript kusafirishwa.",
     "failed": "Imeshindikana kunakili usemi kuwa maandishi",
-    "interrupted": "Matokeo ya unukuzi huu hayapatikani tena: muda wake umeisha au VoiceStudio ilianza upya. Nukuu faili tena.",
+    "interrupted": "Matokeo ya unukuzi huu hayapatikani tena: muda wake umeisha au VoiceStudio ilianza upya. Badilisha faili kuwa maandishi tena.",
     "identify_speakers": "Kutambua wasemaji",
     "speakers_unavailable": "Msemaji utambulisho si inapatikana. transcript ilihifadhiwa bila labels msemaji.",
     "missing_model": "Hakuna mfano wa mazungumzo-kwa-maandishi umewekwa - kipengele hiki kinahitaji moja kwa kuandika sauti.",
