@@ -232,11 +232,21 @@ def _compile(lexicon: dict[str, str]) -> tuple[Optional[re.Pattern], dict[str, s
 
 
 def _lexicon_matcher(lexicon: Optional[dict]):
-    """``text -> text`` applying ``lexicon`` in one pass, or ``None`` when empty."""
+    """``text -> text`` applying ``lexicon`` in one pass, or ``None`` when empty.
+    A list passed as ``spans`` collects the ``(start, end)`` of what it replaced."""
     pattern, lookup = _compile(normalize_lexicon(lexicon))
     if pattern is None:
         return None
-    return lambda text: pattern.sub(lambda m: lookup[m.lastgroup], text)
+
+    def _substitute(text: str, spans: Optional[list] = None) -> str:
+        def replace(m: re.Match) -> str:
+            if spans is not None:
+                spans.append(m.span())
+            return lookup[m.lastgroup]
+
+        return pattern.sub(replace, text)
+
+    return _substitute
 
 
 def apply_lexicon(text: str, lexicon: Optional[dict]) -> str:
@@ -877,7 +887,7 @@ def _contextual_matcher(rules: list[ContextualRule]):
                 return hit
         return None
 
-    def _substitute(text: str) -> str:
+    def _substitute(text: str, spans: Optional[list] = None) -> str:
         # A span whose context fails is not consumed: shorter terms at the same
         # start are tried, then the scan moves one character on, so an
         # overlapping term (``York Times`` after a ``New York`` that wanted
@@ -896,6 +906,8 @@ def _contextual_matcher(rules: list[ContextualRule]):
             end, replacement = hit
             out.append(text[emitted:m.start()])
             out.append(replacement)
+            if spans is not None:
+                spans.append((m.start(), end))
             emitted = pos = max(end, m.start() + 1)
         out.append(text[emitted:])
         return "".join(out)
@@ -1306,12 +1318,21 @@ def _apply_matcher_and_overrides(
         return active(piece) if active is not None else piece
 
     # Naming a whole tag opts it back in. A longer term around ordinary brackets
-    # ("Vitamin [B12]") needs its text in one piece.
+    # ("Vitamin [B12]") needs its text in one piece, but only where it is really
+    # replaced: an entry this engine cannot use, or whose context or word
+    # boundary fails, leaves the brackets protected.
     named_tags = {t.lower() for t in bracket_terms if _BRACKET_TOKEN_RE.fullmatch(t)}
-    phrases = sorted((t for t in bracket_terms if t.lower() not in named_tags), key=len, reverse=True)
-    spans = [
-        m.span() for m in re.finditer("|".join(map(re.escape, phrases)), text, re.IGNORECASE)
-    ] if phrases else []
+    spans: list[tuple[int, int]] = []
+    if lowers_phonemes and matcher is not None and any(t.lower() not in named_tags for t in bracket_terms):
+        start = 0
+        for m in [*_BRACKET_TOKEN_RE.finditer(text), None]:
+            if m is not None and m.group(1) is None and not _is_control_tag(m.group(0)):
+                continue
+            found: list[tuple[int, int]] = []
+            matcher(text[start:m.start() if m else len(text)], found)
+            spans += [(start + b, start + e) for b, e in found]
+            if m is not None:
+                start = m.end()
 
     out: list[str] = []
     spell_depth = 0
@@ -1322,7 +1343,9 @@ def _apply_matcher_and_overrides(
         control = not inline and _is_control_tag(tag)
         if not inline and not control and not lowers_phonemes:
             continue  # ordinary text: matched together with its surroundings
-        if not inline and not control and any(b <= m.start() and m.end() <= e for b, e in spans):
+        if not inline and not control and any(
+            b <= m.start() and m.end() <= e and (b, e) != m.span() for b, e in spans
+        ):
             continue
         piece = text[last:m.start()]
         if piece:
