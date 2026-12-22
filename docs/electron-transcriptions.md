@@ -64,11 +64,14 @@ reload: the request carries an `X-VoiceStudio-Request-Id`, the backend keeps its
 answer (`GET /system/requests/{id}`), and the reloaded window shows the job as
 running again and saves the result when it lands. If the connection drops
 mid-job (the computer slept) or a proxy answers 502/503, the window collects the
-same kept answer. The kept answer has limits: it lasts an hour after the job
-finishes, at most 64 are held (a request past that runs without one), a JSON
-body over 16 MiB is not kept, and nothing survives a backend restart. When the
-answer is gone the window says so and asks for the file again. A job started
-against one backend stays pending until that backend is connected again.
+same kept answer, and a result delivered twice is saved once. Only file
+transcription (`POST /transcribe`) is kept this way. The kept answer has limits:
+it lasts an hour after the job finishes, at most 64 finished answers are held
+(the oldest go first), a JSON body over 16 MiB is not kept, and nothing survives
+a backend restart. When the answer is gone the window says so and asks for the
+file again. Several pending jobs are collected at once. A job started against
+one backend stays pending until that backend is connected again; a window that
+is still connecting waits for its backend before it asks.
 
 Cancel stops the backend's work too (`DELETE /system/requests/{id}`), not just
 the wait. faster-whisper stops before its next segment and pyannote before its

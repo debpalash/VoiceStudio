@@ -39,7 +39,13 @@ function nextTranscriptionId(entries) {
 /** Append a completed transcript using the existing 200-entry storage contract. */
 export function addTranscription(entry) {
   const existing = loadTranscriptions();
+  // A recovered job can be delivered twice (its cleanup failed after the save):
+  // the same request is saved once, so a replay never evicts another entry.
+  const requestId = typeof entry.request_id === 'string' && entry.request_id ? entry.request_id : '';
+  const already = requestId ? existing.find((item) => item.request_id === requestId) : undefined;
+  if (already) return already;
   const newEntry = {
+    ...(requestId ? { request_id: requestId } : {}),
     id: nextTranscriptionId(existing),
     text: entry.text || '',
     language: entry.language || 'unknown',

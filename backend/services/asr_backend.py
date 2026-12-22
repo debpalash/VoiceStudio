@@ -4301,6 +4301,8 @@ def _try_reference_candidates(
                 return candidate_text
         except ModelLicenceNotAccepted:
             logger.info("transcribe_reference: %s skipped — model licence not accepted", backend.id)
+        except InferenceCancelled:
+            raise  # the caller stopped waiting: no other engine should run
         except Exception:  # noqa: BLE001 - try the next local engine
             logger.warning("transcribe_reference: %s failed", backend.id)
         finally:

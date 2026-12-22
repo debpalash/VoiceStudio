@@ -15,6 +15,23 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 }));
 vi.mock('sonner', () => ({ toast }));
 vi.mock('i18next', () => ({ default: { t: (key: string) => `t:${key}` } }));
+// The backend this window talks to, switchable by a test.
+const backendStatus = vi.hoisted(() => ({
+  value: { stage: 'ready', baseUrl: '', remote: false } as Record<string, unknown>,
+  listeners: new Set<() => void>(),
+  set(next: Record<string, unknown>) {
+    this.value = { ...this.value, ...next };
+    for (const listener of this.listeners) listener();
+  },
+}));
+vi.mock('@/hooks/use-backend-status', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/use-backend-status')>()),
+  getBackendStatusSnapshot: () => backendStatus.value,
+  subscribeBackendStatus: (listener: () => void) => {
+    backendStatus.listeners.add(listener);
+    return () => backendStatus.listeners.delete(listener);
+  },
+}));
 
 const job = await import('./transcription-job');
 const audio = new File(['x'], 'talk.wav');
@@ -42,6 +59,8 @@ const deletes = () =>
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  backendStatus.value = { stage: 'ready', baseUrl: '', remote: false };
+  backendStatus.listeners.clear();
   job.setTranscriptionsViewing(false);
   job.clearTranscriptionFailure();
 });
@@ -383,14 +402,119 @@ describe('more review findings (#4900)', () => {
       JSON.stringify([{ id: 'e'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' }]),
     );
     respond(() => Promise.reject(new Error('unused')));
-    const backendStatus = await import('@/hooks/use-backend-status');
-    vi.spyOn(backendStatus, 'getBackendStatusSnapshot').mockReturnValue({
-      ...backendStatus.getBackendStatusSnapshot(),
-      baseUrl: 'http://127.0.0.1:3900',
-      remote: false,
-    });
+    backendStatus.set({ baseUrl: 'http://127.0.0.1:3900', remote: false });
     expect(await job.resumeTranscription()).toBeNull();
     expect(apiJson).not.toHaveBeenCalled();
     expect(localStorage.getItem(PENDING_KEY)).not.toBeNull();
+  });
+});
+
+describe('third review round (#4900)', () => {
+  const ok = (text: string) => (init?: RequestInit) =>
+    Promise.resolve(
+      init?.method === 'DELETE' ? { forgotten: true } : { state: 'done', status: 200, body: { text } },
+    );
+
+  it('a replayed result is saved once, so it never evicts another transcript', async () => {
+    localStorage.setItem(PENDING_KEY, JSON.stringify([{ id: 'f'.repeat(32), name: 'a.m4a' }]));
+    respond(() => Promise.reject(new Error('unused')), ok('same'));
+    expect(await job.resumeTranscription()).toBe('saved');
+    localStorage.setItem(PENDING_KEY, JSON.stringify([{ id: 'f'.repeat(32), name: 'a.m4a' }]));
+    expect(await job.resumeTranscription()).toBe('saved');
+    expect(loadTranscriptions().map((entry) => entry.text)).toEqual(['same']);
+  });
+
+  it('waits until the backend is known before asking about a job', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    backendStatus.value = { stage: 'attaching', baseUrl: '', remote: false };
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify([{ id: 'g'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' }]),
+    );
+    respond(
+      () => Promise.reject(new Error('unused')),
+      () => Promise.reject(new ApiError(404, 'Unknown request')),
+    );
+    const resumed = job.resumeTranscription();
+    await Promise.resolve();
+    expect(apiJson).not.toHaveBeenCalled();
+    // A different backend connects: it never held the job, so it cannot discard it.
+    backendStatus.set({ stage: 'ready', baseUrl: 'http://127.0.0.1:3900' });
+    expect(await resumed).toBeNull();
+    expect(apiJson).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toHaveLength(1);
+  });
+
+  it('retries a held job when its own backend is connected again', async () => {
+    backendStatus.set({ baseUrl: 'http://127.0.0.1:3900' });
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify([{ id: 'h'.repeat(32), name: 'a.m4a', backend: 'remote:http://gpu-box:3900' }]),
+    );
+    respond(() => Promise.reject(new Error('unused')), ok('from the gpu box'));
+    const stop = job.watchPendingTranscriptions();
+    expect(await job.resumeTranscription()).toBeNull();
+    backendStatus.set({ baseUrl: 'http://gpu-box:3900', remote: true });
+    await vi.waitFor(() => expect(loadTranscriptions()[0]?.text).toBe('from the gpu box'));
+    await vi.waitFor(() => expect(localStorage.getItem(PENDING_KEY)).toBeNull());
+    stop();
+  });
+
+  it('collects every pending job at once, so a finished one is not left to expire', async () => {
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify([
+        { id: 'i'.repeat(32), name: 'slow.m4a' },
+        { id: 'j'.repeat(32), name: 'done.m4a' },
+      ]),
+    );
+    let releaseSlow = () => {};
+    respond(
+      () => Promise.reject(new Error('unused')),
+      (init) => {
+        if (init?.method === 'DELETE') return Promise.resolve({ forgotten: true });
+        return new Promise((resolve) => {
+          const done = { state: 'done', status: 200, body: { text: 'done' } };
+          const path = apiJson.mock.calls.at(-1)![0] as string;
+          if (path.includes('j'.repeat(32))) resolve(done);
+          else releaseSlow = () => resolve({ ...done, body: { text: 'slow' } });
+        });
+      },
+    );
+    const resumed = job.resumeTranscription();
+    await vi.waitFor(() => expect(loadTranscriptions()[0]?.text).toBe('done'));
+    releaseSlow();
+    expect(await resumed).toBe('saved');
+    expect(loadTranscriptions().map((entry) => entry.text).sort()).toEqual(['done', 'slow']);
+  });
+
+  it('cancel during recovery stops every job being collected', async () => {
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify([
+        { id: 'k'.repeat(32), name: 'a.m4a' },
+        { id: 'l'.repeat(32), name: 'b.m4a' },
+      ]),
+    );
+    respond(
+      () => Promise.reject(new Error('unused')),
+      (init) =>
+        init?.method === 'DELETE'
+          ? Promise.resolve({ forgotten: true })
+          : new Promise((_, reject) =>
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('aborted', 'AbortError')),
+              ),
+            ),
+    );
+    const resumed = job.resumeTranscription();
+    await vi.waitFor(() => expect(job.transcriptionJob.state.running).toBe(true));
+    job.cancelTranscription();
+    expect(await resumed).toBe('cancelled');
+    expect(deletes().map(([path]) => path).sort()).toEqual([
+      `/system/requests/${'k'.repeat(32)}`,
+      `/system/requests/${'l'.repeat(32)}`,
+    ]);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   });
 });

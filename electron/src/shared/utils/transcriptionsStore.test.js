@@ -92,3 +92,18 @@ describe('transcription identities', () => {
     expect(loadTranscriptions().map((entry) => entry.text)).toEqual(['b', 'c']);
   });
 });
+
+describe('request identity', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('saves one entry per backend request, so a replay never evicts another', () => {
+    for (let i = 0; i < 200; i++) addTranscription({ text: `old ${i}` });
+    const first = addTranscription({ text: 'job', request_id: 'r'.repeat(24) });
+    const replay = addTranscription({ text: 'job', request_id: 'r'.repeat(24) });
+    expect(replay.id).toBe(first.id);
+    const list = loadTranscriptions();
+    expect(list).toHaveLength(200);
+    expect(list.filter((entry) => entry.text === 'job')).toHaveLength(1);
+    expect(list.some((entry) => entry.text === 'old 1')).toBe(true);
+  });
+});

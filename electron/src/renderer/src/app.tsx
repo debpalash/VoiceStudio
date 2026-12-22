@@ -97,12 +97,20 @@ export function App() {
   useEffect(() => {
     // A file transcription this window started before it reloaded is still
     // running (or finished) in the backend: collect its result.
+    // Jobs another backend holds are retried when the window reconnects to it.
+    let stopWatching = () => {};
+    let disposed = false;
     runRendererTask('Resume transcription', async () => {
-      const { hasPendingTranscription, resumeTranscription } = await import(
-        '@/features/transcriptions/transcription-job'
-      );
+      const { hasPendingTranscription, resumeTranscription, watchPendingTranscriptions } =
+        await import('@/features/transcriptions/transcription-job');
+      if (disposed) return;
+      stopWatching = watchPendingTranscriptions();
       if (hasPendingTranscription()) await resumeTranscription();
     });
+    return () => {
+      disposed = true;
+      stopWatching();
+    };
   }, []);
   useEffect(() => {
     const app = getBridge()?.app;

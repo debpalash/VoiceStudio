@@ -16,6 +16,8 @@ export interface TranscriptEntry {
   /** Explicit recognition timing provenance; absent on ambiguous legacy history. */
   timestamps_available?: boolean;
   speakers?: string[];
+  /** The backend request that produced it, when it came from a file job. */
+  request_id?: string;
   timestamp: string;
 }
 export const TRANSCRIPTIONS_KEY: string;

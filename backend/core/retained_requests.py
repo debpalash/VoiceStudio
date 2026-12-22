@@ -7,7 +7,9 @@ end and its answer is thrown away: a 45-minute transcription finished and the
 user never saw it.
 
 A client opts in by sending ``X-VoiceStudio-Request-Id`` with a random id on a
-POST. The response status and its JSON body are then kept here for a while,
+POST to a route in ``RETAINED_PATHS`` (file transcription only: a request id
+must never let one caller stop another route's work, such as an
+administrator's import). The response status and its JSON body are then kept here for a while,
 whatever happened to the connection, and the reloaded client reads them from
 ``GET /system/requests/{id}``. ``DELETE`` on the same path cancels the request
 if it is still running and forgets it, so a user's Cancel stops the work even
@@ -15,8 +17,9 @@ after the window that started it is gone.
 
 Only JSON bodies up to ``MAX_BODY_BYTES`` are kept; a larger or binary response
 is reported as finished without its body. Entries are dropped
-``RETENTION_SECONDS`` after they finish, and at most ``MAX_ENTRIES`` are held:
-past that, a new request is not kept. Nothing survives a backend restart.
+``RETENTION_SECONDS`` after they finish. Every opted-in request is registered
+while it runs, so Cancel always reaches it; at most ``MAX_ENTRIES`` finished
+answers are kept, the oldest going first. Nothing survives a backend restart.
 The middleware sits inside the authentication gates, so only requests the
 backend accepted are retained.
 """
@@ -38,6 +41,9 @@ MAX_BODY_BYTES = 16 * 1024 * 1024
 # A client-generated random id: unguessable, so it also scopes who can read it.
 _ID = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 CANCELLED_STATUS = 499
+# The routes whose answers are kept and whose work DELETE may stop. Each must
+# be one any caller allowed to reach /system/requests may also start.
+RETAINED_PATHS = frozenset({"/transcribe"})
 
 
 @dataclass
@@ -88,7 +94,8 @@ def _purge(now: Optional[float] = None) -> None:
         if not entry.running and now - (entry.finished_at or now) > RETENTION_SECONDS
     ]:
         _entries.pop(rid, None)
-    # Over the cap, the oldest finished entries go first; running ones stay.
+    # Over the cap, the oldest finished entries go first. Running ones stay so
+    # Cancel can reach them; they are bounded by the work the backend admits.
     finished = sorted(
         (entry for entry in _entries.values() if not entry.running),
         key=lambda entry: entry.finished_at or 0.0,
@@ -121,6 +128,8 @@ def running_count() -> int:
 def _request_id(scope: Scope) -> Optional[str]:
     if scope.get("type") != "http" or scope.get("method") != "POST":
         return None
+    if scope.get("path") not in RETAINED_PATHS:
+        return None
     for name, value in scope.get("headers") or ():
         if name == HEADER:
             try:
@@ -141,10 +150,8 @@ class RetainedRequestMiddleware:
         rid = _request_id(scope)
         if rid is not None:
             _purge()
-        if rid is None or rid in _entries or len(_entries) >= MAX_ENTRIES:
-            # A repeated id never overwrites the entry its first request owns,
-            # and past the cap (all of it running work) the request runs as an
-            # ordinary one: the bound on kept state holds.
+        if rid is None or rid in _entries:
+            # A repeated id never overwrites the entry its first request owns.
             await self.app(scope, receive, send)
             return
         entry = RetainedRequest(id=rid, path=str(scope.get("path") or ""))

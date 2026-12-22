@@ -1,5 +1,6 @@
 """A long request's answer survives the client that asked for it reloading."""
 import asyncio
+import time
 
 import pytest
 from core import retained_requests as retained
@@ -19,6 +20,10 @@ def scope(rid=RID, method='POST', path='/transcribe'):
 
 async def receive():
     return {'type': 'http.request', 'body': b''}
+
+
+async def noop_send(_message):
+    pass
 
 
 def json_endpoint(body=b'{"text":"hello"}', status=200, delay=0.0):
@@ -164,18 +169,29 @@ def test_the_app_retains_an_opted_in_post():
     import main
 
     client = TestClient(main.app, client=('127.0.0.1', 50000))
-    client.post('/no-such-route', headers={'X-VoiceStudio-Request-Id': RID})
-    assert client.get(f'/system/requests/{RID}').json()['status'] == 404
+    # No file: the route's own validation answers, and that answer is kept.
+    client.post('/transcribe', headers={'X-VoiceStudio-Request-Id': RID})
+    assert client.get(f'/system/requests/{RID}').json()['status'] == 422
 
 
-def test_past_the_cap_new_requests_run_unkept(monkeypatch):
+def test_past_the_cap_running_work_stays_cancellable_and_old_answers_go(monkeypatch):
     monkeypatch.setattr(retained, 'MAX_ENTRIES', 1)
-    retained._entries['r' * 20] = retained.RetainedRequest(id='r' * 20, path='/transcribe')  # still running
-    sent = []
+    retained._entries['r' * 20] = retained.RetainedRequest(id='r' * 20, path='/transcribe', finished_at=time.time() - 5)
 
-    async def send(message):
-        sent.append(message['type'])
+    async def scenario():
+        task = asyncio.ensure_future(
+            retained.RetainedRequestMiddleware(json_endpoint(delay=30))(scope(), receive, noop_send))
+        await asyncio.sleep(0.05)
+        assert retained.get(RID)['state'] == 'running'  # registered past the cap
+        assert retained.forget(RID) is True
+        await task
 
-    asyncio.run(retained.RetainedRequestMiddleware(json_endpoint())(scope(), receive, send))
+    asyncio.run(scenario())
+    assert retained.get('r' * 20) is None  # the oldest finished answer went
+
+
+def test_other_routes_are_never_retained_or_cancellable():
+    """A request id must not let a caller stop another route's work (an admin import)."""
+    asyncio.run(retained.RetainedRequestMiddleware(json_endpoint())(scope(path='/projects/import'), receive, noop_send))
     assert retained.get(RID) is None
-    assert 'http.response.start' in sent
+    assert retained.forget(RID) is False

@@ -57,3 +57,26 @@ def test_cancelled_batched_decode_resets_the_cached_pipeline(monkeypatch):
     with cancellation.activate(), pytest.raises(InferenceCancelled):
         backend.transcribe("a.wav")
     assert pipeline.last_speech_timestamp == 0.0
+
+
+def test_a_cancelled_reference_transcription_tries_no_other_engine(monkeypatch):
+    from services import asr_backend
+    from services.inference_cancellation import InferenceCancelled
+
+    calls = []
+
+    class Engine:
+        def __init__(self, name, error=None):
+            self.id, self.error = name, error
+
+        def transcribe(self, *_args, **_kwargs):
+            calls.append(self.id)
+            if self.error:
+                raise self.error
+            return {"text": "fallback"}
+
+    monkeypatch.setattr(asr_backend, "ensure_backend_licence", lambda _backend: None)
+    with pytest.raises(InferenceCancelled):
+        asr_backend._try_reference_candidates(
+            [Engine("first", InferenceCancelled()), Engine("second")], "a.wav", release_after=True)
+    assert calls == ["first"]
