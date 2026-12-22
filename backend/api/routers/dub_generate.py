@@ -1441,8 +1441,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 logger.info("dub resume unavailable, rendering normally: %s", type(err).__name__)
                 journal = None
         # Takes of a source-slice render that could not be published because
-        # other lines had no clip. Unlike the resume journal this needs no
-        # model proof: the next render reuses them, then drops them on publish.
+        # other lines had no clip. Keyed by the configured model, not by the
+        # resume journal's proof of loaded weights, which a model named by
+        # repository cannot give. The next render reuses them, then drops them.
         # RVC rewrites speech after synthesis, so it takes no part.
         kept = None
         if voice_match == "source_slice" and not rvc_is_enabled():
@@ -1649,14 +1650,18 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             ref_hash = dub_resume.hash_reference_file(ref["ref_audio"], _ref_hash_memo)
             if ref_hash is None:
                 return None
-            identity = getattr(backend, "model_identity", None)
+            try:
+                model = dub_resume.configured_model(engine_id, backend)
+            except Exception as err:  # noqa: BLE001 - unknown model: render again
+                logger.debug("kept takes skipped: %s", type(err).__name__)
+                return None
             return dub_resume.build_key({
                 **args,
                 "window": [segment.start, segment.end],
                 "ref_sha256": ref_hash,
                 "ref_text": ref.get("ref_text"),
                 "engine": engine_id,
-                "model_identity": identity() if callable(identity) else None,
+                "model": model,
                 "sample_rate": backend.sample_rate,
                 "track_lang": lang_code,
                 "postprocess_output": _job_postprocess,

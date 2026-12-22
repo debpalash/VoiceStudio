@@ -150,6 +150,37 @@ def build_key(parts: dict) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
+def configured_model(engine_id: str, backend) -> list:
+    """Which model this engine is set to speak with, for keys that outlive a run.
+
+    Weaker than the resume journal's proof of the loaded weights, which a model
+    named by repository can never give: this only notices that the user chose
+    another model, or changed the files of a local one. Raises when the choice
+    cannot be read; the caller must then not reuse anything.
+    """
+    from core.model_fingerprint import tree_fingerprint
+
+    found: list = []
+    if engine_id.startswith("omnivoice"):
+        from services.omnivoice_checkpoint import resolve_omnivoice_checkpoint
+
+        found.append(resolve_omnivoice_checkpoint())
+    if engine_id == "omnivoice-gguf":
+        from engines.omnivoice_gguf.backend import _persisted_quant_override, env_quant_override
+
+        found.append(env_quant_override() or _persisted_quant_override())
+    for name in ("model_identity", "configured_identity", "cache_identity", "_resolved_model_dir"):
+        read = getattr(backend, name, None)
+        if callable(read):
+            found.append(read())
+    # Paths are compared with their files: a folder can be refilled in place.
+    return [
+        tree_fingerprint(os.path.realpath(value))
+        if isinstance(value, str) and os.path.isdir(value) else value
+        for value in found
+    ]
+
+
 class DubResumeJournal:
     """Recovery copies of finished segments for one (job, track language)."""
 
