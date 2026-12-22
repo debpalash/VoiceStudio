@@ -80,11 +80,12 @@ it.each([true, false])('applies only selected takes with live excerpts %s', (liv
       onPlay={vi.fn()}
       onApply={apply}
       chapters={[
-        { title: 'Introduction', status: 'done' },
+        { title: 'Introduction', status: 'done', verification: { source: take } },
         {
           title: 'Chapter',
           status: 'done',
           verification: {
+            source: take,
             checked: 1,
             flagged: 1,
             replaced: 0,
@@ -109,4 +110,31 @@ it.each([true, false])('applies only selected takes with live excerpts %s', (liv
   expect(apply).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: /Apply/ }));
   expect(apply).toHaveBeenCalledWith({ 1: { 3: take } });
+});
+
+it('disables approvals when a chapter failed review', () => {
+  const take = 'a'.repeat(64);
+  render(
+    <NarrationReview
+      onApply={vi.fn()}
+      onPlay={vi.fn()}
+      chapters={[
+        { title: 'Missing', status: 'failed' },
+        {
+          title: 'Two',
+          status: 'done',
+          verification: {
+            source: take,
+            checked: 1,
+            flagged: 1,
+            skipped: 0,
+            replaced: 0,
+            examples: [{ take, span: 0, start_s: 0 }],
+          },
+        },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByText(/1 of 1 lines/, { selector: 'summary' }));
+  expect(screen.getByRole('checkbox')).toBeDisabled();
 });

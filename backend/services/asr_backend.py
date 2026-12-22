@@ -5245,7 +5245,27 @@ def _holds_local_weights(source: str) -> bool:
         return False
 
 
+_local_only = contextvars.ContextVar("asr_local_only", default=False)
+
+
+@contextlib.contextmanager
+def local_sources_only():
+    """Cover eager and lazy ASR loads in this worker without changing other jobs."""
+    token = _local_only.set(True)
+    try:
+        yield
+    finally:
+        _local_only.reset(token)
+
+
 def _local_model_source(name: str) -> str:
+    source = _resolve_model_source(name)
+    if _local_only.get() and not (os.path.isabs(source) and os.path.isdir(source)):
+        raise FileNotFoundError("Local speech recognition weights are unavailable")
+    return source
+
+
+def _resolve_model_source(name: str) -> str:
     """What an ASR backend should hand its loader: the installed snapshot
     directory when ``name`` (repo id or faster-whisper alias) is installed,
     otherwise ``name`` unchanged.
@@ -5294,8 +5314,22 @@ def _bind_installed_asr(backend):
             for folder in (name, backend._vad_model, backend._spk_model):
                 if folder:
                     config = Path(folder) / "config.yaml"
-                    if config.exists() and "huggingfacetokenizer" in config.read_text(encoding="utf-8").lower():
-                        return False
+                    if config.exists():
+                        import yaml
+                        try:
+                            options = yaml.safe_load(config.read_text(encoding="utf-8"))
+                        except yaml.YAMLError:
+                            return False
+                        if not isinstance(options, dict):
+                            return False
+                        if str(options.get("tokenizer")).lower() == "huggingfacetokenizer":
+                            settings = options.get("tokenizer_conf")
+                            if not isinstance(settings, dict):
+                                return False
+                            directory = Path(str(settings.get("init_param_path", "")))
+                            if not any(present(directory / file) for file in
+                                       ("tokenizer.json", "vocab.txt", "tokenizer.model")):
+                                return False
         elif backend.id == "moonshine":
             import importlib.util
             if importlib.util.find_spec("moonshine_onnx") is None:

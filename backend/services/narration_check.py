@@ -104,13 +104,14 @@ class NarrationCheck:
 
         if asr_backend.active_backend_id() == "openai-compat-asr":
             raise ValueError("Narration checks need local recognition")
-        engine = asr_backend.load_active_asr_backend(require_installed=True, warm=True)
-        if engine.id == "openai-compat-asr":
-            raise ValueError("Remote recognition is disabled for narration checks")
-        with tempfile.TemporaryDirectory() as directory:
-            path = str(Path(directory) / "passage.wav")
-            atomic_save_wav(path, audio, self.sample_rate)
-            result = engine.transcribe(path, word_timestamps=False)
+        with asr_backend.local_sources_only():
+            engine = asr_backend.load_active_asr_backend(require_installed=True, warm=True)
+            if engine.id == "openai-compat-asr":
+                raise ValueError("Remote recognition is disabled for narration checks")
+            with tempfile.TemporaryDirectory() as directory:
+                path = str(Path(directory) / "passage.wav")
+                atomic_save_wav(path, audio, self.sample_rate)
+                result = engine.transcribe(path, word_timestamps=False)
         _note_chunk_done()
         text = result.get("text")
         if not isinstance(text, str):

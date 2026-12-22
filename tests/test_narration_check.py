@@ -129,3 +129,38 @@ def test_missing_optional_recognizer_does_not_suggest_whisper_cpp():
     detail = asr_model_missing_detail({"reason": "manual_install", "missing_repo_id": "funasr"})
     assert "WHISPER_CPP" not in detail
     assert "funasr" in detail
+
+
+def test_snapshot_disappearing_after_preflight_never_loads_by_name(monkeypatch):
+    from services import asr_backend
+    from services.narration_check import NarrationCheck
+    from api.routers.setup import models
+
+    monkeypatch.setattr(models, "installed_snapshot_path", lambda repo: None)
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "faster-whisper")
+    calls = []
+
+    def load(**kw):
+        calls.append(asr_backend._local_model_source("base"))
+        raise RuntimeError("would load by name")
+
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", load)
+    check = NarrationCheck(100, retake=False)
+    audio = SimpleNamespace(shape=(1, 100))
+    assert check.review("Hello", audio, Mock()) is audio
+    assert check.report["skipped"] == 1
+    assert calls == []
+    assert asr_backend._local_model_source("base") == "base"
+
+
+def test_funasr_tokenizer_uses_only_local_files(tmp_path):
+    from services import asr_backend
+
+    folder = str(tmp_path)
+    backend = SimpleNamespace(id="funasr", _model_name=folder, _vad_model=folder, _spk_model="")
+    (tmp_path / "model.pt").write_bytes(b"data")
+    config = tmp_path / "config.yaml"
+    for source, allowed in [("external/repo", False), (folder, True)]:
+        (tmp_path / "tokenizer.json").write_text("{}")
+        config.write_text(f"tokenizer: HuggingfaceTokenizer\ntokenizer_conf:\n  init_param_path: '{source}'\n")
+        assert asr_backend._bind_installed_asr(backend) is allowed

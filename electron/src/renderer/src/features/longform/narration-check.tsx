@@ -149,6 +149,10 @@ export function NarrationReview({
   onPlay: (seconds: number) => void;
 }) {
   const { t } = useTranslation();
+  const complete = chapters.every(({ verification }) => {
+    const source = (verification as { source?: unknown } | undefined)?.source;
+    return typeof source === 'string' && /^[0-9a-f]{64}$/.test(source);
+  });
   const [preview, setPreview] = useState('');
   const [selection, setSelection] = useState<TakeSelection>({});
   const count = Object.values(selection).reduce((sum, lines) => sum + Object.keys(lines).length, 0);
@@ -262,7 +266,7 @@ export function NarrationReview({
                         <label className="flex items-center gap-1">
                           <input
                             type="checkbox"
-                            disabled={disabled}
+                            disabled={disabled || !complete}
                             checked={selection[row.chapterIndex]?.[e.span] === e.take}
                             onChange={(event) => {
                               const lines = { ...selection[row.chapterIndex] };
@@ -295,7 +299,7 @@ export function NarrationReview({
           </div>
         ))}
       </div>
-      {count > 0 && onApply && (
+      {count > 0 && onApply && complete && (
         <Button
           type="button"
           disabled={disabled}
