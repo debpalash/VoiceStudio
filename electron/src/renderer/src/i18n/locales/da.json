@@ -728,6 +728,7 @@
     "no_audio_track": "Denne fil har ingen lydspor, så der er ingen tale at transskribere, dub eller klone.Vælg en video eller lydfil, der indeholder lyd.",
     "source_language_required": "Talegenkendelse rapporterede ikke, hvilket sprog denne video tales på, så den kan ikke oversættes her. Åbn videoen i Dubbing, og vælg kildesproget, eller vælg en talegenkendelsesmodel, der registrerer sproget.",
     "transcription_media_tool": "Transskription behov ffmpeg, som VoiceStudio ikke kunne finde eller køre. Åbn Indstillinger → Lydværktøjer og brug Download/Repair, eller installer ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: din pakkehåndtering) og genstart VoiceStudio. Du kan også pege FFMPEG_PATH på en ffmpeg binær.",
+    "backend_connection_lost": "Forbindelsen til VoiceStudio-backend gik tabt: den er stoppet, genstartet eller kører ikke endnu. Se Settings → Logs → Backend, og prøv igen.",
     "transcription_pipe_lost": "Backend mistede sin udgangskanal med programmet under transskription (brudt pipe). Genstart VoiceStudio og prøv igen.",
     "reference_transcript_required": "Denne stemmes referenceklip har ingen transskription, som denne motor skal bruge for at klone den.Føj transskriptionen til stemmeprofilen, eller installer en tale-til-tekst-model, så den kan transskriberes automatisk.",
     "gpu_oom": "GPU løb tør for hukommelse. Luk andre GPU-tunge apps eller unload modeller, og prøv igen. Du kan også vælge CPU i Indstillinger → Performance & Device eller vælge en mindre TTS motor.",
