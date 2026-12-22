@@ -236,7 +236,7 @@ def test_voice_pitch_review_is_per_delivery_and_never_auto_replaces():
     passage(190, speed=1.4)
     passage(190, emotion="excited")
     assert check.report["flagged"] == 0
-    passage(190)
+    passage(190, speed=1.0)
     assert check.report["flagged"] == 1
     item = check.report["examples"][0]
     assert item["start_s"] == 4.2
@@ -261,3 +261,32 @@ def test_pitch_review_offers_a_manual_take_only(monkeypatch):
     takes.save.assert_called_once_with(0, alternative)
     assert check.report["examples"][0]["take"] == "a" * 64
     assert check.report["replaced"] == 0
+
+
+@pytest.mark.parametrize("seconds", [9, 123])
+def test_pitch_change_inside_one_span_keeps_take_identity(seconds):
+    import torch
+    from services.narration_check import NarrationCheck
+
+    rate = 16000
+    t = torch.arange(rate * seconds, dtype=torch.float64) / rate
+    frequency = torch.where(t < seconds - 3, 120, 190)
+    audio = (0.2 * torch.sin(2 * torch.pi * t * frequency)).float()[None, :]
+    takes = Mock(key="chapter")
+    takes.save.return_value = "a" * 64
+    check = NarrationCheck(rate, retake=False, takes=takes)
+    check._listen = Mock(return_value="words")
+    retry = Mock(return_value=audio)
+    assert check.review("words", audio, retry, start_s=1.25) is audio
+    assert check.index == 0
+    assert check.report["flagged"] == 1
+    example = check.report["examples"][0]
+    assert example["pitch_hz"] == pytest.approx([120, 190], abs=3)
+    assert example["start_s"] == seconds - 3 + 1.25
+    if seconds > 120:
+        retry.assert_not_called()
+        check._listen.assert_not_called()
+        assert check.report["skipped"] == 1
+    else:
+        takes.save.assert_called_once_with(0, audio)
+        assert example["span"] == 0

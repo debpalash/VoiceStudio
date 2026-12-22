@@ -125,7 +125,10 @@ function readReport(value: unknown) {
           .filter(
             (e) =>
               ((typeof e?.expected === 'string' && typeof e.heard === 'string') ||
-                (typeof e?.take === 'string' &&
+                ((typeof e?.take === 'string' ||
+                  (Array.isArray(e?.pitch_hz) &&
+                    e.pitch_hz.length === 2 &&
+                    e.pitch_hz.every((hz: unknown) => Number.isSafeInteger(hz)))) &&
                   e.expected === undefined &&
                   e.heard === undefined)) &&
               Number.isFinite(e.start_s) &&

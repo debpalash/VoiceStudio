@@ -163,7 +163,8 @@ class NarrationCheck:
         ):
             return None
         pitch = features.pitch_st
-        history = self.pitches.setdefault(delivery, [])
+        voice, speed, emotion = delivery
+        history = self.pitches.setdefault((voice, speed if speed is not None else 1.0, emotion), [])
         if len(history) < 3:
             history.append(pitch)
             return None
@@ -176,6 +177,18 @@ class NarrationCheck:
         if abs(pitch - baseline) >= 6:
             return [round(100 * 2 ** (st / 12)) for st in (baseline, pitch)]
         return None
+
+    def _pitch_scan(self, audio: Tensor, delivery: Delivery) -> tuple[list[int] | None, float]:
+        """Keep one review and one retake per span. Seek to its first pitch shift."""
+        if self.sample_rate < 8000:
+            return None, 0.0
+        step = 2 * self.sample_rate
+        for start in range(0, audio.shape[-1], step):
+            _stop_if_abandoned()
+            pitch = self._pitch_change(audio[..., start:start + step], delivery)
+            if pitch:
+                return pitch, start / self.sample_rate
+        return None, 0.0
 
     def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
                *, start_s: float = 0, delivery: Delivery = (None, None, None)) -> Tensor:
@@ -192,13 +205,21 @@ class NarrationCheck:
                 audio = replacement.reshape(*audio.shape[:-1], -1).to(audio)
                 report["replaced"] += 1
             return audio
-        # Bound ASR input and quadratic edit distance on unsegmented manuscripts.
-        if (
-            self.unavailable
-            or not expected.strip()
-            or len(expected) > 2048
-            or audio.shape[-1] > 120 * self.sample_rate
-        ):
+        if not expected.strip():
+            report["skipped"] += 1
+            return audio
+        # Oversized spans cannot be transcribed or offered as a single retake.
+        # Still provide an acoustic timestamp without inferring any words.
+        if len(expected) > 2048 or audio.shape[-1] > 120 * self.sample_rate:
+            report["skipped"] += 1
+            pitch, offset = self._pitch_scan(audio, delivery)
+            if pitch:
+                report["checked"] += 1
+                report["flagged"] += 1
+                if len(report["examples"]) < 8:
+                    report["examples"].append({"pitch_hz": pitch, "start_s": round(start_s + offset, 3)})
+            return audio
+        if self.unavailable:
             report["skipped"] += 1
             return audio
         try:
@@ -212,7 +233,7 @@ class NarrationCheck:
             return audio
         report["checked"] += 1
         drift = word_error_rate(expected, heard)
-        pitch = None if drift else self._pitch_change(audio, delivery)
+        pitch, offset = (None, 0.0) if drift else self._pitch_scan(audio, delivery)
         if not drift and not pitch:
             return audio
         extra = {}
@@ -236,7 +257,7 @@ class NarrationCheck:
                     elif revised and score < drift:
                         audio, heard = candidate, revised
                         report["replaced"] += 1
-                        pitch = None if score else self._pitch_change(audio, delivery)
+                        pitch, offset = (None, 0.0) if score else self._pitch_scan(audio, delivery)
                         if not score and not pitch:
                             return audio
             except (ChapterRenderCancelled, InferenceCancelled):
@@ -254,7 +275,7 @@ class NarrationCheck:
                     **extra,
                     "expected": expected,
                     "heard": heard,
-                    "start_s": round(start_s, 3),
+                    "start_s": round(start_s + offset, 3),
                 }
             )
         return audio

@@ -163,3 +163,26 @@ it('shows the pitch comparison without repeating a matching transcript', () => {
   expect(screen.getByText(/Pitch · 120 Hz → 190 Hz/)).toBeInTheDocument();
   expect(screen.getAllByText('same words')).toHaveLength(1);
 });
+
+it('keeps a pitch timestamp for long audio without transcript or take', () => {
+  render(
+    <NarrationReview
+      onPlay={vi.fn()}
+      chapters={[
+        {
+          title: 'Long',
+          status: 'done',
+          verification: {
+            checked: 1,
+            flagged: 1,
+            skipped: 1,
+            replaced: 0,
+            examples: [{ start_s: 120, pitch_hz: [120, 190] }],
+          },
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByText(/Pitch · 120 Hz → 190 Hz/)).toBeInTheDocument();
+  expect(screen.queryByRole('checkbox')).toBeNull();
+});
