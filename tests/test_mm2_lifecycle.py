@@ -30,7 +30,11 @@ def _run(coro):
 def _own_sidecar_registry(monkeypatch):
     """The registry is process-wide: an engine another test left running on the
     same worker would be counted (and shut down) here."""
-    monkeypatch.setattr(sb, "_LIVE_BACKENDS", weakref.WeakSet())
+    registry = weakref.WeakSet()
+    # ``sb`` is stale once an earlier test has purged ``services.*``; the code
+    # under test imports the current module.
+    for module in {id(m): m for m in (sb, importlib.import_module("services.subprocess_backend"))}.values():
+        monkeypatch.setattr(module, "_LIVE_BACKENDS", registry)
 
 
 # ── MM2-01 / MM2-02: registry reuse + unload-on-switch ──────────────────────
