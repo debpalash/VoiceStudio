@@ -101,3 +101,13 @@ Dubbing background preservation and long export filter graphs support both legac
 If FFmpeg rejects the legacy option before processing, VoiceStudio retries once
 with the modern spelling; filter contents stay in a file to avoid Windows command
 line limits. Actual decoding/filter errors are reported without retrying.
+
+### Preview a voice from the microphone
+
+In Voice Changer, enable Keep my delivery, select a voice with a saved recording,
+put on headphones and choose Live Preview. A compatible voice conversion engine
+must be installed. Speak in short phrases. The microphone sends up to three
+seconds of speech at a time to your configured VoiceStudio backend. Playback
+starts after conversion. On slower machines only the newest waiting phrase is
+kept. This preview does not create history entries or a virtual microphone.
+Stop recording or leave the tool to end the session. Use Convert for a saved take.

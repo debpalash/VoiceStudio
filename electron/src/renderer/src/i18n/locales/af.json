@@ -3016,6 +3016,7 @@
     "match_duration": "Pas bronduur aan",
     "match_duration_hint": "Strek die omgeskakelde neem (toonhoogte behou) tydens die tyd om naby die bronklip se lengte te land.",
     "keep_delivery": "Hou my aflewering",
+    "mic_preview_hint": "Gebruik oorfone weens die vertraging.",
     "keep_delivery_hint": "Verander slegs die stem. Jou tyd, pauses en intonasie bly soos opgeneem. Af: die klippie word getranskribeer en her- gesproke.",
     "keep_delivery_engine_required": "Hou my aflewering behoeftes CosyVoice 3.",
     "keep_delivery_no_voices": "Geen stem het 'n opname om na om te skakel nie. Kloon 'n stem van 'n opneem, of skakel Hou my aflewering af.",

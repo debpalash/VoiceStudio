@@ -2936,6 +2936,7 @@
     "match_duration": "Igualar duración de origen",
     "match_duration_hint": "Estira el resultado en el tiempo (conservando el tono) para acercarlo a la duración del clip de origen.",
     "keep_delivery": "Mantener mi interpretación",
+    "mic_preview_hint": "Usa auriculares. Oirás la voz con un breve retraso.",
     "keep_delivery_hint": "Solo cambia la voz. Tu ritmo, pausas y entonación se mantienen como se grabaron. Desactivado: el clip se transcribe y se vuelve a locutar.",
     "keep_delivery_engine_required": "«Mantener mi interpretación» necesita CosyVoice 3.",
     "keep_delivery_no_voices": "Ninguna voz tiene una grabación a la que convertir. Clona una voz a partir de una grabación o desactiva Mantener mi interpretación.",

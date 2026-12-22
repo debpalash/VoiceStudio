@@ -3037,6 +3037,7 @@
     "match_duration": "Potrivirea duratei sursei",
     "match_duration_hint": "Întindeți în timp luarea convertită (pitch păstrat) pentru a ateriza aproape de lungimea clipului sursă.",
     "keep_delivery": "Păstrați livrarea mea",
+    "mic_preview_hint": "Folosește căști. Sunetul are o mică întârziere.",
     "keep_delivery_hint": "Modifică doar vocea, iar sincronizarea, pauzele și intonația rămân așa cum au fost înregistrate. Dezactivat: clipul este transcris și revorbit.",
     "keep_delivery_engine_required": "Păstraţi nevoile mele de livrare CosyVoice 3.",
     "keep_delivery_no_voices": "Nu există nicio voce care să aibă o înregistrare în care să fie convertită.Clonați o voce dintr-o înregistrare sau dezactivați opțiunea Păstrați livrarea.",

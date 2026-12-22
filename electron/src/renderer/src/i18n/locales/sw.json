@@ -3016,6 +3016,7 @@
     "match_duration": "Kulingana na muda wa chanzo",
     "match_duration_hint": "Wakati-kurefusha kubadilishwa kuchukua (mti uliohifadhiwa) kwa nchi karibu na urefu wa chanzo clip.",
     "keep_delivery": "Kuhifadhi utoaji wangu",
+    "mic_preview_hint": "Tumia vipokea sauti vya masikioni. Sauti inachelewa kidogo.",
     "keep_delivery_hint": "Badilisha sauti tu. Muda wako, mapumziko na intonation kukaa kama kumbukumbu. Off: clip ni kutafsiriwa na tena-kuzungumza.",
     "keep_delivery_engine_required": "Kuhifadhi mahitaji yangu ya utoaji CosyVoice 3.",
     "keep_delivery_no_voices": "Hakuna sauti ina rekodi ya kubadilishwa. Kuzalisha sauti kutoka rekodi, au kuzima Kuhifadhi utoaji wangu.",

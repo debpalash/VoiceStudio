@@ -1064,3 +1064,39 @@ def test_video_swap_without_ffmpeg_falls_back_instead_of_raising(monkeypatch, tm
     monkeypatch.setattr(fu, "find_ffmpeg", lambda: None)
     assert asyncio.run(vs.mix_background("v.wav", "b.wav", str(tmp_path / "m.wav"))) is False
     assert asyncio.run(vs.mux_video("v.mp4", "a.wav", str(tmp_path / "o.mp4"))) is False
+
+
+def test_mic_preview_marks_audio_without_history(client, monkeypatch, profile):
+    import services.watermark as watermark
+    from core.db import db_conn
+
+    vc = _vc_engine(f"vc-{uuid.uuid4().hex[:6]}")
+    monkeypatch.setitem(_tts_mod()._REGISTRY, vc.id, vc)
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", vc.id)
+    _no_asr(monkeypatch)
+    _stub_decode(monkeypatch, 3)
+    marks = []
+
+    async def mark(audio, rate, *, context):
+        marks.append(context)
+        return audio
+
+    monkeypatch.setattr(watermark, "mark_synthetic_async", mark)
+
+    def count():
+        with db_conn() as conn:
+            return conn.execute("SELECT count(*) FROM generation_history").fetchone()[0]
+
+    before = count()
+    def preview(seconds=3):
+        return client.post("/convert/preview", data={"profile_id": profile},
+                           files={"audio": ("mic.pcm", b"ab" * 16000 * seconds, "application/octet-stream")})
+
+    result = preview()
+    assert result.status_code == 200
+    assert result.headers["cache-control"] == "no-store"
+    assert result.content.startswith(b"RIFF")
+    assert marks == ["convert.finalize"]
+    assert count() == before
+    assert preview(15).status_code == 422
+    assert len(vc.vc_calls) == 1

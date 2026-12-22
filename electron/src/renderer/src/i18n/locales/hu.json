@@ -3016,6 +3016,7 @@
     "match_duration": "Egyezés forrás időtartama",
     "match_duration_hint": "A konvertált felvétel időnyújtása (hangszín megőrzésével) a forrásklip hosszához közeli értékre.",
     "keep_delivery": "Tartsa meg a szállításomat",
+    "mic_preview_hint": "Használj fejhallgatót. A hang kissé késik.",
     "keep_delivery_hint": "Csak a hangját módosíthatja, az időzítés, a szünetek és az intonáció ugyanúgy marad, mint a felvételen. Ki: A klip átírásra és újrahangzásra kerül.",
     "keep_delivery_engine_required": "Szállítási igényeim megőrzése CosyVoice 3.",
     "keep_delivery_no_voices": "A hangnak nincs konvertálható felvétele. Klónozhat hangot egy felvételből, vagy kikapcsolhatja a Megtartom a kézbesítést funkciót.",

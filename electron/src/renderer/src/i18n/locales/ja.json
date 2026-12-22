@@ -2915,6 +2915,7 @@
     "match_duration": "元の長さに合わせる",
     "match_duration_hint": "結果をタイムストレッチ(ピッチ維持)して、ソースクリップの長さに近づけます。",
     "keep_delivery": "自分の話し方を保つ",
+    "mic_preview_hint": "ヘッドホンを使用してください。少し遅れて声が聞こえます。",
     "keep_delivery_hint": "声だけを変えます。タイミング、間、抑揚は録音のまま残ります。オフ：クリップを文字起こしして読み直します。",
     "keep_delivery_engine_required": "「自分の話し方を保つ」には CosyVoice 3 が必要です。",
     "keep_delivery_no_voices": "変換先の録音を持つボイスがありません。録音からボイスをクローンするか、「自分の話し方を保つ」をオフにしてください。",

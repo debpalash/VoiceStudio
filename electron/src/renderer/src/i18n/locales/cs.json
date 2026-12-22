@@ -3058,6 +3058,7 @@
     "match_duration": "Shoda zdroje trvání",
     "match_duration_hint": "Časově roztáhněte převedený take (se zachovanou výškou tónu) tak, aby se přiblížil délce zdrojového klipu.",
     "keep_delivery": "Udržovat mou dodávku",
+    "mic_preview_hint": "Kvůli zpoždění zvuku použijte sluchátka.",
     "keep_delivery_hint": "Změňte pouze hlas, časování, pauzy a intonace zůstanou stejné jako v nahrávce. Vypnuto: Klip se přepíše a znovu se přemluví.",
     "keep_delivery_engine_required": "Uložit mé potřeby doručení CosyVoice 3.",
     "keep_delivery_no_voices": "Pokud nemáte hlas, který byste mohli převést na nahrávku, můžete hlas z nahrávky naklonovat nebo vypnout možnost Ponechat doručení.",
