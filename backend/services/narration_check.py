@@ -13,6 +13,7 @@ from services.audiobook import (
     _note_chunk_done,
     _stop_if_abandoned,
 )
+from services.inference_cancellation import InferenceCancelled
 from services.dub_qc import _TOKEN_RE, word_error_rate
 
 
@@ -145,7 +146,7 @@ class NarrationCheck:
             return audio
         try:
             heard = self._listen(audio)
-        except ChapterRenderCancelled:
+        except (ChapterRenderCancelled, InferenceCancelled):
             raise
         except Exception:
             # Avoid reloading an unavailable engine for every line in a chapter.
@@ -179,7 +180,7 @@ class NarrationCheck:
                         report["replaced"] += 1
                         if not score:
                             return audio
-            except ChapterRenderCancelled:
+            except (ChapterRenderCancelled, InferenceCancelled):
                 raise
             except Exception:
                 # A failed second take is never grounds to lose a usable first one.

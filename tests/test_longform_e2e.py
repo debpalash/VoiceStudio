@@ -955,3 +955,20 @@ def test_apply_never_regenerates_a_pruned_original(tmp_path, monkeypatch):
                              fail_on=lambda text: calls.append(text))
     assert calls == []
     assert events[-1]["type"] == "error"
+
+
+def test_checkpoint_is_kept_until_completion_is_durable(tmp_path, monkeypatch):
+    from core import job_store
+    from services import longform_resume
+
+    monkeypatch.setattr(job_store, "create", lambda *a, **kw: None)
+    monkeypatch.setattr(job_store, "mark_running", lambda *a: None)
+    monkeypatch.setattr(job_store, "mark_done", lambda *a: None)
+    def unavailable(*args, **kwargs):
+        raise OSError("history unavailable")
+
+    monkeypatch.setattr(job_store, "append_event", unavailable)
+    events = _collect_events(_plan(("One", "Hello.")), monkeypatch, tmp_path,
+                             job_id="nohistory", verification="review")
+    assert events[-1]["type"] == "done"
+    assert longform_resume.has_manifest("audiobook", "nohistory")

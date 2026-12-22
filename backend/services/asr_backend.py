@@ -5261,6 +5261,14 @@ def local_sources_only():
 def _local_model_source(name: str) -> str:
     source = _resolve_model_source(name)
     if _local_only.get() and not (os.path.isabs(source) and os.path.isdir(source)):
+        # The catalogue resolver does not cover user-configured repositories.
+        from api.routers.setup import models
+        repo = _fw_repo(name)
+        if repo and repo not in models.get_model_catalog():
+            snapshots = [path for path in models._snapshot_dirs(repo)
+                         if os.path.isabs(path) and models.snapshot_is_complete({"repo_id": repo}, path)]
+            if snapshots:
+                return max(snapshots, key=os.path.getmtime)
         raise FileNotFoundError("Local speech recognition weights are unavailable")
     return source
 
@@ -5322,8 +5330,15 @@ def _bind_installed_asr(backend):
                             return False
                         if not isinstance(options, dict):
                             return False
-                        if str(options.get("tokenizer")).lower() == "huggingfacetokenizer":
-                            settings = options.get("tokenizer_conf")
+                        names = options.get("tokenizer")
+                        configs = options.get("tokenizer_conf")
+                        for i, tokenizer in enumerate(names if isinstance(names, list) else [names]):
+                            if str(tokenizer).lower() != "huggingfacetokenizer":
+                                continue
+                            if isinstance(configs, list):
+                                settings = configs[i] if i < len(configs) else None
+                            else:
+                                settings = configs
                             if not isinstance(settings, dict):
                                 return False
                             directory = Path(str(settings.get("init_param_path", "")))

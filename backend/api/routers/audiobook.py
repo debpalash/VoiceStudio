@@ -1628,20 +1628,6 @@ async def _render_longform_sse(
                                    exc_info=True)
                 raise
 
-        if job_store is not None:
-            try:
-                job_store.mark_done(job_id)
-            except Exception:
-                pass  # best-effort job history
-        # The render finished — drop the resume manifest so this job is no longer
-        # offered for resume.
-        longform_resume.clear_manifest(job_type, job_id)
-        # A partial output still needs the original plan for failed chapters.
-        if on_completed is not None and not failed:
-            try:
-                on_completed()
-            except Exception:
-                logger.debug("[%s] previous resume checkpoint cleanup skipped", job_id, exc_info=True)
         total_s = sum(d for _, d in chapters_meta) / 1000.0
         done = {"type": "done", "output": out_name,
                 "chapters": len(chapter_files), "duration_s": round(total_s, 2),
@@ -1672,7 +1658,27 @@ async def _render_longform_sse(
                 "two_pass": measured is not None,
                 "measured_i": measured.input_i if measured else None,
             }
-        yield _emit(done)
+        # Recovery needs a durable done event before it can give up the checkpoint.
+        frame = _emit(done, persist=False)
+        recorded = False
+        if job_store is not None:
+            try:
+                job_store.append_event(job_id, json.dumps(done))
+                recorded = True
+            except Exception:
+                logger.debug("[%s] completion history unavailable", job_id, exc_info=True)
+            try:
+                job_store.mark_done(job_id)
+            except Exception:
+                pass
+        if recorded or (verification == "off" and not selected_takes):
+            longform_resume.clear_manifest(job_type, job_id)
+            if on_completed is not None and not failed:
+                try:
+                    on_completed()
+                except Exception:
+                    logger.debug("[%s] previous resume checkpoint cleanup skipped", job_id, exc_info=True)
+        yield frame
     except (asyncio.CancelledError, GeneratorExit):
         # The response was cancelled (transport dropped mid-render) or its
         # iterator was closed. Neither is an `Exception`, so the handler below
@@ -1860,7 +1866,9 @@ def list_resumable_jobs() -> dict:
     out = []
     for e in longform_resume.scan_resumable():
         jid = e["job_id"]
-        manifest = longform_resume.load_manifest_file(e["manifest_path"]) or {}
+        manifest = longform_resume.load_manifest_file(e["manifest_path"])
+        if not manifest:
+            continue
         job = job_store.get(jid) or {}
         out.append({
             "job_id": jid,

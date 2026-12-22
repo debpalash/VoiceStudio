@@ -164,3 +164,26 @@ def test_funasr_tokenizer_uses_only_local_files(tmp_path):
         (tmp_path / "tokenizer.json").write_text("{}")
         config.write_text(f"tokenizer: HuggingfaceTokenizer\ntokenizer_conf:\n  init_param_path: '{source}'\n")
         assert asr_backend._bind_installed_asr(backend) is allowed
+
+
+@pytest.mark.parametrize("on_retry", [False, True])
+def test_cancellation_propagates_from_either_pass(on_retry):
+    from services.inference_cancellation import InferenceCancelled
+    from services.narration_check import NarrationCheck
+
+    check = NarrationCheck(100, retake=True)
+    check._listen = Mock(side_effect=(["wrong"] if on_retry else []) + [InferenceCancelled()])
+    audio = SimpleNamespace(shape=(1, 100))
+    with pytest.raises(InferenceCancelled):
+        check.review("hello", audio, lambda: audio)
+
+
+def test_custom_cached_recognizer_uses_snapshot_path(monkeypatch, tmp_path):
+    from services import asr_backend
+    from api.routers.setup import models
+
+    monkeypatch.setattr(models, "get_model_catalog", lambda: {})
+    monkeypatch.setattr(models, "_snapshot_dirs", lambda repo: [str(tmp_path)])
+    monkeypatch.setattr(models, "snapshot_is_complete", lambda meta, path: True)
+    with asr_backend.local_sources_only():
+        assert asr_backend._local_model_source("my-org/custom") == str(tmp_path)
