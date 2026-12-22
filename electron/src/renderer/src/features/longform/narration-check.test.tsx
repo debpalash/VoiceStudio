@@ -165,9 +165,11 @@ it('shows the pitch comparison without repeating a matching transcript', () => {
 });
 
 it('keeps a pitch timestamp for long audio without transcript or take', () => {
+  const onPlay = vi.fn();
   render(
     <NarrationReview
-      onPlay={vi.fn()}
+      onPlay={onPlay}
+      onApply={vi.fn()}
       chapters={[
         {
           title: 'Long',
@@ -184,5 +186,8 @@ it('keeps a pitch timestamp for long audio without transcript or take', () => {
     />,
   );
   expect(screen.getByText(/Pitch · 120 Hz → 190 Hz/)).toBeInTheDocument();
+  fireEvent.click(screen.getByText(/1 of 1 lines/, { selector: 'summary' }));
   expect(screen.queryByRole('checkbox')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /2:00/ }));
+  expect(onPlay).toHaveBeenCalledWith(120);
 });
