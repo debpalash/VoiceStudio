@@ -23,11 +23,16 @@ const audio = new File(['x'], 'talk.wav');
 function respond(
   transcribe: () => Promise<unknown>,
   retained: (init?: RequestInit) => Promise<unknown> = () => Promise.resolve({ forgotten: true }),
+  /** The question asked before each upload: may this caller read kept answers? */
+  mayRead: () => Promise<unknown> = () => Promise.resolve({}),
 ) {
   apiJson.mockImplementation((path: string, init?: RequestInit) => {
     if (path.startsWith('/dictation/readiness')) return Promise.resolve({ ready: true });
     if (path === '/api/settings/dictation-refinement') return Promise.resolve({ auto: false });
-    if (path.startsWith('/system/requests/')) return retained(init);
+    if (path.startsWith('/system/requests/')) {
+      const known = (localStorage.getItem(PENDING_KEY) ?? '').includes(path.split('/').pop()!);
+      return !known && !init?.method ? mayRead() : retained(init);
+    }
     return transcribe();
   });
 }
@@ -437,10 +442,11 @@ describe('dropped bodies, several jobs and other backends (#4900)', () => {
   it('a malformed answer is final', async () => {
     respond(() => Promise.reject(new SyntaxError('Unexpected token')));
     expect(await job.startTranscription(audio, 'accurate')).toBe('failed');
-    expect(apiJson.mock.calls.filter(([, init]) => !init?.method)).not.toContainEqual([
-      expect.stringContaining('/system/requests/'),
-      expect.anything(),
-    ]);
+    // Nothing is collected: the only read is the question asked before the upload.
+    const reads = apiJson.mock.calls.filter(
+      ([path, init]) => path.startsWith('/system/requests/') && !init?.method,
+    );
+    expect(reads).toHaveLength(1);
     expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   });
 
@@ -547,4 +553,85 @@ describe('dropped bodies, several jobs and other backends (#4900)', () => {
       delete (window as { voicestudio?: unknown }).voicestudio;
     }
   });
+});
+
+describe('a caller that may not read kept answers back (#4900)', () => {
+  const locked = async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    return () => Promise.reject(new ApiError(403, 'authenticated consumer required'));
+  };
+
+  it('gets the live answer and leaves nothing pending', async () => {
+    let pendingDuring: string | null = 'unset';
+    respond(
+      () => {
+        pendingDuring = localStorage.getItem(PENDING_KEY);
+        return Promise.resolve({ text: 'live' });
+      },
+      undefined,
+      await locked(),
+    );
+    expect(await job.startTranscription(audio, 'fast')).toBe('saved');
+    const sent = apiJson.mock.calls.find(([path]) => path === '/transcribe')![1] as RequestInit;
+    expect(sent.headers).toBeUndefined();
+    expect(pendingDuring).toBeNull();
+    expect(deletes()).toEqual([]);
+  });
+
+  it('sees the dropped connection itself, not a lost job', async () => {
+    const { ApiError } = await import('@/lib/api/client');
+    respond(() => Promise.reject(new ApiError(0, 'connection lost')), undefined, await locked());
+    expect(await job.startTranscription(audio, 'fast')).toBe('failed');
+    expect(job.transcriptionJob.state.error?.detail).toBe('connection lost');
+  });
+});
+
+it('collects a job when the window connects to its backend again (#4900)', async () => {
+  const status = await import('@/hooks/use-backend-status');
+  const at = (baseUrl: string) => ({ ...status.FALLBACK_BACKEND_STATUS, remote: true, baseUrl });
+  const snapshot = vi
+    .spyOn(status, 'getBackendStatusSnapshot')
+    .mockReturnValue(at('https://b.example'));
+  let changed!: () => void;
+  const subscribe = vi.spyOn(status, 'subscribeBackendStatus').mockImplementation((listener) => {
+    changed = listener;
+    return () => {};
+  });
+  window.voicestudio = { backend: {} } as never;
+  const held = {
+    id: 'm'.repeat(32),
+    name: 'talk.wav',
+    origin: 'https://a.example',
+    at: Date.now(),
+  };
+  localStorage.setItem(PENDING_KEY, JSON.stringify([held]));
+  let finish!: (value: unknown) => void;
+  respond(
+    () => new Promise((resolve) => (finish = resolve)),
+    (init) =>
+      Promise.resolve(
+        init?.method === 'DELETE' ? {} : { state: 'done', status: 200, body: { text: 'kept' } },
+      ),
+  );
+  try {
+    const stop = job.watchPendingTranscriptions();
+    changed();
+    expect(apiJson).not.toHaveBeenCalled();
+    // The switch arrives while another job holds the slot: it is retried after.
+    const running = job.startTranscription(audio, 'fast');
+    await vi.waitFor(() => expect(apiJson).toHaveBeenCalledWith('/transcribe', expect.anything()));
+    snapshot.mockReturnValue(at('https://a.example'));
+    changed();
+    await Promise.resolve();
+    finish({ text: 'other' });
+    expect(await running).toBe('saved');
+    await vi.waitFor(() =>
+      expect(loadTranscriptions().map((entry) => entry.text)).toEqual(['kept', 'other']),
+    );
+    stop();
+  } finally {
+    snapshot.mockRestore();
+    subscribe.mockRestore();
+    delete (window as { voicestudio?: unknown }).voicestudio;
+  }
 });

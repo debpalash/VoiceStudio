@@ -728,6 +728,7 @@
     "no_audio_track": "Sellel failil ei ole heliriba, seega ei ole kõnet, mida transkribeeritaks, dubleeritaks või kloonitaks. Valige video- või helifail, mis sisaldab heli.",
     "source_language_required": "Kõnetuvastus ei teatanud, millises keeles seda videot räägitakse, seega ei saa seda siin tõlkida. Avage video Dubbingis ja valige selle lähtekeel või valige kõnetuvastusmudel, mis keele tuvastab.",
     "transcription_media_tool": "Transkriptsiooni vajadused ffmpeg, mida VoiceStudio ei leitud ega käivitatud. Ava Seaded → Audio tööriistad ja kasuta Download/Repair või paigalda ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: oma paketihaldur) ja taaskäivitage VoiceStudio. Samuti võite osutada FFMPEG_PATH binaarsele ffmpeg.",
+    "backend_connection_lost": "Ühendus VoiceStudio taustaprogrammiga katkes: see peatus, taaskäivitus või ei tööta veel. Vaadake Settings → Logs → Backend ja proovige uuesti.",
     "transcription_pipe_lost": "Backend kaotas transkriptsiooni ajal rakendusele väljundpistiku (katki toru). Taaskäivitage VoiceStudio ja proovige uuesti.",
     "reference_transcript_required": "Selle hääle viiteklippil puudub transkriptsioon, mida see mootor vajab selle kloonimiseks. Lisa transkriptsioon hääleprofiilile või paigalda kõne tekstiks mudel, et seda saaks automaatselt transkribeeritavaks muuta.",
     "gpu_oom": "GPU mälu on otsa saanud. Sulgege teised GPU-rasked rakendused või tühjendage mudelid ja proovige uuesti. Võite valida ka CPU Seaded → Jõudlus ja seade või valida väiksema TTS mootori.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Töötlemisseade",
     "compute_device_env_pinned": "Kinnitatakse keskkonnamuutuja OMNIVOICE_DEVICE abil",
     "perf_title": "Toimivus",
+    "omnivoice_runner_title": "OmniVoice’i käitaja",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: kiirem Apple Siliconil, teenindab mitut päringut korraga.",
+    "omnivoice_runner_load_failed": "OmniVoice’i käitaja seadet ei saanud lugeda.",
+    "omnivoice_runner_save_failed": "OmniVoice’i käitajat ei saanud salvestada.",
+    "omnivoice_runner_fallback_not_installed": "MLX-mudel pole paigaldatud: kasutatakse PyTorchi. Seaded → Mudelid: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX-i laadimine nurjus: kasutatakse PyTorchi. Uuesti proovimiseks vali taas MLX.",
     "generate_timeout_cpu_note": "Kasutatakse, kui generatsioon töötab CPU. Kui see on siia salvestatud, juhib see alati CPU-perekonna generatsiooni - sõltumata ülaltoodud kiirendatud eelarvest.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Keela torch.compile",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Pikk pilt",
     "layout_script": "Kõigepealt skript",
     "layout_picture": "Pilt esimene"
+  },
+  "dubTracks": {
+    "original": "Algne hääl",
+    "dubbed": "Dubleeritud hääl",
+    "background": "Taust",
+    "solo": "Soolo",
+    "no_voice": "Häält pole eraldatud",
+    "no_dub": "Pole veel loodud",
+    "no_background": "Eraldatud taust puudub",
+    "other_timing": "Erinev ajastus",
+    "preview_plays": "Esitatakse eelvaadet: üks rada pole saadaval.",
+    "listen_only": "Ainult kuulamiseks. Eksport ei muutu."
   }
 }

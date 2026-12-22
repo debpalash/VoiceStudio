@@ -1342,6 +1342,14 @@
     "compute_device_title": "कंप्यूट डिवाइस",
     "compute_device_env_pinned": "OMNIVOICE_DEVICE पर्यावरण चर द्वारा पिन किया गया",
     "perf_title": "प्रदर्शन",
+    "omnivoice_runner_title": "OmniVoice रनर",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: Apple Silicon पर तेज़, एक साथ कई अनुरोध संभालता है।",
+    "omnivoice_runner_load_failed": "OmniVoice रनर की सेटिंग पढ़ी नहीं जा सकी।",
+    "omnivoice_runner_save_failed": "OmniVoice रनर सहेजा नहीं जा सका।",
+    "omnivoice_runner_fallback_not_installed": "MLX मॉडल इंस्टॉल नहीं है: PyTorch उपयोग हो रहा है। सेटिंग्स → मॉडल: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX लोड नहीं हो सका: PyTorch उपयोग हो रहा है। दोबारा कोशिश के लिए MLX फिर चुनें।",
     "generate_timeout_cpu_note": "जब जनरेशन CPU पर चलता है, तब इस्तेमाल होता है। यहाँ सेव होते ही, यह हमेशा CPU जनरेशन को नियंत्रित करता है — ऊपर के एक्सेलरेटेड बजट से स्वतंत्र।",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "ईगर मोड इस्तेमाल करें",
@@ -3258,6 +3266,7 @@
     "no_audio_track": "इस फ़ाइल में कोई ऑडियो ट्रैक नहीं है, इसलिए ट्रांसक्राइब, डब या क्लोन करने के लिए कोई आवाज़ नहीं है। ऐसी वीडियो या ऑडियो फ़ाइल चुनें जिसमें ध्वनि हो।",
     "source_language_required": "वाक् पहचान ने यह नहीं बताया कि इस वीडियो में कौन सी भाषा बोली गई है, इसलिए इसका यहाँ अनुवाद नहीं हो सकता। वीडियो को डबिंग में खोलें और उसकी स्रोत भाषा चुनें, या ऐसा वाक् पहचान मॉडल चुनें जो भाषा पहचानता हो।",
     "transcription_media_tool": "ट्रांसक्रिप्शन के लिए ffmpeg चाहिए, जिसे VoiceStudio ढूँढ या चला नहीं सका। सेटिंग्स → ऑडियो टूल खोलकर डाउनलोड/रिपेयर इस्तेमाल करें, या ffmpeg इंस्टॉल करें (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: आपका पैकेज मैनेजर) और VoiceStudio फिर से शुरू करें। आप FFMPEG_PATH को किसी ffmpeg फ़ाइल की ओर भी इंगित कर सकते हैं।",
+    "backend_connection_lost": "VoiceStudio बैकएंड से कनेक्शन टूट गया: वह रुक गया है, दोबारा शुरू हुआ है या अभी चल नहीं रहा। Settings → Logs → Backend देखें और फिर कोशिश करें।",
     "transcription_pipe_lost": "ट्रांसक्रिप्शन के दौरान बैकएंड का ऐप से आउटपुट पाइप टूट गया (broken pipe)। VoiceStudio फिर से शुरू करें और दोबारा कोशिश करें।",
     "reference_transcript_required": "इस आवाज़ की संदर्भ क्लिप में ट्रांसक्रिप्ट नहीं है, जो इस इंजन को क्लोन करने के लिए चाहिए। वॉइस प्रोफ़ाइल में ट्रांसक्रिप्ट जोड़ें, या स्पीच-टू-टेक्स्ट मॉडल इंस्टॉल करें ताकि वह अपने आप ट्रांसक्राइब हो सके।",
     "gpu_oom": "GPU की मेमोरी खत्म हो गई। GPU का भारी उपयोग करने वाले दूसरे ऐप बंद करें या मॉडल अनलोड करें, फिर दोबारा कोशिश करें। आप सेटिंग्स → प्रदर्शन और डिवाइस में CPU चुन सकते हैं या छोटा TTS इंजन चुन सकते हैं।",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "लंबी तस्वीर",
     "layout_script": "स्क्रिप्ट पहले",
     "layout_picture": "तस्वीर पहले"
+  },
+  "dubTracks": {
+    "original": "मूल आवाज़",
+    "dubbed": "डब आवाज़",
+    "background": "पृष्ठभूमि",
+    "solo": "सोलो",
+    "no_voice": "आवाज़ अलग नहीं की गई",
+    "no_dub": "अभी तैयार नहीं",
+    "no_background": "अलग पृष्ठभूमि नहीं",
+    "other_timing": "अलग टाइमिंग",
+    "preview_plays": "प्रीव्यू चल रहा है: एक ट्रैक उपलब्ध नहीं।",
+    "listen_only": "केवल सुनने के लिए। एक्सपोर्ट नहीं बदलता।"
   }
 }

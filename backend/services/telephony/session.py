@@ -306,6 +306,15 @@ def note_signature_failure() -> None:
 # ── Speech ─────────────────────────────────────────────────────────────────
 
 
+def _engine_key(engine: str) -> str:
+    """The engine that renders now (runner applied), so switching the OmniVoice
+    runner re-renders instead of replaying the other runner's audio."""
+    from services.omnivoice_runner import effective_engine_id
+    from services.tts_backend import active_backend_id
+
+    return effective_engine_id(engine) if engine else f"active:{effective_engine_id(active_backend_id())}"
+
+
 def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
     """Everything the rendered audio depends on, resolved at call time.
 
@@ -317,10 +326,11 @@ def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
     renders fresh instead of replaying the old voice.
     """
     from api.routers.tts_stream import build_stream_kwargs
+    from services.omnivoice_runner import effective_engine_id
     from services.pronunciation import prepare_speech_text
     from services.tts_backend import active_backend_id
 
-    resolved_engine = engine or active_backend_id()
+    resolved_engine = effective_engine_id(engine or active_backend_id())
     spoken_text = prepare_speech_text(
         text, language or None, profile_id=voice or None, engine=resolved_engine,
     )
@@ -333,7 +343,8 @@ def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
         clip = None
     return (
         spoken_text,
-        engine or f"active:{resolved_engine}",
+        # The engine the text was prepared for, named as _engine_key() does.
+        resolved_engine if engine else f"active:{resolved_engine}",
         language or "",
         repr(sorted(kw.items())),
         clip,
@@ -386,7 +397,10 @@ async def _produce(key: tuple, render: _Render, text: str, voice: str, engine: s
             _prepared_text=key[0],
         ):
             await render.publish(await asyncio.to_thread(to_phone_ulaw, wav, sr))
-        ulaw_cache.put(key, b"".join(render.chunks))
+        # Synthesis applies the runner itself. If the setting changed since the key
+        # was made, this audio may not be the engine the key names: play it, once.
+        if key[1] == _engine_key(engine):
+            ulaw_cache.put(key, b"".join(render.chunks))
     except asyncio.CancelledError:
         render.error = RuntimeError("speech synthesis was cancelled")
         raise

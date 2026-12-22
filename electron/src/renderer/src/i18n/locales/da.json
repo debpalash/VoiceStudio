@@ -728,6 +728,7 @@
     "no_audio_track": "Denne fil har ingen lydspor, så der er ingen tale at transskribere, dub eller klone.Vælg en video eller lydfil, der indeholder lyd.",
     "source_language_required": "Talegenkendelse rapporterede ikke, hvilket sprog denne video tales på, så den kan ikke oversættes her. Åbn videoen i Dubbing, og vælg kildesproget, eller vælg en talegenkendelsesmodel, der registrerer sproget.",
     "transcription_media_tool": "Transskription behov ffmpeg, som VoiceStudio ikke kunne finde eller køre. Åbn Indstillinger → Lydværktøjer og brug Download/Repair, eller installer ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: din pakkehåndtering) og genstart VoiceStudio. Du kan også pege FFMPEG_PATH på en ffmpeg binær.",
+    "backend_connection_lost": "Forbindelsen til VoiceStudio-backend gik tabt: den er stoppet, genstartet eller kører ikke endnu. Se Settings → Logs → Backend, og prøv igen.",
     "transcription_pipe_lost": "Backend mistede sin udgangskanal med programmet under transskription (brudt pipe). Genstart VoiceStudio og prøv igen.",
     "reference_transcript_required": "Denne stemmes referenceklip har ingen transskription, som denne motor skal bruge for at klone den.Føj transskriptionen til stemmeprofilen, eller installer en tale-til-tekst-model, så den kan transskriberes automatisk.",
     "gpu_oom": "GPU løb tør for hukommelse. Luk andre GPU-tunge apps eller unload modeller, og prøv igen. Du kan også vælge CPU i Indstillinger → Performance & Device eller vælge en mindre TTS motor.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Processeringsenhed",
     "compute_device_env_pinned": "Fastgjort af miljøvariablen OMNIVOICE_DEVICE",
     "perf_title": "Præstation",
+    "omnivoice_runner_title": "OmniVoice-afvikler",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: hurtigere på Apple Silicon, håndterer flere anmodninger ad gangen.",
+    "omnivoice_runner_load_failed": "Kunne ikke læse indstillingen for OmniVoice-afvikleren.",
+    "omnivoice_runner_save_failed": "Kunne ikke gemme OmniVoice-afvikleren.",
+    "omnivoice_runner_fallback_not_installed": "MLX-modellen er ikke installeret: bruger PyTorch. Indstillinger → Modeller: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX kunne ikke indlæses: bruger PyTorch. Vælg MLX igen for at prøve igen.",
     "generate_timeout_cpu_note": "Bruges når generationen kører på CPU.Når den er gemt her, styrer den altid CPU-familiegenereringen — uafhængigt af det accelererede budget ovenfor.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Deaktiver torch.compile",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Højt billede",
     "layout_script": "Script først",
     "layout_picture": "Billede først"
+  },
+  "dubTracks": {
+    "original": "Original stemme",
+    "dubbed": "Dubbet stemme",
+    "background": "Baggrund",
+    "solo": "Solo",
+    "no_voice": "Stemmen er ikke adskilt",
+    "no_dub": "Ikke genereret endnu",
+    "no_background": "Ingen adskilt baggrund",
+    "other_timing": "Anden timing",
+    "preview_plays": "Afspiller forhåndsvisningen: et spor mangler.",
+    "listen_only": "Kun til lytning. Eksporten ændres ikke."
   }
 }

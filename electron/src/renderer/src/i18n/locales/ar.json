@@ -1386,6 +1386,14 @@
     "compute_device_title": "جهاز الحوسبة",
     "compute_device_env_pinned": "مثبّت بواسطة متغيّر البيئة OMNIVOICE_DEVICE",
     "perf_title": "الأداء",
+    "omnivoice_runner_title": "مشغّل OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: أسرع على Apple Silicon، ويعالج عدة طلبات في وقت واحد.",
+    "omnivoice_runner_load_failed": "تعذّرت قراءة إعداد مشغّل OmniVoice.",
+    "omnivoice_runner_save_failed": "تعذّر حفظ مشغّل OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "نموذج MLX غير مثبّت: يُستخدم PyTorch. الإعدادات → النماذج: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "تعذّر تحميل MLX: يُستخدم PyTorch. اختر MLX مرة أخرى لإعادة المحاولة.",
     "generate_timeout_cpu_note": "تُستخدم عند تشغيل التوليد على المعالج المركزي (CPU). بمجرد حفظها هنا، تحكم دائمًا في توليد فئة المعالج المركزي — بمعزل عن ميزانية المسرَّع أعلاه.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "استخدام الوضع الفوري",
@@ -3358,6 +3366,7 @@
     "no_audio_track": "لا يحتوي هذا الملف على مسار صوتي، لذا لا يوجد كلام لتفريغه أو دبلجته أو استنساخه. اختر ملف فيديو أو صوت يحتوي على صوت.",
     "source_language_required": "لم يحدد التعرف على الكلام لغة هذا الفيديو، لذا لا يمكن ترجمته هنا. افتح الفيديو في الدبلجة واختر لغته المصدر، أو اختر نموذج تعرّف على الكلام يكتشف اللغة.",
     "transcription_media_tool": "يحتاج التفريغ النصي إلى ffmpeg، ولم يتمكن VoiceStudio من العثور عليه أو تشغيله. افتح الإعدادات ← أدوات الصوت واستخدم تنزيل/إصلاح، أو ثبّت ffmpeg (macOS: brew install ffmpeg؛ Windows: winget install Gyan.FFmpeg؛ Linux: مدير الحزم لديك) ثم أعد تشغيل VoiceStudio. يمكنك أيضًا توجيه FFMPEG_PATH إلى ملف ffmpeg.",
+    "backend_connection_lost": "انقطع الاتصال بالواجهة الخلفية لـ VoiceStudio: ربما توقفت أو أُعيد تشغيلها أو لم تبدأ بعد. راجع Settings → Logs → Backend ثم حاول مرة أخرى.",
     "transcription_pipe_lost": "فقد الخادم الخلفي قناة الإخراج إلى التطبيق أثناء التفريغ النصي (broken pipe). أعد تشغيل VoiceStudio وحاول مرة أخرى.",
     "reference_transcript_required": "المقطع المرجعي لهذا الصوت ليس له نص مكتوب، وهذا المحرك يحتاجه لاستنساخ الصوت. أضف النص إلى ملف الصوت الشخصي، أو ثبّت نموذج تحويل الكلام إلى نص لينسخه تلقائيًا.",
     "gpu_oom": "نفدت ذاكرة وحدة معالجة الرسومات. أغلق التطبيقات الأخرى التي تستخدمها بكثافة أو أفرغ النماذج ثم أعد المحاولة. يمكنك أيضًا اختيار المعالج (CPU) في الإعدادات ← الأداء والجهاز أو اختيار محرك TTS أصغر.",
@@ -5012,5 +5021,17 @@
     "layout_portrait": "صورة طولية",
     "layout_script": "النص أولاً",
     "layout_picture": "الصورة أولاً"
+  },
+  "dubTracks": {
+    "original": "الصوت الأصلي",
+    "dubbed": "صوت الدبلجة",
+    "background": "الخلفية",
+    "solo": "منفرد",
+    "no_voice": "لم يُفصل الصوت",
+    "no_dub": "لم يُولَّد بعد",
+    "no_background": "لا توجد خلفية مفصولة",
+    "other_timing": "توقيت مختلف",
+    "preview_plays": "تشغيل المعاينة: أحد المسارات غير متاح.",
+    "listen_only": "للاستماع فقط. التصدير لا يتغير."
   }
 }

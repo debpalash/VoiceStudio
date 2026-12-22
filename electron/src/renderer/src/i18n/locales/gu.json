@@ -728,6 +728,7 @@
     "no_audio_track": "આ ફાઇલ પાસે ઓડિયો ટ્રેક નથી, તેથી ત્યાં લખવા માટે, ડબ કરવા માટે અથવા ક્લોન કરવા માટે કોઈ બોલી નથી. વિડિયો અથવા ઓડિયો ફાઇલ પસંદ કરો કે જે ધ્વનિ સમાવે છે.",
     "source_language_required": "દ્રશ્ય ચિત્રને દ્રશ્યોમાં રૂપાંતરિત કરી શકાય નહિં, તેથી તે અહીં રૂપાંતરીત કરી શકાતુ નથી. ડબિંગમાં વિડીયો ખોલો અને તેની સ્ત્રોત ભાષા પસંદ કરો, અથવા ભાષા શોધે તેવા ભાષણ ઓળખ મોડેલને પસંદ કરો.",
     "transcription_media_tool": "લખાણને ffmpegની જરૂર છે, જે VoiceStudio શોધી શક્યા નહિં અથવા ચલાવી શક્યા નહી. સુયોજનો ખોલો → ઓડિયો સાધનો અને ડાઉનલોડ/સુધારો વાપરો, અથવા ffmpeg સ્થાપિત કરો (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: તમારા પેકેજ વ્યવસ્થાપક) અને VoiceStudio ફરીથી શરૂ કરો. તમે ffmpeg બાઇનરી પર FFMPEG_PATH ને પણ નિર્દેશ કરી શકો છો.",
+    "backend_connection_lost": "VoiceStudio બેકએન્ડ સાથેનું જોડાણ તૂટી ગયું: તે બંધ થયું, ફરી શરૂ થયું અથવા હજી ચાલુ નથી. Settings → Logs → Backend તપાસો અને ફરી પ્રયાસ કરો.",
     "transcription_pipe_lost": "બેકએન્ડ એ કાર્યક્રમ માટે તેની આઉટપુટ પાઈપ ગુમાવી જ્યારે ટ્રાન્સક્રિપ્શન (બગડેલ પાઈપ) કરી રહ્યા હોય. VoiceStudio પુન:શરૂ કરો અને ફરીથી પ્રયત્ન કરો.",
     "reference_transcript_required": "આ અવાજના સંદર્ભ ક્લિપ પાસે ટ્રાન્સક્રિપ્ટ નથી, જે આ એન્જિનને તેને ક્લોન કરવા માટે જરૂરી છે. અવાજ રૂપરેખામાં ટ્રાન્સક્રીપ્ટ ઉમેરો, અથવા બોલી-થી-લખાણ મોડેલ સ્થાપિત કરો જેથી તે આપોઆપ ટ્રાન્સક્રીપ્ટ કરી શકાય.",
     "gpu_oom": "GPU મેમરી બહાર નીકળી ગયું. બીજા GPU-ભારે કાર્યક્રમો બંધ કરો અથવા મોડેલોને લોડ ન કરો, પછી ફરીથી પ્રયત્ન કરો. તમે સુયોજનો → કાર્યક્ષમતા & ઉપકરણમાં CPU ને પણ પસંદ કરી શકો છો અથવા નાનું TTS એન્જિન પસંદ કરી શકો છે.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "ઉપકરણને પ્રક્રિયા કરી રહ્યા છે",
     "compute_device_env_pinned": "OMNIVOICE_DEVICE પર્યાવરણ ચલ દ્વારા પીન થયેલ છે",
     "perf_title": "કાર્યક્ષમતા",
+    "omnivoice_runner_title": "OmniVoice રનર",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: Apple Silicon પર વધુ ઝડપી, એકસાથે અનેક વિનંતીઓ સંભાળે છે.",
+    "omnivoice_runner_load_failed": "OmniVoice રનર સેટિંગ વાંચી શકાયું નથી.",
+    "omnivoice_runner_save_failed": "OmniVoice રનર સાચવી શકાયું નથી.",
+    "omnivoice_runner_fallback_not_installed": "MLX મૉડલ ઇન્સ્ટૉલ નથી: PyTorch વપરાય છે. સેટિંગ્સ → મોડેલો: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX લોડ થયું નહીં: PyTorch વપરાય છે. ફરી પ્રયાસ માટે MLX ફરી પસંદ કરો.",
     "generate_timeout_cpu_note": "જ્યારે ઉત્પન્ન CPUપર ચાલે ત્યારે વપરાય છે. એકવાર અહીં સંગ્રહાયેલ, આ હંમેશા CPU-family ઉત્પન્નના નિયંત્રણમાં છે - ઉપરના ઝડપી બજેટથી સ્વતંત્ર.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "torch.compile ને નિષ્ક્રિય કરો",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "ઊંચુ ચિત્ર",
     "layout_script": "સ્ક્રિપ્ટ પહેલા",
     "layout_picture": "ચિત્ર પહેલા"
+  },
+  "dubTracks": {
+    "original": "મૂળ અવાજ",
+    "dubbed": "ડબ અવાજ",
+    "background": "પૃષ્ઠભૂમિ",
+    "solo": "સોલો",
+    "no_voice": "અવાજ અલગ કર્યો નથી",
+    "no_dub": "હજી બન્યું નથી",
+    "no_background": "અલગ પૃષ્ઠભૂમિ નથી",
+    "other_timing": "અલગ ટાઇમિંગ",
+    "preview_plays": "પ્રીવ્યૂ વાગે છે: એક ટ્રેક ઉપલબ્ધ નથી.",
+    "listen_only": "ફક્ત સાંભળવા માટે. એક્સપોર્ટ બદલાતું નથી."
   }
 }

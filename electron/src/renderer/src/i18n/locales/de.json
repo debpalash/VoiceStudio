@@ -1342,6 +1342,14 @@
     "compute_device_title": "Rechengerät",
     "compute_device_env_pinned": "Durch die Umgebungsvariable OMNIVOICE_DEVICE festgelegt",
     "perf_title": "Leistung",
+    "omnivoice_runner_title": "OmniVoice-Laufzeit",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: schneller auf Apple Silicon, verarbeitet mehrere Anfragen gleichzeitig.",
+    "omnivoice_runner_load_failed": "Die Einstellung der OmniVoice-Laufzeit konnte nicht gelesen werden.",
+    "omnivoice_runner_save_failed": "Die OmniVoice-Laufzeit konnte nicht gespeichert werden.",
+    "omnivoice_runner_fallback_not_installed": "MLX-Modell nicht installiert: PyTorch wird verwendet. Einstellungen → Modelle: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX konnte nicht geladen werden: PyTorch wird verwendet. MLX erneut wählen, um es nochmals zu versuchen.",
     "generate_timeout_cpu_note": "Wird verwendet, wenn die Generierung auf der CPU läuft. Einmal hier gespeichert, bestimmt dieser Wert immer die CPU-Generierung — unabhängig vom beschleunigten Budget oben.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Eager-Modus verwenden",
@@ -3258,6 +3266,7 @@
     "no_audio_track": "Diese Datei hat keine Tonspur, daher gibt es keine Sprache zum Transkribieren, Synchronisieren oder Klonen. Wähle eine Video- oder Audiodatei mit Ton.",
     "source_language_required": "Die Spracherkennung hat nicht gemeldet, in welcher Sprache dieses Video gesprochen ist, daher kann es hier nicht übersetzt werden. Öffne das Video in der Synchronisation und wähle die Ausgangssprache, oder wähle ein Spracherkennungsmodell, das die Sprache erkennt.",
     "transcription_media_tool": "Für die Transkription wird ffmpeg benötigt, das VoiceStudio nicht finden oder ausführen konnte. Öffne Einstellungen → Audiotools und nutze Herunterladen/Reparieren, oder installiere ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: dein Paketmanager) und starte VoiceStudio neu. Alternativ kannst du FFMPEG_PATH auf eine ffmpeg-Datei setzen.",
+    "backend_connection_lost": "Verbindung zum VoiceStudio-Backend verloren: Es wurde beendet, neu gestartet oder läuft noch nicht. Prüfen Sie Settings → Logs → Backend und versuchen Sie es erneut.",
     "transcription_pipe_lost": "Das Backend hat während der Transkription seine Ausgabe-Pipe zur App verloren (Broken Pipe). Starte VoiceStudio neu und versuche es erneut.",
     "reference_transcript_required": "Der Referenzclip dieser Stimme hat kein Transkript, das diese Engine zum Klonen benötigt. Füge das Transkript dem Stimmprofil hinzu oder installiere ein Spracherkennungsmodell, damit es automatisch transkribiert wird.",
     "gpu_oom": "Der GPU ist der Speicher ausgegangen. Schließe andere GPU-intensive Apps oder entlade Modelle und versuche es erneut. Du kannst auch unter Einstellungen → Leistung & Gerät die CPU wählen oder eine kleinere TTS-Engine auswählen.",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Hohes Bild",
     "layout_script": "Skript zuerst",
     "layout_picture": "Bild zuerst"
+  },
+  "dubTracks": {
+    "original": "Originalstimme",
+    "dubbed": "Synchronstimme",
+    "background": "Hintergrund",
+    "solo": "Solo",
+    "no_voice": "Stimme nicht getrennt",
+    "no_dub": "Noch nicht erzeugt",
+    "no_background": "Kein getrennter Hintergrund",
+    "other_timing": "Abweichendes Timing",
+    "preview_plays": "Vorschau läuft: Eine Spur ist nicht verfügbar.",
+    "listen_only": "Nur zum Anhören. Der Export bleibt unverändert."
   }
 }

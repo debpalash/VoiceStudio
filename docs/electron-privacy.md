@@ -254,3 +254,13 @@ invisible watermark. Further load attempts wait ten minutes, avoiding repeated
 network timeouts on each render; a later render retries automatically. This
 cooldown does not change startup's default cache-only policy; explicitly setting
 `OMNIVOICE_PRELOAD_WATERMARK=1` allows startup to download an uncached checkpoint.
+
+A checkpoint left incomplete by an interrupted download is removed from
+AudioSeal's cache folder (generator and detector, once each per run) and
+downloaded again on the next render or detection. Startup only removes it unless
+`OMNIVOICE_PRELOAD_WATERMARK=1` is set. Links and checkpoint files outside that
+folder are never removed.
+
+Audiobook chapters and dub takes saved while marking was failing are noted in
+their own cache folder and marked the next time they are used, without being
+synthesized again.

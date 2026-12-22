@@ -189,7 +189,8 @@ export const LEGACY_CUDA_ARGS = [
 export const LEGACY_CUDA_FALLBACK_MARKER = '.runtime-torch-fallback';
 export const LEGACY_CUDA_PROBE_PREFIX = 'VOICESTUDIO_LEGACY_CUDA_PROBE=';
 /** Probe verdict when the NVIDIA driver library is installed but not on the loader path (#4765). */
-const LIBCUDA_NOT_FOUND_LEAD = 'the NVIDIA driver library libcuda.so.1 is not on the library search path';
+const LIBCUDA_NOT_FOUND_LEAD =
+  'the NVIDIA driver library libcuda.so.1 is not on the library search path';
 export const LIBCUDA_NOT_FOUND = `${LIBCUDA_NOT_FOUND_LEAD} (on NixOS it is in /run/opengl-driver/lib)`;
 
 /**
@@ -1784,6 +1785,27 @@ function errorText(error: unknown): string {
     .join('\n');
 }
 
+const PACKAGE_STORE_RE = /[\\/]Packages[\\/][^\\/]+[\\/]LocalCache[\\/]/i;
+
+/**
+ * Where a file the app just wrote really is. Windows redirects a Microsoft Store
+ * (MSIX) app's new AppData files into its package folder, but a junction stores
+ * the unredirected path, so uv's version links dangle and a Python started there
+ * can fail to load its DLLs (#4835, astral-sh/uv#19622). Returns the file's real
+ * folder only for that redirection; every other folder comes back unchanged.
+ */
+export async function packageStoreFolder(
+  file: string,
+  platform: NodeJS.Platform = process.platform,
+): Promise<string> {
+  const folder = dirname(file);
+  if (platform !== 'win32') return folder;
+  const real = dirname(await realpath(file).catch(() => file));
+  return PACKAGE_STORE_RE.test(`${real}\\`) && !PACKAGE_STORE_RE.test(`${folder}\\`)
+    ? real
+    : folder;
+}
+
 const MINOR_LINK_ERROR_RE =
   /Missing expected target directory for Python minor version link at ([^\r\n]+)/;
 
@@ -1969,8 +1991,11 @@ export async function installRuntime(
     );
   }
   const probe = join(project, `.write-probe-${randomUUID()}`);
+  // The runtime folder as uv has to see it; the same folder except in a Store app.
+  let physicalProject = project;
   try {
     await writeFile(probe, '', { flag: 'wx' });
+    physicalProject = await packageStoreFolder(probe);
   } finally {
     await rm(probe, { force: true });
   }
@@ -2007,12 +2032,19 @@ export async function installRuntime(
     UV_PROJECT_ENVIRONMENT: join(project, '.venv'),
     // Keep immutable downloads beside the replaceable project. Clean & Retry can
     // rebuild a broken venv without paying the multi-gigabyte transfer twice.
-    UV_CACHE_DIR: runtimeUvCache(project),
-    UV_PYTHON_INSTALL_DIR: join(project, '..', '.python'),
+    UV_CACHE_DIR: runtimeUvCache(physicalProject),
+    // The venv keeps the shorter AppData path: moving it would lengthen every
+    // package path towards the Windows limit.
+    UV_PYTHON_INSTALL_DIR: join(physicalProject, '..', '.python'),
     TEMP: scratch,
     TMP: scratch,
     TMPDIR: scratch,
   };
+  if (physicalProject !== project) {
+    downloads.log?.(
+      'Windows redirects AppData for this Store app; giving uv the real folder for Python and its cache.',
+    );
+  }
   downloads.log?.(
     `Download settings: UV_HTTP_TIMEOUT=${env.UV_HTTP_TIMEOUT}, UV_HTTP_CONNECT_TIMEOUT=${env.UV_HTTP_CONNECT_TIMEOUT}, UV_HTTP_RETRIES=${env.UV_HTTP_RETRIES}; proxy configured: ${Object.keys(env).some((key) => /^(https?|all)_proxy$/i.test(key))}`,
   );

@@ -1342,6 +1342,14 @@
     "compute_device_title": "Thiết bị tính toán",
     "compute_device_env_pinned": "Được ghim bởi biến môi trường OMNIVOICE_DEVICE",
     "perf_title": "Hiệu suất",
+    "omnivoice_runner_title": "Trình chạy OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: nhanh hơn trên Apple Silicon, xử lý nhiều yêu cầu cùng lúc.",
+    "omnivoice_runner_load_failed": "Không thể đọc cài đặt trình chạy OmniVoice.",
+    "omnivoice_runner_save_failed": "Không thể lưu trình chạy OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "Chưa cài mô hình MLX: đang dùng PyTorch. Cài đặt → Mô hình: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "Không tải được MLX: đang dùng PyTorch. Chọn lại MLX để thử lại.",
     "generate_timeout_cpu_note": "Dùng khi quá trình tạo chạy trên CPU. Sau khi lưu ở đây, giá trị này luôn chi phối việc tạo trên CPU — không phụ thuộc vào ngân sách tăng tốc ở trên.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Dùng chế độ eager",
@@ -3258,6 +3266,7 @@
     "no_audio_track": "Tệp này không có rãnh âm thanh nên không có lời nói để chép lời, lồng tiếng hoặc nhân bản. Hãy chọn tệp video hoặc âm thanh có tiếng.",
     "source_language_required": "Nhận dạng giọng nói không cho biết video này dùng ngôn ngữ nào, nên không thể dịch tại đây. Mở video trong Lồng tiếng và chọn ngôn ngữ nguồn, hoặc chọn mô hình nhận dạng giọng nói có thể phát hiện ngôn ngữ.",
     "transcription_media_tool": "Chép lời cần ffmpeg, nhưng VoiceStudio không thể tìm thấy hoặc chạy nó. Mở Cài đặt → Công cụ âm thanh và dùng Tải xuống/Sửa chữa, hoặc cài ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: trình quản lý gói của bạn) rồi khởi động lại VoiceStudio. Bạn cũng có thể trỏ FFMPEG_PATH tới tệp ffmpeg.",
+    "backend_connection_lost": "Mất kết nối với backend của VoiceStudio: backend đã dừng, khởi động lại hoặc chưa chạy. Kiểm tra Settings → Logs → Backend rồi thử lại.",
     "transcription_pipe_lost": "Backend đã mất kênh đầu ra tới ứng dụng khi đang chép lời (broken pipe). Hãy khởi động lại VoiceStudio và thử lại.",
     "reference_transcript_required": "Đoạn tham chiếu của giọng nói này không có bản ghi lời thoại mà công cụ này cần để nhân bản. Hãy thêm bản ghi lời thoại vào hồ sơ giọng nói, hoặc cài mô hình chuyển giọng nói thành văn bản để tự động phiên âm.",
     "gpu_oom": "GPU đã hết bộ nhớ. Hãy đóng các ứng dụng khác dùng nhiều GPU hoặc gỡ mô hình khỏi bộ nhớ rồi thử lại. Bạn cũng có thể chọn CPU trong Cài đặt → Hiệu năng & Thiết bị hoặc chọn công cụ TTS nhỏ hơn.",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Hình dọc",
     "layout_script": "Ưu tiên kịch bản",
     "layout_picture": "Ưu tiên hình ảnh"
+  },
+  "dubTracks": {
+    "original": "Giọng gốc",
+    "dubbed": "Giọng lồng tiếng",
+    "background": "Âm nền",
+    "solo": "Đơn độc",
+    "no_voice": "Chưa tách giọng nói",
+    "no_dub": "Chưa tạo",
+    "no_background": "Không có âm nền đã tách",
+    "other_timing": "Thời gian khác",
+    "preview_plays": "Đang phát bản xem trước: thiếu một rãnh.",
+    "listen_only": "Chỉ để nghe. Tệp xuất không đổi."
   }
 }

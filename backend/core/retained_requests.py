@@ -19,7 +19,8 @@ bodies up to ``MAX_BODY_BYTES`` each and ``MAX_TOTAL_BYTES`` together (a larger
 or binary response is reported as finished without its body); at most
 ``MAX_ENTRIES`` entries, running ones included (further requests are simply not
 retained); dropped ``RETENTION_SECONDS`` after they finish. A request the
-route's authentication refuses (401/403) is not retained at all.
+route's authentication refuses (401/403) is not retained at all, nor is one
+from a caller without the tier that reads the answer back.
 
 Cancelling cannot interrupt a native decode call that is already running: the
 engine stops at its next safe point, which may be the end of that call.
@@ -31,7 +32,7 @@ import json
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Callable, Optional
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -172,12 +173,18 @@ def _request_id(scope: Scope) -> Optional[str]:
 class RetainedRequestMiddleware:
     """Record the outcome of opted-in POSTs so a reloaded client can collect it."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(
+        self, app: ASGIApp, can_collect: Callable[[Scope], bool] = lambda _scope: True,
+    ) -> None:
         self.app = app
+        # A caller that could not read the answer back (a credential-free Docker
+        # client) keeps only its live connection: retaining its transcript would
+        # hold it for nobody.
+        self.can_collect = can_collect
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         rid = _request_id(scope)
-        if rid is None or rid in _entries:
+        if rid is None or rid in _entries or not self.can_collect(scope):
             # A repeated id never overwrites the entry its first request owns.
             await self.app(scope, receive, send)
             return

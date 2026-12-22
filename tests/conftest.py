@@ -253,6 +253,35 @@ def _reset_share_pin_guard():
         guard.pin_guard.reset()
 
 
+def align_package_attributes(packages=("core", "services", "api", "engines", "worker")):
+    """Point ``package.module`` at the copy in ``sys.modules``.
+
+    ``import services.x as x`` reads the package attribute, while
+    ``from services.x import y`` reads ``sys.modules``. A test that swaps one and
+    not the other leaves two copies, and a later test then patches the one the
+    app does not use.
+    """
+    import types
+
+    # copy() takes one step; listing the items can run other code midway, and an
+    # import there would change the dictionary being read.
+    for name, module in sys.modules.copy().items():
+        parent, _, leaf = name.rpartition(".")
+        if not parent or name.split(".", 1)[0] not in packages or not isinstance(module, types.ModuleType):
+            continue
+        package = sys.modules.get(parent)
+        current = getattr(package, leaf, None)
+        # A package may export a function under the module's name: leave that.
+        if current is not module and isinstance(current, types.ModuleType):
+            setattr(package, leaf, module)
+
+
+@pytest.fixture(autouse=True)
+def _one_copy_of_each_module():
+    align_package_attributes()
+    yield
+
+
 @pytest.fixture(autouse=True)
 def _undo_model_manager_reload():
     """Put model_manager back after a test that ``importlib.reload``-ed it.

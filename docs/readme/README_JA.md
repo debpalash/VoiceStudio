@@ -463,6 +463,8 @@ IPA をダウンロードし、署名とサイドロードの手順に従って�
 
 上記の方法でインストールしたら、**音声クローン** を開き、声を選ぶか明瞭な参照録音を追加し、テキストを入力して生成してください。モデルをダウンロードする前に確認が表示されます。
 
+笑い声やささやきなどの反応を文中に入れるには、Fish Audio Drama 3 を選びます。VoiceStudio は専用 GPU メモリに応じてモデルファイルを 1 つ提案し、GPU が小さい場合は CPU でも実行できます。使用前に Fish Audio Community License を確認してください。
+
 <details>
 <summary><strong>その他のインストール方法</strong>：特定のバージョン、最新の main、アンインストール、ソースから、コーディングエージェントで</summary>
 
@@ -587,3 +589,7 @@ VoiceStudio の開発者による、その他のオープンソースツール�
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**免責事項**
+
+VoiceStudio を、無断の音声クローン、声のなりすまし、詐欺、その他の違法または非倫理的な行為に使用することを固く禁じます。すべてのユーザーは、適用される現地の法令および倫理基準を完全に遵守する必要があります。開発者は VoiceStudio の悪用について一切の責任を負いません。また、責任ある AI の開発と利用を提唱し、AI の研究と応用において安全と倫理の原則を守るようコミュニティに呼びかけています。

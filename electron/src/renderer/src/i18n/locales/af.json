@@ -728,6 +728,7 @@
     "no_audio_track": "Hierdie lêer het geen oudio-snit nie, dus is daar geen spraak om te transkribeer, dupliseer of kloon nie. Kies 'n video- of oudiolêer wat klank bevat.",
     "source_language_required": "Spraakherkenning het nie aangedui in watter taal hierdie video gespreek word nie, dus kan dit nie hier vertaal word nie. Open die video in Dupliseer en kies die brontaal, of kies 'n spraakherkenningsmodel wat die taal opspoor.",
     "transcription_media_tool": "Transkripsie benodig ffmpeg, wat VoiceStudio nie kon vind of uitvoer nie. Open Instellings → Oudiogereedskap en gebruik Aflaai/Herstel, of installeer. ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: jou pakketbestuurder) en herbegin. VoiceStudio. Jy kan ook wys FFMPEG_PATH na 'n ffmpeg binêre.",
+    "backend_connection_lost": "Die verbinding met die VoiceStudio-agterkant is verloor: dit het gestop, herbegin of loop nog nie. Gaan Settings → Logs → Backend na en probeer weer.",
     "transcription_pipe_lost": "Die agterkant het sy uitsetpyp na die program verloor tydens die transkripsie (gebreekte pyp). Herbegin VoiceStudio en probeer weer.",
     "reference_transcript_required": "Hierdie stem se verwysingsklip het geen transkripsie nie, wat hierdie masjien nodig het om dit te kloon. Voeg die transkripsie by die stemprofiele, of installeer 'n spraak-na-teks-model sodat dit outomaties getranskribeer kan word.",
     "gpu_oom": "Die GPU het uit geheue geloop. Maak ander GPU-zware programme toe of los modelle af, en probeer dan weer. Jy kan ook CPU kies in Instellings → Prestasie & Toestel of kies 'n kleiner TTS masjien.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Verwerkingstoestel",
     "compute_device_env_pinned": "Gepin deur die OMNIVOICE_DEVICE omgewing veranderlike",
     "perf_title": "Verrigting",
+    "omnivoice_runner_title": "OmniVoice-uitvoerder",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: vinniger op Apple Silicon, hanteer verskeie versoeke gelyktydig.",
+    "omnivoice_runner_load_failed": "Kon nie die OmniVoice-uitvoerder se instelling lees nie.",
+    "omnivoice_runner_save_failed": "Kon nie die OmniVoice-uitvoerder stoor nie.",
+    "omnivoice_runner_fallback_not_installed": "MLX-model nie geïnstalleer nie: PyTorch word gebruik. Instellings → Modele: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX kon nie laai nie: PyTorch word gebruik. Kies weer MLX om weer te probeer.",
     "generate_timeout_cpu_note": "Gebruik wanneer generering op die CPUloop. Eenmaal hier gestoor, bepaal dit altyd die CPU-familie generering — onafhankelijk van de versnelde budget boven.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Deaktiveer torch.compile",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Lang beeld",
     "layout_script": "Skrip eerste",
     "layout_picture": "Prent eerste"
+  },
+  "dubTracks": {
+    "original": "Oorspronklike stem",
+    "dubbed": "Oorklankte stem",
+    "background": "Agtergrond",
+    "solo": "Solo",
+    "no_voice": "Stem nie geskei nie",
+    "no_dub": "Nog nie gegenereer nie",
+    "no_background": "Geen geskeide agtergrond nie",
+    "other_timing": "Ander tydsberekening",
+    "preview_plays": "Speel die voorskou: ’n snit is nie beskikbaar nie.",
+    "listen_only": "Slegs vir luister. Uitvoer bly onveranderd."
   }
 }

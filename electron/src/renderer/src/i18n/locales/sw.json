@@ -728,6 +728,7 @@
     "no_audio_track": "Faili hii haina rekodi ya sauti, hivyo hakuna hotuba ya kuandika, dub au kuiga. Chagua video au faili ya sauti ambayo ina sauti.",
     "source_language_required": "Utambulisho wa mazungumzo haukuripoti lugha gani video hii inazungumzwa, kwa hivyo haiwezi kutafsiriwa hapa. Futa video katika Dubbing na uchague lugha yake ya chanzo, au chagua mfano wa utambuzi wa mazungumzo unaogundua lugha.",
     "transcription_media_tool": "Mahitaji ya transcription ffmpeg, ambayo VoiceStudio hakuweza kupata au kukimbia. Kufungua Mipangilio → zana Audio na matumizi Download / Kukarabati, au kufunga. ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: msimamizi wako mfuko) na kuanza tena. VoiceStudio. Unaweza pia pointi FFMPEG_PATH katika ffmpeg binary.",
+    "backend_connection_lost": "Muunganisho na seva ya nyuma ya VoiceStudio umekatika: imesimama, imeanza upya au bado haifanyi kazi. Angalia Settings → Logs → Backend, kisha ujaribu tena.",
     "transcription_pipe_lost": "backend alipoteza pato yake pipe kwa programu wakati transcribing (mpira kuvunjwa). Restart VoiceStudio na jaribu tena.",
     "reference_transcript_required": "sauti hii ya kumbukumbu clip haina transcript, ambayo injini hii inahitaji ku clone ni. Ongeza transcript kwa wasifu sauti, au kufunga hotuba-kwa-maandishi mfano hivyo inaweza kuwa transcribed moja kwa moja.",
     "gpu_oom": "GPU alikwenda nje ya kumbukumbu. Kufunga nyingine GPU-maombi nzito au unload mifano, kisha jaribu tena. Unaweza pia kuchagua CPU katika Settings → Mafanikio & Kifaa au kuchagua ndogo TTS injini.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Kusindika kifaa",
     "compute_device_env_pinned": "Pinned na OMNIVOICE_DEVICE mazingira kutofautiana",
     "perf_title": "Utendaji",
+    "omnivoice_runner_title": "Kiendeshi cha OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: haraka zaidi kwenye Apple Silicon, hushughulikia maombi kadhaa kwa wakati mmoja.",
+    "omnivoice_runner_load_failed": "Imeshindwa kusoma mpangilio wa kiendeshi cha OmniVoice.",
+    "omnivoice_runner_save_failed": "Imeshindwa kuhifadhi kiendeshi cha OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "Modeli ya MLX haijasakinishwa: inatumia PyTorch. Mipangilio → Maumbo: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX imeshindwa kupakia: inatumia PyTorch. Chagua MLX tena ili kujaribu upya.",
     "generate_timeout_cpu_note": "Kutumika wakati kizazi anaendesha juu ya CPU. Mara moja kuokolewa hapa, hii daima utawala CPU-familia kizazi — huru ya bajeti ya kasi juu.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Kuzuia torch.compile",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Picha ya juu",
     "layout_script": "Script kwanza",
     "layout_picture": "Picha kwanza"
+  },
+  "dubTracks": {
+    "original": "Sauti asili",
+    "dubbed": "Sauti iliyodabiwa",
+    "background": "Mandharinyuma",
+    "solo": "Peke yake",
+    "no_voice": "Sauti haijatenganishwa",
+    "no_dub": "Bado haijatengenezwa",
+    "no_background": "Hakuna mandharinyuma yaliyotenganishwa",
+    "other_timing": "Muda tofauti",
+    "preview_plays": "Inacheza hakikisho: wimbo mmoja haupatikani.",
+    "listen_only": "Kusikiliza tu. Uhamishaji haubadiliki."
   }
 }

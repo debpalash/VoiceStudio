@@ -122,6 +122,7 @@ GET /dub/segments-text/{job_id}
 GET /dub/speech-preview/{job_id}/{render_id}/{token}
 GET /dub/srt/{job_id}
 GET /dub/srt/{job_id}/{filename}
+GET /dub/stem/{job_id}/{stem}
 GET /dub/thumb/{job_id}
 GET /dub/tracks/{job_id}
 GET /dub/transcribe-stream/{job_id}
@@ -147,6 +148,7 @@ GET /engines/effects/presets
 GET /engines/llm
 GET /engines/omnivoice-gguf/gpu-offer
 GET /engines/omnivoice-gguf/quants
+GET /engines/omnivoice/runner
 GET /engines/sidecar/{engine_id}/install/status
 GET /engines/sonitranslate/status
 GET /engines/translation
@@ -316,6 +318,7 @@ POST /engines/diarisation/select
 POST /engines/omnivoice-gguf/gpu-offer
 POST /engines/omnivoice-gguf/quants/download
 POST /engines/omnivoice-gguf/quants/select
+POST /engines/omnivoice/runner
 POST /engines/select
 POST /engines/sidecar/{engine_id}/install
 POST /engines/sonitranslate/dub

@@ -122,3 +122,14 @@ def test_translated_section_anchors_stay_on_their_sections(path, anchor, english
     preceding = len(re.findall(r"^## ", translated[:match.start()], re.MULTILINE))
     expected = len(re.findall(r"^## ", source[:source.index(f"## {english}\n")], re.MULTILINE))
     assert preceding == expected, f"{path.name}: #{anchor} is on the wrong section"
+
+
+@pytest.mark.parametrize("path", _TRANSLATIONS, ids=lambda p: p.name)
+def test_translations_keep_every_paragraph(path):
+    """Headings alone hid a missing model licence note and disclaimer (#4911)."""
+    def paragraphs(file):
+        text = _FENCE.sub("", file.read_text(encoding="utf-8"))
+        blocks = re.split(r"\n\s*\n", text)
+        return sum(1 for block in blocks if re.match(r"[^\s<#|>!-]", block.strip()))
+
+    assert paragraphs(path) == paragraphs(_ROOT / "README.md"), f"{path.name} misses a paragraph"

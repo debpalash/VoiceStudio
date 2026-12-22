@@ -1342,6 +1342,14 @@
     "compute_device_title": "Beräkningsenhet",
     "compute_device_env_pinned": "Låst av miljövariabeln OMNIVOICE_DEVICE",
     "perf_title": "Prestanda",
+    "omnivoice_runner_title": "OmniVoice-motor",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: snabbare på Apple Silicon, hanterar flera förfrågningar samtidigt.",
+    "omnivoice_runner_load_failed": "Det gick inte att läsa inställningen för OmniVoice-motorn.",
+    "omnivoice_runner_save_failed": "Det gick inte att spara OmniVoice-motorn.",
+    "omnivoice_runner_fallback_not_installed": "MLX-modellen är inte installerad: PyTorch används. Inställningar → Modeller: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX kunde inte läsas in: PyTorch används. Välj MLX igen för att försöka på nytt.",
     "generate_timeout_cpu_note": "Används när genereringen körs på CPU:n. När den väl sparats här styr detta värde alltid CPU-generering — oberoende av den accelererade budgeten ovan.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Använd eager-läge",
@@ -3258,6 +3266,7 @@
     "no_audio_track": "Filen saknar ljudspår, så det finns inget tal att transkribera, dubba eller klona. Välj en video- eller ljudfil som innehåller ljud.",
     "source_language_required": "Taligenkänningen rapporterade inte vilket språk som talas i videon, så den kan inte översättas här. Öppna videon i Dubbning och välj källspråket, eller välj en taligenkänningsmodell som identifierar språket.",
     "transcription_media_tool": "Transkribering kräver ffmpeg, som VoiceStudio inte kunde hitta eller köra. Öppna Inställningar → Ljudverktyg och använd Ladda ned/Reparera, eller installera ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: din pakethanterare) och starta om VoiceStudio. Du kan också peka FFMPEG_PATH mot en ffmpeg-fil.",
+    "backend_connection_lost": "Anslutningen till VoiceStudios backend bröts: den har stoppats, startats om eller körs inte ännu. Kontrollera Settings → Logs → Backend och försök igen.",
     "transcription_pipe_lost": "Backend förlorade sin utdatakanal till appen under transkriberingen (broken pipe). Starta om VoiceStudio och försök igen.",
     "reference_transcript_required": "Referensklippet för den här rösten saknar transkription, vilket den här motorn behöver för att klona den. Lägg till transkriptionen i röstprofilen eller installera en taligenkänningsmodell så att den kan transkriberas automatiskt.",
     "gpu_oom": "GPU:n fick slut på minne. Stäng andra GPU-tunga appar eller avlasta modeller och försök igen. Du kan också välja CPU under Inställningar → Prestanda och enhet eller välja en mindre TTS-motor.",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Hög bild",
     "layout_script": "Manus först",
     "layout_picture": "Bild först"
+  },
+  "dubTracks": {
+    "original": "Originalröst",
+    "dubbed": "Dubbad röst",
+    "background": "Bakgrund",
+    "solo": "Solo",
+    "no_voice": "Rösten är inte separerad",
+    "no_dub": "Inte genererad än",
+    "no_background": "Ingen separerad bakgrund",
+    "other_timing": "Annan timing",
+    "preview_plays": "Förhandsvisningen spelas: ett spår saknas.",
+    "listen_only": "Endast för lyssning. Exporten ändras inte."
   }
 }

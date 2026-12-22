@@ -1364,6 +1364,14 @@
     "compute_device_title": "Urządzenie obliczeniowe",
     "compute_device_env_pinned": "Przypięte przez zmienną środowiskową OMNIVOICE_DEVICE",
     "perf_title": "Wydajność",
+    "omnivoice_runner_title": "Silnik OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: szybszy na Apple Silicon, obsługuje kilka żądań naraz.",
+    "omnivoice_runner_load_failed": "Nie udało się odczytać ustawienia silnika OmniVoice.",
+    "omnivoice_runner_save_failed": "Nie udało się zapisać silnika OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "Model MLX nie jest zainstalowany: używany jest PyTorch. Ustawienia → Modele: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "Nie udało się załadować MLX: używany jest PyTorch. Wybierz MLX ponownie, aby spróbować jeszcze raz.",
     "generate_timeout_cpu_note": "Używany, gdy generowanie działa na CPU. Po zapisaniu tutaj ta wartość zawsze rządzi generowaniem na CPU — niezależnie od przyspieszonego budżetu powyżej.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Użyj trybu eager",
@@ -3308,6 +3316,7 @@
     "no_audio_track": "Ten plik nie ma ścieżki dźwiękowej, więc nie ma mowy do transkrypcji, dubbingu ani klonowania. Wybierz plik wideo lub audio zawierający dźwięk.",
     "source_language_required": "Rozpoznawanie mowy nie podało, w jakim języku mówi się w tym filmie, więc nie można go tu przetłumaczyć. Otwórz film w Dubbingu i wybierz język źródłowy albo wybierz model rozpoznawania mowy, który wykrywa język.",
     "transcription_media_tool": "Transkrypcja wymaga ffmpeg, którego VoiceStudio nie mogło znaleźć lub uruchomić. Otwórz Ustawienia → Narzędzia audio i użyj Pobierz/Napraw albo zainstaluj ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: menedżer pakietów) i uruchom VoiceStudio ponownie. Możesz też wskazać plik ffmpeg w FFMPEG_PATH.",
+    "backend_connection_lost": "Utracono połączenie z backendem VoiceStudio: został zatrzymany, uruchomiony ponownie lub jeszcze nie działa. Sprawdź Settings → Logs → Backend i spróbuj ponownie.",
     "transcription_pipe_lost": "Backend utracił kanał wyjściowy do aplikacji podczas transkrypcji (broken pipe). Uruchom VoiceStudio ponownie i spróbuj jeszcze raz.",
     "reference_transcript_required": "Klip referencyjny tego głosu nie ma transkrypcji, której ten silnik potrzebuje do sklonowania głosu. Dodaj transkrypcję do profilu głosu lub zainstaluj model rozpoznawania mowy, aby transkrybować ją automatycznie.",
     "gpu_oom": "Procesorowi graficznemu zabrakło pamięci. Zamknij inne aplikacje mocno obciążające GPU lub wyładuj modele, a potem spróbuj ponownie. Możesz też wybrać CPU w Ustawienia → Wydajność i urządzenie albo mniejszy silnik TTS.",
@@ -4956,5 +4965,17 @@
     "layout_portrait": "Wysoki obraz",
     "layout_script": "Najpierw skrypt",
     "layout_picture": "Najpierw obraz"
+  },
+  "dubTracks": {
+    "original": "Głos oryginalny",
+    "dubbed": "Głos dubbingu",
+    "background": "Tło",
+    "solo": "Solo",
+    "no_voice": "Głos nierozdzielony",
+    "no_dub": "Jeszcze nie wygenerowano",
+    "no_background": "Brak oddzielonego tła",
+    "other_timing": "Inne taktowanie",
+    "preview_plays": "Gra podgląd: jedna ścieżka jest niedostępna.",
+    "listen_only": "Tylko do odsłuchu. Eksport się nie zmienia."
   }
 }

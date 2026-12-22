@@ -728,6 +728,7 @@
     "no_audio_track": "Ez a fájl nem tartalmaz hangsávot, így nincs beszéd, amelyet átírni, szinkronizálni vagy klónozni lehet.Válasszon egy hangot tartalmazó videó- vagy hangfájlt.",
     "source_language_required": "A beszédfelismerő nem jelentette, hogy milyen nyelven beszélnek a videóban, így itt nem lehet lefordítani. Nyissa meg a videót a Szinkronizálás alkalmazásban, és válassza ki a forrásnyelvet, vagy válasszon egy olyan beszédfelismerő modellt, amely felismeri a nyelvet.",
     "transcription_media_tool": "Transcription needs ffmpeg, amelyet VoiceStudio nem talált vagy nem futtatott. Nyissa meg a Beállítások → Hangeszközök menüpontot, és használja a Letöltés/javítás lehetőséget, vagy telepítse az ffmpeg-et (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: a csomagkezelő), majd indítsa újra a VoiceStudio-t. A FFMPEG_PATH-et egy ffmpeg binárisra is mutathatjuk.",
+    "backend_connection_lost": "Megszakadt a kapcsolat a VoiceStudio háttérrendszerével: leállt, újraindult vagy még nem fut. Nézze meg a Settings → Logs → Backend oldalt, majd próbálja újra.",
     "transcription_pipe_lost": "A backend elvesztette a kimeneti csövet az alkalmazáshoz az átírás közben (törött cső). Indítsa újra VoiceStudio és próbálja újra.",
     "reference_transcript_required": "A hang referencia klipje nem tartalmaz átiratot, amire a motornak szüksége van a klónozáshoz. Adja hozzá az átiratot a hangprofilhoz, vagy telepítsen egy beszéd-szöveg modellt, hogy automatikusan átiratozható legyen.",
     "gpu_oom": "A GPU memória elfogyott, zárja be a többi GPUnagy teljesítményű alkalmazást vagy töltse le a modelleket, majd próbálja újra. A Beállítások → Teljesítmény és eszköz menüpontban kiválaszthatja a CPU lehetőséget, vagy kiválasztahat egy kisebb TTS motort.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Feldolgozó eszköz",
     "compute_device_env_pinned": "A OMNIVOICE_DEVICE környezeti változó által rögzített",
     "perf_title": "Teljesítmény",
+    "omnivoice_runner_title": "OmniVoice futtató",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: gyorsabb Apple Siliconon, egyszerre több kérést is kezel.",
+    "omnivoice_runner_load_failed": "Az OmniVoice futtató beállítása nem olvasható.",
+    "omnivoice_runner_save_failed": "Az OmniVoice futtató nem menthető.",
+    "omnivoice_runner_fallback_not_installed": "Az MLX modell nincs telepítve: PyTorch fut. Beállítások → Modellek: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "Az MLX nem töltődött be: PyTorch fut. Az újrapróbáláshoz válaszd ismét az MLX-et.",
     "generate_timeout_cpu_note": "Ha a generáció a CPU-en fut, akkor használjuk. Ha egyszer elmentjük, akkor ez mindig irányítja a CPU-család generációt — függetlenül a fent említett gyorsított költségvetéstől.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "A torch.compile letiltása",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Magas kép",
     "layout_script": "Elsőként a szkript",
     "layout_picture": "Kép először"
+  },
+  "dubTracks": {
+    "original": "Eredeti hang",
+    "dubbed": "Szinkronhang",
+    "background": "Háttér",
+    "solo": "Szóló",
+    "no_voice": "A hang nincs leválasztva",
+    "no_dub": "Még nincs legenerálva",
+    "no_background": "Nincs leválasztott háttér",
+    "other_timing": "Eltérő időzítés",
+    "preview_plays": "Az előnézet szól: egy sáv nem érhető el.",
+    "listen_only": "Csak meghallgatásra. Az export nem változik."
   }
 }

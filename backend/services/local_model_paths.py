@@ -398,6 +398,8 @@ def change(family: str, engine_id: str, path: str | None) -> dict:
             return state(family, engine_id)
         # Only evict this engine, never an unrelated active engine.
         inst = tts._ENGINE_INSTANCES.pop(cls, None)
+        if inst is not None:
+            tts._mark_dropped(inst)
         active = tts._active_instance if tts._active_instance_id == engine_id else None
         if active is not None:
             tts.reset_active_backend()

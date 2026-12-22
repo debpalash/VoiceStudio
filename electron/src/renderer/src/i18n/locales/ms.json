@@ -728,6 +728,7 @@
     "no_audio_track": "Fail ini tiada trek audio, jadi tiada ucapan untuk ditranskripsikan, diduplikasi atau diklon. Pilih fail video atau audio yang mengandungi bunyi.",
     "source_language_required": "Pengenalan ucapan tidak melaporkan bahasa mana video ini diucapkan, jadi ia tidak boleh diterjemah di sini. Buka video dalam Dubbing dan pilih bahasa sumbernya, atau pilih model pengenalan percakapan yang mengesan bahasa.",
     "transcription_media_tool": "Transkripsi memerlukan ffmpeg, yang mana VoiceStudio tidak dapat dijumpai atau dilaksanakan. Buka Tetapan → Alat Audio dan gunakan Muat turun/Perbaiki, atau pasang ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: pengurus pakej anda) dan mulakan semula VoiceStudio. Anda juga boleh tunjukkan FFMPEG_PATH pada binari ffmpeg.",
+    "backend_connection_lost": "Sambungan ke backend VoiceStudio terputus: ia telah berhenti, dimulakan semula atau belum berjalan. Semak Settings → Logs → Backend, kemudian cuba lagi.",
     "transcription_pipe_lost": "Bahagian belakang kehilangan paip outputnya ke aplikasi semasa mentranskripsikan (paip rosak). Mula semula VoiceStudio dan cuba lagi.",
     "reference_transcript_required": "Klip rujukan suara ini tiada transkripsi, yang memerlukan enjin ini untuk mengklonkannya. Tambah transkripsi ke profil suara, atau pasang model percakapan-ke-teks supaya ia boleh ditranskripsikan secara automatik.",
     "gpu_oom": "GPU kehabisan memori. Tutup aplikasi GPUberat lain atau muatkan model, kemudian cuba lagi. Anda juga boleh pilih CPU dalam Tetapan → Prestasi & Peranti atau pilih enjin TTS yang lebih kecil.",
@@ -1633,6 +1634,14 @@
     "compute_device_title": "Peranti pemprosesan",
     "compute_device_env_pinned": "Dipinjam oleh pembolehubah persekitaran OMNIVOICE_DEVICE",
     "perf_title": "Prestasi",
+    "omnivoice_runner_title": "Pelari OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: lebih pantas pada Apple Silicon, mengendalikan beberapa permintaan serentak.",
+    "omnivoice_runner_load_failed": "Tetapan pelari OmniVoice tidak dapat dibaca.",
+    "omnivoice_runner_save_failed": "Pelari OmniVoice tidak dapat disimpan.",
+    "omnivoice_runner_fallback_not_installed": "Model MLX belum dipasang: menggunakan PyTorch. Tetapan → Model: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX gagal dimuatkan: menggunakan PyTorch. Pilih MLX sekali lagi untuk mencuba semula.",
     "generate_timeout_cpu_note": "Digunakan bila penjanaan berjalan pada CPU. Sebaik sahaja disimpan di sini, ini sentiasa memerintah penjanaan keluarga CPU- bebas dari bajet dipercepat di atas.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Lumpuhkan torch.compile",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "Gambar tinggi",
     "layout_script": "Skrip pertama",
     "layout_picture": "Gambar pertama"
+  },
+  "dubTracks": {
+    "original": "Suara asal",
+    "dubbed": "Suara alih suara",
+    "background": "Latar",
+    "solo": "Solo",
+    "no_voice": "Suara belum dipisahkan",
+    "no_dub": "Belum dijana",
+    "no_background": "Tiada latar berasingan",
+    "other_timing": "Pemasaan berbeza",
+    "preview_plays": "Memainkan pratonton: satu trek tidak tersedia.",
+    "listen_only": "Untuk didengar sahaja. Eksport tidak berubah."
   }
 }

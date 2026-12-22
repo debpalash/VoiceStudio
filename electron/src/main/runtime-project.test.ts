@@ -8,6 +8,7 @@ import {
   mkdtemp,
   mkdir,
   readFile,
+  realpath,
   rm,
   symlink,
   writeFile,
@@ -15,7 +16,7 @@ import {
   utimes,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { downloadRuntimeInstaller } from './runtime-download';
 import { createHash } from 'node:crypto';
 import {
@@ -91,6 +92,7 @@ vi.mock('./wheel-prefetch', async (importOriginal) => {
 vi.mock('node:fs/promises', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:fs/promises')>()),
   statfs: vi.fn(async () => ({ bavail: 100 * 1024 ** 3, bsize: 1 })),
+  realpath: vi.fn((await importOriginal<typeof import('node:fs/promises')>()).realpath),
 }));
 const roots: string[] = [];
 async function fixture() {
@@ -713,6 +715,40 @@ describe('packaged runtime setup', () => {
       expect(syncEnv?.[key]).toBe(join(project, '..', '.tmp'));
     expect(syncEnv?.UV_PYTHON_INSTALL_DIR).toBe(join(project, '..', '.python'));
   });
+  // #4835: a Store app's AppData writes land in its package folder, and uv's
+  // junctions keep the unredirected path.
+  it('gives uv the real folder when Windows redirects a Store app', async () => {
+    forcePlatform('win32');
+    const { bundle, project } = await fixture();
+    const store = join(dirname(project), 'Packages', 'Yupcha_x', 'LocalCache', 'Roaming');
+    const actual = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    vi.mocked(realpath).mockImplementation((async (path: string) =>
+      path.includes('.write-probe-')
+        ? join(store, 'runtime', basename(path))
+        : actual.realpath(path)) as typeof realpath);
+    const run = vi.fn(
+      async (_command: string, _args: string[], _cwd: string, _env?: NodeJS.ProcessEnv) => {
+        await interpreter(project);
+      },
+    );
+    try {
+      await installRuntime(
+        bundle,
+        project,
+        'uv',
+        run,
+        new AbortController().signal,
+        undefined,
+        'global',
+      );
+    } finally {
+      vi.mocked(realpath).mockImplementation(actual.realpath);
+    }
+    const env = run.mock.calls.find(([, args]) => args[0] === 'sync')?.[3];
+    expect(env?.UV_PYTHON_INSTALL_DIR).toBe(join(store, '.python'));
+    expect(env?.UV_CACHE_DIR).toBe(join(store, '.uv-cache'));
+    expect(env?.UV_PROJECT_ENVIRONMENT).toBe(join(project, '.venv'));
+  });
   // #3411: uv cannot resume, and a cancelled uv leaves its partial wheel in the
   // cache. Retry must drop those leftovers yet reuse every finished download.
   it('drops partial downloads from a cancelled attempt and keeps finished wheels', async () => {
@@ -1299,7 +1335,9 @@ describe('packaged runtime setup', () => {
   it('repairs a read-only project and leftovers an older stage left behind (#4764)', async () => {
     const { bundle, project } = await fixture();
     await stageRuntimeSources(bundle, project);
-    await cp(join(project, 'vendor'), join(project, '.previous-vendor-wheels'), { recursive: true });
+    await cp(join(project, 'vendor'), join(project, '.previous-vendor-wheels'), {
+      recursive: true,
+    });
     await makeReadOnly(join(project, '.previous-vendor-wheels'));
     await makeReadOnly(join(project, 'backend'));
     await makeReadOnly(join(project, 'uv.lock'));
@@ -1629,7 +1667,8 @@ describe('packaged runtime setup', () => {
       installRuntime(bundle, project, 'uv', run, signal, undefined, 'global', {
         log: (line) => logs.push(line),
       });
-    const pip = () => run.mock.calls.filter(([, args]) => args[0] === 'pip').map(([, args]) => args);
+    const pip = () =>
+      run.mock.calls.filter(([, args]) => args[0] === 'pip').map(([, args]) => args);
     const downloads = join(project, '..', '.tmp', 'cudnn8-wheel');
     return { bundle, project, sitePackages, run, logs, install, pip, downloads };
   }

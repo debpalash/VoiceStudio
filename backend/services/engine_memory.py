@@ -61,8 +61,29 @@ def _evict_instance_cache(keep_cls) -> list[str]:
                 logger.warning("evict: %s.unload() failed", getattr(cls, "id", cls.__name__),
                                exc_info=True)
             _ENGINE_INSTANCES.pop(cls, None)
+            tts_backend._mark_dropped(inst)
             evicted.append(getattr(cls, "id", cls.__name__))
     return evicted
+
+
+async def release_omnivoice_core() -> bool:
+    """Unload the PyTorch OmniVoice singleton unless a job holds it. Never raises."""
+    from services import tts_backend
+
+    try:
+        import services.model_manager as mm
+
+        # Freeing device memory blocks (gc, cudaFree, sidecar shutdown);
+        # off the event loop so other requests keep being served (#3558).
+        # The engine-cache lock covers only the in-use check; the model
+        # lock, held throughout, keeps a load from interleaving.
+        async with mm._model_lock:
+            with tts_backend._ENGINE_CACHE_LOCK:
+                core_busy = tts_backend._ENGINE_IN_USE.get(tts_backend.OmniVoiceBackend)
+            return bool(not core_busy and await mm.run_release(mm.unload_shared_model))
+    except Exception:  # noqa: BLE001
+        logger.warning("evict: VoiceStudio core unload failed", exc_info=True)
+        return False
 
 
 async def evict_other_tts_engines(keep_id: str) -> list[str]:
@@ -85,21 +106,8 @@ async def evict_other_tts_engines(keep_id: str) -> list[str]:
     evicted: list[str] = []
 
     # The VoiceStudio core singleton — only when the incoming engine isn't it.
-    if keep_id != "omnivoice":
-        try:
-            import services.model_manager as mm
-
-            # Freeing device memory blocks (gc, cudaFree, sidecar shutdown);
-            # off the event loop so other requests keep being served (#3558).
-            # The engine-cache lock covers only the in-use check; the model
-            # lock, held throughout, keeps a load from interleaving.
-            async with mm._model_lock:
-                with tts_backend._ENGINE_CACHE_LOCK:
-                    core_busy = tts_backend._ENGINE_IN_USE.get(tts_backend.OmniVoiceBackend)
-                if not core_busy and await mm.run_release(mm.unload_shared_model):
-                    evicted.append("omnivoice")
-        except Exception:  # noqa: BLE001
-            logger.warning("evict: VoiceStudio core unload failed", exc_info=True)
+    if keep_id != "omnivoice" and await release_omnivoice_core():
+        evicted.append("omnivoice")
 
     # Every other in-process / sidecar engine instance.
     import services.model_manager as mm

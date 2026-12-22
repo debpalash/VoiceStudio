@@ -733,6 +733,7 @@
     "no_audio_track": "Ова датотека нема аудио- песму, па нема говора за транскрипцију, дублирање или клонирање. Изаберите видео- или аудиодатуме који садрже звук.",
     "source_language_required": "Препознавање говора није пријавило на ком језику је видео приказан, тако да овде не може бити преведен. Отворите видео у Дуббинг и изаберите изворни језик, или изаберите модел препознавања говора који детектује језик.",
     "transcription_media_tool": "Транскрипција захтева ffmpeg, који VoiceStudio није могао да пронађе или покрене. Отворите Поставке → Аудио алати и користе Преузимање/Поправка, или инсталирајте ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: your package manager) и поново покрените VoiceStudio. Такође можете показати FFMPEG_PATH на ffmpeg бинарни.",
+    "backend_connection_lost": "Веза са позадинским системом VoiceStudio је прекинута: заустављен је, поново покренут или још не ради. Проверите Settings → Logs → Backend и покушајте поново.",
     "transcription_pipe_lost": "Задњи крај је изгубио излазну цеви за апликацију током транскрипције (покварена цевка). Рестарт VoiceStudio и покушајте поново.",
     "reference_transcript_required": "Референтни снимак овог гласа нема транскрипт, који је овој машини потребан да га клонира. Додај транскрипт гласовном профилу или инсталирај модел говора у текст како би се могао аутоматски транскрибовати.",
     "gpu_oom": "GPU је остао без меморије. Затворите друге GPUапликације или деактивирајте моделе, а онда поново покушајте. Такође можете изабрати CPU у Поставке → Перформансе и уређај или изабрати мањи TTS мотор.",
@@ -1644,6 +1645,14 @@
     "compute_device_title": "Процесорски уређај",
     "compute_device_env_pinned": "Припијењено променљивом окружења OMNIVOICE_DEVICE",
     "perf_title": "Учинак",
+    "omnivoice_runner_title": "Покретач за OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: брже на Apple Silicon-у, обрађује више захтева одједном.",
+    "omnivoice_runner_load_failed": "Није могуће прочитати подешавање покретача за OmniVoice.",
+    "omnivoice_runner_save_failed": "Није могуће сачувати покретач за OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "MLX модел није инсталиран: користи се PyTorch. Подешавања → Модели: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLX није учитан: користи се PyTorch. Поново изаберите MLX за нови покушај.",
     "generate_timeout_cpu_note": "Користи се када генерација ради на CPU. Када се једном сачува овде, ово увек управља CPU-фамилијском генерацијом - независно од убрзане буџетне вредности изнад.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Оневољавање торч. компила",
@@ -4928,5 +4937,17 @@
     "layout_portrait": "Високе слике",
     "layout_script": "Скрипта прво",
     "layout_picture": "Прва слика"
+  },
+  "dubTracks": {
+    "original": "Изворни глас",
+    "dubbed": "Синхронизовани глас",
+    "background": "Позадина",
+    "solo": "Соло",
+    "no_voice": "Глас није одвојен",
+    "no_dub": "Још није генерисано",
+    "no_background": "Нема одвојене позадине",
+    "other_timing": "Другачији тајминг",
+    "preview_plays": "Свира преглед: једна нумера није доступна.",
+    "listen_only": "Само за слушање. Извоз се не мења."
   }
 }

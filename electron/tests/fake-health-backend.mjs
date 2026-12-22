@@ -188,6 +188,13 @@ export const DEFAULT_FIXTURES = {
   '/model/loaded': { models: [] },
   '/engines/translation': { active: null, engines: [] },
   '/engines/diarisation': { active: 'off', options: [] },
+  '/engines/omnivoice/runner': {
+    runner: 'pytorch',
+    runners: ['pytorch', 'mlx'],
+    mlx_available: false,
+    mlx_reason: 'not_installed',
+    env_override: false,
+  },
   '/engines/omnivoice-gguf/gpu-offer': {
     eligible: false,
     answer: null,

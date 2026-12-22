@@ -1342,6 +1342,14 @@
     "compute_device_title": "計算デバイス",
     "compute_device_env_pinned": "環境変数 OMNIVOICE_DEVICE により固定されています",
     "perf_title": "パフォーマンス",
+    "omnivoice_runner_title": "OmniVoice ランナー",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: Apple Silicon で高速、複数のリクエストを同時に処理します。",
+    "omnivoice_runner_load_failed": "OmniVoice ランナーの設定を読み込めませんでした。",
+    "omnivoice_runner_save_failed": "OmniVoice ランナーを保存できませんでした。",
+    "omnivoice_runner_fallback_not_installed": "MLXモデルが未インストールのため、PyTorchを使用します。設定 → モデル：OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "MLXを読み込めなかったため、PyTorchを使用します。再試行するにはMLXをもう一度選択してください。",
     "generate_timeout_cpu_note": "生成が CPU 上で実行される場合に使用されます。ここで保存すると、この値は上のアクセラレーテッド予算とは関係なく、常に CPU での生成を管理します。",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Eager モードを使う",
@@ -3258,6 +3266,7 @@
     "no_audio_track": "このファイルには音声トラックがないため、文字起こし・吹き替え・クローンする音声がありません。音声を含む動画または音声ファイルを選んでください。",
     "source_language_required": "音声認識がこの動画の話し言葉を報告しなかったため、ここでは翻訳できません。吹き替えで動画を開いて元の言語を選ぶか、言語を検出できる音声認識モデルを選んでください。",
     "transcription_media_tool": "文字起こしには ffmpeg が必要ですが、VoiceStudio は見つけられないか実行できませんでした。設定 → オーディオツールを開いてダウンロード/修復を使うか、ffmpeg をインストール（macOS: brew install ffmpeg、Windows: winget install Gyan.FFmpeg、Linux: お使いのパッケージマネージャー）して VoiceStudio を再起動してください。FFMPEG_PATH を ffmpeg のファイルに向けることもできます。",
+    "backend_connection_lost": "VoiceStudio のバックエンドとの接続が切れました。停止または再起動したか、まだ起動していません。Settings → Logs → Backend を確認してから、もう一度お試しください。",
     "transcription_pipe_lost": "文字起こし中にバックエンドがアプリへの出力パイプを失いました（broken pipe）。VoiceStudio を再起動してもう一度お試しください。",
     "reference_transcript_required": "この音声のリファレンスクリップには文字起こしがなく、このエンジンがクローンするために必要です。ボイスプロファイルに文字起こしを追加するか、自動で文字起こしできるよう音声認識モデルをインストールしてください。",
     "gpu_oom": "GPU のメモリが不足しました。GPU を多く使う他のアプリを閉じるかモデルをアンロードしてから、もう一度お試しください。設定 → パフォーマンスとデバイスで CPU を選ぶか、より小さな TTS エンジンを選ぶこともできます。",
@@ -4900,5 +4909,17 @@
     "layout_portrait": "縦長の映像",
     "layout_script": "台本を優先",
     "layout_picture": "映像を優先"
+  },
+  "dubTracks": {
+    "original": "元の音声",
+    "dubbed": "吹き替え音声",
+    "background": "背景音",
+    "solo": "ソロ",
+    "no_voice": "音声は未分離",
+    "no_dub": "未生成",
+    "no_background": "分離した背景音なし",
+    "other_timing": "タイミングが異なります",
+    "preview_plays": "プレビューを再生中：使えないトラックがあります。",
+    "listen_only": "試聴のみ。書き出しは変わりません。"
   }
 }

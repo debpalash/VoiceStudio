@@ -733,6 +733,7 @@
     "no_audio_track": "Aquest fitxer no té cap pista d' àudio, per tant no hi ha cap veu per transcriure, doblar o clonar. Escolliu un fitxer de vídeo o àudio que contingui so.",
     "source_language_required": "El reconeixement de veu no ha informat en quin idioma es parla aquest vídeo, per tant no es pot traduir aquí. Obreu el vídeo en Doblatge i escolliu l' idioma d' origen, o escolliu un model de reconeixement de veu que detecti l' idioma.",
     "transcription_media_tool": "La transcripció necessita ffmpeg, que VoiceStudio no ha pogut trobar o executar. Obre Arranjament → Eines d'àudio i usa Baixa/Repara, o instal·la. ffmpeg (macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; Linux: el vostre gestor de paquets) i reinicieu. VoiceStudio. També podeu apuntar FFMPEG_PATH a un binari ffmpeg.",
+    "backend_connection_lost": "S'ha perdut la connexió amb el servidor de VoiceStudio: s'ha aturat, s'ha reiniciat o encara no s'executa. Consulteu Settings → Logs → Backend i torneu-ho a provar.",
     "transcription_pipe_lost": "El dorsal ha perdut el conducte de sortida a l' aplicació en transcriure (canal trencat). Reinicieu VoiceStudio i torneu- ho a provar.",
     "reference_transcript_required": "El clip de referència d' aquesta veu no té transcripció, que aquest motor necessita per clonar- la. Afegiu la transcripció al perfil de veu, o instal· leu un model de veu a text per a que es pugui transcriure automàticament.",
     "gpu_oom": "El GPU s' ha quedat sense memòria. Tanca altres aplicacions GPUo descarrega els models, i torna a provar- ho. També pots escollir CPU a Arranjament → Rendiment i dispositiu o seleccionar un motor TTS més petit.",
@@ -1644,6 +1645,14 @@
     "compute_device_title": "Dispositiu de processament",
     "compute_device_env_pinned": "Fixat per la variable d' entorn OMNIVOICE_DEVICE",
     "perf_title": "Rendiment",
+    "omnivoice_runner_title": "Executor d’OmniVoice",
+    "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
+    "omnivoice_runner_mlx": "OmniVoice MLX",
+    "omnivoice_runner_help": "MLX: més ràpid amb Apple Silicon, gestiona diverses peticions alhora.",
+    "omnivoice_runner_load_failed": "No s’ha pogut llegir la configuració de l’executor d’OmniVoice.",
+    "omnivoice_runner_save_failed": "No s’ha pogut desar l’executor d’OmniVoice.",
+    "omnivoice_runner_fallback_not_installed": "Model MLX no instal·lat: s’usa PyTorch. Configuració → Plantilles: OmniVoice MLX",
+    "omnivoice_runner_fallback_load_failed": "No s’ha pogut carregar MLX: s’usa PyTorch. Torna a triar MLX per reintentar-ho.",
     "generate_timeout_cpu_note": "S' usa quan la generació s' executa en el CPU. Una vegada desat aquí, sempre governa la generació de la família CPU- independentment del pressupost accelerat anterior.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Desactiva torch.compile",
@@ -4928,5 +4937,17 @@
     "layout_portrait": "Imatge alta",
     "layout_script": "Primer l' script",
     "layout_picture": "Primer la imatge"
+  },
+  "dubTracks": {
+    "original": "Veu original",
+    "dubbed": "Veu doblada",
+    "background": "Fons",
+    "solo": "Solo",
+    "no_voice": "Veu no separada",
+    "no_dub": "Encara no generada",
+    "no_background": "Sense fons separat",
+    "other_timing": "Temporització diferent",
+    "preview_plays": "Sona la previsualització: falta una pista.",
+    "listen_only": "Només per escoltar. L’exportació no canvia."
   }
 }

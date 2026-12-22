@@ -652,6 +652,11 @@ async def install_model(req: InstallModelRequest):
             status_code=400,
             detail="Remote model installation is unavailable; target must be 'local'.",
         )
+    if model_spec.get("accept_before_download"):
+        # 403 `model_licence_required`: the app shows the terms, then the
+        # user presses Download again.
+        from services.model_acceptance import ensure_accepted
+        await asyncio.to_thread(ensure_accepted, [hub_repo])
     # Cooldown guard — don't retry if the same model just failed.
     import time as _time_check
     _sweep_cooldowns(_time_check.time())  # bound the dict (MM2-06)

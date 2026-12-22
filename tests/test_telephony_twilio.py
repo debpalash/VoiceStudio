@@ -775,3 +775,13 @@ def test_gateway_listener_exposes_only_twilio_routes(store, monkeypatch):
         assert stopped["running"] is False
 
     asyncio.run(scenario())
+
+
+def test_audio_from_a_runner_switched_mid_render_is_not_cached(store, fake_engine, monkeypatch):
+    """The key names one runner; synthesis picks the runner itself, later."""
+    key = session._speech_key("Hello.", "", "fake-phone", "")
+    monkeypatch.setattr(session, "_engine_key", lambda engine: "the-other-runner")
+    render = session._Render()
+    asyncio.run(session._produce(key, render, "Hello.", "", "fake-phone", ""))
+    assert render.chunks and render.error is None  # the caller still hears it
+    assert session.ulaw_cache.get(key) is None

@@ -157,3 +157,103 @@ it('serves hashed renderer /assets/* with immutable Cache-Control and index.html
     removeTempDir(root);
   }
 });
+
+async function upload(handler: (request: Request) => Promise<Response>, signal?: AbortSignal) {
+  return handler(
+    new Request(`${APP_ORIGIN}/api/convert`, {
+      method: 'POST',
+      headers: { 'content-type': 'multipart/form-data; boundary=x' },
+      body: '--x--',
+      signal,
+    }),
+  );
+}
+
+async function withBackend(
+  onRequest: Parameters<typeof createServer>[1],
+  run: (handler: (request: Request) => Promise<Response>) => Promise<void>,
+) {
+  const server = createServer(onRequest);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port } = server.address() as AddressInfo;
+    installAppProtocol(
+      () => `http://127.0.0.1:${port}`,
+      '/unused',
+    );
+    await run(mocks.handle.mock.lastCall![1]);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+// #4905: Node's fetch rejects after 300 s without response headers, and a
+// conversion sends none until it is done. The upload must not depend on it.
+it('waits for a slow upload response without the fetch header limit (#4905)', async () => {
+  vi.stubGlobal('fetch', () =>
+    Promise.reject(Object.assign(new TypeError('fetch failed'), { code: 'UND_ERR_HEADERS_TIMEOUT' })),
+  );
+  try {
+    await withBackend(
+      (req, res) => {
+        req.resume();
+        setTimeout(() => res.end('converted'), 50);
+      },
+      async (handler) => {
+        const response = await upload(handler);
+        expect(response.status).toBe(200);
+        expect(await response.text()).toBe('converted');
+      },
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('says the connection was lost when the backend dies mid-upload request', async () => {
+  await withBackend(
+    (req) => {
+      req.resume();
+      req.on('end', () => req.socket.destroy());
+    },
+    async (handler) => {
+      const response = await upload(handler);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ code: 'backend_connection_lost' });
+    },
+  );
+});
+
+it('cancels the backend request when the renderer cancels an upload', async () => {
+  const controller = new AbortController();
+  let closed!: () => void;
+  const backendClosed = new Promise<void>((resolve) => {
+    closed = resolve;
+  });
+  await withBackend(
+    (req, res) => {
+      req.resume();
+      res.on('close', closed);
+      req.on('end', () => controller.abort());
+    },
+    async (handler) => {
+      expect((await upload(handler, controller.signal)).status).toBe(503);
+      await backendClosed;
+    },
+  );
+});
+
+it('refuses to replay an upload at a redirect', async () => {
+  await withBackend(
+    (req, res) => {
+      req.resume();
+      res.writeHead(307, { location: 'http://example.invalid/' }).end();
+    },
+    async (handler) => {
+      const response = await upload(handler);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ detail: 'Backend unreachable: unexpected redirect' });
+    },
+  );
+});

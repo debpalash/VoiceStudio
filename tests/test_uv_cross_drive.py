@@ -132,6 +132,36 @@ def test_uv_env_respects_user_pinned_python_dir(tmp_path, monkeypatch):
     assert env["UV_PYTHON_INSTALL_DIR"] == str(tmp_path / "my-pythons")
 
 
+@pytest.mark.parametrize("redirected", ["engines", "appdata"])
+def test_uv_env_stays_in_a_store_apps_real_folder(tmp_path, monkeypatch, redirected):
+    """#4835: a Microsoft Store app's AppData writes are redirected, and uv's
+    junctions dangle there, even with the cache on uv's own volume."""
+    store = tmp_path / "Packages" / "Yupcha_x" / "LocalCache" / "Roaming"
+    store.mkdir(parents=True)
+    engines = tmp_path / "engines"
+    appdata = tmp_path / "appdata"
+    source = engines if redirected == "engines" else appdata
+    real = os.path.realpath
+
+    def fake_realpath(path, **kwargs):
+        if os.path.dirname(str(path)) == str(source):
+            return str(store / os.path.basename(str(path)))
+        return real(path, **kwargs)
+
+    monkeypatch.delenv("UV_CACHE_DIR", raising=False)
+    monkeypatch.delenv("UV_PYTHON_INSTALL_DIR", raising=False)
+    monkeypatch.setenv("APPDATA", str(appdata))
+    monkeypatch.setattr(si, "_default_uv_cache_root", lambda: tmp_path / "uv")
+    monkeypatch.setattr(si.os.path, "realpath", fake_realpath)
+    monkeypatch.setattr(si.sys, "platform", "win32")
+    env = si.uv_subprocess_env(engines)
+
+    base = store if redirected == "engines" else engines
+    assert env["UV_PYTHON_INSTALL_DIR"] == str(base / ".uv-python")
+    assert env["UV_CACHE_DIR"] == str(base / ".uv-cache")
+    assert not list(source.glob(".store-probe-*"))
+
+
 def test_default_uv_cache_root_is_absolute():
     root = si._default_uv_cache_root()
     assert root.is_absolute()

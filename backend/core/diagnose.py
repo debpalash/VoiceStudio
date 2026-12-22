@@ -212,7 +212,8 @@ def _diagnostic_catalogue(module, family: str) -> list[dict]:
 def _check_engines() -> dict:
     try:
         from services import tts_backend
-        active = tts_backend.active_backend_id()
+        from services.omnivoice_runner import effective_engine_id
+        active = effective_engine_id(tts_backend.active_backend_id())
         backends = _diagnostic_catalogue(tts_backend, "tts")
     except Exception as e:
         return _check("engines", "TTS engines", WARN, f"could not enumerate: {e}")
@@ -322,11 +323,11 @@ def _check_deep_synthesis() -> dict:
 
     def _synth():
         import services.model_manager as mm
-        from services.tts_backend import get_active_tts_backend, active_backend_id
+        from services.tts_backend import get_active_tts_backend
         with cancellation.activate():
             backend = get_active_tts_backend(model=mm.model)
             wav = backend.generate("Diagnostics check, one two three.", num_step=4)
-            return active_backend_id(), int(wav.shape[-1]) / max(1, backend.sample_rate)
+            return backend.id, int(wav.shape[-1]) / max(1, backend.sample_rate)
 
     t0 = _time.perf_counter()
     ex = concurrent.futures.ThreadPoolExecutor(max_workers=1)
@@ -417,6 +418,9 @@ def run_diagnostics(include_network: bool = True, deep: bool = False) -> dict:
         try:
             module = importlib.import_module(f"services.{family}_backend")
             active = module.active_backend_id()
+            if family == "tts":
+                from services.omnivoice_runner import effective_engine_id
+                active = effective_engine_id(active)
             rows = _diagnostic_catalogue(module, family)
             row = next((item for item in rows if item.get("id") == active), None)
             if row is not None:
