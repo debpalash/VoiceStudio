@@ -188,7 +188,7 @@ def changed(base: str) -> list[str]:
                    *git("ls-files", "--others", "--exclude-standard").splitlines()})
 
 
-def impact(graph: Graph, files: list[str], depth: int) -> dict:
+def impact(graph: Graph, files: list[str], depth: int, gone: frozenset[str] = frozenset()) -> dict:
     """Tests per changed file from the closest step that has any, up to *depth* steps.
 
     Following every step for every file would select most of the suite as soon
@@ -197,13 +197,13 @@ def impact(graph: Graph, files: list[str], depth: int) -> dict:
     reached: dict[str, int] = {}
     untested = []
     for name in (f for f in files if f in graph.files):
-        found = {p: d for p, d in graph.reach([name], depth).items() if is_test(p)}
+        found = {p: d for p, d in graph.reach([name], depth).items() if is_test(p) and p not in gone}
         if found:
             nearest = max(1, min(found.values()))
             for p, d in found.items():
                 if d <= nearest:
                     reached[p] = min(d, reached.get(p, d))
-        elif name.endswith((".py", *JS)):
+        elif name.endswith((".py", *JS)) and not (name in gone and is_test(name)):
             untested.append(name)
     tests = sorted(reached, key=lambda p: (reached[p], p))
     return {
@@ -317,12 +317,13 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"#{p['number']} is already contained in #{p['inside'][0]}")
         return 0
 
-    files = tracked()
+    files, gone = tracked(), frozenset()
     if args.command == "impact":
         # A deleted file still has users; its own (missing) source links nothing.
         args.files = args.files or changed(args.base)
-        gone = git("ls-tree", "-r", "--name-only", git("merge-base", args.base, "HEAD").strip())
-        files += sorted(set(args.files) & set(gone.splitlines()) - set(files))
+        base = git("ls-tree", "-r", "--name-only", git("merge-base", args.base, "HEAD").strip())
+        gone = frozenset(set(args.files) & set(base.splitlines()) - set(files))
+        files += sorted(gone)
     graph = Graph(files)
     if args.command == "overview":
         print(overview(graph, args.edges))
@@ -334,7 +335,7 @@ def main(argv: list[str] | None = None) -> int:
         unknown = [f for f in args.files if f not in graph.files]
         if unknown:
             parser.error(f"not in the repository: {', '.join(unknown)}")
-        result = impact(graph, args.files, args.depth)
+        result = impact(graph, args.files, args.depth, gone)
         if args.json:
             print(json.dumps(result, indent=2))
         else:

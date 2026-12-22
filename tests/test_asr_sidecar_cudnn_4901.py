@@ -54,3 +54,24 @@ def test_with_cudnn_the_sidecar_keeps_the_gpu(load, monkeypatch):
     monkeypatch.delenv("ASR_COMPUTE_TYPE", raising=False)
 
     assert load(True) == [("cuda", "float16")]
+
+
+def test_a_windows_rocm_worker_never_imports_torch(monkeypatch):
+    """Torch's OpenMP beside CTranslate2's froze transcription there (#4706)."""
+    import builtins
+
+    from core import cudnn8
+    from core.windows_rocm import isolation_policy
+
+    real = builtins.__import__
+
+    def guarded(name, *args, **kwargs):
+        assert name.split(".")[0] != "torch", "torch imported in the isolated worker"
+        return real(name, *args, **kwargs)
+
+    monkeypatch.setattr(cudnn8, "_status", None)
+    monkeypatch.setattr(isolation_policy.sys, "platform", "win32")
+    monkeypatch.setattr(isolation_policy.metadata, "version", lambda _name: "2.10.0+rocm7.2.1")
+    monkeypatch.setattr(builtins, "__import__", guarded)
+    usable, _reason = cudnn8.ctranslate2_cudnn_status()
+    assert usable

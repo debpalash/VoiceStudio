@@ -94,3 +94,9 @@ def test_a_deleted_file_still_finds_the_tests_of_its_users(monkeypatch, capsys, 
     monkeypatch.setattr(rg, "git", lambda *args, **_kw: "\n".join(SOURCES))
     assert rg.main(["impact"]) == 0
     assert "tests/test_engine.py" in capsys.readouterr().out
+
+
+def test_a_deleted_test_is_never_recommended(graph):
+    gone = frozenset({"tests/test_engine.py"})
+    found = rg.impact(graph, ["tests/test_engine.py", "backend/services/engine.py"], 3, gone)
+    assert found["pytest"] == ["tests/test_patched.py"] and found["untested"] == []

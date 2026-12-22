@@ -1170,3 +1170,13 @@ def test_cosyvoice_sidecar_weights_are_part_of_the_key(monkeypatch, tmp_path):
     monkeypatch.setenv("OMNIVOICE_COSYVOICE_MODEL", str(same_name))
     other = dub_resume.configured_model("cosyvoice", backend)
     assert managed != refilled != other != managed
+
+
+def test_a_sidecar_checkpoint_from_the_environment_is_part_of_the_key(monkeypatch):
+    from services import dub_resume
+
+    keys = []
+    for model in ("openbmb/VoxCPM2", "someone/VoxCPM2-tuned"):
+        monkeypatch.setenv("OMNIVOICE_VOXCPM_MODEL", model)
+        keys.append(dub_resume.build_key({"model": dub_resume.configured_model("voxcpm2", object())}))
+    assert keys[0] != keys[1]
