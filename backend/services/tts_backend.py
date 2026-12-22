@@ -5784,6 +5784,10 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
             stale = inst
             _mark_dropped(stale)
             inst = None
+        elif inst is not None:
+            # Retired while leased but asked for again: it is in use, so the last
+            # lease must not unload it or stop its broker.
+            _unpark_locked(inst)
         if inst is None:
             # A runner switch away and back while a request still holds the
             # engine leaves the first instance retired but alive (loaded model,
@@ -5866,6 +5870,13 @@ def _defer_retirement_locked(inst) -> bool:
     if not any(old is inst for old in retired):
         retired.append(inst)
     return True
+
+
+def _unpark_locked(inst) -> None:
+    """Take ``inst`` out of the retired set. Caller holds ``_ENGINE_CACHE_LOCK``."""
+    kept = [old for old in _RETIRED_ENGINES.pop(type(inst), []) if old is not inst]
+    if kept:
+        _RETIRED_ENGINES[type(inst)] = kept
 
 
 def _stop_idle(inst) -> None:

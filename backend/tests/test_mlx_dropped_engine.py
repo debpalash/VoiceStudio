@@ -92,3 +92,15 @@ def test_the_load_uses_the_snapshot_the_runner_accepted(monkeypatch, found):
         with pytest.raises(RuntimeError):
             engine._ensure_loaded()
         assert (loaded, failed) == ([], ["RuntimeError"])
+
+
+def test_an_engine_wanted_again_survives_the_lease_it_was_retired_under(loads):
+    """Switching engines away and back while a request runs used to unload the
+    engine, and stop its queue, under the new requests."""
+    engine = tts_backend.get_engine_instance(OmniVoiceMLXBackend)
+    engine.ensure_ready()
+    with tts_backend.engine_in_use(engine):
+        assert tts_backend._retire_engine(engine) is False  # deferred to the lease
+        assert tts_backend.get_engine_instance(OmniVoiceMLXBackend) is engine
+    assert engine.is_loaded and engine._broker is not None
+    assert not tts_backend._RETIRED_ENGINES

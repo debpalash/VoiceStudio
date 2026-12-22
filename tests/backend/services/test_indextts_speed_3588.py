@@ -13,8 +13,10 @@ TEXT = "abcdefghijklmno"  # fifteen English characters: one natural second
 
 @pytest.fixture
 def forwarded(monkeypatch):
-    from services.subprocess_backend import SubprocessBackend
     from services.tts_backend import IndexTTS2Backend
+
+    # The class it inherits from: another test may have re-imported the module since.
+    parent = next(c for c in IndexTTS2Backend.__mro__ if c.__name__ == "SubprocessBackend")
 
     sent: list[dict] = []
 
@@ -22,7 +24,7 @@ def forwarded(monkeypatch):
         sent.append(kw)
         return "audio"
 
-    monkeypatch.setattr(SubprocessBackend, "generate", capture)
+    monkeypatch.setattr(parent, "generate", capture)
     backend = IndexTTS2Backend.__new__(IndexTTS2Backend)
     monkeypatch.setattr(IndexTTS2Backend, "_check_language", lambda self, language: None)
 

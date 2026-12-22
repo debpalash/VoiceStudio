@@ -343,7 +343,8 @@ def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
         clip = None
     return (
         spoken_text,
-        _engine_key(engine),
+        # The engine the text was prepared for, named as _engine_key() does.
+        resolved_engine if engine else f"active:{resolved_engine}",
         language or "",
         repr(sorted(kw.items())),
         clip,
