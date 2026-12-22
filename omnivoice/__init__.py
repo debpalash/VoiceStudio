@@ -1,5 +1,9 @@
+import os
 import warnings
 from importlib.metadata import PackageNotFoundError, version
+
+# The command line tools do not import the backend; see backend/core/__init__.py.
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
 
 warnings.filterwarnings("ignore", module="torchaudio")
 warnings.filterwarnings(

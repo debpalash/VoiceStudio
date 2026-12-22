@@ -734,6 +734,9 @@ function childEnv(
   delete env.PYTHONPATH;
   env.PYTHONUNBUFFERED = '1';
   env.PYTHONUTF8 = '1';
+  // ONNX Runtime reports usage to Microsoft unless told not to before it loads.
+  // Setup checks run Python without the backend's own guard (backend/core).
+  env.ORT_DISABLE_TELEMETRY = '1';
   if (app.isPackaged && !runtimeSetupSupported()) {
     const selectedData = env.OMNIVOICE_DATA_DIR;
     Object.assign(env, bundledRuntimeEnv(backendRoot(), app.getPath('userData')));
