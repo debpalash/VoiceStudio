@@ -160,6 +160,7 @@ export function toGenerateForm(
   // Auto must be explicit: omission inherits the saved profile's default.
   if (input.language) form.append('language', input.language);
   form.append('num_step', String(effectiveSamplingSteps(input.steps, targetEngine)));
+  if (input.verifySpeech) form.append('verify_speech', 'true');
   form.append('wav_bits', String(input.wavBits ?? 16));
   form.append('effect_preset', input.effectPreset ?? 'broadcast');
   if (targetEngine === 'caramel-2' && input.caramel) {
@@ -224,9 +225,19 @@ function headerInt(headers: Headers, name: string): number | null {
 
 /** Everything `/generate` reports about a take rides in response headers. */
 export function parseGenerateHeaders(headers: Headers): Omit<GenerateResult, 'blob'> {
+  const review = headers.get('X-Speech-Review');
+  let verification: unknown;
+  if (review && review.length < 512) {
+    try {
+      verification = JSON.parse(review);
+    } catch {
+      /* Keep the audio if metadata is malformed. */
+    }
+  }
   const routingStatus = headers.get('X-OmniVoice-Routing');
   const droppedCount = headerInt(headers, 'X-OmniVoice-Dropped-Chunks');
   return {
+    ...(verification ? { verification } : {}),
     id: headers.get('X-Audio-Id'),
     audioPath: headers.get('X-Audio-Path'),
     durationSeconds: headerFloat(headers, 'X-Audio-Duration'),

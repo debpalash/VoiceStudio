@@ -1283,6 +1283,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         # proof and resolved synthesis inputs account for output-affecting
         # preferences without invalidating every voice for unrelated DB edits.
         checkpoint_context = {"track_language": lang_code, "voice_match": req.voice_match}
+        review = None
+        if req.verify_speech:
+            from services.narration_check import GenerationReview
+            review = GenerationReview()
+            checkpoint_context["verify_speech"] = True
         checkpoints = SpeechCheckpoints(os.path.dirname(dub_seg_path(job_id, "checkpoint")),
                                         engine_id, backend.sample_rate, checkpoint_context)
         checkpoint_state["cache"] = checkpoints
@@ -1546,6 +1551,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "own_mastering": bool(getattr(backend, "applies_own_mastering", False)),
                 "track_lang": lang_code,
                 "voice_match": voice_match,
+                **({"verify_speech": True} if review else {}),
                 "ref_sha256": ref_hash,
                 # The saved audio carries (or lacks) the provenance mark and
                 # the mastering/effect chain it was rendered with (#1169).
@@ -1610,7 +1616,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             getattr(type(backend), "generate_batch", TTSBackend.generate_batch)
             is not TTSBackend.generate_batch
         )
-        _native_batch_width = native_batch_width(backend) if _has_native_batch else 1
+        _native_batch_width = native_batch_width(backend) if _has_native_batch and review is None else 1
 
         def _segment_generation_args(index, segment) -> dict:
             """Resolve the per-row controls shared by serial and native batches."""
@@ -1669,6 +1675,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             return dub_resume.build_key({
                 **args,
                 "window": [segment.start, segment.end],
+                **({"verify_speech": True} if review else {}),
                 "ref_sha256": ref_hash,
                 "ref_text": ref.get("ref_text"),
                 "engine": engine_id,
@@ -2026,18 +2033,25 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     _fresh_takes[str(effective_seg_id)] = (bool(will_mark()), checkpoints.path_for(prepared))
                     return audio
 
+                def synthesize(steps):
+                    def generate(seed):
+                        return backend.generate(
+                            text=text, language=lang if lang != "Auto" else None,
+                            ref_audio=ref_audio, ref_text=ref_text,
+                            cache_ref=not ref_single_use,
+                            instruct=instruct_str if instruct_str else None,
+                            duration=dur_s, num_step=steps, guidance_scale=cfg,
+                            speed=spd, denoise=True, postprocess_output=_job_postprocess,
+                            **seed_engine_call(seed, backend),
+                        )
+
+                    if review is None:
+                        return generate(used_seed)
+                    return review.render(text, backend.sample_rate, ref_audio, used_seed, spd,
+                                         generate, slot=seg.end - seg.start)
+
                 try:
-                    # The profile's seed reaches engines that take one, so
-                    # a designed voice stays one speaker (#3730).
-                    audio_out = backend.generate(
-                        text=text, language=lang if lang != "Auto" else None,
-                        ref_audio=ref_audio, ref_text=ref_text,
-                        cache_ref=not ref_single_use,
-                        instruct=instruct_str if instruct_str else None,
-                        duration=dur_s, num_step=nstep, guidance_scale=cfg,
-                        speed=spd, denoise=True, postprocess_output=_job_postprocess,
-                        **seed_engine_call(used_seed, backend),
-                    )
+                    audio_out = synthesize(nstep)
                     sr = backend.sample_rate
 
                     # Apply per-segment DSP effect preset (default: broadcast)
@@ -2076,15 +2090,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         # would reintroduce the eviction this flag exists to
                         # prevent, to optimize a path that only runs after an
                         # OOM already cost seconds.
-                        audio_out = backend.generate(
-                            text=text, language=lang if lang != "Auto" else None,
-                            ref_audio=ref_audio, ref_text=ref_text,
-                            cache_ref=not ref_single_use,
-                            instruct=instruct_str if instruct_str else None,
-                            duration=dur_s, num_step=retry_steps, guidance_scale=cfg,
-                            speed=spd, denoise=True, postprocess_output=_job_postprocess,
-                            **seed_engine_call(used_seed, backend),
-                        )
+                        audio_out = synthesize(retry_steps)
                         sr = backend.sample_rate
 
                         seg_effect_preset = effect_preset or "broadcast"
@@ -3134,7 +3140,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             f" regen={len(regen_only)}" if regen_only is not None else "",
         )
 
-        yield f"data: {json.dumps({'type': 'done', 'source_duration': orig_total_dur, 'segments_processed': total, 'language_code': lang_code, 'tracks': list(job['dubbed_tracks'].keys()), 'sync_scores': sync_scores, 'fit_status': fit_status, 'playback_cues': playback_cues, 'timing_strategy': strategy, 'seg_hashes': job.get('seg_hashes', {}), 'seg_num_step': job.get('seg_num_step', {})})}\n\n"
+        summary = {"verification": review.summary()} if review else {}
+        yield f"data: {json.dumps({'type': 'done', **summary, 'source_duration': orig_total_dur, 'segments_processed': total, 'language_code': lang_code, 'tracks': list(job['dubbed_tracks'].keys()), 'sync_scores': sync_scores, 'fit_status': fit_status, 'playback_cues': playback_cues, 'timing_strategy': strategy, 'seg_hashes': job.get('seg_hashes', {}), 'seg_num_step': job.get('seg_num_step', {})})}\n\n"
 
     if planning:
         rows = []

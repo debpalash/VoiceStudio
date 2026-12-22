@@ -613,3 +613,20 @@ it('sends Caramel delivery settings only to the pinned engine', () => {
   for (const key of ['emotion', 'caramel_best_of', 'caramel_schedule'])
     expect(other.has(key)).toBe(false);
 });
+
+it('only requests speech checks explicitly and reads the take score', () => {
+  expect(toGenerateForm(BASE_INPUT).has('verify_speech')).toBe(false);
+  expect(toGenerateForm({ ...BASE_INPUT, verifySpeech: true }).get('verify_speech')).toBe('true');
+  const verification = {
+    checked: 2,
+    flagged: 0,
+    skipped: 0,
+    replaced: 1,
+    quality: 100,
+    voice_checked: 1,
+  };
+  expect(
+    parseGenerateHeaders(new Headers({ 'X-Speech-Review': JSON.stringify(verification) }))
+      .verification,
+  ).toEqual(verification);
+});

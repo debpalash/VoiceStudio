@@ -29,6 +29,7 @@ import { projectSession, type DubProject } from '../projects/project-format';
 import { DUB_DRAFT_KEY, restoreDubDraft } from './dub-draft';
 import { dubInputIssue, type DubInputIssue } from './dub-input-issue';
 import { toast } from 'sonner';
+import { announceSpeechReview } from '@/lib/speech-review';
 import { Store } from '@tanstack/store';
 import { useStore } from '@tanstack/react-store';
 import { apiJson, ApiError } from '@/lib/api/client';
@@ -194,6 +195,7 @@ export interface DubSession {
   instruct?: string;
   sourceLanguage?: string;
   numSpeakers?: number;
+  verifySpeech?: boolean;
   autoFitOverflow?: boolean;
   /** Immutable generated takes, independent of final-track publication. */
   speechPreviews?: Record<string, Record<string, { url: string; key: string }>>;
@@ -379,6 +381,7 @@ const unsubscribeDraft = dubSession.subscribe(() => {
     current.translationInstructions !== previousDraft.translationInstructions ||
     current.exportOptions !== previousDraft.exportOptions ||
     current.timingStrategy !== previousDraft.timingStrategy ||
+    current.verifySpeech !== previousDraft.verifySpeech ||
     current.autoFitOverflow !== previousDraft.autoFitOverflow ||
     current.generatedRequestKeys !== previousDraft.generatedRequestKeys ||
     current.publishedRevisionByLang !== previousDraft.publishedRevisionByLang ||
@@ -490,6 +493,7 @@ export const setDubProduction = (
   value: Pick<
     DubSession,
     | 'timingStrategy'
+    | 'verifySpeech'
     | 'autoFitOverflow'
     | 'voiceMatch'
     | 'narrationWanted'
@@ -1943,6 +1947,7 @@ export async function uploadDub(
     dialect: current.dialect,
     translationInstructions: current.translationInstructions,
     timingStrategy: current.timingStrategy,
+    verifySpeech: current.verifySpeech,
     autoFitOverflow: current.autoFitOverflow,
     voiceMatch: current.voiceMatch,
     sourceLanguage: current.sourceLanguage,
@@ -2037,6 +2042,7 @@ export async function ingestDubUrl(value: string, cookieFile?: File, fetchSubs =
     dialect: current.dialect,
     translationInstructions: current.translationInstructions,
     timingStrategy: current.timingStrategy,
+    verifySpeech: current.verifySpeech,
     autoFitOverflow: current.autoFitOverflow,
     voiceMatch: current.voiceMatch,
     sourceLanguage: current.sourceLanguage,
@@ -2598,6 +2604,7 @@ async function watchGeneration(
           });
       }
       if (event.type === 'done') {
+        announceSpeechReview(event.verification);
         patch({ lastGenerationError: undefined });
         const syncScores = Array.isArray(event.sync_scores) ? event.sync_scores : [];
         result = {
@@ -3144,6 +3151,7 @@ export function discardDubRecovery(): void {
     dialect: current.dialect,
     translationInstructions: current.translationInstructions,
     timingStrategy: current.timingStrategy,
+    verifySpeech: current.verifySpeech,
     autoFitOverflow: current.autoFitOverflow,
     voiceMatch: current.voiceMatch,
     sourceLanguage: current.sourceLanguage,
@@ -3187,6 +3195,7 @@ export function resetDubSession(): boolean {
     dialect: current.dialect,
     translationInstructions: current.translationInstructions,
     timingStrategy: current.timingStrategy,
+    verifySpeech: current.verifySpeech,
     autoFitOverflow: current.autoFitOverflow,
     voiceMatch: current.voiceMatch,
     sourceLanguage: current.sourceLanguage,

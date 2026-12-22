@@ -156,6 +156,7 @@ CORS_EXPOSED_HEADERS = (
     "X-OmniVoice-Routing",
     "X-OmniVoice-Routing-Reason",
     "X-OmniVoice-Dropped-Chunks",
+    "X-Speech-Review",
     "X-OmniVoice-Dropped-Text",
     "X-Clean-Filename",
     # Speech API requests carry an ID that matches API Activity and backend logs.

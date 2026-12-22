@@ -4,6 +4,14 @@
 
 [Compact laptop layout](dubbing/workspace-laptop.webp)
 
+## Check generated dialogue
+
+In the timing panel, expand **Advanced** and enable **Retake mismatched lines once**.
+Freshly synthesized lines run individually through the [local speech checks](audio-quality.md#check-a-generated-take)
+before mastering. Only lines with a voice reference can be retried. A retry
+cannot introduce or worsen slot overflow. Reused audio stays unchanged and
+does not count toward the completion score. Checking can increase render time.
+
 ## Start a dub
 
 Open **Dubbing**. The title bar shows the current project beside the page name.

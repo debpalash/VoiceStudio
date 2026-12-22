@@ -100,3 +100,30 @@ def test_no_render_path_advances_or_drops_the_take_seed():
         source = (routers / name).read_text(encoding="utf-8")
         assert not re.search(r"seed[\"'\]]*\s*\+\s*(i|chunk_index|idx)\b", source), name
         assert "seed_engine_call(" in source, name
+
+
+@pytest.mark.parametrize("native", [False, True])
+def test_check_retries_only_bad_reference_chunk(native, monkeypatch):
+    from api.routers import generation
+    from services import tts_backend
+    from services.narration_check import GenerationReview, NarrationCheck
+
+    calls = []
+    engine = _probe(calls)
+    review = GenerationReview()
+    heard = iter(["First span here.", "Second", "Second span here.", "Third span."])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    if native:
+        def render(model, **kw):
+            return [engine.generate(kw.pop("text"), **kw)]
+        monkeypatch.setattr(tts_backend, "generate_with_cached_ref", render)
+        generation._run_inference(engine, PAUSED, "English", "ref.wav", None, None, None,
+                                  32, 2, 1, None, True, True, None, None, None,
+                                  SEED, "raw", 60, 0, review=review)
+    else:
+        generation._run_backend_inference(engine, PAUSED, "English", "ref.wav", None, None, None,
+                                          32, 2, 1, True, True, SEED, "raw", 60, 0, review=review)
+    assert [seed for _, seed, _ in calls] == [SEED, SEED, SEED + 1, SEED]
+    assert review.summary()["quality"] == 100
+    assert review.summary()["replaced"] == 1
+    assert "examples" not in review.summary()

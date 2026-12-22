@@ -1004,7 +1004,10 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
         from services.narration_check import NarrationCheck, ReviewTakes
         takes = (ReviewTakes(cache_dir, os.path.basename(wav_path), chapter_index, sr, cache_lease)
                  if verification == "review" or selected is not None else None)
-        verifier = NarrationCheck(sr, retake=verification == "retake", takes=takes, selected=selected)
+        verifier = NarrationCheck(
+            sr, retake=verification == "retake", takes=takes, selected=selected,
+            reference=lambda voice: resolve(voice).get("ref_audio"),
+        )
     for candidate in (() if verifier else dict.fromkeys((wav_path, *legacy_paths))):
         if not os.path.exists(candidate):
             continue
@@ -1532,7 +1535,7 @@ async def _render_longform_sse(
                 # Keep audition controls recoverable without retaining any text.
                 if verification == "review":
                     ev["verification"]["examples"] = [
-                        {k: e[k] for k in ("take", "span", "start_s", "pitch_hz") if k in e}
+                        {k: e[k] for k in ("take", "span", "start_s", "pitch_hz", "issues") if k in e}
                         for e in review["examples"] if "take" in e
                     ]
             frame = _emit(ev, completed_chapter=i)

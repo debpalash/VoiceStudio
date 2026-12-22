@@ -191,3 +191,31 @@ it('keeps a pitch timestamp for long audio without transcript or take', () => {
   fireEvent.click(screen.getByRole('button', { name: /2:00/ }));
   expect(onPlay).toHaveBeenCalledWith(120);
 });
+
+it('shows the score, measured voice coverage and audio issues', () => {
+  render(
+    <NarrationReview
+      onPlay={vi.fn()}
+      chapters={[
+        {
+          title: 'One',
+          status: 'done',
+          verification: {
+            checked: 3,
+            flagged: 1,
+            skipped: 0,
+            replaced: 0,
+            quality: 80,
+            voice_checked: 2,
+            examples: [
+              { expected: 'yes', heard: 'yes', start_s: 1, issues: ['voice', 'clipping'] },
+            ],
+          },
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByText(/80\/100/)).toBeTruthy();
+  expect(screen.getByText(/Voice · 2\/3/)).toBeTruthy();
+  expect(screen.getByText(/Possible clipping/)).toBeTruthy();
+});

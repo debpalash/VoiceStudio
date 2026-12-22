@@ -56,6 +56,7 @@ export interface CloneSettings {
   direction: string;
   /** Sampling steps; null = the active engine's best quality (the default). */
   steps: number | null;
+  verifySpeech: boolean;
   wavBits: 16 | 24 | 32;
   effectPreset: 'broadcast' | 'raw';
   /** Built-in voice id for preset engines; '' = the engine's default. */
@@ -95,6 +96,7 @@ export const DEFAULT_CLONE_SETTINGS: CloneSettings = {
   direction: '',
   // Quality first: each engine's best value until the user picks one.
   steps: null,
+  verifySpeech: false,
   wavBits: 16,
   effectPreset: 'broadcast',
   presetVoice: '',
@@ -256,7 +258,7 @@ export function patchCloneSettings(partial: Partial<CloneSettings>): void {
 /** Restore next-take quality without touching voice controls or the draft. */
 export function resetAudioQuality(): void {
   const { wavBits, steps, effectPreset } = DEFAULT_CLONE_SETTINGS;
-  patchCloneSettings({ wavBits, steps, effectPreset });
+  patchCloneSettings({ wavBits, steps, effectPreset, verifySpeech: false });
 }
 
 /** Restore voice controls without changing next-take quality or the draft. */
@@ -302,6 +304,7 @@ export function resetOverrides(): void {
   const { steps, cfg, speed, tShift, posTemp, classTemp, layerPenalty, denoise, postprocess } =
     DEFAULT_CLONE_SETTINGS;
   patchCloneSettings({
+    verifySpeech: false,
     wavBits: DEFAULT_CLONE_SETTINGS.wavBits,
     effectPreset: DEFAULT_CLONE_SETTINGS.effectPreset,
     steps,

@@ -1514,7 +1514,7 @@ def _run_inference(
     postprocess_output, layer_penalty_factor, position_temperature,
     class_temperature, used_seed, effect_preset="broadcast",
     max_chunk_chars=None, crossfade_ms=None, *, dropped_sink=None,
-    joins=None,
+    joins=None, review=None,
 ):
     import torch
     try:
@@ -1541,6 +1541,16 @@ def _run_inference(
                 postprocess_output=postprocess_output, **kwargs
             )
 
+        def render(chunk, length, pace=speed):
+            if review is None:
+                return _gen(chunk, length, pace)[0]
+
+            def generate(seed):
+                seed_engine_call(seed)
+                return _gen(chunk, length, pace)[0]
+
+            return review.render(chunk, sr, ref_audio_path, used_seed, pace, generate)
+
         # Inline [pause Nms] markers (issue #276), SSML-lite tags and the
         # opt-in paragraph gaps: split the text and stitch silence
         # between independently-synthesized spans. Plain text with default
@@ -1561,7 +1571,7 @@ def _run_inference(
                 # span and chunk restarts from the take's seed (#3730).
                 seed_engine_call(used_seed)
                 span_duration = _span_duration(segments, duration, chunk_index, speed_factor)
-                return _gen(span_text, span_duration, _span_speed(speed, speed_factor))[0]
+                return render(span_text, span_duration, _span_speed(speed, speed_factor))
             audio_out = _render_with_pauses(
                 _gen_span, segments, sr, trim_spans=trim_spans,
                 max_chunk_chars=_max_chars, crossfade_ms=_xfade_ms, dropped_sink=dropped_sink,
@@ -1578,13 +1588,13 @@ def _run_inference(
                     # One take, one voice: each chunk restarts from the take's
                     # seed instead of an advancing one (#3730).
                     seed_engine_call(used_seed)
-                    parts.append(_gen(chunk_text, None)[0])
+                    parts.append(render(chunk_text, None))
                     _note_generate_progress()
                 audio_out = concatenate_audio_chunks(parts, sr, _xfade_ms,
                                                      texts=text_chunks,
                                                      sink=dropped_sink)
             else:
-                audio_out = _gen(text, duration)[0]
+                audio_out = render(text, duration)
 
         # Apply DSP effect preset. The VoiceStudio model never masters its own
         # output, so mastering always runs here (unchanged behavior).
@@ -1616,7 +1626,7 @@ def _run_backend_inference(
     max_chunk_chars=None, crossfade_ms=None, *, t_shift=None,
     layer_penalty_factor=None, position_temperature=None,
     class_temperature=None, dropped_sink=None, preset_voice=None,
-    emotion_kwargs=None, joins=None,
+    emotion_kwargs=None, joins=None, review=None,
 ):
     """Engine-aware twin of :func:`_run_inference` (issue #312).
 
@@ -1669,17 +1679,19 @@ def _run_backend_inference(
         segments, has_pause, trim_spans = _plan_generate(
             text, joins, effect_preset, duration, _max_chars)
 
+        def render(chunk, length, pace=speed):
+            def generate(seed):
+                params = {**gen_kwargs, **seed_engine_call(seed, backend), "speed": pace}
+                return trace_call("synthesis", backend.generate, chunk, duration=length, **params)
+
+            if review is None:
+                return generate(used_seed)
+            return review.render(chunk, sr, ref_audio_path, used_seed, pace, generate)
+
         if has_pause:
             def _gen_span(span_text, chunk_index=None, speed_factor=None):
-                # An explicit overall `duration` can't be split across spans, so
-                # it only applies to a take that is one unsplit span. Every
-                # span and chunk gets the take's seed, forwarded to engines
-                # that accept one on every call, not only the first (#3730).
-                span_kwargs = {**gen_kwargs, **seed_engine_call(used_seed, backend)}
-                span_kwargs["speed"] = _span_speed(speed, speed_factor)
                 span_duration = _span_duration(segments, duration, chunk_index, speed_factor)
-                return trace_call("synthesis", backend.generate, span_text,
-                                  duration=span_duration, **span_kwargs)
+                return render(span_text, span_duration, _span_speed(speed, speed_factor))
             audio_out = _render_with_pauses(
                 _gen_span, segments, sr, trim_spans=trim_spans,
                 max_chunk_chars=_max_chars, crossfade_ms=_xfade_ms, dropped_sink=dropped_sink,
@@ -1691,17 +1703,13 @@ def _run_backend_inference(
             if len(text_chunks) > 1:
                 parts = []
                 for chunk_text in text_chunks:
-                    chunk_kwargs = {**gen_kwargs, **seed_engine_call(used_seed, backend)}
-                    parts.append(trace_call("synthesis", backend.generate,
-                        chunk_text, duration=None, **chunk_kwargs
-                    ))
+                    parts.append(render(chunk_text, None))
                     _note_generate_progress()
                 audio_out = concatenate_audio_chunks(parts, sr, _xfade_ms,
                                                      texts=text_chunks,
                                                      sink=dropped_sink)
             else:
-                gen_kwargs.update(seed_engine_call(used_seed, backend))
-                audio_out = trace_call("synthesis", backend.generate, text, duration=duration, **gen_kwargs)
+                audio_out = render(text, duration)
 
         return _apply_effect_chain(
             audio_out, sr, effect_preset,
@@ -2208,6 +2216,7 @@ async def generate_speech(
     # classic flow, so streaming is purely a delivery channel — engine-agnostic
     # (text-level chunking, no per-engine token streaming).
     stream: bool = Form(False),
+    verify_speech: bool = Form(False),
 ):
     """Generate a voice take through the selected TTS engine.
 
@@ -2215,6 +2224,8 @@ async def generate_speech(
     resolve saved voice references, and send the same controls through
     classic WAV and streaming generation.
     """
+    if stream and verify_speech is True:
+        raise HTTPException(status_code=422, detail="Speech review requires whole-file generation.")
     # #502: NFC-normalize the input text so decomposed (NFD) diacritics — common
     # in pasted Vietnamese and other Latin-with-marks text — are composed to the
     # single codepoints the tokenizer/model expect, instead of base-letter +
@@ -3046,6 +3057,10 @@ async def generate_speech(
     # sentence — so the render collects what it lost here and the response says
     # so. A warning in a log the user never opens is a record of the bug, not a
     # fix for it.
+    review = None
+    if verify_speech is True:
+        from services.narration_check import GenerationReview
+        review = GenerationReview()
     _dropped_text: list = []
     try:
         # The gateway owns the dispatch on both branches. Locally it still
@@ -3065,7 +3080,7 @@ async def generate_speech(
                 dropped_sink=_dropped_text,
                 preset_voice=preset_voice,
                 emotion_kwargs=emotion_kwargs,
-                joins=joins,
+                joins=joins, **({"review": review} if review else {}),
             )
         else:
             _local_render = functools.partial(
@@ -3075,7 +3090,7 @@ async def generate_speech(
                 postprocess_output, layer_penalty_factor, position_temperature,
                 class_temperature, used_seed, effect_preset,
                 max_chunk_chars, crossfade_ms, dropped_sink=_dropped_text,
-                joins=joins,
+                joins=joins, **({"review": review} if review else {}),
             )
         audio_tensor = await _run_with_reference_lease(
             ref_lease,
@@ -3131,6 +3146,8 @@ async def generate_speech(
             "X-Audio-Duration": str(audio_dur),
             "Content-Length": str(len(wav_bytes)),
         }
+        if review is not None:
+            _resp_headers["X-Speech-Review"] = json.dumps(review.summary(), separators=(",", ":"))
         # #1330: the body is a WAV, so the header channel carries the notice
         # that some of the text produced no audio. Count first (always exact),
         # then as much of the lost text as a header can safely hold.

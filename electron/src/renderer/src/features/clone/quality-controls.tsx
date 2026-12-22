@@ -94,7 +94,7 @@ export function QualityControls({
         align="start"
         sideOffset={10}
         aria-labelledby={id}
-        className="w-[min(360px,calc(100vw-32px))] p-0"
+        className="max-h-[var(--available-height)] w-[min(360px,calc(100vw-32px))] overflow-y-auto p-0"
       >
         <header className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-2">
           <h3 id={id} className="text-sm font-semibold">
@@ -222,6 +222,15 @@ export function QualityControls({
               onCheckedChange={(checked) =>
                 setCloneSetting('effectPreset', checked ? 'broadcast' : 'raw')
               }
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3 text-xs">
+            {t('audiobook.retry_mismatch')}
+            <Switch
+              aria-label={t('audiobook.retry_mismatch')}
+              checked={settings.verifySpeech}
+              disabled={disabled}
+              onCheckedChange={(checked) => setCloneSetting('verifySpeech', checked)}
             />
           </div>
         </div>

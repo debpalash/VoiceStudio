@@ -1192,3 +1192,19 @@ def test_a_sidecar_checkpoint_from_the_environment_is_part_of_the_key(monkeypatc
         monkeypatch.setenv("OMNIVOICE_VOXCPM_MODEL", model)
         keys.append(dub_resume.build_key({"model": dub_resume.configured_model("voxcpm2", object())}))
     assert keys[0] != keys[1]
+
+
+def test_checked_dub_retries_only_mismatch_and_publishes_counts(patched_generate, monkeypatch):
+    from services.narration_check import NarrationCheck
+
+    heard = iter(["uno", "missing", "dos", "tres", "cuatro"])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    model = patched_generate(_HEURISTIC_JOB, _heuristic_body(verify_speech=True))
+    assert [r[0] for r in model.refs] == [
+        "/v/seg0.wav", "/v/seg1.wav", "/v/seg1.wav", "/v/seg2.wav", "/v/seg3.wav",
+    ]
+    report = next(event["verification"] for event in model.events if event["type"] == "done")
+    assert report["checked"] == 4
+    assert report["quality"] == 100
+    assert report["replaced"] == 1
+    assert "examples" not in report

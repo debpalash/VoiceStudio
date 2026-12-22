@@ -21,6 +21,7 @@ from services.audiobook import (
     _stop_if_abandoned,
 )
 from services.inference_cancellation import InferenceCancelled
+from services.speech_quality import SpeakerCheck, assess
 from services.dub_qc import _TOKEN_RE, word_error_rate
 
 
@@ -94,7 +95,11 @@ Delivery = tuple[str | None, float | None, str | None]
 
 class NarrationCheck:
     def __init__(self, sample_rate: int, *, retake: bool, takes: ReviewTakes | None = None,
-                 selected: dict[int, str] | None = None) -> None:
+                 selected: dict[int, str] | None = None,
+                 reference: Callable[[str | None], str | None] | None = None) -> None:
+        self.speaker = SpeakerCheck(reference)
+        self.score_sum = 0
+        self.scored = 0
         self.takes = takes
         self.selected = dict(selected or {})
         self.applying = selected is not None
@@ -233,11 +238,12 @@ class NarrationCheck:
             return audio
         report["checked"] += 1
         drift = word_error_rate(expected, heard)
-        pitch, offset = (None, 0.0) if drift else self._pitch_scan(audio, delivery)
-        if not drift and not pitch:
-            return audio
+        result = assess(audio, self.sample_rate, drift, self.speaker, delivery[0])
+        pitch, offset = (None, result.offset) if drift or result.issues else self._pitch_scan(audio, delivery)
         extra = {}
-        if (self.retake and drift) or (self.takes and len(report["examples"]) < 8):
+        auto = self.retake and (drift or result.issues)
+        manual = self.takes and (drift or result.issues or pitch) and len(report["examples"]) < 8
+        if auto or manual:
             _stop_if_abandoned()
             try:
                 candidate = retry()
@@ -254,17 +260,35 @@ class NarrationCheck:
                             "span": self.index,
                             "revised": _excerpts(expected, revised)[1],
                         }
-                    elif revised and score < drift:
-                        audio, heard = candidate, revised
-                        report["replaced"] += 1
-                        pitch, offset = (None, 0.0) if score else self._pitch_scan(audio, delivery)
-                        if not score and not pitch:
-                            return audio
+                    elif revised:
+                        alternative = assess(candidate, self.sample_rate, score, self.speaker, delivery[0])
+                        if alternative.improves(result):
+                            # A rejected candidate must never become the baseline.
+                            history = {key: values.copy() for key, values in self.pitches.items()}
+                            try:
+                                shifted, _ = self._pitch_scan(candidate, delivery)
+                            except Exception:
+                                self.pitches = history
+                                raise
+                            if shifted or score:
+                                self.pitches = history
+                            if not shifted:
+                                audio, heard, result = candidate, revised, alternative
+                                report["replaced"] += 1
+                                offset = 0.0
             except (ChapterRenderCancelled, InferenceCancelled):
                 raise
             except Exception:
                 # A failed second take is never grounds to lose a usable first one.
                 pass
+        self.scored += 1
+        self.score_sum += result.score(pitch)
+        report["quality"] = round(self.score_sum / self.scored)
+        report["voice_checked"] = report.get("voice_checked", 0) + int(result.similarity is not None)
+        if not (result.drift or pitch or result.issues):
+            return audio
+        if result.issues:
+            extra["issues"] = list(result.issues)
         if pitch:
             extra["pitch_hz"] = pitch
         report["flagged"] += 1
@@ -279,3 +303,36 @@ class NarrationCheck:
                 }
             )
         return audio
+
+
+class GenerationReview:
+    """Check fresh engine calls before mastering. Never reseed a designed voice."""
+
+    def __init__(self):
+        self.check = None
+
+    def render(self, text, rate, reference, seed, speed, generate, *, slot=None):
+        first = generate(seed)
+        if first is None or not first.shape[-1]:
+            return first
+        if self.check is None:
+            self.check = NarrationCheck(rate, retake=True, reference=lambda path: path)
+        if self.check.sample_rate != rate:
+            self.check.report["skipped"] += 1
+            return first
+
+        def retry():
+            if not reference:
+                return None
+            candidate = generate((seed + 1) % (2 ** 31) if seed is not None else None)
+            # A dub retry must not introduce or worsen timing overflow.
+            if slot and candidate is not None and candidate.shape[-1] > max(first.shape[-1], round(rate * slot)):
+                return None
+            return candidate
+
+        return self.check.review(text, first, retry, delivery=(reference, speed, None))
+
+    def summary(self):
+        if self.check is None:
+            return {}
+        return {k: v for k, v in self.check.report.items() if k != "examples"}

@@ -183,6 +183,7 @@ export interface CloneGenerateInput {
   /** Built-in voice id for engines that ship presets. */
   presetVoice?: string;
   caramel?: { tone: string; bestOf: number; schedule: string };
+  verifySpeech?: boolean;
   wavBits?: 16 | 24 | 32;
   effectPreset?: 'broadcast' | 'raw';
   seed?: number;
@@ -227,6 +228,7 @@ export interface CloneGenerateInput {
 }
 
 export interface GenerateResult {
+  verification?: unknown;
   blob: Blob;
   /** X-Audio-Id */
   id: string | null;

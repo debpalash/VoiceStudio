@@ -147,6 +147,7 @@ class DubRequest(BaseModel):
     #                  bindings still honour their clip.
     #   "source_slice" — explicitly require each spoken cue's own prepared
     #                    reference; override assigned voices without changing them.
+    verify_speech: bool = False
     voice_match: Optional[Literal["per_line", "consistent", "source_slice"]] = "per_line"
 
     @model_validator(mode="after")

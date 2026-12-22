@@ -663,3 +663,20 @@ def test_classic_transcript_less_clone_carries_a_localizable_code(
     detail = res.json()["detail"]
     assert detail["code"] == "reference_transcript_required"
     assert detail["message"] == REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE
+
+
+def test_checked_whole_file_reports_quality_without_changing_stream_protocol(
+    client, monkeypatch, no_omnivoice_model
+):
+    from services.narration_check import NarrationCheck
+
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", _make_deterministic_engine())
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "hello")
+    data = {"text": "hello", "engine": "stream-fake", "verify_speech": "true"}
+    result = client.post("/generate", data=data)
+    assert result.status_code == 200
+    report = json.loads(result.headers["X-Speech-Review"])
+    assert report["checked"] == 1
+    assert report["voice_checked"] == 0
+    assert "examples" not in report
+    assert client.post("/generate", data={**data, "stream": "true"}).status_code == 422

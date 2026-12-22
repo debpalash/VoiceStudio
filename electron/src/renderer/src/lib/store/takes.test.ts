@@ -215,6 +215,7 @@ describe('take metadata', () => {
       emotionVector: [0.2, 0, 0, 0, 0, 0, 0, 0],
       direction: 'nervous, then bold',
       steps: 32,
+      verifySpeech: false,
       wavBits: 24,
       effectPreset: 'raw',
       presetVoice: 'F3',

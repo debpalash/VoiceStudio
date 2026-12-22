@@ -46,6 +46,7 @@ import { expressionCaps } from '@/lib/expression';
 import { recordActionBreadcrumb } from '@/lib/report-breadcrumb';
 import { captureDiagnosticException, observeDiagnosticConsent } from '@/lib/diagnostic-reports';
 import { useResolvedLicenceError } from './use-resolved-licence-error';
+import { announceSpeechReview } from '@/lib/speech-review';
 import { announceDroppedSpeech } from '@/lib/dropped-speech';
 import { recordTakeSpeed } from '@/lib/store/quality-offer';
 import {
@@ -270,6 +271,7 @@ function announceInstructWarnings(free: string): string {
 
 function announceResultNotices(result: GenerateResult): void {
   announceDroppedSpeech(result.dropped);
+  announceSpeechReview(result.verification);
   // The backend only sets the routing headers on cpu_fallback / accelerated-
   // with-caveat, so their presence is the signal.
   if (result.routing && result.routing.status !== lastRoutingStatus) {
@@ -537,6 +539,7 @@ function useGenerateController(): UseGenerateClone {
           : {}),
         steps,
         ...(engineId ? { engine: engineId } : {}),
+        ...(settings.verifySpeech ? { verifySpeech: true } : {}),
         wavBits: settings.wavBits,
         effectPreset: settings.effectPreset,
         presetVoice,

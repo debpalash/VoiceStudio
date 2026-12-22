@@ -290,3 +290,106 @@ def test_pitch_change_inside_one_span_keeps_take_identity(seconds):
     else:
         takes.save.assert_called_once_with(0, audio)
         assert example["span"] == 0
+
+
+def _speech():
+    import torch
+    return 0.15 * torch.sin(torch.arange(48000) * 0.06)
+
+
+@pytest.mark.parametrize("defect", ["clipping", "silence"])
+def test_audio_defect_only_retakes_bad_span(defect):
+    import torch
+    from services.narration_check import NarrationCheck
+
+    clean = _speech()
+    bad = clean.clone()
+    bad[8000:40800] = 1 if defect == "clipping" else 0
+    check = NarrationCheck(16000, retake=True)
+    check._listen = Mock(return_value="hello")
+    retry = Mock(return_value=clean)
+    assert check.review("hello", clean, retry) is clean
+    assert check.review("hello", bad, retry) is clean
+    retry.assert_called_once()
+    assert check.report["quality"] == 100
+    assert check.report["replaced"] == 1
+    assert check.report["flagged"] == 0
+
+    check = NarrationCheck(16000, retake=False)
+    check._listen = Mock(return_value="hello")
+    assert check.review("hello", bad, retry, start_s=10) is bad
+    assert check.report["quality"] < 100
+    assert check.report["examples"][0]["issues"] == [defect]
+    assert check.report["examples"][0]["start_s"] == 10.5
+    padded = torch.cat([torch.zeros(40000), clean, torch.zeros(40000)])
+    check.review("hello", padded, retry)
+    assert check.report["flagged"] == 1
+
+
+def test_better_words_do_not_win_with_new_clipping():
+    from services.narration_check import NarrationCheck
+
+    check = NarrationCheck(16000, retake=True)
+    check._listen = Mock(side_effect=["good", "good day"])
+    first = _speech()
+    assert check.review("good day", first, lambda: first * 20) is first
+
+
+@pytest.mark.parametrize("similarity,chosen", [(0.65, True), (None, False), (0.04, False)])
+def test_voice_retry_requires_verified_improvement(similarity, chosen):
+    from services.narration_check import NarrationCheck
+
+    check = NarrationCheck(16000, retake=True, reference=lambda voice: "ref.wav")
+    check._listen = Mock(return_value="hello")
+    check.speaker.compare = Mock(side_effect=[0.02, similarity])
+    first, second = _speech(), _speech()
+    retry = Mock(return_value=second)
+    assert check.review("hello", first, retry) is (second if chosen else first)
+    retry.assert_called_once()
+    assert check.report["voice_checked"] == 1
+    if not chosen:
+        assert check.report["examples"][0]["issues"] == ["voice"]
+
+
+def test_voice_comparison_caches_reference_per_speaker(tmp_path, monkeypatch):
+    import soundfile as sf
+    import torch
+    from services import speech_quality
+
+    ref = tmp_path / "ref.wav"
+    sf.write(ref, _speech().numpy(), 16000)
+    resolve = Mock(return_value=str(ref))
+    model = Mock(side_effect=[torch.tensor([[float(i), 1.]]) for i in [0, 0, 10, 0, 1]])
+    monkeypatch.setattr(speech_quality, "_load_speaker", lambda: model)
+    checker = speech_quality.SpeakerCheck(resolve)
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(1)
+    assert checker.compare("one", _speech(), 16000) < 0.15
+    assert checker.compare("two", _speech(), 16000) == pytest.approx(2 ** -.5)
+    assert resolve.call_count == 2
+    assert checker.compare("two", _speech()[:500], 16000) is None
+
+
+def test_timed_take_never_introduces_overflow_or_reseeds_design(monkeypatch):
+    from services.narration_check import GenerationReview, NarrationCheck
+
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "wrong")
+    original = _speech()
+    generate = Mock(side_effect=[original, original.repeat(2), original])
+    review = GenerationReview()
+    assert review.render("hello", 16000, "ref.wav", 7, 1, generate, slot=4) is original
+    assert review.render("hello", 16000, None, 7, 1, generate) is original
+    assert generate.call_count == 3
+    assert review.summary()["replaced"] == 0
+
+
+def test_missing_embedding_bundle_is_local_only(monkeypatch):
+    import huggingface_hub
+    from services.speech_quality import SpeakerCheck
+
+    get = Mock(side_effect=FileNotFoundError)
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", get)
+    checker = SpeakerCheck(lambda voice: "ref.wav")
+    for voice in ["one", "two"]:
+        assert checker.compare(voice, _speech(), 16000) is None
+    get.assert_called_once()
+    assert get.call_args.kwargs["local_files_only"] is True

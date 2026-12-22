@@ -15,10 +15,41 @@ speed, duration and cleanup; technical model controls are collapsed under
 **Advanced model tuning** with plain-language names and guidance.
 
 Both popover headers have a **Reset to defaults** icon. Audio quality resets
-WAV precision, sampling steps and mastering; Voice controls resets speed,
+WAV precision, sampling steps, speech review and mastering; Voice controls resets speed,
 duration, cleanup and advanced model tuning. Each reset preserves the other
 panel's settings, script, language and selected voice. Audio-quality reset is
 disabled while generation is running. Existing audio files are never modified.
+
+## Check a generated take
+
+Turn on **Retake mismatched lines once** in Audio quality for whole-file
+generation. VoiceStudio checks each spoken chunk before joining and mastering.
+Clones with a reference clip can get one extra attempt per mismatch. Without
+a clip, the result is scored only, so a new seed cannot change a designed voice.
+Streaming previews do not support this option. The completion notice reports
+the score, the number of voice comparisons and any replacements or skips.
+
+This uses the installed local speech recognizer and takes extra time. Missing
+recognition skips review. No models are downloaded by this check. For voice
+comparison, install and accept the pyannote speaker identification bundle and
+use a reference with at least two seconds of active speech. The local WeSpeaker
+encoder compares up to six seconds of active audio from the first 15 seconds of
+each clip. Voice coverage of 0/3 means none of three checked passages could be
+compared. Speaker vectors stay in memory for the render. A low similarity is
+a listening cue, never proof of a speaker's identity.
+
+The score averages the retained passages that completed recognition. Each starts
+at 100 and loses up to 60 points in proportion to word errors, 35 for low voice
+similarity, 30 for repeated clipping, 20 for internal silence of at least two
+seconds and 10 for a detected pitch shift. Invalid samples score zero. Missing
+speaker comparisons incur no penalty. These weights are heuristics. A score of
+100 only means the available checks found no problems.
+
+An automatic replacement needs a nonempty transcript with no additional word
+errors, a corrected issue or fewer word errors, and no detected acoustic issues.
+If the original had a voice comparison, the new one must also have one and
+cannot drop more than 0.05 in cosine similarity. Intentional gaps between
+passages are excluded. Pitch alone never triggers a retry.
 
 ## Normal to maximum export precision
 
