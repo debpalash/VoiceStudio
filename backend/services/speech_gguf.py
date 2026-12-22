@@ -115,13 +115,24 @@ def _captions(text, words, rows, duration):
         from services.segmentation import segment_transcript
 
         cues = segment_transcript({"segments": [{"text": text, "words": words}]}, duration)
-        if "".join("".join(c["text"] for c in cues).split()) == "".join(text.split()):
+        spoken = "".join(text.split())
+        # Dubbing rebuilds lines from the words, so they must add up as well.
+        if all(
+            "".join("".join(part).split()) == spoken
+            for part in (
+                [c["text"] for c in cues],
+                [w["text"] for c in cues for w in c.get("words", [])],
+            )
+        ):
             return [
                 {
                     "text": c["text"],
-                    "start": c["start"],
-                    "end": c["end"],
-                    "words": [w for w in words if c["start"] <= w["start"] < c["end"]],
+                    "start": c["words"][0]["start"],
+                    "end": c["words"][-1]["end"],
+                    "words": [
+                        {"word": w["text"], "start": w["start"], "end": w["end"]}
+                        for w in c["words"]
+                    ],
                 }
                 for c in cues
             ]

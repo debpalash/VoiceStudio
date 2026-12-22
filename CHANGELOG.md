@@ -10,7 +10,7 @@ metadata and the backend fallback mirror it.
 
 ## [0.6.2] — 2026-12-22
 
-**Privacy fix:** on macOS and Linux, VoiceStudio 0.5.1 to 0.6.1 and 0.6.2-beta.1 bundled a Microsoft library (ONNX Runtime) that reported usage to Microsoft by default. It sent a permanent device ID, hardware details, the OS version and the file names of the AI models it loaded. We found no audio, text or voice names in the events we checked. We missed this, and it should never have happened without your yes. This version turns it off, so please update. The phone apps were not affected. [What was sent and how to remove what it left behind](https://github.com/debpalash/VoiceStudio/blob/v0.6.2/docs/electron-privacy.md#onnx-runtime-usage-reporting) (#4916)
+**Privacy fix:** on macOS and Linux, VoiceStudio 0.5.1 to 0.6.1 and 0.6.2-beta.1 bundled a Microsoft library (ONNX Runtime) that reported usage to Microsoft by default. It sent a permanent device ID, hardware details, the OS version and the file names of the AI models it loaded. We found no audio, text or voice names in the events we checked. We missed this, and it should never have happened without your yes. This version turns it off, so please update. The phone apps were not affected. You can also delete the `Microsoft/DeveloperTools/.onnxruntime` folder it may have left in your user data folder, though other apps can share it. [More about what was sent](https://github.com/debpalash/VoiceStudio/blob/v0.6.2/docs/electron-privacy.md#onnx-runtime-usage-reporting) (#4916)
 
 **Highlights**
 

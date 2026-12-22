@@ -358,8 +358,9 @@ def test_word_timed_models_return_sentence_sized_captions():
     words = []
     for sentence in range(4):
         for i, word in enumerate(["The", "quick", "brown", "fox", "jumps", "again."]):
-            start = sentence * 6 + i
-            words.append({"word": word, "start": float(start), "end": start + 0.9})
+            # Rounded to 0.01 s, a caption would start after its own first word.
+            start = round(sentence * 6 + i + 0.126, 3)
+            words.append({"word": word, "start": start, "end": round(start + 0.8, 3)})
     text = " ".join(w["word"] for w in words)
     cues = _captions(text, words, [], 24.0)
     assert len(cues) == 4
