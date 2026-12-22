@@ -47,3 +47,21 @@ def test_cover_upload_rejects_empty(tmp_path, monkeypatch):
     monkeypatch.setattr(cfg, "OUTPUTS_DIR", str(tmp_path))
     with pytest.raises(HTTPException):
         asyncio.run(audiobook_cover(_upload("empty.jpg", b"")))
+
+
+def test_cover_upload_reads_with_byte_cap(tmp_path, monkeypatch):
+    import core.config as cfg
+    from api.routers.audiobook import _COVER_MAX_BYTES
+
+    monkeypatch.setattr(cfg, "OUTPUTS_DIR", str(tmp_path))
+    seen_limits: list[int] = []
+
+    class RecordingUpload(UploadFile):
+        async def read(self, size: int = -1) -> bytes:
+            seen_limits.append(size)
+            return await super().read(size)
+
+    with pytest.raises(HTTPException) as ei:
+        asyncio.run(audiobook_cover(RecordingUpload(io.BytesIO(b"\x89PNG" + b"0" * (_COVER_MAX_BYTES + 1024)), filename="big.png")))
+    assert ei.value.status_code == 400
+    assert seen_limits == [_COVER_MAX_BYTES + 1]
