@@ -11,6 +11,7 @@ they stay the same when the folder moves.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -262,19 +263,15 @@ class Catalogue:
             for model in self.models for voice, sid in model.voices()
         ]
         # Callers strip the voice they send, so an ID never starts or ends with
-        # whitespace (a folder can). IDs that already survive keep their name.
-        taken = {voice for voice, _ in listed if voice == voice.strip()}
+        # whitespace (a folder can). The suffix comes from the exact name alone:
+        # installing another folder must never move a saved ID to another model.
         voices: dict[str, tuple[Model, int]] = {}
         for voice, target in listed:
             if len(voices) >= MAX_VOICES:
                 break
             if voice != voice.strip():
-                base = voice.strip() or "Voice"
-                voice, n = base, 1
-                while voice in taken or voice.casefold() in RESERVED_NAMES:
-                    n += 1
-                    voice = f"{base} ({n})"
-                taken.add(voice)
+                digest = hashlib.sha256(voice.encode("utf-8", "surrogatepass")).hexdigest()[:8]
+                voice = f"{voice.strip() or 'Voice'} ({digest})"
             voices.setdefault(voice, target)
         return voices
 

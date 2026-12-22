@@ -22,7 +22,15 @@ def test_ids_survive_the_stripping_callers_do_without_collisions():
     assert all(name == name.strip() and name for name in voices)
     assert len(voices) == 5
     assert voices["voice"][0].key == "voice"  # the unpadded folder keeps its ID
-    assert {voices["voice (2)"][0].key, voices["voice (3)"][0].key} == {" voice", "voice "}
+    assert {model.key for model, _ in voices.values()} == {" voice", "voice", "voice ", "   ", " alloy"}
+
+
+def test_installing_another_folder_never_moves_a_padded_id():
+    (padded,) = _voices(" beta")
+    later = _voices(" beta", "beta", "beta ")
+    assert later[padded][0].key == " beta"
+    assert later["beta"][0].key == "beta"
+    assert len(later) == 3
 
 
 def test_stable_ids_keep_their_names():

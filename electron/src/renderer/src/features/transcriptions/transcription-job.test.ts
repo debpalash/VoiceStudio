@@ -16,6 +16,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 vi.mock('sonner', () => ({ toast }));
 vi.mock('i18next', () => ({ default: { t: (key: string) => `t:${key}` } }));
 
+const { absoluteApiBase } = await import('@/lib/api/client');
 const job = await import('./transcription-job');
 const audio = new File(['x'], 'talk.wav');
 
@@ -171,7 +172,7 @@ it('tags the request so its answer outlives this page, and forgets it once saved
   const id = requestIdSent();
   expect(id).toMatch(/^[0-9a-f]{32}$/);
   expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toMatchObject([
-    { id, name: 'talk.wav', origin: window.location.origin },
+    { id, name: 'talk.wav', origin: absoluteApiBase() },
   ]);
   finish({ text: 'hello' });
   expect(await run).toBe('saved');
@@ -478,7 +479,7 @@ describe('dropped bodies, several jobs and other backends (#4900)', () => {
       baseUrl: 'https://user:secret@old.example/studio',
     });
     window.voicestudio = { backend: {} } as never;
-    const mine = record('i', { origin: 'https://old.example' });
+    const mine = record('i', { origin: 'https://old.example/studio' });
     localStorage.setItem(PENDING_KEY, JSON.stringify([mine]));
     respond(noUpload, () => {
       reported.mockReturnValue({
@@ -491,6 +492,27 @@ describe('dropped bodies, several jobs and other backends (#4900)', () => {
       expect(await job.resumeTranscription()).toBeNull();
       expect(deletes()).toEqual([]);
       expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([mine]);
+    } finally {
+      reported.mockRestore();
+      delete (window as { voicestudio?: unknown }).voicestudio;
+    }
+  });
+
+  it('tells two backends behind one host apart by their path', async () => {
+    const status = await import('@/hooks/use-backend-status');
+    const reported = vi.spyOn(status, 'getBackendStatusSnapshot').mockReturnValue({
+      ...status.FALLBACK_BACKEND_STATUS,
+      remote: true,
+      baseUrl: 'https://host.example/studio-b/',
+    });
+    window.voicestudio = { backend: {} } as never;
+    const other = record('k', { origin: 'https://host.example/studio-a', at: Date.now() });
+    const mine = record('l', { origin: 'https://host.example/studio-b' });
+    localStorage.setItem(PENDING_KEY, JSON.stringify([other, mine]));
+    respond(noUpload, (init) => Promise.resolve(init?.method === 'DELETE' ? {} : done));
+    try {
+      expect(await job.resumeTranscription()).toBe('saved');
+      expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([other]);
     } finally {
       reported.mockRestore();
       delete (window as { voicestudio?: unknown }).voicestudio;

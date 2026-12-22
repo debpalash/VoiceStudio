@@ -1061,3 +1061,27 @@ def test_a_term_around_ordinary_brackets_still_matches_with_phonemes():
     text = "read vitamin [B12], then [read] this"
     assert apply_pronunciation(text, rows, "en", engine="omnivoice") == (
         "[R EH1 D] vitamin bee twelve, then [read] this")
+
+
+@pytest.mark.parametrize("phrase", [
+    dict(etype="ipa", replacement="riːd"),                        # not usable here
+    dict(replacement="please reed", followed_by="now"),            # context fails
+])
+def test_a_bracket_phrase_that_does_not_apply_leaves_the_brackets_protected(phrase):
+    from services.pronunciation import apply_pronunciation
+
+    rows = [_row("read", "R EH1 D", etype="cmu", language="en"),
+            _row("Please [read]", phrase.pop("replacement"), **phrase)]
+    text = "Please [read] this, read"
+    assert apply_pronunciation(text, rows, "en", engine="omnivoice") == (
+        "Please [read] this, [R EH1 D]")
+
+
+def test_a_bracket_phrase_applies_where_its_context_holds():
+    from services.pronunciation import apply_pronunciation
+
+    rows = [_row("read", "R EH1 D", etype="cmu", language="en"),
+            _row("Please [read]", "please reed", followed_by="now")]
+    text = "Please [read] now, please [read] this"
+    assert apply_pronunciation(text, rows, "en", engine="omnivoice") == (
+        "please reed now, please [read] this")

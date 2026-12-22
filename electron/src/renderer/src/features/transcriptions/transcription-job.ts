@@ -67,15 +67,24 @@ interface PendingTranscription {
 }
 
 /**
- * The backend requests go to now, without credentials or path. A desktop's own
- * backend is `local` whatever port it got; null until the shell has reported.
+ * A backend's address without credentials, query or trailing slash. The path
+ * stays: one host can route to several backends.
+ */
+function backendAddress(url: string): string {
+  const { origin, pathname } = new URL(url);
+  return origin + pathname.replace(/\/+$/, '');
+}
+
+/**
+ * The backend requests go to now. A desktop's own backend is `local` whatever
+ * port it got; null until the shell has reported.
  */
 function currentOrigin(): string | null {
   try {
-    if (!window.voicestudio?.backend) return new URL(absoluteApiBase()).origin;
+    if (!window.voicestudio?.backend) return backendAddress(absoluteApiBase());
     const { remote, baseUrl } = getBackendStatusSnapshot();
     if (!baseUrl) return null;
-    return remote ? new URL(baseUrl).origin : 'local';
+    return remote ? backendAddress(baseUrl) : 'local';
   } catch {
     return null;
   }
