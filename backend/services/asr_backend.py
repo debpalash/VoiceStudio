@@ -534,6 +534,28 @@ def _chunk_ran_out(token_count: int, text: str) -> bool:
     return token_count >= _WHISPER_CHUNK_FULL and not looping
 
 
+def _token_limit_watcher(base: type) -> type:
+    """``base`` (faster-whisper's batched pipeline) that notes a cut-off chunk.
+
+    The check reads the raw decoder output: the segments built from it no longer
+    show the cut, because everything after the last timestamp is dropped.
+    """
+
+    class TokenLimitWatcher(base):
+        ran_out_of_tokens = False
+
+        def generate_segment_batched(self, features, tokenizer, options):
+            encoded, outputs = super().generate_segment_batched(features, tokenizer, options)
+            if any(
+                _chunk_ran_out(len(out["tokens"]), tokenizer.decode(out["tokens"]))
+                for out in outputs
+            ):
+                self.ran_out_of_tokens = True
+            return encoded, outputs
+
+    return TokenLimitWatcher
+
+
 def _decode_whole_chunks(decode, language: str | None):
     """Decode again in shorter chunks while one of them ran out of tokens.
 
@@ -1673,7 +1695,7 @@ class FasterWhisperBackend(ASRBackend):
         try:
             from faster_whisper import BatchedInferencePipeline
 
-            self._batched_pipe = BatchedInferencePipeline(self._model)
+            self._batched_pipe = _token_limit_watcher(BatchedInferencePipeline)(self._model)
             self._batched_for = self._model
             return self._batched_pipe
         except Exception as e:  # noqa: BLE001 — older faster-whisper: stay sequential
@@ -1718,19 +1740,12 @@ class FasterWhisperBackend(ASRBackend):
             try:
                 def decode(seconds: int):
                     shorter = {} if seconds == _WHISPER_CHUNK_SECONDS[0] else {"chunk_length": seconds}
+                    pipeline.ran_out_of_tokens = False
                     found, found_info = pipeline.transcribe(
                         audio_path, batch_size=whisper_batch_size(),
                         without_timestamps=False, **shorter, **decode_kwargs)
                     found = _collect_segments(found)
-                    # Lines of one chunk share its seek position.
-                    chunks: dict = {}
-                    for seg in found:
-                        count, text = chunks.get(getattr(seg, "seek", None), (0, ""))
-                        chunks[getattr(seg, "seek", None)] = (
-                            count + len(getattr(seg, "tokens", None) or ()),
-                            f"{text} {getattr(seg, 'text', '') or ''}",
-                        )
-                    ran_out = any(_chunk_ran_out(*chunk) for chunk in chunks.values())
+                    ran_out = getattr(pipeline, "ran_out_of_tokens", False)
                     return (found, found_info), getattr(found_info, "language", None), ran_out
 
                 with _BATCHED_DECODE_LOCK:

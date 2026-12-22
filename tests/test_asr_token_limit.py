@@ -14,22 +14,33 @@ def _forget_learned_lengths(monkeypatch):
     monkeypatch.setattr(ab, "_dense_chunk_seconds", {})
 
 
-class _Batched:
-    """A decoder whose chunks fill the token limit above ``fits`` seconds."""
+class _Decoder:
+    """Stands in for faster-whisper's batched pipeline: above ``fits`` seconds a
+    chunk fills the token limit, and its cut-off tail never reaches the segments."""
 
     def __init__(self, fits, text=SPEECH, language="bn"):
         self.fits, self.text, self.language, self.asked = fits, text, language, []
 
+    def generate_segment_batched(self, features, tokenizer, options):
+        return None, [{"tokens": [1] * 30}, {"tokens": [1] * (224 if features > self.fits else 60)}]
+
     def transcribe(self, _path, **kw):
         seconds = kw.get("chunk_length", 30)
         self.asked.append(seconds)
-        tokens = [1] * (112 if seconds > self.fits else 40)
-        seg = lambda start: types.SimpleNamespace(  # noqa: E731
-            text=f"{self.text} @{seconds}", start=start, end=start + 1.0, words=[],
-            seek=0, tokens=tokens, no_speech_prob=0.0, avg_logprob=0.0)
-        info = types.SimpleNamespace(language=self.language, language_probability=1.0, duration=60.0)
-        # Two lines of one chunk: only their sum reaches the limit.
-        return iter([seg(0.0), seg(1.0)]), info
+        tokenizer = types.SimpleNamespace(decode=lambda _tokens: self.text)
+
+        def segments():
+            # Lazy, like the real one: decoding happens while it is read.
+            self.generate_segment_batched(seconds, tokenizer, None)
+            yield types.SimpleNamespace(
+                text=f"{self.text} @{seconds}", start=0.0, end=1.0, words=[],
+                tokens=[1] * 40, no_speech_prob=0.0, avg_logprob=0.0)
+
+        return segments(), types.SimpleNamespace(
+            language=self.language, language_probability=1.0, duration=60.0)
+
+
+_Batched = ab._token_limit_watcher(_Decoder)
 
 
 def _faster_whisper(monkeypatch, pipe):
