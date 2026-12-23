@@ -122,9 +122,10 @@ def install(monkeypatch, tmp_path, origin):
         def __init__(self, **_kw):
             pass
 
-        def repo_info(self, repo_id, repo_type=None, revision=None):
+        def repo_info(self, repo_id, repo_type=None, revision=None, files_metadata=False):
             return SimpleNamespace(
-                sha=revision, siblings=[SimpleNamespace(rfilename="model.safetensors")],
+                sha=revision, siblings=[SimpleNamespace(
+                    rfilename="model.safetensors", lfs=SimpleNamespace(sha256=ETAG), blob_id="0" * 40)],
             )
 
     monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot_download)
@@ -275,12 +276,21 @@ def test_progress_is_restated_not_added_twice():
     assert agg.snapshot()["bytes_done"] == 70
 
 
-def test_disk_check_counts_the_partial_already_on_disk(install, origin, monkeypatch):
+@pytest.mark.parametrize("name,asked_again", [
+    (ETAG, True),       # this revision resumes it
+    ("b" * 64, False),  # a leftover of another revision is never reused
+])
+def test_a_full_disk_credits_only_partials_this_install_resumes(install, monkeypatch, name, asked_again):
     install.blobs.mkdir(parents=True)
-    (install.blobs / f"{ETAG}.part").write_bytes(CONTENT)
+    (install.blobs / f"{name}.part").write_bytes(CONTENT)
     asked: list[int] = []
-    monkeypatch.setattr(install.module, "disk_space_error", lambda n: asked.append(n))
 
+    def refuse_the_full_size(needed):
+        asked.append(needed)
+        return "not enough space" if len(asked) == 1 else None
+
+    monkeypatch.setattr(install.module, "disk_space_error", refuse_the_full_size)
     install.run()
 
-    assert asked == [0]
+    assert asked[0] == len(CONTENT)
+    assert asked[1:] == ([1] if asked_again else [])

@@ -311,22 +311,34 @@ def _is_temporary_network_error(exc: BaseException) -> bool:
     return is_hf_connectivity_error(str(exc))
 
 
-def _segmented_partial_bytes(repo_id: str) -> int:
-    """Disk already taken by this repo's resumable partials, which a resumed
-    install reuses. POSIX files may be sparse; NTFS allocates the full size."""
+def _reusable_partial_bytes(repo_id: str, *, revision: str, endpoint: "str | None", token) -> int:
+    """Disk already taken by partials that installing *revision* resumes.
+
+    Leftovers of another revision have other blob names and are not reused, so
+    they earn no credit; neither does anything when the names are unknown.
+    POSIX files may be sparse; NTFS allocates the full size.
+    """
+    from huggingface_hub import HfApi
     from huggingface_hub import constants as _C
     from huggingface_hub.file_download import repo_folder_name
 
     blobs = os.path.join(_C.HF_HUB_CACHE, repo_folder_name(repo_id=repo_id, repo_type="model"), "blobs")
     total = 0
     try:
-        for name in os.listdir(blobs):
-            if name.endswith(".part"):
+        partials = [name for name in os.listdir(blobs) if name.endswith(".part")]
+        if not partials:
+            return 0
+        listing = HfApi(endpoint=endpoint, token=token).repo_info(
+            repo_id, repo_type="model", revision=revision, files_metadata=True)
+        wanted = {f"{(s.lfs.sha256 if s.lfs else s.blob_id)}.part" for s in listing.siblings or []}
+        for name in partials:
+            if name in wanted:
                 info = os.stat(os.path.join(blobs, name))
                 blocks = getattr(info, "st_blocks", None)
                 total += info.st_size if blocks is None else min(info.st_size, blocks * 512)
-    except OSError:
-        return total
+    except Exception:  # noqa: BLE001 — unknown means no credit, never a failed install
+        logger.info("could not tell which partial files of %s are reusable", repo_id, exc_info=True)
+        return 0
     return total
 
 
@@ -871,9 +883,12 @@ async def install_model(req: InstallModelRequest):
                 # instead of failing mid-download with a cryptic OSError. No-op
                 # when it fits or the size is unknown. Same on every platform.
                 _needed = _summary["to_download_bytes"]
-                if not allow_patterns and _segmented_enabled() and not _xet_active():
-                    _needed = max(0, _needed - _segmented_partial_bytes(hub_repo))
                 _disk_err = disk_space_error(_needed)
+                if _disk_err and not allow_patterns and _segmented_enabled() and not _xet_active():
+                    _kept = _reusable_partial_bytes(
+                        hub_repo, revision=dl_kwargs["revision"], endpoint=_endpoint, token=_hub_token)
+                    if _kept:
+                        _disk_err = disk_space_error(max(1, _needed - _kept))
                 if _disk_err:
                     logger.info("model install %s: rejected — %s", req.repo_id, _disk_err)
                     _resolving.set()  # stop the heartbeat thread before we bail

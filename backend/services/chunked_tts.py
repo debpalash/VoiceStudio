@@ -525,12 +525,16 @@ def retry_empty_take(take, again, *, voice_is_fixed: bool):
     empty = take is None or (shape is not None and (not len(shape) or shape[-1] == 0))
     if not empty or not voice_is_fixed:
         return take
+    from services.inference_cancellation import raise_if_cancelled
     from services.model_manager import report_generate_progress
 
+    raise_if_cancelled()
     report_generate_progress()  # the empty render finished; the retry gets its own time
     try:
         second = again()
     except Exception:  # noqa: BLE001 — keep the rest of the take
+        # A cancelled render is not a short one: returning here could cache it.
+        raise_if_cancelled()
         logger.warning("Retrying a piece that rendered no audio failed", exc_info=True)
         return take
     shape = getattr(second, "shape", None)

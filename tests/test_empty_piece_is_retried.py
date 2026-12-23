@@ -111,3 +111,27 @@ def test_an_audiobook_piece_is_rendered_again(recovers):
     _audio, seconds = book.synthesize_chapter(lines, synth, SR)
     assert calls == [False, True]
     assert (seconds > 0.9) is recovers
+
+
+@pytest.mark.parametrize("when", ["before", "during"])
+def test_a_cancelled_retry_is_not_a_short_take(when):
+    """Returning the empty piece would let the audiobook cache the gap."""
+    from services import inference_cancellation as cancellation
+
+    chunked = importlib.import_module("services.chunked_tts")
+    scope = cancellation.InferenceCancellation()
+    calls = []
+
+    def again():
+        calls.append(1)
+        scope.cancelled.set()
+        raise RuntimeError("the engine was stopped")
+
+    def render():
+        if when == "before":
+            scope.cancelled.set()
+        return chunked.retry_empty_take(torch.zeros(1, 0), again, voice_is_fixed=True)
+
+    with scope.activate(), pytest.raises(cancellation.InferenceCancelled):
+        render()
+    assert calls == ([] if when == "before" else [1])
