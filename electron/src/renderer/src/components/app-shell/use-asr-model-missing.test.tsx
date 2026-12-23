@@ -15,13 +15,16 @@ const show = (installed: boolean) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(({ models }) => useAsrModelMissing('faster-whisper', models, true), {
+  const view = renderHook(({ models }) => useAsrModelMissing('faster-whisper', models, true), {
     wrapper,
     initialProps: { models: whisper(installed) },
   });
+  return { ...view, client };
 };
 
-beforeEach(() => apiJson.mockReset());
+beforeEach(() => {
+  apiJson.mockReset();
+});
 
 it('follows the models being deleted and installed again', async () => {
   apiJson.mockResolvedValueOnce({ ready: true });
@@ -33,13 +36,16 @@ it('follows the models being deleted and installed again', async () => {
   view.rerender({ models: whisper(false) });
   await waitFor(() => expect(view.result.current).toBe(true));
 
+  apiJson.mockResolvedValueOnce({ ready: true });
   view.rerender({ models: whisper(true) });
   await waitFor(() => expect(view.result.current).toBe(false));
 });
 
 it('stays quiet when the computer will not say', async () => {
-  apiJson.mockRejectedValue(new Error('403'));
+  apiJson.mockImplementation(async () => {
+    throw new Error('403');
+  });
   const view = show(false);
-  await waitFor(() => expect(apiJson).toHaveBeenCalled());
+  await waitFor(() => expect(view.client.getQueryCache().getAll()[0]?.state.status).toBe('error'));
   expect(view.result.current).toBe(false);
 });

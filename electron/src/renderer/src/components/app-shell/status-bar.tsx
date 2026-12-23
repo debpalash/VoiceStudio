@@ -310,10 +310,7 @@ export function StatusBar({
                       selected.id === 'omnivoice' &&
                       (model.isError || model.data?.sub_stage === 'error' || model.data?.error)
                     ? 'modelSettings.unavailable'
-                    : restingEngineState(
-                        Boolean(resident),
-                        family === 'asr' && asrModelMissing,
-                      ),
+                    : restingEngineState(Boolean(resident), family === 'asr' && asrModelMissing),
     };
   });
   const runtimeHealth = resolveRuntimeHealth(
@@ -674,12 +671,7 @@ export function StatusBar({
   );
   if (compact) {
     return (
-      <footer
-        className={cn(
-          'shrink-0 text-muted-foreground',
-          inline ? 'contents' : 'px-1.5 py-2',
-        )}
-      >
+      <footer className={cn('shrink-0 text-muted-foreground', inline ? 'contents' : 'px-1.5 py-2')}>
         {railStatus}
       </footer>
     );
