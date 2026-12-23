@@ -26,12 +26,16 @@ def host(monkeypatch):
     from api.routers import system
 
     state = SimpleNamespace(
+        now=100.0,
         system=system,
         calls=[],
         ioreg_output=_device(6),
         ioreg_returncode=0,
         ioreg_error=None,
     )
+
+    monkeypatch.setattr(system, "_apple_gpu_sample", None)
+    monkeypatch.setattr(system, "time", SimpleNamespace(monotonic=lambda: state.now))
 
     def fake_run(args, *_args, **kwargs):
         state.calls.append((args, kwargs))
@@ -198,6 +202,11 @@ def test_overlapping_polls_do_not_start_more_ioreg_processes(host, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
 
+    assert host.system._apple_gpu_utilization() == 6
+    host.ioreg_output = _device(17)
+    assert host.system._apple_gpu_utilization() == 6
+    assert len(_ioreg_calls(host)) == 1
+    host.now += 2
     started, finish = Event(), Event()
     run = host.system.subprocess.run
 
@@ -212,9 +221,11 @@ def test_overlapping_polls_do_not_start_more_ioreg_processes(host, monkeypatch):
         first = pool.submit(host.system._apple_gpu_utilization)
         try:
             assert started.wait(5)
+            assert _sysinfo(host)["gpu_utilization"] == 6
+            host.now += 5
             assert _sysinfo(host)["gpu_utilization"] is None
         finally:
             finish.set()
-        assert first.result() == 6
-    assert len(_ioreg_calls(host)) == 1
-    assert _sysinfo(host)["gpu_utilization"] == 6
+        assert first.result() == 17
+    assert len(_ioreg_calls(host)) == 2
+    assert _sysinfo(host)["gpu_utilization"] == 17

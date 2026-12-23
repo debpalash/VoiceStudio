@@ -294,14 +294,21 @@ def _log_no_apple_gpu_reading(reason: str) -> None:
 
 
 _apple_gpu_probe = threading.Lock()
+_apple_gpu_sample: tuple[float, float | None] | None = None
 
 
 def _apple_gpu_utilization() -> float | None:
-    # One slow ioreg must not tie up another worker for each concurrent poll.
+    global _apple_gpu_sample
+    # The monitor polls every two seconds. Share one reading across callers
+    # and allow the previous one for up to two ticks during a slow refresh.
     if not _apple_gpu_probe.acquire(blocking=False):
-        return None
+        sample = _apple_gpu_sample
+        return sample[1] if sample and time.monotonic() - sample[0] < 4 else None
     try:
-        return _read_apple_gpu_utilization()
+        if _apple_gpu_sample is None or time.monotonic() - _apple_gpu_sample[0] >= 1:
+            value = _read_apple_gpu_utilization()
+            _apple_gpu_sample = (time.monotonic(), value)
+        return _apple_gpu_sample[1]
     finally:
         _apple_gpu_probe.release()
 
