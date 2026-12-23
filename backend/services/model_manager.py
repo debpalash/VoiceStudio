@@ -4324,6 +4324,35 @@ def free_vram():
     _release_mlx_cache()
 
 
+# MLX keeps freed buffers for reuse, by default up to about the size of the
+# machine's memory, so usage climbs with every new input length. The cap only
+# bounds idle buffers; it never limits what a generation can allocate. A share
+# of memory rather than a fixed size: models that reuse large buffers slow down
+# when the cache is small, and a bigger machine can afford to keep more.
+MLX_CACHE_MEMORY_SHARE = 4
+
+
+def limit_mlx_cache() -> None:
+    """Cap MLX's buffer cache, which otherwise grows between generations.
+
+    ``_release_mlx_cache`` empties the cache when a model is released; this
+    bounds it while one stays loaded. The limit is process-wide, so every
+    engine that loads through mlx-audio sets the same value. Call it after
+    importing mlx-audio: like the release above, it never imports MLX.
+    """
+    import sys
+
+    set_limit = getattr(sys.modules.get("mlx.core"), "set_cache_limit", None)
+    if set_limit is None:
+        return
+    try:
+        import psutil
+
+        set_limit(psutil.virtual_memory().total // MLX_CACHE_MEMORY_SHARE)
+    except Exception:  # noqa: BLE001 — a memory tweak must never block loading
+        logger.debug("capping the MLX buffer cache failed", exc_info=True)
+
+
 def _release_mlx_cache() -> None:
     """Return MLX's buffer cache to the system when MLX is in use (#4573).
 

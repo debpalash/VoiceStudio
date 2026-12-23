@@ -94,6 +94,9 @@ app's model download flow rather than installing into an unrelated system Python
 
 - Output is 24 kHz mono. Results from models with a different native rate
   (such as Dia at 44.1 kHz) are resampled before stitching and export.
+- MLX's idle buffer cache is capped at a quarter of the Mac's memory when a
+  model loads, instead of growing with each new text length. Memory in use during a generation is not
+  limited and still depends on the model and the text length.
 - Model errors, including errors after partial audio output, stop generation
   without retrying in a default voice. Optional inputs are omitted only when
   the model's callable signature does not accept them; supported voice,

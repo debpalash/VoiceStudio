@@ -3644,6 +3644,8 @@ class MLXAudioBackend(TTSBackend):
             from utils.espeak_data import ensure_espeak_data_path
             ensure_espeak_data_path()
         from mlx_audio.tts.utils import load_model
+        from services.model_manager import limit_mlx_cache
+        limit_mlx_cache()
         _harden_mlx_audio_eos_ids()
         target = self._model_id
         load_kwargs = {}

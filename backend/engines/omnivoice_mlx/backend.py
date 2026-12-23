@@ -194,6 +194,9 @@ class OmniVoiceMLXBackend(TTSBackend):
 
                 load_kwargs["model_name_parts"] = get_model_name_parts(target)
                 target = Path(installed_snapshot_path(target) or _installed_tts_snapshot(target))
+            from services.model_manager import limit_mlx_cache
+
+            limit_mlx_cache()
             self._model = load_model(target, **load_kwargs)
         except Exception as exc:
             from services.omnivoice_runner import mark_load_failed

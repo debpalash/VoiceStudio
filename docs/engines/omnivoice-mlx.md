@@ -38,6 +38,7 @@ the Model Catalogue.
   only with the same batch composition.
 - Not listed on hosts without MLX (Windows, Linux, Intel Mac).
 - Batching: `generate_batch` uses mlx-audio native `Model.generate_batch`; mixed voices in one call.
+- MLX's idle buffer cache is capped at a quarter of the Mac's memory when the model loads, as for [MLX-Audio](mlx-audio.md).
 - One lock owns every model call. Reference tokens are cached in a 64-entry LRU keyed by (path, mtime, ref text).
 - `speed != 1.0` is folded into the estimated `duration_s` (same rule as the PyTorch engine); an explicit `duration` wins.
 - Concurrency: requests for `omnivoice-mlx` go through one batching broker. A single
