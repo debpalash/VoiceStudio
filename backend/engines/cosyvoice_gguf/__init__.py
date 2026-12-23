@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import atexit
+import http.client
 import logging
 import threading
 import urllib.error
 from pathlib import Path
 
+from services.inference_cancellation import raise_if_cancelled, supervise_child
 from services.tts_backend import TTSBackend, TTSInputError
 
 from engines.cosyvoice_gguf import bootstrap
@@ -16,6 +18,9 @@ from engines.cosyvoice_gguf.prompt_cache import cached_prompt, prompt_cache_key
 from engines.cosyvoice_gguf.server import build_speech_payload, decode_speech_response
 
 logger = logging.getLogger("omnivoice.cosyvoice_gguf")
+
+#: Longest one speech request may take when no job is supervising it.
+_SPEAK_TIMEOUT_S = 600.0
 
 
 class CosyVoiceGGUFBackend(TTSBackend):
@@ -150,15 +155,23 @@ class CosyVoiceGGUFBackend(TTSBackend):
                 seed=kw.get("seed"),
                 speed=kw.get("speed", 1.0),
             )
+            from services.model_manager import supervised_request_timeout_s
+
+            raise_if_cancelled()
             try:
-                result = self._server.speak(payload)
+                # A busy server counts as progress; a cancelled job kills it.
+                with supervise_child(self._server.process):
+                    result = self._server.speak(
+                        payload, timeout=supervised_request_timeout_s(_SPEAK_TIMEOUT_S)
+                    )
             except urllib.error.HTTPError as exc:
                 # The server answered: it is healthy, so keep it running.
                 raise RuntimeError(
                     f"CosyVoice GGUF server rejected the request (HTTP {exc.code})."
                 ) from None
-            except (TimeoutError, OSError) as exc:
+            except (OSError, http.client.HTTPException) as exc:
                 self._server.stop()
+                raise_if_cancelled()  # killed on purpose, not a server failure
                 reason = getattr(exc, "reason", None)
                 if isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError):
                     raise RuntimeError(
@@ -167,6 +180,11 @@ class CosyVoiceGGUFBackend(TTSBackend):
                 raise RuntimeError(
                     "CosyVoice GGUF server stopped responding; it was stopped and restarts on the next request."
                 ) from None
+            try:
+                raise_if_cancelled()  # a killed server can leave a cut-off reply
+            except RuntimeError:
+                self._server.stop()
+                raise
         sample_rate, waveform = decode_speech_response(result)
         if sample_rate != bootstrap.SAMPLE_RATE:
             raise RuntimeError(
