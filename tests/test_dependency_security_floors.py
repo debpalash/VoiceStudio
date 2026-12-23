@@ -35,8 +35,8 @@ PYTHON_FLOORS = {
     # Quadratic-time BER/DER decoding denial-of-service advisories, fixed in 0.6.5.
     "pyasn1": "0.6.5",
     "pygments": "2.20.0",
-    # Infinite-loop and memory denial-of-service advisories, fixed in 6.21.4.
-    "pypdf": "6.21.4",
+    # Infinite-loop and memory denial-of-service advisories, last fixed in 7.4.2.
+    "pypdf": "7.4.2",
     "pytorch-lightning": "2.6.6",
     "python-multipart": "0.0.31",
     "starlette": "1.3.1",

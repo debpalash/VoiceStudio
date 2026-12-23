@@ -580,6 +580,7 @@
     "backend/services/model_lifecycle.py",
     "backend/services/model_manager.py",
     "backend/services/network_share.py",
+    "backend/services/number_words_bn.py",
     "backend/services/number_words_ml.py",
     "backend/services/number_words_ur.py",
     "backend/services/onset_align.py",

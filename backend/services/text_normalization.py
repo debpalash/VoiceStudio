@@ -22,7 +22,7 @@ Design rules (load-bearing):
     display name from electron/src/shared/languages.json or an ISO-ish code — both
     resolve via :func:`_num2words_lang`). A language num2words does not
     know may be listed in ``_NATIVE_VERBALIZERS`` and spoken by its own small
-    module (Malayalam today); any other language keeps its digits.
+    module (Malayalam, Urdu and Bengali today); any other language keeps its digits.
     Clock times / ordinals / currency are English and Portuguese (their spoken form is
     language-specific); decimals only for locales whose num2words rendering
     was vetted. CJK scripts pass through the safety filters untouched — no
@@ -84,6 +84,8 @@ _FULL_NAME_TO_CODE = {
     "english": "en",
     "malayalam": "ml",
     "urdu": "ur",
+    "bengali": "bn",
+    "bangla": "bn",
     "german": "de",
     "spanish": "es",
     "french": "fr",
@@ -988,6 +990,7 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
 _NATIVE_VERBALIZERS = {
     "ml": "services.number_words_ml",
     "ur": "services.number_words_ur",
+    "bn": "services.number_words_bn",
 }
 
 
@@ -1015,6 +1018,10 @@ def _numbers_to_words_native(text: str, lang: str) -> str:
 
         return pattern.sub(one, source)
 
+    # A language may speak written forms the shared rules leave alone.
+    rewrite_first = getattr(words, "rewrite_first", None)
+    if rewrite_first is not None:
+        text = rewrite_first(text)
     # Percentages and decimals first, so the integer pass never sees their digits.
     steps = (
         (_PERCENT_RE, lambda m: words.percent(m.group(1))),
