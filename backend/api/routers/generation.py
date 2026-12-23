@@ -2597,145 +2597,142 @@ async def generate_speech(
                 ref_lease = _TempReferenceLease(ref_audio_path)
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
-    if blend_kwargs:
-        # A blended take becomes its own voice and may be saved as a profile.
-        resolved_profile_id = None
-        history_mode = "clone"
-        if ref_audio_path != paths[0]:
-            raise HTTPException(status_code=422, detail="A saved voice changed. Generate the blend again.")
-    if blend_kwargs or emotion_kwargs.get("emo_audio"):
-        from core.voice_leases import VoiceFileLease
-
-        saved_lease = VoiceFileLease()
-        references = (ref_audio_path, blend_kwargs.get("blend_ref_audio"), emotion_kwargs.get("emo_audio"))
-        # An uploaded speaker reference can coexist with a saved performance.
-        # Its cleanup and release of saved recordings share the same worker lifetime.
-        upload = ref_lease.path if ref_lease else None
-        ref_lease = _TempReferenceLease(upload, on_cleanup=saved_lease.release)
-        cleanup_ref = True
-        for reference in references:
-            if not reference or reference == upload:
-                continue
-            saved_lease.hold(reference)
-            if not os.path.isfile(reference):
-                ref_lease.finish_request()
-                raise HTTPException(status_code=422, detail="A saved recording changed. Generate again.")
-    # Script markup is never spoken, so it is never part of a transcript (#3062).
-    ref_text = strip_script_markup(ref_text) or None
-    # After the profile settles the voice's instruct, so a direction engine adds
-    # the emotion to it, as the render does.
-    if emotion and emotion.strip():
-        from services.expression import apply_span_emotion
-        instruct = apply_span_emotion(backend_cls, emotion_kwargs, instruct,
-                                      emotion.strip(), emo_alpha)
-
-    # #2281: an engine that picks the best passage of a long clip itself
-    # (OmniVoice) cannot align a whole-clip transcript. A transcript typed on
-    # this request gets the actionable error before any work starts; a missing
-    # one is left missing, because transcribing the full clip here produced
-    # exactly the transcript the engine then rejected — and persisted it.
-    ref_picks_own_passage = False
-    if ref_audio_path:
-        from services.tts_backend import reference_duration_s
-
-        _ref_max = getattr(backend_cls, "max_ref_seconds", None)
-        if getattr(backend_cls, "ref_strategy", None) == "best_window" and _ref_max:
-            # Off the event loop: non-WAV clips decode through ffmpeg.
-            _ref_seconds = await asyncio.to_thread(reference_duration_s, ref_audio_path)
-            ref_picks_own_passage = _ref_seconds is not None and _ref_seconds > _ref_max
-            if ref_picks_own_passage and request_ref_text:
-                from omnivoice.utils.audio import clone_ref_transcript_too_long_message
-
-                if cleanup_ref and ref_lease is not None:
-                    ref_lease.finish_request()
-                raise HTTPException(
-                    status_code=400,
-                    detail=clone_ref_transcript_too_long_message(_ref_seconds),
-                )
-
-    # #308: a transcript-less reference is transcribed with the active ASR
-    # backend (whisperx / faster-whisper / mlx-whisper) instead of the model's
-    # built-in transformers pipeline, which cannot load whisper-large-v3-turbo
-    # on transformers 5.3. On failure ref_text stays None and the model's
-    # installed-only fallback can try without downloading another ASR model.
-    if ref_audio_path and not ref_text and not ref_picks_own_passage and not blend_kwargs:
-        from services.asr_backend import transcribe_reference
-        # Same #730 hang risk as any whisperx transcribe — bound + reset the pool
-        # so a wedged reference transcribe can't brick the backend. This path is
-        # best-effort (transcribe_reference returns None on failure → the model's
-        # built-in ASR fallback), so a timeout degrades to None rather than
-        # failing the whole generate.
-        try:
-            ref_text = await _run_with_reference_lease(
-                ref_lease,
-                lambda release: run_on_gpu_pool_guarded(
-                    functools.partial(transcribe_reference, ref_audio_path),
-                    what="Reference transcribe",
-                    # Floor budget (#1190): a reference clip is seconds of audio,
-                    # so the length-scaled bonus never applies — but the timeout is
-                    # explicit here too, so no dispatch relies on a hidden default.
-                    timeout=_generate_timeout_s(
-                        "", execution_device=_routing["effective_device"]
-                    ),
-                    on_abandon=release,
-                )
-            )
-        # TimeoutError covers both the execution bound and pool saturation:
-        # this path is best-effort either way.
-        except TimeoutError as e:
-            logger.warning("reference transcribe hung (%s); using model ASR fallback", e)
-            ref_text = None
-        # #1032: cache the transcript onto its clone profile so the ASR model
-        # load + transcribe above happens once per profile, not per generate.
-        # Only fills an empty column — a user-entered transcript always wins.
-        if ref_text and persist_ref_text_profile_id:
-            _persist_profile_ref_text(
-                persist_ref_text_profile_id, ref_text, replace=persist_replace_ref_text,
-                ref_audio_file=persist_ref_audio_file,
-            )
-
-    # #2764: choosing the best 15 s window of a long reference runs the
-    # installed recognizer over several windows — minutes on a CPU. Inside the
-    # engine call that time was billed to the generate budget and the job was
-    # abandoned ("exceeded 300s") before synthesis began. Do it here, on its own
-    # floor-scaled budget; the engine then recalls the remembered choice. Best
-    # effort: a timeout leaves the engine to rank inline exactly as before.
-    if ref_audio_path and ref_picks_own_passage and backend_cls is OmniVoiceBackend:
-        from services.tts_backend import prepare_reference_passage
-
-        try:
-            from omnivoice.utils.audio import CLONE_REF_MAX_WINDOWS
-
-            await _run_with_reference_lease(
-                ref_lease,
-                lambda release: run_on_gpu_pool_guarded(
-                    functools.partial(prepare_reference_passage, ref_audio_path),
-                    what="Reference passage selection",
-                    timeout=CLONE_REF_MAX_WINDOWS * _generate_timeout_s(
-                        "", execution_device=_routing["effective_device"]
-                    ),
-                    on_abandon=release,
-                )
-            )
-        except TimeoutError as e:
-            logger.warning("reference passage selection hung (%s); engine will rank inline", e)
-
-    # #526: materialize a concrete seed when none was supplied (and no profile
-    # pinned one) so the take is reproducible and we can hand it back via the
-    # X-Seed header for the "keep this seed" control. An explicit request seed
-    # or a profile's stored seed still wins — used_seed is only filled when it
-    # is still None here, never overwritten.
-    if used_seed is None:
-        used_seed = random.randint(0, 2**31 - 1)
-
-    # Auto is a UI/API choice, not a language token for engines.
-    if isinstance(language, str) and language.strip().lower() == "auto":
-        language = None
-
-    # Resolve the final language and voice first; prepare spoken text once
-    # before native/streaming inference and chunking. Inline choices remain
-    # active even when the request disables saved dictionary entries.
     try:
+        if blend_kwargs:
+            # A blended take becomes its own voice and may be saved as a profile.
+            resolved_profile_id = None
+            history_mode = "clone"
+            if ref_audio_path != paths[0]:
+                raise HTTPException(status_code=422, detail="A saved voice changed. Generate the blend again.")
+        if blend_kwargs or emotion_kwargs.get("emo_audio"):
+            from core.voice_leases import VoiceFileLease
+
+            saved_lease = VoiceFileLease()
+            references = (ref_audio_path, blend_kwargs.get("blend_ref_audio"), emotion_kwargs.get("emo_audio"))
+            # An uploaded speaker reference can coexist with a saved performance.
+            # Its cleanup and release of saved recordings share the same worker lifetime.
+            upload = ref_lease.path if ref_lease else None
+            ref_lease = _TempReferenceLease(upload, on_cleanup=saved_lease.release)
+            cleanup_ref = True
+            for reference in references:
+                if not reference or reference == upload:
+                    continue
+                saved_lease.hold(reference)
+                if not os.path.isfile(reference):
+                    raise HTTPException(status_code=422, detail="A saved recording changed. Generate again.")
+        # Script markup is never spoken, so it is never part of a transcript (#3062).
+        ref_text = strip_script_markup(ref_text) or None
+        # After the profile settles the voice's instruct, so a direction engine adds
+        # the emotion to it, as the render does.
+        if emotion and emotion.strip():
+            from services.expression import apply_span_emotion
+            instruct = apply_span_emotion(backend_cls, emotion_kwargs, instruct,
+                                          emotion.strip(), emo_alpha)
+
+        # #2281: an engine that picks the best passage of a long clip itself
+        # (OmniVoice) cannot align a whole-clip transcript. A transcript typed on
+        # this request gets the actionable error before any work starts; a missing
+        # one is left missing, because transcribing the full clip here produced
+        # exactly the transcript the engine then rejected — and persisted it.
+        ref_picks_own_passage = False
+        if ref_audio_path:
+            from services.tts_backend import reference_duration_s
+
+            _ref_max = getattr(backend_cls, "max_ref_seconds", None)
+            if getattr(backend_cls, "ref_strategy", None) == "best_window" and _ref_max:
+                # Off the event loop: non-WAV clips decode through ffmpeg.
+                _ref_seconds = await asyncio.to_thread(reference_duration_s, ref_audio_path)
+                ref_picks_own_passage = _ref_seconds is not None and _ref_seconds > _ref_max
+                if ref_picks_own_passage and request_ref_text:
+                    from omnivoice.utils.audio import clone_ref_transcript_too_long_message
+
+                    raise HTTPException(
+                        status_code=400,
+                        detail=clone_ref_transcript_too_long_message(_ref_seconds),
+                    )
+
+        # #308: a transcript-less reference is transcribed with the active ASR
+        # backend (whisperx / faster-whisper / mlx-whisper) instead of the model's
+        # built-in transformers pipeline, which cannot load whisper-large-v3-turbo
+        # on transformers 5.3. On failure ref_text stays None and the model's
+        # installed-only fallback can try without downloading another ASR model.
+        if ref_audio_path and not ref_text and not ref_picks_own_passage and not blend_kwargs:
+            from services.asr_backend import transcribe_reference
+            # Same #730 hang risk as any whisperx transcribe — bound + reset the pool
+            # so a wedged reference transcribe can't brick the backend. This path is
+            # best-effort (transcribe_reference returns None on failure → the model's
+            # built-in ASR fallback), so a timeout degrades to None rather than
+            # failing the whole generate.
+            try:
+                ref_text = await _run_with_reference_lease(
+                    ref_lease,
+                    lambda release: run_on_gpu_pool_guarded(
+                        functools.partial(transcribe_reference, ref_audio_path),
+                        what="Reference transcribe",
+                        # Floor budget (#1190): a reference clip is seconds of audio,
+                        # so the length-scaled bonus never applies — but the timeout is
+                        # explicit here too, so no dispatch relies on a hidden default.
+                        timeout=_generate_timeout_s(
+                            "", execution_device=_routing["effective_device"]
+                        ),
+                        on_abandon=release,
+                    )
+                )
+            # TimeoutError covers both the execution bound and pool saturation:
+            # this path is best-effort either way.
+            except TimeoutError as e:
+                logger.warning("reference transcribe hung (%s); using model ASR fallback", e)
+                ref_text = None
+            # #1032: cache the transcript onto its clone profile so the ASR model
+            # load + transcribe above happens once per profile, not per generate.
+            # Only fills an empty column — a user-entered transcript always wins.
+            if ref_text and persist_ref_text_profile_id:
+                _persist_profile_ref_text(
+                    persist_ref_text_profile_id, ref_text, replace=persist_replace_ref_text,
+                    ref_audio_file=persist_ref_audio_file,
+                )
+
+        # #2764: choosing the best 15 s window of a long reference runs the
+        # installed recognizer over several windows — minutes on a CPU. Inside the
+        # engine call that time was billed to the generate budget and the job was
+        # abandoned ("exceeded 300s") before synthesis began. Do it here, on its own
+        # floor-scaled budget; the engine then recalls the remembered choice. Best
+        # effort: a timeout leaves the engine to rank inline exactly as before.
+        if ref_audio_path and ref_picks_own_passage and backend_cls is OmniVoiceBackend:
+            from services.tts_backend import prepare_reference_passage
+
+            try:
+                from omnivoice.utils.audio import CLONE_REF_MAX_WINDOWS
+
+                await _run_with_reference_lease(
+                    ref_lease,
+                    lambda release: run_on_gpu_pool_guarded(
+                        functools.partial(prepare_reference_passage, ref_audio_path),
+                        what="Reference passage selection",
+                        timeout=CLONE_REF_MAX_WINDOWS * _generate_timeout_s(
+                            "", execution_device=_routing["effective_device"]
+                        ),
+                        on_abandon=release,
+                    )
+                )
+            except TimeoutError as e:
+                logger.warning("reference passage selection hung (%s); engine will rank inline", e)
+
+        # #526: materialize a concrete seed when none was supplied (and no profile
+        # pinned one) so the take is reproducible and we can hand it back via the
+        # X-Seed header for the "keep this seed" control. An explicit request seed
+        # or a profile's stored seed still wins — used_seed is only filled when it
+        # is still None here, never overwritten.
+        if used_seed is None:
+            used_seed = random.randint(0, 2**31 - 1)
+
+        # Auto is a UI/API choice, not a language token for engines.
+        if isinstance(language, str) and language.strip().lower() == "auto":
+            language = None
+
+        # Resolve the final language and voice first; prepare spoken text once
+        # before native/streaming inference and chunking. Inline choices remain
+        # active even when the request disables saved dictionary entries.
         from services.pronunciation import prepare_speech_text, transcript_of
         prepared = await asyncio.to_thread(
             prepare_speech_text, text, language, profile_id=resolved_profile_id,
@@ -2752,8 +2749,8 @@ async def generate_speech(
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
     except BaseException:
-        # Preparation precedes the classic/streaming cleanup scopes. It never
-        # reads the uploaded reference, so cancellation can release it now.
+        # Request preparation precedes both render cleanup scopes. Abandoned
+        # readers keep their own lease token until their worker drains.
         if cleanup_ref and ref_lease is not None:
             ref_lease.finish_request()
         raise

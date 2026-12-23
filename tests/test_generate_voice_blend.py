@@ -107,3 +107,24 @@ def test_bad_blend_weight_is_rejected_before_generation(blend_client, voices, we
     })
     assert result.status_code == 422
     assert not engine.calls
+
+
+def test_failed_transcription_releases_both_performance_references(blend_client, voices, monkeypatch):
+    from api.routers import generation
+    from core.voice_leases import in_use
+    from services import tts_backend
+
+    ids, paths = voices
+    monkeypatch.setattr(tts_backend._REGISTRY["qwen3-tts"], "supports_emotion", True)
+
+    async def interrupt(lease, factory):
+        assert all(in_use(path) for path in paths)
+        raise RuntimeError("reference interrupted")
+
+    monkeypatch.setattr(generation, "_run_with_reference_lease", interrupt)
+    with pytest.raises(RuntimeError, match="reference interrupted"):
+        blend_client[0].post("/generate", data={
+            "engine": "qwen3-tts", "text": "Test.", "profile_id": ids[0],
+            "emo_profile_id": ids[1],
+        })
+    assert not any(in_use(path) for path in paths)

@@ -380,3 +380,12 @@ def test_initialism_fallback_respects_user_pronunciations_and_identifiers():
     )
     assert prepare(text) == "Mi graphics usa A P Is y C P U. GPU_ID graphics NASA custom"
     assert prepare("CPU [[GPU|GPU]]") == "C P U GPU"
+
+
+def test_initialism_edits_keep_bracket_offsets_and_dictionary_priority():
+    from services.pronunciation import speech_text_preparer
+
+    prepare = speech_text_preparer(
+        rows=[_row("GPU", "graphics")], engine="omnivoice", spell_initialisms=True,
+    )
+    assert prepare("API [aside] GPU CPU [[API|API]]") == "A P I [aside] graphics C P U API"

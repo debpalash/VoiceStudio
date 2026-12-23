@@ -1613,22 +1613,30 @@ _INITIALISM = re.compile(
 
 def _with_initialisms(matcher):
     """Only respell gaps between matches, never user-supplied replacements."""
-    def expand(text):
-        return _INITIALISM.sub(lambda m: " ".join(m[1]) + m[2], text)
-
-    def substitute(text):
-        if matcher is None:
-            return expand(text)
-        hits = []
-        rendered = matcher(text, hits)
-        if not hits:
-            return expand(rendered)
+    def substitute(text, hits=None):
+        saved = []
+        if matcher is not None:
+            matcher(text, saved)
+        # Match against the original string so boundaries and bracket offsets
+        # survive length-changing replacements on either side of a term.
+        edits = []
+        index = 0
+        for match in _INITIALISM.finditer(text):
+            while index < len(saved) and saved[index][1] <= match.start():
+                edits.append(saved[index])
+                index += 1
+            if index < len(saved) and saved[index][0] < match.end():
+                continue
+            edits.append((*match.span(), " ".join(match[1]) + match[2]))
+        edits.extend(saved[index:])
+        if hits is not None:
+            hits.extend(edits)
         pieces = []
         offset = 0
-        for start, end, replacement in hits:
-            pieces.extend((expand(text[offset:start]), replacement))
+        for start, end, replacement in edits:
+            pieces.extend((text[offset:start], replacement))
             offset = end
-        pieces.append(expand(text[offset:]))
+        pieces.append(text[offset:])
         return "".join(pieces)
 
     return substitute
