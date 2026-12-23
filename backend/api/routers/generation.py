@@ -1652,7 +1652,7 @@ def _run_backend_inference(
     narrower protocol unchanged.
     """
     import torch
-    from services.tts_backend import seed_engine_call
+    from services.tts_backend import seed_engine_call, speaks_in_default_voice
     try:
         if used_seed is not None:
             torch.manual_seed(used_seed)
@@ -1703,7 +1703,8 @@ def _run_backend_inference(
                 return trace_call("synthesis", backend.generate, chunk, duration=length, **params)
 
             attempt = recovering_generate(
-                generate, used_seed, voice_is_fixed=bool(ref_audio_path or preset_voice or blend_kwargs))
+                generate, used_seed, voice_is_fixed=bool(
+                    ref_audio_path or preset_voice or blend_kwargs or speaks_in_default_voice(backend)))
             if review is None:
                 return attempt(used_seed)
             return review.render(chunk, sr, None if blend_kwargs else ref_audio_path, used_seed, pace, attempt)
@@ -2791,13 +2792,16 @@ async def generate_speech(
     # long script can't time out merely for being long.
     if stream:
         from services.chunked_tts import split_text_for_streaming, split_text_into_chunks
+        from services.tts_backend import speaks_in_default_voice
 
         _segments, _has_pause, _ = _plan_generate(text, joins, effect_preset, duration)
         # Short first pieces start playback sooner. Not for a voice that only its
         # seed defines (more pieces, more drift) nor for a take that must fill an
         # explicit duration, which only an unsplit text can.
+        _voice_is_fixed = bool(ref_audio_path or preset_voice or blend_kwargs or (
+            _backend is not None and speaks_in_default_voice(_backend)))
         _split = (split_text_for_streaming
-                  if duration is None and (ref_audio_path or preset_voice or blend_kwargs)
+                  if duration is None and _voice_is_fixed
                   else split_text_into_chunks)
         _text_chunks = [] if _has_pause else _split(text, max_chunk_chars)
         # #1330 — see the non-streaming path: chunks the engine rendered to
@@ -2863,7 +2867,7 @@ async def generate_speech(
                 # Same seed for every chunk of the take (#3730).
                 raw = retry_empty_take(
                     synthesize(used_seed), lambda: synthesize(next_seed(used_seed)),
-                    voice_is_fixed=bool(ref_audio_path or preset_voice or blend_kwargs))
+                    voice_is_fixed=_voice_is_fixed)
                 if _backend is not None:
                     sr = _backend.sample_rate
                     skip = getattr(_backend, "applies_own_mastering", False)

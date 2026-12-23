@@ -4894,6 +4894,18 @@ def voice_design_support(cls) -> Optional[bool]:
     return value if isinstance(value, bool) else None
 
 
+def speaks_in_default_voice(backend) -> bool:
+    """True when a request that names no voice still gets a fixed built-in one,
+    so its speaker does not depend on the seed."""
+    default = getattr(backend, "DEFAULT_VOICE", None)
+    try:
+        active = getattr(backend, "active_preset_voices", None)
+        voices = active() if callable(active) else preset_voices_of(type(backend))
+        return isinstance(default, str) and default in voices
+    except Exception:  # noqa: BLE001 — unknown means the seed may define the voice
+        return False
+
+
 def preset_voices_of(cls) -> list[str]:
     """Built-in voice ids an engine class exposes for selection (empty if none)."""
     voices = getattr(cls, "PRESET_VOICES", None)

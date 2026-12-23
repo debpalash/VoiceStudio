@@ -47,6 +47,8 @@ def test_the_first_pieces_are_short_and_no_text_is_lost(ct, text):
 @pytest.mark.parametrize("text,limit", [
     (SENTENCE * 3, 800),               # already short
     ("word " * 400, 800),              # no sentence end to stop at
+    ("." * 60 + " " + "word " * 100 + ".", 800),  # nothing to say in it
+    ("[" + "note " * 45 + "ends. here] " + "word " * 100, 800),  # inside a long tag
     ("Yes. " + "no stop here " * 60, 800),  # too little to be worth a piece
     (SENTENCE * 30, 60),               # the caller asked for smaller pieces
     (SENTENCE * 30, 0),                # splitting is off
@@ -61,7 +63,8 @@ def test_a_tag_is_never_cut(ct):
     assert all(piece.count("[") == piece.count("]") for piece in pieces)
 
 
-@pytest.mark.parametrize("cloned,duration,sooner", [(True, None, True), (False, None, False), (True, "30", False)])
+@pytest.mark.parametrize("cloned,duration,sooner", [
+    (True, None, True), (False, None, False), (True, "30", False), ("built-in", None, True)])
 def test_only_a_fixed_voice_without_a_set_duration_starts_sooner(monkeypatch, cloned, duration, sooner):
     from fastapi.testclient import TestClient
 
@@ -84,6 +87,9 @@ def test_only_a_fixed_voice_without_a_set_duration_starts_sooner(monkeypatch, cl
             heard.append(text)
             return torch.ones(1, SR) * 0.1
 
+    if cloned == "built-in":
+        cloned = False
+        _Engine.PRESET_VOICES, _Engine.DEFAULT_VOICE = ["amy", "ben"], "amy"
     monkeypatch.setitem(tts._REGISTRY, _Engine.id, _Engine)
     monkeypatch.delenv("OMNIVOICE_TTS_BACKEND", raising=False)
     text = (SENTENCE * 9).strip()  # fits in one normal piece

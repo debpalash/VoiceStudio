@@ -251,7 +251,8 @@ def split_text_for_streaming(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS
             break
         end = _find_last_sentence_end(_tag_probe_window(rest, size), limit=size)
         # Very short pieces ("Yes.") render poorly and buy no time.
-        if end + 1 < size // 4:
+        if (end + 1 < size // 4 or not _SPEAKABLE_RE.search(rest[: end + 1])
+                or _pos_in_spans(end, _bracket_tag_spans(rest))):
             continue
         lead.append(rest[: end + 1].strip())
         rest = rest[end + 1:].lstrip()
