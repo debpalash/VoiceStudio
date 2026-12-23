@@ -55,7 +55,7 @@ def test_transformers_honours_the_switch():
     code = (
         "import os; os.environ['USE_HUB_KERNELS']='0'\n"
         "from transformers.integrations import hub_kernels as h\n"
-        "assert h._kernels_enabled is False\n"
+        "assert h._kernels_enabled() is False\n"
     )
     env = {k: v for k, v in os.environ.items() if k != "USE_HUB_KERNELS"}
     result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120)

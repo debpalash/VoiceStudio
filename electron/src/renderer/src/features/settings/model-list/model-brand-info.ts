@@ -26,6 +26,7 @@ const brands: Record<string, [string, string?]> = {
   'audiocpp-drama3': ['audio.cpp'],
   'mlx-audio': ['MLX Audio'],
   'ming-tts': ['inclusionAI', 'inclusionai'],
+  'zonos3-small': ['Zyphra'],
   gemini: ['Google', 'google'],
   'k2-fsa': ['k2-fsa', 'k2-fsa'],
   'openmoss-team': ['OpenMOSS', 'openmoss-team'],

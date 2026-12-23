@@ -182,7 +182,9 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
                     if not len(clip.read(1, dtype="float32")):
                         raise ValueError("empty reference")
             except (OSError, RuntimeError, ValueError) as exc:
-                raise TTSInputError("The reference audio file could not be decoded.") from exc
+                from services.tts_backend import reference_error
+
+                raise reference_error("The reference audio file could not be decoded.", exc) from exc
             model_dir = local_model_dir()
             if model_dir is None:
                 raise RuntimeError(self.is_available()[1])

@@ -630,6 +630,8 @@ class GpuPoolBusyError(TimeoutError):
     and scripted clients can back off instead of hammering a busy backend.
     """
 
+    diagnostic_expected = True  # saturation, not a fault
+
     def __init__(self, message: str, *, retry_after: float = 30.0):
         super().__init__(message)
         self.retry_after = max(1, int(round(retry_after)))
@@ -984,6 +986,9 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # First thing the worker does: tell the awaiting coroutine the
         # execution clock may start. call_soon_threadsafe is the only
         # loop-safe way to touch an asyncio primitive from a pool thread.
+        # Work outside a guarded job reports progress too and never clears it, so
+        # drop what this ident inherited before the waiter can read it.
+        _MODEL_LOAD_ACTIVITY.pop(threading.get_ident(), None)
         _ident_box["ident"] = threading.get_ident()
         _EXECUTION_CLOCK_PAUSES[threading.get_ident()] = [0.0, None]
         # Job-scoped, not thread-scoped: a later job reusing this worker must

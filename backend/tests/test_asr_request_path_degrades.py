@@ -94,6 +94,10 @@ def asr(monkeypatch):
     # resolves the module independently — re-assert it on the object the
     # routers actually hold so a purge can't leave a real preflight behind.
     monkeypatch.setattr(ab, "asr_model_missing_error", lambda **_kw: None)
+    # Requests share one warm engine process-wide: neither reuse an earlier
+    # test's nor leave this one's stub behind.
+    monkeypatch.setattr(ab, "_transcribe_backend", None)
+    monkeypatch.setattr(ab, "_transcribe_backend_key", None)
     ab._DEEP_IMPORT_BROKEN.clear()
     ab._LAST_ERRORS.clear()
     yield ab

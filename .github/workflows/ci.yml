@@ -276,9 +276,6 @@ jobs:
       # `-n 6` runs tests/ in parallel. Many tests wait on subprocesses and
       # timers, so 6 workers beat one-per-CPU on the 4-vCPU runner (measured
       # 2026-11-08: 4 workers 467-522 s, 6 workers 416 s, 8 workers 442 s).
-      # backend/tests/ below
-      # stays serial: one test there depends on another's leftover state and
-      # fails when run in isolation, which parallel scheduling exposes.
       - name: Run pytest
         if: steps.pass.outputs.hit != 'true'
         run: uv run --no-sync pytest tests/ -q --tb=short -n 6
@@ -298,9 +295,11 @@ jobs:
       # import chain) with a hermetic data dir from its conftest.py. It no
       # longer stubs sys.modules, so mixed sessions with tests/ are safe;
       # the separate session is kept for cheaper, clearer CI output.
+      # `--dist loadfile` keeps each file whole and in order on one worker:
+      # a few files pair a test with a check on what it left behind.
       - name: Run pytest (backend/tests, isolated)
         if: steps.pass.outputs.hit != 'true' && matrix.shard == 1
-        run: uv run --no-sync pytest backend/tests/ -q --tb=short
+        run: uv run --no-sync pytest backend/tests/ -q --tb=short -n 4 --dist loadfile
         env:
           HF_HUB_OFFLINE: "1"  # same no-silent-downloads guard as tests/
 

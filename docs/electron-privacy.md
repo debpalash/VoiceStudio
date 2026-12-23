@@ -68,6 +68,10 @@ and other failed operations. Normal cancellation, validation prompts, waiting
 for a network or scheduled retry, and an intentionally paused download are not
 failures. An internal generation deadline remains a reportable timeout, distinct
 from a user pressing Cancel. A no-progress observation does not cancel a valid running operation.
+Errors that tell you what to do, such as a reference clip that is too long or
+silent, a missing speech-to-text model or a required transcript, are not reported.
+When the backend has already queued a report for a failed request, it marks the
+response so the app does not report the same failure again.
 Reporting is best effort: an abruptly terminated or offline process cannot
 guarantee delivery; eligible crash summaries can be recovered on a later launch.
 
@@ -118,7 +122,9 @@ The durable queue is limited to 64 records and 512 KiB per installation, expires
 after seven days, coalesces repeated failures and uses bounded retries with
 stable report IDs. One fingerprint may hold at most eight of those slots, so a
 failure that repeats often enough drops its own oldest record rather than
-evicting unrelated evidence that is still inside its retention window. Desktop
+evicting unrelated evidence that is still inside its retention window. Electron
+main also adds at most sixteen new reports of one fingerprint per hour; further
+repeats only raise the count on the next report it sends. Desktop
 allocates that total between main and the Python
 inbox. Recovered crashes retain the original accepted fault or heartbeat timestamp;
 restarting does not extend their retention. Turning reports off stops delivery

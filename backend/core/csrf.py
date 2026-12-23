@@ -148,6 +148,8 @@ CORS_EXPOSED_HEADERS = (
     "Content-Disposition",
     # The share PIN lockout (429) tells the PIN form how long to wait.
     "Retry-After",
+    # The client skips its own failure report for this response.
+    "X-OmniVoice-Failure-Handled",
     "X-Audio-Id",
     "X-Audio-Path",
     "X-Audio-Duration",

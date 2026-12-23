@@ -151,7 +151,7 @@ if sys.platform == "win32":
     os.environ.setdefault("HF_DEACTIVATE_ASYNC_LOAD", "1")
 
 # ── Hub kernels off (#4686) ─────────────────────────────────────────────────
-# When the optional `kernels` package is present, Transformers swaps layers
+# Transformers (which now depends on the `kernels` package) swaps layers
 # such as GELU for kernels downloaded from the Hub at load time, built for the
 # load device only (the activation kernel is CUDA-only). The shared TTS model
 # legitimately moves to CPU (offload after generation, a failed restore under
@@ -161,6 +161,12 @@ if sys.platform == "win32":
 # Hub. Applied after .env and saved settings load so a user value such as
 # "1" wins (gated below); must precede any Transformers import.
 os.environ.setdefault("USE_HUB_KERNELS", "0")
+
+# huggingface_hub 2 can store Xet files in one cross-repo `blobs/` directory.
+# Cache delete, repair, rollback and disk-usage code reads the per-repo layout,
+# so keep it for users who turn Xet back on. The Hub reads this at import, which
+# the kernel gate below can trigger.
+os.environ.setdefault("HF_HUB_DISABLE_SHARED_BLOBS", "1")
 
 # The other half of that crash class is the read itself: transformers
 # memory-maps CPU checkpoint reads, and the first read through that mapping can
@@ -384,6 +390,8 @@ logging.getLogger("huggingface_hub.utils._http").setLevel(logging.ERROR)
 # Silence httpx INFO — every HF Hub API call logs a line; the SSE stream
 # already surfaces download progress to the UI.
 logging.getLogger("httpx").setLevel(logging.WARNING)
+# huggingface_hub 2 logs through httpx2 instead.
+logging.getLogger("httpx2").setLevel(logging.WARNING)
 if _json_logs:
     # Replace every existing handler's formatter with the JSON one.
     for _h in logging.getLogger().handlers:
@@ -423,7 +431,9 @@ import threading
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -1807,6 +1817,8 @@ def _cors_headers_for(request: Request) -> "dict[str, str]":
         return {
             "Access-Control-Allow-Origin": origin,
             "Access-Control-Allow-Credentials": "true",
+            # A 500 built outside CORSMiddleware still has to let the page read these.
+            "Access-Control-Expose-Headers": ", ".join([*CORS_EXPOSED_HEADERS, BACKEND_MARKER_HEADER]),
             "Vary": "Origin",
         }
     return {}
@@ -1933,6 +1945,17 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 from core.api_activity import track_error_response
 
 
+@app.exception_handler(StarletteHTTPException)
+async def diagnostic_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """FastAPI's own answer, marked when the client must not report it again."""
+    response = await http_exception_handler(request, exc)
+    from core import diagnostic_reports
+
+    # Routes raise HTTPException inside ``except``, with or without ``from``.
+    response.headers.update(diagnostic_reports.handled_headers(exc.__cause__ or exc.__context__))
+    return response
+
+
 @app.exception_handler(Exception)
 @track_error_response
 async def global_exception_handler(request: Request, exc: Exception):
@@ -2038,6 +2061,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     # VoiceStudio-safe (a type, never user text) and is what tells a
     # RuntimeError from a KeyError. No substring of the message is copied.
     content["error_type"] = type(exc).__name__
+    headers.update(diagnostic_reports.handled_headers(exc))
     return JSONResponse(
         content,
         status_code=500,

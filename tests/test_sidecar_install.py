@@ -1447,6 +1447,8 @@ def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, m
     monkeypatch.setattr(si.sys, "platform", platform)
     monkeypatch.setattr(platform_mod, "machine", lambda: machine)
     # Offered on every host: IndexTTS 2.5, Confucius4, Supertonic-3.
+    # ZONOS3-Small needs a 64 GB Mac: pin a smaller one so no host changes the set.
+    monkeypatch.setattr("engines.zonos3_small._total_memory_bytes", lambda: 16 * 1024 ** 3)
     expected = set(expected) | {"indextts2", "confucius4-tts", "supertonic3"}
     if (platform, machine) != ("darwin", "x86_64"):
         expected.add("ace-music-flash")
@@ -1485,7 +1487,11 @@ def test_router_maps_unsupported_host_to_409(monkeypatch):
 def test_list_backends_offers_install_only_where_it_can_work(monkeypatch):
     from services import tts_backend
     monkeypatch.setattr(si, "_host_family", lambda: "cpu")
-    monkeypatch.setattr(si.sys, "platform", "win32")
+    # Fake the platform for sidecar_install only. ``si.sys`` is the real ``sys``,
+    # and list_backends() imports every engine: under a global "win32" that is
+    # ~1500 modules (psutil, transformers, …) cached as their Windows variants,
+    # which then fail in every later test on that process.
+    monkeypatch.setattr(si, "sys", SimpleNamespace(**{**vars(sys), "platform": "win32"}))
     rows = {r["id"]: r for r in tts_backend.list_backends()}
     assert rows["confucius4-tts"]["one_click_install"] is True
     assert rows["moss-tts-v15"]["one_click_install"] is False

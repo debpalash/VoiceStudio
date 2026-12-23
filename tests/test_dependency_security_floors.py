@@ -40,7 +40,8 @@ PYTHON_FLOORS = {
     "pytorch-lightning": "2.6.6",
     "python-multipart": "0.0.31",
     "starlette": "1.3.1",
-    "transformers": "5.10.0",
+    # `transformers serve` flaw GHSA-p9cj-vqc4-6qf6, fixed in 5.25.0.
+    "transformers": "5.25.0",
     "yt-dlp": "2026.7.4",
 }
 

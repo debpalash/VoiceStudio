@@ -773,6 +773,8 @@ def _weights_missing_reason(entry: dict, revision: str, exc: BaseException | Non
 class WeightsNotInstalled(RuntimeError):
     """No usable quant pair is cached and the caller asked not to download."""
 
+    diagnostic_expected = True
+
     def __init__(self, message: str, entry: dict):
         super().__init__(message)
         self.entry = entry

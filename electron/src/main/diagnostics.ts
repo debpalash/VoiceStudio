@@ -23,6 +23,9 @@ import {
   validConsent,
   TTL_MS,
   MAX_PER_FINGERPRINT,
+  MAX_REPORTS_PER_WINDOW,
+  MAX_REPEAT_KEYS,
+  REPEAT_WINDOW_MS,
   type DiagnosticConsent,
   type DiagnosticEvent,
   type DiagnosticIdentity,
@@ -231,6 +234,7 @@ function diagnosticUserAgent(platform: string): string {
 export class DiagnosticReports {
   private consent: DiagnosticConsent | null = null;
   private records: DiagnosticRecord[] = [];
+  private repeats = new Map<string, { since: number; reports: number; suppressed: number }>();
   private dropped = 0;
   private revision = 0;
   private stopped = false;
@@ -264,6 +268,7 @@ export class DiagnosticReports {
   private sessionWriteAttemptAt: number | null = null;
   private outboxRestored = false;
   private outboxRestoreAt = 0;
+  private readonly inboxCounted = new Set<string>();
   private inboxReadRetryAt = new Map<string, number>();
   private outboxRestoreWork: Promise<boolean> | null = null;
   private sessionRecoveryPending = false;
@@ -438,7 +443,7 @@ export class DiagnosticReports {
         props,
       };
       this.bindAppSession(this.consent.epoch);
-      this.add(record);
+      if (!this.admit(record)) return;
       if (this.appDestination?.sessionPings && !this.appSessionRevoked) {
         this.appRunRecordIds.add(record.id);
         const retained = new Set(this.records.map((item) => item.id));
@@ -701,9 +706,55 @@ export class DiagnosticReports {
       void this.flush();
     });
   }
-  private add(record: DiagnosticRecord, coalesce = true): void {
+  /**
+   * Queue a new report unless its failure used up this hour. The queue budget
+   * frees a slot on delivery, so a tight loop needs its own limit. False when
+   * the report was only counted, to be carried by a later one.
+   */
+  private admit(record: DiagnosticRecord, coalesce = true): boolean {
+    // A retried inbox record was already counted under its stable ID.
+    if (this.records.some((old) => old.id === record.id)) return true;
+    const repeat = this.repeatBudget(`${record.epoch} ${record.props.fingerprint}`);
+    if (!repeat) return false;
+    if (repeat.reports >= MAX_REPORTS_PER_WINDOW) {
+      repeat.suppressed = Math.min(1_000_000, repeat.suppressed + Number(record.props.occurrences));
+      return false;
+    }
+    record.props.occurrences = Math.min(
+      1_000_000,
+      Number(record.props.occurrences) + repeat.suppressed,
+    );
+    if (!this.add(record, coalesce)) {
+      // Refused by a full in-flight batch: keep the whole count for next time.
+      repeat.suppressed = Number(record.props.occurrences);
+      return false;
+    }
+    repeat.suppressed = 0;
+    if (this.records.includes(record)) repeat.reports += 1;
+    return true;
+  }
+
+  /** Admission time, not event time: inbox files arrive in no particular order. */
+  private repeatBudget(key: string) {
+    const now = this.now();
+    const expired = (since: number) => now < since || now - since >= REPEAT_WINDOW_MS;
+    let repeat = this.repeats.get(key);
+    if (repeat && !expired(repeat.since)) return repeat;
+    if (!repeat && this.repeats.size >= MAX_REPEAT_KEYS) {
+      // Only an expired budget may make room. When every one is live, a new
+      // failure waits: evicting one would lift its limit.
+      const stale = [...this.repeats].find(([, value]) => expired(value.since));
+      if (!stale) return null;
+      this.repeats.delete(stale[0]);
+    }
+    repeat = { since: now, reports: 0, suppressed: repeat?.suppressed ?? 0 };
+    this.repeats.set(key, repeat);
+    return repeat;
+  }
+
+  private add(record: DiagnosticRecord, coalesce = true): boolean {
     this.expireRecords();
-    if (this.records.some((old) => old.id === record.id)) return;
+    if (this.records.some((old) => old.id === record.id)) return true;
     const duplicate =
       coalesce &&
       this.records.find(
@@ -761,6 +812,7 @@ export class DiagnosticReports {
       this.dropped = Math.min(1_000_000, this.dropped + 1);
     }
     this.dirty = true;
+    return Boolean(duplicate) || this.records.includes(record);
   }
   private expireRecords(): void {
     const cutoff = this.now() - TTL_MS;
@@ -975,6 +1027,10 @@ export class DiagnosticReports {
         continue;
       if (now < (this.inboxReadRetryAt.get(entry.name) ?? 0)) continue;
       const path = join(this.inbox, entry.name);
+      if (this.inboxCounted.has(entry.name)) {
+        await this.removeInbox(entry.name);
+        continue;
+      }
       try {
         const parsed = await readJson(path, 8192);
         if (!current()) return;
@@ -982,7 +1038,13 @@ export class DiagnosticReports {
         if (record && this.enabled && this.consent?.epoch === epoch) {
           // Keep stable producer IDs. A crash between outbox commit and inbox
           // unlink must not count the same record again on the next launch.
-          this.add(record, false);
+          // Only counted, so no outbox record remembers it: a file that cannot be
+          // deleted must not be counted again on the next flush.
+          if (!this.admit(record, false)) {
+            if (this.inboxCounted.size >= MAX_REPEAT_KEYS)
+              this.inboxCounted.delete(this.inboxCounted.values().next().value!);
+            this.inboxCounted.add(entry.name);
+          }
           if (this.records.some((r) => r.id === record.id) && !(await this.tryPersist())) continue;
         }
       } catch (error) {
@@ -999,8 +1061,14 @@ export class DiagnosticReports {
       }
       if (!current()) return;
       this.inboxReadRetryAt.delete(entry.name);
-      await rm(path, { force: true }).catch(() => {});
+      await this.removeInbox(entry.name);
     }
+  }
+  private async removeInbox(name: string): Promise<void> {
+    await rm(join(this.inbox, name), { force: true }).then(
+      () => this.inboxCounted.delete(name),
+      () => {},
+    );
   }
   private async run(): Promise<void> {
     if (killed(this.env)) this.killObserved = true;

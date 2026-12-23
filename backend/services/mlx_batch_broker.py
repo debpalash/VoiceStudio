@@ -121,6 +121,8 @@ def wait_results(futures, what: str = "MLX request", poll: float = 0.25) -> list
 class BrokerQueueFull(Exception):
     """The bounded queue is full: honest overload, safe to retry."""
 
+    diagnostic_expected = True  # saturation, not a fault
+
     def __init__(self, message: str, retry_after: float = 5.0):
         super().__init__(message)
         self.retry_after = retry_after

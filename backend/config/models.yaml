@@ -658,6 +658,34 @@ models:
       - "*.jinja"
     note: "Optional opt-in engine (own venv, NVIDIA CUDA only). MIT per the model card; review the bundled component terms."
 
+  - repo_id: "mlx-community/ZONOS3-Small-nvfp4"
+    label: "ZONOS3-Small nvfp4 (voice cloning + voice description, 44.1 kHz, 64 GB Mac)"
+    role: TTS
+    engines: [zonos3-small]
+    size_gb: 40.4
+    platforms: [darwin-arm64]
+    min_ram_gb: 64
+    min_macos: 14
+    required_files:
+      - "config.json"
+      - "tokenizer.json"
+      - "model-00001-of-00008.safetensors"
+      - "model-00002-of-00008.safetensors"
+      - "model-00003-of-00008.safetensors"
+      - "model-00004-of-00008.safetensors"
+      - "model-00005-of-00008.safetensors"
+      - "model-00006-of-00008.safetensors"
+      - "model-00007-of-00008.safetensors"
+      - "model-00008-of-00008.safetensors"
+      - "codec/config.json"
+      - "codec/model.safetensors"
+    allow_patterns:
+      - "*.json"
+      - "*.safetensors"
+      - "LICENSE"
+      - "README.md"
+    note: "Optional opt-in engine for Apple Silicon Macs with 64 GB of memory or more (about 41 GB in use, as reported by the model's author). Apache-2.0."
+
   - repo_id: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
     label: "Qwen3-TTS 1.7B Base (10 langs, voice cloning, NVIDIA CUDA)"
     role: TTS

@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 import uuid
 import time
 import random
@@ -2532,13 +2533,17 @@ async def generate_speech(
         except Exception as exc:
             if type(exc).__name__ == "ModelLoadInterruptedByShutdown":
                 raise
+            from core import diagnostic_reports
             from core.public_errors import model_load_failure
 
             logger.error("engine model load failed")
             return JSONResponse(
                 status_code=503,
                 content=model_load_failure(engine_id, exc),
-                headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
+                headers={
+                    "Retry-After": "30", "X-OmniVoice-Retryable": "true",
+                    **diagnostic_reports.handled_headers(exc),
+                },
             )
 
     ref_audio_path = None
@@ -2886,6 +2891,9 @@ async def generate_speech(
                 if obj.get("type") == "error":
                     from core.api_activity import mark_error_current
                     mark_error_current()
+                    from core import diagnostic_reports
+                    # Called from the except branch whose failure it describes.
+                    obj = {**obj, **diagnostic_reports.handled_fields(sys.exc_info()[1])}
                 return (json.dumps(obj, separators=(",", ":")) + "\n").encode("utf-8")
 
             try:
