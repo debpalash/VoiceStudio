@@ -123,6 +123,9 @@ export const TTL_MS = Math.min(7 * 86400_000, diagnosticLimit('ttl_ms', 7 * 8640
  * Budget per fingerprint keeps a repeat recycling its own slots.
  */
 export const MAX_PER_FINGERPRINT = 8;
+/** New reports of one failure per window; further repeats only add to `occurrences`. */
+export const MAX_REPORTS_PER_WINDOW = 16;
+export const REPEAT_WINDOW_MS = 3_600_000;
 
 export function enumValue(field: string, value: unknown): string | undefined {
   const allowed = enums.get(field);

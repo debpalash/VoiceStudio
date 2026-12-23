@@ -14,6 +14,8 @@ import {
 } from './diagnostics-capture';
 import {
   MAX_PER_FINGERPRINT,
+  MAX_REPORTS_PER_WINDOW,
+  REPEAT_WINDOW_MS,
   projectException,
   sanitizeProperties,
   sanitizeFrames,
@@ -840,6 +842,38 @@ it('counts an in-flight batch toward the per-failure budget and never evicts oth
   categories = internal.records.map((r) => r.props.category);
   expect(categories.filter((c) => c === 'generation_failed')).toHaveLength(MAX_PER_FINGERPRINT);
   expect(categories).toContain('backend_crash');
+});
+
+it('limits how often one failure in a tight loop is reported, and carries the count', async () => {
+  let clock = Date.now();
+  const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 200 }));
+  const reports = reporter({ now: () => clock, send });
+  await reports.initialize();
+  await reports.setConsent(true);
+  const gone = {
+    category: 'app_crash',
+    stage: 'other',
+    error_code: 'UTILITY_PROCESS_GONE',
+  } as const;
+  const sent = () =>
+    send.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).props);
+  // Every report is delivered before the next event, so no queue slot is ever held.
+  for (let index = 0; index < MAX_REPORTS_PER_WINDOW + 20; index += 1) {
+    reports.capture(gone);
+    await reports.flush();
+    clock += 1_000;
+  }
+  expect(sent()).toHaveLength(MAX_REPORTS_PER_WINDOW);
+  // A different failure has its own budget, and a real one is still sent once.
+  reports.capture({ category: 'backend_crash', stage: 'startup', error_type: 'RuntimeError' });
+  await reports.flush();
+  expect(sent()).toHaveLength(MAX_REPORTS_PER_WINDOW + 1);
+  clock += REPEAT_WINDOW_MS;
+  reports.capture(gone);
+  await reports.flush();
+  expect(sent()).toHaveLength(MAX_REPORTS_PER_WINDOW + 2);
+  expect(sent().at(-1)).toMatchObject({ occurrences: 21 });
+  await reports.close();
 });
 
 it('expires offline records after the seven-day retention window', async () => {

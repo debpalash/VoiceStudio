@@ -23,6 +23,8 @@ import {
   validConsent,
   TTL_MS,
   MAX_PER_FINGERPRINT,
+  MAX_REPORTS_PER_WINDOW,
+  REPEAT_WINDOW_MS,
   type DiagnosticConsent,
   type DiagnosticEvent,
   type DiagnosticIdentity,
@@ -231,6 +233,7 @@ function diagnosticUserAgent(platform: string): string {
 export class DiagnosticReports {
   private consent: DiagnosticConsent | null = null;
   private records: DiagnosticRecord[] = [];
+  private repeats = new Map<string, { since: number; reports: number; suppressed: number }>();
   private dropped = 0;
   private revision = 0;
   private stopped = false;
@@ -437,8 +440,13 @@ export class DiagnosticReports {
         session_id: this.sessionId,
         props,
       };
+      // The queue budget frees a slot as soon as a report is delivered, so a
+      // failure in a tight loop needs its own limit on what it may add.
+      const repeat = this.repeatBudget(record);
+      if (!repeat) return;
       this.bindAppSession(this.consent.epoch);
       this.add(record);
+      if (this.records.includes(record)) repeat.reports += 1;
       if (this.appDestination?.sessionPings && !this.appSessionRevoked) {
         this.appRunRecordIds.add(record.id);
         const retained = new Set(this.records.map((item) => item.id));
@@ -701,6 +709,30 @@ export class DiagnosticReports {
       void this.flush();
     });
   }
+  /** Null once this failure used up its window; its count is carried forward. */
+  private repeatBudget(record: DiagnosticRecord): { reports: number } | null {
+    const key = `${record.epoch} ${record.props.fingerprint}`;
+    let repeat = this.repeats.get(key);
+    const age = repeat ? record.timestamp_ms - repeat.since : 0;
+    if (!repeat || age < 0 || age >= REPEAT_WINDOW_MS) {
+      const carried = repeat?.suppressed ?? 0;
+      repeat = { since: record.timestamp_ms, reports: 0, suppressed: carried };
+      this.repeats.delete(key);
+      this.repeats.set(key, repeat);
+      if (this.repeats.size > MAX_RECORDS) this.repeats.delete(this.repeats.keys().next().value!);
+    }
+    if (repeat.reports >= MAX_REPORTS_PER_WINDOW) {
+      repeat.suppressed = Math.min(1_000_000, repeat.suppressed + Number(record.props.occurrences));
+      return null;
+    }
+    record.props.occurrences = Math.min(
+      1_000_000,
+      Number(record.props.occurrences) + repeat.suppressed,
+    );
+    repeat.suppressed = 0;
+    return repeat;
+  }
+
   private add(record: DiagnosticRecord, coalesce = true): void {
     this.expireRecords();
     if (this.records.some((old) => old.id === record.id)) return;
