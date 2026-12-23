@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Valitse puheluita varten tästä asennetun virtuaalikaapelin tulo ja toisesta sovelluksesta sen lähtö. Puhe viivästyy ja ilmauksia voi jäädä väliin.",
     "output_routing_unavailable": "Valittu äänilaite ei ole käytettävissä.",
     "singing": "Lauluäänen muunnos (RVC)",
+    "singing_timeout": "Lauluäänen muunnoksen aikaraja ylittyi. Odota ennen uutta yritystä tai kokeile lyhyempää tallennetta.",
     "singing_hint": "Käytä eristettyä lauluraitaa. Muuntaa OMNIVOICE_RVC_MODEL-mallin koulutettuun ääneen.",
     "mic_preview_hint": "Käytä kuulokkeita. Äänessä on pieni viive.",
     "keep_delivery_hint": "Muuta vain ääntä, ja ajoitus, tauot ja intonaatio säilyvät tallennettuina. Pois päältä: leike transkriboidaan ja puhutaan uudelleen.",

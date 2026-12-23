@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Vir oproepe, kies hier die invoer van 'n geïnstalleerde virtuele kabel en sy uitvoer in die ander toepassing. Spraak word vertraag en frases kan oorgeslaan word.",
     "output_routing_unavailable": "Gekose oudiotoestel is onbeskikbaar.",
     "singing": "Sangstemomskakeling (RVC)",
+    "singing_timeout": "Sangomskakeling het uitgetel. Wag voordat jy weer probeer, of probeer 'n korter opname.",
     "singing_hint": "Gebruik geïsoleerde sang. Skakel om na die opgeleide stem in OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Gebruik oorfone weens die vertraging.",
     "keep_delivery_hint": "Verander slegs die stem. Jou tyd, pauses en intonasie bly soos opgeneem. Af: die klippie word getranskribeer en her- gesproke.",

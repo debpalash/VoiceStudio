@@ -3054,6 +3054,7 @@
     "virtual_mic_hint": "Per a trucades, tria aquí l’entrada d'un cable virtual instal·lat i la sortida corresponent a l'altra aplicació. La veu té retard i es poden ometre frases.",
     "output_routing_unavailable": "El dispositiu d'àudio seleccionat no està disponible.",
     "singing": "Conversió de veu cantada (RVC)",
+    "singing_timeout": "S'ha esgotat el temps de conversió de veu cantada. Espera abans de tornar-ho a provar o utilitza una gravació més curta.",
     "singing_hint": "Utilitza vocals aïllades. Converteix a la veu entrenada a OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Fes servir auriculars pel retard de l’àudio.",
     "keep_delivery_hint": "Canvia només la veu. La vostra sincronització, pauses i entonació es mantenen com a gravades. Desactivat: el clip es transcriu i es torna a parlar.",

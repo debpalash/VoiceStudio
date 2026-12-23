@@ -2953,6 +2953,7 @@
     "virtual_mic_hint": "Pour les appels, choisissez ici l’entrée d’un câble virtuel installé et sa sortie dans l’autre application. La parole est retardée et des phrases peuvent être omises.",
     "output_routing_unavailable": "Le périphérique audio sélectionné est indisponible.",
     "singing": "Conversion de voix chantée (RVC)",
+    "singing_timeout": "La conversion de voix chantée a dépassé le délai imparti. Attendez avant de réessayer ou utilisez un enregistrement plus court.",
     "singing_hint": "Utilisez des voix isolées. Convertit vers la voix entraînée dans OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Utilisez un casque. La voix est légèrement décalée.",
     "keep_delivery_hint": "Seule la voix change. Votre rythme, vos pauses et votre intonation restent tels qu'enregistrés. Désactivé : le clip est transcrit puis réénoncé.",

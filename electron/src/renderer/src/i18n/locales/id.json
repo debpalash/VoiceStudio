@@ -2932,6 +2932,7 @@
     "virtual_mic_hint": "Untuk panggilan, pilih masukan kabel virtual yang terpasang di sini dan keluarannya di aplikasi lain. Ucapan tertunda dan frasa dapat terlewati.",
     "output_routing_unavailable": "Perangkat audio yang dipilih tidak tersedia.",
     "singing": "Konversi suara nyanyian (RVC)",
+    "singing_timeout": "Konversi suara nyanyian melampaui batas waktu. Tunggu sebelum mencoba lagi atau gunakan rekaman yang lebih pendek.",
     "singing_hint": "Gunakan vokal terisolasi. Mengonversi ke suara terlatih di OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Gunakan headphone. Suara sedikit tertunda.",
     "keep_delivery_hint": "Hanya suara yang berubah. Tempo, jeda, dan intonasi Anda tetap seperti rekaman. Mati: klip ditranskripsi lalu diucapkan ulang.",

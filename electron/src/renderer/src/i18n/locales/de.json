@@ -2932,6 +2932,7 @@
     "virtual_mic_hint": "Für Anrufe hier den Eingang eines installierten virtuellen Kabels und in der anderen App dessen Ausgang wählen. Sprache wird verzögert, einzelne Phrasen können entfallen.",
     "output_routing_unavailable": "Das ausgewählte Audiogerät ist nicht verfügbar.",
     "singing": "Gesangsstimmenumwandlung (RVC)",
+    "singing_timeout": "Die Umwandlung der Gesangsstimme hat das Zeitlimit überschritten. Warte vor einem neuen Versuch oder verwende eine kürzere Aufnahme.",
     "singing_hint": "Isolierten Gesang verwenden. Wandelt in die trainierte Stimme aus OMNIVOICE_RVC_MODEL um.",
     "mic_preview_hint": "Verwende wegen der Tonverzögerung Kopfhörer.",
     "keep_delivery_hint": "Nur die Stimme ändert sich. Timing, Pausen und Betonung bleiben wie aufgenommen. Aus: Der Clip wird transkribiert und neu gesprochen.",

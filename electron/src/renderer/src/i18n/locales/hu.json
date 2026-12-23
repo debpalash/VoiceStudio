@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Hívásokhoz válassza itt a telepített virtuális kábel bemenetét, a másik alkalmazásban pedig a kimenetét. A beszéd késik, és egyes mondatok kimaradhatnak.",
     "output_routing_unavailable": "A kiválasztott hangeszköz nem érhető el.",
     "singing": "Énekhang átalakítása (RVC)",
+    "singing_timeout": "Az énekhang átalakítása túllépte az időkorlátot. Várjon az újrapróbálkozással, vagy használjon rövidebb felvételt.",
     "singing_hint": "Használjon izolált éneksávot. Az OMNIVOICE_RVC_MODEL betanított hangjára alakít át.",
     "mic_preview_hint": "Használj fejhallgatót. A hang kissé késik.",
     "keep_delivery_hint": "Csak a hangját módosíthatja, az időzítés, a szünetek és az intonáció ugyanúgy marad, mint a felvételen. Ki: A klip átírásra és újrahangzásra kerül.",

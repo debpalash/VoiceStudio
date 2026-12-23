@@ -2974,6 +2974,7 @@
     "virtual_mic_hint": "Do rozmów wybierz tutaj wejście zainstalowanego kabla wirtualnego, a w drugiej aplikacji jego wyjście. Mowa jest opóźniona, a frazy mogą zostać pominięte.",
     "output_routing_unavailable": "Wybrane urządzenie audio jest niedostępne.",
     "singing": "Konwersja głosu śpiewanego (RVC)",
+    "singing_timeout": "Upłynął limit czasu konwersji głosu śpiewanego. Poczekaj przed ponowną próbą lub użyj krótszego nagrania.",
     "singing_hint": "Użyj odizolowanego wokalu. Konwertuje na wytrenowany głos w OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Użyj słuchawek. Dźwięk jest nieco opóźniony.",
     "keep_delivery_hint": "Zmienia się tylko głos. Tempo, pauzy i intonacja zostają jak w nagraniu. Wyłączone: klip jest transkrybowany i czytany od nowa.",

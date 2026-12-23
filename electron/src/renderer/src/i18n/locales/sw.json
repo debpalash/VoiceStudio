@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Kwa simu, chagua hapa ingizo la kebo pepe iliyosakinishwa na tokeo lake kwenye programu nyingine. Matamshi huchelewa na vifungu vinaweza kurukwa.",
     "output_routing_unavailable": "Kifaa cha sauti kilichochaguliwa hakipatikani.",
     "singing": "Ubadilishaji wa sauti ya uimbaji (RVC)",
+    "singing_timeout": "Muda wa kubadilisha sauti ya uimbaji umeisha. Subiri kabla ya kujaribu tena au tumia rekodi fupi zaidi.",
     "singing_hint": "Tumia sauti za uimbaji zilizotengwa. Hubadilisha kuwa sauti iliyofunzwa katika OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Tumia vipokea sauti vya masikioni. Sauti inachelewa kidogo.",
     "keep_delivery_hint": "Badilisha sauti tu. Muda wako, mapumziko na intonation kukaa kama kumbukumbu. Off: clip ni kutafsiriwa na tena-kuzungumza.",

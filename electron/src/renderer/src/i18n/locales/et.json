@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Kõnedeks vali siin paigaldatud virtuaalkaabli sisend ja teises rakenduses selle väljund. Kõne hilineb ja fraasid võivad vahele jääda.",
     "output_routing_unavailable": "Valitud heliseade pole saadaval.",
     "singing": "Lauluhääle teisendus (RVC)",
+    "singing_timeout": "Lauluhääle teisendamine aegus. Oota enne uuesti proovimist või kasuta lühemat salvestist.",
     "singing_hint": "Kasuta eraldatud vokaali. Teisendab OMNIVOICE_RVC_MODEL-is treenitud hääleks.",
     "mic_preview_hint": "Kasuta kõrvaklappe. Heli kostab viivitusega.",
     "keep_delivery_hint": "Muutke ainult häält, ajastus, pausid ja intonatsioon jäävad salvestatud kujul. Väljas: klipp transkribeeritakse ja räägitakse uuesti.",

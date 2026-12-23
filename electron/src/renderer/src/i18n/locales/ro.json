@@ -3054,6 +3054,7 @@
     "virtual_mic_hint": "Pentru apeluri, selectați aici intrarea unui cablu virtual instalat și ieșirea acestuia în cealaltă aplicație. Vorbirea are întârziere și unele fraze pot fi omise.",
     "output_routing_unavailable": "Dispozitivul audio selectat este indisponibil.",
     "singing": "Conversia vocii cântate (RVC)",
+    "singing_timeout": "Conversia vocii cântate a depășit limita de timp. Așteptați înainte de a încerca din nou sau folosiți o înregistrare mai scurtă.",
     "singing_hint": "Folosiți vocea izolată. Convertește la vocea antrenată din OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Folosește căști. Sunetul are o mică întârziere.",
     "keep_delivery_hint": "Modifică doar vocea, iar sincronizarea, pauzele și intonația rămân așa cum au fost înregistrate. Dezactivat: clipul este transcris și revorbit.",

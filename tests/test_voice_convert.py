@@ -1156,7 +1156,11 @@ def test_singing_conversion_uses_configured_voice_and_shared_finalizer(monkeypat
             asyncio.run(request)
         assert error.value.status_code == 503
         assert error.value.headers["Retry-After"] == ("5" if outcome == "busy" else "30")
-        assert "GPU" not in error.value.detail
+        detail = error.value.detail
+        assert isinstance(detail, dict)
+        assert detail["error"] == ("singing_rvc_busy" if outcome == "busy" else "singing_conversion_timeout")
+        assert detail["message"]
+        assert "GPU" not in detail["message"]
         return
     result = asyncio.run(request)
     assert result["engine"] == "rvc" and result["audio_url"] == "/audio/take.wav"

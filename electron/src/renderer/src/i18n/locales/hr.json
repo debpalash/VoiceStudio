@@ -3054,6 +3054,7 @@
     "virtual_mic_hint": "Za pozive ovdje odaberite ulaz instaliranog virtualnog kabela, a u drugoj aplikaciji njegov izlaz. Govor kasni i neke se fraze mogu preskočiti.",
     "output_routing_unavailable": "Odabrani audiouređaj nije dostupan.",
     "singing": "Pretvorba pjevačkog glasa (RVC)",
+    "singing_timeout": "Isteklo je vrijeme za pretvorbu pjevačkog glasa. Pričekajte prije ponovnog pokušaja ili upotrijebite kraću snimku.",
     "singing_hint": "Upotrijebite izdvojene vokale. Pretvara u glas treniran u OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Koristite slušalice. Zvuk malo kasni.",
     "keep_delivery_hint": "Promijenite samo glas, a vrijeme, pauze i intonacija ostat će kao što su snimljeni. Isključeno: isječak se transkriptira i ponovno izgovara.",

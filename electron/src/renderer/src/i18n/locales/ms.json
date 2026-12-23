@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Untuk panggilan, pilih input kabel maya yang dipasang di sini dan outputnya dalam apl lain. Pertuturan tertunda dan frasa mungkin dilangkau.",
     "output_routing_unavailable": "Peranti audio yang dipilih tidak tersedia.",
     "singing": "Penukaran suara nyanyian (RVC)",
+    "singing_timeout": "Penukaran suara nyanyian tamat masa. Tunggu sebelum mencuba lagi atau gunakan rakaman yang lebih pendek.",
     "singing_hint": "Gunakan vokal terasing. Menukar kepada suara terlatih dalam OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Gunakan fon kepala. Bunyi sedikit tertunda.",
     "keep_delivery_hint": "Ubah hanya suara. Tempoh, jeda dan intonasi anda tetap seperti direkodkan. Mati: klip ditranskripsi dan diucapkan semula.",

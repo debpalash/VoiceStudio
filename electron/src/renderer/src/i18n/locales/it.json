@@ -2953,6 +2953,7 @@
     "virtual_mic_hint": "Per le chiamate seleziona qui l'ingresso di un cavo virtuale installato e la sua uscita nell'altra app. La voce è ritardata e alcune frasi potrebbero essere omesse.",
     "output_routing_unavailable": "Il dispositivo audio selezionato non è disponibile.",
     "singing": "Conversione della voce cantata (RVC)",
+    "singing_timeout": "La conversione della voce cantata ha superato il limite di tempo. Attendi prima di riprovare o usa una registrazione più breve.",
     "singing_hint": "Usa voci isolate. Converte nella voce addestrata in OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Usa le cuffie. Sentirai la voce con un breve ritardo.",
     "keep_delivery_hint": "Cambia solo la voce. Tempi, pause e intonazione restano come registrati. Disattivato: il clip viene trascritto e ripronunciato.",

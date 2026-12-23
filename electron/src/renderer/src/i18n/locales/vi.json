@@ -2932,6 +2932,7 @@
     "virtual_mic_hint": "Để gọi điện, chọn đầu vào của cáp ảo đã cài đặt tại đây và đầu ra tương ứng trong ứng dụng khác. Lời nói bị trễ và có thể bỏ qua một số cụm từ.",
     "output_routing_unavailable": "Thiết bị âm thanh đã chọn không khả dụng.",
     "singing": "Chuyển đổi giọng hát (RVC)",
+    "singing_timeout": "Chuyển đổi giọng hát đã hết thời gian chờ. Đợi trước khi thử lại hoặc sử dụng bản thu ngắn hơn.",
     "singing_hint": "Sử dụng giọng hát đã tách riêng. Chuyển sang giọng đã huấn luyện trong OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Hãy dùng tai nghe. Âm thanh có độ trễ nhỏ.",
     "keep_delivery_hint": "Chỉ đổi giọng. Nhịp, chỗ ngắt và ngữ điệu của bạn giữ nguyên như bản ghi. Tắt: đoạn âm thanh được chép lời rồi đọc lại.",

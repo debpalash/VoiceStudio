@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Til opkald skal du vælge indgangen fra et installeret virtuelt kabel her og dets udgang i den anden app. Tale forsinkes, og sætninger kan springes over.",
     "output_routing_unavailable": "Den valgte lydenhed er utilgængelig.",
     "singing": "Konvertering af sangstemme (RVC)",
+    "singing_timeout": "Konvertering af sangstemme overskred tidsgrænsen. Vent, før du prøver igen, eller prøv en kortere optagelse.",
     "singing_hint": "Brug isoleret vokal. Konverterer til den trænede stemme i OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Brug hovedtelefoner på grund af lydforsinkelsen.",
     "keep_delivery_hint": "Ændrer kun stemmen, og timingen, pauserne og intonationen forbliver som optaget. Fra: Klippet transskriberes og indtales igen.",

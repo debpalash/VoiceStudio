@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Para chamadas, escolle aquí a entrada dun cable virtual instalado e a súa saída na outra aplicación. A fala leva atraso e poden omitirse frases.",
     "output_routing_unavailable": "O dispositivo de audio seleccionado non está dispoñible.",
     "singing": "Conversión de voz cantada (RVC)",
+    "singing_timeout": "Esgotouse o tempo para converter a voz cantada. Agarda antes de intentalo de novo ou proba cunha gravación máis curta.",
     "singing_hint": "Usa voces illadas. Converte á voz adestrada en OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Usa auriculares. O son ten un pequeno atraso.",
     "keep_delivery_hint": "Só cambia a voz. O teu ritmo, as pausas e a entoación quedan como se gravaron. Desactivado: o clip transcríbese e vólvese locutar.",

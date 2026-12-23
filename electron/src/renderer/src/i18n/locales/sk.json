@@ -3075,6 +3075,7 @@
     "virtual_mic_hint": "Pri hovoroch tu vyberte vstup nainštalovaného virtuálneho kábla a v druhej aplikácii jeho výstup. Reč má oneskorenie a frázy môžu byť vynechané.",
     "output_routing_unavailable": "Vybrané zvukové zariadenie nie je dostupné.",
     "singing": "Prevod speváckeho hlasu (RVC)",
+    "singing_timeout": "Vypršal čas na prevod speváckeho hlasu. Pred ďalším pokusom počkajte alebo použite kratšiu nahrávku.",
     "singing_hint": "Použite izolované vokály. Prevádza na hlas natrénovaný v OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Použite slúchadlá. Zvuk má mierne oneskorenie.",
     "keep_delivery_hint": "Zmení sa len hlas, časovanie, pauzy a intonácia zostanú rovnaké ako v nahrávke. Vypnuté: klip sa prepíše a znova sa prehovorí.",

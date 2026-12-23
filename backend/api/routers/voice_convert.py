@@ -534,12 +534,18 @@ async def singing_conversion(audio: UploadFile = File(...)) -> dict:
         raise HTTPException(422, detail=str(exc)) from exc
     except GpuPoolBusyError as exc:
         raise HTTPException(
-            503, detail="RVC is still processing another recording. Try again shortly.",
+            503, detail={
+                "error": "singing_rvc_busy",
+                "message": "RVC is still processing another recording. Try again shortly.",
+            },
             headers={"Retry-After": str(exc.retry_after)},
         ) from exc
     except GpuJobTimeoutError as exc:
         raise HTTPException(
-            503, detail="Singing conversion timed out. Wait before retrying or try a shorter recording.",
+            503, detail={
+                "error": "singing_conversion_timeout",
+                "message": "Singing conversion timed out. Wait before retrying or try a shorter recording.",
+            },
             headers={"Retry-After": "30"},
         ) from exc
 

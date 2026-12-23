@@ -2928,6 +2928,7 @@
     "virtual_mic_hint": "通话时，在此选择已安装的虚拟音频线输入，并在另一应用中选择其输出。语音会有延迟，部分短句可能被跳过。",
     "output_routing_unavailable": "所选音频设备不可用。",
     "singing": "歌声转换 (RVC)",
+    "singing_timeout": "歌声转换超时。请稍等后重试，或使用较短的录音。",
     "singing_hint": "使用分离后的人声。转换为 OMNIVOICE_RVC_MODEL 中训练好的声音。",
     "mic_preview_hint": "请使用耳机。声音会有短暂延迟。",
     "keep_delivery_hint": "只改变音色。你的节奏、停顿和语调保持录音原样。关闭时：先转写片段，再重新朗读。",

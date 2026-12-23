@@ -2932,6 +2932,7 @@
     "virtual_mic_hint": "Aramalar için burada kurulu sanal kablonun girişini, diğer uygulamada çıkışını seçin. Konuşma gecikir ve bazı ifadeler atlanabilir.",
     "output_routing_unavailable": "Seçilen ses aygıtı kullanılamıyor.",
     "singing": "Şarkı sesi dönüştürme (RVC)",
+    "singing_timeout": "Şarkı sesi dönüştürme zaman aşımına uğradı. Yeniden denemeden önce bekleyin veya daha kısa bir kayıt kullanın.",
     "singing_hint": "Ayrıştırılmış vokal kullanın. OMNIVOICE_RVC_MODEL içindeki eğitilmiş sese dönüştürür.",
     "mic_preview_hint": "Kulaklık kullanın. Ses biraz gecikmeli gelir.",
     "keep_delivery_hint": "Yalnızca ses değişir. Zamanlamanız, duraklamalarınız ve tonlamanız kaydedildiği gibi kalır. Kapalı: klip yazıya dökülür ve yeniden seslendirilir.",

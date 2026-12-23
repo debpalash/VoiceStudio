@@ -3033,6 +3033,7 @@
     "virtual_mic_hint": "Choose the virtual cable’s playback device here (e.g. CABLE Input) and its recording device in the call app (CABLE Output). Speech is delayed and phrases may be skipped.",
     "output_routing_unavailable": "Selected audio device unavailable.",
     "singing": "Singing voice conversion (RVC)",
+    "singing_timeout": "Singing conversion timed out. Wait before retrying or try a shorter recording.",
     "singing_hint": "Use isolated vocals. Converts to the trained voice in OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Use headphones. You’ll hear the voice after a short delay.",
     "keep_delivery_hint": "Change only the voice. Your timing, pauses and intonation stay as recorded. Off: the clip is transcribed and re-spoken.",
