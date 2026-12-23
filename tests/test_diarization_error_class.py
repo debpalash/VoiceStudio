@@ -202,3 +202,23 @@ class TestErrorDocsDeeplink:
         and its keys-sync test."""
         from core import error_docs_map
         assert "PYANNOTE_LICENSE_REQUIRED" in error_docs_map.ERROR_DOCS
+
+
+_BEFORE = {}
+
+
+def test_a_forced_reload_replaces_the_module(fresh_model_manager):
+    import services.model_manager as before
+
+    _BEFORE["module"] = before
+    assert fresh_model_manager(force=True) is not before
+
+
+def test_the_replaced_module_is_back_for_the_next_test():
+    """dub_generate holds the first copy's exception classes (#4943)."""
+    import services
+    import services.model_manager as now
+
+    if "module" not in _BEFORE:
+        pytest.skip("runs after test_a_forced_reload_replaces_the_module")
+    assert now is _BEFORE["module"] and services.model_manager is now
