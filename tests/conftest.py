@@ -158,6 +158,21 @@ def pytest_configure(config):
         "model_licence_gate: run with real model-licence acceptance (default: accepted)",
     )
     _pin_beartype_claw_state()
+    _import_platform_bound_modules()
+
+
+def _import_platform_bound_modules():
+    """Import modules that pick their implementation from ``sys.platform`` now.
+
+    Many tests fake ``sys.platform``. A module first imported under the fake is
+    cached as the wrong platform's variant for the rest of the process: psutil
+    then raises "platform darwin is not supported", which surfaces later as
+    transformers failing to import its classes.
+    """
+    try:
+        import psutil  # noqa: F401
+    except ImportError:
+        pass
 
 
 def _pin_beartype_claw_state():
@@ -978,3 +993,33 @@ def symlink_or_skip():
             pytest.skip(f"symlinks unavailable in this environment: {exc}")
 
     return _make
+
+
+# ── tests/backend: undo sys.modules surgery ────────────────────────────────
+# Several files under tests/backend purge ``core`` / ``api`` / ``services``
+# from ``sys.modules`` and re-import them under a per-test, monkeypatched
+# ``OMNIVOICE_DATA_DIR``. monkeypatch restores the ENV at teardown, but the
+# re-imported modules would stay cached, bound to the dead tmp_path
+# (``core.config`` freezes DB_PATH/VOICES_DIR at import time), and test modules
+# collected earlier would still hold the originals, so a later test patches one
+# copy while the code under test reads the other (#2585 CI). Restoring the
+# snapshot closes that (see ``tests/backend_module_state.py``).
+#
+# It lives here, keyed on the test's path, not in ``tests/backend/conftest.py``:
+# pytest 9 drops a sub-directory conftest's autouse fixtures for later files
+# when the command line alternates directories (``pytest tests/backend/a.py
+# tests/b.py tests/backend/c.py``, or any ``$(grep -l …)`` file list), which
+# silently turned the restore off.
+_BACKEND_SUITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "backend") + os.sep
+
+
+@pytest.fixture(autouse=True)
+def _repurge_backend_modules_after_module_surgery(request):
+    if not str(request.path).startswith(_BACKEND_SUITE):
+        yield
+        return
+    import backend_module_state
+
+    before = backend_module_state.snapshot()
+    yield
+    backend_module_state.restore(before)
