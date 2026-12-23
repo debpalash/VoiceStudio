@@ -1554,14 +1554,14 @@ def _run_inference(
             )
 
         def render(chunk, length, pace=speed):
-            if review is None:
-                return _gen(chunk, length, pace)[0]
-
             def generate(seed):
                 seed_engine_call(seed)
                 return _gen(chunk, length, pace)[0]
 
-            return review.render(chunk, sr, ref_audio_path, used_seed, pace, generate)
+            take = (_gen(chunk, length, pace)[0] if review is None else
+                    review.render(chunk, sr, ref_audio_path, used_seed, pace, generate))
+            return retry_empty_take(take, lambda: generate(next_seed(used_seed)),
+                                    voice_is_fixed=bool(ref_audio_path))
 
         # Inline [pause Nms] markers (issue #276), SSML-lite tags and the
         # opt-in paragraph gaps: split the text and stitch silence
@@ -1569,7 +1569,8 @@ def _run_inference(
         # joins takes the unchanged single-shot path below.
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
-            concatenate_audio_chunks, split_text_into_chunks,
+            concatenate_audio_chunks, next_seed, retry_empty_take,
+            split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
@@ -1686,7 +1687,8 @@ def _run_backend_inference(
         # opt-in gaps work for every engine — the silence stitching is model-free.
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
-            concatenate_audio_chunks, split_text_into_chunks,
+            concatenate_audio_chunks, next_seed, retry_empty_take,
+            split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
@@ -1698,9 +1700,11 @@ def _run_backend_inference(
                 params = {**gen_kwargs, **seed_engine_call(seed, backend), "speed": pace}
                 return trace_call("synthesis", backend.generate, chunk, duration=length, **params)
 
-            if review is None:
-                return generate(used_seed)
-            return review.render(chunk, sr, None if blend_kwargs else ref_audio_path, used_seed, pace, generate)
+            take = (generate(used_seed) if review is None else
+                    review.render(chunk, sr, None if blend_kwargs else ref_audio_path, used_seed, pace, generate))
+            return retry_empty_take(
+                take, lambda: generate(next_seed(used_seed)),
+                voice_is_fixed=bool(ref_audio_path or preset_voice or blend_kwargs))
 
         if has_pause:
             def _gen_span(span_text, chunk_index=None, speed_factor=None):
@@ -2802,13 +2806,14 @@ async def generate_speech(
             preview copy gets the same effect chain the final file will get,
             so what the user hears mid-stream matches the saved take.
             """
+            from services.chunked_tts import next_seed, retry_empty_take
             from services.tts_backend import seed_engine_call
-            try:
-                # Same seed for every chunk of the take (#3730).
-                seed_kwargs = seed_engine_call(used_seed, _backend)
+
+            def synthesize(seed):
+                seed_kwargs = seed_engine_call(seed, _backend)
                 if _backend is not None:
                     _lang = None if (language and language.lower() == "auto") else language
-                    raw = trace_call("synthesis", _backend.generate,
+                    return trace_call("synthesis", _backend.generate,
                         chunk_text, duration=None, language=_lang,
                         ref_audio=ref_audio_path, ref_text=ref_text,
                         instruct=instruct, num_step=num_step,
@@ -2829,24 +2834,31 @@ async def generate_speech(
                         ) else {}),
                         **seed_kwargs,
                     )
+                kwargs = {}
+                if t_shift is not None: kwargs["t_shift"] = t_shift
+                if layer_penalty_factor is not None: kwargs["layer_penalty_factor"] = layer_penalty_factor
+                if position_temperature is not None: kwargs["position_temperature"] = position_temperature
+                if class_temperature is not None: kwargs["class_temperature"] = class_temperature
+                # Same cached-reference path as _run_inference: chunk 0 encodes
+                # the reference, chunks 1..N hit the cache instead of re-encoding.
+                from services.tts_backend import generate_with_cached_ref
+                return trace_call("synthesis", generate_with_cached_ref,
+                    _model, ref_audio=ref_audio_path, ref_text=ref_text,
+                    text=chunk_text, language=language, instruct=instruct,
+                    duration=None, num_step=num_step,
+                    guidance_scale=guidance_scale, speed=speed, denoise=denoise,
+                    postprocess_output=postprocess_output, **kwargs
+                )[0]
+
+            try:
+                # Same seed for every chunk of the take (#3730).
+                raw = retry_empty_take(
+                    synthesize(used_seed), lambda: synthesize(next_seed(used_seed)),
+                    voice_is_fixed=bool(ref_audio_path or preset_voice or blend_kwargs))
+                if _backend is not None:
                     sr = _backend.sample_rate
                     skip = getattr(_backend, "applies_own_mastering", False)
                 else:
-                    kwargs = {}
-                    if t_shift is not None: kwargs["t_shift"] = t_shift
-                    if layer_penalty_factor is not None: kwargs["layer_penalty_factor"] = layer_penalty_factor
-                    if position_temperature is not None: kwargs["position_temperature"] = position_temperature
-                    if class_temperature is not None: kwargs["class_temperature"] = class_temperature
-                    # Same cached-reference path as _run_inference: chunk 0 encodes
-                    # the reference, chunks 1..N hit the cache instead of re-encoding.
-                    from services.tts_backend import generate_with_cached_ref
-                    raw = trace_call("synthesis", generate_with_cached_ref,
-                        _model, ref_audio=ref_audio_path, ref_text=ref_text,
-                        text=chunk_text, language=language, instruct=instruct,
-                        duration=None, num_step=num_step,
-                        guidance_scale=guidance_scale, speed=speed, denoise=denoise,
-                        postprocess_output=postprocess_output, **kwargs
-                    )[0]
                     sr = _model.sampling_rate if hasattr(_model, "sampling_rate") else 24000
                     skip = False
                 preview = _apply_effect_chain(raw, sr, effect_preset, skip_mastering=skip)
