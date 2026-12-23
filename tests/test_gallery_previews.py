@@ -678,9 +678,10 @@ def test_publish_script_forces_the_watermark_and_asserts_detection():
                for node in ast.walk(tree) if isinstance(node, ast.Raise))
 
 
+@pytest.mark.parametrize("previous", [None, b"verified preview"], ids=["new", "rebuild"])
 @pytest.mark.asyncio
-async def test_publish_build_aborts_when_watermark_detection_fails(tmp_path, monkeypatch):
-    """Prove the publish assertion executes, not merely that its source exists."""
+async def test_publish_build_aborts_when_watermark_detection_fails(tmp_path, monkeypatch, previous):
+    """A rejected rebuild must leave the previous manifest's preview intact."""
     spec = importlib.util.spec_from_file_location(
         "render_gallery_under_test", _REPO / "scripts" / "render_gallery.py")
     assert spec and spec.loader
@@ -704,17 +705,35 @@ async def test_publish_build_aborts_when_watermark_detection_fails(tmp_path, mon
     monkeypatch.setattr(publish, "_encode_mp3", _file_step)
     monkeypatch.setattr(publish, "_decode_wav", _file_step)
     monkeypatch.setattr(watermark, "mark_synthetic", lambda audio, _sr, **_kw: audio)
-    monkeypatch.setattr(watermark, "detect_watermark", lambda _audio, _sr: {
-        "is_watermarked": False, "confidence": 0.0,
-    })
     monkeypatch.setattr(generation, "_safe_torchaudio_save",
                         lambda path, _audio, _sr: Path(path).write_bytes(b"marked"))
 
     out = tmp_path / "previews"
     out.mkdir()
+    target = out / f"{KEY_A}.mp3"
+    verdict = {"is_watermarked": False, "confidence": 0.0}
+    if previous is not None:
+        target.write_bytes(previous)
+        verdict["error"] = "AudioSeal detector checkpoint is not cached"
+
+    def detect(_audio, _sr):
+        assert (target.read_bytes() if target.exists() else None) == previous
+        return verdict
+
+    monkeypatch.setattr(watermark, "detect_watermark", detect)
     with pytest.raises(AssertionError, match="watermark did not survive"):
         await publish._build_one({"id": "x"}, KEY_A, tmp_path, out)
-    assert not (out / f"{KEY_A}.mp3").exists()
+    assert list(out.iterdir()) == ([] if previous is None else [target])
+    if previous is not None:
+        assert target.read_bytes() == previous
+
+    # On retry, a verified replacement becomes the exact file in the manifest.
+    verdict = {"is_watermarked": True}
+    entry = await publish._build_one({"id": "x"}, KEY_A, tmp_path, out)
+    assert list(out.iterdir()) == [target]
+    assert target.read_bytes() == b"audio"
+    assert entry["filename"] == target.name
+    assert entry["sha256"] == hashlib.sha256(target.read_bytes()).hexdigest()
 
 
 def test_publish_script_and_client_agree_on_the_schema():

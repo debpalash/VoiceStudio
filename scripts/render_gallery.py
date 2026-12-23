@@ -24,9 +24,8 @@ first run pulls is ~450 kB. The app already plays user-dropped MP3s.
 Provenance: every clip is passed through ``mark_synthetic(force=True)`` at the
 tensor stage before encoding — ``force`` because publication must not depend on
 the *publisher's* watermark preference — and detection is then re-run **on the
-decoded MP3**, so a bitrate that destroys the watermark fails the build instead
-of shipping unmarked audio. That check is why the encode settings live here and
-not in a shell one-liner.
+decoded MP3**. A rebuild replaces an existing preview only after verification.
+For offline builds, cache both the AudioSeal generator and detector first.
 
 Usage (from the repo root, with the model cached):
 
@@ -119,24 +118,27 @@ async def _build_one(archetype: dict, key: str, work: Path, out_previews: Path) 
     from api.routers.generation import _safe_torchaudio_save
 
     _safe_torchaudio_save(str(marked_wav), marked, sr)
-    await _encode_mp3(marked_wav, mp3_path)
+    # Stage on the destination filesystem so replacement is atomic even if
+    # the WAV scratch directory is on another volume.
+    with tempfile.TemporaryDirectory(dir=out_previews, prefix=".render-") as staging:
+        candidate = Path(staging) / mp3_path.name
+        await _encode_mp3(marked_wav, candidate)
+        check_wav = work / f"{key}.check.wav"
+        await _decode_wav(candidate, check_wav)
+        decoded, decoded_sr = _load(check_wav)
+        verdict = detect_watermark(decoded, decoded_sr)
+        if not verdict.get("is_watermarked"):
+            raise AssertionError(
+                f"watermark did not survive {MP3_BITRATE} mono encoding for {key} "
+                f"(confidence {verdict.get('confidence')}, {verdict.get('error', '')}) — "
+                "raise the bitrate or fix the embed before publishing"
+            )
 
-    check_wav = work / f"{key}.check.wav"
-    await _decode_wav(mp3_path, check_wav)
-    decoded, decoded_sr = _load(check_wav)
-    verdict = detect_watermark(decoded, decoded_sr)
-    if not verdict.get("is_watermarked"):
-        mp3_path.unlink(missing_ok=True)
-        raise AssertionError(
-            f"watermark did not survive {MP3_BITRATE} mono encoding for {key} "
-            f"(confidence {verdict.get('confidence')}, {verdict.get('error', '')}) — "
-            "raise the bitrate or fix the embed before publishing"
-        )
-
-    data = mp3_path.read_bytes()
-    duration = round(decoded.shape[-1] / max(decoded_sr, 1), 3)
-    for scratch in (raw_wav, marked_wav, check_wav):
-        scratch.unlink(missing_ok=True)
+        data = candidate.read_bytes()
+        duration = round(decoded.shape[-1] / max(decoded_sr, 1), 3)
+        for scratch in (raw_wav, marked_wav, check_wav):
+            scratch.unlink(missing_ok=True)
+        candidate.replace(mp3_path)
     return {
         "filename": mp3_path.name,
         "sha256": _sha256(data),
