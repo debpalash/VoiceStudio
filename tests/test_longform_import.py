@@ -83,6 +83,25 @@ def test_plaintext_ignores_sentences_starting_with_keyword():
     assert not out.startswith("# ")
 
 
+def test_plaintext_keeps_wrapped_prose_that_starts_with_a_keyword():
+    # Hard-wrapped .txt and PDF text: a heading here drops the line from narration.
+    src = (
+        "She had not slept, and\npart of her wanted to go home.\n"
+        "Then he had to\nbook a table for two.\nPart of the plan failed.\n"
+        "part one of the plan was\nsection by section, the\npart-time staff left."
+    )
+    assert chapterize_plaintext(src) == src
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["chapter one", "chapter twenty-one", "chapter iv: the storm", "Book the First",
+     "book the second", "Part Two", "CHAPTER 3", "chapter 3 the storm", "Epilogue"],
+)
+def test_plaintext_promotes_numbered_and_capitalised_headings(heading):
+    assert chapterize_plaintext(f"{heading}\nbody") == f"# {heading}\nbody"
+
+
 def test_plaintext_promotes_prologue_and_part():
     out = chapterize_plaintext("Prologue\nhi\n\nPart One\nthere")
     assert "# Prologue" in out and "# Part One" in out

@@ -32,6 +32,15 @@ _CH_RE = re.compile(r"^(?:chapter|part|book|prologue|epilogue|section)\b", re.IG
 # Already-present Markdown H1 — if the text has any, we leave it untouched.
 _H1_RE = re.compile(r"^[ \t]*#[ \t]+\S", re.MULTILINE)
 _CHAPTER_TITLE_MAX = 60
+# A lowercase word after the keyword means wrapped prose ("part of her"), unless
+# it is the chapter's number ("chapter one", "Book the First").
+_CH_NUMBER_RE = re.compile(
+    r"(?:the[ \t]+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+    r"|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty"
+    r"|first|second|third|fourth|fifth|last|[ivxl]+)"
+    r"(?=$|[ \t]*[-:.,(\u2013\u2014])",
+    re.IGNORECASE,
+)
 # Zip-bomb / OOM guards for EPUB ingestion: per-entry and cumulative caps on
 # *uncompressed* bytes read from the archive.
 _EPUB_MAX_ENTRY_BYTES = 25 * 1024 * 1024
@@ -103,6 +112,14 @@ def _decode_epub_entry(raw: bytes) -> str:
     return decode_text_upload(raw)
 
 
+def _is_chapter_line(line: str) -> bool:
+    keyword = _CH_RE.match(line)
+    if not keyword or len(line) > _CHAPTER_TITLE_MAX:
+        return False
+    rest = line[keyword.end():].lstrip(" \t-")
+    return not rest[:1].islower() or bool(_CH_NUMBER_RE.match(rest))
+
+
 def chapterize_plaintext(text: str) -> str:
     """Insert ``# `` headings ahead of obvious chapter-title lines.
 
@@ -119,7 +136,7 @@ def chapterize_plaintext(text: str) -> str:
     out = []
     for line in normalized.split("\n"):
         s = line.strip()
-        if s and len(s) <= _CHAPTER_TITLE_MAX and _CH_RE.match(s):
+        if _is_chapter_line(s):
             out.append(f"# {s}")
         else:
             out.append(line)
