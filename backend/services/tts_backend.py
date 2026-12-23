@@ -1909,8 +1909,11 @@ def generate_with_cached_ref(model, *, ref_audio, ref_text, **gen_kw):
                 if ref_audio else None
             )
         if prompt is not None:
+            from services.inference_cancellation import InferenceCancelled
             try:
                 return model.generate(voice_clone_prompt=prompt, **gen_kw)
+            except InferenceCancelled:
+                raise  # stopped on request; the voice prompt is fine
             except Exception as e:  # noqa: BLE001 — fall back to the inline ref
                 logger.warning("voice_clone_prompt generate failed; retrying inline ref: %s", e)
         with release_scope():

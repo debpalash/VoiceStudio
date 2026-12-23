@@ -585,6 +585,16 @@ def report_generate_progress() -> None:
     )
 
 
+def _on_decode_step() -> None:
+    """OmniVoice finished a decoding step: count it as progress, and end the
+    render here if its request was cancelled or ran out of time. Without this
+    the abandoned render held the device until its text was finished."""
+    report_generate_progress()
+    from services.inference_cancellation import raise_if_cancelled
+
+    raise_if_cancelled()
+
+
 #: thread ident -> [seconds already spent queued inside the job, monotonic
 #: start of the current queued stretch or None]. Registered by a guarded pool
 #: job for its own thread and read by its waiter, which moves the execution
@@ -2038,6 +2048,9 @@ def _is_compile_runtime_failure(exc: BaseException) -> bool:
     (b) the message, (c) the traceback file paths — the cudagraph case is a
     bare AssertionError, so the traceback check is load-bearing.
     """
+    from services.inference_cancellation import InferenceCancelled
+    if isinstance(exc, InferenceCancelled):
+        return False  # stopped on request; a retry would render it again
     import traceback as _tb
 
     seen: set[int] = set()
@@ -2133,6 +2146,9 @@ def _is_flashinfer_runtime_failure(exc: BaseException) -> bool:
     flashinfer package, our omnivoice_flashinfer patch module, or CUDA-graph
     capture/replay) rather than in the model or the request itself. Same
     chain/traceback walk as ``_is_compile_runtime_failure``."""
+    from services.inference_cancellation import InferenceCancelled
+    if isinstance(exc, InferenceCancelled):
+        return False  # stopped on request; a retry would render it again
     import traceback as _tb
 
     tb_markers = ("/flashinfer/", "omnivoice_flashinfer")
@@ -2431,7 +2447,10 @@ def _run_on_compile_thread(executor, fn, args, kwargs):
     def _render_for_caller():
         _progress_owner.ident = me
         try:
-            return fn(*args, **kwargs)
+            if cancellation is None:
+                return fn(*args, **kwargs)
+            with cancellation.activate():
+                return fn(*args, **kwargs)
         finally:
             _progress_owner.ident = None
 
@@ -3067,7 +3086,7 @@ def _load_model_sync():
                 **load_options,
             )
             hub_kernels.bind(loaded)  # no-op without USE_HUB_KERNELS=1
-            loaded.on_decode_step = report_generate_progress
+            loaded.on_decode_step = _on_decode_step
             return loaded
 
         def _reclaim_for_retry(exc: BaseException) -> None:
