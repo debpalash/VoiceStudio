@@ -1794,7 +1794,7 @@ def test_rocm_args_never_reach_engines_without_a_known_torch(monkeypatch):
     argvs = _capture_install_argvs(monkeypatch, family="rocm")
     for engine_id in _ALL_SPEC_IDS:
         spec = si.get_spec(engine_id)
-        if si._spec_torch_versions(spec) is not None:
+        if si._spec_torch_versions(spec) is not None or spec.rocm_torch:
             continue
         argvs.clear()
         si._step_install_deps(spec, si._new_job(engine_id))
