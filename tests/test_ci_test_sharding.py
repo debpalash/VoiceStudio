@@ -39,7 +39,7 @@ def test_workflow_shard_count_matches_the_matrix():
     assert sorted(shards) == list(range(1, len(shards) + 1))
     pytest_step = next(s for s in job["steps"] if "pytest tests/" in s.get("run", ""))
     assert pytest_step["env"]["VOICESTUDIO_TEST_SHARD"] == "${{ matrix.shard }}/" + str(len(shards))
-    # the serial backend session must run in exactly one shard
+    # the backend session must run in exactly one shard
     backend = next(s for s in job["steps"] if "pytest backend/tests/" in s.get("run", ""))
     assert re.search(r"matrix\.shard == \d", backend["if"])
 

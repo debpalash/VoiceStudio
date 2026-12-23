@@ -208,8 +208,8 @@ def stub(signer) -> StubGallery:
 def _live_gallery():
     """Re-resolve this module's ``gallery`` alias against sys.modules.
 
-    ``tests/backend/conftest.py`` purges ``services.*`` after every test it
-    runs, so in a full-suite run the import-time alias above is a dead module
+    Tests under ``tests/backend`` purge ``services.*``, and some used to
+    leave it purged, so the import-time alias above could be a dead module
     object while ``api/routers/archetypes.py`` binds a fresh one. Patching
     ``DATA_DIR``/``UPDATER_PUBKEY`` on the stale copy leaves the router reading
     the real ones — which is why these tests pass alone and fail in the suite.

@@ -38,8 +38,27 @@ _BACKEND = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _BACKEND not in sys.path:
     sys.path.insert(0, _BACKEND)
 
-if not os.environ.get("OMNIVOICE_DATA_DIR"):
+# pytest-xdist workers inherit the controller's environment, so a dir this suite
+# made is made again per process: one shared omnivoice.db makes the workers race
+# each other's migrations. An explicitly exported dir is still honoured. The PID
+# marker stops tests/conftest.py and this file from each making their own.
+_AUTO_DATA_DIR = "_OMNIVOICE_TEST_AUTO_DATA_DIR"
+_AUTO_DATA_PID = "_OMNIVOICE_TEST_AUTO_DATA_PID"
+_data_dir = os.environ.get("OMNIVOICE_DATA_DIR")
+_inherited_auto_dir = (
+    _data_dir
+    if os.environ.get("PYTEST_XDIST_WORKER")
+    and _data_dir == os.environ.get(_AUTO_DATA_DIR)
+    and os.environ.get(_AUTO_DATA_PID) != str(os.getpid())
+    else None
+)
+if _inherited_auto_dir:
+    if os.environ.get("OMNIVOICE_ENV_FILE", "").startswith(_inherited_auto_dir):
+        del os.environ["OMNIVOICE_ENV_FILE"]
+if not _data_dir or _inherited_auto_dir:
     os.environ["OMNIVOICE_DATA_DIR"] = tempfile.mkdtemp(prefix="omnivoice-test-data-")
+    os.environ[_AUTO_DATA_DIR] = os.environ["OMNIVOICE_DATA_DIR"]
+    os.environ[_AUTO_DATA_PID] = str(os.getpid())
 if not os.environ.get("OMNIVOICE_ENV_FILE"):
     os.environ["OMNIVOICE_ENV_FILE"] = os.path.join(
         os.environ["OMNIVOICE_DATA_DIR"], "user-env"
