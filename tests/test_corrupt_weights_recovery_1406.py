@@ -22,6 +22,8 @@ re-fetch the one file that is actually wrong.
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 
@@ -119,7 +121,7 @@ def _drive_load(mm, monkeypatch, raise_first, repair_ok=True):
         calls["load"] += 1
         if calls["load"] == 1:
             raise raise_first
-        return object()
+        return SimpleNamespace()
 
     class _FakeModelClass:
         from_pretrained = staticmethod(_fake_from_pretrained)
@@ -327,7 +329,7 @@ def test_resume_that_exposes_corruption_switches_to_forced_repair(mm, monkeypatc
             raise OSError("repo does not appear to have a file named model.safetensors")
         if calls["load"] == 2:
             raise OSError(f"Unable to load weights: {REPORTED}")
-        return object()
+        return SimpleNamespace()
 
     monkeypatch.setattr(mm, "_lazy_omnivoice", lambda: type(
         "C", (), {"from_pretrained": staticmethod(_load_sequence)}
