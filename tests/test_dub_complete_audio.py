@@ -1482,8 +1482,8 @@ def test_checked_native_batch_changed_first_reference_does_not_record_old_resume
 
 
 @pytest.mark.parametrize("drains", [True, False])
-@pytest.mark.parametrize("brokered", [True, False])
-def test_verified_batch_timeout_waits_for_worker_before_serial_retry(render_dub, monkeypatch, drains, brokered):
+@pytest.mark.parametrize("scenario", ["direct_timeout", "broker_timeout", "broker_failure"])
+def test_verified_batch_waits_for_worker_before_serial_retry(render_dub, monkeypatch, drains, scenario):
     from api.routers import dub_generate as dg
     from services.inference_cancellation import InferenceCancellation
     from services.mlx_batch_broker import MLXBatchBroker, wait_results
@@ -1500,12 +1500,15 @@ def test_verified_batch_timeout_waits_for_worker_before_serial_retry(render_dub,
 
     def infer(texts):
         batches.append(texts)
+        if scenario == "broker_failure" and 'first' in texts:
+            # The broker claims both items before retrying a failed group singly.
+            raise ValueError("first item failed")
         started.set()
         release.wait(timeout=5)
         finished.set()
         return [torch.zeros(1, 24000) for _ in texts]
 
-    broker = MLXBatchBroker(infer, max_batch=2) if brokered else None
+    broker = None if scenario == "direct_timeout" else MLXBatchBroker(infer, max_batch=2)
 
     class Backend:
         sample_rate = 24000
@@ -1527,6 +1530,15 @@ def test_verified_batch_timeout_waits_for_worker_before_serial_retry(render_dub,
     async def timeout_batch(fn, *, what, **kwargs):
         if what != 'Dub generate batch':
             return await guard(fn, what=what, **kwargs)
+        if scenario == "broker_failure":
+            try:
+                return await guard(fn, what=what, **kwargs)
+            except ValueError:
+                assert await asyncio.to_thread(started.wait, 2)
+                if drains:
+                    asyncio.get_running_loop().call_later(.02, release.set)
+                raise
+
         def run():
             try:
                 with scope.activate():
@@ -1539,7 +1551,7 @@ def test_verified_batch_timeout_waits_for_worker_before_serial_retry(render_dub,
         worker.start()
         assert await asyncio.to_thread(started.wait, 2)
         scope.cancel()
-        if brokered:
+        if broker is not None:
             # The waiter has exited, but the broker still owns the inference.
             await asyncio.to_thread(worker.join, 2)
             assert not worker.is_alive() and not finished.is_set()
@@ -1556,7 +1568,10 @@ def test_verified_batch_timeout_waits_for_worker_before_serial_retry(render_dub,
     try:
         events = render_dub.run(segments=[dict(start=i, end=i+1, text=text) for i, text in enumerate(lines)],
                                 segment_ids=['a', 'b', 'c'], verify_speech=True)
-        assert batches == [lines[:2]]
+        if scenario == "broker_failure":
+            assert batches == [lines[:2], ['first'], ['second']]
+        else:
+            assert batches == [lines[:2]]
         if drains:
             assert serial == lines
             assert events[-1]['type'] == 'done'

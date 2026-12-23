@@ -2461,28 +2461,30 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                             [prepared["text"] for _, prepared in batch], backend
                         ),
                     )
-                except TimeoutError as busy:
-                    if hasattr(busy, "retry_after"):
-                        # A stream holds the engine: render these segments one
-                        # by one below, where the busy wait applies.
-                        logger.info("Native dub batch deferred: engine busy")
-                        return
-                    # Resetting the pool cannot stop a running engine thread.
-                    # Give it a bounded grace period before retrying verified
-                    # cues individually. Never compete with a wedged batch.
-                    if review is None:
+                except Exception as error:
+                    busy = isinstance(error, TimeoutError) and hasattr(error, "retry_after")
+                    timed_out = isinstance(error, TimeoutError) and not busy
+                    if timed_out and review is None:
                         raise
+                    # A timed-out worker can still be running. An MLX waiter
+                    # can also fail on one item while the broker is rendering
+                    # another. Drain both before any retry or OOM cleanup.
                     deadline = time.monotonic() + _BATCH_DRAIN_SECONDS
-                    while not finished.is_set() or any(not f.done() for f in pending_inference):
+                    while (timed_out and not finished.is_set()) or any(not f.done() for f in pending_inference):
                         if task_manager.is_cancelled(task_id):
                             return
                         if time.monotonic() >= deadline:
                             raise
                         await asyncio.sleep(.05)
-                    _native_batch_width = 1
-                    logger.info("Verified dub batch timed out, continuing one cue at a time")
-                    return
-                except Exception as error:
+                    if timed_out or pending_inference:
+                        _native_batch_width = 1
+                    if busy:
+                        # The per-segment path applies the engine busy wait.
+                        logger.info("Native dub batch deferred: engine busy")
+                        return
+                    if timed_out:
+                        logger.info("Verified dub batch timed out, continuing one cue at a time")
+                        return
                     _prepare_oom_retry(error)
                     logger.warning(
                         "Native dub batch failed for segments %s-%s; falling back: %s",
@@ -2607,7 +2609,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
                 if _recovered_audio is None and i not in _batched_audio:
                     await _prefetch_native_batch(i)
-                    if review is not None and task_manager.is_cancelled(task_id):
+                    if task_manager.is_cancelled(task_id):
                         yield f"data: {json.dumps({'type': 'cancelled', 'segments_processed': i})}\n\n"
                         return
                 if _recovered_audio is not None:
