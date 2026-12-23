@@ -32,6 +32,7 @@
     "tip": "İpucu: aşağıdaki Duygu ile seslendirmeyi şekillendirin, betikteki Ekle menüsünden gülme veya iç çekme gibi tepkiler ekleyin."
   },
   "cloneQuality": {
+    "initialisms": "Yaygın kısaltmaları harf harf oku",
     "title": "Ses kalitesi",
     "size": "Dakikada yaklaşık {{size}} MB; motora göre değişir.",
     "hint16": "Dinlemek ve paylaşmak için uygun.",
@@ -570,6 +571,7 @@
     "working": "İşleniyor…"
   },
   "clone": {
+    "blend_voices": "Sesleri harmanla",
     "text_label": "Metin",
     "paste": "Yapıştır",
     "paste_failed": "Pano erişimi engellendi. Klavyeyi kullanarak doğrudan metin alanına yapıştırın.",
@@ -1781,6 +1783,7 @@
     "placeholder_rate_fit": "Süre aralığıyla karşılaştırmak için çevrilmiş satırı yapıştırın.",
     "changer": "Ses değiştirici",
     "cleanup": "Ses temizleme",
+    "remove_mains_hum": "Şebeke uğultusunu gider (50/60 Hz)",
     "cleanup_desc": "Gürültüyü azaltın ve konuşma seviyesini dengeleyin.",
     "converter": "Ses dönüştürücü",
     "separate": "Vokal ayırıcı",
@@ -1872,6 +1875,13 @@
     "not_found_body": "Bu adres VoiceStudio'daki hiçbir sayfayla eşleşmiyor."
   },
   "stories": {
+    "probeFailed": "FFprobe kullanılamıyor. Ses araçları bölümünden indirin veya onarın, sonra yeniden deneyin.",
+    "soundtrack": "Ses kuşağı",
+    "backgroundMusic": "Arka plan müziği",
+    "suggestEffects": "Ses efektleri öner",
+    "noSoundCues": "Ses ipucu bulunamadı.",
+    "addEffect": "Efekt ekle",
+    "cueTime": "Zaman (sn)",
     "title": "Hikaye Düzenleyici",
     "subtitle": "Karakter başına seslerle çok kanallı sesli kitap",
     "cast": "Oyuncular",
@@ -2917,6 +2927,16 @@
     "match_duration": "Kaynak süresine eşitle",
     "match_duration_hint": "Sonucu zamanda esnetir (perde korunur) ve kaynak klibin uzunluğuna yaklaştırır.",
     "keep_delivery": "Anlatımımı koru",
+    "output_device": "Çıkış aygıtı",
+    "keep_mic_when_hidden": "Pencere gizlendiğinde mikrofonu açık tut (sanal kablo için)",
+    "virtual_mic_hint": "Aramalar için burada kurulu sanal kablonun girişini, diğer uygulamada çıkışını seçin. Konuşma gecikir ve bazı ifadeler atlanabilir.",
+    "output_routing_unavailable": "Seçilen ses aygıtı kullanılamıyor.",
+    "singing": "Şarkı sesi dönüştürme (RVC)",
+    "singing_timeout": "Şarkı sesi dönüştürme zaman aşımına uğradı. Yeniden denemeden önce bekleyin veya daha kısa bir kayıt kullanın.",
+    "singing_setup_error": "RVC kurulumunu, model dosyalarını ve ortam ayarlarını kontrol edin.",
+    "singing_invalid_recording": "Şarkı söyleyen sesin duyulduğu okunabilir bir ses kaydı seçin.",
+    "singing_recording_too_long": "Şarkı kayıtlarını en fazla 10 dakikalık bölümler hâlinde dönüştürün.",
+    "singing_hint": "Ayrıştırılmış vokal kullanın. OMNIVOICE_RVC_MODEL içindeki eğitilmiş sese dönüştürür.",
     "mic_preview_hint": "Kulaklık kullanın. Ses biraz gecikmeli gelir.",
     "keep_delivery_hint": "Yalnızca ses değişir. Zamanlamanız, duraklamalarınız ve tonlamanız kaydedildiği gibi kalır. Kapalı: klip yazıya dökülür ve yeniden seslendirilir.",
     "keep_delivery_engine_required": "Anlatımımı koru için CosyVoice 3 gerekir.",
@@ -3803,6 +3823,7 @@
     "unknown": "Donanım denetimi kullanılamıyor",
     "priority": "Önce ses kalitesi. Diğer araçlar kalan belleği paylaşır.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU iş parçacığı",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Sistem için pay ayrılmış tahmin. Dili destekleyen yüklü modeller kullanılır; gerektiğinde yüklenir.",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "Orijinal"
   },
   "music": {
+    "extend": "Parçayı uzat",
+    "remix": "Parçayı yeniden miksle",
+    "added_duration": "Eklenen süre: {{seconds}} sn",
     "strip": "Şarkı sözlerini ve tüm şarkı üst verilerini kaldır",
     "singer": "Şarkıcı",
     "personality": "Kişilik",

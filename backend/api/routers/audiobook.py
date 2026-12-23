@@ -946,7 +946,8 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
 def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, lexicon=None,
                            language=None, opts=None, voice_map=None, cache_lease=None,
                            on_progress=None, verification="off",
-                           chapter_index=0, selected=None, temporary_path=None):
+                           chapter_index=0, selected=None, temporary_path=None,
+                           review_context=None):
     """Render one chapter, content-addressed so a re-run reuses it (resume).
 
     Returns ``(wav_path, duration_s, was_cached, seg_stats)``. Two cache
@@ -1004,7 +1005,16 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
         from services.narration_check import NarrationCheck, ReviewTakes
         takes = (ReviewTakes(cache_dir, os.path.basename(wav_path), chapter_index, sr, cache_lease)
                  if verification == "review" or selected is not None else None)
-        verifier = NarrationCheck(sr, retake=verification == "retake", takes=takes, selected=selected)
+        verifier = NarrationCheck(
+            sr, retake=verification == "retake", takes=takes, selected=selected,
+            reference=lambda voice: resolve(voice).get("ref_audio"),
+            previous=review_context.get("previous") if review_context is not None else None,
+            learn_without_reference=True,
+            # Use the existing resolved-profile signatures that also key the
+            # spoken segment cache; include engine and installed default voice.
+            voice_signatures={voice: (engine_id, getattr(resolve, "engine_voice", None), signature)
+                              for voice, signature in seg_cache.voice_sig.items()},
+        )
     for candidate in (() if verifier else dict.fromkeys((wav_path, *legacy_paths))):
         if not os.path.exists(candidate):
             continue
@@ -1075,6 +1085,8 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
         if missed:
             remember_unmarked(wav_path, cache_dir)
         record_chapter_inputs(cache_dir, content_id, inputs)
+    if verifier is not None and review_context is not None:
+        review_context["previous"] = verifier
     return wav_path, dur, False, {"total": seg_cache.hits + seg_cache.misses,
                                   "cached": seg_cache.hits,
                                   **({"verification": verifier.report} if verifier else {})}
@@ -1083,10 +1095,12 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
 async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                        lexicon, cache_dir, lease=None, cache_lease=None,
                        reserve_cache=None, on_progress=None, verification="off",
-                       chapter_index=0, selected=None, temporary_path=None):
+                       chapter_index=0, selected=None, temporary_path=None,
+                       review_context=None):
     """Render one chapter on this machine through the guarded GPU pool.
 
     ``on_progress`` is called from the GPU thread after every chunk (#3417)."""
+    from core.generate_budget import speech_review_budget_s
     from services import gpu_gateway
     from services.model_manager import (
         GpuJobTimeoutError, await_free_engine, generate_timeout_s,
@@ -1112,6 +1126,9 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
         engine_class = None
     spoken_text = "\n".join(span.text for span in chapter.spans)
     budget = generate_timeout_s(spoken_text, engine=engine_class)
+    execution_budget = budget
+    if verification != "off" and selected is None:
+        execution_budget = speech_review_budget_s(budget, retake=verification in ("retake", "review"))
     if temporary_path is None and (verification != "off" or selected is not None):
         temporary_path = os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav")
 
@@ -1135,10 +1152,11 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                         **({"chapter_index": chapter_index, "selected": selected}
                            if verification == "review" or selected is not None else {}),
                         **({"verification": verification} if verification != "off" else {}),
+                        **({"review_context": review_context} if review_context is not None else {}),
                     ),
                     what="Audiobook chapter",
                     on_abandon=discard_abandoned if temporary_path else None,
-                    timeout=budget,
+                    timeout=execution_budget,
                 )
             ),
             budget_s=budget, what="Audiobook engine",
@@ -1326,6 +1344,7 @@ async def _render_longform_sse(
     # re-lock mid-book never lets the retired-voice sweep delete it (#2535).
     voice_lease = voice_leases.VoiceFileLease()
     verified_paths = []
+    review_context = {}
     cache_lease = CacheLease()
     startup_lease = CacheLease()
     try:
@@ -1425,6 +1444,7 @@ async def _render_longform_sse(
             # The worker also removes it if it publishes after cancellation.
             if verification != "off" or selected_takes:
                 verified_paths.append(os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav"))
+            chapter_context = review_context.copy()
             task = asyncio.ensure_future(_run_chapter(
                 chapter, default_voice=default_voice, language=resolved_lang,
                 **({"temporary_path": verified_paths[-1]} if verified_paths else {}),
@@ -1433,7 +1453,8 @@ async def _render_longform_sse(
                 reserve_cache=reserve_cache, on_progress=_progress_sink(i),
                 **({"chapter_index": i, "selected": selected_takes.get(i, {}) if selected_takes else None}
                    if verification == "review" or selected_takes else {}),
-                **({"verification": verification} if verification != "off" else {}),
+                **({"verification": verification, "review_context": chapter_context}
+                   if verification != "off" else {}),
             ))
             try:
                 while not task.done():
@@ -1450,6 +1471,7 @@ async def _render_longform_sse(
                 if _drain():  # reports that landed with the chapter's result
                     yield _progress_event(i)
                 wav_path, dur, was_cached, seg_stats = task.result()
+                review_context = chapter_context
             except StaleReview as exc:
                 longform_resume.clear_manifest(job_type, job_id)
                 _retire_failed(job_store, job_id, str(exc))
@@ -1532,7 +1554,7 @@ async def _render_longform_sse(
                 # Keep audition controls recoverable without retaining any text.
                 if verification == "review":
                     ev["verification"]["examples"] = [
-                        {k: e[k] for k in ("take", "span", "start_s", "pitch_hz") if k in e}
+                        {k: e[k] for k in ("take", "span", "start_s", "pitch_hz", "issues") if k in e}
                         for e in review["examples"] if "take" in e
                     ]
             frame = _emit(ev, completed_chapter=i)

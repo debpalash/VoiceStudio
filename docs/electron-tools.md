@@ -25,7 +25,11 @@ Use Back and Forward to revisit individual tools.
 - Audio Cleanup reduces background noise and short clicks, trims quiet edges,
   and levels speech. It softens quiet breaths and room reflections between
   phrases while keeping internal pauses. Strong echoes overlapping speech may
-  remain. Switch between Original and Audio Cleanup to listen. Save as always
+  remain. **Remove mains hum** is off by default in Tools and Voice → Clone.
+  Turn it on before cleanup (or send `remove_hum=true` with `POST /tools/audio/cleanup`)
+  to detect persistent 50/60 Hz electrical hum and its
+  harmonics before applying narrow filters, leaving neighbouring pitches and
+  recordings without detected hum alone. Switch between Original and Audio Cleanup to listen. Save as always
   exports the cleaned WAV.
 - In Voice → Clone, choose Audio Cleanup below an uploaded or recorded sample.
   The selected version is used for saving or cloning. Switch back to Original
@@ -114,10 +118,71 @@ line limits. Actual decoding/filter errors are reported without retrying.
 
 ### Preview a voice from the microphone
 
-In Voice Changer, enable Keep my delivery, select a voice with a saved recording,
-put on headphones and choose Live Preview. A compatible voice conversion engine
-must be installed. Speak in short phrases. The microphone sends up to three
+In Voice Changer, enable Keep my delivery and select a voice with a saved
+recording. A compatible voice conversion engine must be installed. For
+headphone monitoring, select your input and output devices before choosing
+Live Preview. Speak in short phrases. The microphone sends up to three
 seconds of speech at a time to your configured VoiceStudio backend. Playback
-starts after conversion. On slower machines only the newest waiting phrase is
-kept. This preview does not create history entries or a virtual microphone.
-Stop recording or leave the tool to end the session. Use Convert for a saved take.
+starts after conversion and can overlap conversion of the next phrase. On slower
+machines only the newest waiting phrase is kept. The live voice is delayed by
+capture and inference. This works for conversational monitoring and routing, with
+possible gaps on slow hardware. No preview takes are saved to history.
+
+For calls, install a virtual audio device for your OS first (for example VB-CABLE
+on Windows, BlackHole on macOS, or a PipeWire/PulseAudio virtual sink on Linux).
+Before starting Live Preview, choose **Refresh** to grant microphone access
+and list devices, select your actual microphone as Input device and the virtual
+cable's playback endpoint as Output device. Choosing a specific output reduces the maximum capture block to 1.2
+seconds for lower latency. In your conferencing, recording or streaming app, select the cable's
+recording endpoint as its microphone. VoiceStudio sends only converted frames
+to that endpoint. Use a separate physical output for the other app to avoid an
+audio loop. The control uses the Chromium output device API and requires the
+installed virtual device to advertise an audio output. VoiceStudio does not install
+or configure OS audio drivers. Live Preview stops automatically when the window
+is hidden. When you select a specific output for a call, enable **Keep microphone
+active when hidden (for virtual cable)** before starting Live Preview if you
+need to switch apps or minimize VoiceStudio. Changing output resets that choice.
+Stop the preview before changing the devices or hidden-mode setting. Choose
+Live Preview to begin. Stop recording, leave Voice Changer or close the window
+to end the session. Use Convert for a saved take.
+
+### Singing voice conversion (RVC)
+
+Voice Changer also converts isolated singing vocals with an optional, manually
+provisioned local RVC engine. The singing control appears only after the local
+configuration and runtime import check pass. It uses pitch-aware conversion of the recording itself, keeping the
+performance and melody without transcribing lyrics. Start with an isolated vocal
+stem (use Vocal Separator on a song if needed), enable **Singing voice conversion
+(RVC)**, upload the vocals and choose Convert. The resulting WAV appears in the
+tool and in History. You can mix the instrumental stem back in your audio editor.
+
+This mode requires an already-provisioned `rvc-python` Python package in the
+backend environment and a compatible, trusted trained RVC voice model (`.pth`),
+with its optional retrieval index (`.index`). Set `OMNIVOICE_RVC_MODEL` to the
+absolute model path and optionally `OMNIVOICE_RVC_INDEX` to the index path in the
+backend environment; restart the backend. Provision the three base files
+`hubert_base.pt`, `rmvpe.pt` and `rmvpe.onnx` in the installed package's `base_model`
+directory following [rvc-python setup](https://github.com/daswer123/rvc-python).
+VoiceStudio checks the files and imports the inference class before showing the
+control, without instantiating it or loading a checkpoint. RVC-Python 0.1.5 and
+its dependencies (including fairseq) have Python and NumPy compatibility
+constraints. VoiceStudio does not supply an installation recipe or guarantee
+compatibility with its managed Python environment; this is an experimental
+integration for a working operator-provisioned environment, and a real model
+conversion has not been verified here. The mode uses RVC v2 on CPU, with `OMNIVOICE_RVC_PITCH` (semitones, default 0) and
+`OMNIVOICE_RVC_F0_METHOD` (default `rmvpe`) available for manually configured
+pitch control. Singing uses the trained RVC voice set by the backend operator.
+The voice profile selector is hidden for this mode. `OMNIVOICE_RVC_ENABLED` is
+required only to apply RVC automatically in dubbing. Singing and dubbing share
+one dedicated conversion worker so transcription can continue even if a
+conversion stalls. Singing asks you to retry if that worker is busy. Dubbing
+waits up to one second for a free worker and checks for cancellation while
+waiting. It resamples converted speech to the track’s sample rate.
+
+If conversion fails, dubbing keeps the original speech and shows a warning.
+The next partial render retries segments skipped because the worker was busy
+or timed out. After fixing a model or recording problem, regenerate the
+affected lines explicitly. Unaffected takes stay in place.
+
+Singing accepts isolated vocals up to 64 MiB and ten minutes. No RVC model or dependency is bundled or
+installed automatically, and no model download occurs in the conversion path.

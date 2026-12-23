@@ -32,6 +32,7 @@
     "tip": "Astuce : façonnez le jeu avec Émotion ci-dessous et ajoutez des réactions comme des rires ou des soupirs via Insérer dans le script."
   },
   "cloneQuality": {
+    "initialisms": "Épeler les sigles courants",
     "title": "Qualité audio",
     "size": "Environ {{size}} Mo par minute ; selon le moteur.",
     "hint16": "Pour écouter et partager.",
@@ -576,6 +577,7 @@
     "working": "Traitement en cours…"
   },
   "clone": {
+    "blend_voices": "Mélanger les voix",
     "text_label": "Texte",
     "paste": "Coller",
     "paste_failed": "L’accès au presse-papiers est bloqué. Collez directement dans le champ de texte avec le clavier.",
@@ -1792,6 +1794,7 @@
     "placeholder_rate_fit": "Collez la ligne traduite pour la comparer à sa durée.",
     "changer": "Modificateur de voix",
     "cleanup": "Nettoyage audio",
+    "remove_mains_hum": "Supprimer le bourdonnement du secteur (50/60 Hz)",
     "cleanup_desc": "Réduisez le bruit et égalisez le volume de la voix.",
     "converter": "Convertisseur audio",
     "separate": "Séparation vocale",
@@ -1883,6 +1886,13 @@
     "not_found_body": "Cette adresse ne correspond à aucune page de VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe est indisponible. Téléchargez-le ou réparez-le dans Outils audio, puis réessayez.",
+    "soundtrack": "Bande sonore",
+    "backgroundMusic": "Musique de fond",
+    "suggestEffects": "Suggérer des effets sonores",
+    "noSoundCues": "Aucun indice sonore trouvé.",
+    "addEffect": "Ajouter un effet",
+    "cueTime": "Temps (s)",
     "title": "Éditeur d'histoires",
     "subtitle": "Livre audio multipiste avec voix par personnage",
     "cast": "Casting",
@@ -2938,6 +2948,16 @@
     "match_duration": "Aligner sur la durée source",
     "match_duration_hint": "Étire le résultat dans le temps (hauteur préservée) pour approcher la durée du clip source.",
     "keep_delivery": "Garder mon interprétation",
+    "output_device": "Périphérique de sortie",
+    "keep_mic_when_hidden": "Garder le microphone actif lorsque la fenêtre est masquée (pour le câble virtuel)",
+    "virtual_mic_hint": "Pour les appels, choisissez ici l’entrée d’un câble virtuel installé et sa sortie dans l’autre application. La parole est retardée et des phrases peuvent être omises.",
+    "output_routing_unavailable": "Le périphérique audio sélectionné est indisponible.",
+    "singing": "Conversion de voix chantée (RVC)",
+    "singing_timeout": "La conversion de voix chantée a dépassé le délai imparti. Attendez avant de réessayer ou utilisez un enregistrement plus court.",
+    "singing_setup_error": "Vérifiez l’installation de RVC, les fichiers du modèle et les paramètres d’environnement.",
+    "singing_invalid_recording": "Choisissez un enregistrement audio lisible avec un chant audible.",
+    "singing_recording_too_long": "Convertissez les enregistrements de chant par segments de 10 minutes maximum.",
+    "singing_hint": "Utilisez des voix isolées. Convertit vers la voix entraînée dans OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Utilisez un casque. La voix est légèrement décalée.",
     "keep_delivery_hint": "Seule la voix change. Votre rythme, vos pauses et votre intonation restent tels qu'enregistrés. Désactivé : le clip est transcrit puis réénoncé.",
     "keep_delivery_engine_required": "« Garder mon interprétation » nécessite CosyVoice 3.",
@@ -3828,6 +3848,7 @@
     "unknown": "Vérification du matériel indisponible",
     "priority": "Priorité à la qualité vocale. Les autres outils partagent la mémoire restante.",
     "specs": "{{ram}} Go de RAM · {{cores}} threads CPU",
+    "ram": "{{ram}} Go de RAM",
     "vram": "{{memory}} Go de VRAM",
     "estimate": "Estimation avec une réserve pour le système. Modèles installés compatibles avec la langue, chargés à la demande.",
     "reason": {
@@ -4797,6 +4818,9 @@
     "res_original": "Originale"
   },
   "music": {
+    "extend": "Prolonger le morceau",
+    "remix": "Remixer le morceau",
+    "added_duration": "Durée ajoutée : {{seconds}} s",
     "strip": "Supprimer les paroles et toutes les métadonnées du morceau",
     "singer": "Chant",
     "personality": "Personnalité",

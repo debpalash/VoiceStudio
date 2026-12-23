@@ -32,6 +32,7 @@
     "tip": "Dica: molde a interpretação com Emoção abaixo e adicione reações como risadas ou suspiros em Inserir no roteiro."
   },
   "cloneQuality": {
+    "initialisms": "Soletrar siglas comuns",
     "title": "Qualidade do áudio",
     "size": "Cerca de {{size}} MB por minuto; varia conforme o motor.",
     "hint16": "Bom para ouvir e compartilhar.",
@@ -576,6 +577,7 @@
     "working": "Processando…"
   },
   "clone": {
+    "blend_voices": "Combinar vozes",
     "text_label": "Texto",
     "paste": "Colar",
     "paste_failed": "O acesso à área de transferência foi bloqueado. Cole diretamente no campo de texto usando o teclado.",
@@ -1792,6 +1794,7 @@
     "placeholder_rate_fit": "Cole a linha traduzida para comparar com seu intervalo de tempo.",
     "changer": "Modificador de voz",
     "cleanup": "Limpeza de áudio",
+    "remove_mains_hum": "Remover zumbido da rede elétrica (50/60 Hz)",
     "cleanup_desc": "Reduza o ruído e nivele o volume da fala.",
     "converter": "Conversor de áudio",
     "separate": "Separador de voz",
@@ -1883,6 +1886,13 @@
     "not_found_body": "Este endereço não corresponde a nenhuma página do VoiceStudio."
   },
   "stories": {
+    "probeFailed": "O FFprobe não está disponível. Baixe ou repare em Ferramentas de áudio e tente novamente.",
+    "soundtrack": "Banda sonora",
+    "backgroundMusic": "Música de fundo",
+    "suggestEffects": "Sugerir efeitos sonoros",
+    "noSoundCues": "Não foram encontrados indícios sonoros.",
+    "addEffect": "Adicionar efeito",
+    "cueTime": "Tempo (s)",
     "title": "Editor de histórias",
     "subtitle": "Audiolivro multitrilha com vozes por personagem",
     "cast": "Elenco",
@@ -2938,6 +2948,16 @@
     "match_duration": "Igualar duração de origem",
     "match_duration_hint": "Estica o resultado no tempo (tom preservado) para se aproximar da duração do clipe de origem.",
     "keep_delivery": "Manter minha interpretação",
+    "output_device": "Dispositivo de saída",
+    "keep_mic_when_hidden": "Manter o microfone ativo com a janela oculta (para cabo virtual)",
+    "virtual_mic_hint": "Para chamadas, selecione aqui a entrada de um cabo virtual instalado e a saída correspondente no outro aplicativo. A fala é atrasada e algumas frases podem ser omitidas.",
+    "output_routing_unavailable": "O dispositivo de áudio selecionado está indisponível.",
+    "singing": "Conversão de voz cantada (RVC)",
+    "singing_timeout": "O tempo limite da conversão de voz cantada foi atingido. Aguarde antes de tentar novamente ou use uma gravação mais curta.",
+    "singing_setup_error": "Verifique a instalação do RVC, os arquivos do modelo e as configurações do ambiente.",
+    "singing_invalid_recording": "Escolha uma gravação de áudio legível com canto audível.",
+    "singing_recording_too_long": "Converta gravações de canto em partes de até 10 minutos.",
+    "singing_hint": "Use vocais isolados. Converte para a voz treinada em OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Use fones de ouvido. O áudio tem um pequeno atraso.",
     "keep_delivery_hint": "Só a voz muda. Seu ritmo, pausas e entonação ficam como foram gravados. Desligado: o clipe é transcrito e falado de novo.",
     "keep_delivery_engine_required": "“Manter minha interpretação” precisa do CosyVoice 3.",
@@ -3828,6 +3848,7 @@
     "unknown": "Verificação de hardware indisponível",
     "priority": "Qualidade de voz primeiro. As outras ferramentas compartilham a memória restante.",
     "specs": "{{ram}} GB de RAM · {{cores}} threads de CPU",
+    "ram": "{{ram}} GB de RAM",
     "vram": "{{memory}} GB de VRAM",
     "estimate": "Estimativa com reserva para o sistema. Usa modelos instalados compatíveis com o idioma; carrega ao usar.",
     "reason": {
@@ -4797,6 +4818,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Prolongar faixa",
+    "remix": "Remisturar faixa",
+    "added_duration": "Duração adicionada: {{seconds}} s",
     "strip": "Remover a letra e todos os metadados da música",
     "singer": "Cantor",
     "personality": "Personalidade",

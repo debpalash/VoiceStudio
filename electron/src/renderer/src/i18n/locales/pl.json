@@ -32,6 +32,7 @@
     "tip": "Wskazówka: kształtuj interpretację za pomocą przycisku Emocje poniżej i dodawaj reakcje, takie jak śmiech czy westchnienie, przez Wstaw w skrypcie."
   },
   "cloneQuality": {
+    "initialisms": "Literuj popularne skróty",
     "title": "Jakość dźwięku",
     "size": "Około {{size}} MB na minutę; zależy od silnika.",
     "hint16": "Do słuchania i udostępniania.",
@@ -582,6 +583,7 @@
     "working": "Przetwarzanie…"
   },
   "clone": {
+    "blend_voices": "Mieszaj głosy",
     "text_label": "Tekst",
     "paste": "Wklej",
     "paste_failed": "Dostęp do schowka został zablokowany. Wklej bezpośrednio do pola tekstowego za pomocą klawiatury.",
@@ -1803,6 +1805,7 @@
     "placeholder_rate_fit": "Wklej przetłumaczony wiersz, aby porównać go z przedziałem czasu.",
     "changer": "Zmiana głosu",
     "cleanup": "Oczyszczanie dźwięku",
+    "remove_mains_hum": "Usuń przydźwięk sieciowy (50/60 Hz)",
     "cleanup_desc": "Ogranicz szum i wyrównaj głośność mowy.",
     "converter": "Konwerter audio",
     "separate": "Separacja wokalu",
@@ -1894,6 +1897,13 @@
     "not_found_body": "Ten adres nie pasuje do żadnej strony w VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe jest niedostępny. Pobierz lub napraw go w Narzędziach audio i spróbuj ponownie.",
+    "soundtrack": "Ścieżka dźwiękowa",
+    "backgroundMusic": "Muzyka w tle",
+    "suggestEffects": "Zaproponuj efekty dźwiękowe",
+    "noSoundCues": "Nie znaleziono wskazówek dźwiękowych.",
+    "addEffect": "Dodaj efekt",
+    "cueTime": "Czas (s)",
     "title": "Redaktor opowiadań",
     "subtitle": "Wielościeżkowy audiobook z głosami poszczególnych postaci",
     "cast": "Obsada",
@@ -2959,6 +2969,16 @@
     "match_duration": "Dopasuj do długości źródła",
     "match_duration_hint": "Rozciąga wynik w czasie (z zachowaniem wysokości dźwięku), aby zbliżyć go do długości klipu źródłowego.",
     "keep_delivery": "Zachowaj moje wykonanie",
+    "output_device": "Urządzenie wyjściowe",
+    "keep_mic_when_hidden": "Pozostaw mikrofon aktywny po ukryciu okna (dla kabla wirtualnego)",
+    "virtual_mic_hint": "Do rozmów wybierz tutaj wejście zainstalowanego kabla wirtualnego, a w drugiej aplikacji jego wyjście. Mowa jest opóźniona, a frazy mogą zostać pominięte.",
+    "output_routing_unavailable": "Wybrane urządzenie audio jest niedostępne.",
+    "singing": "Konwersja głosu śpiewanego (RVC)",
+    "singing_timeout": "Upłynął limit czasu konwersji głosu śpiewanego. Poczekaj przed ponowną próbą lub użyj krótszego nagrania.",
+    "singing_setup_error": "Sprawdź instalację RVC, pliki modelu i ustawienia środowiska.",
+    "singing_invalid_recording": "Wybierz czytelne nagranie audio ze słyszalnym śpiewem.",
+    "singing_recording_too_long": "Konwertuj nagrania śpiewu w częściach trwających do 10 minut.",
+    "singing_hint": "Użyj odizolowanego wokalu. Konwertuje na wytrenowany głos w OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Użyj słuchawek. Dźwięk jest nieco opóźniony.",
     "keep_delivery_hint": "Zmienia się tylko głos. Tempo, pauzy i intonacja zostają jak w nagraniu. Wyłączone: klip jest transkrybowany i czytany od nowa.",
     "keep_delivery_engine_required": "„Zachowaj moje wykonanie” wymaga CosyVoice 3.",
@@ -3853,6 +3873,7 @@
     "unknown": "Sprawdzanie sprzętu niedostępne",
     "priority": "Jakość głosu ma priorytet. Pozostałe narzędzia dzielą pozostałą pamięć.",
     "specs": "{{ram}} GB RAM · {{cores}} wątków CPU",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Szacunek z rezerwą dla systemu. Używa zainstalowanych modeli obsługujących język; ładuje je w razie potrzeby.",
     "reason": {
@@ -4823,6 +4844,9 @@
     "res_original": "Oryginalna"
   },
   "music": {
+    "extend": "Przedłuż utwór",
+    "remix": "Zremiksuj utwór",
+    "added_duration": "Dodany czas: {{seconds}} s",
     "strip": "Usuń tekst i wszystkie metadane utworu",
     "singer": "Wokalista",
     "personality": "Osobowość",

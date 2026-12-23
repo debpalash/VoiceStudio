@@ -32,6 +32,7 @@
     "tip": "Suggerimento: modella l’interpretazione con Emozione qui sotto e aggiungi reazioni come risate o sospiri da Inserisci nel copione."
   },
   "cloneQuality": {
+    "initialisms": "Leggi le sigle comuni lettera per lettera",
     "title": "Qualità audio",
     "size": "Circa {{size}} MB al minuto; varia secondo il motore.",
     "hint16": "Ideale per ascoltare e condividere.",
@@ -576,6 +577,7 @@
     "working": "Elaborazione…"
   },
   "clone": {
+    "blend_voices": "Combina voci",
     "text_label": "Testo",
     "paste": "Incolla",
     "paste_failed": "L’accesso agli appunti è bloccato. Incolla direttamente nel campo di testo con la tastiera.",
@@ -1792,6 +1794,7 @@
     "placeholder_rate_fit": "Incolla la riga tradotta per confrontarla con la sua durata.",
     "changer": "Cambia voce",
     "cleanup": "Pulizia audio",
+    "remove_mains_hum": "Rimuovi il ronzio di rete (50/60 Hz)",
     "cleanup_desc": "Riduci il rumore e uniforma il volume della voce.",
     "converter": "Convertitore audio",
     "separate": "Separazione vocale",
@@ -1883,6 +1886,13 @@
     "not_found_body": "Questo indirizzo non corrisponde a nessuna pagina di VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe non è disponibile. Scaricalo o riparalo in Strumenti audio e riprova.",
+    "soundtrack": "Colonna sonora",
+    "backgroundMusic": "Musica di sottofondo",
+    "suggestEffects": "Suggerisci effetti sonori",
+    "noSoundCues": "Nessun indizio sonoro trovato.",
+    "addEffect": "Aggiungi effetto",
+    "cueTime": "Tempo (s)",
     "title": "Redattore di storie",
     "subtitle": "Audiolibro multitraccia con voci per personaggio",
     "cast": "Cast",
@@ -2938,6 +2948,16 @@
     "match_duration": "Adatta alla durata sorgente",
     "match_duration_hint": "Allunga il risultato nel tempo (tono preservato) per avvicinarlo alla durata del clip sorgente.",
     "keep_delivery": "Mantieni la mia interpretazione",
+    "output_device": "Dispositivo di uscita",
+    "keep_mic_when_hidden": "Mantieni il microfono attivo quando la finestra è nascosta (per il cavo virtuale)",
+    "virtual_mic_hint": "Per le chiamate seleziona qui l'ingresso di un cavo virtuale installato e la sua uscita nell'altra app. La voce è ritardata e alcune frasi potrebbero essere omesse.",
+    "output_routing_unavailable": "Il dispositivo audio selezionato non è disponibile.",
+    "singing": "Conversione della voce cantata (RVC)",
+    "singing_timeout": "La conversione della voce cantata ha superato il limite di tempo. Attendi prima di riprovare o usa una registrazione più breve.",
+    "singing_setup_error": "Controlla l’installazione di RVC, i file del modello e le impostazioni dell’ambiente.",
+    "singing_invalid_recording": "Scegli una registrazione audio leggibile con voce cantata udibile.",
+    "singing_recording_too_long": "Converti le registrazioni di canto in parti di massimo 10 minuti.",
+    "singing_hint": "Usa voci isolate. Converte nella voce addestrata in OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Usa le cuffie. Sentirai la voce con un breve ritardo.",
     "keep_delivery_hint": "Cambia solo la voce. Tempi, pause e intonazione restano come registrati. Disattivato: il clip viene trascritto e ripronunciato.",
     "keep_delivery_engine_required": "«Mantieni la mia interpretazione» richiede CosyVoice 3.",
@@ -3828,6 +3848,7 @@
     "unknown": "Verifica hardware non disponibile",
     "priority": "Prima la qualità della voce. Gli altri strumenti condividono la memoria rimanente.",
     "specs": "{{ram}} GB di RAM · {{cores}} thread CPU",
+    "ram": "{{ram}} GB di RAM",
     "vram": "{{memory}} GB di VRAM",
     "estimate": "Stima con spazio per il sistema. Usa modelli installati compatibili con la lingua; li carica all’uso.",
     "reason": {
@@ -4797,6 +4818,9 @@
     "res_original": "Originale"
   },
   "music": {
+    "extend": "Estendi brano",
+    "remix": "Remixa brano",
+    "added_duration": "Durata aggiunta: {{seconds}} s",
     "strip": "Rimuovi il testo e tutti i metadati del brano",
     "singer": "Cantante",
     "personality": "Personalità",

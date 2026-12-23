@@ -1425,6 +1425,31 @@
    },
    "Body_generate_speech_generate_post": {
     "properties": {
+     "blend_profile_id": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blend Profile Id"
+     },
+     "blend_weight": {
+      "anyOf": [
+       {
+        "exclusiveMaximum": 1.0,
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blend Weight"
+     },
      "caramel_best_of": {
       "default": 4,
       "maximum": 4.0,
@@ -1505,6 +1530,18 @@
        }
       ],
       "title": "Emo Alpha"
+     },
+     "emo_profile_id": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emo Profile Id"
      },
      "emo_text": {
       "anyOf": [
@@ -1702,6 +1739,11 @@
       "title": "Speed",
       "type": "number"
      },
+     "spell_initialisms": {
+      "default": false,
+      "title": "Spell Initialisms",
+      "type": "boolean"
+     },
      "stream": {
       "default": false,
       "title": "Stream",
@@ -1725,6 +1767,11 @@
      "trim_engine_silence": {
       "default": false,
       "title": "Trim Engine Silence",
+      "type": "boolean"
+     },
+     "verify_speech": {
+      "default": false,
+      "title": "Verify Speech",
       "type": "boolean"
      },
      "wav_bits": {
@@ -1885,6 +1932,11 @@
       "contentMediaType": "application/octet-stream",
       "title": "Audio",
       "type": "string"
+     },
+     "remove_hum": {
+      "default": false,
+      "title": "Remove Hum",
+      "type": "boolean"
      }
     },
     "required": [
@@ -2003,6 +2055,20 @@
      "enabled"
     ],
     "title": "Body_set_preview_gallery_archetypes_previews_put",
+    "type": "object"
+   },
+   "Body_singing_conversion_convert_singing_post": {
+    "properties": {
+     "audio": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Audio",
+      "type": "string"
+     }
+    },
+    "required": [
+     "audio"
+    ],
+    "title": "Body_singing_conversion_convert_singing_post",
     "type": "object"
    },
    "Body_speech_to_speech_elevenlabs_v1_speech_to_speech__voice_id__post": {
@@ -5284,6 +5350,16 @@
       "title": "Lyrics",
       "type": "string"
      },
+     "operation": {
+      "default": "new",
+      "enum": [
+       "new",
+       "extend",
+       "remix"
+      ],
+      "title": "Operation",
+      "type": "string"
+     },
      "parent": {
       "anyOf": [
        {
@@ -5319,12 +5395,74 @@
        }
       ],
       "title": "Seed"
+     },
+     "source_track": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Track"
      }
     },
     "required": [
      "prompt"
     ],
     "title": "Song",
+    "type": "object"
+   },
+   "SoundCue": {
+    "properties": {
+     "duration": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "prompt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt"
+     },
+     "seconds": {
+      "maximum": 7200.0,
+      "minimum": 0.0,
+      "title": "Seconds",
+      "type": "number"
+     },
+     "track_id": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Track Id"
+     }
+    },
+    "required": [
+     "seconds"
+    ],
+    "title": "SoundCue",
     "type": "object"
    },
    "SoundGenerationRequest": {
@@ -5388,6 +5526,47 @@
      "text"
     ],
     "title": "SoundGenerationRequest",
+    "type": "object"
+   },
+   "Soundtrack": {
+    "properties": {
+     "effects": {
+      "items": {
+       "$ref": "#/components/schemas/SoundCue"
+      },
+      "maxItems": 50,
+      "title": "Effects",
+      "type": "array"
+     },
+     "music": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Music"
+     },
+     "music_gain": {
+      "default": 0.25,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Music Gain",
+      "type": "number"
+     },
+     "narration": {
+      "pattern": "^(story|audiobook)_[A-Za-z0-9_-]{1,64}\\.(mp3|m4b)$",
+      "title": "Narration",
+      "type": "string"
+     }
+    },
+    "required": [
+     "narration"
+    ],
+    "title": "Soundtrack",
     "type": "object"
    },
    "SpeechAuthCapabilities": {
@@ -8205,6 +8384,11 @@
       ],
       "default": "concise",
       "title": "Timing Strategy"
+     },
+     "verify_speech": {
+      "default": false,
+      "title": "Verify Speech",
+      "type": "boolean"
      },
      "voice_match": {
       "anyOf": [
@@ -11220,7 +11404,7 @@
   },
   "/api/sfx/generate": {
    "post": {
-    "description": "Generate one sound effect. Returns ``{id, audio_url, duration_s, gen_time_s, seed, engine}``.",
+    "description": "Generate one sound effect and save it to history.",
     "operationId": "sfx_generate_api_sfx_generate_post",
     "requestBody": {
      "content": {
@@ -13446,6 +13630,70 @@
      }
     },
     "summary": "Preview Conversion"
+   }
+  },
+  "/convert/singing": {
+   "post": {
+    "description": "Convert an isolated vocal recording with the operator's installed RVC model.",
+    "operationId": "singing_conversion_convert_singing_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_singing_conversion_convert_singing_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Singing Conversion Convert Singing Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Singing Conversion"
+   }
+  },
+  "/convert/singing/status": {
+   "get": {
+    "description": "Report whether the manually configured local RVC runtime is importable.",
+    "operationId": "singing_conversion_status_convert_singing_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Singing Conversion Status Convert Singing Status Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Singing Conversion Status"
    }
   },
   "/demo/dubbing/download": {
@@ -23907,6 +24155,38 @@
      }
     },
     "summary": "Stories Encode"
+   }
+  },
+  "/stories/soundtrack": {
+   "post": {
+    "description": "Export a dialogue-aware soundtrack without replacing the narration.",
+    "operationId": "stories_soundtrack_stories_soundtrack_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Soundtrack"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stories Soundtrack"
    }
   },
   "/sysinfo": {

@@ -32,6 +32,7 @@
     "tip": "Tip: bentuk penghantaran dengan Emosi di bawah, dan tambah reaksi seperti ketawa atau sebak dari Selit dalam skrip."
   },
   "cloneQuality": {
+    "initialisms": "Eja singkatan lazim",
     "title": "Kualiti audio",
     "size": "Sekitar {{size}} MB per minit; berbeza mengikut enjin.",
     "hint16": "Bagus untuk mendengar dan berkongsi.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Tidak dapat jalankan ujian-sendiri. Semak bahawa VoiceStudio masih berjalan, kemudian cuba lagi."
   },
   "clone": {
+    "blend_voices": "Gabungkan suara",
     "title": "Pengklonan suara",
     "text_label": "Skrip",
     "paste": "Tampal",
@@ -1996,6 +1998,7 @@
     "placeholder_rate_fit": "Tepek baris terjemahan untuk semak dengan slot masanya.",
     "changer": "Penukar suara",
     "cleanup": "Pembersihan audio",
+    "remove_mains_hum": "Buang dengung elektrik (50/60 Hz)",
     "cleanup_desc": "Kurangkan hingar dan ratakan kelantangan pertuturan.",
     "converter": "Penukar audio",
     "separate": "Pemisah vokal",
@@ -2074,6 +2077,13 @@
     "lock_identity": "Kunci identiti suara"
   },
   "stories": {
+    "probeFailed": "FFprobe tidak ada. Muat turun atau baiki ia dalam alat Audio, kemudian cuba lagi.",
+    "soundtrack": "Runut bunyi",
+    "backgroundMusic": "Muzik latar",
+    "suggestEffects": "Cadangkan kesan bunyi",
+    "noSoundCues": "Tiada petunjuk bunyi ditemui.",
+    "addEffect": "Tambah kesan",
+    "cueTime": "Masa (s)",
     "title": "Penyunting cerita",
     "subtitle": "Buku audio trek-berbilang dengan suara per-karakter",
     "cast": "Pemilihan suara",
@@ -3018,6 +3028,16 @@
     "match_duration": "Padankan jangka masa sumber",
     "match_duration_hint": "Regang masa ambil yang ditukar (picit dijaga) untuk mendarat dekat panjang klip sumber.",
     "keep_delivery": "Simpan penghantaran saya",
+    "output_device": "Peranti output",
+    "keep_mic_when_hidden": "Biarkan mikrofon aktif ketika tetingkap disembunyikan (untuk kabel maya)",
+    "virtual_mic_hint": "Untuk panggilan, pilih input kabel maya yang dipasang di sini dan outputnya dalam apl lain. Pertuturan tertunda dan frasa mungkin dilangkau.",
+    "output_routing_unavailable": "Peranti audio yang dipilih tidak tersedia.",
+    "singing": "Penukaran suara nyanyian (RVC)",
+    "singing_timeout": "Penukaran suara nyanyian tamat masa. Tunggu sebelum mencuba lagi atau gunakan rakaman yang lebih pendek.",
+    "singing_setup_error": "Semak pemasangan RVC, fail model dan tetapan persekitaran.",
+    "singing_invalid_recording": "Pilih rakaman audio yang boleh dibaca dengan nyanyian yang boleh didengar.",
+    "singing_recording_too_long": "Tukar rakaman nyanyian dalam bahagian berdurasi maksimum 10 minit.",
+    "singing_hint": "Gunakan vokal terasing. Menukar kepada suara terlatih dalam OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Gunakan fon kepala. Bunyi sedikit tertunda.",
     "keep_delivery_hint": "Ubah hanya suara. Tempoh, jeda dan intonasi anda tetap seperti direkodkan. Mati: klip ditranskripsi dan diucapkan semula.",
     "keep_delivery_engine_required": "Jaga keperluan penghantaran saya CosyVoice 3.",
@@ -3803,6 +3823,7 @@
     "unknown": "Periksaan perkakasan tidak tersedia",
     "priority": "Kualiti suara pertama. Alat lain berkongsi memori yang tinggal.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU bentangan",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Sesuai dikira, dengan ruang untuk sistem. Guna model yang dipasang, serasi bahasa; muat pada penggunaan.",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "Asal"
   },
   "music": {
+    "extend": "Panjangkan trek",
+    "remix": "Adun semula trek",
+    "added_duration": "Tempoh tambahan: {{seconds}} s",
     "strip": "Buang lirik dan semua metadata lagu",
     "singer": "Penyanyi",
     "personality": "Personaliti",

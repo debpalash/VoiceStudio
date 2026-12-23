@@ -25,7 +25,11 @@ it('keeps the modes in view, defaults to Lip sync and folds the rest under Advan
   const mode = screen.getByRole('button', { name: 'dub.timing_lip_sync' });
   expect(mode.getAttribute('aria-pressed')).toBe('true');
   expect(more?.contains(mode)).toBe(false);
-  expect(more?.contains(screen.getByRole('switch'))).toBe(true);
+  expect(more?.contains(screen.getByRole('switch', { name: 'dub.auto_fit_overflow' }))).toBe(true);
+  const check = screen.getByRole('switch', { name: 'audiobook.retry_mismatch' });
+  expect(more?.contains(check)).toBe(true);
+  fireEvent.click(check);
+  expect(store.production).toHaveBeenCalledWith({ verifySpeech: true });
 });
 
 it('opens Advanced when one of its options is already in use', () => {

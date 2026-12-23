@@ -3,6 +3,7 @@ import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { EditProfile } from './edit-profile';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
+import { VoiceBlend } from './voice-blend';
 import { useReferenceTranscript } from '@/hooks/use-reference-transcript';
 import { syncCaramelSample } from '@/lib/store/caramel-sample';
 import { isPresetOnly } from '@/hooks/use-tts-readiness';
@@ -260,6 +261,9 @@ export function ClonePage() {
                     </Button>
                   </VoiceStrip>
                 )}
+                {activeTts?.id === 'qwen3-tts' &&
+                  activeTts.supports_cloning !== false &&
+                  selectedVoice && <VoiceBlend disabled={isGenerating} />}
                 <ScriptPanel
                   voiceName={presetOnly ? undefined : selectedVoice?.name}
                   coachmark={showDemoCoachmark ? t('demo.clone_coachmark') : undefined}

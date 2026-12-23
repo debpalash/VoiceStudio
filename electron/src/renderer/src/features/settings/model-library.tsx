@@ -26,7 +26,11 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SettingsSection, SettingsRow } from './settings-layout';
 import { ModelBrandMark } from './model-list/model-brand';
 import { type ModelFamily } from './model-family';
-import { useModelCatalogue, type CatalogueModel } from './model-catalogue-query';
+import {
+  useModelCatalogue,
+  type CatalogueModel,
+  type ModelMemoryEstimate,
+} from './model-catalogue-query';
 import { ModelLicense } from './model-license';
 import { largestFittingTier, resolvePerformanceModelPack } from './performance-model-packs';
 import { modelDiskShortfall } from './model-disk-space';
@@ -34,6 +38,7 @@ import { fmtGb } from '@shared/components/settings/models/format';
 import { useModelOps } from './model-list/model-ops';
 import { describeJob } from './model-list/model-job';
 import { ModelActions } from './model-list/model-actions';
+import { MemoryEstimate } from './model-list/model-line';
 import { ModelFailure, ModelGatedAccess } from './model-list/model-notices';
 
 export { SystemRecommendations } from './system-recommendations';
@@ -43,6 +48,7 @@ export interface RecommendedModel {
   label: string;
   role: string;
   size_gb: number;
+  memory_estimate?: ModelMemoryEstimate | null;
   required: boolean;
   installed: boolean;
 }
@@ -255,6 +261,12 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
                       model.installed ? 'modelMaintenance.installed' : 'modelMaintenance.download',
                     )}{' '}
                     · {fmtGb(model.size_gb)}
+                    {model.memory_estimate && (
+                      <>
+                        {' '}
+                        · <MemoryEstimate memory={model.memory_estimate} />
+                      </>
+                    )}
                   </span>
                 </span>
                 {active ? (
@@ -346,6 +358,7 @@ export function ModelLibrary({ title, icon }: { title?: string; icon?: LucideIco
                 : 'firstrun.chip_optional',
           )}
         </span>
+        <MemoryEstimate memory={model.memory_estimate} />
         <ModelLicense
           repoId={model.repo_id}
           label={model.label}

@@ -32,6 +32,7 @@
     "tip": "Tip: hugis ang paghahatid sa Emotion sa ibaba, at magdagdag ng mga reaksyon tulad ng laughs o sighs mula sa Magdagdag sa script."
   },
   "cloneQuality": {
+    "initialisms": "Baybayin ang karaniwang mga daglat",
     "title": "Kalidad ng audio",
     "size": "Humigit-kumulang {{size}} MB kada minuto, depende sa makina.",
     "hint16": "Mabuti para sa pakikinig at pagbabahagi.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Hindi maaaring patakbuhin ang self-test. Tingnan na VoiceStudio ay pa rin tumatakbo, pagkatapos ay subukan muli."
   },
   "clone": {
+    "blend_voices": "Paghaluin ang mga boses",
     "title": "Paggaya ng boses",
     "text_label": "Teksto",
     "paste": "I-paste",
@@ -1996,6 +1998,7 @@
     "placeholder_rate_fit": "I-paste ang isinalin na linya upang suriin laban sa kanyang oras slot.",
     "changer": "Palit-boses",
     "cleanup": "Paglinis ng audio",
+    "remove_mains_hum": "Alisin ang ugong ng kuryente (50/60 Hz)",
     "cleanup_desc": "Bawasan ang ingay at pantayin ang lakas ng boses.",
     "converter": "Pag-convert ng audio",
     "separate": "Paghiwalay ng boses",
@@ -2074,6 +2077,13 @@
     "lock_identity": "I-lock ang pagkakakilanlan ng boses"
   },
   "stories": {
+    "probeFailed": "FFprobe ay hindi magagamit. I-download o ayusin ito sa Audio tools, pagkatapos ay subukan muli.",
+    "soundtrack": "Soundtrack",
+    "backgroundMusic": "Musika sa background",
+    "suggestEffects": "Magmungkahi ng mga sound effect",
+    "noSoundCues": "Walang nakitang pahiwatig ng tunog.",
+    "addEffect": "Magdagdag ng effect",
+    "cueTime": "Oras (s)",
     "title": "Editor ng Kuwento",
     "subtitle": "Audiobook na may maraming track at magkakaibang boses para sa bawat tauhan",
     "cast": "Pag-cast",
@@ -3018,6 +3028,16 @@
     "match_duration": "Mag-match ng tagal ng pinagmulan",
     "match_duration_hint": "Baguhin ang tagal ng na-convert na recording para halos tumugma sa haba ng orihinal na clip nang hindi binabago ang tono.",
     "keep_delivery": "Panatilihin ang aking paghahatid",
+    "output_device": "Aparato para sa paglabas ng tunog",
+    "keep_mic_when_hidden": "Panatilihing aktibo ang mikropono habang nakatago ang window (para sa virtual cable)",
+    "virtual_mic_hint": "Para sa mga tawag, piliin dito ang input ng naka-install na virtual cable at ang output nito sa ibang app. May pagkaantala ang pagsasalita at maaaring malaktawan ang mga parirala.",
+    "output_routing_unavailable": "Hindi available ang napiling audio device.",
+    "singing": "Pag-convert ng boses sa pagkanta (RVC)",
+    "singing_timeout": "Lumampas sa takdang oras ang pag-convert ng boses sa pagkanta. Maghintay bago subukan muli o gumamit ng mas maikling recording.",
+    "singing_setup_error": "Suriin ang pag-install ng RVC, mga file ng modelo at mga setting ng environment.",
+    "singing_invalid_recording": "Pumili ng nababasang audio recording na may naririnig na pagkanta.",
+    "singing_recording_too_long": "I-convert ang mga recording ng pagkanta sa mga bahaging hanggang 10 minuto.",
+    "singing_hint": "Gumamit ng hiwalay na boses. Kino-convert sa sinanay na boses sa OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Gumamit ng headphone. Medyo may pagkaantala ang tunog.",
     "keep_delivery_hint": "Ang boses lamang ang magbabago. Ang iyong takbo, mga pauses at tono ay mananatili bilang naitala. Off: ang clip ay naitala at muling sinabi.",
     "keep_delivery_engine_required": "Panatilihin ang aking pangangailangan sa pagpapadala CosyVoice 3.",
@@ -3803,6 +3823,7 @@
     "unknown": "Hindi magagamit ang hardware check",
     "priority": "Unang kalidad ng boses. Iba pang mga tool ibahagi ang natitirang memorya.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU thread",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Tinatayang fit, na may kuwarto para sa sistema. Ginagamit na-install, wika-kapaki-pakinabang na mga modelo; load sa paggamit.",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "Orihinal"
   },
   "music": {
+    "extend": "Pahabain ang track",
+    "remix": "I-remix ang track",
+    "added_duration": "Idinagdag na tagal: {{seconds}} s",
     "strip": "Alisin ang liriko at lahat ng metadata ng kanta",
     "singer": "Mang-aawit",
     "personality": "Personalidad",

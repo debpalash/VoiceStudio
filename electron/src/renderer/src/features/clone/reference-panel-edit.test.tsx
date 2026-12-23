@@ -41,6 +41,7 @@ afterEach(() => {
   cleanup();
   patchCloneSettings({ selectedProfileId: null });
   setWorkspace.mockClear();
+  vi.mocked(apiFetch).mockClear();
 });
 
 it('opens the selected saved voice for editing without changing the selection', () => {
@@ -73,6 +74,46 @@ it('lets a new clone audition and restore its original upload', async () => {
     fireEvent.click(restore);
     expect(referenceStore.state.file).toBe(original);
     expect(players.at(-1)?.src).toBe('blob:raw.webm');
+  } finally {
+    cleanup();
+    clearReference();
+    vi.restoreAllMocks();
+  }
+});
+
+it('requires explicit hum removal, restores the original on option changes and rerenders it', async () => {
+  const original = new File(['input'], 'raw.webm');
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => 'blob:' + (blob as File).name);
+  vi.mocked(apiFetch).mockResolvedValue({ blob: async () => new Blob(['clean']) } as Response);
+  try {
+    await setReferenceFile(original);
+    patchCloneSettings({ refText: 'Original words', instruct: 'Warm' });
+    render(<ReferencePanel hideSave />);
+    const toggle = screen.getByRole('switch', { name: 'tools.remove_mains_hum' });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'tools.cleanup' }));
+    await screen.findByRole('button', { name: 'exportModal.original' });
+    const first = referenceStore.state.file;
+    expect(first).not.toBe(original);
+    expect((vi.mocked(apiFetch).mock.calls[0][1]!.body as FormData).has('remove_hum')).toBe(false);
+    fireEvent.click(toggle);
+    expect(referenceStore.state.file).toBe(original);
+    expect(referenceStore.state.variants).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'exportModal.original' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'tools.cleanup' }));
+    const restore = await screen.findByRole('button', { name: 'exportModal.original' });
+    const body = vi.mocked(apiFetch).mock.calls[1][1]!.body as FormData;
+    expect(body.get('audio')).toBe(original);
+    expect(body.get('remove_hum')).toBe('true');
+    expect(referenceStore.state.removeHum).toBe(true);
+    expect(referenceStore.state.file).not.toBe(first);
+    fireEvent.click(restore);
+    expect(toggle).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'tools.cleanup' }));
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(2);
+    fireEvent.click(toggle);
+    expect(referenceStore.state.file).toBe(original);
+    expect(referenceStore.state.variants).toBeUndefined();
   } finally {
     cleanup();
     clearReference();

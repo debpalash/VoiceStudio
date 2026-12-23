@@ -506,7 +506,8 @@ def test_capture_backend_falls_back_when_dictation_disabled(monkeypatch):
     ab._capture_backend_key = None
 
 
-def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download, monkeypatch):
+@pytest.mark.parametrize("bundled", [False, True])
+def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download, monkeypatch, tmp_path, bundled):
     """The ``sherpa-onnx-asr`` *engine* (dub/batch transcription, and the
     no-arg constructor) must load the model the user picked for dictation —
     not silently fall back to Whisper Tiny while the Voice panel / Engines
@@ -516,6 +517,13 @@ def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download
     from services import asr_backend as ab
     from services import sherpa_dictation as sd
 
+    # A prior desktop build may have left the bundled ASR worker on disk.
+    worker = tmp_path / "vs-asr"
+    if bundled:
+        worker.touch()
+    monkeypatch.setattr("services.speech_gguf.executable", lambda: worker)
+    monkeypatch.setattr(sd, "is_installed", lambda spec: False)
+    expected_default = "asr-parakeet-v3" if bundled else sd.DEFAULT_MODEL_ID
     prefs_store = {"dictation.enabled": False, "dictation.model_id": "sherpa-parakeet-tdt-v3"}
     from core import prefs as _prefs
     monkeypatch.setattr(_prefs, "get", lambda k, d=None: prefs_store.get(k, d))
@@ -526,14 +534,14 @@ def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download
     assert ab.SherpaDictationBackend().spec.id == "sherpa-parakeet-tdt-v3"
     assert ab._offline_asr_repo("sherpa-onnx-asr") == sd.get_spec("sherpa-parakeet-tdt-v3").repo_id
 
-    # Demoted on this host → default, never the demoted pick.
+    # A demoted preference falls through to the catalogue default.
     monkeypatch.setattr(sd, "is_demoted", lambda mid: mid == "sherpa-parakeet-tdt-v3")
-    assert ab.sherpa_engine_model_id() == sd.DEFAULT_MODEL_ID
+    assert ab.sherpa_engine_model_id() == expected_default
 
     # Unknown / stale pref → default.
     monkeypatch.setattr(sd, "is_demoted", lambda mid: False)
     prefs_store["dictation.model_id"] = "not-a-model"
-    assert ab.sherpa_engine_model_id() == sd.DEFAULT_MODEL_ID
+    assert ab.sherpa_engine_model_id() == expected_default
 
     # Explicit env pin beats the pref.
     prefs_store["dictation.model_id"] = "sherpa-parakeet-tdt-v3"

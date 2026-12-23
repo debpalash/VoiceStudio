@@ -164,8 +164,34 @@ class _GuardedCpuPool(ThreadPoolExecutor):
         return super().submit(_guard_stopiteration(fn), *args, **kwargs)
 
 
+class _RvcPool(_GuardedCpuPool):
+    """Never queue audio behind a busy engine, even after a caller times out."""
+
+    def __init__(self):
+        super().__init__(max_workers=1, thread_name_prefix="rvc")
+        self._slot = threading.Lock()
+
+    def submit(self, fn, /, *args, **kwargs):
+        # Cancelling a queued Future leaves its closure (and all the samples)
+        # in ThreadPoolExecutor's queue until the stalled worker returns.
+        if not self._slot.acquire(blocking=False):
+            raise GpuPoolBusyError("RVC is still processing another recording.")
+        try:
+            job = super().submit(fn, *args, **kwargs)
+        except BaseException:
+            self._slot.release()
+            raise
+        # Only the underlying worker's completion or a pre-start cancellation
+        # frees the slot. Cancelling an asyncio waiter cannot release it.
+        job.add_done_callback(lambda _: self._slot.release())
+        return job
+
+
 _gpu_pool_singleton: "_ResilientGpuPool | None" = None
 _cpu_pool = _GuardedCpuPool(max_workers=CPU_POOL_WORKERS)
+# One mutable CPU engine serves singing and dubbing. A stalled conversion
+# must never occupy a worker needed for transcription in either shared pool.
+_rvc_pool = _RvcPool()
 
 
 def _workers_for_free_vram(free_gb: float) -> int:

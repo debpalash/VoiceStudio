@@ -193,6 +193,7 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
       )
         ? value.timingStrategy
         : 'strict_slot',
+      verifySpeech: value.verifySpeech === true,
       autoFitOverflow: value.autoFitOverflow === true,
       voiceMatch:
         value.voiceMatch === 'consistent' || value.voiceMatch === 'source_slice'

@@ -6,6 +6,7 @@ const TRUSTED_RENDERER_PERMISSIONS = new Set([
   'clipboard-read',
   'clipboard-sanitized-write',
   'fullscreen',
+  'speaker-selection',
 ]);
 
 //: The only media types the app ever asks for. Dictation and recording call
@@ -73,16 +74,15 @@ export function installRendererPermissions(
   getScreenSources: GetScreenSources = defaultGetScreenSources,
   gate: SystemAudioGate = systemAudioGate,
 ): void {
-  session.setPermissionCheckHandler(
-    (webContents, permission, requestingOrigin, details) =>
-      allowsRendererPermission(
-        permission,
-        details.requestingUrl || requestingOrigin || webContents?.getURL() || '',
-        details.mediaType ? [details.mediaType] : undefined,
-        devOrigin,
-        details.isMainFrame,
-        gate.isArmed(),
-      ),
+  session.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) =>
+    allowsRendererPermission(
+      permission,
+      details.requestingUrl || requestingOrigin || webContents?.getURL() || '',
+      details.mediaType ? [details.mediaType] : undefined,
+      devOrigin,
+      details.isMainFrame,
+      gate.isArmed(),
+    ),
   );
   session.setPermissionRequestHandler((webContents, permission, callback, details) => {
     const request = details as Electron.MediaAccessPermissionRequest;

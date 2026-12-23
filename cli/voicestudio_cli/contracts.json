@@ -605,6 +605,7 @@
       "slot_fit",
       "speed",
       "timing_strategy",
+      "verify_speech",
       "voice_match"
     ],
     "query": [],

@@ -6,6 +6,7 @@ import hashlib
 import re
 import tempfile
 import uuid
+from collections import deque
 from pathlib import Path
 from statistics import median
 from typing import TYPE_CHECKING, Callable
@@ -21,7 +22,24 @@ from services.audiobook import (
     _stop_if_abandoned,
 )
 from services.inference_cancellation import InferenceCancelled
+from services.speech_quality import SpeakerCheck, assess
 from services.dub_qc import _TOKEN_RE, word_error_rate
+from services.cmu_arpabet import CMU_TAG_RE
+from services.expression import OMNIVOICE_INLINE_TAGS, COSYVOICE_INLINE_TAGS, DRAMA3_INLINE_TAGS
+from services.reference_transcript import strip_script_markup
+
+# Recognition measures words, not a request for a nonverbal reaction or
+# direction. Preserve ordinary bracketed prose such as [see appendix].
+_REACTIONS = re.compile(
+    "|".join(re.escape(tag) for tag in sorted(set(
+        OMNIVOICE_INLINE_TAGS + COSYVOICE_INLINE_TAGS + DRAMA3_INLINE_TAGS + ("[laughs]", "[sighs]")
+    ))),
+    re.IGNORECASE,
+)
+
+
+def _review_words(text: str) -> str:
+    return strip_script_markup(_REACTIONS.sub(" ", text))
 
 
 def _excerpts(expected: str, heard: str) -> tuple[str, str]:
@@ -94,7 +112,22 @@ Delivery = tuple[str | None, float | None, str | None]
 
 class NarrationCheck:
     def __init__(self, sample_rate: int, *, retake: bool, takes: ReviewTakes | None = None,
-                 selected: dict[int, str] | None = None) -> None:
+                 selected: dict[int, str] | None = None,
+                 reference: Callable[[str | None], str | None] | None = None,
+                 previous: NarrationCheck | None = None, learn_without_reference=False,
+                 voice_signatures: dict[str, tuple[str, str | None, str]] | None = None) -> None:
+        # Voice id alone is only a cast label. Resolve conditioning once per
+        # chapter, and retain measurements only for unchanged voices, even
+        # when a profile is re-locked or remapped during a book render.
+        earlier = previous.voice_signatures if previous else {}
+        current = voice_signatures or {}
+        invalidated = frozenset(voice for voice, signature in current.items()
+                                if voice in earlier and earlier[voice] != signature)
+        self.voice_signatures = {**earlier, **current}
+        self.speaker = (previous.speaker.fork(reference, invalidated=invalidated) if previous else
+                        SpeakerCheck(reference, learn_without_reference=learn_without_reference))
+        self.score_sum = 0
+        self.scored = 0
         self.takes = takes
         self.selected = dict(selected or {})
         self.applying = selected is not None
@@ -103,7 +136,10 @@ class NarrationCheck:
         self.sample_rate = sample_rate
         self.retake = retake
         self.unavailable = False
-        self.pitches: dict[Delivery, list[float]] = {}
+        self.pitches: dict[Delivery, list[float]] = (
+            {key: values.copy() for key, values in previous.pitches.items()
+             if (key[0] or "") not in invalidated} if previous else {}
+        )
         self.report = {
             "checked": 0,
             "flagged": 0,
@@ -186,11 +222,49 @@ class NarrationCheck:
         for start in range(0, audio.shape[-1], step):
             _stop_if_abandoned()
             pitch = self._pitch_change(audio[..., start:start + step], delivery)
+            _note_chunk_done()
             if pitch:
                 return pitch, start / self.sample_rate
         return None, 0.0
 
-    def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
+    def _acoustic_only(self, audio, delivery, start_s):
+        """Retain timestamped acoustic warnings when text cannot be checked."""
+        if self.sample_rate < 8000:
+            return audio
+        # A single manuscript span may cover an entire chapter. Bound every
+        # signal array and encoder input while checking the full duration.
+        voice_checked = False
+        issues = ()
+        pitch = None
+        offset = 0.0
+        step = 30 * self.sample_rate
+        for start in range(0, audio.shape[-1], step):
+            _stop_if_abandoned()
+            result = assess(audio[..., start:start + step], self.sample_rate, 0.,
+                            self.speaker, delivery[0], learn=False)
+            _note_chunk_done()
+            voice_checked |= result.similarity is not None
+            if result.issues and not issues:
+                issues = result.issues
+                offset = start / self.sample_rate + result.offset
+        if not issues:
+            pitch, offset = self._pitch_scan(audio, delivery)
+        if not (voice_checked or issues or pitch):
+            return audio
+        self.report["checked"] += 1
+        self.report["voice_checked"] = self.report.get("voice_checked", 0) + int(voice_checked)
+        if issues or pitch:
+            self.report["flagged"] += 1
+            if len(self.report["examples"]) < 8:
+                example = {"start_s": round(start_s + offset, 3)}
+                if issues:
+                    example["issues"] = list(issues)
+                if pitch:
+                    example["pitch_hz"] = pitch
+                self.report["examples"].append(example)
+        return audio
+
+    def review(self, expected: str | None, audio: Tensor, retry: Callable[[], Tensor | None],
                *, start_s: float = 0, delivery: Delivery = (None, None, None)) -> Tensor:
         _stop_if_abandoned()
         report = self.report
@@ -205,39 +279,36 @@ class NarrationCheck:
                 audio = replacement.reshape(*audio.shape[:-1], -1).to(audio)
                 report["replaced"] += 1
             return audio
-        if not expected.strip():
+        if expected is not None:
+            expected = _review_words(expected)
+        if not expected or CMU_TAG_RE.search(expected):
             report["skipped"] += 1
-            return audio
+            return self._acoustic_only(audio, delivery, start_s)
         # Oversized spans cannot be transcribed or offered as a single retake.
         # Still provide an acoustic timestamp without inferring any words.
         if len(expected) > 2048 or audio.shape[-1] > 120 * self.sample_rate:
             report["skipped"] += 1
-            pitch, offset = self._pitch_scan(audio, delivery)
-            if pitch:
-                report["checked"] += 1
-                report["flagged"] += 1
-                if len(report["examples"]) < 8:
-                    report["examples"].append({"pitch_hz": pitch, "start_s": round(start_s + offset, 3)})
-            return audio
+            return self._acoustic_only(audio, delivery, start_s)
         if self.unavailable:
             report["skipped"] += 1
-            return audio
+            return self._acoustic_only(audio, delivery, start_s)
         try:
-            heard = self._listen(audio)
+            heard = _review_words(self._listen(audio))
         except (ChapterRenderCancelled, InferenceCancelled):
             raise
         except Exception:
-            # Avoid reloading an unavailable engine for every line in a chapter.
+            # An unavailable recognizer must not disable local voice checks.
             self.unavailable = True
             report["skipped"] += 1
-            return audio
+            return self._acoustic_only(audio, delivery, start_s)
         report["checked"] += 1
         drift = word_error_rate(expected, heard)
-        pitch, offset = (None, 0.0) if drift else self._pitch_scan(audio, delivery)
-        if not drift and not pitch:
-            return audio
+        result = assess(audio, self.sample_rate, drift, self.speaker, delivery[0])
+        pitch, offset = (None, result.offset) if drift or result.issues else self._pitch_scan(audio, delivery)
         extra = {}
-        if (self.retake and drift) or (self.takes and len(report["examples"]) < 8):
+        auto = self.retake and (drift or result.issues)
+        manual = self.takes and (drift or result.issues or pitch) and len(report["examples"]) < 8
+        if auto or manual:
             _stop_if_abandoned()
             try:
                 candidate = retry()
@@ -246,7 +317,7 @@ class NarrationCheck:
                     candidate is not None
                     and 0 < candidate.shape[-1] <= 120 * self.sample_rate
                 ):
-                    revised = self._listen(candidate)
+                    revised = _review_words(self._listen(candidate))
                     score = word_error_rate(expected, revised)
                     if self.takes:
                         extra = {
@@ -254,17 +325,35 @@ class NarrationCheck:
                             "span": self.index,
                             "revised": _excerpts(expected, revised)[1],
                         }
-                    elif revised and score < drift:
-                        audio, heard = candidate, revised
-                        report["replaced"] += 1
-                        pitch, offset = (None, 0.0) if score else self._pitch_scan(audio, delivery)
-                        if not score and not pitch:
-                            return audio
+                    elif revised:
+                        alternative = assess(candidate, self.sample_rate, score, self.speaker, delivery[0], learn=False)
+                        if alternative.improves(result):
+                            # A rejected candidate must never become the baseline.
+                            history = {key: values.copy() for key, values in self.pitches.items()}
+                            try:
+                                shifted, _ = self._pitch_scan(candidate, delivery)
+                            except Exception:
+                                self.pitches = history
+                                raise
+                            if shifted or score:
+                                self.pitches = history
+                            if not shifted:
+                                audio, heard, result = candidate, revised, alternative
+                                report["replaced"] += 1
+                                offset = 0.0
             except (ChapterRenderCancelled, InferenceCancelled):
                 raise
             except Exception:
                 # A failed second take is never grounds to lose a usable first one.
                 pass
+        self.scored += 1
+        self.score_sum += result.score(pitch)
+        report["quality"] = round(self.score_sum / self.scored)
+        report["voice_checked"] = report.get("voice_checked", 0) + int(result.similarity is not None)
+        if not (result.drift or pitch or result.issues):
+            return audio
+        if result.issues:
+            extra["issues"] = list(result.issues)
         if pitch:
             extra["pitch_hz"] = pitch
         report["flagged"] += 1
@@ -279,3 +368,65 @@ class NarrationCheck:
                 }
             )
         return audio
+
+
+class GenerationReview:
+    """Check fresh engine calls before mastering. Never reseed a designed voice."""
+
+    def __init__(self, prepared_text: str | None = None):
+        self.check = None
+        self.phoneme_words = deque(getattr(prepared_text, "phoneme_words", ()))
+
+    def _expected(self, text: str) -> str | None:
+        # Chunk and pause planning can move the boundaries when phoneme markup
+        # is longer than its graphemes, but tags are atomic and keep their order.
+        # Resolve each occurrence once, even when a mismatch gets a retry.
+        unresolved = False
+
+        def replace(match):
+            nonlocal unresolved
+            if self.phoneme_words and self.phoneme_words[0][0] == match.group():
+                _, word = self.phoneme_words.popleft()
+                if word is not None:
+                    return word
+            else:
+                # If a caller ever changes the tag sequence, avoid assigning
+                # the wrong word to a later occurrence with identical sounds.
+                self.phoneme_words.clear()
+            unresolved = True
+            return match.group()
+
+        expected = CMU_TAG_RE.sub(replace, text)
+        return None if unresolved else expected
+
+    def render(self, text, rate, reference, seed, speed, generate, *, slot=None,
+               target_reference=None, peers=(), retry_generate=None):
+        expected = self._expected(text)
+        first = generate(seed)
+        if first is None or not first.shape[-1]:
+            return first
+        _note_chunk_done()  # the first synthesis completed before review starts
+        if self.check is None:
+            self.check = NarrationCheck(rate, retake=True, reference=lambda path: path)
+        if self.check.sample_rate != rate:
+            self.check.report["skipped"] += 1
+            return first
+
+        self.check.speaker.peer_paths = peers
+
+        def retry():
+            if not reference and not target_reference:
+                return None
+            candidate = (retry_generate or generate)((seed + 1) % (2 ** 31) if seed is not None else None)
+            _note_chunk_done()
+            # A dub retry must not introduce or worsen timing overflow.
+            if slot and candidate is not None and candidate.shape[-1] > max(first.shape[-1], round(rate * slot)):
+                return None
+            return candidate
+
+        return self.check.review(expected, first, retry, delivery=(target_reference or reference, speed, None))
+
+    def summary(self):
+        if self.check is None:
+            return {}
+        return {k: v for k, v in self.check.report.items() if k != "examples"}

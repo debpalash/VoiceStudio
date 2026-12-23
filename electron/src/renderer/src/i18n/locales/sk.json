@@ -32,6 +32,7 @@
     "tip": "Tip: tvarujte doručenie pomocou emócií nižšie a pridajte reakcie, ako je smiech alebo povzdych z vloženia v skripte."
   },
   "cloneQuality": {
+    "initialisms": "Hláskovať bežné skratky",
     "title": "Kvalita zvuku",
     "size": "Približne {{size}} MB za minútu; líši sa podľa motora.",
     "hint16": "Dobré pre počúvanie a zdieľanie.",
@@ -508,6 +509,7 @@
     "selfTestUnreachable": "Nepodarilo sa spustiť autotest. Skontrolujte, či VoiceStudio stále beží, a skúste to znova."
   },
   "clone": {
+    "blend_voices": "Miešať hlasy",
     "title": "Klonovanie hlasu",
     "text_label": "Skript",
     "paste": "Vložiť",
@@ -2018,6 +2020,7 @@
     "placeholder_rate_fit": "Vložte preložený riadok, aby ste ho skontrolovali v časovom intervale.",
     "changer": "Zmena hlasu",
     "cleanup": "Čistenie zvuku",
+    "remove_mains_hum": "Odstrániť sieťový brum (50/60 Hz)",
     "cleanup_desc": "Znížte šum a vyrovnajte hlasitosť reči.",
     "converter": "Prevod zvuku",
     "separate": "Oddelenie spevu",
@@ -2096,6 +2099,13 @@
     "lock_identity": "Zamknutie hlasovej identity"
   },
   "stories": {
+    "probeFailed": "FFprobe nie je k dispozícii. Prevezmite alebo opravte ho v nástroji Audio tools (Zvukové nástroje) a skúste to znova.",
+    "soundtrack": "Zvuková stopa",
+    "backgroundMusic": "Hudba na pozadí",
+    "suggestEffects": "Navrhnúť zvukové efekty",
+    "noSoundCues": "Nenašli sa zvukové podnety.",
+    "addEffect": "Pridať efekt",
+    "cueTime": "Čas (s)",
     "title": "Editor príbehov",
     "subtitle": "Multi-track audiokniha s hlasmi pre jednotlivé postavy",
     "cast": "Obsadenie",
@@ -3060,6 +3070,16 @@
     "match_duration": "Zhoda trvania zdroja",
     "match_duration_hint": "Časovo roztiahnite konvertovaný záznam (zachová sa výška) tak, aby sa blížil dĺžke zdrojového klipu.",
     "keep_delivery": "Nechajte si moju dodávku",
+    "output_device": "Výstupné zariadenie",
+    "keep_mic_when_hidden": "Ponechať mikrofón zapnutý pri skrytom okne (pre virtuálny kábel)",
+    "virtual_mic_hint": "Pri hovoroch tu vyberte vstup nainštalovaného virtuálneho kábla a v druhej aplikácii jeho výstup. Reč má oneskorenie a frázy môžu byť vynechané.",
+    "output_routing_unavailable": "Vybrané zvukové zariadenie nie je dostupné.",
+    "singing": "Prevod speváckeho hlasu (RVC)",
+    "singing_timeout": "Vypršal čas na prevod speváckeho hlasu. Pred ďalším pokusom počkajte alebo použite kratšiu nahrávku.",
+    "singing_setup_error": "Skontrolujte inštaláciu RVC, súbory modelu a nastavenia prostredia.",
+    "singing_invalid_recording": "Vyberte čitateľnú zvukovú nahrávku s počuteľným spevom.",
+    "singing_recording_too_long": "Nahrávky spevu konvertujte po častiach s dĺžkou najviac 10 minút.",
+    "singing_hint": "Použite izolované vokály. Prevádza na hlas natrénovaný v OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Použite slúchadlá. Zvuk má mierne oneskorenie.",
     "keep_delivery_hint": "Zmení sa len hlas, časovanie, pauzy a intonácia zostanú rovnaké ako v nahrávke. Vypnuté: klip sa prepíše a znova sa prehovorí.",
     "keep_delivery_engine_required": "Uložiť moje potreby doručenia CosyVoice 3.",
@@ -3853,6 +3873,7 @@
     "unknown": "Kontrola hardvéru nie je k dispozícii",
     "priority": "Hlasová kvalita na prvom mieste. Ostatné nástroje zdieľajú zostávajúcu pamäť.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU vlákna",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Odhadované prispôsobenie s priestorom pre systém. Používa nainštalované modely kompatibilné s jazykom; zaťaženie pri používaní.",
     "reason": {
@@ -4823,6 +4844,9 @@
     "res_original": "Originál"
   },
   "music": {
+    "extend": "Predĺžiť skladbu",
+    "remix": "Remixovať skladbu",
+    "added_duration": "Pridané trvanie: {{seconds}} s",
     "strip": "Odstrániť text a všetky metadáta skladby",
     "singer": "Spevák",
     "personality": "Osobnosť",

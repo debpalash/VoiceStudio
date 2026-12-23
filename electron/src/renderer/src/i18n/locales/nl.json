@@ -32,6 +32,7 @@
     "tip": "Tip: geef de voordracht vorm met Emotie hieronder en voeg reacties zoals lachen of zuchten toe via Invoegen in het script."
   },
   "cloneQuality": {
+    "initialisms": "Gangbare afkortingen spellen",
     "title": "Audiokwaliteit",
     "size": "Ongeveer {{size}} MB per minuut; verschilt per engine.",
     "hint16": "Geschikt om te beluisteren en te delen.",
@@ -570,6 +571,7 @@
     "working": "Verwerken…"
   },
   "clone": {
+    "blend_voices": "Stemmen mengen",
     "text_label": "Tekst",
     "paste": "Plakken",
     "paste_failed": "Toegang tot het klembord is geblokkeerd. Plak rechtstreeks in het tekstveld met het toetsenbord.",
@@ -1781,6 +1783,7 @@
     "placeholder_rate_fit": "Plak de vertaalde regel om hem met zijn tijdsvak te vergelijken.",
     "changer": "Stemvervormer",
     "cleanup": "Audio opschonen",
+    "remove_mains_hum": "Netbrom verwijderen (50/60 Hz)",
     "cleanup_desc": "Verminder ruis en egaliseer het spraakvolume.",
     "converter": "Audioconverter",
     "separate": "Zang isoleren",
@@ -1872,6 +1875,13 @@
     "not_found_body": "Dit adres hoort bij geen enkele pagina in VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe is niet beschikbaar. Download of herstel het in Audiotools en probeer het opnieuw.",
+    "soundtrack": "Geluidsspoor",
+    "backgroundMusic": "Achtergrondmuziek",
+    "suggestEffects": "Geluidseffecten voorstellen",
+    "noSoundCues": "Geen geluidsaanwijzingen gevonden.",
+    "addEffect": "Effect toevoegen",
+    "cueTime": "Tijd (s)",
     "title": "Verhalen-editor",
     "subtitle": "Audioboek met meerdere sporen en stemmen per personage",
     "cast": "Gegoten",
@@ -2917,6 +2927,16 @@
     "match_duration": "Bronduur aanhouden",
     "match_duration_hint": "Rekt het resultaat in de tijd (toonhoogte blijft behouden) tot ongeveer de lengte van de bronclip.",
     "keep_delivery": "Mijn voordracht behouden",
+    "output_device": "Uitvoerapparaat",
+    "keep_mic_when_hidden": "Microfoon actief houden als het venster verborgen is (voor virtuele kabel)",
+    "virtual_mic_hint": "Selecteer voor gesprekken hier de ingang van een geïnstalleerde virtuele kabel en in de andere app de uitgang. Spraak is vertraagd en zinnen kunnen worden overgeslagen.",
+    "output_routing_unavailable": "Het geselecteerde audioapparaat is niet beschikbaar.",
+    "singing": "Zangstemconversie (RVC)",
+    "singing_timeout": "De zangstemconversie heeft de tijdslimiet overschreden. Wacht voordat je het opnieuw probeert of gebruik een kortere opname.",
+    "singing_setup_error": "Controleer de RVC-installatie, modelbestanden en omgevingsinstellingen.",
+    "singing_invalid_recording": "Kies een leesbare audio-opname met hoorbare zang.",
+    "singing_recording_too_long": "Converteer zangopnamen in delen van maximaal 10 minuten.",
+    "singing_hint": "Gebruik geïsoleerde zang. Zet deze om naar de getrainde stem in OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Gebruik een koptelefoon. Het geluid is iets vertraagd.",
     "keep_delivery_hint": "Alleen de stem verandert. Je timing, pauzes en intonatie blijven zoals opgenomen. Uit: de clip wordt uitgeschreven en opnieuw ingesproken.",
     "keep_delivery_engine_required": "Mijn voordracht behouden vereist CosyVoice 3.",
@@ -3803,6 +3823,7 @@
     "unknown": "Hardwarecontrole niet beschikbaar",
     "priority": "Spraakkwaliteit eerst. Andere hulpmiddelen delen het resterende geheugen.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU-threads",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Schatting met ruimte voor het systeem. Gebruikt geïnstalleerde modellen die de taal ondersteunen; laadt bij gebruik.",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "Origineel"
   },
   "music": {
+    "extend": "Nummer verlengen",
+    "remix": "Nummer remixen",
+    "added_duration": "Toegevoegde duur: {{seconds}} s",
     "strip": "Songtekst en alle metadata van het nummer verwijderen",
     "singer": "Zanger",
     "personality": "Persoonlijkheid",

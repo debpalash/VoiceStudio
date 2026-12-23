@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { apiFetch, ApiError } from '@/lib/api/client';
@@ -37,6 +37,7 @@ it.each([
   const [path, init] = vi.mocked(apiFetch).mock.calls[0];
   expect(path).toBe('/tools/audio/' + action);
   expect((init!.body as FormData).get('audio')).toBe(file);
+  expect((init!.body as FormData).has('remove_hum')).toBe(false);
   expect(saveLocalFile).toHaveBeenCalledWith(result, 'sample-' + tool + '.' + ext);
 });
 
@@ -107,5 +108,31 @@ it('offers a four-stem ZIP and clears it when returning to two stems', async () 
   expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe('/tools/audio/separate4');
   expect(saveLocalFile).toHaveBeenCalledWith(result, 'song-separate4.zip');
   fireEvent.click(screen.getByRole('button', { name: '2 × WAV' }));
+  expect(screen.queryByText('Save as…')).toBeNull();
+});
+
+it('removes hum only when opted in and invalidates a differently processed result', async () => {
+  const file = new File(['input'], 'sample.wav');
+  const first = new Blob(['default cleanup']);
+  const second = new Blob(['with hum removal']);
+  vi.mocked(apiFetch)
+    .mockResolvedValueOnce({ blob: async () => first } as Response)
+    .mockResolvedValueOnce({ blob: async () => second } as Response);
+  render(<AudioFileTool tool="cleanup" />);
+  fireEvent.change(screen.getByLabelText('Upload audio'), { target: { files: [file] } });
+  const toggle = screen.getByRole('switch', { name: 'Remove mains hum (50/60 Hz)' });
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(screen.getByText('Denoise'));
+  await screen.findByText('Save as…');
+  expect((vi.mocked(apiFetch).mock.calls[0][1]!.body as FormData).has('remove_hum')).toBe(false);
+  fireEvent.click(toggle);
+  expect(toggle).toBeChecked();
+  expect(screen.queryByText('Save as…')).toBeNull();
+  fireEvent.click(screen.getByText('Denoise'));
+  fireEvent.click(await screen.findByText('Save as…'));
+  expect((vi.mocked(apiFetch).mock.calls[1][1]!.body as FormData).get('remove_hum')).toBe('true');
+  expect(saveLocalFile).toHaveBeenCalledWith(second, 'sample-cleanup.wav');
+  await waitFor(() => expect(toggle).toBeEnabled());
+  fireEvent.click(toggle);
   expect(screen.queryByText('Save as…')).toBeNull();
 });

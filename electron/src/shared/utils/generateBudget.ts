@@ -20,6 +20,8 @@
  * - freeChars / charsPerSecond: the execution budget's length scaling
  * - cpuSecondsPerChar / cpuAutoCap: the default CPU budget's scaling and its
  *   ceiling (#2609), from backend/core/generate_budget.py
+ * - speechReviewBudgetMultiplier: composite allowance for two synthesis
+ *   attempts and their local speech checks, only when opted in
  * - textExpansionFactor: sizes the legacy length bonus for text the backend
  *   will lengthen (normalization, pronunciation rules)
  * - cpuAutoCeiling (reported only): the backend budgets the NORMALIZED text,
@@ -42,6 +44,7 @@ export const BACKEND_GENERATE_BUDGET_S = {
   charsPerSecond: 40,
   cpuSecondsPerChar: 4,
   cpuAutoCap: 7200,
+  speechReviewBudgetMultiplier: 4,
   textExpansionFactor: 16,
 } as const;
 
@@ -55,7 +58,11 @@ export type ReportedGenerateBudget = Partial<
 >;
 
 /** Milliseconds before the client gives up on a /generate for this text. */
-export function generateAbortMs(textLength = 0, reported: ReportedGenerateBudget = {}): number {
+export function generateAbortMs(
+  textLength = 0,
+  reported: ReportedGenerateBudget = {},
+  verifySpeech = false,
+): number {
   const raise = (
     key: 'modelLoad' | 'queueWait' | 'executionBase' | 'progressExtensionCap',
   ): number => {
@@ -73,7 +80,8 @@ export function generateAbortMs(textLength = 0, reported: ReportedGenerateBudget
   // Mirrors client_execution_budget_s in backend/core/generate_budget.py: the
   // larger of the legacy length bonus and the default CPU budget's scaling.
   const chars = Math.max(0, textLength) * budget.textExpansionFactor;
-  const legacy = budget.executionBase + Math.max(0, chars - budget.freeChars) / budget.charsPerSecond;
+  const legacy =
+    budget.executionBase + Math.max(0, chars - budget.freeChars) / budget.charsPerSecond;
   const cpuAuto = Math.min(
     Math.max(legacy, budget.cpuSecondsPerChar * chars),
     Math.max(budget.cpuAutoCap, budget.executionBase),
@@ -81,7 +89,8 @@ export function generateAbortMs(textLength = 0, reported: ReportedGenerateBudget
   const reportedCeiling = reported.cpuAutoCeiling;
   const ceiling =
     typeof reportedCeiling === 'number' && Number.isFinite(reportedCeiling) ? reportedCeiling : 0;
-  const execution = Math.max(legacy, cpuAuto, ceiling) + budget.sidecarGrace;
+  const synthesis = Math.max(legacy, cpuAuto, ceiling) + budget.sidecarGrace;
+  const execution = verifySpeech ? synthesis * budget.speechReviewBudgetMultiplier : synthesis;
   const extension = Math.max(
     budget.progressExtensionCap,
     budget.progressExtensionBudgets * execution,

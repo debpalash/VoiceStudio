@@ -202,3 +202,24 @@ it('downloads the missing transcription model on click and follows it in notific
   expect(await screen.findByRole('button', { name: 'Transcribe' })).toBeTruthy();
   expect(screen.queryByText(/whisper-small/)).toBeNull();
 });
+
+it('allows extending a 599-second track by one second', () => {
+  history.mockReturnValue({
+    data: [
+      {
+        mode: 'music',
+        id: 'long',
+        text: 'Long track',
+        audio_path: 'long.wav',
+        duration_seconds: 599,
+      },
+    ],
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MusicGallery />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+  expect(screen.getByRole('link', { name: 'Extend track' })).toBeVisible();
+});

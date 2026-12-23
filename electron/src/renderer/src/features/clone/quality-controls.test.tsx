@@ -100,6 +100,8 @@ it('changes export precision with the keyboard, updates size and keeps sampling 
   expect(cloneSettingsStore.state.wavBits).toBe(16);
   fireEvent.click(screen.getByRole('switch', { name: 'cloneQuality.mastering' }));
   expect(cloneSettingsStore.state.effectPreset).toBe('raw');
+  fireEvent.click(screen.getByRole('switch', { name: 'audiobook.retry_mismatch' }));
+  expect(cloneSettingsStore.state.verifySpeech).toBe(true);
 });
 
 it('hides unsupported sampling controls and disables quality changes while generating', () => {
@@ -110,7 +112,8 @@ it('hides unsupported sampling controls and disables quality changes while gener
   for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
   fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'End' });
   expect(cloneSettingsStore.state.wavBits).toBe(16);
-  expect(screen.getByRole('switch')).toHaveAttribute('aria-disabled', 'true');
+  for (const control of screen.getAllByRole('switch'))
+    expect(control).toHaveAttribute('aria-disabled', 'true');
 });
 
 it.each(['omnivoice-subprocess', 'voxcpm2', 'dots-tts', 'supertonic3'])(

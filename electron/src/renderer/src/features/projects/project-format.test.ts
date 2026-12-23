@@ -158,3 +158,33 @@ it('shortens YouTube source URLs without disguising lookalike hosts or custom ti
     expect(projectDisplayName(name)).toBe(name);
   }
 });
+
+it.each([true, false])(
+  'restores saved speech review (%s) and uses it for generation',
+  async (verifySpeech) => {
+    const { dubGenerationRequest } = await import('../dub/dub-generation-request');
+    const session = {
+      ...defaults,
+      verifySpeech,
+      project: { id: 'existing', name: 'Existing', state: { verifySpeech: !verifySpeech } },
+    };
+    const saved = JSON.parse(JSON.stringify(projectPayload(session, 'Saved dub')));
+    expect(saved.state.verifySpeech).toBe(verifySpeech);
+    const reopened = projectSession(
+      { id: 'saved', ...saved },
+      { ...defaults, verifySpeech: !verifySpeech },
+    );
+    expect(reopened.verifySpeech).toBe(verifySpeech);
+    const request = dubGenerationRequest(reopened, 'Spanish', 'es');
+    if (verifySpeech) expect(request).toHaveProperty('verify_speech', true);
+    else expect(request).not.toHaveProperty('verify_speech');
+  },
+);
+
+it('keeps speech review opt-in when opening a legacy project without the setting', () => {
+  const session = projectSession(
+    { id: 'old', name: 'Legacy dub', state: {} },
+    { ...defaults, verifySpeech: true },
+  );
+  expect(session.verifySpeech).toBe(false);
+});

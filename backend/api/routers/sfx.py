@@ -125,16 +125,18 @@ def _checked_duration(duration: float) -> float:
     return round(seconds, 1)
 
 
-@router.post("/api/sfx/generate")
-@consumer_generation
-async def sfx_generate(req: SfxRequest):
-    """Generate one sound effect. Returns ``{id, audio_url, duration_s, gen_time_s, seed, engine}``."""
-    from api.routers.generation import _finalize_generation, _generate_timeout_s
+def validate_sfx_request(req: SfxRequest) -> tuple[str, float]:
+    """Validate effect inputs without loading or running any engine."""
+    return _clean_prompt(req.prompt), _checked_duration(req.duration)
+
+
+async def render_sfx(req: SfxRequest):
+    """Render a marked effect; the caller decides where to save the audio."""
+    from api.routers.generation import _generate_timeout_s
     from engines.moss_sfx import get_backend
     from services.model_manager import GpuJobTimeoutError, GpuPoolBusyError, run_on_gpu_pool_guarded
 
-    prompt = _clean_prompt(req.prompt)
-    seconds = _checked_duration(req.duration)
+    prompt, seconds = validate_sfx_request(req)
 
     status = await asyncio.to_thread(_status)
     if not status["supported"]:
@@ -187,6 +189,16 @@ async def sfx_generate(req: SfxRequest):
 
     sample_rate = backend.sample_rate
     audio_tensor = await mark_synthetic_async(audio_tensor, sample_rate, context="sfx.finalize")
+    return audio_tensor, sample_rate, prompt, seed, start_time
+
+
+@router.post("/api/sfx/generate")
+@consumer_generation
+async def sfx_generate(req: SfxRequest):
+    """Generate one sound effect and save it to history."""
+    from api.routers.generation import _finalize_generation
+
+    audio_tensor, sample_rate, prompt, seed, start_time = await render_sfx(req)
     _, meta = await _finalize_generation(
         audio_tensor, sample_rate, text=prompt, history_mode="sfx",
         ref_audio_path=None, language=None, instruct=None, resolved_profile_id=None,

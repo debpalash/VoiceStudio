@@ -32,6 +32,7 @@
     "tip": "Ushauri: sura ya utoaji na hisia chini, na kuongeza majibu kama vile kicheko au mshtuko kutoka Insert katika script."
   },
   "cloneQuality": {
+    "initialisms": "Tamka vifupisho vya kawaida herufi kwa herufi",
     "title": "Ubora wa sauti",
     "size": "Kuhusu {{size}} MB kwa dakika; tofauti na injini.",
     "hint16": "Bora kwa ajili ya kusikiliza na kushiriki.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Hakuweza kukimbia kuji-mtihani. Angalia kwamba VoiceStudio bado ni mbio, kisha jaribu tena."
   },
   "clone": {
+    "blend_voices": "Changanya sauti",
     "title": "Kuiga sauti",
     "text_label": "Hati ya kusoma",
     "paste": "Ingiza",
@@ -1996,6 +1998,7 @@
     "placeholder_rate_fit": "Paste mstari kutafsiriwa kuangalia dhidi ya sloti yake ya muda.",
     "changer": "Badili sauti",
     "cleanup": "Safisha sauti",
+    "remove_mains_hum": "Ondoa mvumo wa umeme (50/60 Hz)",
     "cleanup_desc": "Punguza kelele na sawazisha sauti ya matamshi.",
     "converter": "Kigeuzi cha sauti",
     "separate": "Tenganisha uimbaji",
@@ -2074,6 +2077,13 @@
     "lock_identity": "Kufunga utambulisho sauti"
   },
   "stories": {
+    "probeFailed": "FFprobe haipatikani. Pakua au urekebishe katika zana za sauti, kisha jaribu tena.",
+    "soundtrack": "Wimbo wa sauti",
+    "backgroundMusic": "Muziki wa mandharinyuma",
+    "suggestEffects": "Pendekeza athari za sauti",
+    "noSoundCues": "Hakuna vidokezo vya sauti vilivyopatikana.",
+    "addEffect": "Ongeza athari",
+    "cueTime": "Muda (s)",
     "title": "Matukio ya Mhariri",
     "subtitle": "Kitabu cha sauti chenye mikondo kadhaa na sauti tofauti kwa kila mhusika",
     "cast": "Kucheza",
@@ -3018,6 +3028,16 @@
     "match_duration": "Kulingana na muda wa chanzo",
     "match_duration_hint": "Wakati-kurefusha kubadilishwa kuchukua (mti uliohifadhiwa) kwa nchi karibu na urefu wa chanzo clip.",
     "keep_delivery": "Kuhifadhi utoaji wangu",
+    "output_device": "Kifaa cha kutoa sauti",
+    "keep_mic_when_hidden": "Weka maikrofoni ikiendelea kufanya kazi dirisha likifichwa (kwa kebo pepe)",
+    "virtual_mic_hint": "Kwa simu, chagua hapa ingizo la kebo pepe iliyosakinishwa na tokeo lake kwenye programu nyingine. Matamshi huchelewa na vifungu vinaweza kurukwa.",
+    "output_routing_unavailable": "Kifaa cha sauti kilichochaguliwa hakipatikani.",
+    "singing": "Ubadilishaji wa sauti ya uimbaji (RVC)",
+    "singing_timeout": "Muda wa kubadilisha sauti ya uimbaji umeisha. Subiri kabla ya kujaribu tena au tumia rekodi fupi zaidi.",
+    "singing_setup_error": "Kagua usakinishaji wa RVC, faili za modeli na mipangilio ya mazingira.",
+    "singing_invalid_recording": "Chagua rekodi ya sauti inayoweza kusomwa yenye uimbaji unaosikika.",
+    "singing_recording_too_long": "Badilisha rekodi za uimbaji kwa sehemu za hadi dakika 10.",
+    "singing_hint": "Tumia sauti za uimbaji zilizotengwa. Hubadilisha kuwa sauti iliyofunzwa katika OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Tumia vipokea sauti vya masikioni. Sauti inachelewa kidogo.",
     "keep_delivery_hint": "Badilisha sauti tu. Muda wako, mapumziko na intonation kukaa kama kumbukumbu. Off: clip ni kutafsiriwa na tena-kuzungumza.",
     "keep_delivery_engine_required": "Kuhifadhi mahitaji yangu ya utoaji CosyVoice 3.",
@@ -3803,6 +3823,7 @@
     "unknown": "Hardware kuangalia haipatikani",
     "priority": "Ubora wa sauti kwanza. zana nyingine kushiriki kumbukumbu zilizobaki.",
     "specs": "{{ram}} GB ya RAM · {{cores}} threads ya CPU",
+    "ram": "{{ram}} GB ya RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Makadirio ya kutosha, na chumba kwa ajili ya mfumo. Matumizi imewekwa, lugha-sawa mifano; mizigo juu ya matumizi.",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "Asili"
   },
   "music": {
+    "extend": "Refusha wimbo",
+    "remix": "Changanya upya wimbo",
+    "added_duration": "Muda ulioongezwa: {{seconds}} s",
     "strip": "Ondoa maneno na metadata zote za wimbo",
     "singer": "Mwimbaji",
     "personality": "Haiba",

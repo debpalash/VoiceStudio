@@ -32,6 +32,7 @@
     "tip": "Mẹo: điều chỉnh cách diễn đạt bằng Cảm xúc bên dưới, và thêm phản ứng như tiếng cười hoặc tiếng thở dài từ Chèn trong kịch bản."
   },
   "cloneQuality": {
+    "initialisms": "Đọc từng chữ cái của các từ viết tắt thông dụng",
     "title": "Chất lượng âm thanh",
     "size": "Khoảng {{size}} MB mỗi phút; tùy bộ máy.",
     "hint16": "Phù hợp để nghe và chia sẻ.",
@@ -570,6 +571,7 @@
     "working": "Đang xử lý…"
   },
   "clone": {
+    "blend_voices": "Pha trộn giọng nói",
     "text_label": "Văn bản",
     "paste": "Dán",
     "paste_failed": "Quyền truy cập bảng nhớ tạm đã bị chặn. Hãy dùng bàn phím để dán trực tiếp vào ô văn bản.",
@@ -1781,6 +1783,7 @@
     "placeholder_rate_fit": "Dán dòng đã dịch để so với khoảng thời gian của nó.",
     "changer": "Đổi giọng",
     "cleanup": "Làm sạch âm thanh",
+    "remove_mains_hum": "Khử tiếng ù điện lưới (50/60 Hz)",
     "cleanup_desc": "Giảm nhiễu và cân bằng âm lượng lời nói.",
     "converter": "Đổi định dạng âm thanh",
     "separate": "Tách giọng hát",
@@ -1872,6 +1875,13 @@
     "not_found_body": "Địa chỉ này không khớp với trang nào trong VoiceStudio."
   },
   "stories": {
+    "probeFailed": "Không có FFprobe. Hãy tải xuống hoặc sửa trong Công cụ âm thanh rồi thử lại.",
+    "soundtrack": "Nhạc phim",
+    "backgroundMusic": "Nhạc nền",
+    "suggestEffects": "Đề xuất hiệu ứng âm thanh",
+    "noSoundCues": "Không tìm thấy gợi ý âm thanh.",
+    "addEffect": "Thêm hiệu ứng",
+    "cueTime": "Thời gian (giây)",
     "title": "Biên tập truyện",
     "subtitle": "Sách nói nhiều bản nhạc với giọng nói của mỗi nhân vật",
     "cast": "Truyền",
@@ -2917,6 +2927,16 @@
     "match_duration": "Khớp thời lượng nguồn",
     "match_duration_hint": "Kéo giãn kết quả theo thời gian (giữ nguyên cao độ) để gần bằng độ dài clip nguồn.",
     "keep_delivery": "Giữ cách thể hiện của tôi",
+    "output_device": "Thiết bị đầu ra",
+    "keep_mic_when_hidden": "Giữ micrô hoạt động khi ẩn cửa sổ (cho cáp ảo)",
+    "virtual_mic_hint": "Để gọi điện, chọn đầu vào của cáp ảo đã cài đặt tại đây và đầu ra tương ứng trong ứng dụng khác. Lời nói bị trễ và có thể bỏ qua một số cụm từ.",
+    "output_routing_unavailable": "Thiết bị âm thanh đã chọn không khả dụng.",
+    "singing": "Chuyển đổi giọng hát (RVC)",
+    "singing_timeout": "Chuyển đổi giọng hát đã hết thời gian chờ. Đợi trước khi thử lại hoặc sử dụng bản thu ngắn hơn.",
+    "singing_setup_error": "Kiểm tra bản cài đặt RVC, các tệp mô hình và thiết lập môi trường.",
+    "singing_invalid_recording": "Chọn bản ghi âm có thể đọc được và nghe rõ giọng hát.",
+    "singing_recording_too_long": "Chuyển đổi bản ghi giọng hát theo từng đoạn tối đa 10 phút.",
+    "singing_hint": "Sử dụng giọng hát đã tách riêng. Chuyển sang giọng đã huấn luyện trong OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Hãy dùng tai nghe. Âm thanh có độ trễ nhỏ.",
     "keep_delivery_hint": "Chỉ đổi giọng. Nhịp, chỗ ngắt và ngữ điệu của bạn giữ nguyên như bản ghi. Tắt: đoạn âm thanh được chép lời rồi đọc lại.",
     "keep_delivery_engine_required": "Giữ cách thể hiện của tôi cần CosyVoice 3.",
@@ -3803,6 +3823,7 @@
     "unknown": "Không thể kiểm tra phần cứng",
     "priority": "Ưu tiên chất lượng giọng nói. Các công cụ khác chia sẻ bộ nhớ còn lại.",
     "specs": "{{ram}} GB RAM · {{cores}} luồng CPU",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Ước tính có chừa bộ nhớ cho hệ thống. Dùng mô hình đã cài hỗ trợ ngôn ngữ; tải khi sử dụng.",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "Gốc"
   },
   "music": {
+    "extend": "Kéo dài bản nhạc",
+    "remix": "Phối lại bản nhạc",
+    "added_duration": "Thời lượng thêm: {{seconds}} giây",
     "strip": "Xóa lời bài hát và toàn bộ siêu dữ liệu của bài hát",
     "singer": "Ca sĩ",
     "personality": "Tính cách",

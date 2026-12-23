@@ -15,6 +15,8 @@ const initial = {
   direction: {} as Direction,
   credits: {} as Credits,
   parent: null as string | null,
+  operation: 'new' as 'new' | 'extend' | 'remix',
+  sourceTrack: null as { id: string; title: string; duration: number } | null,
   lyrics: '',
   duration: 30,
   seed: '',

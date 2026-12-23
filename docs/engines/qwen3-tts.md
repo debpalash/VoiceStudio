@@ -63,3 +63,16 @@ the supported path, and once it exists the engine runs from there.
 | `OMNIVOICE_QWEN3_TTS_DIR` | set by the installer | The engine's own environment |
 | `VOICESTUDIO_QWEN_CUDA_MODEL` | the catalogue download | A local checkpoint folder instead |
 | `OMNIVOICE_QWEN3_TTS_RECV_TIMEOUT_S` | `900` | How long the app waits on a quiet engine process |
+
+### Blend two saved voices
+
+With Qwen3-TTS Base active, open Voice Clone and choose a saved voice. Use
+**Blend voices** to choose another saved recording and adjust the contribution
+of each voice. Use recordings of 1–75 seconds supported by the local speaker encoder, such as WAV or FLAC. Qwen creates its
+native speaker embeddings from the recordings, interpolates them at the chosen
+ratio, then synthesizes the script conditioned on the blended embedding. This
+mode does not need reference transcripts. Audition the result and save a
+suitable take as a new profile to use the new voice in other workflows. The
+source profiles are preserved. Results depend on the voices used and cannot
+be guaranteed to exhibit an exact perceptual mixture. This option is available
+for Qwen3-TTS Base on its supported CUDA hardware.

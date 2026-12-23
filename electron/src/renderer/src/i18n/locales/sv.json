@@ -32,6 +32,7 @@
     "tip": "Tips: forma framförandet med Känsla nedan och lägg till reaktioner som skratt eller suckar via Infoga i manuset."
   },
   "cloneQuality": {
+    "initialisms": "Bokstavera vanliga förkortningar",
     "title": "Ljudkvalitet",
     "size": "Cirka {{size}} MB per minut; varierar med motorn.",
     "hint16": "Bra för att lyssna och dela.",
@@ -570,6 +571,7 @@
     "working": "Bearbetar…"
   },
   "clone": {
+    "blend_voices": "Blanda röster",
     "text_label": "Text",
     "paste": "Klistra in",
     "paste_failed": "Åtkomst till urklipp blockerades. Klistra in direkt i textfältet med tangentbordet.",
@@ -1781,6 +1783,7 @@
     "placeholder_rate_fit": "Klistra in den översatta raden för att jämföra med dess tidsfönster.",
     "changer": "Röstbytare",
     "cleanup": "Ljudrensning",
+    "remove_mains_hum": "Ta bort nätbrum (50/60 Hz)",
     "cleanup_desc": "Minska brus och jämna ut talvolymen.",
     "converter": "Ljudkonverterare",
     "separate": "Sångseparering",
@@ -1872,6 +1875,13 @@
     "not_found_body": "Den här adressen matchar ingen sida i VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe är inte tillgängligt. Ladda ner eller reparera det i Ljudverktyg och försök igen.",
+    "soundtrack": "Ljudspår",
+    "backgroundMusic": "Bakgrundsmusik",
+    "suggestEffects": "Föreslå ljudeffekter",
+    "noSoundCues": "Inga ljudledtrådar hittades.",
+    "addEffect": "Lägg till effekt",
+    "cueTime": "Tid (s)",
     "title": "Redaktör för berättelser",
     "subtitle": "Flerspårig ljudbok med röster per karaktär",
     "cast": "Cast",
@@ -2917,6 +2927,16 @@
     "match_duration": "Matcha källans längd",
     "match_duration_hint": "Sträcker resultatet i tid (tonhöjden bevaras) så att det hamnar nära källklippets längd.",
     "keep_delivery": "Behåll mitt framförande",
+    "output_device": "Utmatningsenhet",
+    "keep_mic_when_hidden": "Håll mikrofonen aktiv när fönstret är dolt (för virtuell kabel)",
+    "virtual_mic_hint": "För samtal, välj ingången för en installerad virtuell kabel här och dess utgång i den andra appen. Talet fördröjs och fraser kan hoppas över.",
+    "output_routing_unavailable": "Den valda ljudenheten är inte tillgänglig.",
+    "singing": "Konvertering av sångröst (RVC)",
+    "singing_timeout": "Konvertering av sångröst överskred tidsgränsen. Vänta innan du försöker igen eller prova en kortare inspelning.",
+    "singing_setup_error": "Kontrollera RVC-installationen, modellfilerna och miljöinställningarna.",
+    "singing_invalid_recording": "Välj en läsbar ljudinspelning med hörbar sång.",
+    "singing_recording_too_long": "Konvertera sånginspelningar i delar på högst 10 minuter.",
+    "singing_hint": "Använd isolerad sång. Konverterar till den tränade rösten i OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Använd hörlurar. Ljudet är något fördröjt.",
     "keep_delivery_hint": "Bara rösten ändras. Din timing, dina pauser och din intonation blir kvar som inspelat. Av: klippet transkriberas och läses upp på nytt.",
     "keep_delivery_engine_required": "Behåll mitt framförande kräver CosyVoice 3.",
@@ -3803,6 +3823,7 @@
     "unknown": "Maskinvarukontroll saknas",
     "priority": "Röstkvalitet först. Övriga verktyg delar på det återstående minnet.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU-trådar",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Uppskattning med utrymme för systemet. Använder installerade modeller som stöder språket; laddas vid användning.",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Förläng låt",
+    "remix": "Remixa låt",
+    "added_duration": "Tillagd längd: {{seconds}} s",
     "strip": "Ta bort låttext och alla låtens metadata",
     "singer": "Sångare",
     "personality": "Personlighet",
