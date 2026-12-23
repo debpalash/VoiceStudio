@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   selectTorchVariant,
   hasNvidiaGpu,
@@ -153,7 +155,13 @@ test("an Intel Mac stops before syncing and names the remote-backend path (#3584
   assert.equal(ran, false);
 });
 
-test("root dev prepares the API before launch", () => {
+function sourceFixture(t) {
+  const checkout = mkdtempSync(join(tmpdir(), "vs-source-"));
+  t.after(() => rmSync(checkout, { recursive: true, force: true }));
+  return { home: checkout, checkout, env: {}, platform: "linux", arch: "x64" };
+}
+
+test("root dev prepares the API before launch", (t) => {
   const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(pkg.scripts["setup:api"], "node scripts/setup-api.mjs");
   // Without this a fresh checkout opens to "the Python environment is
@@ -165,9 +173,7 @@ test("root dev prepares the API before launch", () => {
   const calls = [];
   assert.equal(
     prepareDev({
-      env: {},
-      platform: "linux",
-      arch: "x64",
+      ...sourceFixture(t),
       run(command, args) {
         calls.push([command, ...args]);
         return { status: 0 };
@@ -202,6 +208,58 @@ test("root dev leaves external-backend and Intel Mac launches usable", () => {
   assert.equal(needsLocalBackendSetup({ env: { OMNIVOICE_BACKEND_CMD: '["python"]' } }), false);
   assert.equal(needsLocalBackendSetup({ env: {}, platform: "darwin", arch: "x64" }), false);
 });
+
+for (const [platform, profile] of [
+  ["darwin", "Library/Application Support"],
+  ["win32", "Roaming"],
+  ["linux", "config"],
+]) {
+  test(`source launch respects saved remote and interpreter choices on ${platform}`, (t) => {
+    const opts = sourceFixture(t);
+    opts.platform = platform;
+    opts.arch = platform === "darwin" ? "arm64" : "x64";
+    const base = join(opts.home, profile);
+    if (platform === "win32") opts.env.APPDATA = base;
+    if (platform === "linux") opts.env.XDG_CONFIG_HOME = base;
+    const dir = join(base, "VoiceStudio");
+    mkdirSync(dir, { recursive: true });
+    const remote = join(dir, "remote-backend.json");
+    const selection = join(dir, "python-runtime-selection.json");
+    const commands = () => {
+      const calls = [];
+      prepareDev({
+        ...opts,
+        log() {},
+        run(_command, args) {
+          calls.push(args);
+          return { status: 0 };
+        },
+      });
+      return calls;
+    };
+    writeFileSync(remote, JSON.stringify({ url: "https://gpu-box:3900" }));
+    assert.deepEqual(commands(), [["install"]]);
+    writeFileSync(remote, JSON.stringify({ url: null }));
+    writeFileSync(selection, JSON.stringify({ pythonPath: join(opts.checkout, ".venv/bin/python") }));
+    assert.deepEqual(commands(), [["install"]]);
+    writeFileSync(selection, "{");
+    writeFileSync(remote, JSON.stringify({ url: "file:///invalid" }));
+    assert.deepEqual(commands(), [["install"], ["run", "setup:api"]]);
+  });
+}
+
+for (const [platform, lib] of [["linux", "lib/python3.11"], ["win32", "Lib"]]) {
+  test(`automatic source launch preserves installed ROCm on ${platform}`, (t) => {
+    const opts = { ...sourceFixture(t), platform };
+    const torch = join(opts.checkout, ".venv", lib, "site-packages/torch");
+    mkdirSync(torch, { recursive: true });
+    writeFileSync(join(torch, "version.py"), "hip: Optional[str] = '7.1.0'");
+    assert.equal(needsLocalBackendSetup(opts), false);
+    assert.equal(needsLocalBackendSetup({ ...opts, env: { OMNIVOICE_TORCH_VARIANT: "cpu" } }), true);
+    writeFileSync(join(torch, "version.py"), "hip: Optional[str] = None");
+    assert.equal(needsLocalBackendSetup(opts), true);
+  });
+}
 
 test("every backend restart preserves the chosen CPU environment", () => {
   for (const variant of ["", "auto", "cpu", "cuda", "rocm"]) {

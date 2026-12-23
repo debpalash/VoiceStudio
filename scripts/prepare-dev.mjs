@@ -1,19 +1,65 @@
 import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bunCommand, explainBunError } from "../electron/scripts/bun-command.mjs";
 import { assertSupportedNode } from "../electron/scripts/node-version.mjs";
+import {
+  loadRemoteBackend,
+  PYTHON_SELECTION_FILE,
+  readPythonSelection,
+} from "../electron/scripts/backend-selection.mjs";
+import { requestedTorchVariant } from "../electron/scripts/torch-variant.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Match app.getPath("userData") after Electron sets the product name.
+function profileDirectory(home, platform, env) {
+  const { productName } = JSON.parse(readFileSync(join(root, "config/app.json"), "utf8"));
+  if (platform === "darwin") return join(home, "Library/Application Support", productName);
+  if (platform === "win32") return join(env.APPDATA || join(home, "AppData/Roaming"), productName);
+  return join(env.XDG_CONFIG_HOME || join(home, ".config"), productName);
+}
+
+// Inspect wheel metadata without importing torch or initializing the driver.
+// An automatic locked sync would replace hand-installed ROCm with CPU or CUDA.
+function hasRocmTorch(venv, platform) {
+  const lib = join(venv, platform === "win32" ? "Lib" : "lib");
+  let dirs = [""];
+  if (platform === "linux") {
+    try {
+      dirs = readdirSync(lib).filter((name) => name.startsWith("python"));
+    } catch {
+      return false;
+    }
+  }
+  return dirs.some((name) => {
+    try {
+      const version = readFileSync(join(lib, name, "site-packages/torch/version.py"), "utf8");
+      return /^hip(?:\s*:[^=\n]+)?\s*=\s*['"][^'"]+['"]/m.test(version);
+    } catch {
+      return false;
+    }
+  });
+}
 
 export function needsLocalBackendSetup({
   env = process.env,
   platform = process.platform,
   arch = process.arch,
+  home = homedir(),
+  checkout = root,
 } = {}) {
   if (String(env.OMNIVOICE_BACKEND_CMD ?? "").trim()) return false;
   if (env.VOICESTUDIO_SKIP_BACKEND === "1") return false;
-  return platform !== "darwin" || arch !== "x64";
+  if (platform === "darwin" && arch === "x64") return false;
+  const profile = profileDirectory(home, platform, env);
+  if (loadRemoteBackend(join(profile, "remote-backend.json"))) return false;
+  if (readPythonSelection(join(profile, PYTHON_SELECTION_FILE))) return false;
+  if (platform !== "linux" && platform !== "win32") return true;
+  const venv = resolve(checkout, env.UV_PROJECT_ENVIRONMENT || ".venv");
+  return requestedTorchVariant(env) !== "auto" || !hasRocmTorch(venv, platform);
 }
 
 /** Validate Node before installing dependencies and preparing a local backend. */
@@ -22,6 +68,8 @@ export function prepareDev({
   env = process.env,
   platform = process.platform,
   arch = process.arch,
+  home = homedir(),
+  checkout = root,
   run = spawnSync,
   log = console.log,
   bun = bunCommand({ env, platform }),
@@ -31,14 +79,14 @@ export function prepareDev({
 } = {}) {
   assertSupportedNode(nodeVersion);
   const commands = [["install"]];
-  if (needsLocalBackendSetup({ env, platform, arch })) {
+  if (needsLocalBackendSetup({ env, platform, arch, home, checkout })) {
     commands.push(["run", "setup:api"]);
   } else {
-    log("[dev] Skipping local API setup; Electron will use the configured external backend.");
+    log("[dev] Skipping local API setup to preserve the configured backend.");
   }
 
   for (const args of commands) {
-    const result = run(bun, args, { cwd: root, env, stdio: "inherit" });
+    const result = run(bun, args, { cwd: checkout, env, stdio: "inherit" });
     if (result.error) throw explainBunError(result.error);
     if (result.status !== 0) {
       if (requireApi || args[0] === "install" || result.signal) return result.status ?? 1;
