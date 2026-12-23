@@ -21,6 +21,8 @@ class InferenceCancellation:
         self.cancelled = threading.Event()
         # A cancelled broker waiter may exit before the native call it submitted.
         self.pending_inference: list[Future] = []
+        # Verified dubs can retry missing rows after a partial broker batch.
+        self.retain_batch_prefix = False
         self.deadline = deadline
         self.delegate_ident: int | None = None
         self.last_patch: float | None = None

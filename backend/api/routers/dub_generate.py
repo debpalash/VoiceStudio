@@ -2444,11 +2444,14 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 def _tracked_batch():
                     from services.inference_cancellation import current_cancellation
 
+                    scope = current_cancellation()
+                    if scope is not None:
+                        scope.retain_batch_prefix = review is not None
                     try:
                         return _render_batch()
                     finally:
-                        scope = current_cancellation()
                         if scope is not None:
+                            scope.retain_batch_prefix = False
                             pending_inference.extend(scope.pending_inference)
                         finished.set()
 

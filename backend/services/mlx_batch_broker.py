@@ -105,13 +105,22 @@ def wait_results(futures, what: str = "MLX request", poll: float = 0.25) -> list
         for f in futures:
             while True:
                 try:
-                    out.append(f.result(timeout=poll))
+                    f.exception(timeout=poll)
                     break
                 except FutureTimeout:
                     if scope.cancelled.is_set():
                         raise TimeoutError(
                             f"{what} abandoned; its queued MLX item was cancelled"
                         ) from None
+            try:
+                out.append(f.result())
+            except (ValueError, RuntimeError):
+                # With no completed prefix, use the normal group fallback.
+                # Otherwise keep waiting within the original execution budget
+                # and let the verified row path retry only the missing takes.
+                if not out or not scope.retain_batch_prefix or scope.cancelled.is_set():
+                    raise
+                out.append(None)
         return out
     finally:
         for f in futures:

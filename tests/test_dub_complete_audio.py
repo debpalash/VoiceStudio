@@ -1660,3 +1660,54 @@ def test_replaced_reference_drops_stale_checkpoint(render_dub, monkeypatch, nati
     assert render_dub.run(**body)[-1]['type'] == 'done'
     assert ('first', b'old' if replace_peer else b'updated reference') in calls
     assert float(load_audio(str(wav))[0].mean()) == pytest.approx(.1 if replace_peer else .3, abs=.002)
+
+
+def test_verified_mlx_partial_group_retains_successful_cues(render_dub, monkeypatch):
+    from api.routers import dub_generate as dg
+    from services.mlx_batch_broker import MLXBatchBroker, wait_results
+    from services.narration_check import NarrationCheck
+
+    levels = {'first': .1, 'second': .2, 'third': .3}
+    serial = []
+    reviewed = []
+
+    def audio(text):
+        return torch.full((1, 12000), levels[text])
+
+    def infer(texts):
+        if 'second' in texts:
+            raise ValueError('bad item in group')
+        return [audio(text) for text in texts]
+
+    broker = MLXBatchBroker(infer, max_batch=3)
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate_batch(self, texts, **kwargs):
+            return wait_results(broker.submit_many(texts, ['voice'] * len(texts)))
+
+        def generate(self, text, **kwargs):
+            serial.append(text)
+            return audio(text)
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    def listen(self, take):
+        text = next(key for key, level in levels.items() if round(float(take.mean()), 1) == level)
+        reviewed.append(text)
+        return text
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 3)
+    monkeypatch.setattr(NarrationCheck, '_listen', listen)
+    try:
+        result = render_dub.run(segments=[dict(start=i, end=i+1, text=text) for i, text in enumerate(levels)],
+                                segment_ids=['a', 'b', 'c'], verify_speech=True)
+        assert result[-1]['type'] == 'done'
+        assert reviewed == list(levels)
+        assert serial == ['second']
+    finally:
+        broker.shutdown()

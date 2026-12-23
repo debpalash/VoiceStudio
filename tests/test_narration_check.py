@@ -443,6 +443,73 @@ def test_speaker_reference_changed_during_encoding_is_discarded(tmp_path, monkey
     assert checker.compare("one", _speech(), 16000) == pytest.approx(1)
 
 
+@pytest.mark.parametrize("peer", [False, True])
+def test_speaker_reference_refresh_retries_transient_decode_error(tmp_path, monkeypatch, peer):
+    import torch
+    from pathlib import Path
+    from services.speech_quality import SpeakerCheck
+
+    first, other = tmp_path / "first.wav", tmp_path / "peer.wav"
+    first.write_bytes(b"a")
+    other.write_bytes(b"a")
+    changed = other if peer else first
+    a, b = torch.tensor([1., 0.]), torch.tensor([0., 1.])
+    failed = False
+
+    def target(path):
+        nonlocal failed
+        if Path(path).read_bytes() == b"b":
+            if not failed:
+                failed = True
+                raise RuntimeError("temporary decoder failure")
+            return b
+        return a
+
+    checker = SpeakerCheck(lambda _: str(first), peers=(str(other),) if peer else ())
+    checker.model = object()
+    monkeypatch.setattr(checker, "_target", target)
+    monkeypatch.setattr(checker, "_encode", lambda *_: b)
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0)
+    assert not checker.conflict
+    changed.write_bytes(b"b")
+    failed_score = checker.compare("one", _speech(), 16000)
+    if peer:
+        assert failed_score == pytest.approx(0)
+    else:
+        assert failed_score is None
+    assert not checker.conflict
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0 if peer else 1)
+    assert checker.conflict == peer
+
+
+@pytest.mark.parametrize("peer", [False, True])
+def test_speaker_reference_changed_during_scoring_discards_score_and_conflict(tmp_path, monkeypatch, peer):
+    import torch
+    from pathlib import Path
+    from services.speech_quality import SpeakerCheck
+
+    first, other = tmp_path / "first.wav", tmp_path / "peer.wav"
+    first.write_bytes(b"a")
+    other.write_bytes(b"b")
+    vectors = {b"a": torch.tensor([1., 0.]), b"b": torch.tensor([0., 1.])}
+    changed = other if peer else first
+    checker = SpeakerCheck(lambda _: str(first), peers=(str(other),))
+    checker.model = object()
+    monkeypatch.setattr(checker, "_target", lambda path: vectors[Path(path).read_bytes()])
+
+    def encode(*_):
+        changed.write_bytes(b"a" if peer else b"b")
+        return vectors[b"b"]
+
+    monkeypatch.setattr(checker, "_encode", encode)
+    assert checker.compare("one", _speech(), 16000) is None
+    assert not checker.conflict
+    assert checker.offset == 0
+    monkeypatch.setattr(checker, "_encode", lambda *_: vectors[b"b"])
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0 if peer else 1)
+    assert not checker.conflict
+
+
 @pytest.mark.parametrize("suffix,codec", [("webm", "libopus"), ("m4a", "aac")])
 def test_voice_comparison_reads_bounded_recorded_reference(tmp_path, monkeypatch, suffix, codec):
     import subprocess
