@@ -427,3 +427,44 @@ def test_batch_surfaces_a_timed_out_segment_instead_of_a_silent_gap():
     assert any(isinstance(n, ast.Raise) for h in handlers for n in ast.walk(h)), (
         "batch.py catches TimeoutError but does not surface it"
     )
+
+
+def test_stalled_rvc_rejects_retries_before_they_can_retain_audio(mm):
+    """Cancelling queued futures alone leaves their audio in ThreadPoolExecutor."""
+    import gc
+    import weakref
+
+    class Samples:
+        pass
+
+    async def attempt():
+        payload = Samples()
+        ref = weakref.ref(payload)
+        with pytest.raises(mm.GpuPoolBusyError):
+            await mm.run_on_gpu_pool_guarded(
+                lambda audio=payload: audio, executor=pool, what="Singing conversion", queue_timeout=0.02,
+            )
+        return ref
+
+    pool = type(mm._rvc_pool)()
+    started, resume = threading.Event(), threading.Event()
+
+    def stuck():
+        started.set()
+        resume.wait(10)
+
+    with pool:
+        worker = pool.submit(stuck)
+        released = threading.Event()
+        worker.add_done_callback(lambda _: released.set())
+        try:
+            assert started.wait(2)
+            refs = [asyncio.run(attempt()) for _ in range(3)]
+            gc.collect()
+            assert all(ref() is None for ref in refs)
+        finally:
+            resume.set()
+        # Future.result() can return before the release callback has run.
+        assert released.wait(2)
+        worker.result(timeout=2)
+        assert pool.submit(lambda: "ready").result(timeout=2) == "ready"

@@ -1191,3 +1191,48 @@ def test_dub_rvc_timeout_leaves_abandoned_worker_its_own_wav(render_dub, monkeyp
     assert wrote == [True]
     assert not paths[0].exists()
     assert _level(published) == 0.1
+
+
+@pytest.mark.parametrize('failure', ['busy', 'timeout', 'unusable'])
+def test_partial_render_repairs_only_the_skipped_voice_conversion(render_dub, monkeypatch, failure):
+    from api.routers import dub_generate as dg
+    from services.incremental import plan_incremental
+
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    calls = []
+
+    def convert(audio, sample_rate):
+        calls.append(True)
+        if len(calls) == 1:
+            if failure == 'busy':
+                raise dg.GpuPoolBusyError('busy')
+            if failure == 'timeout':
+                raise dg.GpuJobTimeoutError('timeout')
+            return torch.zeros_like(audio), sample_rate
+        return audio * 3, sample_rate
+
+    monkeypatch.setattr(dg, '_convert_rvc_segment', convert)
+    segments = [dict(start=0, end=1, text='first'), dict(start=2, end=3, text='second')]
+    inputs = [dict(seg, id=sid, num_step=4, speed=1, guidance_scale=2)
+              for sid, seg in zip(['a', 'b'], segments)]
+    body = dict(segments=segments, segment_ids=['a', 'b'])
+    first = render_dub.run(**body)[-1]
+    assert first['type'] == 'done'
+    assert _level(render_dub.path / 'seg_en_a.wav') == 0.1
+    assert _level(render_dub.path / 'seg_en_b.wav') == 0.3
+    assert first['seg_hashes'] == render_dub.job['seg_hashes_by_lang']['en']
+    plan = plan_incremental(inputs, stored_hashes=first['seg_hashes'], track_lang='en')
+    assert plan['stale'] == ['a']
+    assert plan['fresh'] == ['b']
+
+    # A fit-only or otherwise partial request cannot reuse the failed
+    # conversion even if its caller never performed the incremental check.
+    plan = _generation_plan(**body, regen_only=[])
+    assert plan['synthesize'] == 1
+    assert plan['reuse'] == 1
+    repaired = render_dub.run(**body, regen_only=[])[-1]
+    assert repaired['type'] == 'done'
+    assert len(render_dub.generated) == len(calls) == 3
+    assert _level(render_dub.path / 'seg_en_a.wav') == 0.3
+    assert _level(render_dub.path / 'seg_en_b.wav') == 0.3
+    assert plan_incremental(inputs, stored_hashes=repaired['seg_hashes'], track_lang='en')['fresh'] == ['a', 'b']

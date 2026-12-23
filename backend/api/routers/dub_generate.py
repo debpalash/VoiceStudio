@@ -73,6 +73,10 @@ from omnivoice.utils.voice_design import heal_design_instruct
 
 logger = logging.getLogger("omnivoice.dub")
 
+# An installed fallback is playable but does not prove the requested voice
+# conversion. This marker cannot match a segment_fingerprint's hex digest.
+_RVC_SKIPPED_FINGERPRINT = "rvc-skipped"
+
 
 def _convert_rvc_segment(audio: torch.Tensor, sample_rate: int) -> tuple[torch.Tensor, int]:
     """Own the input and output until the CPU worker actually finishes.
@@ -1414,9 +1418,15 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         # A partial rerun must repair absent or corrupt caches, including before
         # Native batching decides which lines need synthesis.
         if regen_only is not None:
+            hashes = (job.get("seg_hashes_by_lang") or {}).get(lang_code) or {}
             for index, segment in enumerate(req.segments):
                 sid = seg_ids[index] if index < len(seg_ids) else f"seg_{index}"
                 if sid in regen_only or not spoken_texts[index].strip():
+                    continue
+                if hashes.get(str(sid)) == _RVC_SKIPPED_FINGERPRINT:
+                    # The original speech was published for playback after an
+                    # interrupted conversion. A partial rerender must retry it.
+                    regen_only.add(sid)
                     continue
                 cache = _seg_lang_path(sid)
                 if not os.path.exists(cache) and _legacy_seg_cache_ok(job, lang_code):
@@ -2554,8 +2564,6 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 except Exception as e:
                     logger.debug("seg fingerprint skipped for %s: %s", seg_id, e)
 
-                _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, actual_steps))
-
                 # RVC runs on CPU. Keep its intermediate WAV in the worker
                 # so abandoned inference cannot write to render staging.
                 _rvc_converted = False
@@ -2581,6 +2589,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         audio_tensor = rvc_wav
                         _rvc_converted = True
                     except Exception as e:
+                        _seg_fp = _RVC_SKIPPED_FINGERPRINT
                         if isinstance(e, GpuPoolBusyError):
                             reason = "Voice conversion is busy. Original speech kept."
                         elif isinstance(e, GpuJobTimeoutError):
@@ -2588,6 +2597,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         else:
                             reason = str(e)[:120]
                         yield f"data: {json.dumps({'type': 'warning', 'segment': i, 'message': f'RVC skipped: {reason}'})}\n\n"
+
+                _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, actual_steps))
 
                 # Watermark policy: fresh TTS output is marked exactly once,
                 # here, just before it is persisted. That WAV is both the
