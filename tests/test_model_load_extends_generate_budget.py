@@ -186,6 +186,15 @@ async def test_a_fast_job_is_unaffected(mm, pool):
 
 
 @pytest.mark.asyncio
+async def test_a_mark_left_by_an_unguarded_thread_never_extends_a_job(mm, pool, caplog):
+    """Idents are reused: work outside a guarded job reports progress and never
+    clears it, so the next guarded job on that ident got up to 300 extra seconds."""
+    pool.submit(mm.report_generate_progress).result(5)
+    assert mm._MODEL_LOAD_ACTIVITY  # the stale mark is really there
+    await _assert_silent_job_times_out(mm, pool, caplog)
+
+
+@pytest.mark.asyncio
 async def test_heartbeats_do_not_leak_between_jobs(mm, pool, caplog):
     """Thread idents are reused. Job A's heartbeats must not vouch for job B
     running later on the same pool thread — the entry is cleared when the job
