@@ -2687,6 +2687,14 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     _natural_dur_records[str(seg_id)] = {
                         "chars": len(readable_texts[i].strip()),
                         "dur": round(generated_dur, 4),
+                        "voice": seg.profile_id or None,
+                        "engine": engine_id,
+                        "model": getattr(backend, "built_identity", lambda: None)(),
+                        # Not the normal pace of the saved voice: a length or
+                        # speed was asked for, or the source speaker was cloned.
+                        **({"forced": True} if _dur_for_tts is not None
+                           or (seg_speed or 1.0) != 1.0
+                           or req.voice_match == "source_slice" else {}),
                     }
 
                 # Build the fingerprint now (cheap) but defer the disk write
@@ -2880,7 +2888,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     reported = diagnostic_reports.capture_failure("dub", error=e)
                 error_detail = stream_generation_failure(e)["detail"]
                 logger.exception("Dub generation failed for segment %s", seg_id)
-                error_frame = {'type': 'error', 'segment': i, 'segment_id': seg_id, 'error': error_detail}
+                error_frame = {'type': 'error', 'segment': i, 'segment_id': seg_id, 'error': error_detail,
+                               **diagnostic_reports.handled_fields(e)}
                 if licence is not None:
                     # Keep the expected refusal distinguishable after its
                     # exception has become a persisted task-stream frame.

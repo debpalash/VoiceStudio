@@ -249,12 +249,13 @@ def test_backend_generate_uses_cached_reference_and_returns_engine_tensor(
 
     class Server:
         model_id = "test-model"
+        process = None
 
         def ensure(self, path: Path, key: str):
             assert path == prompt
             assert key == "content-key"
 
-        def speak(self, payload):
+        def speak(self, payload, timeout):
             assert payload["instructions"] == "warm and breathy"
             assert payload["speed"] == 0.9
             return audio.getvalue()
@@ -288,11 +289,12 @@ def _backend_with_failing_server(tmp_path, monkeypatch, error):
 
     class Server:
         model_id = "test-model"
+        process = None
 
         def ensure(self, *_):
             pass
 
-        def speak(self, _payload):
+        def speak(self, _payload, timeout):
             raise error
 
         def stop(self):

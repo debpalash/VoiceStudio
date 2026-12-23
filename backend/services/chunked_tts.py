@@ -230,6 +230,35 @@ def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) 
     return _merge_unspeakable(chunks, max_chars)
 
 
+#: Upper sizes, in characters, of the first pieces of a streamed take. They grow
+#: so each piece plays long enough for the next, longer one to render.
+STREAM_LEAD_CHARS = (200, 400)
+
+
+def split_text_for_streaming(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) -> List[str]:
+    """``split_text_into_chunks``, but with short first pieces so sound starts early.
+
+    A lead piece only ever ends at a sentence end. Without one in reach the
+    text is split as usual, and later pieces keep their usual size.
+    """
+    rest = text.strip()
+    limit = _effective_max_chars(rest, max_chars)
+    lead: List[str] = []
+    for chars in STREAM_LEAD_CHARS if limit > 0 else ():
+        size = _effective_max_chars(rest, chars)
+        # A short remainder is not worth another join.
+        if size >= limit or len(rest) < 2 * size:
+            break
+        end = _find_last_sentence_end(_tag_probe_window(rest, size), limit=size)
+        # Very short pieces ("Yes.") render poorly and buy no time.
+        if (end + 1 < size // 4 or not _SPEAKABLE_RE.search(rest[: end + 1])
+                or _pos_in_spans(end, _bracket_tag_spans(rest))):
+            continue
+        lead.append(rest[: end + 1].strip())
+        rest = rest[end + 1:].lstrip()
+    return lead + split_text_into_chunks(rest, max_chars)
+
+
 #: A character that can actually be voiced — any letter or digit, in any
 #: script. Punctuation, brackets, quotes and dashes are not speech on their own.
 _SPEAKABLE_RE = re.compile(r"[^\W_]", re.UNICODE)
@@ -510,6 +539,63 @@ def _normalize_chunk_shapes(chunks: list) -> list:
         chunks = [c if tuple(c.shape[:-1]) == lead else c.expand(*lead, -1)
                   for c in chunks]
     return chunks
+
+
+def retry_empty_take(take, again, *, voice_is_fixed: bool):
+    """Render a piece once more when the engine returned no audio for it.
+
+    ``again`` renders with a different seed; the same one would come back empty
+    again. ``voice_is_fixed`` is False when the seed alone defines the speaker
+    (a designed voice with no reference): a new seed would change the voice in
+    the middle of a take, so the piece stays empty and is reported as dropped.
+    A failed retry never costs the audio that did render.
+    """
+    shape = getattr(take, "shape", None)
+    empty = take is None or (shape is not None and (not len(shape) or shape[-1] == 0))
+    if not empty or not voice_is_fixed:
+        return take
+    from services.inference_cancellation import raise_if_cancelled
+    from services.model_manager import report_generate_progress
+
+    raise_if_cancelled()
+    report_generate_progress()  # the empty render finished; the retry gets its own time
+    try:
+        second = again()
+    except Exception:  # noqa: BLE001 — keep the rest of the take
+        # A cancelled render is not a short one: returning here could cache it.
+        raise_if_cancelled()
+        logger.warning("Retrying a piece that rendered no audio failed", exc_info=True)
+        return take
+    shape = getattr(second, "shape", None)
+    recovered = bool(shape) and shape[-1] > 0
+    logger.info("A piece rendered no audio; one retry %s.", "recovered it" if recovered else "was empty too")
+    return second if recovered else take
+
+
+def recovering_generate(generate, seed, *, voice_is_fixed: bool):
+    """``generate`` whose first take is retried when empty, for a caller that
+    reviews takes: the recovered audio is what gets reviewed. The retry is the
+    piece's only one, so a review that then asks for a retake gets ``None``.
+    """
+    state = {"calls": 0, "retried": False}
+
+    def attempt(wanted):
+        state["calls"] += 1
+        if state["calls"] > 1:
+            return None if state["retried"] else generate(wanted)
+
+        def again():
+            state["retried"] = True
+            return generate(next_seed(seed))
+
+        return retry_empty_take(generate(wanted), again, voice_is_fixed=voice_is_fixed)
+
+    return attempt
+
+
+def next_seed(seed):
+    """The seed for a retake, or None when the take has none."""
+    return None if seed is None else (int(seed) + 1) % (2 ** 31)
 
 
 def report_dropped_chunks(dropped: list, total: int, texts=None, sink=None) -> None:

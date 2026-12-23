@@ -1300,10 +1300,42 @@ async def _finalize_duration_plan(rows, req, loop) -> None:
         await _apply_condense_pass(rows, req, loop)
 
 
+def _measured_rates(req) -> dict[str, float]:
+    """Segment id -> characters per second its own voice spoke in this dub.
+
+    An earlier render recorded how long its lines really took. Only lines of the
+    same voice on the same engine and model count, and only if they were not made to fill
+    their slot (Lip sync does that); the rest use the language table.
+    """
+    try:
+        from services.duration_planner import calibrate_cps
+        from services.omnivoice_runner import effective_engine_id
+        from services.tts_backend import active_backend_id, get_backend_class
+
+        job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
+        records = ((job or {}).get("seg_natural_durs_by_lang") or {}).get(req.target_lang) or {}
+        if not records:
+            return {}
+        engine = effective_engine_id(active_backend_id())
+        # One engine can host several models, each with its own pace.
+        model = get_backend_class(engine).configured_identity()
+        samples: dict[str | None, list] = {}
+        for record in records.values():
+            if (record.get("engine"), record.get("model")) == (engine, model) and not record.get("forced"):
+                samples.setdefault(record.get("voice"), []).append((record.get("chars", 0), record.get("dur", 0)))
+        rates = {voice: calibrate_cps(taken) for voice, taken in samples.items()}
+        voices = {str(s.id): getattr(s, "profile_id", None) or None for s in req.segments}
+        return {sid: rates[voice].cps for sid, voice in voices.items() if rates.get(voice)}
+    except Exception as e:  # noqa: BLE001 — without it the language table decides
+        logger.debug("measured speaking rate unavailable: %s", e)
+        return {}
+
+
 def _stamp_predicted_rate_ratio(translated, req) -> None:
     """Stamp a predicted ``rate_ratio`` on every row that has a known slot.
 
-    No LLM needed — just the per-language CPS table from ``services/speech_rate``.
+    No LLM needed — just this voice's measured rate, or else the per-language CPS
+    table from ``services/speech_rate``.
     The UI's ``seg-rate-badge`` reads it (Fast mode included) to show which
     segments will compress hard at generation time, so users can edit text or
     pick a heavier quality. Mutates ``translated`` in place; never raises.
@@ -1311,12 +1343,14 @@ def _stamp_predicted_rate_ratio(translated, req) -> None:
     try:
         from services.speech_rate import rate_ratio as _predict_rate_ratio
         slots = {str(s.id): getattr(s, "slot_seconds", None) for s in req.segments}
+        rates = _measured_rates(req)
         for row in translated:
             slot = slots.get(str(row["id"]))
             text = (row.get("text") or "").strip()
             if slot and text and not row.get("error"):
                 row["rate_ratio"] = round(
-                    _predict_rate_ratio(text, float(slot), req.target_lang), 3,
+                    _predict_rate_ratio(
+                        text, float(slot), req.target_lang, rates.get(str(row["id"]))), 3,
                 )
     except Exception as e:
         logger.debug("non-LLM rate_ratio prediction skipped: %s", e)
@@ -1346,7 +1380,7 @@ async def _apply_fit_pass(rows, req, slots_by_id, source_by_id, quality, loop, d
     try:
         from services.speech_rate import adjust_for_slot_many
         fits = await adjust_for_slot_many(
-            items, executor=_cpu_pool, deadline=deadline, loop=loop,
+            items, executor=_cpu_pool, deadline=deadline, loop=loop, rates=_measured_rates(req),
         )
     except Exception as e:
         logger.warning("rate-fit pass skipped: %s", e)

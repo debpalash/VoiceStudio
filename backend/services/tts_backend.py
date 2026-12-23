@@ -2817,7 +2817,9 @@ class Caramel2Backend(TTSBackend):
                 try:
                     from services.caramel2 import MetalWorker
                     from services.caramel2.mlx_engine import CaramelEngine as MLXEngine
+                    from services.model_manager import bound_mlx_cache
 
+                    bound_mlx_cache()
                     self._model = MetalWorker(MLXEngine, root)
                     return
                 except (ImportError, OSError, RuntimeError) as exc:
@@ -3443,6 +3445,10 @@ class MLXAudioBackend(TTSBackend):
     }
     DEFAULT_MODEL_KEY = "kokoro"
 
+    # Models whose finished output is above the shared 24 kHz. As in the other
+    # VoxCPM2 engines, it skips the mastering chain, which would only colour it.
+    STUDIO_RATES = {"voxcpm2": 48000}
+
     # Languages each curated model is documented to speak, as ISO 639-1 codes.
     # Drives both the language picker and the synthesis guard, so neither can
     # offer a language the model cannot say. Custom repos stay open-ended.
@@ -3521,12 +3527,19 @@ class MLXAudioBackend(TTSBackend):
     def __init__(self):
         self._generation_lock = threading.Lock()
         self._model = None
-        self._sr = 24000  # most mlx-audio engines emit 24 kHz mono
         # Env var > persisted UI choice (#981 — Model Catalogue curated-
         # model picker) > default. Mirrors active_backend_id()'s resolution
         # order exactly so power-users can still pin a model without the UI
         # silently undoing it.
         self._model_id = self.configured_identity()
+        # Fixed with the model id, so a running job never changes rate.
+        self._sr = self.rate_for(self._model_id)
+        self.applies_own_mastering = self._sr != self.rate_for("")
+
+    @classmethod
+    def rate_for(cls, model_id: str) -> int:
+        """The rate this adapter returns for ``model_id``; most models are 24 kHz mono."""
+        return cls.STUDIO_RATES.get(cls.curated_key_for(model_id) or "", 24000)
 
     @classmethod
     def configured_identity(cls) -> str:
@@ -3659,6 +3672,9 @@ class MLXAudioBackend(TTSBackend):
             from utils.espeak_data import ensure_espeak_data_path
             ensure_espeak_data_path()
         from mlx_audio.tts.utils import load_model
+        from services.model_manager import bound_mlx_cache
+
+        bound_mlx_cache()
         _harden_mlx_audio_eos_ids()
         target = self._model_id
         load_kwargs = {}
@@ -4894,6 +4910,18 @@ def voice_design_support(cls) -> Optional[bool]:
     return value if isinstance(value, bool) else None
 
 
+def speaks_in_default_voice(backend) -> bool:
+    """True when a request that names no voice still gets a fixed built-in one,
+    so its speaker does not depend on the seed."""
+    default = getattr(backend, "DEFAULT_VOICE", None)
+    try:
+        active = getattr(backend, "active_preset_voices", None)
+        voices = active() if callable(active) else preset_voices_of(type(backend))
+        return isinstance(default, str) and default in voices
+    except Exception:  # noqa: BLE001 — unknown means the seed may define the voice
+        return False
+
+
 def preset_voices_of(cls) -> list[str]:
     """Built-in voice ids an engine class exposes for selection (empty if none)."""
     voices = getattr(cls, "PRESET_VOICES", None)
@@ -5199,7 +5227,11 @@ def get_backend_class(backend_id: str) -> type[TTSBackend]:
 def output_sample_rate(backend_id: str) -> Optional[int]:
     """Read a live rate or an adapter's declared default without loading a model."""
     try:
-        if _active_instance is not None and _active_instance_id == backend_id:
+        if backend_id == "mlx-audio":
+            # The rate belongs to the selected model, which the live instance
+            # may not hold yet.
+            rate = MLXAudioBackend.rate_for(MLXAudioBackend.configured_identity())
+        elif _active_instance is not None and _active_instance_id == backend_id:
             rate = _active_instance.sample_rate
         else:
             rate = getattr(get_backend_class(backend_id), "_DEFAULT_SAMPLE_RATE", None)

@@ -121,6 +121,15 @@ class DownloadAggregator:
             cur, tot = self._byte_bars.get(key, (0, None))
             self._byte_bars[key] = (cur + int(delta or 0), tot)
 
+    def reset(self, key: object, kept: int) -> None:
+        """Restate a segmented file as the bytes actually on disk, so a retry
+        neither counts refetched bytes twice nor forgets resumed ones."""
+        with self._lock:
+            previous, total = self._byte_bars.get(key, (0, None))
+            if kept != previous:
+                self._byte_bars[key] = (int(kept), total)
+                self._samples.clear()  # a step change is not a transfer rate
+
     # ── derive ────────────────────────────────────────────────────────────
     def _bytes_done_locked(self) -> int:
         total = self._completed_bytes + sum(d for d, _ in self._byte_bars.values())
@@ -274,6 +283,17 @@ def add_bytes(
     if agg is None:
         return
     agg.add(key, delta)
+    _maybe_emit(agg)
+
+
+def reset_bytes(
+    repo_id: str, key: object, kept: int, *, target: Optional[str] = None
+) -> None:
+    """Set a segmented file's bytes to what an earlier attempt kept."""
+    agg = _get(repo_id, target or hf_progress.current_target.get())
+    if agg is None:
+        return
+    agg.reset(key, kept)
     _maybe_emit(agg)
 
 

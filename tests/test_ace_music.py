@@ -308,6 +308,7 @@ async def test_unreadable_extension_source_returns_fixed_422(monkeypatch, tmp_pa
 @pytest.mark.asyncio
 @pytest.mark.parametrize("fails", [False, True])
 async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeypatch, tmp_path, fails, music_history):
+    import asyncio
     from unittest.mock import AsyncMock
     from weakref import ref
 
@@ -384,8 +385,14 @@ async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeyp
 
     async def finalize(audio, rate, **_):
         assert audio.shape[-1] > 48000
-        assert source_tensor is not None and source_tensor() is None
-        assert rendered_tensor is not None and rendered_tensor() is None
+        # The worker thread drops its own reference just after handing over the
+        # result, so the event loop can get here a moment earlier.
+        assert source_tensor is not None and rendered_tensor is not None
+        for _ in range(200):
+            if source_tensor() is None and rendered_tensor() is None:
+                break
+            await asyncio.sleep(0.01)
+        assert source_tensor() is None and rendered_tensor() is None
         # The source is no longer needed once the new waveform is assembled.
         insert("result", 5)
         generation._prune_history_over_cap(keep_id="result")

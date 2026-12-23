@@ -1,0 +1,1 @@
+CosyVoice GGUF and audio.cpp no longer give up on a slow chunk while their server is still working, and a cancelled or abandoned render now stops that server instead of leaving it holding the device (#4944)
