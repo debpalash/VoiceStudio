@@ -87,5 +87,5 @@ Without this worker the desktop picker offers the two Parakeet ONNX models. The 
 - Voice blending updates when the selected voices, blend ratio or profile list changes. Typing in the script leaves the voice list alone.
 - Stories checks sound effects availability when the soundtrack editor is open and has effect cues. Closing it pauses checks and keeps the draft.
 - Verified dubbing can batch compatible first takes on engines with native batching. Each cue still gets its own check and any needed retry. If a batch times out and inference stops within five seconds, the verified dub continues one cue at a time. Replacing a recording refreshes the speaker comparison and prevents reuse of takes made while the reference was changing. Fixed-seed takes remain serial.
-- Extending a music track keeps stereo samples interleaved through WAV export to avoid extra copies of the full track.
+- Music extension decodes and joins the source in a single worker call. The source buffer is released before export, and stereo samples stay interleaved to avoid extra copies.
 - The model catalogue checks platform tags once per request and reuses the bundled licence registry and digest until the file changes. Licence acceptance is still checked per model.

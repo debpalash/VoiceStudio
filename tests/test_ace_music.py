@@ -360,6 +360,17 @@ async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeyp
     async def mark(audio, _rate, **_):
         return audio
 
+    # The event loop may resume while an executor still owns its completed
+    # work item. Reproduce that ordering even on a fast worker.
+    completed = []
+    to_thread = music.asyncio.to_thread
+
+    async def retain_work_item(fn, *args, **kwargs):
+        result = await to_thread(fn, *args, **kwargs)
+        completed.append((fn, args, result))
+        return result
+
+    monkeypatch.setattr(music.asyncio, "to_thread", retain_work_item)
     read_source = ace_music.read_source
     source_tensor = None
 
