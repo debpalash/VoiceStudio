@@ -519,24 +519,28 @@ WHISPER_LONG_FORM_OPTIONS = {"condition_on_previous_text": False}
 _WHISPER_WINDOW_TOKENS = 224
 #: A few tokens below the limit: end markers and re-encoding shift the count.
 _WHISPER_WINDOW_FULL = _WHISPER_WINDOW_TOKENS - 8
-#: Languages whose speech filled a window: they skip the batched pass next time.
+#: Languages the sequential decoder had to rescue: they skip the batched pass next
+#: time, which would only be thrown away again.
 _dense_languages: set[str] = set()
 
 
-def _window_ran_out(token_count: int, text: str, language: str | None) -> bool:
+def _is_repetition_loop(text: str) -> bool:
+    """Does ``text`` end in one phrase written at least three times in a row?
+
+    Compares characters, not words: Burmese, Khmer and Chinese have no spaces.
+    """
+    written = "".join((text or "").split()).rstrip("\ufffd")  # a character cut in half
+    tail = written[-min(90, len(written) // 2):] if len(written) > 1 else ""
+    return any(tail[size:] == tail[:-size] for size in range(1, len(tail) // 3 + 1))
+
+
+def _window_ran_out(token_count: int, text: str) -> bool:
     """Did a batched window stop at the token limit while still writing speech?
 
     A decoder stuck repeating itself fills it too, but that is one bad window,
     not lost speech worth decoding a long file again for.
     """
-    if token_count < _WHISPER_WINDOW_FULL:
-        return False
-    tail = (text or "").split()[-7:-1]  # the last word may be cut in half
-    if len(tail) >= 4 and len(set(tail)) <= 2:
-        return False
-    if language:
-        _dense_languages.add(language)
-    return True
+    return token_count >= _WHISPER_WINDOW_FULL and not _is_repetition_loop(text)
 
 
 def _token_limit_watcher(base: type) -> type:
@@ -552,12 +556,8 @@ def _token_limit_watcher(base: type) -> type:
         def generate_segment_batched(self, features, tokenizer, options):
             encoded, outputs = super().generate_segment_batched(features, tokenizer, options)
             if any(
-                [
-                    _window_ran_out(
-                        len(out["tokens"]), tokenizer.decode(out["tokens"]),
-                        getattr(tokenizer, "language_code", None))
-                    for out in outputs
-                ]
+                _window_ran_out(len(out["tokens"]), tokenizer.decode(out["tokens"]))
+                for out in outputs
             ):
                 self.ran_out_of_tokens = True
             return encoded, outputs
@@ -1439,13 +1439,15 @@ class WhisperXBackend(ASRBackend):
         try:
             segments, info = self._asr.model.transcribe(
                 audio, vad_filter=True, **WHISPER_LONG_FORM_OPTIONS, **request)
-            return {
-                "segments": [
-                    {"text": seg.text, "start": seg.start, "end": seg.end}
-                    for seg in _collect_segments(segments)
-                ],
-                "language": info.language,
-            }
+            heard = [
+                {"text": seg.text, "start": seg.start, "end": seg.end}
+                for seg in _collect_segments(segments)
+            ]
+            if not any(seg["text"].strip() for seg in heard):
+                logger.info("sequential decode heard no speech; using the batched text")
+                return None
+            _dense_languages.add(info.language)
+            return {"segments": heard, "language": info.language}
         except InferenceCancelled:
             raise
         except Exception as e:  # noqa: BLE001 - the batched text is still usable
@@ -1477,10 +1479,8 @@ class WhisperXBackend(ASRBackend):
                 result = self._asr.transcribe(audio, **request)
             # Each segment is one whole window until alignment splits it.
             if result is None or any(
-                [
-                    _window_ran_out(self._token_count(text), text, result.get("language"))
-                    for text in (seg.get("text") or "" for seg in result.get("segments") or [])
-                ]
+                _window_ran_out(self._token_count(text), text)
+                for text in (seg.get("text") or "" for seg in result.get("segments") or [])
             ):
                 result = (
                     self._decode_sequentially(audio, request)
@@ -1745,7 +1745,7 @@ class FasterWhisperBackend(ASRBackend):
             **WHISPER_LONG_FORM_OPTIONS,
             **whisper_request_options(language, initial_prompt, temperature, task),
         )
-        segments = info = None
+        segments = info = cut_off = None
         pipeline = None if language in _dense_languages else self._batched_pipeline()
         if pipeline is not None:
             try:
@@ -1768,7 +1768,7 @@ class FasterWhisperBackend(ASRBackend):
                 ]
                 if ran_out:
                     logger.info("faster-whisper reached Whisper's text limit; decoding sequentially")
-                    segments = info = None
+                    cut_off, segments = (segments, info), None
             except InferenceCancelled:
                 raise
             except Exception as e:  # noqa: BLE001 — any batched failure → sequential path
@@ -1779,8 +1779,24 @@ class FasterWhisperBackend(ASRBackend):
                 self._batched = False
                 segments = info = None
         if segments is None:
-            segments_iter, info = self._model.transcribe(audio_path, **decode_kwargs)
-            segments = _collect_segments(segments_iter)
+            try:
+                segments_iter, info = self._model.transcribe(audio_path, **decode_kwargs)
+                segments = _collect_segments(segments_iter)
+            except InferenceCancelled:
+                raise
+            except Exception as e:  # noqa: BLE001 - re-raised unless batched text exists
+                if cut_off is None:
+                    raise
+                from core.scrub import scrub_text
+                logger.warning(
+                    "sequential decode failed (%s: %s); keeping the batched text",
+                    type(e).__name__, scrub_text(str(e)))
+                segments = []
+            if cut_off is not None:
+                if any((seg.text or "").strip() for seg in segments):
+                    _dense_languages.add(info.language)
+                else:
+                    segments, info = cut_off
         # Normalise to the shape segment_transcript(...) expects: a dict with
         # `chunks` (for backwards compat with mlx output) AND `segments` +
         # `language` (so callers that peek at language metadata keep working).

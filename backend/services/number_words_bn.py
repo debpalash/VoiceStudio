@@ -16,6 +16,7 @@ numbers carrying a Bengali ending (৫টি is পাঁচটি, ১ম is �
 from __future__ import annotations
 
 import re
+import unicodedata
 
 _BELOW_HUNDRED = (
     "শূন্য এক দুই তিন চার পাঁচ ছয় সাত আট নয় "
@@ -85,12 +86,12 @@ def percent(raw: str) -> str:
 _BEFORE = r"(?<![\w.,:/$%*+-])"
 _AFTER = r"(?![\w:/*-]|[.,]\d)"
 # Indian (১,২৫,০০০) or Western (125,000) grouping; "3,4" is a list, not an amount.
-_GROUPED_RE = re.compile(_BEFORE + r"(\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:,\d{3})+)" + _AFTER)
+_GROUPED_RE = re.compile(_BEFORE + r"(\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:,\d{3})+)(\s?%)?" + _AFTER)
 # A leading zero, or a run too long for the shared integer rule, is an identifier.
-_CODE_RE = re.compile(_BEFORE.replace("+", "") + r"\+?((?!\d*%)(?:0\d+|\d{7,}))" + _AFTER)
+_CODE_RE = re.compile(_BEFORE.replace("+", "") + r"\+?((?!\d*%)(?:[0০]\d+|\d{7,}))" + _AFTER)
 # Endings written straight onto a number. Any other glued letters stay untouched.
 _ENDING_RE = re.compile(
-    _BEFORE + r"(?!0\d)(\d{1,6})(-?(?:টির|টার|টিকে|টায়|টি|টা|জনের|জনকে|জন|খানা|বার|এর|তে|ই))(?!\w)"
+    _BEFORE + r"(?![0০]\d)(\d{1,6})(-?(?:টির|টার|টিকে|টায়|টি|টা|জনের|জনকে|জন|খানা|বার|এর|তে|ই))(?!\w)"
 )
 _ORDINALS = {
     1: ("ম", "প্রথম"), 2: ("য়", "দ্বিতীয়"), 3: ("য়", "তৃতীয়"), 4: ("র্থ", "চতুর্থ"),
@@ -100,12 +101,12 @@ _ORDINALS = {
 _ORDINAL_RE = re.compile(
     _BEFORE + r"(\d{1,2})(ম|\u09af\u09bc|\u09df|র্থ|ষ্ঠ)(?!\w)"
 )
-_COMBINING = "\u0981\u0982\u0983\u09bc\u09be-\u09cd\u09d7"
-_MARK_NEXT = re.compile(f"[{_COMBINING}]")
 
 
 def _standalone(m: re.Match) -> bool:
-    return not _MARK_NEXT.match(m.string, m.end())
+    """Vowel signs are not ``\\w``, so a number stuck to one is checked for here."""
+    around = m.string[max(m.start() - 1, 0):m.start()] + m.string[m.end():m.end() + 1]
+    return not any(unicodedata.category(ch).startswith("M") for ch in around)
 
 
 def rewrite_first(text: str) -> str:
@@ -116,9 +117,10 @@ def rewrite_first(text: str) -> str:
         value = int(raw.replace(",", ""))
         if not _standalone(m) or int(raw[0]) == 0 or value > _MAX:
             return m.group(0)
-        if "%" in m.string[m.end():m.end() + 2].strip()[:1]:
-            return raw.replace(",", "")
-        return cardinal(value)
+        if m.group(2):
+            return percent(str(value))
+        # A percent sign left out of the match is glued to more text.
+        return m.group(0) if m.string.startswith("%", m.end()) else cardinal(value)
 
     def code(m: re.Match) -> str:
         return digits(m.group(1)) if _standalone(m) else m.group(0)

@@ -35,7 +35,7 @@ Voice cloning, conversion, music and narration each gain a way to check the resu
 
 ### Fixed
 
-- Importing a PDF into Audiobook keeps words apart that used to run together, and a crafted PDF can no longer use up the computer's memory (#4930)
+- Importing a PDF into Audiobook keeps words apart that used to run together, and the PDF reader includes the latest fixes for files crafted to use up memory (#4930)
 - Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
 - Audiobook imports stop reading oversized or booby-trapped EPUB files before they can fill memory (#4923) — thanks @nikhilxbuild!
 - Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
@@ -88,7 +88,7 @@ Voice cloning, conversion, music and narration each gain a way to check the resu
 
 ### Fixed
 
-- Importing a PDF into Audiobook keeps words apart that used to run together, and a crafted PDF can no longer use up the computer's memory (#4930)
+- Importing a PDF into Audiobook keeps words apart that used to run together, and the PDF reader includes the latest fixes for files crafted to use up memory (#4930)
 - Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
 - Audiobook imports stop reading oversized or booby-trapped EPUB files before they can fill memory (#4923) — thanks @nikhilxbuild!
 - Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
