@@ -10,6 +10,9 @@
 !include LogicLib.nsh
 
 !define KEEP_SUFFIX ".voicestudio-keep"
+; Names the install folder while its files are aside. The old uninstaller removes the
+; app's own entry, so without this a retry after a cut-off update could not find them.
+!define KEEP_RECORD "Software\${APP_GUID}-kept-files"
 
 Var keepFrom      ; folder about to be deleted
 Var keepAside     ; where its user files wait
@@ -17,6 +20,7 @@ Var keepFailed    ; an entry that could not be moved, or ""
 Var keepName
 Var keepFind
 Var keepTry
+Var keepLeft      ; 1 when some files could not be moved back
 Var keepErrors    ; the caller's error flag, which uninstall results travel in
 
 ; Sets $R9 to 1 when $keepName is one of the app's own files, else 0. Everything
@@ -73,6 +77,30 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
 !macroend
 
 !macro keepFunctions UN
+  ; Moves everything in $R7 back into $keepFrom. Never replaces what is there.
+  Function ${UN}keepRestoreFolder
+    ${If} ${FileExists} "$R7\*.*"
+      CreateDirectory "$keepFrom"
+      StrCpy $R6 "$keepFrom"
+      FindFirst $keepFind $keepName "$R7\*.*"
+      ${DoWhile} $keepName != ""
+        ${If} $keepName != "."
+        ${AndIf} $keepName != ".."
+        ${AndIfNot} ${FileExists} "$keepFrom\$keepName"
+          !insertmacro keepMove
+        ${EndIf}
+        FindNext $keepFind $keepName
+      ${Loop}
+      FindClose $keepFind
+      ; Fails while something is left in it, which is what we want.
+      RMDir "$R7"
+      ${If} ${FileExists} "$R7\*.*"
+        StrCpy $keepLeft 1
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Some of your files could not be moved back to $keepFrom. They are safe in $R7." /SD IDOK
+      ${EndIf}
+    ${EndIf}
+  FunctionEnd
+
   Function ${UN}keepUserFilesBack
     StrCpy $keepErrors 0
     ${If} ${Errors}
@@ -81,33 +109,28 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
     Push $R0
     Push $R6
     Push $R7
+    StrCpy $keepLeft 0
     ${If} $keepFrom != ""
-      ; Also folders left by an update that was cut off, for example by a power cut.
+      ; This run's files first: an older leftover must not take their place.
+      ${If} $keepAside != ""
+        StrCpy $R7 "$keepAside"
+        Call ${UN}keepRestoreFolder
+      ${EndIf}
+      ; Then folders left by an update that was cut off, for example by a power cut.
       StrCpy $R0 0
       ${While} $R0 < 10
         StrCpy $R7 "$keepFrom${KEEP_SUFFIX}$R0"
-        ${If} ${FileExists} "$R7\*.*"
-          CreateDirectory "$keepFrom"
-          StrCpy $R6 "$keepFrom"
-          FindFirst $keepFind $keepName "$R7\*.*"
-          ${DoWhile} $keepName != ""
-            ${If} $keepName != "."
-            ${AndIf} $keepName != ".."
-            ${AndIfNot} ${FileExists} "$keepFrom\$keepName"
-              !insertmacro keepMove
-            ${EndIf}
-            FindNext $keepFind $keepName
-          ${Loop}
-          FindClose $keepFind
-          ; Fails while something is left in it, which is what we want.
-          RMDir "$R7"
-          ${If} ${FileExists} "$R7\*.*"
-            MessageBox MB_OK|MB_ICONEXCLAMATION "Some of your files could not be moved back to $keepFrom. They are safe in $R7." /SD IDOK
-          ${EndIf}
+        ${If} $R7 != $keepAside
+          Call ${UN}keepRestoreFolder
         ${EndIf}
         IntOp $R0 $R0 + 1
       ${EndWhile}
+      ${If} $keepLeft == 0
+      ${AndIf} ${FileExists} "$keepFrom\*.*"
+        DeleteRegKey SHELL_CONTEXT "${KEEP_RECORD}"
+      ${EndIf}
     ${EndIf}
+    StrCpy $keepAside ""
     Pop $R7
     Pop $R6
     Pop $R0
@@ -125,6 +148,7 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
     Push $R8
     Push $R9
     StrCpy $keepFailed ""
+    StrCpy $keepAside ""
     ${If} $keepFrom != ""
     ${AndIf} ${FileExists} "$keepFrom\*.*"
       StrCpy $R0 0
@@ -141,6 +165,7 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
           !insertmacro keepIsOurs
           ${If} $R9 == 0
             CreateDirectory "$keepAside"
+            WriteRegStr SHELL_CONTEXT "${KEEP_RECORD}" "Folder" "$keepFrom"
             !insertmacro keepMove
             ${If} $keepFailed != ""
               ${ExitDo}
@@ -164,6 +189,9 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
   !insertmacro keepFunctions ""
 
   !macro customBeforeUninstallOldVersion ROOT_KEY
+    ; First finish an update that was cut off, wherever this one installs to.
+    ReadRegStr $keepFrom SHELL_CONTEXT "${KEEP_RECORD}" "Folder"
+    Call keepUserFilesBack
     !insertmacro readReg $keepFrom "${ROOT_KEY}" "${INSTALL_REGISTRY_KEY}" InstallLocation
     Call keepUserFilesAside
     ${If} $keepFailed != ""

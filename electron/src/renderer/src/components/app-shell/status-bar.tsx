@@ -41,6 +41,7 @@ import {
   resolveRuntimeHealth,
   restingEngineState,
   type SidebarModelStatus,
+  dictationState,
 } from './status-runtime';
 import { useAsrModelMissing } from './use-asr-model-missing';
 import { PerformanceProfile } from '@/components/performance-profile';
@@ -480,17 +481,18 @@ export function StatusBar({
       problem: undefined,
       runtime:
         loadedCapture?.checkpoint === dictation.data?.model_id ? loadedCapture?.device : undefined,
-      state: dictation.isPending
-        ? 'engineRuntime.loading'
-        : dictation.isError
-          ? 'modelSettings.unavailable'
-          : dictation.data?.enabled && dictation.data.available && dictation.data.model?.installed
-            ? activities.dictation > 0
-              ? 'engineRuntime.working'
-              : loadedCapture?.checkpoint === dictation.data?.model_id
-                ? 'engineRuntime.ready'
-                : 'engineRuntime.idle'
-            : 'engineSidebar.inactive',
+      state: dictationState({
+        pending: dictation.isPending,
+        failed: dictation.isError,
+        ready: Boolean(
+          dictation.data?.enabled &&
+          dictation.data.available &&
+          dictation.data.model?.installed &&
+          engineFamilyState(data, 'asr')?.enabled !== false,
+        ),
+        working: activities.dictation > 0,
+        loaded: loadedCapture?.checkpoint === dictation.data?.model_id,
+      }),
     },
     {
       family: 'diarisation',

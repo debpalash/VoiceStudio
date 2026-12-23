@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EnginesResponse } from '@/lib/api/types';
 import { engineFamilyState } from '@/hooks/use-engines';
 import {
+  dictationState,
   isResidentAsrModel,
   resolveRuntimeHealth,
   restingEngineState,
@@ -96,4 +97,10 @@ describe('resident speech-to-text rows', () => {
     expect(isResidentAsrModel('asr')).toBe(true);
     expect(isResidentAsrModel('diarization')).toBe(false);
   });
+});
+
+it('shows dictation as inactive unless it can run', () => {
+  const row = { pending: false, failed: false, ready: true, working: false, loaded: true };
+  expect(dictationState(row)).toBe('engineRuntime.ready');
+  expect(dictationState({ ...row, ready: false })).toBe('engineSidebar.inactive');
 });

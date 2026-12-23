@@ -523,7 +523,12 @@ export function TranscriptionsPage() {
                 </div>
                 {mode === 'accurate' && speechToTextOff && (
                   <div className="flex justify-center px-6 py-3">
-                    <SpeechToTextOff onEnabled={() => void accurateReadiness.refetch()} />
+                    <SpeechToTextOff
+                      onEnabled={() => {
+                        live.enabled();
+                        void accurateReadiness.refetch();
+                      }}
+                    />
                   </div>
                 )}
                 {mode === 'accurate' &&

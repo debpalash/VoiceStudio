@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 const windows = process.platform === 'win32';
 const electron = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const name = 'VoiceStudio Keep Test';
+const guid = '7c1d5b0e-9f0a-4a55-8a0c-6f3f0e5d4962';
+const record = `HKCU\\Software\\${guid}-kept-files`;
 const DATA = join('Environment', 'VoiceStudio', 'data', 'voices', 'mine.wav');
 
 /** A stand-in app with the file layout of a packaged Electron app. */
@@ -52,6 +54,7 @@ async function buildInstaller(scratch, version, protectedFiles) {
       artifactName: `setup-${version}.exe`,
       win: { target: ['nsis'], signExecutable: false },
       nsis: {
+        guid,
         oneClick: false,
         perMachine: false,
         allowToChangeInstallationDirectory: true,
@@ -84,6 +87,7 @@ test('an update and an uninstall keep the files a user stored in the install fol
   timeout: 600_000,
 }, async (t) => {
   const scratch = mkdtempSync(join(realpathSync.native(tmpdir()), 'vs-keep-'));
+  if (windows) t.after(() => spawnSync('reg', ['delete', record, '/f']));
   t.after(() => rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }));
   // Released versions have no protection of their own, so 1.0.0 is built without it.
   const old = await buildInstaller(scratch, '1.0.0', false);
@@ -148,6 +152,30 @@ test('an update and an uninstall keep the files a user stored in the install fol
     assert.equal(readFileSync(mine, 'utf8'), 'my voice');
     assert.equal(appVersion(), '1.2.0');
     assert.deepEqual(beside(), []);
+  });
+
+  await t.test('older files left aside never replace the current ones', () => {
+    const left = `${folder}.voicestudio-keep0`;
+    mkdirSync(join(left, 'Environment'), { recursive: true });
+    writeFileSync(join(left, 'Environment', 'stale.txt'), 'stale');
+    assert.equal(install(next, '--updated'), 0);
+    assert.equal(readFileSync(mine, 'utf8'), 'my voice');
+    assert.equal(readFileSync(join(left, 'Environment', 'stale.txt'), 'utf8'), 'stale', 'kept, not deleted');
+    rmSync(left, { recursive: true, force: true });
+  });
+
+  await t.test('a retry finds them after the old version is already gone', () => {
+    // As a power cut leaves it: files aside, app and its registry entry removed.
+    const left = `${folder}.voicestudio-keep0`;
+    run(uninstaller, '/S', `_?=${folder}`);
+    rmSync(uninstaller, { force: true });
+    renameSync(folder, left);
+    assert.equal(spawnSync('reg', ['add', record, '/v', 'Folder', '/d', folder, '/f']).status, 0);
+    assert.equal(install(next), 0);
+    assert.equal(readFileSync(mine, 'utf8'), 'my voice');
+    assert.equal(appVersion(), '1.2.0');
+    assert.deepEqual(beside(), []);
+    assert.notEqual(spawnSync('reg', ['query', record]).status, 0, 'nothing is left to recover');
   });
 
   await t.test('uninstalling removes the app and keeps them', () => {

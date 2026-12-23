@@ -26,7 +26,11 @@ it('turns speech to text on and resumes a dub that stopped because it was off', 
         recoverWithInstalledAsr={vi.fn()}
         recoveringAsr={false}
         session={
-          { asrModelMissing: { error: 'asr_disabled' }, recovery: 'transcribing' } as DubSession
+          {
+            jobId: 'job-1',
+            asrModelMissing: { error: 'asr_disabled' },
+            recovery: 'transcribing',
+          } as DubSession
         }
       />
     </QueryClientProvider>,
@@ -34,7 +38,8 @@ it('turns speech to text on and resumes a dub that stopped because it was off', 
   expect(screen.getByText('asr_missing.off')).toBeInTheDocument();
   expect(screen.queryByText('choose')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'modelSettings.asr_enabled' }));
-  await waitFor(() => expect(mock.resume).toHaveBeenCalledTimes(1));
+  // Names its video, so a video opened meanwhile is not resumed instead.
+  await waitFor(() => expect(mock.resume).toHaveBeenCalledWith('job-1'));
   expect(mock.api).toHaveBeenCalledWith(
     '/engines/asr/enabled',
     expect.objectContaining({ body: JSON.stringify({ enabled: true }) }),

@@ -198,6 +198,7 @@ def test_a_phone_that_reconnects_does_not_restart_its_transcription(dub, waiting
 
 def test_choosing_another_speech_model_transcribes_again(dub, monkeypatch, tmp_path):
     from core import prefs
+    from services import asr_backend
 
     monkeypatch.setattr(prefs, "_PREFS_PATH", str(tmp_path / "prefs.json"))
     dub.release.set()
@@ -214,6 +215,10 @@ def test_choosing_another_speech_model_transcribes_again(dub, monkeypatch, tmp_p
         assert await ask() == 2
         monkeypatch.setenv("ASR_MODEL_FASTER", "org/pinned-model")
         assert await ask() == 3
+        prefs.set_("performance_profile", {"asr": "quality"})
+        assert await ask() == 4
+        monkeypatch.setattr(asr_backend, "resolve_openai_compat_asr_model", lambda: "other")
+        assert await ask() == 5
 
     asyncio.run(scenario())
 

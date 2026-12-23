@@ -52,3 +52,18 @@ const RESIDENT_ASR_IDS = new Set(['asr', 'capture-asr', 'transcription-asr']);
 export function isResidentAsrModel(id: string) {
   return RESIDENT_ASR_IDS.has(id);
 }
+
+export function dictationState(row: {
+  pending: boolean;
+  failed: boolean;
+  /** Turned on with an installed model, and speech to text itself is on. */
+  ready: boolean;
+  working: boolean;
+  loaded: boolean;
+}) {
+  if (row.pending) return 'engineRuntime.loading';
+  if (row.failed) return 'modelSettings.unavailable';
+  if (!row.ready) return 'engineSidebar.inactive';
+  if (row.working) return 'engineRuntime.working';
+  return row.loaded ? 'engineRuntime.ready' : 'engineRuntime.idle';
+}

@@ -143,7 +143,10 @@ All tabs work without pairing once on-device models are installed (see M2); the 
      `/dub/transcribe/*` and `/dub/translate`. A take
      whose phone lost its connection is still finished and saved to history.
    - After a lost connection, send the same transcribe or translate request again:
-     it joins the run in progress or returns its finished result.
+     it joins the run in progress or returns its finished result. A finished
+     transcript is kept for 6 hours and a translation for 15 minutes, until the
+     computer restarts or the settings behind it change; after that the same
+     request starts new work.
 4. **Voices**
    - List/search profiles, play preview, create a clone: record (mic) or pick
      audio file → upload as the clone endpoint expects (see OpenAPI

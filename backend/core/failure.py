@@ -295,6 +295,23 @@ _HINTS: dict[str, str] = {
 _OFFICIAL_HF_ENDPOINTS = {"https://huggingface.co", "https://hf.co"}
 
 
+#: REFERENCE_STT_MISSING also covers "the user turned speech to text off", where
+#: installing a model is the wrong advice. Clients recognise this wording.
+_STT_TURNED_OFF = "because speech to text is turned off"
+_REFERENCE_STT_OFF_HINT = (
+    f"This voice has no transcript, and none can be written {_STT_TURNED_OFF}. "
+    "Type what the reference clip says into the transcript box, or turn speech to "
+    "text on in Settings > Models > Speech to text, then generate again."
+)
+
+
+def public_hint_for_failure(topic: str, error: object) -> str:
+    """:func:`public_hint_for_topic`, for the cause ``error`` names."""
+    if topic == "REFERENCE_STT_MISSING" and _STT_TURNED_OFF in str(error).lower():
+        return _REFERENCE_STT_OFF_HINT
+    return public_hint_for_topic(topic)
+
+
 def public_hint_for_topic(topic: str) -> str:
     """Data-independent response guidance for a stable failure topic."""
     if topic == "HF_MIRROR_UNREACHABLE":

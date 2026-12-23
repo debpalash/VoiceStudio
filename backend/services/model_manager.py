@@ -3289,6 +3289,8 @@ def _load_model_sync():
                     "and install it again; or set OMNIVOICE_PRELOAD_TTS_ASR=0 "
                     "to stop preloading it alongside TTS."
                 ) from asr_exc
+            if not asr_enabled():  # turned off while it loaded
+                _model.release_reference_asr()
 
         # FlashInfer opt-in (upstream k2-fsa port): packed CFG attention +
         # fused kernels, ~2x on upstream's benchmarks. Applied INSTEAD of

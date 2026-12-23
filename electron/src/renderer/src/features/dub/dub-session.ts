@@ -3265,8 +3265,10 @@ export function canTranscribeDub(
   );
 }
 
-export async function resumeDub() {
+/** Continues the interrupted dub. `forJob` skips it once another video was opened. */
+export async function resumeDub(forJob?: string | null) {
   const { recovery, taskId, jobId } = dubSession.state;
+  if (forJob !== undefined && forJob !== jobId) return;
   if (!recovery || !jobId || (recovery !== 'transcribing' && !taskId)) return;
   if (recovery === 'transcribing') {
     await run('transcribing', (signal, observeRequest) =>

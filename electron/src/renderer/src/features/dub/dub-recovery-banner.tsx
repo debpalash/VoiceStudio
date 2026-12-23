@@ -43,7 +43,7 @@ export function DubRecoveryBanner({
         </p>
       </div>
       {off ? (
-        <EnableSpeechToTextButton onEnabled={() => void resumeDub()} />
+        <EnableSpeechToTextButton onEnabled={() => void resumeDub(session.jobId)} />
       ) : session.asrModelMissing ? (
         installedAsrModel ? (
           <Button

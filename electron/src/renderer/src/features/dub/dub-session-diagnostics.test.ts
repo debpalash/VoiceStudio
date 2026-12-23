@@ -378,3 +378,10 @@ it('still reports a freshly submitted task without reading historical event page
   await waitFor(() => expect(fixture.capture).toHaveBeenCalledOnce());
   expect(eventReads).toBe(0);
 });
+
+it('does not resume another video than the one asked for', async () => {
+  dubSession.setState((current) => ({ ...current, recovery: 'transcribing', taskId: null }));
+  const before = dubSession.state;
+  await resumeDub('a-replaced-video');
+  expect(dubSession.state).toBe(before);
+});

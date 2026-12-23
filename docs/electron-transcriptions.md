@@ -18,8 +18,11 @@ dictation engine is unavailable, use Settings > Models > Dictation to recover it
 
 **Settings > Models > Speech to text > Enable speech to text** turns the whole
 capability off or on; it is on by default. While it is off, transcription,
-dictation, dubbing transcription, voice conversion, narration checks and automatic
-reference transcripts do not run, and the API answers `409` with `asr_disabled`.
+dictation, dubbing transcription, voice conversion that re-speaks the recording,
+narration checks and automatic reference transcripts do not run. Direct voice
+conversion (**Keep my delivery**) needs no transcript and still works. Requests answer
+`409` with `asr_disabled`; the live dubbing stream and the dictation socket send the
+same code as an error event.
 The app says it is turned off and offers a button to turn it on. Loaded recognizers
 are released, one in use after it finishes. Downloaded models and the selected
 engine are kept, so turning it back on restores the previous setup without a

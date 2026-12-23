@@ -489,6 +489,14 @@ def profile_state(choice: str | None = None) -> dict:
 
 
 
+def chosen_tier(family: str) -> str | None:
+    """The preset as the user picked it. Unlike :func:`requested_tier`, "auto" is not
+    measured, so the answer changes only when the user changes it."""
+    from core import prefs
+    stored = prefs.get(_PERFORMANCE_PROFILE_KEY, {})
+    return stored.get(family, stored.get("global")) if isinstance(stored, dict) else None
+
+
 def requested_tier(family: str) -> str | None:
     """None preserves existing workflow defaults until a user picks a preset."""
     from core import prefs

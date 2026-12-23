@@ -307,3 +307,31 @@ def test_saving_a_profile_leaves_the_tts_model_alone(monkeypatch):
     )
     _off()
     assert asyncio.run(profiles._auto_transcribe_reference("clip.wav")) == ""
+
+
+def test_turning_off_during_a_cold_load_keeps_nothing_in_memory(monkeypatch):
+    backend = SimpleNamespace(id="whisper", _model_name="m")
+    monkeypatch.setattr(asr_backend, "get_active_asr_backend", lambda: backend)
+
+    def load(**_kwargs):
+        _off()
+        return backend
+
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", load)
+    assert asr_backend._load_warm_transcription_backend(require_installed=False) is backend
+    assert asr_backend.warm_transcription_backend() is None
+
+
+def test_the_public_error_says_off_not_install_a_model(clone_model):
+    from core.public_errors import classified_request_detail, public_exception_response
+
+    _off()
+    with pytest.raises(Exception) as refused:
+        clone_model.create_voice_clone_prompt("clip.wav")
+    detail = classified_request_detail(str(refused.value))
+    assert detail["docs_topic"] == "REFERENCE_STT_MISSING"
+    for text in (detail["message"], detail["hint"],
+                 public_exception_response(refused.value, fallback="Failed.")["detail"]):
+        # electron/src/shared/utils/generationFailureMessage.ts matches this wording.
+        assert "because speech to text is turned off" in text
+        assert "install" not in text

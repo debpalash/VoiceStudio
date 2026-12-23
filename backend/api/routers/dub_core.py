@@ -3218,8 +3218,15 @@ def _speech_choice() -> str:
     transcription; unrelated settings must not restart a long one."""
     from core import prefs
 
+    from services import asr_backend, performance_profiles
+
     env = {key: value for key, value in os.environ.items() if "ASR_" in key}
-    chosen = json.dumps([prefs.with_prefix("asr_"), env], sort_keys=True, default=str)
+    chosen = json.dumps([
+        prefs.with_prefix("asr_"), env,
+        asr_backend.resolve_openai_compat_asr_base_url(),
+        asr_backend.resolve_openai_compat_asr_model(),
+        performance_profiles.chosen_tier("asr"),
+    ], sort_keys=True, default=str)
     return hashlib.sha256(chosen.encode()).hexdigest()
 
 
