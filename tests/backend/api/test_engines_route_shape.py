@@ -822,8 +822,10 @@ def test_engine_health_subprocess_success(fresh_app, monkeypatch):
     assert body["latency_ms"] >= 0.0
 
 
-def test_engine_health_in_process_falls_back_to_is_available(fresh_app):
+def test_engine_health_in_process_falls_back_to_is_available(fresh_app, cpu_host):
     """No health_check method on OmniVoiceBackend → fall back to is_available."""
+    # cpu_host: on Apple Silicon "omnivoice" resolves to the MPS sidecar, and
+    # this health check would start a real child process that outlives the test.
     client = _client(fresh_app)
     r = client.get("/engines/omnivoice/health")
     assert r.status_code == 200

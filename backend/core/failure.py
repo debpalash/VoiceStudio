@@ -64,6 +64,7 @@ NO_AUDIO_TRACK_MESSAGE = (
 class NoAudioTrackError(ValueError):
     """The input media has no audio stream — nothing to extract, transcribe or clone."""
 
+    diagnostic_expected = True
     code = "no_audio_track"
     docs_topic = "NO_AUDIO_TRACK"
 
@@ -80,6 +81,7 @@ INVALID_MEDIA_FILE_MESSAGE = (
 class InvalidMediaFileError(ValueError):
     """The source container is incomplete or unreadable before any dub work."""
 
+    diagnostic_expected = True
     code = "invalid_media_file"
     docs_topic = "INVALID_MEDIA_FILE"
 
@@ -98,6 +100,7 @@ SOURCE_LANGUAGE_REQUIRED_MESSAGE = (
 class SourceLanguageRequiredError(ValueError):
     """ASR reported no language and nobody chose one, so there is nothing to translate from."""
 
+    diagnostic_expected = True
     code = "source_language_required"
     docs_topic = "SOURCE_LANGUAGE_REQUIRED"
 
@@ -147,6 +150,7 @@ class ReferenceTranscriptRequiredError(ValueError):
     an owned message; the raw engine text never reaches the stream frame.
     """
 
+    diagnostic_expected = True
     code = "reference_transcript_required"
     docs_topic = "REFERENCE_TRANSCRIPT_REQUIRED"
 

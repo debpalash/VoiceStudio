@@ -663,3 +663,20 @@ def test_classic_transcript_less_clone_carries_a_localizable_code(
     detail = res.json()["detail"]
     assert detail["code"] == "reference_transcript_required"
     assert detail["message"] == REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE
+
+
+@pytest.mark.parametrize("fail_exception,handled", [(None, False), ("expected", True)])
+def test_stream_error_frame_marks_expected_outcomes(
+    client, monkeypatch, no_omnivoice_model, fail_exception, handled
+):
+    """The renderer skips its own report only when the frame says so."""
+    from omnivoice.utils.audio import ExpectedInputError
+
+    fake = _make_deterministic_engine(
+        fail_on_call=1, fail_exception=ExpectedInputError if fail_exception else None
+    )
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", fake)
+
+    error = _stream_events(client, {"text": "Hello there.", "engine": "stream-fake"})[-1][0]
+    assert error["type"] == "error"
+    assert error.get("diagnostic_handled", False) is handled

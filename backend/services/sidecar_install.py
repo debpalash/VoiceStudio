@@ -493,6 +493,18 @@ def _ming_host() -> tuple[bool, str]:
     )
 
 
+def _zonos3_small_host() -> tuple[bool, str]:
+    from engines.zonos3_small import host_support
+
+    return host_support()
+
+
+def _zonos3_small_installed() -> bool:
+    from engines.zonos3_small import own_venv_python
+
+    return own_venv_python() is not None
+
+
 def _no_intel_mac(message: str) -> Callable[[], tuple[bool, str]]:
     """A host gate for an engine whose pinned PyTorch has no Intel Mac build
     (PyTorch stopped publishing macOS x86_64 wheels after 2.2)."""
@@ -747,6 +759,35 @@ SPECS: dict[str, SidecarSpec] = {
         disk_confidence="estimated",
         invalidate=_ming_invalidate,
         installed_probe=_ming_installed,
+    ),
+    # ZONOS3-Small: its runtime is an unreleased mlx-audio pull request, so only
+    # the archive of the reviewed commit is fetched (no clone, no branch). The
+    # 40 GB of weights come from the Model Catalogue row, not this install.
+    "zonos3-small": SidecarSpec(
+        engine_id="zonos3-small",
+        display_name="ZONOS3-Small",
+        repo_url="",
+        tarball_url=(
+            "https://github.com/cguldogan/mlx-audio/archive/"
+            "c302cc23438b1d43b7c1b492f33b5b85ce422bee.tar.gz"
+        ),
+        checkout_dirname="mlx-audio-zonos3",
+        env_var="OMNIVOICE_ZONOS3_SMALL_DIR",
+        probe_module="mlx_audio.tts.models.zonos3_small",
+        probe_code="import mlx_audio.tts.models.zonos3_small, psutil, tokenizers",
+        source_revision="c302cc23438b1d43b7c1b492f33b5b85ce422bee",
+        source_required_path="mlx_audio/tts/models/zonos3_small/model.py",
+        venv_args=("--python", "3.11"),
+        # psutil is for the sidecar's free-memory check before loading.
+        install_args=("-e", "{checkout}", "mlx==0.32.4", "psutil"),
+        host_supported=_zonos3_small_host,
+        docs_path="docs/engines/zonos3-small.md",
+        # MLX venv only; the weights are a Model Catalogue download.
+        required_bytes=3 * _GIB,
+        dependency_bytes=2 * _GIB,
+        temporary_free_bytes=2 * _GIB,
+        disk_confidence="estimated",
+        installed_probe=_zonos3_small_installed,
     ),
     "ace-music-flash": SidecarSpec(
         engine_id="ace-music-flash",
@@ -1026,8 +1067,8 @@ SPECS: dict[str, SidecarSpec] = {
             "CosyVoice 3 needs a PyTorch version that has no Intel Mac build."
         ),
     ),
-    # Cohere Transcribe 2 Nano (#4814): a pure PyPI engine, since its
-    # transformers>=5.27 conflicts with the app's pinned 5.15.1, so the venv
+    # Cohere Transcribe 2 Nano (#4814): a pure PyPI engine that
+    # pins its own transformers build, apart from the app's, so the venv
     # holds only the engine's own dependency set. The weights are NOT fetched
     # here: they ride the normal Model Catalogue snapshot (models.yaml,
     # engines: [cohere-transcribe]), which the backend resolves to a local
@@ -2004,7 +2045,7 @@ def _fetch_main_source(spec: SidecarSpec, job: dict) -> None:
         _log(job, f"Removing incomplete or outdated checkout at {checkout} …")
         _remove_tree(checkout)
 
-    git = shutil.which("git")
+    git = shutil.which("git") if spec.repo_url else None
     if git:
         _log(job, f"Cloning {spec.repo_url} (git, depth 1) …")
         clone_argv = [git, "clone", "--depth", "1"]
@@ -2026,7 +2067,7 @@ def _fetch_main_source(spec: SidecarSpec, job: dict) -> None:
         # Windows leaves a failed clone's .git packs read-only; ignore_errors
         # kept them, and the tarball then landed one folder too deep.
         _remove_tree(checkout)
-    else:
+    elif spec.repo_url:
         _log(job, "git not found — using the source-tarball fallback.")
 
     _fetch_tarball(spec, job, checkout)

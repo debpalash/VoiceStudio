@@ -37,7 +37,9 @@ dependencies = [
     "torch>=2.4",
     "torchaudio>=2.4",
     "torchvision>=0.19",
-    "transformers>=5.10.0",
+    # 5.25.0 is the first release without the `transformers serve` flaw
+    # GHSA-p9cj-vqc4-6qf6. It needs huggingface_hub 2 (httpx2 transport).
+    "transformers>=5.25.0",
     "accelerate",
     "pydub",
     # Untrusted XML (PLS lexicon import) is parsed with defusedxml.
@@ -150,7 +152,7 @@ dependencies = [
     # hf-xet is 64-bit only (fine for every OmniVoice target). Do NOT add
     # `hf_transfer` — it is deprecated in favour of Xet and breaks progress
     # callbacks (the accurate-progress work in this same plan depends on tqdm).
-    "huggingface_hub>=1.7",
+    "huggingface_hub>=2.4",
     "hf-xet>=1.1",
     # Audiobook PDF ingest (/audiobook/import). Pure-Python, MIT, zero native
     # deps → identical behaviour on macOS/Windows/Linux (default-parity rule).

@@ -22,7 +22,7 @@ from threading import Lock
 import torch
 
 from services.qwen_checkpoint import checkpoint_config, checkpoint_variant, read_checkpoint, variant_from_config
-from services.tts_backend import TTSBackend, TTSInputError
+from services.tts_backend import TTSBackend, TTSInputError, reference_error
 
 _VARIANT_NAMES = {
     "base": "Qwen3-TTS Base",
@@ -164,7 +164,7 @@ class QwenCUDABackend(TTSBackend):
         try:
             audio = Path(ref_audio).read_bytes()
         except OSError as exc:
-            raise TTSInputError("The reference audio file is missing or unreadable.") from exc
+            raise reference_error("The reference audio file is missing or unreadable.", exc) from exc
         return audio, (sha256(audio).digest(), ref_text)
 
     def _clone_stream(self, text: str, language: str, audio: bytes, key: tuple[bytes, str], ref_text: str) -> Any:
@@ -174,7 +174,7 @@ class QwenCUDABackend(TTSBackend):
             try:
                 samples, rate = sf.read(BytesIO(audio), dtype="float32", always_2d=True)
             except (ValueError, sf.LibsndfileError) as exc:
-                raise TTSInputError("The reference audio file could not be decoded.") from exc
+                raise reference_error("The reference audio file could not be decoded.", exc) from exc
             self._prompts[key] = self._model.model.create_voice_clone_prompt(
                 ref_audio=(samples.mean(axis=1), rate), ref_text=ref_text,
             )

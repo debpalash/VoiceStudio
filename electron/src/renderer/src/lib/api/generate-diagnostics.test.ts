@@ -87,3 +87,25 @@ it.each(['desktop', 'browser'] as const)(
     expect(JSON.stringify(capture.mock.calls)).not.toMatch(/Private|private-profile/);
   },
 );
+
+it.each([
+  ['a marked 500', 500, { 'x-omnivoice-failure-handled': '1' }, 0],
+  ['an unmarked 500 (older backend)', 500, {}, 1],
+  ['a marked error frame', 200, { frame: { diagnostic_handled: true } }, 0],
+  ['an unmarked error frame', 200, { frame: {} }, 1],
+] as const)('reports %s the right number of times', async (_name, status, reply, expected) => {
+  const capture = vi.fn(async (..._args: unknown[]) => {});
+  mock.bridge = { diagnostics: { getStatus: async () => on, capture } };
+  vi.stubGlobal('fetch', async () =>
+    'frame' in reply
+      ? new Response(`${JSON.stringify({ type: 'error', detail: 'x', ...reply.frame })}\n`)
+      : new Response('{"detail":"x"}', { status, headers: reply }),
+  );
+  const diagnostics = await import('../diagnostic-reports');
+  const { generateCloneStreaming } = await import('./generate');
+  await diagnostics.refreshDiagnosticState();
+  const error = await generateCloneStreaming(input).catch((caught) => caught);
+  expect(error).toBeInstanceOf(Error);
+  diagnostics.captureDiagnosticException(error, 'generation_failed', 'generation');
+  expect(capture).toHaveBeenCalledTimes(expected);
+});
