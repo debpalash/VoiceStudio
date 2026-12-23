@@ -162,6 +162,12 @@ if sys.platform == "win32":
 # "1" wins (gated below); must precede any Transformers import.
 os.environ.setdefault("USE_HUB_KERNELS", "0")
 
+# huggingface_hub 2 can store Xet files in one cross-repo `blobs/` directory.
+# Cache delete, repair, rollback and disk-usage code reads the per-repo layout,
+# so keep it for users who turn Xet back on. The Hub reads this at import, which
+# the kernel gate below can trigger.
+os.environ.setdefault("HF_HUB_DISABLE_SHARED_BLOBS", "1")
+
 # The other half of that crash class is the read itself: transformers
 # memory-maps CPU checkpoint reads, and the first read through that mapping can
 # fault on Windows (#4142). Serve them with safetensors' pread backend instead.
@@ -231,10 +237,6 @@ if sys.platform == "win32":
 # proper hf_xet progress hook — this still streams via the standard tqdm
 # wrapper that our patch intercepts. Override-able by the user.
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
-# huggingface_hub 2 can store Xet files in one cross-repo `blobs/` directory.
-# Cache delete, repair, rollback and disk-usage code reads the per-repo layout,
-# so keep it for users who turn Xet back on.
-os.environ.setdefault("HF_HUB_DISABLE_SHARED_BLOBS", "1")
 
 # ── HF network timeouts ─────────────────────────────────────────────────────
 # Bound HF network ops so a stalled metadata HEAD or a dead download socket

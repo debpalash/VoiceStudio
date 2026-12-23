@@ -17,3 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 )
 def test_entry_points_keep_the_old_hub_behaviour(source, setting):
     assert setting in (ROOT / source).read_text(encoding="utf-8")
+
+
+def test_cache_layout_is_chosen_before_anything_imports_the_hub():
+    source = (ROOT / "backend/main.py").read_text(encoding="utf-8")
+    default = source.index('setdefault("HF_HUB_DISABLE_SHARED_BLOBS"')
+    assert source.index("_load_startup_env(_discovered_env") < default < source.index("\n_gate_hub_kernels()")
