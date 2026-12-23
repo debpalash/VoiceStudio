@@ -51,3 +51,15 @@ it('uses the native Save As path for persona bundles in Electron', async () => {
   );
   expect(mock.fetch).not.toHaveBeenCalled();
 });
+it('explains a missing watermark without switching back to sharing the reference', async () => {
+  mock.fetch.mockRejectedValue(new ApiError(409, 'unavailable'));
+  render(<PersonaExport profile={{ id: 'voice', name: 'Voice' }} />);
+  fireEvent.click(screen.getByText('voice_profile.persona_export', { selector: 'summary' }));
+  const check = screen.getByRole('checkbox');
+  fireEvent.click(check);
+  fireEvent.click(screen.getByRole('button', { name: 'voice_profile.persona_export' }));
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('privacy.watermark_title');
+  expect(alert).toHaveTextContent('modelSettings.unavailable');
+  expect(check).not.toBeChecked();
+});

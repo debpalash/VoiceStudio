@@ -281,10 +281,12 @@ def test_build_missing_file_raises_no_preview_source(voices_dir):
         build_persona_bundle(profile, embed_fn=_identity_embed)
 
 
-def test_build_include_reference_false_is_preview_only(voices_dir):
+def test_build_include_reference_false_is_preview_only(voices_dir, monkeypatch):
+    from services import watermark
+    monkeypatch.setattr(watermark, "_check_available", lambda: True)
     _write_wav(voices_dir / "abc.wav")
     profile = {**_PROFILE, "kind": "clone", "ref_audio_path": "abc.wav"}
-    content = build_persona_bundle(profile, include_reference=False, embed_fn=_identity_embed)
+    content = build_persona_bundle(profile, include_reference=False, embed_fn=lambda wav, sr: wav.clone())
     with zipfile.ZipFile(io.BytesIO(content)) as zf:
         names = zf.namelist()
         assert "preview.wav" in names
@@ -313,3 +315,26 @@ def test_embed_watermark_force_keyword(monkeypatch):
     assert out is wav
     # default force=False also unchanged for existing positional callers (D1).
     assert watermark.embed_watermark(wav, 24000) is wav
+
+
+def test_preview_only_export_requires_a_successful_mark(monkeypatch):
+    from services import persona_bundle
+
+    monkeypatch.setattr(persona_bundle, "_generate_preview", lambda *_: (b"clip", False, 1.0))
+    with pytest.raises(persona_bundle.PreviewWatermarkUnavailable):
+        build_persona_bundle(_PROFILE, include_reference=False)
+
+
+@pytest.mark.asyncio
+async def test_preview_only_request_does_not_stream_unmarked_audio(monkeypatch):
+    from unittest.mock import MagicMock
+    from fastapi import HTTPException
+    from api.routers import personas
+
+    connection = MagicMock()
+    connection.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = _PROFILE
+    monkeypatch.setattr(personas, "db_conn", connection)
+    monkeypatch.setattr(personas.pb, "_generate_preview", lambda *_: (b"clip", False, 1.0))
+    with pytest.raises(HTTPException) as exc:
+        await personas.export_persona("voice", tags="", include_reference=False)
+    assert exc.value.status_code == 409

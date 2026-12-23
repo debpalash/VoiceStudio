@@ -279,16 +279,19 @@ cleanup still run with consent off. A later consent choice invalidates queued
 startup events and metadata writes prepared under the previous choice.
 
 If the AudioSeal generator fails to load, generation continues without an
-invisible watermark. Further load attempts wait ten minutes, avoiding repeated
-network timeouts on each render; a later render retries automatically. This
-cooldown does not change startup's default cache-only policy; explicitly setting
-`OMNIVOICE_PRELOAD_WATERMARK=1` allows startup to download an uncached checkpoint.
+invisible watermark. After a download failure, VoiceStudio waits ten minutes
+before retrying on a later render. Startup uses cached checkpoints by default.
+Setting `OMNIVOICE_PRELOAD_WATERMARK=1` permits a startup download when online.
+
+With `HF_HUB_OFFLINE=1` or `TRANSFORMERS_OFFLINE=1`, AudioSeal uses only cached
+models for startup, watermarking and detection. A missing detector returns an
+error. Once a missing model is cached, the next request can use it immediately.
 
 A checkpoint left incomplete by an interrupted download is removed from
 AudioSeal's cache folder (generator and detector, once each per run) and
-downloaded again on the next render or detection. Startup only removes it unless
-`OMNIVOICE_PRELOAD_WATERMARK=1` is set. Links and checkpoint files outside that
-folder are never removed.
+downloaded again on the next online render or detection. Startup only removes
+it unless online downloads are enabled. Links and checkpoint files outside
+that folder are never removed.
 
 Audiobook chapters and dub takes saved while marking was failing are noted in
 their own cache folder and marked the next time they are used, without being

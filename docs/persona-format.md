@@ -2,7 +2,7 @@
 
 A **`.ovsvoice`** file is a portable voice persona: a single ZIP that packages a
 voice profile's identity, an optional reference clip, a consent attestation, an
-SPDX license tag, and a **watermarked preview**. You can export one from any
+SPDX license tag, and a **preview**. You can export one from any
 voice and import it back into another VoiceStudio install — fully local, no
 account, no upload to anyone.
 
@@ -19,10 +19,11 @@ It supersedes the older `.omnivoice` share bundle. VoiceStudio still imports
   - **Off:** a **preview-only** bundle — only the watermarked preview travels, no
     raw recording of your voice leaves the machine. The imported persona is still
     usable (the preview becomes its reference clip).
-- A short **preview** is always generated and, when AudioSeal is installed,
-  **watermarked** so the audio can be attributed back to VoiceStudio. Behaviour is
-  identical on macOS, Windows, and Linux; without AudioSeal the preview is still
-  written, just flagged un-watermarked.
+- **Preview-only** export needs a working AudioSeal generator. If it cannot
+  mark the clip, export stops without sharing any audio (HTTP 409). Install
+  AudioSeal and cache the generator before exporting offline.
+- Bundles that include the original recording can still be exported without
+  AudioSeal. The manifest records whether the preview was marked.
 - The file downloads as `<voice name>.ovsvoice`.
 
 ## Import
@@ -48,7 +49,7 @@ afterwards.
 |--------|---------|----------|
 | `manifest.json` | format + schema version, persona identity and description, engine/design params, license, tags, preview metadata | required |
 | `metadata.json` | legacy-shaped copy so older VoiceStudio can still read the ref audio | always written |
-| `preview.wav` | watermarked preview (24 kHz mono) | required |
+| `preview.wav` | preview (24 kHz mono, see `preview.watermarked`) | required |
 | `consent.json` | attestation: method, statement text, verified flag, timestamp | optional |
 | `ref_audio.*` / `locked_audio.*` | the reference / locked clip | omitted when "Include voice clip" is off |
 | `consent_audio.*` | the recorded consent statement | optional |
@@ -64,4 +65,4 @@ Export and import are **100% local** — building a bundle reads your local
 database and files and writes a ZIP on the same machine; importing reads a local
 file. No network call is made on any export/import/inspect path, and the feature
 works fully offline. (The only adjacent network use is AudioSeal's optional
-one-time model download for watermarking, which degrades to a no-op offline.)
+one-time model download for watermarking. Offline mode uses cached weights only.)
