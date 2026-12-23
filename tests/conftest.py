@@ -31,8 +31,10 @@ if _BACKEND not in sys.path:
 # "ready" assertion. A dir WE created (tracked in _OMNIVOICE_TEST_AUTO_DATA_DIR)
 # is therefore re-made per worker; an explicitly exported one is still honored.
 _AUTO_DATA_DIR = "_OMNIVOICE_TEST_AUTO_DATA_DIR"
+_AUTO_DATA_PID = "_OMNIVOICE_TEST_AUTO_DATA_PID"  # see backend/tests/conftest.py
 _inherited_auto_dir = os.environ.get("OMNIVOICE_DATA_DIR") if (
     os.environ.get("PYTEST_XDIST_WORKER")
+    and os.environ.get(_AUTO_DATA_PID) != str(os.getpid())
     and os.environ.get("OMNIVOICE_DATA_DIR") == os.environ.get(_AUTO_DATA_DIR)
 ) else None
 if _inherited_auto_dir:
@@ -42,6 +44,7 @@ if _inherited_auto_dir:
 if not os.environ.get("OMNIVOICE_DATA_DIR") or _inherited_auto_dir:
     os.environ["OMNIVOICE_DATA_DIR"] = tempfile.mkdtemp(prefix="omnivoice-test-data-")
     os.environ[_AUTO_DATA_DIR] = os.environ["OMNIVOICE_DATA_DIR"]
+    os.environ[_AUTO_DATA_PID] = str(os.getpid())
 # Same story for the durable per-user env file (~/.config/omnivoice/env):
 # `main.py` loads it with override=True at import, so a TestClient importing
 # the app mid-suite would inject the developer's real TRANSLATE_* / key vars
