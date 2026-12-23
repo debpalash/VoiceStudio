@@ -12,7 +12,9 @@ export function useGpuReading(sample?: Sample, digits = 1) {
   let memory: string | undefined;
   if (sample && (sample.total_vram > 0 || sample.vram > 0)) {
     const total = sample.total_vram > 0 ? ` / ${sample.total_vram.toFixed(digits)}` : '';
-    const label = percent == null ? `${t('performanceHardware.appVram')} ` : '';
+    // Without a device total (Apple Silicon) this is only the backend process's PyTorch memory.
+    const appOnly = percent == null || sample.total_vram <= 0;
+    const label = appOnly ? `${t('performanceHardware.appVram')} ` : '';
     memory = `${label}${sample.vram.toFixed(digits)}${total} GB`;
   }
   return { percent, value, memory };
