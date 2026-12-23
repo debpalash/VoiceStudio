@@ -603,17 +603,29 @@ _MODEL_MANAGER_TEST_REPO = "test/checkpoint"
 
 @pytest.fixture
 def fresh_model_manager(monkeypatch):
-    """Load the real model manager while discarding collection-time stubs."""
+    """Load the real model manager while discarding collection-time stubs.
+
+    A real module this replaces is put back afterwards. Modules imported earlier
+    (dub_generate, the routers) keep its exception classes, so a second copy left
+    behind makes them miss GpuPoolBusyError for the rest of the worker.
+    """
     import importlib
+
+    replaced = {}
 
     def load(*, force: bool = False):
         for name in ("core.config", "services.model_manager"):
             loaded = sys.modules.get(name)
-            if force or (loaded is not None and getattr(loaded, "__file__", None) is None):
+            real = getattr(loaded, "__file__", None) is not None
+            if loaded is not None and (force or not real):
+                if real:
+                    replaced.setdefault(name, loaded)
                 sys.modules.pop(name, None)
         return importlib.import_module("services.model_manager")
 
-    return load
+    yield load
+    sys.modules.update(replaced)
+    align_package_attributes()
 
 
 @pytest.fixture

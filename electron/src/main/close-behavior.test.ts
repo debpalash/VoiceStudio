@@ -24,7 +24,7 @@ const base: WindowCloseContext = {
 const decide = (patch: Partial<WindowCloseContext>) => decideWindowClose({ ...base, ...patch });
 
 describe('decideWindowClose', () => {
-  it('keeps today\'s behaviour with the setting off', () => {
+  it("keeps today's behaviour with the setting off", () => {
     expect(decide({ platform: 'win32' })).toBe('quit');
     expect(decide({ platform: 'linux' })).toBe('quit');
     expect(decide({ platform: 'darwin' })).toBe('destroy');
@@ -170,10 +170,10 @@ describe('recovery when the tray icon is missing', () => {
     // Windows can kill the process right after session-end returns, and an
     // installer force-kills it shortly after asking it to close.
     expect(source).toMatch(
-      /win\.on\('session-end', \(\) => \{[^}]*?sessionEnding = true;\s*diagnostics\?\.endSession\(\);/,
+      /win\.on\('session-end', \(\) => \{[^}]*?sessionEnding = true;\s*diagnostics\?\.endSession\(\);\s*supervisor\?\.endBackendRun\(\);/,
     );
     expect(source).toMatch(
-      /return quitPreparation;\r?\n(?:\s*\/\/[^\r\n]*\r?\n)*\s*diagnostics\?\.endSession\(\);\s*quitPreparation = \(async/,
+      /return quitPreparation;\r?\n(?:\s*\/\/[^\r\n]*\r?\n)*\s*diagnostics\?\.endSession\(\);\s*supervisor\?\.endBackendRun\(\);\s*quitPreparation = \(async/,
     );
   });
 

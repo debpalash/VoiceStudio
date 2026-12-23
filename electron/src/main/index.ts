@@ -289,6 +289,7 @@ function beginOrderlyQuit(flushPersistence = true): Promise<void> {
   // An installer asks the app to close and force-kills it shortly after: an
   // orderly quit is not a crash even if the renderer flush outlasts that.
   diagnostics?.endSession();
+  supervisor?.endBackendRun();
   quitPreparation = (async () => {
     if (flushPersistence) await flushRendererPersistence();
     const teardown = tearDownNativeResources();
@@ -399,14 +400,11 @@ ipcMain.handle('app:set-quit-guard-labels', (event, raw: unknown) => {
   quitGuardLabels = labels;
 });
 
-ipcMain.handle(
-  'app:is-fullscreen',
-  (event) => {
-    const owner = BrowserWindow.fromWebContents(event.sender);
-    assertTrustedMainFrame(event, owner);
-    return owner?.isFullScreen() ?? false;
-  },
-);
+ipcMain.handle('app:is-fullscreen', (event) => {
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  assertTrustedMainFrame(event, owner);
+  return owner?.isFullScreen() ?? false;
+});
 
 function createWindow(): BrowserWindow {
   const appUrl =
@@ -445,9 +443,10 @@ function createWindow(): BrowserWindow {
   win.on('session-end', () => {
     // Windows is logging off, shutting down or restarting: never hide the
     // window instead. Windows may end the process as soon as this returns,
-    // before the orderly quit runs, so retire the crash marker now.
+    // before the orderly quit runs, so retire the crash markers now.
     sessionEnding = true;
     diagnostics?.endSession();
+    supervisor?.endBackendRun();
   });
   win.on('close', (event) => {
     const action = decideWindowClose({

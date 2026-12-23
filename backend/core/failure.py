@@ -227,6 +227,7 @@ _HINTS: dict[str, str] = {
     # (greptile on #1377). tests/test_failure_classify.py pins these literals
     # to the constraint file so they cannot drift when the pins bump.
     "TRANSFORMERS_IMPORT": "A transformers component could not load. Missing packages and torch/torchvision version mismatches are possible causes, not a diagnosis. Check the underlying traceback and installed package versions first. If a package mismatch or incomplete install is confirmed, reinstall them together at the pinned versions (`uv pip install --python .venv --reinstall torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 transformers` in the project folder), then restart the backend. If only transcription is affected, switching ASR to faster-whisper (Use on its row in Model Catalogue) also works around it.",
+    "TORCH_DLL_LOAD_FAILED": "PyTorch could not load a Windows library it needs. Install the latest Microsoft Visual C++ 2015-2022 Redistributable (x64), update your graphics driver, then restart VoiceStudio. If it still fails, use Clean & Retry on the setup screen.",
     "WINDOWS_APP_CONTROL_BLOCKED": "Windows refused to load a file VoiceStudio needs. An Application Control policy blocked it. Smart App Control, WDAC, or AppLocker can cause this. If Windows Security shows that Smart App Control is on, turn it off: Windows Security → App & browser control → Smart App Control → Off, then restart VoiceStudio. On a managed/work PC, ask IT to allow the VoiceStudio install folder.",
     "WINDOWS_PAGING_FILE_TOO_SMALL": "Windows ran out of virtual memory while mapping the model into memory — its paging file is smaller than the model needs. This is not the same as your RAM being full, and closing other apps usually won't fix it: Windows has to be allowed to back the mapping. Set a bigger paging file — Settings → System → About → Advanced system settings → Performance → Settings → Advanced → Virtual memory → Change: untick \"Automatically manage\", pick your system drive, choose \"Custom size\" and set both Initial and Maximum to at least 32768 MB (more than the model's size), then OK and restart Windows. A smaller/quantized engine (OmniVoice GGUF, Supertonic-3) also avoids the large mapping entirely.",
     "WINDOWS_UNTRUSTED_MOUNT": "Windows refused to walk a folder on the way to this file because the path crosses a mount point it does not trust (WinError 448). That is a Windows rule about the VOLUME, not about VoiceStudio or the file itself — it turns up on Dev Drives, on mounted VHD/ReFS volumes, and on junctions pointing into another user profile, so retrying the same link cannot help. Point VoiceStudio at a folder on an ordinary local drive instead: Settings → Storage → data directory, or the download/output folder named in the message. If that folder has to stay where it is, trust the volume with `fsutil devdrv trust <drive>:` from an elevated prompt and restart.",
@@ -510,6 +511,8 @@ _CONTEXT_FREE_HINT_CLASSES = frozenset({
     # CUDA's own "no kernel image is available" sentence: only a torch build
     # lacking kernels for this GPU's architecture produces it.
     "GPU_ARCH_UNSUPPORTED",
+    # Needs both a Windows DLL-loader signature and a torch file name.
+    "TORCH_DLL_LOAD_FAILED",
     # Keyed on the numeric WinError (4551/1260), which no other failure
     # raises; previously only the non-streaming path surfaced its hint.
     "WINDOWS_APP_CONTROL_BLOCKED",
@@ -700,6 +703,47 @@ def is_host_oom(error: BaseException | str) -> bool:
     return False
 
 
+# The Windows loader's own failures: module/procedure not found (126/127), DLL
+# initialisation failed (1114), not a valid image (193), and Python's wordings.
+_DLL_LOAD_RE = re.compile(
+    r"\[winerror (?:126|127|193|1114)\]|dll load failed|\(or one of its dependencies\)"
+)
+# A policy block or a full paging file also fails a DLL load; each has its own fix.
+_DLL_OTHER_CAUSE_RE = re.compile(
+    r"\[winerror (?:4551|1260|1455)\]|os error 1455|application control policy|paging file is too small"
+)
+
+
+def is_torch_dll_failure(error: BaseException | str) -> bool:
+    """True when Windows could not load one of PyTorch's native libraries.
+
+    Walks the cause chain: transformers reports this as a lazy-import error and
+    keeps the DLL failure underneath. Never raises.
+    """
+    links, seen = [], set()
+    pending = [error]
+    while pending:
+        current = pending.pop()
+        if current is None or id(current) in seen:
+            continue
+        seen.add(id(current))
+        # ImportError.name / .path name the module ("torch._C") when the text does not.
+        links.append(" ".join(
+            str(part) for part in (
+                current, getattr(current, "name", ""), getattr(current, "path", ""),
+            ) if part
+        ).lower())
+        if isinstance(current, BaseException):
+            pending.extend((current.__cause__, current.__context__))
+    if any(_DLL_OTHER_CAUSE_RE.search(text) for text in links):
+        return False
+    # TorchCodec is not PyTorch: its libraries fail to load when FFmpeg is missing.
+    return any(
+        _DLL_LOAD_RE.search(text) and "torch" in text and "torchcodec" not in text
+        for text in links
+    )
+
+
 def classify(reason: BaseException | str) -> str:
     """Map a failure reason to a docs-taxonomy key, or "" when unknown.
 
@@ -728,6 +772,8 @@ def classify(reason: BaseException | str) -> str:
         # The errno/winerror of a disk-full OSError (anywhere in the chain)
         # survives an exception whose message was replaced or localized.
         disk_full = is_disk_full_error(reason)
+        if not disk_full and is_torch_dll_failure(reason):
+            return "TORCH_DLL_LOAD_FAILED"
         # Every other rule is a message rule; unchanged behavior from here.
         reason = str(reason)
     else:
@@ -764,6 +810,8 @@ def classify(reason: BaseException | str) -> str:
         return "INVALID_MEDIA_FILE"
     if SOURCE_LANGUAGE_REQUIRED_MESSAGE.lower() in low:
         return "SOURCE_LANGUAGE_REQUIRED"
+    if is_torch_dll_failure(low):
+        return "TORCH_DLL_LOAD_FAILED"
     if "pkg_resources" in low:
         return "PKG_RESOURCES_MISSING"
     if "quarantine" in low or "is damaged" in low or "gatekeeper" in low:
@@ -1463,7 +1511,11 @@ def build_failure(
     # of a line, which a leading colour code would push out of reach.
     raw = strip_ffmpeg_banner(strip_ansi(raw))
     reason = sanitize(raw) or error_class
-    docs_topic = classify(raw)
+    # The DLL failure can sit under a wrapper the surface message does not show.
+    if isinstance(exc_or_msg, BaseException) and is_torch_dll_failure(exc_or_msg):
+        docs_topic = "TORCH_DLL_LOAD_FAILED"
+    else:
+        docs_topic = classify(raw)
     # HF_MIRROR_UNREACHABLE's hint is dynamic (it names the configured mirror)
     # so it can't live in the static _HINTS table.
     hint = hf_mirror_hint(raw) if docs_topic == "HF_MIRROR_UNREACHABLE" else _HINTS.get(docs_topic, "")

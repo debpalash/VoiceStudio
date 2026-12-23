@@ -1633,7 +1633,11 @@ def test_a_failed_dependency_install_is_repaired_not_reported_installed(monkeypa
 
     def pip_fails(job, argv, *, timeout, env=None, **_kw):
         rc = ok_run(job, argv, timeout=timeout, env=env)
-        return 1 if argv[1:3] == ["pip", "install"] else rc
+        if argv[1:3] != ["pip", "install"]:
+            return rc
+        # Died halfway: the venv is left changed.
+        (si.managed_checkout(spec) / ".venv" / "half-installed.py").write_text("")
+        return 1
 
     # A complete install is healthy.
     monkeypatch.setattr(si, "_run_logged", ok_run)
