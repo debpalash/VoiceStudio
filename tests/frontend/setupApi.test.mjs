@@ -156,7 +156,10 @@ test("an Intel Mac stops before syncing and names the remote-backend path (#3584
 test("root dev prepares the API before launch", () => {
   const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(pkg.scripts["setup:api"], "node scripts/setup-api.mjs");
-  assert.equal(pkg.scripts.predev, "node scripts/prepare-dev.mjs");
+  // Without this a fresh checkout opens to "the Python environment is
+  // incomplete" (#4947). `start` only runs an app that was already built.
+  for (const name of ["dev", "desktop", "dev:desktop", "desktop-prod"])
+    assert.equal(pkg.scripts[`pre${name}`], "node scripts/prepare-dev.mjs", name);
 
   const calls = [];
   assert.equal(

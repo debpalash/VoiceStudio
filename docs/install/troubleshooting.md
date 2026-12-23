@@ -134,7 +134,9 @@ This computer cannot run the local engine, or this is the wrong download for it.
 
 ### `SOURCE_ENV_INCOMPLETE`
 
-This source checkout's `.venv` is missing or incomplete. Run `bun run setup:api` in the checkout, let it finish, then press Retry.
+This source checkout's `.venv` is missing or incomplete. Run `bun run setup:api` in the checkout, let it finish without errors, then press Retry. If it stops with an error, that error is the cause: include its last lines in a report. `bun run dev`, `bun run desktop` and `bun run desktop-prod` run this setup for you; `bun run start` does not.
+
+If you only want to use VoiceStudio, the [release installer](https://github.com/debpalash/VoiceStudio/releases/latest) needs none of this.
 
 ### `BROKEN_VENV`
 
