@@ -782,7 +782,7 @@ async def test_resume_rebuilds_only_invalid_previews(tmp_path, monkeypatch, prob
             previous[KEY_B]["filename"] = f"{KEY_A}.mp3"
     manifest = tmp_path / "manifest.json"
     document = json.dumps({"schema": 1, "previews": previous})
-    manifest.write_text(document[:-1] if problem == "truncated_manifest" else document)
+    manifest.write_text(document[:-1] if problem == "truncated_manifest" else document, encoding="utf-8")
     rendered = []
     replacement = _mp3(b"verified")
 
@@ -799,7 +799,7 @@ async def test_resume_rebuilds_only_invalid_previews(tmp_path, monkeypatch, prob
     rebuild_all = problem == "truncated_manifest"
     assert rendered == ([KEY_A, KEY_B] if rebuild_all else [KEY_B])
     assert outside.read_bytes() == old and not target.is_symlink()
-    assert json.loads(manifest.read_text())["previews"] == {
+    assert json.loads(manifest.read_text(encoding="utf-8"))["previews"] == {
         KEY_A: entry(KEY_A, replacement if rebuild_all else old),
         KEY_B: entry(KEY_B, replacement),
     }
