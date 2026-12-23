@@ -8,11 +8,11 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
-Quiet dictation is no longer lost, long speech no longer skips a silent sentence, and setup and downloads recover from more of what goes wrong on real computers. Voice cloning, conversion, music and narration also gain new ways to check the result by ear.
+Dictation now picks up quiet speech, long narration recovers more missing sentences, and interrupted downloads can resume. Voice cloning, conversion, music and narration also gain new ways to check the result by ear.
 
 **Highlights**
 
-- Long speech gives a sentence that comes back silent a second try, and MLX engines on Apple Silicon no longer hoard memory
+- Long narration retries missing sentences when it can keep the same voice, and MLX engines on Apple Silicon release unused memory
 - Dictation types quiet speech instead of dropping it, and transcripts no longer lose speech in Bengali and similar scripts
 - Windows recovers from locked files during setup, engine installs and model loading, and model downloads resume on an unstable connection
 - Review and blend voices, convert singing, extend or remix music, and split a song into four parts
@@ -42,7 +42,7 @@ Quiet dictation is no longer lost, long speech no longer skips a silent sentence
 - Music extensions release the source recording from memory before saving the joined track. (#4946)
 - Verified dubs can batch first takes, music extensions use less memory, and the model catalogue opens faster. (#4945)
 - An interrupted PyTorch download on CPU, AMD ROCm and older NVIDIA setups resumes instead of starting over (#4944)
-- Long speech no longer drops a sentence without a second try when the engine returns no audio for it (#4944)
+- Long narration retries a sentence that returned no audio unless changing the seed would change the speaker (#4944)
 - Dictation types quiet speech instead of dropping it as silence (#4944)
 - Parakeet through NeMo reports sentence and word times again (#4944)
 - Opted-in failure reports count a failed dub once instead of twice (#4944)
@@ -88,11 +88,11 @@ Quiet dictation is no longer lost, long speech no longer skips a silent sentence
 
 ## [0.6.3-beta.2] — 2026-12-23
 
-Quiet dictation is no longer lost, long speech no longer skips a silent sentence, and setup and downloads recover from more of what goes wrong on real computers. Voice cloning, conversion, music and narration also gain new ways to check the result by ear.
+Dictation now picks up quiet speech, long narration recovers more missing sentences, and interrupted downloads can resume. Voice cloning, conversion, music and narration also gain new ways to check the result by ear.
 
 **Highlights**
 
-- Long speech gives a sentence that comes back silent a second try, and MLX engines on Apple Silicon no longer hoard memory
+- Long narration retries missing sentences when it can keep the same voice, and MLX engines on Apple Silicon release unused memory
 - Dictation types quiet speech instead of dropping it, and transcripts no longer lose speech in Bengali and similar scripts
 - Windows recovers from locked files during setup, engine installs and model loading, and model downloads resume on an unstable connection
 - Review and blend voices, convert singing, extend or remix music, and split a song into four parts
@@ -122,7 +122,7 @@ Quiet dictation is no longer lost, long speech no longer skips a silent sentence
 - Music extensions release the source recording from memory before saving the joined track. (#4946)
 - Verified dubs can batch first takes, music extensions use less memory, and the model catalogue opens faster. (#4945)
 - An interrupted PyTorch download on CPU, AMD ROCm and older NVIDIA setups resumes instead of starting over (#4944)
-- Long speech no longer drops a sentence without a second try when the engine returns no audio for it (#4944)
+- Long narration retries a sentence that returned no audio unless changing the seed would change the speaker (#4944)
 - Dictation types quiet speech instead of dropping it as silence (#4944)
 - Parakeet through NeMo reports sentence and word times again (#4944)
 - Opted-in failure reports count a failed dub once instead of twice (#4944)
