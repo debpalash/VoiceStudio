@@ -1783,6 +1783,7 @@
     "tts_instruct": "음성 지시:",
     "changer": "목소리 변환",
     "cleanup": "오디오 정리",
+    "remove_mains_hum": "전원 험 제거 (50/60 Hz)",
     "cleanup_desc": "잡음을 줄이고 음량을 고르게 맞춥니다.",
     "converter": "오디오 형식 변환",
     "separate": "보컬 분리",

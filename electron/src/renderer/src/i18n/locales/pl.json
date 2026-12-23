@@ -1805,6 +1805,7 @@
     "placeholder_rate_fit": "Wklej przetłumaczony wiersz, aby porównać go z przedziałem czasu.",
     "changer": "Zmiana głosu",
     "cleanup": "Oczyszczanie dźwięku",
+    "remove_mains_hum": "Usuń przydźwięk sieciowy (50/60 Hz)",
     "cleanup_desc": "Ogranicz szum i wyrównaj głośność mowy.",
     "converter": "Konwerter audio",
     "separate": "Separacja wokalu",

@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "Indsæt den oversatte linje for at kontrollere mod dens tidsslot.",
     "changer": "Stemmeskifter",
     "cleanup": "Lydrensning",
+    "remove_mains_hum": "Fjern netbrum (50/60 Hz)",
     "cleanup_desc": "Dæmp støj og udjævn talens lydstyrke.",
     "converter": "Lydkonvertering",
     "separate": "Adskil sang",

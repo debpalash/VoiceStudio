@@ -2009,6 +2009,7 @@
     "placeholder_rate_fit": "Enganxeu la línia traduïda per a comprovar- la amb la seva franja horària.",
     "changer": "Canvi de veu",
     "cleanup": "Neteja d’àudio",
+    "remove_mains_hum": "Elimina el brunzit de la xarxa elèctrica (50/60 Hz)",
     "cleanup_desc": "Redueix el soroll i iguala el volum de la parla.",
     "converter": "Conversor d’àudio",
     "separate": "Separador de veus",

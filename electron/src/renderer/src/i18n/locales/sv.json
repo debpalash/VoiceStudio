@@ -1783,6 +1783,7 @@
     "placeholder_rate_fit": "Klistra in den översatta raden för att jämföra med dess tidsfönster.",
     "changer": "Röstbytare",
     "cleanup": "Ljudrensning",
+    "remove_mains_hum": "Ta bort nätbrum (50/60 Hz)",
     "cleanup_desc": "Minska brus och jämna ut talvolymen.",
     "converter": "Ljudkonverterare",
     "separate": "Sångseparering",

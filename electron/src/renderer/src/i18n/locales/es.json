@@ -1794,6 +1794,7 @@
     "placeholder_rate_fit": "Pega la línea traducida para compararla con su intervalo de tiempo.",
     "changer": "Cambiador de voz",
     "cleanup": "Limpieza de audio",
+    "remove_mains_hum": "Eliminar el zumbido de la red eléctrica (50/60 Hz)",
     "cleanup_desc": "Reduce el ruido y equilibra el volumen de la voz.",
     "converter": "Conversor de audio",
     "separate": "Separador de voces",

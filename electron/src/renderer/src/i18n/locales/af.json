@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "Plak die vertaalde lyn om te bevestig teen sy tyd slot.",
     "changer": "Stemwisselaar",
     "cleanup": "Klankskoonmaak",
+    "remove_mains_hum": "Verwyder netspanningsgebrom (50/60 Hz)",
     "cleanup_desc": "Verminder geraas en maak spraak ewe hard.",
     "converter": "Klankomsetter",
     "separate": "Sangskeier",

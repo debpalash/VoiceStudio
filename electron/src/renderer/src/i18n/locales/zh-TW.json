@@ -1783,6 +1783,7 @@
     "placeholder_rate_fit": "貼上譯文，與其時段進行比對。",
     "changer": "變聲器",
     "cleanup": "音訊清理",
+    "remove_mains_hum": "移除電源嗡鳴聲（50/60 Hz）",
     "cleanup_desc": "降低背景雜訊，平衡人聲音量。",
     "converter": "音訊轉換器",
     "separate": "人聲分離",

@@ -8,6 +8,7 @@ import { patchCloneSettings } from './clone-settings';
 
 export interface ReferenceState {
   pending?: boolean;
+  removeHum?: boolean;
   variants?: Record<'original' | 'cleaned', { file: File; durationSeconds: number | null }>;
   file: File | null;
   durationSeconds: number | null;
@@ -103,19 +104,34 @@ export async function setReferenceFile(file: File | null): Promise<SetReferenceR
 }
 
 export function selectReferenceVariant(choice: 'original' | 'cleaned'): void {
-  const { variants, file, pending } = referenceStore.state;
+  const { variants, file, pending, removeHum } = referenceStore.state;
   if (!variants || pending || variants[choice].file === file) return;
   const next = variants[choice];
-  replaceState({ ...next, variants, objectUrl: createObjectUrl(next.file) });
+  replaceState({ ...next, variants, removeHum, objectUrl: createObjectUrl(next.file) });
 }
 
-export async function cleanReference(load: (file: File) => Promise<Blob>, signal: AbortSignal) {
-  const { file, durationSeconds, pending, variants } = referenceStore.state;
+/** A different cleanup configuration must be rendered from the original recording. */
+export function setReferenceRemoveHum(removeHum: boolean): void {
+  const state = referenceStore.state;
+  if (!state.file || state.pending || !!state.removeHum === removeHum) return;
+  if (state.variants) {
+    const original = state.variants.original;
+    replaceState({ ...original, removeHum, objectUrl: createObjectUrl(original.file) });
+  } else {
+    referenceStore.setState((current) => ({ ...current, removeHum }));
+  }
+}
+
+export async function cleanReference(
+  load: (file: File, removeHum: boolean) => Promise<Blob>,
+  signal: AbortSignal,
+) {
+  const { file, durationSeconds, pending, variants, removeHum = false } = referenceStore.state;
   if (!file || pending || variants) return;
   const pick = ++latestPick;
   referenceStore.setState((state) => ({ ...state, pending: true }));
   try {
-    const blob = await load(file);
+    const blob = await load(file, removeHum);
     if (signal.aborted || pick !== latestPick) return;
     const wav = new File([blob], file.name.replace(/\.[^.]+$/, '') + '-cleanup.wav', {
       type: 'audio/wav',
@@ -126,6 +142,7 @@ export async function cleanReference(load: (file: File) => Promise<Blob>, signal
     const cleaned = { file: wav, durationSeconds: duration };
     replaceState({
       ...cleaned,
+      removeHum,
       variants: { original: { file, durationSeconds }, cleaned },
       objectUrl: createObjectUrl(wav),
     });

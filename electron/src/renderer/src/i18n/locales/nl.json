@@ -1783,6 +1783,7 @@
     "placeholder_rate_fit": "Plak de vertaalde regel om hem met zijn tijdsvak te vergelijken.",
     "changer": "Stemvervormer",
     "cleanup": "Audio opschonen",
+    "remove_mains_hum": "Netbrom verwijderen (50/60 Hz)",
     "cleanup_desc": "Verminder ruis en egaliseer het spraakvolume.",
     "converter": "Audioconverter",
     "separate": "Zang isoleren",

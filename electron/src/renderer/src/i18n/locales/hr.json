@@ -2009,6 +2009,7 @@
     "placeholder_rate_fit": "Zalijepite prevedenu liniju kako biste provjerili njezin vremenski okvir.",
     "changer": "Promjena glasa",
     "cleanup": "Čišćenje zvuka",
+    "remove_mains_hum": "Ukloni brujanje električne mreže (50/60 Hz)",
     "cleanup_desc": "Smanjite šum i ujednačite glasnoću govora.",
     "converter": "Pretvarač zvuka",
     "separate": "Odvajanje vokala",

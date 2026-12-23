@@ -26,7 +26,7 @@ def process(monkeypatch):
         wav.setparams((1, 2, 24000, 0, "NONE", ""))
         wav.writeframes(b"\x10\x00" * 24000)
     with TestClient(app) as client:
-        yield lambda action: client.post("/tools/audio/" + action,
+        yield lambda action, **options: client.post("/tools/audio/" + action, data=options,
                                          files={"audio": ("clip.wav", data.getvalue())})
 
 
@@ -164,3 +164,21 @@ def test_four_stems_uses_cached_demucs_and_requires_complete_split(process, monk
         assert archive.namelist() == [f"{name}.wav" for name in names]
         for name in names:
             assert archive.read(f"{name}.wav") == name.encode()
+
+
+def test_cleanup_skips_mains_filter_until_requested(process, monkeypatch):
+    from services import speech_cleanup
+
+    checks = []
+
+    def detect(source, destination):
+        checks.append(source.name)
+        return False
+
+    monkeypatch.setattr(speech_cleanup, "remove_mains_hum", detect)
+    original = process("cleanup")
+    assert original.status_code == 200
+    assert process("cleanup", remove_hum="false").content == original.content
+    assert checks == []
+    assert process("cleanup", remove_hum="true").content == original.content
+    assert len(checks) == 1

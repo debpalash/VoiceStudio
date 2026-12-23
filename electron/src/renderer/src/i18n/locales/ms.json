@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "Tepek baris terjemahan untuk semak dengan slot masanya.",
     "changer": "Penukar suara",
     "cleanup": "Pembersihan audio",
+    "remove_mains_hum": "Buang dengung elektrik (50/60 Hz)",
     "cleanup_desc": "Kurangkan hingar dan ratakan kelantangan pertuturan.",
     "converter": "Penukar audio",
     "separate": "Pemisah vokal",

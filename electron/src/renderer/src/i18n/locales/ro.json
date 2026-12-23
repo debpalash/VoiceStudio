@@ -2009,6 +2009,7 @@
     "placeholder_rate_fit": "Inserați linia tradusă pentru a verifica față de intervalul de timp.",
     "changer": "Schimbare voce",
     "cleanup": "Curățare audio",
+    "remove_mains_hum": "Elimină brumul de la rețeaua electrică (50/60 Hz)",
     "cleanup_desc": "Redu zgomotul și uniformizează volumul vorbirii.",
     "converter": "Convertor audio",
     "separate": "Separare voce",

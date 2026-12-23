@@ -1783,6 +1783,7 @@
     "tts_instruct": "语音指令：",
     "changer": "变声器",
     "cleanup": "音频清理",
+    "remove_mains_hum": "去除电源嗡声（50/60 Hz）",
     "cleanup_desc": "降低背景噪声，平衡人声音量。",
     "converter": "音频转换器",
     "separate": "人声分离",

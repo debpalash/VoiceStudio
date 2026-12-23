@@ -1794,6 +1794,7 @@
     "placeholder_rate_fit": "Incolla la riga tradotta per confrontarla con la sua durata.",
     "changer": "Cambia voce",
     "cleanup": "Pulizia audio",
+    "remove_mains_hum": "Rimuovi il ronzio di rete (50/60 Hz)",
     "cleanup_desc": "Riduci il rumore e uniforma il volume della voce.",
     "converter": "Convertitore audio",
     "separate": "Separazione vocale",

@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "Paste mstari kutafsiriwa kuangalia dhidi ya sloti yake ya muda.",
     "changer": "Badili sauti",
     "cleanup": "Safisha sauti",
+    "remove_mains_hum": "Ondoa mvumo wa umeme (50/60 Hz)",
     "cleanup_desc": "Punguza kelele na sawazisha sauti ya matamshi.",
     "converter": "Kigeuzi cha sauti",
     "separate": "Tenganisha uimbaji",

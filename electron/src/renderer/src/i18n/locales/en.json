@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "Paste the translated line to check against its time slot.",
     "changer": "Voice Changer",
     "cleanup": "Audio Cleanup",
+    "remove_mains_hum": "Remove mains hum (50/60 Hz)",
     "cleanup_desc": "Reduce background noise and even out speech levels.",
     "converter": "Audio Converter",
     "separate": "Vocal Separator",

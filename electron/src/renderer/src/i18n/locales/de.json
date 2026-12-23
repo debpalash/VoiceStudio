@@ -1783,6 +1783,7 @@
     "placeholder_rate_fit": "Füge die übersetzte Zeile ein, um sie mit ihrem Zeitfenster zu vergleichen.",
     "changer": "Stimmenwandler",
     "cleanup": "Audiobereinigung",
+    "remove_mains_hum": "Netzbrummen entfernen (50/60 Hz)",
     "cleanup_desc": "Rauschen reduzieren und Sprachpegel ausgleichen.",
     "converter": "Audiokonverter",
     "separate": "Gesang isolieren",

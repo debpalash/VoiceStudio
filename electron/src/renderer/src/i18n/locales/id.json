@@ -1783,6 +1783,7 @@
     "placeholder_rate_fit": "Tempel baris terjemahan untuk dicek terhadap slot waktunya.",
     "changer": "Pengubah suara",
     "cleanup": "Pembersih audio",
+    "remove_mains_hum": "Hilangkan dengung listrik (50/60 Hz)",
     "cleanup_desc": "Kurangi derau dan ratakan volume ucapan.",
     "converter": "Konverter audio",
     "separate": "Pemisah vokal",

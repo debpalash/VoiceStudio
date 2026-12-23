@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "Pega a liña traducida para comprobar a súa franxa horaria.",
     "changer": "Cambio de voz",
     "cleanup": "Limpeza de son",
+    "remove_mains_hum": "Eliminar o zunido da rede eléctrica (50/60 Hz)",
     "cleanup_desc": "Reduce o ruído e nivela a voz.",
     "converter": "Conversor de son",
     "separate": "Separador de voces",

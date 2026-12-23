@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "Illessze be a lefordított sort, hogy ellenőrizze az időzónáját.",
     "changer": "Hangváltó",
     "cleanup": "Hangtisztítás",
+    "remove_mains_hum": "Hálózati búgás eltávolítása (50/60 Hz)",
     "cleanup_desc": "Csökkentse a zajt és egyenlítse ki a beszéd hangerejét.",
     "converter": "Hangkonverter",
     "separate": "Ének leválasztása",

@@ -1783,6 +1783,7 @@
     "placeholder_rate_fit": "Süre aralığıyla karşılaştırmak için çevrilmiş satırı yapıştırın.",
     "changer": "Ses değiştirici",
     "cleanup": "Ses temizleme",
+    "remove_mains_hum": "Şebeke uğultusunu gider (50/60 Hz)",
     "cleanup_desc": "Gürültüyü azaltın ve konuşma seviyesini dengeleyin.",
     "converter": "Ses dönüştürücü",
     "separate": "Vokal ayırıcı",

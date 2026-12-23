@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "I-paste ang isinalin na linya upang suriin laban sa kanyang oras slot.",
     "changer": "Palit-boses",
     "cleanup": "Paglinis ng audio",
+    "remove_mains_hum": "Alisin ang ugong ng kuryente (50/60 Hz)",
     "cleanup_desc": "Bawasan ang ingay at pantayin ang lakas ng boses.",
     "converter": "Pag-convert ng audio",
     "separate": "Paghiwalay ng boses",

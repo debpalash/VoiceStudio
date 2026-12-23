@@ -1794,6 +1794,7 @@
     "placeholder_rate_fit": "Collez la ligne traduite pour la comparer à sa durée.",
     "changer": "Modificateur de voix",
     "cleanup": "Nettoyage audio",
+    "remove_mains_hum": "Supprimer le bourdonnement du secteur (50/60 Hz)",
     "cleanup_desc": "Réduisez le bruit et égalisez le volume de la voix.",
     "converter": "Convertisseur audio",
     "separate": "Séparation vocale",

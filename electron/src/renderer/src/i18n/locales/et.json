@@ -1998,6 +1998,7 @@
     "placeholder_rate_fit": "Kleepige tõlgitud rida, et kontrollida selle ajavahemiku vastu.",
     "changer": "Häälemuutja",
     "cleanup": "Heli puhastamine",
+    "remove_mains_hum": "Eemalda võrgumüra (50/60 Hz)",
     "cleanup_desc": "Vähenda müra ja ühtlusta kõne tugevust.",
     "converter": "Helimuundur",
     "separate": "Laulu eraldaja",

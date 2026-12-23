@@ -22,10 +22,12 @@ Use Back and Forward to revisit individual tools.
 - Compare Voices reads the same script with two voices.
 - Voice Changer replaces the speaker in an audio or video recording.
 - Sound Effects generates a sound from a text description on supported hardware.
-- Audio Cleanup reduces background noise, steady electrical hum and short clicks, trims quiet edges,
+- Audio Cleanup reduces background noise and short clicks, trims quiet edges,
   and levels speech. It softens quiet breaths and room reflections between
   phrases while keeping internal pauses. Strong echoes overlapping speech may
-  remain. The cleanup detects persistent narrow 50/60 Hz mains hum and its
+  remain. **Remove mains hum** is off by default in Tools and Voice → Clone.
+  Turn it on before cleanup (or send `remove_hum=true` with `POST /tools/audio/cleanup`)
+  to detect persistent 50/60 Hz electrical hum and its
   harmonics before applying narrow filters, leaving neighbouring pitches and
   recordings without detected hum alone. Switch between Original and Audio Cleanup to listen. Save as always
   exports the cleaned WAV.

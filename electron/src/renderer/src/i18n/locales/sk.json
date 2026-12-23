@@ -2020,6 +2020,7 @@
     "placeholder_rate_fit": "Vložte preložený riadok, aby ste ho skontrolovali v časovom intervale.",
     "changer": "Zmena hlasu",
     "cleanup": "Čistenie zvuku",
+    "remove_mains_hum": "Odstrániť sieťový brum (50/60 Hz)",
     "cleanup_desc": "Znížte šum a vyrovnajte hlasitosť reči.",
     "converter": "Prevod zvuku",
     "separate": "Oddelenie spevu",

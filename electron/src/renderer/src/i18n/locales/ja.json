@@ -1783,6 +1783,7 @@
     "placeholder_rate_fit": "翻訳した行を貼り付けて、時間枠と比べます。",
     "changer": "ボイスチェンジャー",
     "cleanup": "音声のクリーンアップ",
+    "remove_mains_hum": "電源ハムノイズを除去（50/60 Hz）",
     "cleanup_desc": "雑音を抑え、声の音量を均一にします。",
     "converter": "音声形式の変換",
     "separate": "ボーカル分離",

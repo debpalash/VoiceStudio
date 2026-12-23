@@ -25,7 +25,7 @@ import re
 import tempfile
 import zipfile
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, File, UploadFile, Form
 from fastapi.responses import FileResponse, Response
@@ -346,6 +346,7 @@ _CLEANUP_MAX_BYTES = 512 * 1024 * 1024
 async def process_audio(
     action: Literal["cleanup", "separate", "separate4", "wav", "mp3", "flac"],
     audio: UploadFile = File(...),
+    remove_hum: Annotated[bool, Form()] = False,
 ) -> FileResponse:
     """Process an uploaded recording locally. Source and results are temporary."""
     from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
@@ -393,7 +394,7 @@ async def process_audio(
                 raise HTTPException(413, "FFmpeg")
             try:
                 async with _CLEANUP_SLOTS:
-                    await run_in_threadpool(finish_cleanup, decoded, result)
+                    await run_in_threadpool(finish_cleanup, decoded, result, remove_hum=remove_hum)
             except TimeoutError as exc:
                 raise HTTPException(504, "FFmpeg") from exc
         if separating:

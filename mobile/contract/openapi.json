@@ -1932,6 +1932,11 @@
       "contentMediaType": "application/octet-stream",
       "title": "Audio",
       "type": "string"
+     },
+     "remove_hum": {
+      "default": false,
+      "title": "Remove Hum",
+      "type": "boolean"
      }
     },
     "required": [

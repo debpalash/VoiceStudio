@@ -1783,6 +1783,7 @@
     "placeholder_rate_fit": "Dán dòng đã dịch để so với khoảng thời gian của nó.",
     "changer": "Đổi giọng",
     "cleanup": "Làm sạch âm thanh",
+    "remove_mains_hum": "Khử tiếng ù điện lưới (50/60 Hz)",
     "cleanup_desc": "Giảm nhiễu và cân bằng âm lượng lời nói.",
     "converter": "Đổi định dạng âm thanh",
     "separate": "Tách giọng hát",

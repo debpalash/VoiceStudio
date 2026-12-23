@@ -64,8 +64,11 @@ def remove_mains_hum(source: Path, destination: Path) -> bool:
     return True
 
 
-def finish_cleanup(source: Path, destination: Path) -> None:
-    """Remove stable mains hum, soften low-level noise, and keep internal pauses."""
+def finish_cleanup(source: Path, destination: Path, *, remove_hum: bool = False) -> None:
+    """Apply the optional mains filter before the usual speech levelling."""
+    if not remove_hum:
+        _level_cleanup(source, destination)
+        return
     with TemporaryDirectory(prefix="vs-dehum-", dir=destination.parent) as folder:
         dehummed = Path(folder) / "dehummed.wav"
         if remove_mains_hum(source, dehummed):
