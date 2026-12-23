@@ -72,7 +72,7 @@ NOTES = {
 
 
 def git(*args: str) -> str:
-    result = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, encoding="utf-8", errors="replace")
+    result = subprocess.run(["git", "-c", "i18n.logOutputEncoding=UTF-8", "-C", str(REPO), *args], capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise SystemExit(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout
