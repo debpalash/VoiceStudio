@@ -105,17 +105,32 @@ def wait_results(futures, what: str = "MLX request", poll: float = 0.25) -> list
         for f in futures:
             while True:
                 try:
-                    out.append(f.result(timeout=poll))
+                    f.exception(timeout=poll)
                     break
                 except FutureTimeout:
                     if scope.cancelled.is_set():
                         raise TimeoutError(
                             f"{what} abandoned; its queued MLX item was cancelled"
                         ) from None
+            try:
+                out.append(f.result())
+            except (ValueError, RuntimeError) as error:
+                # With no completed prefix, use the normal group fallback.
+                # Otherwise keep waiting within the original execution budget
+                # and let the verified row path retry only the missing takes.
+                if not out or scope.batch_failures is None or scope.cancelled.is_set():
+                    raise
+                # Keep the cause for the per-cue memory retry policy without
+                # keeping the broker's inference frames alive.
+                scope.batch_failures[len(out)] = error.with_traceback(None)
+                out.append(None)
         return out
     finally:
         for f in futures:
-            f.cancel()  # no-op once finished or running; drops a queued item
+            # Drop queued work. A running item outlives this waiter, so
+            # callers must account for it before retrying the same job.
+            if not f.cancel() and scope is not None and f.running():
+                scope.pending_inference.append(f)
 
 
 class BrokerQueueFull(Exception):

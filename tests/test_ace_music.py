@@ -158,7 +158,7 @@ def test_music_direction_and_limits():
 
 
 
-def test_extension_keeps_original_prefix_and_crossfades():
+def test_extension_keeps_original_prefix_and_crossfades(tmp_path):
     import torch
     from engines.ace_music import RATE, join_sections
 
@@ -166,10 +166,22 @@ def test_extension_keeps_original_prefix_and_crossfades():
     extension = torch.full((2, RATE), -0.2)
     result = join_sections(original, extension)
     assert result.shape == (2, RATE * 3 // 2)
+    assert result.T.is_contiguous()
     assert torch.equal(result[:, : RATE // 2], original[:, : RATE // 2])
     assert torch.equal(result[:, RATE:], extension[:, RATE // 2 :])
     assert torch.allclose(result[:, RATE // 2], original[:, 0])
     assert torch.allclose(result[:, RATE - 1], extension[:, 0])
+
+    # The new storage layout must produce precisely the same exported WAV.
+    from services.generation_audio import save_generation_wav
+
+    overlap = RATE // 2
+    fade = torch.linspace(0, 1, overlap)
+    transition = original[:, -overlap:] * (1 - fade) + extension[:, :overlap] * fade
+    reference = torch.cat((original[:, :-overlap], transition, extension[:, overlap:]), dim=-1)
+    save_generation_wav(tmp_path / "reference.wav", reference, RATE)
+    save_generation_wav(tmp_path / "result.wav", result, RATE)
+    assert (tmp_path / "result.wav").read_bytes() == (tmp_path / "reference.wav").read_bytes()
 
 
 def test_music_derivation_requires_a_source_track():
@@ -297,6 +309,7 @@ async def test_unreadable_extension_source_returns_fixed_422(monkeypatch, tmp_pa
 @pytest.mark.parametrize("fails", [False, True])
 async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeypatch, tmp_path, fails, music_history):
     from unittest.mock import AsyncMock
+    from weakref import ref
 
     import numpy as np
     import soundfile as sf
@@ -330,27 +343,38 @@ async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeyp
         assert source.exists() and newest.exists()
         return lookup(track_id)
 
+    rendered_tensor = None
+
     def render(**_):
+        nonlocal rendered_tensor
         rival = insert("concurrent", 3)
         generation._prune_history_over_cap()
         assert source.exists() and rival.exists() and not newest.exists()
         if fails:
             raise RuntimeError("Worker failed")
-        return torch.zeros((2, 4800))
+        samples = torch.zeros((2, 4800))
+        rendered_tensor = ref(samples)
+        return samples
 
     async def mark(audio, _rate, **_):
         return audio
 
     read_source = ace_music.read_source
+    source_tensor = None
 
     def read(path, duration):
+        nonlocal source_tensor
         rival = insert("read_rival", 4)
         generation._prune_history_over_cap()
         assert source.exists() and rival.exists() and not (tmp_path / "concurrent.wav").exists()
-        return read_source(path, duration)
+        samples = read_source(path, duration)
+        source_tensor = ref(samples)
+        return samples
 
     async def finalize(audio, rate, **_):
         assert audio.shape[-1] > 48000
+        assert source_tensor is not None and source_tensor() is None
+        assert rendered_tensor is not None and rendered_tensor() is None
         # The source is no longer needed once the new waveform is assembled.
         insert("result", 5)
         generation._prune_history_over_cap(keep_id="result")
@@ -375,3 +399,26 @@ async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeyp
         assert not source.exists()
     else:
         assert (await music.generate(song, request))["id"] == "result"
+
+
+
+def test_read_source_shares_decoded_samples_without_copying(monkeypatch, tmp_path):
+    import numpy as np
+    import soundfile as sf
+    from engines import ace_music
+
+    path = tmp_path / "stereo.wav"
+    sf.write(path, np.tile([0.25, -0.5], (4800, 1)), ace_music.RATE)
+    decoded = []
+    original_read = sf.SoundFile.read
+
+    def capture(self, *args, **kwargs):
+        samples = original_read(self, *args, **kwargs)
+        decoded.append(samples)
+        return samples
+
+    monkeypatch.setattr(sf.SoundFile, "read", capture)
+    source = ace_music.read_source(path, 1)
+    assert source.shape == (2, 4800)
+    np.testing.assert_array_equal(source.numpy(), decoded[0].T)
+    assert source.data_ptr() == decoded[0].ctypes.data

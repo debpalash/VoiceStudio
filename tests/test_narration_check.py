@@ -369,6 +369,156 @@ def test_voice_comparison_caches_reference_per_speaker(tmp_path, monkeypatch):
     assert checker.compare("two", _speech()[:500], 16000) is None
 
 
+def _rewrite_reference(path, content):
+    import os
+
+    # These mock encodes can finish inside a single filesystem clock tick.
+    # Give same-size edits a distinct revision without sleeping.
+    previous = path.stat()
+    path.write_bytes(content)
+    os.utime(path, (previous.st_atime, previous.st_mtime + 2))
+
+
+@pytest.mark.parametrize("peer", [False, True])
+def test_speaker_reference_rewrite_refreshes_cached_vector(tmp_path, monkeypatch, peer):
+    import torch
+    from pathlib import Path
+    from services.speech_quality import SpeakerCheck
+
+    first = tmp_path / "first.wav"
+    other = tmp_path / "other.wav"
+    first.write_bytes(b"a")
+    other.write_bytes(b"b")
+    vectors = {b"a": torch.tensor([1., 0.]), b"b": torch.tensor([0., 1.])}
+    target = Mock(side_effect=lambda path: vectors[Path(path).read_bytes()])
+    monkeypatch.setattr(SpeakerCheck, "_target", target)
+    monkeypatch.setattr(SpeakerCheck, "_encode", lambda *_: vectors[b"b"])
+    resolve = Mock(return_value=str(first))
+    checker = SpeakerCheck(resolve, peers=(str(other),) if peer else ())
+    checker.model = object()
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0)
+    assert checker.conflict == peer
+    assert target.call_count == (2 if peer else 1)
+
+    # A chapter fork keeps unchanged anchors without accumulating a vector
+    # per revision. A same-path edit still invalidates the appropriate anchor.
+    checker = checker.fork(resolve)
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0)
+    assert target.call_count == (2 if peer else 1)
+    changed = other if peer else first
+    _rewrite_reference(changed, b"a" if peer else b"b")
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0 if peer else 1)
+    assert not checker.conflict
+    assert target.call_count == (3 if peer else 2)
+    changed.unlink()
+    if peer:
+        assert checker.compare("one", _speech(), 16000) == pytest.approx(0)
+    else:
+        assert checker.compare("one", _speech(), 16000) is None
+    assert not checker.conflict
+    assert target.call_count == (3 if peer else 2)
+    changed.write_bytes(b"b")
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0 if peer else 1)
+    assert checker.conflict == peer
+    assert target.call_count == (4 if peer else 3)
+    assert len(checker.targets) == len(checker.target_files) == 1
+    assert len(checker.peer_targets) == len(checker.peer_files) == int(peer)
+    assert resolve.call_count == 1
+
+
+def test_speaker_reference_changed_during_encoding_is_discarded(tmp_path, monkeypatch):
+    import torch
+    from services.speech_quality import SpeakerCheck
+
+    path = tmp_path / "ref.wav"
+    path.write_bytes(b"old")
+    checker = SpeakerCheck(lambda _: str(path))
+    checker.model = object()
+    old = torch.tensor([1., 0.])
+    new = torch.tensor([0., 1.])
+
+    def target(_path):
+        if path.read_bytes() == b"old":
+            path.write_bytes(b"new reference")
+            return old
+        return new
+
+    monkeypatch.setattr(checker, "_target", target)
+    monkeypatch.setattr(checker, "_encode", lambda *_: new)
+    assert checker.compare("one", _speech(), 16000) is None
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(1)
+
+
+@pytest.mark.parametrize("peer", [False, True])
+@pytest.mark.parametrize("no_vector", [False, True])
+def test_speaker_reference_refresh_retries_transient_decode_error(tmp_path, monkeypatch, peer, no_vector):
+    import torch
+    from pathlib import Path
+    from services.speech_quality import SpeakerCheck
+
+    first, other = tmp_path / "first.wav", tmp_path / "peer.wav"
+    first.write_bytes(b"a")
+    other.write_bytes(b"a")
+    changed = other if peer else first
+    a, b = torch.tensor([1., 0.]), torch.tensor([0., 1.])
+    failed = False
+
+    def target(path):
+        nonlocal failed
+        if Path(path).read_bytes() == b"new":
+            if not failed:
+                failed = True
+                if no_vector:
+                    return None
+                raise RuntimeError("temporary decoder failure")
+            return b
+        return a
+
+    checker = SpeakerCheck(lambda _: str(first), peers=(str(other),) if peer else ())
+    checker.model = object()
+    monkeypatch.setattr(checker, "_target", target)
+    monkeypatch.setattr(checker, "_encode", lambda *_: b)
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0)
+    assert not checker.conflict
+    changed.write_bytes(b"new")
+    failed_score = checker.compare("one", _speech(), 16000)
+    if peer:
+        assert failed_score == pytest.approx(0)
+    else:
+        assert failed_score is None
+    assert not checker.conflict
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0 if peer else 1)
+    assert checker.conflict == peer
+
+
+@pytest.mark.parametrize("peer", [False, True])
+def test_speaker_reference_changed_during_scoring_discards_score_and_conflict(tmp_path, monkeypatch, peer):
+    import torch
+    from pathlib import Path
+    from services.speech_quality import SpeakerCheck
+
+    first, other = tmp_path / "first.wav", tmp_path / "peer.wav"
+    first.write_bytes(b"a")
+    other.write_bytes(b"b")
+    vectors = {b"a": torch.tensor([1., 0.]), b"b": torch.tensor([0., 1.])}
+    changed = other if peer else first
+    checker = SpeakerCheck(lambda _: str(first), peers=(str(other),))
+    checker.model = object()
+    monkeypatch.setattr(checker, "_target", lambda path: vectors[Path(path).read_bytes()])
+
+    def encode(*_):
+        _rewrite_reference(changed, b"a" if peer else b"b")
+        return vectors[b"b"]
+
+    monkeypatch.setattr(checker, "_encode", encode)
+    assert checker.compare("one", _speech(), 16000) is None
+    assert not checker.conflict
+    assert checker.offset == 0
+    monkeypatch.setattr(checker, "_encode", lambda *_: vectors[b"b"])
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0 if peer else 1)
+    assert not checker.conflict
+
+
 @pytest.mark.parametrize("suffix,codec", [("webm", "libopus"), ("m4a", "aac")])
 def test_voice_comparison_reads_bounded_recorded_reference(tmp_path, monkeypatch, suffix, codec):
     import subprocess
@@ -421,24 +571,29 @@ def test_timed_take_never_introduces_overflow_or_reseeds_design(monkeypatch):
     assert review.summary()["replaced"] == 0
 
 
-def test_missing_embedding_bundle_is_local_only(monkeypatch):
+def test_missing_embedding_bundle_is_local_only(monkeypatch, tmp_path):
     import huggingface_hub
     from services.speech_quality import SpeakerCheck
 
     get = Mock(side_effect=FileNotFoundError)
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", get)
-    checker = SpeakerCheck(lambda voice: "ref.wav")
+    ref = tmp_path / "ref.wav"
+    ref.write_bytes(b"reference")
+    checker = SpeakerCheck(lambda voice: str(ref))
     for voice in ["one", "two"]:
         assert checker.compare(voice, _speech(), 16000) is None
     get.assert_called_once()
     assert get.call_args.kwargs["local_files_only"] is True
 
 
-def test_speaker_mismatch_uses_later_windows_and_cast_conflict(monkeypatch):
+def test_speaker_mismatch_uses_later_windows_and_cast_conflict(monkeypatch, tmp_path):
     import torch
     from services.speech_quality import SpeakerCheck, assess
 
-    checker = SpeakerCheck(lambda _: "speaker-a.wav", peers=("speaker-b.wav",))
+    first, second = tmp_path / "speaker-a.wav", tmp_path / "speaker-b.wav"
+    first.write_bytes(b"first")
+    second.write_bytes(b"second")
+    checker = SpeakerCheck(lambda _: str(first), peers=(str(second),))
     # Two orthogonal identities. The late passage also sounds like B despite
     # exceeding the absolute A threshold, which must still count as a mismatch.
     checker._target = Mock(side_effect=[torch.tensor([1., 0.]), torch.tensor([0., 1.])])
@@ -503,6 +658,9 @@ def test_book_voice_replacement_resets_speaker_and_pitch_anchors(monkeypatch, tm
     old, new = torch.tensor([1., 0.]), torch.tensor([0., 1.])
     current = {"ref_audio": str(tmp_path / "old.wav") if reference_changed else None,
                "ref_text": None, "instruct": None, "seed": 1}
+    if reference_changed:
+        (tmp_path / "old.wav").write_bytes(b"old reference")
+        (tmp_path / "new.wav").write_bytes(b"new reference")
     monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "words")
     monkeypatch.setattr("services.speech_quality._load_speaker", lambda: object())
     target = Mock(side_effect=[old, new])

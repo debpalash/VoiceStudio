@@ -468,3 +468,32 @@ def test_stalled_rvc_rejects_retries_before_they_can_retain_audio(mm):
         assert released.wait(2)
         worker.result(timeout=2)
         assert pool.submit(lambda: "ready").result(timeout=2) == "ready"
+
+
+def test_worker_claim_at_queue_deadline_keeps_execution_budget(mm, monkeypatch):
+    """A delayed start notification cannot turn running work into a retry."""
+    original_wait = asyncio.wait
+    picked_up = threading.Event()
+    release = threading.Event()
+    abandoned = threading.Event()
+
+    def render():
+        picked_up.set()
+        assert release.wait(3)
+        return "one take"
+
+    async def queue_deadline(fs, **kwargs):
+        # The queue clock expires as the executor claims the item, before
+        # the event loop sees its start notification.
+        monkeypatch.setattr(asyncio, "wait", original_wait)
+        assert await asyncio.to_thread(picked_up.wait, 2)
+        release.set()
+        return set(), set(fs)
+
+    monkeypatch.setattr(asyncio, "wait", queue_deadline)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        result = asyncio.run(mm.run_on_gpu_pool_guarded(
+            render, executor=executor, timeout=3, queue_timeout=.01, on_abandon=abandoned.set,
+        ))
+    assert result == "one take"
+    assert not abandoned.is_set()
