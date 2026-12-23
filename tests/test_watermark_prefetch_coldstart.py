@@ -44,6 +44,13 @@ def _reset_models(monkeypatch, watermark):
     watermark._generator_failed_at = None
 
 
+def _install_online_fake(monkeypatch, fake):
+    # Only simulated loads exercise concurrency and network errors on offline CI.
+    monkeypatch.setitem(sys.modules, "audioseal", fake)
+    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+    monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
+
+
 def _fake_audioseal(monkeypatch, load_s: float) -> list[int]:
     """Install a fake ``audioseal`` module whose load blocks ``load_s`` and
     records every invocation. The block is what makes a missing lock fail
@@ -58,7 +65,7 @@ def _fake_audioseal(monkeypatch, load_s: float) -> list[int]:
 
     fake = types.ModuleType("audioseal")
     fake.AudioSeal = SimpleNamespace(load_generator=_slow_load)
-    monkeypatch.setitem(sys.modules, "audioseal", fake)
+    _install_online_fake(monkeypatch, fake)
     return calls
 
 
@@ -248,7 +255,7 @@ def test_detector_load_is_not_blocked_by_a_generator_prefetch(monkeypatch, water
         return SimpleNamespace(eval=lambda: None)
 
     fake.AudioSeal = SimpleNamespace(load_generator=_slow_gen, load_detector=_fast_det)
-    monkeypatch.setitem(sys.modules, "audioseal", fake)
+    _install_online_fake(monkeypatch, fake)
 
     t = threading.Thread(target=watermark._get_generator)
     t.start()
@@ -600,7 +607,7 @@ def test_failed_generator_load_is_not_retried_on_every_embed(monkeypatch, waterm
 
     fake = types.ModuleType("audioseal")
     fake.AudioSeal = SimpleNamespace(load_generator=_failing_load)
-    monkeypatch.setitem(sys.modules, "audioseal", fake)
+    _install_online_fake(monkeypatch, fake)
     monkeypatch.setattr(watermark, "is_enabled", lambda: True)
     monkeypatch.setattr(watermark, "_check_available", lambda: True)
 

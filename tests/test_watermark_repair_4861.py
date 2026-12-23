@@ -10,6 +10,7 @@ import io
 import sys
 import threading
 import types
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -35,6 +36,10 @@ def watermark():
 @pytest.fixture
 def env(monkeypatch, tmp_path, watermark):
     """A fake audioseal that reads the cache file and "downloads" it if absent."""
+    # Exercise ordinary online repair even on offline CI. Only the fake loader
+    # below can fetch anything, and its source is an in-memory torch fixture.
+    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+    monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
     monkeypatch.setenv("AUDIOSEAL_CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(watermark, "_generator", None)
     monkeypatch.setattr(watermark, "_detector", None)
@@ -51,15 +56,30 @@ def env(monkeypatch, tmp_path, watermark):
     paths[watermark._GENERATOR_CARD].parent.mkdir(parents=True, exist_ok=True)
     state = SimpleNamespace(downloads=[], served=GOOD, online=True)
 
-    def load(card):
-        path = paths[card]
+    class Model:
+        def eval(self):
+            return self
+
+        def __call__(self, audio, **kwargs):
+            return audio.clone()
+
+        def detect_watermark(self, audio, **kwargs):
+            return 0.9, torch.tensor(watermark.OMNI_MESSAGE)
+
+    def load(card, *, nbits=None):
+        if card not in paths:
+            assert nbits == 16  # Required when loading from a file without the card.
+            path = Path(card)
+            assert path in paths.values()
+        else:
+            path = paths[card]
         if not path.exists():
             if not state.online:
                 raise OSError("no connection")
             state.downloads.append(card)
             path.write_bytes(state.served)
         torch.load(path, map_location="cpu", weights_only=True)
-        return SimpleNamespace(eval=lambda: None)
+        return Model()
 
     fake = types.ModuleType("audioseal")
     fake.AudioSeal = SimpleNamespace(load_generator=load, load_detector=load)
@@ -68,6 +88,37 @@ def env(monkeypatch, tmp_path, watermark):
     state.generator = paths[watermark._GENERATOR_CARD]
     state.detector = paths[watermark._DETECTOR_CARD]
     return state
+
+
+@pytest.mark.parametrize("flag", ["HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"])
+@pytest.mark.parametrize("damaged", [False, True])
+def test_offline_never_downloads_watermark_models(env, watermark, monkeypatch, flag, damaged):
+    monkeypatch.setenv(flag, "1")
+    if damaged:
+        env.generator.write_bytes(GOOD[:100])
+        env.detector.write_bytes(GOOD[:100])
+
+    audio = torch.zeros(1, 2400)
+    assert watermark.mark_synthetic(audio, 24000, context="test.offline", force=True) is audio
+    assert "error" in watermark.detect_watermark(audio, 24000)
+    watermark.prefetch_generator(allow_download=True)
+
+    assert env.downloads == []
+    assert not env.generator.exists() and not env.detector.exists()
+
+
+def test_offline_accepts_newly_cached_models_without_a_cooldown(env, watermark, monkeypatch):
+    monkeypatch.setenv("HF_HUB_OFFLINE", "yes")
+    watermark.prefetch_generator(allow_download=True)
+    assert env.downloads == []
+
+    env.generator.write_bytes(GOOD)
+    env.detector.write_bytes(GOOD)
+    audio = torch.zeros(1, 2400)
+    marked = watermark.mark_synthetic(audio, 24000, context="test.offline")
+    assert marked is not audio
+    assert watermark.detect_watermark(marked, 24000)["is_omnivoice"]
+    assert env.downloads == []
 
 
 @pytest.mark.parametrize(
