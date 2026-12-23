@@ -116,9 +116,15 @@ def _current_platform_tags() -> list[str]:
 def _model_supported(model: dict) -> bool:
     """Check if a model is supported on the current platform."""
     plats = model.get("platforms")
-    if not plats:
-        return True
-    return bool(set(plats) & set(_current_platform_tags()))
+    if plats and not set(plats) & set(_current_platform_tags()):
+        return False
+    min_ram = model.get("min_ram_gb")
+    if min_ram:
+        import psutil
+
+        # A model this machine cannot load is not offered for download.
+        return psutil.virtual_memory().total >= min_ram * _GIB
+    return True
 
 
 def _model_curated(model: dict, tags: "set[str] | None" = None) -> bool:
