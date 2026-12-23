@@ -84,6 +84,11 @@ from omnivoice.utils.voice_design import (
     _ZH_RE,
 )
 
+# Transformers 5.25+ binds kernels downloaded from the Hub to every model unless
+# told not to (#4686). The backend sets this too; this covers the command line
+# tools, which never import it.
+os.environ.setdefault("USE_HUB_KERNELS", "0")
+
 logger = logging.getLogger(__name__)
 
 _AUDIO_TOKENIZER_FALLBACK_REPO = "eustlb/higgs-audio-v2-tokenizer"

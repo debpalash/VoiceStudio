@@ -1,7 +1,7 @@
 """Cohere Transcribe 2 Nano ASR sidecar (issue #4814).
 
 Runs CohereLabs/cohere-transcribe-2.0-nano in the engine's own venv; its
-transformers>=5.27 conflicts with the app's pinned 5.15.1, so this file imports
+the engine pins its own transformers build, apart from the app's, so this file imports
 nothing from the app. Launched as ``<engine venv python> main.py`` by
 CohereTranscribeBackend (services/subprocess_asr.py).
 

@@ -116,7 +116,7 @@ _COHERE_NOT_INSTALLED = (
 class CohereTranscribeBackend(SubprocessASRBackend):
     """Cohere Transcribe 2 Nano in its own-venv sidecar (issue #4814).
 
-    transformers>=5.27 conflicts with the app's pinned 5.15.1, so the engine
+    The engine pins its own transformers build, apart from the app's, so it
     provisions its own venv (the CosyVoice shape) while speaking the ASR ops
     protocol (the faster-whisper-isolated shape). Weights ride the normal
     Model Catalogue snapshot: extra_spawn_env() resolves the installed

@@ -151,7 +151,7 @@ if sys.platform == "win32":
     os.environ.setdefault("HF_DEACTIVATE_ASYNC_LOAD", "1")
 
 # ── Hub kernels off (#4686) ─────────────────────────────────────────────────
-# When the optional `kernels` package is present, Transformers swaps layers
+# Transformers (which now depends on the `kernels` package) swaps layers
 # such as GELU for kernels downloaded from the Hub at load time, built for the
 # load device only (the activation kernel is CUDA-only). The shared TTS model
 # legitimately moves to CPU (offload after generation, a failed restore under
@@ -231,6 +231,10 @@ if sys.platform == "win32":
 # proper hf_xet progress hook — this still streams via the standard tqdm
 # wrapper that our patch intercepts. Override-able by the user.
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+# huggingface_hub 2 can store Xet files in one cross-repo `blobs/` directory.
+# Cache delete, repair, rollback and disk-usage code reads the per-repo layout,
+# so keep it for users who turn Xet back on.
+os.environ.setdefault("HF_HUB_DISABLE_SHARED_BLOBS", "1")
 
 # ── HF network timeouts ─────────────────────────────────────────────────────
 # Bound HF network ops so a stalled metadata HEAD or a dead download socket
@@ -384,6 +388,8 @@ logging.getLogger("huggingface_hub.utils._http").setLevel(logging.ERROR)
 # Silence httpx INFO — every HF Hub API call logs a line; the SSE stream
 # already surfaces download progress to the UI.
 logging.getLogger("httpx").setLevel(logging.WARNING)
+# huggingface_hub 2 logs through httpx2 instead.
+logging.getLogger("httpx2").setLevel(logging.WARNING)
 if _json_logs:
     # Replace every existing handler's formatter with the JSON one.
     for _h in logging.getLogger().handlers:

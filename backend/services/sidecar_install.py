@@ -1027,7 +1027,7 @@ SPECS: dict[str, SidecarSpec] = {
         ),
     ),
     # Cohere Transcribe 2 Nano (#4814): a pure PyPI engine, since its
-    # transformers>=5.27 conflicts with the app's pinned 5.15.1, so the venv
+    # it pins its own transformers build, apart from the app's, so the venv
     # holds only the engine's own dependency set. The weights are NOT fetched
     # here: they ride the normal Model Catalogue snapshot (models.yaml,
     # engines: [cohere-transcribe]), which the backend resolves to a local
