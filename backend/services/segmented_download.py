@@ -246,14 +246,15 @@ def _load_done(part: str, size: int) -> set[tuple[int, int]]:
         return set()
 
 
-def _save_done(part: str, size: int, done: set) -> None:
+def _save_done(part: str, size: int, done: set) -> bool:
     try:
         tmp = _manifest_path(part) + ".tmp"
         with open(tmp, "w") as f:
             json.dump({"size": size, "done": sorted(list(s) for s in done)}, f)
         os.replace(tmp, _manifest_path(part))
     except OSError:
-        pass
+        return False  # not recorded, so a retry fetches the range again
+    return True
 
 
 async def segmented_download(
@@ -266,6 +267,8 @@ async def segmented_download(
     num_connections: int = _DEFAULT_CONNECTIONS,
     on_bytes: Optional[Callable[[int], None]] = None,
     cancel_check: Optional[Callable[[], bool]] = None,
+    on_resume: Optional[Callable[[int], None]] = None,
+    on_kept: Optional[Callable[[int], None]] = None,
     client: Optional[httpx.AsyncClient] = None,
     timeout: float = 30.0,
 ) -> str:
@@ -275,6 +278,9 @@ async def segmented_download(
     - ``cancel_check()`` is polled between transfer/hash chunks and before
       publication; returning True raises
       :class:`DownloadCancelled` and leaves the ``.part`` for a later resume.
+    - ``on_resume(bytes)`` reports, once, how much of the file an earlier
+      attempt left on disk; ``on_kept(bytes)`` fires for each new range a
+      later attempt will not have to fetch again.
     - On success the size (and ``expected_etag`` if given) is verified, then the
       ``.part`` is atomically renamed to ``dest``.
     """
@@ -301,11 +307,17 @@ async def segmented_download(
 
         # Single-stream fallback: server won't range, or we don't know the size.
         if not accepts_ranges or not size:
+            if on_resume:
+                on_resume(0)  # one stream cannot resume
             await _stream_single(client, final_url, token, part, on_bytes, _cancelled, origin_url=url,
                                  starting=starting)
         else:
             done = _load_done(part, size)
             _preallocate(part, size)
+            if on_resume:
+                # _preallocate drops the checkpoint of a resized partial.
+                done &= _load_done(part, size)
+                on_resume(sum(end - start + 1 for start, end in done))
             segments = [s for s in _plan_segments(size, num_connections) if s not in done]
             lock = asyncio.Lock()
             semaphore = asyncio.Semaphore(max(1, num_connections))
@@ -339,7 +351,8 @@ async def segmented_download(
                     raise ValueError(f"segment {start}-{end} short read: got {got}, want {want}")
                 async with lock:
                     done.add(seg)
-                    _save_done(part, size, done)
+                    if _save_done(part, size, done) and on_kept:
+                        on_kept(want)
 
             async def _limited_fetch(seg: tuple[int, int]):
                 async with semaphore:
