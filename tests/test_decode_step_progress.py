@@ -21,8 +21,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from services.inference_cancellation import InferenceCancellation, InferenceCancelled
-
 torch = pytest.importorskip("torch")
 
 STEPS = 8
@@ -39,6 +37,12 @@ def mm(monkeypatch):
     mod._MODEL_LOAD_ACTIVITY.clear()
     yield mod
     mod._MODEL_LOAD_ACTIVITY.clear()
+
+
+@pytest.fixture
+def stops():
+    """The live module: other suites purge ``services`` between tests."""
+    return importlib.import_module("services.inference_cancellation")
 
 
 @pytest.fixture
@@ -194,7 +198,7 @@ async def test_a_timed_out_render_stops_once_its_stuck_step_returns(
 
 
 @pytest.mark.parametrize("install", ["_install_compile_fallback", "_install_flashinfer_fallback"])
-def test_a_cancel_is_not_taken_for_a_failed_optimization(monkeypatch, install):
+def test_a_cancel_is_not_taken_for_a_failed_optimization(monkeypatch, stops, install):
     """The fallbacks switch an optimization off and render the text again."""
     manager = importlib.import_module("services.model_manager")
     env = importlib.import_module("services.engine_env")
@@ -205,43 +209,43 @@ def test_a_cancel_is_not_taken_for_a_failed_optimization(monkeypatch, install):
 
     # Real stops come out of the FlashInfer module, whose file name alone marks
     # an error as a FlashInfer failure.
-    scope = {"InferenceCancelled": InferenceCancelled, "calls": calls}
+    scope = {"InferenceCancelled": stops.InferenceCancelled, "calls": calls}
     exec(compile("def generate():\n    calls.append(1)\n    raise InferenceCancelled('cancelled')\n",
                  "omnivoice_flashinfer/torch/_inductor/cudagraph_trees.py", "exec"), scope)
     model = SimpleNamespace(generate=scope["generate"], llm=SimpleNamespace(_orig_mod=object()))
     getattr(manager, install)(model)
-    with pytest.raises(InferenceCancelled):
+    with pytest.raises(stops.InferenceCancelled):
         model.generate()
     assert calls == [1]
     assert marked == []
 
 
-def test_a_cancel_does_not_retry_without_the_saved_voice(monkeypatch):
+def test_a_cancel_does_not_retry_without_the_saved_voice(monkeypatch, stops):
     tts = importlib.import_module("services.tts_backend")
     monkeypatch.setattr(tts, "_get_clone_prompt", lambda *_a, **_k: object())
     calls = []
 
     def generate(**kwargs):
         calls.append(kwargs)
-        raise InferenceCancelled("cancelled")
+        raise stops.InferenceCancelled("cancelled")
 
-    with pytest.raises(InferenceCancelled):
+    with pytest.raises(stops.InferenceCancelled):
         tts.generate_with_cached_ref(
             SimpleNamespace(generate=generate), ref_audio="voice.wav", ref_text="hi", text="Hello.")
     assert len(calls) == 1
 
 
-def test_a_cancel_is_not_reported_as_an_engine_failure(monkeypatch):
+def test_a_cancel_is_not_reported_as_an_engine_failure(monkeypatch, stops):
     generation = importlib.import_module("api.routers.generation")
     manager = importlib.import_module("services.model_manager")
     monkeypatch.setattr(manager, "release_device_cache",
                         lambda *_a, **_k: pytest.fail("a cancel must not flush the model caches"))
-    with pytest.raises(InferenceCancelled):
-        generation._oom_friendly_reraise(InferenceCancelled("cancelled"))
+    with pytest.raises(stops.InferenceCancelled):
+        generation._oom_friendly_reraise(stops.InferenceCancelled("cancelled"))
 
 
-def test_the_step_hook_is_silent_outside_a_cancelled_job():
+def test_the_step_hook_is_silent_outside_a_cancelled_job(stops):
     manager = importlib.import_module("services.model_manager")
     manager._on_decode_step()
-    with InferenceCancellation().activate():
+    with stops.InferenceCancellation().activate():
         manager._on_decode_step()
