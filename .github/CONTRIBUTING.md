@@ -679,7 +679,10 @@ test-only PR. Docker Hub overview edits still publish through the small
     regional mirror the user chose or the Auto region selected (including a
     hash-preserving PyPI failover after a confirmed transient origin failure), including the
     parallel multi-connection wheel prefetch
-    (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27), and on
+    (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27), with the
+    same prefetch for the CPU, ROCm or cu126 PyTorch wheels, read from the
+    PyTorch index page uv uses and checked against its sha256
+    (`electron/src/main/torch-overlay-prefetch.ts`), and on
     NVIDIA hosts the one cuDNN 8 wheel outside the lock, fetched the same way
     from its pinned PyPI URL or that mirror
     (`electron/src/main/cudnn8-wheel.ts`, only during setup or repair); the

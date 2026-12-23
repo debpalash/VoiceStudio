@@ -633,7 +633,7 @@ export async function downloadSegmented(
   if ((await fileSha256(part)) !== sha256) {
     await rm(part, { force: true });
     await rm(statePath, { force: true });
-    throw new Error('The downloaded file does not match the hash pinned in uv.lock');
+    throw new Error('The downloaded file does not match the hash pinned for it');
   }
   // An antivirus scanning the finished file briefly locks it on Windows.
   await renameWithRetry(part, dest, FILE_RENAME);

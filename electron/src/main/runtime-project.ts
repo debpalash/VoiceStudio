@@ -57,6 +57,7 @@ import {
   prefetchWheels,
   RangeUnsupportedError,
 } from './wheel-prefetch';
+import { installTorchOverlay, torchOverlayDir } from './torch-overlay-prefetch';
 import { CUDNN8_WHEELS, fetchCudnn8Wheel } from './cudnn8-wheel';
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -2231,24 +2232,30 @@ export async function installRuntime(
       signal,
       downloads.log,
     );
+  // The PyTorch overlays, fetched resumably where possible before `uv pip install`.
+  const torchOverlay = (args: readonly string[]) =>
+    installTorchOverlay({
+      uv: uv!,
+      project,
+      wheelRoot: physicalProject,
+      python: runtimePython(project),
+      args,
+      repair: repairPackages,
+      env,
+      run,
+      signal,
+      log: downloads.log,
+      transfer: downloads.transfer,
+    });
   if (cpuTorch) {
     await retryDownload(() =>
-      run(
-        uv,
-        [
-          'pip',
-          'install',
-          '--python',
-          runtimePython(project),
-          ...repairPackages
-            .filter((name) => torchPackages.includes(name))
-            .flatMap((name) => ['--reinstall-package', name]),
-          ...CPU_TORCH_PINS,
-          ...CPU_TORCH_ARGS,
-        ],
-        project,
-        env,
-      ),
+      torchOverlay([
+        ...repairPackages
+          .filter((name) => torchPackages.includes(name))
+          .flatMap((name) => ['--reinstall-package', name]),
+        ...CPU_TORCH_PINS,
+        ...CPU_TORCH_ARGS,
+      ]),
     );
     signal.throwIfAborted();
   }
@@ -2259,22 +2266,13 @@ export async function installRuntime(
   if (legacyCuda) {
     try {
       await retryDownload(() =>
-        run(
-          uv,
-          [
-            'pip',
-            'install',
-            '--python',
-            runtimePython(project),
-            ...repairPackages
-              .filter((name) => torchPackages.includes(name))
-              .flatMap((name) => ['--reinstall-package', name]),
-            ...LEGACY_CUDA_PINS,
-            ...LEGACY_CUDA_ARGS,
-          ],
-          project,
-          env,
-        ),
+        torchOverlay([
+          ...repairPackages
+            .filter((name) => torchPackages.includes(name))
+            .flatMap((name) => ['--reinstall-package', name]),
+          ...LEGACY_CUDA_PINS,
+          ...LEGACY_CUDA_ARGS,
+        ]),
       );
       signal.throwIfAborted();
       const verdict = parseLegacyCudaProbe(
@@ -2296,25 +2294,16 @@ export async function installRuntime(
         `Legacy NVIDIA CUDA 12.6 build rejected (${legacyFallback}); using the CPU build.`,
       );
       await retryDownload(() =>
-        run(
-          uv!,
-          [
-            'pip',
-            'install',
-            '--python',
-            runtimePython(project),
-            '--reinstall-package',
-            'torch',
-            '--reinstall-package',
-            'torchaudio',
-            '--reinstall-package',
-            'torchvision',
-            ...CPU_TORCH_PINS,
-            ...CPU_TORCH_ARGS,
-          ],
-          project,
-          env,
-        ),
+        torchOverlay([
+          '--reinstall-package',
+          'torch',
+          '--reinstall-package',
+          'torchaudio',
+          '--reinstall-package',
+          'torchvision',
+          ...CPU_TORCH_PINS,
+          ...CPU_TORCH_ARGS,
+        ]),
       );
       signal.throwIfAborted();
       await writeFile(join(project, LEGACY_CUDA_FALLBACK_MARKER), legacyFallback);
@@ -2331,21 +2320,12 @@ export async function installRuntime(
     signal.throwIfAborted();
   } else if (torch.variant === 'rocm') {
     await retryDownload(() =>
-      run(
-        uv,
-        [
-          'pip',
-          'install',
-          '--python',
-          runtimePython(project),
-          ...rocmTorchInstallArgs(process.env.OMNIVOICE_TORCH_INDEX || ROCM_TORCH_INDEX),
-        ],
-        project,
-        env,
-      ),
+      torchOverlay(rocmTorchInstallArgs(process.env.OMNIVOICE_TORCH_INDEX || ROCM_TORCH_INDEX)),
     );
     signal.throwIfAborted();
   }
+  // Every overlay is installed: any partial left by an earlier attempt is junk.
+  await clearPrefetchedWheels(torchOverlayDir(physicalProject));
   await ensureCudnn8Compat(uv, project, run, env, signal, legacyFallback ? 'cpu' : torch.variant, {
     log: downloads.log,
     transfer: downloads.transfer,
