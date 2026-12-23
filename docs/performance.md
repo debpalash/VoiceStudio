@@ -203,6 +203,10 @@ The default OmniVoice engine is quicker to let go: a cancelled or timed-out
 render stops after the decoding step it is on. Only a step that is itself stuck
 keeps the device.
 
+A `/generate` request is cancelled when its client disconnects, streamed or not.
+An unfinished take is not saved to history, so keep the connection open until
+the audio arrives.
+
 Audiobook and Stories chapters are the exception: an abandoned chapter does
 not start another chunk. It stops using the GPU once the chunk it is rendering
 returns. A chunk that is itself stalled still holds the device until it returns.
