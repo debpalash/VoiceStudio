@@ -21,7 +21,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: () => ({ data: { ready: true }, refetch: vi.fn() }),
 }));
-vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({}) }));
+vi.mock('@/hooks/use-engines', () => ({
+  useEngines: () => ({}),
+  engineFamilyState: () => undefined,
+}));
 vi.mock('@/hooks/use-dictation-selection', () => ({ useDictationSelection: () => ({}) }));
 vi.mock('@/hooks/use-native-dictation', () => ({ useNativeShortcut: () => ({}) }));
 vi.mock('@/features/settings/model-catalogue-query', () => ({ useModelCatalogue: () => ({}) }));

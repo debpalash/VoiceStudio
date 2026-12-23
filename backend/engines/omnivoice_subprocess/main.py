@@ -283,6 +283,11 @@ def _construct_model(stdout, progress: dict):
     from omnivoice.utils.dtype import tts_dtype_name
 
     preload_asr = should_preload_tts_asr()
+    # A clone without a transcript may load a recognizer: only while the
+    # speech-to-text switch is on (#4959).
+    from services.asr_backend import asr_enabled
+
+    OmniVoice.reference_asr_allowed = staticmethod(asr_enabled)
 
     stop_prefetch.set()
     lid = register_listener(_on_progress)
@@ -296,9 +301,6 @@ def _construct_model(stdout, progress: dict):
         )
     finally:
         unregister_listener(lid)
-    from services.asr_backend import asr_enabled
-
-    _model.reference_asr_allowed = asr_enabled
     # Record completion before announcing it: the heartbeat thread repeats
     # progress["percent"] until the load context exits, and a stale 0 sent
     # after this frame would move the reported progress backwards.
