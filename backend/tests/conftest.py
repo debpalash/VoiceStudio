@@ -110,6 +110,40 @@ def supports_symlinks() -> bool:
         shutil.rmtree(probe_dir, ignore_errors=True)
 
 
+# What a test saves must not reach the next one; mirrors tests/conftest.py. A
+# dictation model left selected here sent later dictation tests to the real
+# recognizer, which downloaded 640 MB on a computer that did not have it.
+_SETTINGS_FILES = (
+    os.path.join(os.environ["OMNIVOICE_DATA_DIR"], "prefs.json"),
+    os.environ["OMNIVOICE_ENV_FILE"],
+)
+
+
+def _read_settings() -> dict:
+    found = {}
+    for path in _SETTINGS_FILES:
+        try:
+            with open(path, "rb") as handle:
+                found[path] = handle.read()
+        except FileNotFoundError:
+            found[path] = None
+    return found
+
+
+@pytest.fixture(autouse=True)
+def _saved_settings_stay_in_their_test():
+    before = _read_settings()
+    yield
+    for path, now in _read_settings().items():
+        if now == before[path]:
+            continue
+        if before[path] is None:
+            os.remove(path)
+        else:
+            with open(path, "wb") as handle:
+                handle.write(before[path])
+
+
 _LICENCE_STUB: dict = {"active": False, "stubbed": []}
 
 

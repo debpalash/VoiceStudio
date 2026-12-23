@@ -22,6 +22,30 @@ def _empty():
     phone_work._kept.clear()
 
 
+@pytest.fixture()
+def waiting(monkeypatch):
+    """``await waiting(n)`` returns once ``n`` requests wait on a run."""
+    count, changed = [0], []
+    shield = asyncio.shield
+
+    def counted(task):
+        count[0] += 1
+        for event in changed:
+            event.set()
+        return shield(task)
+
+    async def reached(n):
+        event = asyncio.Event()
+        changed.append(event)
+        while count[0] < n:
+            await asyncio.wait_for(event.wait(), 30)
+            event.clear()
+
+    monkeypatch.setattr(phone_work, "asyncio", SimpleNamespace(
+        Task=asyncio.Task, ensure_future=asyncio.ensure_future, shield=counted))
+    return reached
+
+
 class Work:
     """Counts its runs; with ``held`` each waits until the test releases it."""
 
@@ -41,14 +65,14 @@ class Work:
         return {"run": mine}
 
 
-def test_a_repeated_phone_request_joins_the_run_in_progress():
+def test_a_repeated_phone_request_joins_the_run_in_progress(waiting):
     async def scenario():
         work = Work(held=True)
         first = asyncio.ensure_future(phone_work.run_once(PHONE, lambda: "k", work, keep_s=60))
         await work.started.wait()
         first.cancel()  # its connection is gone
         again = asyncio.ensure_future(phone_work.run_once(PHONE, lambda: "k", work, keep_s=60))
-        await asyncio.sleep(0)  # runs `again` up to its wait on the held work
+        await waiting(2)
         assert not phone_work._kept
         work.release.set()
         assert await again == {"run": 1}
@@ -151,12 +175,12 @@ def dub(tmp_path, monkeypatch, m):
     return SimpleNamespace(dc=dc, job=job, calls=calls, started=started, release=release)
 
 
-def test_a_phone_that_reconnects_does_not_restart_its_transcription(dub):
+def test_a_phone_that_reconnects_does_not_restart_its_transcription(dub, waiting):
     async def scenario():
         first = asyncio.ensure_future(dub.dc.dub_transcribe("job-1", request=PHONE))
-        await asyncio.to_thread(dub.started.wait, 30)
+        assert await asyncio.to_thread(dub.started.wait, 30)
         retry = asyncio.ensure_future(dub.dc.dub_transcribe("job-1", request=PHONE))
-        await asyncio.sleep(0)  # runs the retry up to its wait on the held run
+        await waiting(2)
         dub.release.set()
         again = await retry
         assert (await first) == again
@@ -177,7 +201,7 @@ def test_a_cancelled_transcription_is_not_joined(dub):
         from fastapi import HTTPException
 
         first = asyncio.ensure_future(dub.dc.dub_transcribe("job-1", request=PHONE))
-        await asyncio.to_thread(dub.started.wait, 30)
+        assert await asyncio.to_thread(dub.started.wait, 30)
         dub.job["aborted"] = True
         dub.release.set()
         again = await dub.dc.dub_transcribe("job-1", request=PHONE)
