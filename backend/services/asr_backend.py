@@ -2519,23 +2519,26 @@ class NeMoASRBackend(ASRBackend):
         # Extract word-level timestamps if available
         words = []
         segments_out = []
-        if word_timestamps and hasattr(hyp, "timestep") and hyp.timestep:
-            try:
-                # NeMo timestep format varies by model version
-                ts = hyp.timestep
-                if isinstance(ts, dict) and "word" in ts:
-                    for w in ts["word"]:
-                        words.append({
-                            "word": w.get("char", w.get("word", "")),
-                            "start": w.get("start_offset", 0),
-                            "end": w.get("end_offset", 0),
-                        })
-            except Exception as e:
-                logger.debug("NeMo timestamp extraction: %s", e)
+        # NeMo 2.2 renamed ``timestep`` to ``timestamp``. Only start/end are
+        # seconds; start_offset/end_offset count encoder frames.
+        ts = getattr(hyp, "timestamp", None)
+        if not isinstance(ts, dict):
+            ts = getattr(hyp, "timestep", None)
+        if word_timestamps and isinstance(ts, dict):
+            words = [
+                {"word": w.get("word", ""), "start": float(w["start"]), "end": float(w["end"])}
+                for w in ts.get("word") or () if "start" in w and "end" in w
+            ]
+            for sentence in ts.get("segment") or ():
+                if (sentence.get("segment") or "").strip() and "start" in sentence and "end" in sentence:
+                    start, end = float(sentence["start"]), float(sentence["end"])
+                    segments_out.append({
+                        "text": sentence["segment"].strip(), "start": start, "end": end,
+                        "words": [w for w in words if start <= (w["start"] + w["end"]) / 2 <= end],
+                    })
 
-        # Build a single segment from the full transcription
-        # (NeMo doesn't natively split into VAD segments like Whisper)
-        if text.strip():
+        # Without sentence times, the full transcription is one segment.
+        if text.strip() and not segments_out:
             segments_out.append({
                 "text": text,
                 "start": words[0]["start"] if words else 0.0,
