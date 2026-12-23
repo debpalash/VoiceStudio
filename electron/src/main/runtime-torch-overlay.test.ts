@@ -242,11 +242,27 @@ describe('resumable PyTorch overlay download', () => {
     expect(host.syncs.at(-1)).not.toContain('--inexact');
   });
 
-  it('replaces an ordinary PyTorch that arrived instead of the ROCm one', async () => {
-    vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'rocm');
+  it.each([false, true])(
+    'replaces ordinary PyTorch after a failed ROCm check (previously verified: %s)',
+    async (previouslyVerified) => {
+      vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'rocm');
+      const host = await setup();
+      if (previouslyVerified) await host.install();
+      host.uv.failProbe = "getattr(torch.version, 'hip'";
+      await expect(host.install()).rejects.toThrow('ROCm');
+      host.uv.failProbe = '';
+      await host.install();
+      expect(host.syncs.at(-1)).not.toContain('--inexact');
+    },
+  );
+
+  it('prefers the installed overlay over a stale verification after a switch', async () => {
     const host = await setup();
-    host.uv.failProbe = "getattr(torch.version, 'hip'";
-    await expect(host.install()).rejects.toThrow('ROCm');
+    await host.install();
+    vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'rocm');
+    host.uv.failProbe = 'import';
+    await expect(host.install()).rejects.toThrow();
+    vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'cpu');
     host.uv.failProbe = '';
     await host.install();
     expect(host.syncs.at(-1)).not.toContain('--inexact');

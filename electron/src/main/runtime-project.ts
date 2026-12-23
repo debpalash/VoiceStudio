@@ -2175,16 +2175,14 @@ export async function installRuntime(
     );
     signal.throwIfAborted();
   }
+  // A newly installed overlay supersedes the last verified variant even if
+  // verification was interrupted. Older installs have only .runtime-torch.
   const keepTorchOverlay =
     overlayTorch &&
     existingPython &&
-    (
-      await Promise.all(
-        [RUNTIME_TORCH_MARKER, TORCH_OVERLAY_MARKER].map((name) =>
-          readFile(join(project, name), 'utf8').catch(() => ''),
-        ),
-      )
-    ).includes(torch.variant);
+    (await readFile(join(project, TORCH_OVERLAY_MARKER), 'utf8').catch(() =>
+      readFile(join(project, RUNTIME_TORCH_MARKER), 'utf8').catch(() => ''),
+    )) === torch.variant;
   if (!keepTorchOverlay) await rm(join(project, TORCH_OVERLAY_MARKER), { force: true });
   // The lock resolves torch to the CUDA build (and, on Linux, ~3 GB of nvidia-*
   // runtime wheels) for every Linux/Windows x64 host. CPU and Linux ROCm lay
@@ -2388,7 +2386,9 @@ export async function installRuntime(
       try {
         await run(runtimePython(project), ['-c', ROCM_TORCH_PROBE], project);
       } catch {
-        // The wrong build must be replaced, not kept, by the next attempt.
+        // A failed HIP probe invalidates both the new overlay and any
+        // earlier successful ROCm check for this same environment.
+        await rm(join(project, RUNTIME_TORCH_MARKER), { force: true });
         await rm(join(project, TORCH_OVERLAY_MARKER), { force: true });
         throw new Error(ROCM_TORCH_PROBE_FAILURE);
       }
