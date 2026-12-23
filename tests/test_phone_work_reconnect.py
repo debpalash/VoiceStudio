@@ -196,6 +196,28 @@ def test_a_phone_that_reconnects_does_not_restart_its_transcription(dub, waiting
     asyncio.run(scenario())
 
 
+def test_choosing_another_speech_model_transcribes_again(dub, monkeypatch, tmp_path):
+    from core import prefs
+
+    monkeypatch.setattr(prefs, "_PREFS_PATH", str(tmp_path / "prefs.json"))
+    dub.release.set()
+
+    async def ask():
+        await dub.dc.dub_transcribe("job-1", request=PHONE)
+        return len(dub.calls)
+
+    async def scenario():
+        assert await ask() == 1
+        prefs.set_("theme", "dark")
+        assert await ask() == 1  # nothing to do with speech
+        prefs.set_("asr_model_faster", "org/another-model")
+        assert await ask() == 2
+        monkeypatch.setenv("ASR_MODEL_FASTER", "org/pinned-model")
+        assert await ask() == 3
+
+    asyncio.run(scenario())
+
+
 def test_a_cancelled_transcription_is_not_joined(dub):
     async def scenario():
         from fastapi import HTTPException

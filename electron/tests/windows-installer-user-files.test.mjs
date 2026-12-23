@@ -2,7 +2,7 @@
 // install folder survive an update and an uninstall (#4962). Runs on Windows;
 // VOICESTUDIO_NSIS_COMPILE=1 only builds the installers, on any system.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
@@ -29,7 +29,6 @@ function unpackedApp(scratch, version) {
     writeFileSync(join(app, file), version);
   // Stands in for the terminal command that customInstall puts on PATH.
   writeFileSync(join(app, 'resources', 'cli', 'path.ps1'), 'exit 0\n');
-  writeFileSync(join(app, `only-in-${version}.dll`), version);
   return app;
 }
 
@@ -50,7 +49,7 @@ async function buildInstaller(scratch, version, protectedFiles) {
       productName: name,
       electronVersion: '40.0.0',
       directories: { output: join(scratch, 'out') },
-      artifactName: 'setup-${version}.exe',
+      artifactName: `setup-${version}.exe`,
       win: { target: ['nsis'], signExecutable: false },
       nsis: {
         oneClick: false,
@@ -63,6 +62,19 @@ async function buildInstaller(scratch, version, protectedFiles) {
   });
   return join(scratch, 'out', `setup-${version}.exe`);
 }
+
+test('the installer knows every file of the packaged Electron', {
+  skip: !windows || !existsSync(join(electron, 'node_modules', 'electron', 'dist', 'electron.exe')),
+}, () => {
+  const script = readFileSync(join(electron, 'packaging', 'keep-user-files.nsh'), 'utf8');
+  const known = new Set([...script.matchAll(/insertmacro keepOwn "([^"]+)"/g)].map((match) => match[1]));
+  // electron-builder renames the first two and leaves out the third.
+  const packaged = { 'electron.exe': '${PRODUCT_FILENAME}.exe', LICENSE: 'LICENSE.electron.txt', version: null };
+  const missing = readdirSync(join(electron, 'node_modules', 'electron', 'dist'))
+    .map((entry) => (entry in packaged ? packaged[entry] : entry))
+    .filter((entry) => entry && !known.has(entry));
+  assert.deepEqual(missing, [], 'add these to keepIsOurs, or updates leave old copies behind');
+});
 
 const run = (exe, ...args) =>
   spawnSync(exe, args, { timeout: 120_000, windowsVerbatimArguments: true }).status;
@@ -101,11 +113,12 @@ test('an update and an uninstall keep the files a user stored in the install fol
     mkdirSync(dirname(mine), { recursive: true });
     writeFileSync(mine, 'my voice');
     writeFileSync(join(folder, 'notes.txt'), 'note');
+    writeFileSync(join(folder, 'ggml-base.bin'), 'model');
     assert.equal(install(update, '--updated'), 0);
     assert.equal(readFileSync(mine, 'utf8'), 'my voice');
     assert.equal(readFileSync(join(folder, 'notes.txt'), 'utf8'), 'note');
     assert.equal(appVersion(), '1.1.0');
-    assert.equal(existsSync(join(folder, 'only-in-1.0.0.dll')), false, 'old app files are still removed');
+    assert.equal(readFileSync(join(folder, 'ggml-base.bin'), 'utf8'), 'model', 'also with an extension the app uses');
     assert.deepEqual(beside(), []);
   });
 
@@ -143,9 +156,10 @@ test('an update and an uninstall keep the files a user stored in the install fol
     assert.equal(existsSync(join(folder, `${name}.exe`)), false);
     assert.equal(existsSync(join(folder, 'resources')), false);
     assert.deepEqual(beside(), []);
-    const entries = execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall', '/s', '/f', name], {
+    // reg exits with 1 when nothing matches.
+    const entry = spawnSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall', '/s', '/f', name], {
       encoding: 'utf8',
-    }).includes('DisplayName');
-    assert.equal(entries, false, 'the uninstall entry is gone');
+    });
+    assert.equal(entry.stdout.includes('DisplayName'), false, 'the uninstall entry is gone');
   });
 });

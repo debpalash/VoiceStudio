@@ -1,4 +1,6 @@
-!include "${__FILEDIR__}/keep-user-files.nsh"
+; By folder: a path that mixes / and \ does not compile on Windows.
+!addincludedir "${__FILEDIR__}"
+!include "keep-user-files.nsh"
 
 ; Bound silent PATH helpers. A settings broadcast can wait on each open window.
 !macro customInstall

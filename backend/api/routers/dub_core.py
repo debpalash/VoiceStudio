@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 import posixpath
 import re
@@ -3211,6 +3213,16 @@ async def dub_transcribe_stream(
     )
 
 
+def _speech_choice() -> str:
+    """The chosen speech-to-text engine, model and options. Another choice is a new
+    transcription; unrelated settings must not restart a long one."""
+    from core import prefs
+
+    env = {key: value for key, value in os.environ.items() if "ASR_" in key}
+    chosen = json.dumps([prefs.with_prefix("asr_"), env], sort_keys=True, default=str)
+    return hashlib.sha256(chosen.encode()).hexdigest()
+
+
 @router.post("/dub/transcribe/{job_id}")
 async def dub_transcribe(
     job_id: str, num_speakers: Optional[int] = None, request: Request = None,
@@ -3229,7 +3241,7 @@ async def dub_transcribe(
         return not job.get("aborted") and _TRANSCRIBE_RUNS.get(job_id, run_token) is run_token
 
     return await phone_work.run_once(
-        request, lambda: f"dub-transcribe:{job_id}:{num_speakers}",
+        request, lambda: f"dub-transcribe:{job_id}:{num_speakers}:{_speech_choice()}",
         lambda: _transcribe_job(job_id, num_speakers, run_token),
         keep_s=6 * 3600, joinable=_wanted,
         fresh=lambda result: (_get_job(job_id) or {}).get("segments") == result["segments"],

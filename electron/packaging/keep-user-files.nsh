@@ -8,7 +8,6 @@
 ; An update runs the OLD version's uninstaller, so the new installer does this
 ; around it (patches/app-builder-lib). Our own uninstaller does it for itself.
 !include LogicLib.nsh
-!include FileFunc.nsh
 
 !define KEEP_SUFFIX ".voicestudio-keep"
 
@@ -20,26 +19,39 @@ Var keepFind
 Var keepTry
 Var keepErrors    ; the caller's error flag, which uninstall results travel in
 
-; Sets $R9 to 1 when $keepName is one of the app's own files, else 0.
+; Sets $R9 to 1 when $keepName is one of the app's own files, else 0. Everything
+; not named here counts as the user's. windows-installer-user-files.test.mjs checks
+; this list against the Electron version that is packaged.
+!macro keepOwn NAME
+  ${If} $keepName == "${NAME}"
+    StrCpy $R9 1
+  ${EndIf}
+!macroend
+
 !macro keepIsOurs
   StrCpy $R9 0
-  ${If} $keepName == "locales"
-  ${OrIf} $keepName == "resources"
-  ${OrIf} $keepName == "vk_swiftshader_icd.json"
-  ${OrIf} $keepName == "LICENSE.electron.txt"
-  ${OrIf} $keepName == "LICENSES.chromium.html"
-    StrCpy $R9 1
-  ${ElseIfNot} ${FileExists} "$keepFrom\$keepName\*.*"
-    ${GetFileExt} "$keepName" $R8
-    ${If} $R8 == "exe"
-    ${OrIf} $R8 == "dll"
-    ${OrIf} $R8 == "pak"
-    ${OrIf} $R8 == "bin"
-    ${OrIf} $R8 == "dat"
-    ${OrIf} $R8 == "ico"
-      StrCpy $R9 1
-    ${EndIf}
-  ${EndIf}
+  !insertmacro keepOwn "${PRODUCT_FILENAME}.exe"
+  !insertmacro keepOwn "Uninstall ${PRODUCT_FILENAME}.exe"
+  !insertmacro keepOwn "uninstallerIcon.ico"
+  !insertmacro keepOwn "locales"
+  !insertmacro keepOwn "resources"
+  !insertmacro keepOwn "chrome_100_percent.pak"
+  !insertmacro keepOwn "chrome_200_percent.pak"
+  !insertmacro keepOwn "d3dcompiler_47.dll"
+  !insertmacro keepOwn "dxcompiler.dll"
+  !insertmacro keepOwn "dxil.dll"
+  !insertmacro keepOwn "ffmpeg.dll"
+  !insertmacro keepOwn "icudtl.dat"
+  !insertmacro keepOwn "libEGL.dll"
+  !insertmacro keepOwn "libGLESv2.dll"
+  !insertmacro keepOwn "LICENSE.electron.txt"
+  !insertmacro keepOwn "LICENSES.chromium.html"
+  !insertmacro keepOwn "resources.pak"
+  !insertmacro keepOwn "snapshot_blob.bin"
+  !insertmacro keepOwn "v8_context_snapshot.bin"
+  !insertmacro keepOwn "vk_swiftshader.dll"
+  !insertmacro keepOwn "vk_swiftshader_icd.json"
+  !insertmacro keepOwn "vulkan-1.dll"
 !macroend
 
 ; Moves $R7\$keepName to $R6. An antivirus scan can hold a file for a moment.
