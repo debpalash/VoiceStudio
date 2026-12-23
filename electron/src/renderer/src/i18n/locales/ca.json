@@ -32,6 +32,7 @@
     "tip": "Consell: formeu la presentació amb Emoció a sota, i afegiu reaccions com ara rialles o sospirs des d' Insereix a l' script."
   },
   "cloneQuality": {
+    "initialisms": "Lletreja les sigles habituals",
     "title": "Qualitat d' àudio",
     "size": "Al voltant de {{size}} MB per minut; varia segons el motor.",
     "hint16": "És bo per escoltar i compartir.",
@@ -504,6 +505,7 @@
     "selfTestUnreachable": "No s' ha pogut executar l' autoprova. Comproveu que VoiceStudio encara s' executi i torneu- ho a provar."
   },
   "clone": {
+    "blend_voices": "Barreja veus",
     "title": "Clonació de veu",
     "text_label": "Text",
     "paste": "Enganxa",
@@ -2007,6 +2009,7 @@
     "placeholder_rate_fit": "Enganxeu la línia traduïda per a comprovar- la amb la seva franja horària.",
     "changer": "Canvi de veu",
     "cleanup": "Neteja d’àudio",
+    "remove_mains_hum": "Elimina el brunzit de la xarxa elèctrica (50/60 Hz)",
     "cleanup_desc": "Redueix el soroll i iguala el volum de la parla.",
     "converter": "Conversor d’àudio",
     "separate": "Separador de veus",
@@ -2085,6 +2088,13 @@
     "lock_identity": "Bloqueja la identitat de veu"
   },
   "stories": {
+    "probeFailed": "FFprobe no està disponible. Baixeu-lo o repareu-lo a les eines d'àudio i torneu-ho a provar.",
+    "soundtrack": "Banda sonora",
+    "backgroundMusic": "Música de fons",
+    "suggestEffects": "Suggereix efectes sonors",
+    "noSoundCues": "No s’han trobat indicis sonors.",
+    "addEffect": "Afegeix un efecte",
+    "cueTime": "Temps (s)",
     "title": "Editor d’històries",
     "subtitle": "Audiollibre multipista amb veus per caràcter",
     "cast": "Repartiment de veus",
@@ -3039,6 +3049,16 @@
     "match_duration": "Coincideix amb la durada de l' origen",
     "match_duration_hint": "Estira temporalment la presa convertida (preservant el to) per a aterrar prop de la longitud del clip origen.",
     "keep_delivery": "Mantingues la meva entrega",
+    "output_device": "Dispositiu de sortida",
+    "keep_mic_when_hidden": "Mantén el micròfon actiu amb la finestra oculta (per al cable virtual)",
+    "virtual_mic_hint": "Per a trucades, tria aquí l’entrada d'un cable virtual instal·lat i la sortida corresponent a l'altra aplicació. La veu té retard i es poden ometre frases.",
+    "output_routing_unavailable": "El dispositiu d'àudio seleccionat no està disponible.",
+    "singing": "Conversió de veu cantada (RVC)",
+    "singing_timeout": "S'ha esgotat el temps de conversió de veu cantada. Espera abans de tornar-ho a provar o utilitza una gravació més curta.",
+    "singing_setup_error": "Comprova la instal·lació de RVC, els fitxers del model i la configuració de l’entorn.",
+    "singing_invalid_recording": "Tria un enregistrament d’àudio llegible amb veu cantada audible.",
+    "singing_recording_too_long": "Converteix els enregistraments de cant en fragments de fins a 10 minuts.",
+    "singing_hint": "Utilitza vocals aïllades. Converteix a la veu entrenada a OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Fes servir auriculars pel retard de l’àudio.",
     "keep_delivery_hint": "Canvia només la veu. La vostra sincronització, pauses i entonació es mantenen com a gravades. Desactivat: el clip es transcriu i es torna a parlar.",
     "keep_delivery_engine_required": "Mantingui les meves necessitats de lliurament CosyVoice 3.",
@@ -3828,6 +3848,7 @@
     "unknown": "Comprovació de maquinari no disponible",
     "priority": "La qualitat de la veu primer. Altres eines comparteixen la memòria restant.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU fils",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Ajusta estimat, amb espai per al sistema. Usa els models instal· lats, compatibles amb el llenguatge; es carrega en usar- lo.",
     "reason": {
@@ -4797,6 +4818,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Allarga la pista",
+    "remix": "Remescla la pista",
+    "added_duration": "Durada afegida: {{seconds}} s",
     "strip": "Elimina la lletra i totes les metadades de la cançó",
     "singer": "Cantant",
     "personality": "Personalitat",

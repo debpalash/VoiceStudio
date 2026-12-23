@@ -146,9 +146,8 @@ function instructField(input: CloneGenerateInput): string {
  */
 export function toGenerateForm(
   input: CloneGenerateInput,
-  engineId: string | null | undefined = queryClient.getQueryData<EnginesResponse>(
-    queryKeys.engines,
-  )?.tts?.active,
+  engineId: string | null | undefined = queryClient.getQueryData<EnginesResponse>(queryKeys.engines)
+    ?.tts?.active,
 ): FormData {
   const form = new FormData();
   // A pinned engine wins: its own step range applies, and /generate renders on it.
@@ -160,6 +159,12 @@ export function toGenerateForm(
   // Auto must be explicit: omission inherits the saved profile's default.
   if (input.language) form.append('language', input.language);
   form.append('num_step', String(effectiveSamplingSteps(input.steps, targetEngine)));
+  if (input.blendProfileId && input.blendWeight !== undefined) {
+    form.append('blend_profile_id', input.blendProfileId);
+    form.append('blend_weight', String(input.blendWeight));
+  }
+  if (input.verifySpeech) form.append('verify_speech', 'true');
+  if (input.spellInitialisms) form.append('spell_initialisms', 'true');
   form.append('wav_bits', String(input.wavBits ?? 16));
   form.append('effect_preset', input.effectPreset ?? 'broadcast');
   if (targetEngine === 'caramel-2' && input.caramel) {
@@ -203,6 +208,9 @@ export function toGenerateForm(
   }
   if (input.emoVector) {
     form.append('emo_vector', JSON.stringify(input.emoVector));
+  } else if (input.emoProfileId) {
+    form.append('emo_profile_id', input.emoProfileId);
+    if (input.emoAlpha !== undefined) form.append('emo_alpha', String(input.emoAlpha));
   } else if (input.emoText?.trim()) {
     form.append('emo_text', input.emoText.trim());
     if (input.emoAlpha !== undefined) form.append('emo_alpha', String(input.emoAlpha));
@@ -224,9 +232,19 @@ function headerInt(headers: Headers, name: string): number | null {
 
 /** Everything `/generate` reports about a take rides in response headers. */
 export function parseGenerateHeaders(headers: Headers): Omit<GenerateResult, 'blob'> {
+  const review = headers.get('X-Speech-Review');
+  let verification: unknown;
+  if (review && review.length < 512) {
+    try {
+      verification = JSON.parse(review);
+    } catch {
+      /* Keep the audio if metadata is malformed. */
+    }
+  }
   const routingStatus = headers.get('X-OmniVoice-Routing');
   const droppedCount = headerInt(headers, 'X-OmniVoice-Dropped-Chunks');
   return {
+    ...(verification ? { verification } : {}),
     id: headers.get('X-Audio-Id'),
     audioPath: headers.get('X-Audio-Path'),
     durationSeconds: headerFloat(headers, 'X-Audio-Duration'),
@@ -446,10 +464,13 @@ export async function generateClone(
   // an operator-raised timeout is not missed.
   if (generateBudgetPending()) await generateBudgetSettled(2_000);
   let deadlineReached = false;
-  const backstop = setTimeout(() => {
-    deadlineReached = true;
-    controller.abort();
-  }, generateAbortMs(input.text.length, reportedGenerateBudget()));
+  const backstop = setTimeout(
+    () => {
+      deadlineReached = true;
+      controller.abort();
+    },
+    generateAbortMs(input.text.length, reportedGenerateBudget(), input.verifySpeech === true),
+  );
   const finishActivity = beginAppActivity('synthesis');
   try {
     const res = await apiFetch('/generate', {

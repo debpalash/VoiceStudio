@@ -366,3 +366,68 @@ def test_inert_entries_use_the_same_language_resolution():
     rows = [_row("cafe", "kaˈfeː", type="ipa", language="es", id="i")]
     assert inert_entries_for_language(rows, "Spanish") == [{"term": "cafe", "type": "ipa"}]
     assert inert_entries_for_language(rows, "Estonian") == []
+
+
+def test_initialism_fallback_respects_user_pronunciations_and_identifiers():
+    """Spell common technical terms only where no user correction won."""
+    from services.pronunciation import speech_text_preparer
+
+    text = "Mi GPU usa APIs y CPU. GPU_ID gpu NASA [[CPU|custom]]"
+    assert speech_text_preparer(rows=[])(text).startswith("Mi GPU")
+    prepare = speech_text_preparer(
+        rows=[_row("GPU", "graphics")],
+        spell_initialisms=True,
+    )
+    assert prepare(text) == "Mi graphics usa A P Is y C P U. GPU_ID graphics NASA custom"
+    assert prepare("CPU [[GPU|GPU]]") == "C P U GPU"
+
+
+def test_initialism_edits_keep_bracket_offsets_and_dictionary_priority():
+    from services.pronunciation import speech_text_preparer
+
+    prepare = speech_text_preparer(
+        rows=[_row("GPU", "graphics")], engine="omnivoice", spell_initialisms=True,
+    )
+    assert prepare("API [aside] GPU CPU [[API|API]]") == "A P I [aside] graphics C P U API"
+
+
+def test_initialisms_in_ordinary_brackets_match_the_spoken_transcript():
+    from services.pronunciation import speech_text_preparer, transcript_of
+
+    prepare = speech_text_preparer(rows=[], engine="omnivoice", spell_initialisms=True)
+    text = prepare("Read [Use HTTP here] GPU")
+    assert str(text) == transcript_of(text) == "Read [Use H T T P here] G P U"
+
+
+@pytest.mark.parametrize("text, replacement, spoken, words", [
+    ("letters base [/spell] bass", _row("letters", "[spell]"),
+     "[spell] [B EY1 S] [/spell] [B EY1 S]", (("[B EY1 S]", "bass"),)),
+    ("[spell] end [B EY1 S] [/spell] bass", _row("end", "[/spell]"),
+     "[spell] [/spell] [B EY1 S] [/spell] [B EY1 S]", (("[B EY1 S]", None), ("[B EY1 S]", "bass"))),
+])
+def test_review_phoneme_words_follow_emitted_spelling_controls(text, replacement, spoken, words):
+    from services.generate_markup import plan_spans
+    from services.narration_check import GenerationReview
+    from services.pronunciation import speech_text_preparer
+
+    prepare = speech_text_preparer(engine="omnivoice", rows=[
+        replacement, _row("base", "B EY1 S", type="cmu", id="base"),
+        _row("bass", "B EY1 S", type="cmu", id="bass"),
+    ])
+    prepared = prepare(text)
+    # Synthesis still receives the very same text and spelling controls.
+    assert str(prepared) == spoken
+    assert prepared.phoneme_words == words
+    planned = plan_spans(str(prepared))
+    review = GenerationReview(prepared)
+    if len(words) == 1:
+        # The first tag is spelled as individual characters. Only the final
+        # intact phoneme tag maps to a word, even though both tags are equal.
+        expected = review._expected(planned[0].text)
+        assert expected.endswith("bass")
+        assert expected.count("bass") == 1
+    else:
+        # The first surviving tag was typed by the user, not lowered. The
+        # reviewer must not attach the later known word to this unknown tag.
+        assert review._expected(planned[0].text) is None
+    assert not review.phoneme_words

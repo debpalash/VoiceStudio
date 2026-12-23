@@ -280,3 +280,17 @@ the download again immediately.
   the cache location with `HF_HOME` / `HF_HUB_CACHE`. An install also keeps
   2 GB free on the model disk after the download, so it needs the download
   size plus 2 GB; the warning in Model Catalogue shows both numbers.
+
+### Choosing models by hardware
+
+The recommended model set considers available total system RAM and dedicated
+GPU memory, leaving headroom for the system. Known Whisper variants that exceed
+the estimated working-memory budget are omitted from the recommended bundle,
+while lighter alternatives are offered. All supported models remain available
+in the catalogue, including the required VoiceStudio TTS model.
+
+Model rows and model packs show approximate working RAM and dedicated VRAM
+for models with known estimates, beside their download sizes. Apple Silicon
+uses shared memory, so the estimate is shown as RAM. These estimates are
+advisory; actual utilization can vary with the engine, generation parameters
+and other apps running on the same machine.

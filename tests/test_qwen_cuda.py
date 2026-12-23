@@ -357,3 +357,37 @@ def test_qwen_reloads_on_checkpoint_change_and_rejects_invalid_config(tmp_path, 
     with pytest.raises(TTSInputError, match="checkpoint"):
         engine.generate("Hi.", ref_audio="invalid.wav", ref_text="Hi.")
     assert len(calls) == 3
+
+
+def test_blended_prompt_interpolates_two_native_speaker_vectors(tmp_path):
+    from services.qwen_cuda import QwenCUDABackend
+
+    first, second = tmp_path / "a.wav", tmp_path / "b.wav"
+    sf.write(first, np.full(24000, .1, dtype=np.float32), 24000)
+    sf.write(second, np.full(24000, .3, dtype=np.float32), 24000)
+    encodes = []
+    prompts = []
+
+    def encode(*, ref_audio, x_vector_only_mode):
+        assert x_vector_only_mode
+        samples, rate = ref_audio
+        assert rate == 24000
+        emb = torch.tensor([1., 3.]) if samples.mean() < .2 else torch.tensor([5., 7.])
+        encodes.append(emb)
+        return [SimpleNamespace(ref_spk_embedding=emb)]
+
+    def stream(**kwargs):
+        prompts.append(kwargs["voice_clone_prompt"])
+        yield np.array([.1, .2], dtype=np.float32), 24000, {}
+
+    engine = QwenCUDABackend()
+    engine._loaded_checkpoint = _current_checkpoint()
+    engine._model = SimpleNamespace(model=SimpleNamespace(create_voice_clone_prompt=encode),
+                                    generate_voice_clone_streaming=stream)
+    kwargs = {"ref_audio": first, "blend_ref_audio": second}
+    engine.generate("Words", **kwargs, blend_weight=.25)
+    engine.generate("Other words", **kwargs, blend_weight=.75)
+    assert len(encodes) == 2
+    torch.testing.assert_close(prompts[0]["ref_spk_embedding"][0], torch.tensor([2., 4.]))
+    torch.testing.assert_close(prompts[1]["ref_spk_embedding"][0], torch.tensor([4., 6.]))
+    assert prompts[0]["ref_code"] == [None] and prompts[0]["icl_mode"] == [False]

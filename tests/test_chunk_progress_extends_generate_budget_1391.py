@@ -242,7 +242,10 @@ def test_every_multi_part_render_loop_reports_progress():
             if not isinstance(n, ast.Call):
                 continue
             f = n.func
-            if isinstance(f, ast.Name) and f.id in {"_gen", "gen_span"}:
+            # Native and adapter chunk loops call the local render wrapper,
+            # which synthesizes directly or via GenerationReview. In the
+            # shared pause renderer, gen_span reaches that same wrapper.
+            if isinstance(f, ast.Name) and f.id in {"_gen", "gen_span", "render"}:
                 return True
             if (isinstance(f, ast.Name) and f.id == "trace_call"
                     and len(n.args) > 1):
@@ -260,6 +263,76 @@ def test_every_multi_part_render_loop_reports_progress():
             f"the render loop at line {loop.lineno} appends parts without "
             f"reporting progress — that path still dies mid-render (#1391)"
         )
+
+
+@pytest.mark.parametrize("native", [False, True], ids=["adapter", "native"])
+@pytest.mark.parametrize("review_enabled", [False, True], ids=["plain", "review"])
+@pytest.mark.parametrize("text", [
+    "First complete sentence. Second complete sentence. Third complete sentence.",
+    "First complete sentence. [pause 100ms] Second complete sentence. [pause 100ms] Third complete sentence.",
+    "First complete sentence. Second complete sentence. [pause 100ms] Third complete sentence.",
+], ids=["chunks", "pause-spans", "chunked-pause-span"])
+def test_completed_parts_heartbeat_in_the_real_render_loops(monkeypatch, native, review_enabled, text):
+    """Exercise every multipart branch, including the optional reviewed retry.
+
+    Check the order of completion events, not elapsed time. Every completed
+    synthesis must publish progress before another synthesis or recognition
+    starts; a slow check must not hide the already-completed first take.
+    """
+    import torch
+    from api.routers import generation
+    from services import model_manager, tts_backend
+    from services.narration_check import GenerationReview, NarrationCheck
+
+    events = []
+    spoken = []
+    monkeypatch.setattr(model_manager, "report_generate_progress", lambda: events.append("progress"))
+
+    class Engine:
+        sample_rate = sampling_rate = 24000
+
+        def generate(self, text, **kwargs):
+            spoken.append(text)
+            events.append("synthesis")
+            return torch.full((1, 2400), 0.1)
+
+    engine = Engine()
+    review = GenerationReview() if review_enabled else None
+
+    def listen(*_args):
+        events.append("recognition")
+        # The first span is wrong on the first attempt only, so there is a
+        # real replacement and second recognition within the same pool job.
+        return "wrong" if len(spoken) == 1 else spoken[-1]
+
+    monkeypatch.setattr(NarrationCheck, "_listen", listen)
+    if native:
+        def generate(model, **kwargs):
+            return [engine.generate(kwargs.pop("text"), **kwargs)]
+
+        monkeypatch.setattr(tts_backend, "generate_with_cached_ref", generate)
+        generation._run_inference(
+            engine, text, "English", "ref.wav", None, None, None,
+            32, 2, 1, None, True, True, None, None, None,
+            123, "raw", 30, 0, review=review,
+        )
+    else:
+        generation._run_backend_inference(
+            engine, text, "English", "ref.wav", None, None, None,
+            32, 2, 1, True, True, 123, "raw", 30, 0, review=review,
+        )
+
+    # Three sentences rendered separately in all cases; enabling review adds
+    # one synthesis attempt, not a different multipart route.
+    assert len(spoken) == 3 + int(review_enabled)
+    for index, event in enumerate(events):
+        if event == "synthesis":
+            assert events[index + 1:index + 2] == ["progress"], events
+    assert events[-1] == "progress"
+    if review_enabled:
+        assert events.count("recognition") == len(spoken)
+        assert review.summary()["checked"] == 3
+        assert review.summary()["replaced"] == 1
 
 
 def test_the_progress_report_cannot_break_a_render():

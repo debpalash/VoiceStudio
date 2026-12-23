@@ -32,6 +32,7 @@
     "tip": "Tips: Form leveringen med Emotion nedenfor, og legg til reaksjoner som latter eller sukk fra Insert i skriptet."
   },
   "cloneQuality": {
+    "initialisms": "Stav vanlige forkortelser",
     "title": "Lydkvalitet",
     "size": "Omtrent {{size}} MB per minutt; varierer etter motor.",
     "hint16": "Bra for å lytte og dele.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Kunne ikke kjøre selvtesten. Sjekk at VoiceStudio fortsatt kjører, og prøv igjen."
   },
   "clone": {
+    "blend_voices": "Bland stemmer",
     "title": "Stemmekloning",
     "text_label": "Manus",
     "paste": "Lim inn",
@@ -1996,6 +1998,7 @@
     "placeholder_rate_fit": "Lim inn den oversatte linjen for å sjekke mot tidsrommet.",
     "changer": "Stemmebytte",
     "cleanup": "Lydrensing",
+    "remove_mains_hum": "Fjern nettbrum (50/60 Hz)",
     "cleanup_desc": "Demp støy og jevn ut talevolumet.",
     "converter": "Lydkonvertering",
     "separate": "Skill ut vokal",
@@ -2074,6 +2077,13 @@
     "lock_identity": "Lås stemmeidentitet"
   },
   "stories": {
+    "probeFailed": "FFprobe er ikke tilgjengelig. Last ned eller reparer den i Lydverktøy, og prøv deretter på nytt.",
+    "soundtrack": "Lydspor",
+    "backgroundMusic": "Bakgrunnsmusikk",
+    "suggestEffects": "Foreslå lydeffekter",
+    "noSoundCues": "Ingen lydhint funnet.",
+    "addEffect": "Legg til effekt",
+    "cueTime": "Tid (s)",
     "title": "Fortellingsredigering",
     "subtitle": "Multi-track lydbok med per-tegn stemmer",
     "cast": "Rollebesetning",
@@ -3018,6 +3028,16 @@
     "match_duration": "Tilpass til originalens varighet",
     "match_duration_hint": "Strekk det konverterte opptaket (tonehøyden bevart) til å lande nær kildeklippets lengde.",
     "keep_delivery": "Behold min levering",
+    "output_device": "Utdataenhet",
+    "keep_mic_when_hidden": "Hold mikrofonen aktiv når vinduet er skjult (for virtuell kabel)",
+    "virtual_mic_hint": "For anrop velger du inngangen til en installert virtuell kabel her og utgangen i den andre appen. Tale forsinkes, og fraser kan bli hoppet over.",
+    "output_routing_unavailable": "Valgt lydenhet er utilgjengelig.",
+    "singing": "Konvertering av sangstemme (RVC)",
+    "singing_timeout": "Konvertering av sangstemme tok for lang tid. Vent før du prøver igjen, eller bruk et kortere opptak.",
+    "singing_setup_error": "Kontroller RVC-installasjonen, modellfilene og miljøinnstillingene.",
+    "singing_invalid_recording": "Velg et lesbart lydopptak med hørbar sang.",
+    "singing_recording_too_long": "Konverter sangopptak i deler på opptil 10 minutter.",
+    "singing_hint": "Bruk isolert vokal. Konverterer til den trente stemmen i OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Bruk hodetelefoner. Lyden er litt forsinket.",
     "keep_delivery_hint": "Endre bare stemmen. Timing, pauser og intonasjon forblir som de er tatt opp. Av: Klippet transkriberes og blir sagt på nytt.",
     "keep_delivery_engine_required": "Behold mine leveringsbehov CosyVoice 3.",
@@ -3803,6 +3823,7 @@
     "unknown": "Maskinvarekontroll ikke tilgjengelig",
     "priority": "Talekvalitet først. Andre verktøy deler det gjenværende minnet.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU tråder",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Beregnet passform, med plass til systemet. Bruker installerte, språkkompatible modeller; belaster ved bruk.",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "Opprinnelig"
   },
   "music": {
+    "extend": "Forleng låten",
+    "remix": "Remiks låten",
+    "added_duration": "Lagt til varighet: {{seconds}} s",
     "strip": "Fjern sangtekst og alle metadata for sangen",
     "singer": "Sanger",
     "personality": "Personlighet",

@@ -28,7 +28,9 @@ def store(monkeypatch, tmp_path):
     monkeypatch.setattr(b, "resolve_server_binary", lambda: tmp_path / "audiocpp_server")
     gpu = b.AudioCPPDevice("Vulkan", "vulkan", 0, "Test", "GPU", "vulkan", "cuda")
     monkeypatch.setattr(b, "probe_devices", lambda: (gpu,))
-    caps = SimpleNamespace(device_name=gpu.name, vram_gb=12, requested_family="auto")
+    caps = SimpleNamespace(
+        device_name=gpu.name, vram_gb=12, requested_family="auto", family="cuda", probe_ok=True,
+    )
     monkeypatch.setattr(device_caps, "detect_host_caps", lambda: caps)
     models.invalidate_cache()
     yield files, snap, caps

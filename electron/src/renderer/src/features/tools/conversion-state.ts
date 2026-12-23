@@ -7,6 +7,7 @@ type Conversion = {
   search: string;
   match: boolean;
   keepDelivery: boolean;
+  singing: boolean;
   language: string;
   result: ConvertResult | null;
 };
@@ -16,6 +17,7 @@ const empty = (): Conversion => ({
   search: '',
   match: true,
   keepDelivery: false,
+  singing: false,
   language: 'Auto',
   result: null,
 });

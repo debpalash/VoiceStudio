@@ -98,6 +98,9 @@ export function useDeleteProfile(): UseMutationResult<void, Error, string> {
     if (cloneSettingsStore.state.selectedProfileId === id) {
       setCloneSetting('selectedProfileId', null);
     }
+    if (cloneSettingsStore.state.blendProfileId === id) {
+      setCloneSetting('blendProfileId', '');
+    }
     const designDraft = readDraft();
     if (designDraft.profileId === id) {
       writeDraft({ ...designDraft, profileId: null });

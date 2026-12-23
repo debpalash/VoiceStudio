@@ -32,6 +32,7 @@
     "tip": "提示：用下方的“情绪”塑造演绎，并从脚本的“插入”中添加笑声或叹气等反应。"
   },
   "cloneQuality": {
+    "initialisms": "逐字母朗读常用缩写",
     "title": "音频质量",
     "size": "每分钟约 {{size}} MB，因引擎而异。",
     "hint16": "适合收听和分享。",
@@ -584,6 +585,7 @@
     "working": "处理中…"
   },
   "clone": {
+    "blend_voices": "混合声音",
     "text_label": "文本",
     "paste": "粘贴",
     "paste_failed": "剪贴板访问被阻止。请使用键盘直接粘贴到文本框中。",
@@ -1781,6 +1783,7 @@
     "tts_instruct": "语音指令：",
     "changer": "变声器",
     "cleanup": "音频清理",
+    "remove_mains_hum": "去除电源嗡声（50/60 Hz）",
     "cleanup_desc": "降低背景噪声，平衡人声音量。",
     "converter": "音频转换器",
     "separate": "人声分离",
@@ -1872,6 +1875,13 @@
     "not_found_body": "此地址与 VoiceStudio 中的任何页面都不匹配。"
   },
   "stories": {
+    "probeFailed": "FFprobe 不可用。请在音频工具中下载或修复后重试。",
+    "soundtrack": "配乐音轨",
+    "backgroundMusic": "背景音乐",
+    "suggestEffects": "推荐音效",
+    "noSoundCues": "未找到声音线索。",
+    "addEffect": "添加音效",
+    "cueTime": "时间（秒）",
     "title": "故事编辑器",
     "subtitle": "多轨有声书，为每个角色分配语音",
     "cast": "配音",
@@ -2913,6 +2923,16 @@
     "match_duration": "匹配源时长",
     "match_duration_hint": "对结果做时间伸缩(保持音高),使其接近源音频的时长。",
     "keep_delivery": "保留我的演绎",
+    "output_device": "输出设备",
+    "keep_mic_when_hidden": "窗口隐藏时保持麦克风开启（用于虚拟音频线）",
+    "virtual_mic_hint": "通话时，在此选择已安装的虚拟音频线输入，并在另一应用中选择其输出。语音会有延迟，部分短句可能被跳过。",
+    "output_routing_unavailable": "所选音频设备不可用。",
+    "singing": "歌声转换 (RVC)",
+    "singing_timeout": "歌声转换超时。请稍等后重试，或使用较短的录音。",
+    "singing_setup_error": "请检查 RVC 安装情况、模型文件和环境设置。",
+    "singing_invalid_recording": "请选择可读取且有清晰歌声的音频录音。",
+    "singing_recording_too_long": "请将歌声录音分成最长 10 分钟的片段进行转换。",
+    "singing_hint": "使用分离后的人声。转换为 OMNIVOICE_RVC_MODEL 中训练好的声音。",
     "mic_preview_hint": "请使用耳机。声音会有短暂延迟。",
     "keep_delivery_hint": "只改变音色。你的节奏、停顿和语调保持录音原样。关闭时：先转写片段，再重新朗读。",
     "keep_delivery_engine_required": "“保留我的演绎”需要 CosyVoice 3。",
@@ -3799,6 +3819,7 @@
     "unknown": "无法检测硬件",
     "priority": "优先保障语音质量，其他工具共享剩余内存。",
     "specs": "{{ram}} GB 内存 · {{cores}} 个 CPU 线程",
+    "ram": "{{ram}} GB 内存",
     "vram": "{{memory}} GB 显存",
     "estimate": "此为预估，已为系统预留空间。仅使用已安装且支持当前语言的模型，使用时加载。",
     "reason": {
@@ -4771,6 +4792,9 @@
     "res_original": "原始"
   },
   "music": {
+    "extend": "延长曲目",
+    "remix": "混编曲目",
+    "added_duration": "新增时长：{{seconds}} 秒",
     "strip": "移除歌词和所有歌曲元数据",
     "singer": "歌手",
     "personality": "性格",

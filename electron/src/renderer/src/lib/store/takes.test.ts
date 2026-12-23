@@ -36,11 +36,14 @@ describe('take metadata', () => {
       instruct: '',
       selectedProfileId: 'voice',
       refText: '',
+      blendProfileId: '',
+      blendWeight: 0.5,
       caramelTone: 'normal',
       caramelBestOf: 4,
       caramelSchedule: 'cosine125_180',
       caramelSeed: '',
       emotionMode: 'none',
+      emotionProfileId: '',
       emotionText: '',
       emotionAlpha: 0.6,
       emotionVector: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -94,6 +97,31 @@ describe('take metadata', () => {
       spy.mockRestore();
     }
   });
+  it.each([{ blendProfileId: 'new-secondary' }, { blendWeight: 0.8 }])(
+    'leaves a newer blend choice alone while take reuse loads the whole script (%j)',
+    async (change) => {
+      let finish!: (value: HistoryItem) => void;
+      const spy = vi
+        .spyOn(history, 'fullTake')
+        .mockReturnValue(new Promise<HistoryItem>((resolve) => (finish = resolve)));
+      try {
+        const initial = {
+          text: 'current',
+          selectedProfileId: 'before',
+          blendProfileId: 'secondary',
+          blendWeight: 0.5,
+        };
+        patchCloneSettings(initial);
+        const pending = reuseTake({ ...item, text_truncated: true } as HistoryItem);
+        patchCloneSettings(change);
+        finish({ ...item, text: 'whole script' });
+        expect(await pending).toBe(false);
+        expect(cloneSettingsStore.state).toMatchObject({ ...initial, ...change });
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
   it('reusing legacy take metadata clears emotion from an unrelated recording', async () => {
     // Old takes only saved a handful of controls: absent emotion must mean Off.
     localStorage.setItem(
@@ -210,11 +238,14 @@ describe('take metadata', () => {
       refText: 'reference words',
       instruct: 'ignored',
       emotionMode: 'text',
+      emotionProfileId: '',
       emotionText: 'quietly relieved',
       emotionAlpha: 0.4,
       emotionVector: [0.2, 0, 0, 0, 0, 0, 0, 0],
       direction: 'nervous, then bold',
       steps: 32,
+      spellInitialisms: false,
+      verifySpeech: false,
       wavBits: 24,
       effectPreset: 'raw',
       presetVoice: 'F3',
@@ -231,6 +262,8 @@ describe('take metadata', () => {
       trimEngineSilence: true,
       showOverrides: true,
       selectedProfileId: 'ignored',
+      blendProfileId: '',
+      blendWeight: 0.5,
       autoPlay: true,
     };
     rememberTake('take', changed);
@@ -250,4 +283,19 @@ describe('take metadata', () => {
     expect(restored).not.toHaveProperty('effectPreset');
     expect(restored).not.toHaveProperty('speed');
   });
+});
+
+it('restores a blended take from its local recipe and clears blending on an unrelated take', () => {
+  rememberTake('take', {
+    ...DEFAULT_CLONE_SETTINGS,
+    selectedProfileId: 'a',
+    blendProfileId: 'b',
+    blendWeight: 0.35,
+  });
+  expect(takeSettings({ ...item, profile_id: null })).toMatchObject({
+    selectedProfileId: 'a',
+    blendProfileId: 'b',
+    blendWeight: 0.35,
+  });
+  expect(takeSettings(item)).toMatchObject({ selectedProfileId: 'voice', blendProfileId: '' });
 });

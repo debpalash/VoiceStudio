@@ -69,7 +69,7 @@ async def test_music_render(monkeypatch):
     request = AsyncMock()
     request.is_disconnected.return_value = False
     result = await music.generate(song, request)
-    assert calls == [[ace_music.REPO], song.model_dump(exclude={"direction", "credits", "parent"})]
+    assert calls == [[ace_music.REPO], song.model_dump(exclude={"direction", "credits", "parent", "operation", "source_track"})]
     assert result["audio_url"] == "/audio/test.wav"
 
 
@@ -155,3 +155,223 @@ def test_music_direction_and_limits():
     assert song.render_prompt == "Slow waltz\nage: 40, personality: shy"
     with pytest.raises(ValidationError):
         Song(prompt="x" * 4090, direction={"genre": "Classical"})
+
+
+
+def test_extension_keeps_original_prefix_and_crossfades():
+    import torch
+    from engines.ace_music import RATE, join_sections
+
+    original = torch.full((2, RATE), 0.2)
+    extension = torch.full((2, RATE), -0.2)
+    result = join_sections(original, extension)
+    assert result.shape == (2, RATE * 3 // 2)
+    assert torch.equal(result[:, : RATE // 2], original[:, : RATE // 2])
+    assert torch.equal(result[:, RATE:], extension[:, RATE // 2 :])
+    assert torch.allclose(result[:, RATE // 2], original[:, 0])
+    assert torch.allclose(result[:, RATE - 1], extension[:, 0])
+
+
+def test_music_derivation_requires_a_source_track():
+    from pydantic import ValidationError
+    from api.routers.music import Song
+
+    with pytest.raises(ValidationError):
+        Song(prompt="Jazz", operation="extend")
+    with pytest.raises(ValidationError):
+        Song(prompt="Jazz", source_track="track")
+    assert Song(prompt="Jazz", operation="remix", source_track="track").source_track == "track"
+
+
+@pytest.mark.parametrize("bad_state", [False, True])
+def test_worker_score_capture_is_optional(monkeypatch, tmp_path, bad_state):
+    import json
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "mlx"])
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0,
+        "score": True, "capture_score": True,
+    }), encoding="utf-8")
+    notation = "X:1\nK:C\nCDEF|"
+
+    def generate():
+        take = tmp_path / "take"
+        take.mkdir()
+        (take / "music.wav").write_bytes(b"finished audio")
+        (take / "state.npz").write_bytes(b"state")
+
+    def saved_metadata(_):
+        if bad_state:
+            raise OSError("Unreadable state")
+        return {"state": {"abc": notation}}
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    monkeypatch.setitem(sys.modules, "acemusic.session", SimpleNamespace(
+        Session=SimpleNamespace(saved_metadata=saved_metadata),
+    ))
+    worker.main()
+    assert (tmp_path / "take/music.wav").read_bytes() == b"finished audio"
+    score = tmp_path / "score.abc"
+    if bad_state:
+        assert not score.exists()
+    else:
+        assert score.read_text(encoding="utf-8") == notation
+
+
+@pytest.fixture
+def music_history(monkeypatch, tmp_path):
+    import sqlite3
+    from contextlib import contextmanager
+    from api.routers import generation, music
+
+    db = tmp_path / "history.db"
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "CREATE TABLE generation_history (id TEXT PRIMARY KEY, text TEXT, mode TEXT, "
+            "audio_path TEXT, instruct TEXT, seed INTEGER, starred INTEGER, created_at REAL)"
+        )
+
+    @contextmanager
+    def connection():
+        conn = sqlite3.connect(db)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    monkeypatch.setattr(generation, "db_conn", connection)
+    monkeypatch.setattr(music, "db_conn", connection)
+    monkeypatch.setattr(generation, "OUTPUTS_DIR", str(tmp_path))
+    return connection
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("disappear_during_render", [False, True])
+async def test_unreadable_extension_source_returns_fixed_422(monkeypatch, tmp_path, disappear_during_render, music_history):
+    from unittest.mock import AsyncMock
+
+    import numpy as np
+    import soundfile as sf
+    import torch
+    from fastapi import HTTPException
+    from api.routers import music
+    from engines import ace_music
+    from services import model_acceptance, watermark
+
+    source = tmp_path / "source.wav"
+    if disappear_during_render:
+        sf.write(source, np.zeros((48000, 2), dtype=np.float32), 48000)
+
+    def render(**_):
+        source.unlink()
+        return torch.zeros((2, 4800))
+
+    async def mark(audio, _rate, **_):
+        return audio
+
+    monkeypatch.setattr(model_acceptance, "ensure_accepted", lambda _: None)
+    monkeypatch.setattr(ace_music, "installed", lambda: True)
+    monkeypatch.setattr(music, "export_source", lambda _: (source, {}))
+    monkeypatch.setattr(ace_music, "render", render)
+    monkeypatch.setattr(watermark, "mark_synthetic_async", mark)
+    request = AsyncMock()
+    request.is_disconnected.return_value = False
+    with pytest.raises(HTTPException) as caught:
+        await music.generate(music.Song(
+            prompt="Jazz", operation="extend", source_track="track", duration=1,
+        ), request)
+    assert caught.value.status_code == 422
+    assert caught.value.detail == "Source track is no longer available or invalid."
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fails", [False, True])
+async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeypatch, tmp_path, fails, music_history):
+    from unittest.mock import AsyncMock
+
+    import numpy as np
+    import soundfile as sf
+    import torch
+    from fastapi import HTTPException
+    from api.routers import generation, music
+    from engines import ace_music
+    from services import model_acceptance, watermark
+
+    def insert(track_id, created_at):
+        path = tmp_path / f"{track_id}.wav"
+        sf.write(path, np.zeros((48000, 2), dtype=np.float32), 48000)
+        with music_history() as conn:
+            conn.execute(
+                "INSERT INTO generation_history VALUES (?, 'Jazz', 'music', ?, '{}', 1, 0, ?)",
+                (track_id, path.name, created_at),
+            )
+        return path
+
+    source = insert("source", 1)
+    newest = insert("newest", 2)
+    monkeypatch.setattr(generation, "_history_cap", lambda: 1)
+    monkeypatch.setattr(model_acceptance, "ensure_accepted", lambda _: None)
+    monkeypatch.setattr(ace_music, "installed", lambda: True)
+
+    lookup = music.export_source
+
+    def export_source(track_id):
+        # Retention can race even the initial source lookup.
+        generation._prune_history_over_cap()
+        assert source.exists() and newest.exists()
+        return lookup(track_id)
+
+    def render(**_):
+        rival = insert("concurrent", 3)
+        generation._prune_history_over_cap()
+        assert source.exists() and rival.exists() and not newest.exists()
+        if fails:
+            raise RuntimeError("Worker failed")
+        return torch.zeros((2, 4800))
+
+    async def mark(audio, _rate, **_):
+        return audio
+
+    read_source = ace_music.read_source
+
+    def read(path, duration):
+        rival = insert("read_rival", 4)
+        generation._prune_history_over_cap()
+        assert source.exists() and rival.exists() and not (tmp_path / "concurrent.wav").exists()
+        return read_source(path, duration)
+
+    async def finalize(audio, rate, **_):
+        assert audio.shape[-1] > 48000
+        # The source is no longer needed once the new waveform is assembled.
+        insert("result", 5)
+        generation._prune_history_over_cap(keep_id="result")
+        assert not source.exists()
+        return audio, dict(id="result", filename="result.wav", duration=1.05)
+
+    monkeypatch.setattr(music, "export_source", export_source)
+    monkeypatch.setattr(ace_music, "render", render)
+    monkeypatch.setattr(ace_music, "read_source", read)
+    monkeypatch.setattr(watermark, "mark_synthetic_async", mark)
+    monkeypatch.setattr(generation, "_finalize_generation", finalize)
+    request = AsyncMock()
+    request.is_disconnected.return_value = False
+    song = music.Song(prompt="Jazz", operation="extend", source_track="source", duration=1)
+    if fails:
+        with pytest.raises(HTTPException) as caught:
+            await music.generate(song, request)
+        assert caught.value.status_code == 500
+        assert source.exists()
+        insert("later", 5)
+        generation._prune_history_over_cap()
+        assert not source.exists()
+    else:
+        assert (await music.generate(song, request))["id"] == "result"

@@ -1192,3 +1192,105 @@ def test_a_sidecar_checkpoint_from_the_environment_is_part_of_the_key(monkeypatc
         monkeypatch.setenv("OMNIVOICE_VOXCPM_MODEL", model)
         keys.append(dub_resume.build_key({"model": dub_resume.configured_model("voxcpm2", object())}))
     assert keys[0] != keys[1]
+
+
+def test_checked_dub_retries_only_mismatch_and_publishes_counts(patched_generate, monkeypatch):
+    from services.narration_check import NarrationCheck
+
+    heard = iter(["uno", "missing", "dos", "tres", "cuatro"])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    model = patched_generate(_HEURISTIC_JOB, _heuristic_body(verify_speech=True))
+    assert [r[0] for r in model.refs] == [
+        "/v/seg0.wav", "/v/seg1.wav", "/v/seg1.wav", "/v/seg2.wav", "/v/seg3.wav",
+    ]
+    report = next(event["verification"] for event in model.events if event["type"] == "done")
+    assert report["checked"] == 4
+    assert report["quality"] == 100
+    assert report["replaced"] == 1
+    assert "examples" not in report
+
+
+def test_checked_dub_repairs_voice_from_assigned_speaker_reference(patched_generate, monkeypatch, tmp_path):
+    import copy
+    from services.narration_check import NarrationCheck
+    from services.speech_quality import SpeakerCheck
+
+    job = copy.deepcopy(_DIARIZED_JOB)
+    for clones in (job["speaker_clones"], job["segment_clones"]):
+        for ref in clones.values():
+            path = tmp_path / os.path.basename(ref["ref_audio"])
+            path.write_bytes(b"reference")
+            ref["ref_audio"] = str(path)
+    heard = iter(["uno", "uno", "dos"])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    scores = iter([.3, .8, .8])
+    expected_targets = []
+
+    def compare(self, voice, audio, rate, **kwargs):
+        expected_targets.append((os.path.basename(voice), tuple(os.path.basename(p) for p in self.peer_paths)))
+        score = next(scores)
+        self.conflict = score == .3
+        return score
+
+    monkeypatch.setattr(SpeakerCheck, "compare", compare)
+    body = _heuristic_body(verify_speech=True)
+    body["segments"] = body["segments"][:2]
+    body["segment_ids"] = body["segment_ids"][:2]
+    model = patched_generate(job, body)
+    assert [os.path.basename(ref[0]) for ref in model.refs] == ["seg0.wav", "spk1.wav", "seg1.wav"]
+    assert expected_targets == [("spk1.wav", ("spk2.wav",)), ("spk1.wav", ("spk2.wav",)),
+                                ("spk2.wav", ("spk1.wav",))]
+    report = next(event["verification"] for event in model.events if event["type"] == "done")
+    assert report["replaced"] == 1
+    assert report["flagged"] == 0
+
+
+@pytest.mark.parametrize("verify", [False, True])
+def test_dub_segment_execution_budget_includes_speech_review(patched_generate, monkeypatch, verify):
+    from api.routers import dub_generate as dg
+    from core.generate_budget import SPEECH_REVIEW_BUDGET_MULTIPLIER
+    from services import model_manager
+    from services.narration_check import NarrationCheck
+
+    budgets = []
+    actual = dg.run_on_gpu_pool_guarded
+
+    async def capture(fn, *, what, timeout=None, **kwargs):
+        if what == "Dub generate":
+            budgets.append(timeout)
+        return await actual(fn, what=what, timeout=timeout, **kwargs)
+
+    monkeypatch.setattr(dg, "run_on_gpu_pool_guarded", capture)
+    monkeypatch.setattr(model_manager, "generate_timeout_s", lambda *a, **kw: 600.0)
+    heard = iter(["uno", "dos", "tres", "cuatro"])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    model = patched_generate(_HEURISTIC_JOB, _heuristic_body(verify_speech=verify))
+    assert any(event["type"] == "done" for event in model.events)
+    assert budgets == [600.0 * (SPEECH_REVIEW_BUDGET_MULTIPLIER if verify else 1)] * 4
+
+
+def test_checked_dub_compares_words_instead_of_engine_markup(patched_generate, monkeypatch):
+    from services import pronunciation
+    from services.narration_check import NarrationCheck
+
+    monkeypatch.setattr(_FakeBackend, "phoneme_formats", ("cmu",), raising=False)
+    monkeypatch.setattr(pronunciation, "load_entries_from_db", lambda: [
+        {"id": "base", "term": "base", "replacement": "B EY1 S", "type": "cmu", "language": "*", "enabled": 1},
+    ])
+    generated = []
+    original = _RefCapturingModel.generate
+
+    def generate(self, text, **kwargs):
+        generated.append(text)
+        return original(self, text, **kwargs)
+
+    monkeypatch.setattr(_RefCapturingModel, "generate", generate)
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "Use base.")
+    body = _heuristic_body(verify_speech=True)
+    body["segments"] = [dict(body["segments"][0], text="[laughs] Use base.")]
+    body["segment_ids"] = ["0"]
+    model = patched_generate(_HEURISTIC_JOB, body)
+    assert generated == ["[laughs] Use [B EY1 S]."]
+    report = next(event["verification"] for event in model.events if event["type"] == "done")
+    assert report["flagged"] == 0
+    assert report["quality"] == 100

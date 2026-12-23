@@ -29,7 +29,7 @@ def track_recipe(row, path):
     if not recipe.get("lyrics"):
         if path:
             embedded = read_wav(path)
-            for key in ("credits", "direction", "lyrics", "parent", "score", "duration"):
+            for key in ("credits", "direction", "lyrics", "parent", "score", "duration", "abc_score", "operation", "source_track"):
                 if embedded.get(key) is not None and (key not in recipe or key == "lyrics"):
                     recipe[key] = embedded[key]
     return recipe

@@ -51,6 +51,8 @@ class Song(BaseModel):
     duration: int = Field(30, ge=1, le=600)
     seed: int | None = Field(None, ge=0, le=2**32 - 1)
     score: bool = False
+    operation: Literal["new", "extend", "remix"] = "new"
+    source_track: ShortText | None = None
 
     @property
     def render_prompt(self):
@@ -59,6 +61,8 @@ class Song(BaseModel):
 
     @model_validator(mode="after")
     def validate_text(self):
+        if (self.operation != "new") != bool(self.source_track):
+            raise ValueError("A source track is required for extending or remixing.")
         self.prompt = self.prompt.strip()
         if not self.lyrics.strip():
             self.lyrics = ""
@@ -251,7 +255,7 @@ def status():
 @consumer_generation
 async def generate(song: Song, request: Request):
     """Generate stereo music locally with ACE Music https://acemusic.ai."""
-    from api.routers.generation import _finalize_generation
+    from api.routers.generation import _finalize_generation, reserve_history_takes
     from services.model_acceptance import ensure_accepted
     from services.model_manager import (
         GpuJobTimeoutError,
@@ -259,6 +263,7 @@ async def generate(song: Song, request: Request):
         run_on_gpu_pool_guarded,
     )
     from services.watermark import mark_synthetic_async
+    import soundfile as sf
 
     await asyncio.to_thread(ensure_accepted, [ace_music.REPO])
     if not await asyncio.to_thread(ace_music.installed):
@@ -269,43 +274,82 @@ async def generate(song: Song, request: Request):
     params["prompt"] = song.render_prompt
     if song.seed is None:
         params["seed"] = secrets.randbits(32)
-    job = asyncio.create_task(
-        run_on_gpu_pool_guarded(
-            functools.partial(ace_music.render, **params),
-            what="ACE Music",
-            timeout=900 + 15 * song.duration,
-        )
+    # Retention may run in another request while the model generates a new
+    # section. Keep the source until its samples are part of the new waveform.
+    reservation = (
+        reserve_history_takes([(song.source_track, "music")])
+        if song.operation == "extend" and song.source_track is not None
+        else contextlib.nullcontext()
     )
-    try:
-        while not job.done():
-            if await request.is_disconnected():
-                raise HTTPException(499, "Client disconnected")
-            await asyncio.wait({job}, timeout=0.5)
-        audio = job.result()
-    except (GpuJobTimeoutError, GpuPoolBusyError) as exc:
-        raise HTTPException(503, str(exc), headers={"Retry-After": "30"}) from exc
-    except (RuntimeError, OSError, ValueError) as exc:
-        raise HTTPException(
-            500,
-            "ACE Music generation failed. Check the installation and available memory.",
-        ) from exc
-    finally:
-        if not job.done():
-            job.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await job
-
-    # AudioSeal expects mono inputs. Mark the two channels independently.
-    import torch
-
-    audio = torch.cat(
-        [
-            await mark_synthetic_async(
-                channel, ace_music.RATE, context="music.finalize"
+    with reservation:
+        source_path = None
+        if song.source_track:
+            path, recipe = await asyncio.to_thread(export_source, song.source_track)
+            if song.operation == "extend":
+                try:
+                    await asyncio.to_thread(ace_music.check_source, path, song.duration)
+                    source_path = path
+                except ValueError as exc:
+                    raise HTTPException(422, str(exc)) from exc
+                except (sf.SoundFileError, OSError) as exc:
+                    raise HTTPException(422, "Source track is no longer available or invalid.") from exc
+            else:
+                notation = recipe.get("abc_score")
+                if not isinstance(notation, str) or not notation.strip():
+                    raise HTTPException(422, "This track has no saved musical score.")
+                params["abc_score"] = notation
+                params["score"] = True
+        if params["score"]:
+            params["capture_score"] = True
+        job = asyncio.create_task(
+            run_on_gpu_pool_guarded(
+                functools.partial(ace_music.render, **params),
+                what="ACE Music",
+                timeout=900 + 15 * song.duration,
             )
-            for channel in audio.split(1)
-        ]
-    )
+        )
+        try:
+            while not job.done():
+                if await request.is_disconnected():
+                    raise HTTPException(499, "Client disconnected")
+                await asyncio.wait({job}, timeout=0.5)
+            audio = job.result()
+        except (GpuJobTimeoutError, GpuPoolBusyError) as exc:
+            raise HTTPException(503, str(exc), headers={"Retry-After": "30"}) from exc
+        except (RuntimeError, OSError, ValueError) as exc:
+            raise HTTPException(
+                500,
+                "ACE Music generation failed. Check the installation and available memory.",
+            ) from exc
+        finally:
+            if not job.done():
+                job.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await job
+
+        recipe = song.model_dump(exclude={"prompt", "seed"})
+        if isinstance(audio, tuple):
+            audio, notation = audio
+            if notation and source_path is None:
+                recipe["abc_score"] = notation
+
+        # AudioSeal expects mono inputs. Mark the two channels independently.
+        import torch
+
+        audio = torch.cat(
+            [
+                await mark_synthetic_async(
+                    channel, ace_music.RATE, context="music.finalize"
+                )
+                for channel in audio.split(1)
+            ]
+        )
+        if source_path is not None:
+            try:
+                source = await asyncio.to_thread(ace_music.read_source, source_path, song.duration)
+                audio = await asyncio.to_thread(ace_music.join_sections, source, audio)
+            except (ValueError, OSError, sf.SoundFileError) as exc:
+                raise HTTPException(422, "Source track is no longer available or invalid.") from exc
     _, meta = await _finalize_generation(
         audio,
         ace_music.RATE,
@@ -313,7 +357,7 @@ async def generate(song: Song, request: Request):
         history_mode="music",
         ref_audio_path=None,
         language=None,
-        instruct=song.model_dump_json(exclude={"prompt", "seed"}),
+        instruct=json.dumps(recipe, ensure_ascii=False),
         resolved_profile_id=None,
         used_seed=params["seed"],
         start_time=start,

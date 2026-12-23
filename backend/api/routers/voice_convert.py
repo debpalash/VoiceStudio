@@ -472,6 +472,113 @@ async def preview_conversion(audio: UploadFile = File(...), profile_id: str = Fo
         return await _convert_keeping_delivery(row, profile_id, path, preview=True)
 
 
+@router.get("/convert/singing/status")
+async def singing_conversion_status() -> dict[str, bool]:
+    """Report whether the manually configured local RVC runtime is importable."""
+    from services.rvc import singing_model_config
+
+    try:
+        await asyncio.to_thread(singing_model_config)
+    except LookupError:
+        return {"available": False}
+    return {"available": True}
+
+
+@router.post("/convert/singing")
+@consumer_generation
+async def singing_conversion(audio: UploadFile = File(...)) -> dict:
+    """Convert an isolated vocal recording with the operator's installed RVC model."""
+    import numpy as np
+    from api.routers.generation import _finalize_generation, _generate_timeout_s
+    from services.model_manager import GpuJobTimeoutError, GpuPoolBusyError, _rvc_pool, run_on_gpu_pool_guarded
+    from services.rvc import convert_singing, singing_model_config
+    from services.voice_conversion import CHARS_PER_SECOND, DECODE_SR, MAX_SOURCE_S, _write_wav, decode_mono
+    from services.video_voice_swap import video_kind
+
+    if video_kind(audio.filename) is not None:
+        raise HTTPException(415, detail={
+            "error": "singing_invalid_recording",
+            "message": "Choose an audio recording of isolated singing vocals.",
+        })
+
+    try:
+        cfg = await asyncio.to_thread(singing_model_config)
+        start_time = time.time()
+        with tempfile.TemporaryDirectory(prefix="vs-singing-upload-") as folder:
+            path = os.path.join(folder, "source" + (upload_suffix(audio.filename, ".wav") or ".wav"))
+            with open(path, "wb") as source:
+                await _copy_source_upload(audio, source)
+            try:
+                samples = await decode_mono(path, DECODE_SR, max_s=MAX_SOURCE_S + 1)
+            except ValueError as exc:
+                raise HTTPException(422, detail={
+                    "error": "singing_invalid_recording", "message": str(exc),
+                }) from exc
+        if samples.size > MAX_SOURCE_S * DECODE_SR:
+            raise HTTPException(422, detail={
+                "error": "singing_recording_too_long",
+                "message": "The vocal recording is longer than 10 minutes. Convert it in parts.",
+            })
+        if samples.size == 0 or not np.isfinite(samples).all() or np.max(np.abs(samples)) < 1e-4:
+            raise HTTPException(422, detail={
+                "error": "singing_invalid_recording",
+                "message": "The vocal recording is silent or invalid.",
+            })
+
+        def _render():
+            # The worker owns its files, even if the request is abandoned or times out.
+            with tempfile.TemporaryDirectory(prefix="vs-singing-") as folder:
+                source = os.path.join(folder, "vocals.wav")
+                result = os.path.join(folder, "converted.wav")
+                _write_wav(source, samples, DECODE_SR)
+                return convert_singing(source, result, cfg)
+
+        # RVC runs on CPU even on a host with a GPU.
+        chars = max(1, int(samples.size / DECODE_SR * CHARS_PER_SECOND))
+        waveform, sr = await run_on_gpu_pool_guarded(
+            _render, what="Singing conversion", executor=_rvc_pool, queue_timeout=1.0,
+            timeout=_generate_timeout_s("x" * chars, execution_device="cpu"),
+        )
+    except HTTPException as exc:
+        if exc.status_code != 413:
+            raise
+        raise HTTPException(413, detail={
+            "error": "singing_upload_too_large", "message": exc.detail,
+        }) from exc
+    except LookupError as exc:
+        raise HTTPException(409, detail={
+            "error": "singing_setup_unavailable", "message": str(exc),
+        }) from exc
+    except ValueError as exc:
+        raise HTTPException(422, detail={
+            "error": "singing_conversion_failed", "message": str(exc),
+        }) from exc
+    except GpuPoolBusyError as exc:
+        raise HTTPException(
+            503, detail={
+                "error": "singing_rvc_busy",
+                "message": "RVC is still processing another recording. Try again shortly.",
+            },
+            headers={"Retry-After": str(exc.retry_after)},
+        ) from exc
+    except GpuJobTimeoutError as exc:
+        raise HTTPException(
+            503, detail={
+                "error": "singing_conversion_timeout",
+                "message": "Singing conversion timed out. Wait before retrying or try a shorter recording.",
+            },
+            headers={"Retry-After": "30"},
+        ) from exc
+
+    _, meta = await _finalize_generation(
+        waveform, sr, text="", history_mode="convert", ref_audio_path=None,
+        language=None, instruct=None, resolved_profile_id=None,
+        used_seed=None, start_time=start_time, engine_id="rvc",
+    )
+    return {"id": meta["id"], "audio_url": f"/audio/{meta['filename']}", "text": "",
+            "duration_s": meta["duration"], "gen_time_s": meta["gen_time"], "engine": "rvc"}
+
+
 @router.post("/convert")
 @consumer_generation
 async def convert_speech(

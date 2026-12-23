@@ -10,11 +10,11 @@
 
 In Stories or Audiobook, turn on **Check narration** in the setup sidebar before generating. It uses the installed local speech recognition engine to compare each spoken passage with the script after pronunciation overrides. The check is off by default and adds processing time. Use Install for catalog models. For manually configured engines, open speech recognition setup to configure local weights or choose another engine. Remote recognition is excluded. For manual engines, Moonshine ONNX needs the local encoder and merged decoder in a base or tiny model folder, NeMo needs a local .nemo archive, and FunASR needs local folders for recognition, voice activity detection and any enabled speaker model. These checks never request weights by name.
 
-When the words match, the check also measures pitch locally. It learns a baseline from three voiced two-second windows in the same chapter with the same voice, speed and emotion. At least two readings must be close. Short or weakly voiced samples are skipped. A shift of six semitones or more shows **Pitch** with the baseline and current estimates in Hz. Listen for intentional expression as well as unwanted drift. This cannot identify a speaker or detect every change in timbre. Pitch alone never replaces audio automatically. In Review mode you can audition an alternative for the full passage. The timestamp jumps to the first pitch change. Passages over 120 seconds or 2,048 characters skip transcription and retakes but can still show a pitch warning.
+When the words match and the signal and voice checks raise no flags, the check also measures pitch locally. It learns a baseline from three voiced two-second windows across the entire book with the same voice, speed and emotion. At least two readings must be close. Short or weakly voiced samples are skipped. A shift of six semitones or more shows **Pitch** with the baseline and current estimates in Hz. Listen for intentional expression as well as unwanted drift. This cannot identify a speaker or detect every change in timbre. Pitch alone never replaces audio automatically. In Review mode you can audition an alternative for the full passage. The timestamp jumps to the first pitch change. Passages over 120 seconds or 2,048 characters skip transcription and retakes but can still show voice, signal or pitch warnings with timestamps. Acoustic checks continue if local recognition is unavailable.
 
 Expand the result in the sidebar and select a timestamp to listen. The report counts all mismatches and shows up to eight comparisons per chapter. Recognition can mishear names and spell numbers differently. Treat the flags as listening cues. The skipped count includes passages without usable recognition and passages over the transcription limits.
 
-**Retake mismatched lines once** is a separate opt-in. It makes one additional take per mismatch and uses it only if the new transcript is nonempty and closer to the script. A better take can still be flagged. Earlier exports and cached first takes stay intact. Resume uses the original job's choices.
+**Retake mismatched lines once** is a separate opt-in. It tries once for word errors, repeated clipping, invalid samples, long internal pauses or low speaker similarity. Saved voices are compared against their reference across successive speech windows. For voices without a reference, three mutually similar and intelligible speech windows establish a temporary identity baseline. Both speaker and pitch baselines carry across chapters in a render. Speaker embeddings require the installed, accepted pyannote speaker bundle and remain in memory. The report shows the score and voice comparison coverage per chapter. See [how checks and replacements work](audio-quality.md#check-a-generated-take). A better take can still be flagged. Earlier exports and cached first takes stay intact. Resume uses the original job's choices.
 
 For manual approval, enable **Review mode** under **Retake mismatched lines once** before generating. The first export keeps the original performance. Open the report, play the timestamp for context, and audition **Retaken** for an alternative. Mark **Use** on the lines you want and apply the selection together to create a new export. Review prepares up to eight alternatives per chapter. These clips use the local audio cache. If an original segment or chosen alternative has expired, or the selected chapter's script, voice or rendering settings change, run the review again. Applying choices stops if any original is missing so other lines cannot be silently regenerated.
 
@@ -174,3 +174,23 @@ The finished-render library filters for Stories and Audiobooks before applying i
 Resuming starts a fresh job while preserving the original checkpoint until all chapters render successfully. Checkpoint writes and syncs are best effort, so an interrupted resumed job can leave both the original and new checkpoints available; either can reuse the shared chapter cache. Closing an unstarted response or interrupting the render leaves the original plan available, including when a replacement checkpoint could not be saved. A render with no failed chapters retires the original even if the replacement checkpoint could not be saved. A partial output keeps the original plan available to retry its failed chapters.
 
 Cache pruning runs when a render exits, including after Stop, and evicts unused chapter and segment audio oldest first. Each render reserves existing inputs before reporting progress or loading its engine, then keeps the whole plan's chapter and segment inputs protected until it exits. This includes later chapters and reusable segments that a resumed book has not reached yet, plus temporary WAVs being published. Unrelated audio becomes evictable once the plan's inputs are identified. Protected files and JSON bookkeeping needed to locate older entries after moving the data directory count toward the cache size, so the budget may be exceeded until a later render can evict them. An unsuccessful or cancelled FFmpeg assembly removes its incomplete output and retains the recovery checkpoint.
+
+### Soundtrack export
+
+After rendering narration in Stories or Audiobooks, open **Soundtrack** and
+choose an existing Music Gallery track. Adjust the background music volume.
+The export loops the music through the narration and automatically lowers it
+during speech, then restores its level during pauses.
+
+In Stories, **Suggest sound effects** uses the completed render's line timing
+and automatically finds common English prose sound cues, such as footsteps,
+doors, rain and thunder. The proposed descriptions are editable English prompts
+for MOSS, even when you use VoiceStudio in another language. Review their wording
+and cue times. You can also add your own effect descriptions in either workspace.
+Generating effects requires the optional MOSS-SoundEffect model. Effects
+created for a soundtrack use temporary audio files and are saved in the mixed
+export. Selected library tracks are protected from automatic history retention
+while the export runs.
+The mixer exports a separate MP3 or M4B, preserving the original narration
+and its chapter metadata and the M4B cover art. Soundtrack exports support narration up to two hours
+within the desktop and browser save buffer limits.

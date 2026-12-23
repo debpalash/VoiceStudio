@@ -21,6 +21,22 @@ export function generationFailureMessage(
     case 'reference_transcript_required':
       return translate('tts_errors.reference_transcript_required');
   }
+  // Voice conversion uses the error field for its structured failures.
+  switch ((value as { error?: unknown }).error) {
+    case 'singing_rvc_busy':
+      return translate('modelSettings.localModelBusy');
+    case 'singing_conversion_timeout':
+      return translate('convert.singing_timeout');
+    case 'singing_setup_unavailable':
+    case 'singing_conversion_failed':
+      return translate('convert.singing_setup_error');
+    case 'singing_invalid_recording':
+      return translate('convert.singing_invalid_recording');
+    case 'singing_recording_too_long':
+      return translate('convert.singing_recording_too_long');
+    case 'singing_upload_too_large':
+      return translate('workflowRun.invalid_media');
+  }
   // Every diagnosed class has a catalog message (failureCatalog.ts).
   const topic = (value as { docs_topic?: unknown }).docs_topic;
   return isFailureTopic(topic) ? translate(FAILURE_CATALOG[topic].messageKey) : undefined;

@@ -258,3 +258,38 @@ def test_span_emotion_is_bounded_like_the_parser(client, engine):
     res = client.post("/generate", data={"text": "x", "engine": engine.id, "emotion": "a" * 201})
     assert res.status_code == 422
     assert engine.calls == []
+
+
+def test_emotion_recording_tracks_saved_voice_separately(client, engine, monkeypatch, tmp_path):
+    """Only the saved emotion recording is forwarded, never a client path."""
+    from api.routers import generation
+    from contextlib import nullcontext
+    from unittest.mock import Mock
+
+    from core.voice_leases import in_use
+    observations = []
+    original = engine.generate
+
+    def generate(self, text, **kwargs):
+        observations.append(in_use(kwargs["emo_audio"]))
+        return original(self, text, **kwargs)
+
+    monkeypatch.setattr(engine, "generate", generate)
+    clip = tmp_path / "delivery.wav"
+    clip.touch()
+    row = {"is_locked": 0, "ref_audio_path": clip.name}
+    db = Mock()
+    db.execute.return_value.fetchone.return_value = row
+    monkeypatch.setattr(generation, "db_conn", lambda: nullcontext(db))
+    monkeypatch.setattr(generation, "VOICES_DIR", str(tmp_path))
+    payload = {"text": "Hello.", "engine": engine.id, "emo_profile_id": "acting"}
+    res = client.post("/generate", data={**payload, "emo_alpha": "0.4"})
+    assert res.status_code == 200, res.text
+    assert observations == [True]
+    assert not in_use(str(clip))
+    assert engine.calls[0][1]["emo_audio"] == str(clip)
+    assert engine.calls[0][1]["emo_alpha"] == 0.4
+    assert not engine.calls[0][1].get("ref_audio")
+    assert client.post("/generate", data={**payload, "emo_text": "sad"}).status_code == 422
+    db.execute.return_value.fetchone.return_value = None
+    assert client.post("/generate", data=payload).status_code == 422

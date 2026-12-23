@@ -130,3 +130,21 @@ Review the [Community License and acceptable use policy](https://huggingface.co/
 before use, including restrictions on training, hosting and commercial use.
 The [upstream software](https://github.com/ACE-Music/ACE-Music-V1-Flash/tree/929bfb7546387d5b4a5ef3135612af0c768a3977)
 has a separate Apache 2.0 licence. VoiceStudio does not bundle the model weights.
+
+## Extend and remix
+
+Open a track's **Details** panel in Gallery. **Extend track** keeps its original
+audio and joins a freshly generated section with a half-second crossfade. Edit
+the description or lyrics for the new section and choose its added duration.
+Extended tracks are limited to 600 seconds. The new section is generated from
+the instructions; the model does not infer a musical continuation from the
+original waveform. Automatic history cleanup defers eviction of a source
+track while its extension is running.
+
+New tracks generated with the **ABC** option retain the generated notation when
+the score can be recovered. If the notation is unavailable, the finished audio
+is still saved.
+**Remix track** uses that notation as the score for a new performance. Change
+the musical direction or singer and generate with a fresh seed. This control
+is available when a saved score exists. Both operations create separate takes
+in Gallery.

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 
-from services.performance_budget import Candidate, hardware_snapshot, make_plan
+from services.performance_budget import (Candidate, TTS_WORKING_SETS, hardware_snapshot, make_plan, whisper_working_set)
 from services.performance_readiness import package_available, tts_installed
 
 
@@ -55,9 +55,9 @@ def profile_plan(choice: str, overrides: dict, selections: dict) -> dict:
         tts = []
         # Never replace a cloning engine with a preset-voice-only engine.
         omni_runtime = current_tts if current_tts.startswith("omnivoice") else "omnivoice"
-        choices = [(omni_runtime, "k2-fsa/OmniVoice", 4, 8, 6, "OmniVoice")]
+        choices = [(omni_runtime, "k2-fsa/OmniVoice", 4, *TTS_WORKING_SETS["k2-fsa/OmniVoice"], "OmniVoice")]
         if current_tts == "kittentts":
-            choices.append(("kittentts", "KittenML/kitten-tts-mini-0.8", 1, .5, 0, "KittenTTS"))
+            choices.append(("kittentts", "KittenML/kitten-tts-mini-0.8", 1, *TTS_WORKING_SETS["KittenML/kitten-tts-mini-0.8"], "KittenTTS"))
         for engine, repo, rank, ram, vram, label in choices:
             model = next((m for m in KNOWN_MODELS if m["repo_id"] == repo), None)
             if not model or not _model_supported(model) or not is_cached(repo) or not cache_is_complete(model):
@@ -101,13 +101,7 @@ def profile_plan(choice: str, overrides: dict, selections: dict) -> dict:
             for backend, model in installed:
                 repo = model["repo_id"]
                 # Explicit Whisper quality order, not download-size sorting.
-                rank, ram, vram = (4, 4, 5)
-                if "turbo" in repo or "medium" in repo:
-                    rank, ram, vram = 3, 3, 3
-                elif "small" in repo:
-                    rank, ram, vram = 2, 1.5, 1.5
-                elif "tiny" in repo or "base" in repo:
-                    rank, ram, vram = 1, .6, .6
+                rank, ram, vram = whisper_working_set(repo)
                 # Verified Windows HIP CT2 consumes VRAM just like CUDA; MLX
                 # runs on Apple's unified memory, which the RAM budget covers.
                 models.append(Candidate(backend, repo, rank, ram,

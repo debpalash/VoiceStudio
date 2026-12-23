@@ -4,6 +4,11 @@ import { useBackendStatus } from '@/hooks/use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
 import type { ModelLicenseInfo, ModelLicenceAcceptance } from './model-license-contract';
 
+export interface ModelMemoryEstimate {
+  ram_gb: number;
+  vram_gb: number | null;
+}
+
 export interface CatalogueModel {
   repo_id: string;
   label: string;
@@ -12,6 +17,7 @@ export interface CatalogueModel {
   /** Engine ids that load this checkpoint (models.yaml `engines:`). */
   engines?: string[];
   size_gb: number;
+  memory_estimate?: ModelMemoryEstimate | null;
   installed: boolean;
   supported: boolean;
   dictation_id?: string;

@@ -118,10 +118,13 @@ def split_audio(audio: np.ndarray, sr: int, max_s: float) -> list[tuple[int, int
 
 
 async def decode_mono(path: str, sr: int, *, max_s: Optional[float] = None) -> np.ndarray:
-    """Decode any audio ffmpeg reads into mono float32 at ``sr``."""
-    from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
+    """Decode supported local media into mono float32 at ``sr``."""
+    from services.ffmpeg_utils import UPLOAD_FORMATS, find_ffmpeg, run_ffmpeg
 
-    cmd = [find_ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-i", path]
+    cmd = [
+        find_ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin",
+        "-format_whitelist", UPLOAD_FORMATS, "-i", path,
+    ]
     if max_s is not None:
         cmd += ["-t", f"{max_s:.3f}"]
     cmd += ["-vn", "-ac", "1", "-ar", str(sr), "-f", "f32le", "pipe:1"]

@@ -32,6 +32,7 @@
     "tip": "Sfat: modelați livrarea cu Emoție de mai jos și adăugați reacții precum râsete sau suspinuri din Inserare în script."
   },
   "cloneQuality": {
+    "initialisms": "Citește abrevierile uzuale pe litere",
     "title": "Calitate audio excelentă",
     "size": "Aproximativ {{size}} MB pe minut; variază în funcție de motor.",
     "hint16": "Bun pentru ascultare și partajare.",
@@ -504,6 +505,7 @@
     "selfTestUnreachable": "Nu am putut rula auto-testul. Verificați că VoiceStudio este încă în funcțiune, apoi încercați din nou."
   },
   "clone": {
+    "blend_voices": "Combină voci",
     "title": "Clonarea vocii",
     "text_label": "Text",
     "paste": "Lipire",
@@ -2007,6 +2009,7 @@
     "placeholder_rate_fit": "Inserați linia tradusă pentru a verifica față de intervalul de timp.",
     "changer": "Schimbare voce",
     "cleanup": "Curățare audio",
+    "remove_mains_hum": "Elimină brumul de la rețeaua electrică (50/60 Hz)",
     "cleanup_desc": "Redu zgomotul și uniformizează volumul vorbirii.",
     "converter": "Convertor audio",
     "separate": "Separare voce",
@@ -2085,6 +2088,13 @@
     "lock_identity": "Blocarea identității vocale"
   },
   "stories": {
+    "probeFailed": "FFprobe nu este disponibil. Descărcaţi sau reparaţi-l în Instrumente audio, apoi încercaţi din nou.",
+    "soundtrack": "Coloană sonoră",
+    "backgroundMusic": "Muzică de fundal",
+    "suggestEffects": "Sugerează efecte sonore",
+    "noSoundCues": "Nu s-au găsit indicii sonore.",
+    "addEffect": "Adaugă efect",
+    "cueTime": "Timp (s)",
     "title": "Editor de povestiri",
     "subtitle": "Audiobook multi-track cu voci per-character",
     "cast": "Distribuție",
@@ -3039,6 +3049,16 @@
     "match_duration": "Potrivirea duratei sursei",
     "match_duration_hint": "Întindeți în timp luarea convertită (pitch păstrat) pentru a ateriza aproape de lungimea clipului sursă.",
     "keep_delivery": "Păstrați livrarea mea",
+    "output_device": "Dispozitiv de ieșire",
+    "keep_mic_when_hidden": "Menține microfonul activ când fereastra este ascunsă (pentru cablul virtual)",
+    "virtual_mic_hint": "Pentru apeluri, selectați aici intrarea unui cablu virtual instalat și ieșirea acestuia în cealaltă aplicație. Vorbirea are întârziere și unele fraze pot fi omise.",
+    "output_routing_unavailable": "Dispozitivul audio selectat este indisponibil.",
+    "singing": "Conversia vocii cântate (RVC)",
+    "singing_timeout": "Conversia vocii cântate a depășit limita de timp. Așteptați înainte de a încerca din nou sau folosiți o înregistrare mai scurtă.",
+    "singing_setup_error": "Verifică instalarea RVC, fișierele modelului și setările de mediu.",
+    "singing_invalid_recording": "Alege o înregistrare audio care poate fi citită și conține cântec audibil.",
+    "singing_recording_too_long": "Convertește înregistrările vocale în fragmente de cel mult 10 minute.",
+    "singing_hint": "Folosiți vocea izolată. Convertește la vocea antrenată din OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Folosește căști. Sunetul are o mică întârziere.",
     "keep_delivery_hint": "Modifică doar vocea, iar sincronizarea, pauzele și intonația rămân așa cum au fost înregistrate. Dezactivat: clipul este transcris și revorbit.",
     "keep_delivery_engine_required": "Păstraţi nevoile mele de livrare CosyVoice 3.",
@@ -3828,6 +3848,7 @@
     "unknown": "Verificarea hardware-ului nu este disponibilă",
     "priority": "Calitatea vocii pe primul loc. Alte instrumente împart memoria rămasă.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU subiecte",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Potrivire estimată, cu spaţiu pentru sistem. Utilizează modele instalate, compatibile cu limba; încărcături la utilizare.",
     "reason": {
@@ -4797,6 +4818,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Extinde piesa",
+    "remix": "Remixează piesa",
+    "added_duration": "Durată adăugată: {{seconds}} s",
     "strip": "Elimină versurile și toate metadatele piesei",
     "singer": "Cântăreț",
     "personality": "Personalitate",

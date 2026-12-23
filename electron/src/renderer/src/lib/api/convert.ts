@@ -16,6 +16,25 @@ export interface ConvertResult {
   notes?: string[];
   message?: string;
 }
+export function fetchSingingStatus(signal?: AbortSignal): Promise<{ available: boolean }> {
+  return apiJson('/convert/singing/status', { signal });
+}
+
+export async function convertSinging(audio: File, signal: AbortSignal): Promise<ConvertResult> {
+  signal.throwIfAborted();
+  const release = acquireSynthesis();
+  if (!release) throw new Error(tr('tts_errors.generation_in_progress'));
+  const finishActivity = beginAppActivity('synthesis');
+  try {
+    const body = new FormData();
+    body.append('audio', audio);
+    return await apiJson<ConvertResult>('/convert/singing', { method: 'POST', body, signal });
+  } finally {
+    finishActivity();
+    release();
+  }
+}
+
 export async function convertSpeech(
   audio: File,
   profileId: string,

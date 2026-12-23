@@ -4,6 +4,21 @@
 
 [Compact laptop layout](dubbing/workspace-laptop.webp)
 
+## Check generated dialogue
+
+In the timing panel, expand **Advanced** and enable **Retake mismatched lines once**.
+Freshly synthesized lines run individually through the [local speech checks](audio-quality.md#check-a-generated-take)
+before mastering. Automatic casts are checked against the assigned speaker’s shared
+reference, including comparisons against available references among the first
+32 source speakers. The
+first take keeps its line-specific reference. A mismatched line gets one retry
+with the assigned speaker’s shared reference. Explicit source slices and manually
+bound reference clips retain their chosen identity. Only lines with a voice
+reference can be retried. A retry cannot introduce or worsen slot overflow.
+If you change a cue’s duration before resuming a checked render, VoiceStudio
+reviews a fresh take for that window. Reused audio stays unchanged and does
+not count toward the completion score. Checking can increase render time.
+
 ## Start a dub
 
 Open **Dubbing**. The title bar shows the current project beside the page name.
