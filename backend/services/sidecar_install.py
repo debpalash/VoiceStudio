@@ -2591,8 +2591,9 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
             reason, remedy = package
             mirror = _user_index_mirror(env)
             if mirror:
+                setting = " and ".join(k for k in ("UV_DEFAULT_INDEX", "UV_INDEX_URL") if env.get(k))
                 remedy = (
-                    f"Your package mirror ({mirror}) may be out of date: clear UV_INDEX_URL "
+                    f"Your package mirror ({mirror}) may be out of date: clear {setting} "
                     f"in Settings → Environment and re-run the install. {remedy}"
                 )
             raise _StepError(f"uv pip install failed (exit {rc}): {reason}.", remedy)

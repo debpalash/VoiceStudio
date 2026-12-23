@@ -176,10 +176,15 @@ def test_a_package_problem_is_not_called_a_network_problem(monkeypatch, output, 
     assert "network" not in error.remediation and "proxy, set" not in error.remediation
 
 
-def test_an_outdated_mirror_is_named(monkeypatch):
-    monkeypatch.setenv("UV_INDEX_URL", "https://mirror.example/simple")
+@pytest.mark.parametrize("settings", [("UV_INDEX_URL",), ("UV_DEFAULT_INDEX",), ("UV_DEFAULT_INDEX", "UV_INDEX_URL")])
+def test_an_outdated_mirror_and_its_setting_are_named(monkeypatch, settings):
+    for name in ("UV_DEFAULT_INDEX", "UV_INDEX_URL"):
+        monkeypatch.delenv(name, raising=False)
+    for name in settings:
+        monkeypatch.setenv(name, "https://mirror.example/simple")
     _, error = _failed_install(monkeypatch, _MISSING_VERSION)
     assert error.remediation.startswith("Your package mirror (mirror.example)")
+    assert f"clear {' and '.join(settings)} in Settings" in error.remediation
 
 
 def test_a_network_failure_keeps_the_network_advice(monkeypatch):
