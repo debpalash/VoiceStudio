@@ -281,3 +281,15 @@ it('says speech to text is off instead of reporting a failed transcription', asy
   live.enabled();
   expect(live.getSnapshot()).toMatchObject({ stage: 'idle', issue: undefined });
 });
+
+it('keeps the words of a cut-off take after speech to text is turned back on', async () => {
+  await live.start(vi.fn());
+  Socket.instances[0].frame({ type: 'partial', text: 'Half a thought' });
+  Socket.instances[0].frame({ type: 'error', kind: 'asr_disabled', message: 'off' });
+  live.enabled();
+  expect(live.getSnapshot()).toMatchObject({
+    stage: 'error',
+    issue: 'transcription',
+    text: 'Half a thought',
+  });
+});

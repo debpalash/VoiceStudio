@@ -99,6 +99,8 @@ def _fake_torch():
 def _capture_dtype(monkeypatch, device):
     from services import model_manager as mm
 
+    # The stopped load records its error; later tests must not see it.
+    monkeypatch.setattr(mm, "_loading_detail", dict(mm._loading_detail))
     seen = {}
 
     class _Model:

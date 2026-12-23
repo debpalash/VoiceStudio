@@ -414,6 +414,21 @@ def _handle_synthesize(msg: dict, stdout) -> None:
     })
 
 
+def _drop_recognizer_if_off() -> None:
+    """Free a preloaded recognizer when speech to text went off during a render:
+    the switch does not unload a busy helper. Never raises, because the reply to
+    the request was already sent and a second frame would desync the stream."""
+    try:
+        if getattr(_model, "_asr_pipe", None) is None:
+            return
+        from services.asr_switch import asr_enabled
+
+        if not asr_enabled():
+            _model.release_reference_asr()
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).warning("could not free the recognizer", exc_info=True)
+
+
 # ── main loop ─────────────────────────────────────────────────────────────
 
 
@@ -480,6 +495,7 @@ def main() -> int:
                 "message": f"{type(exc).__name__}: {exc}",
                 "traceback": traceback.format_exc(),
             })
+        _drop_recognizer_if_off()
 
 
 if __name__ == "__main__":

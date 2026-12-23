@@ -68,9 +68,12 @@ export class LiveDictation {
     for (const listener of this.listeners) listener();
   }
 
-  /** Speech to text is back on: drop that notice, keep any text. */
+  /** Speech to text is back on: drop that notice. A cut-off take keeps its text on screen. */
   enabled = () => {
-    if (this.state.issue === 'off') this.publish({ stage: 'idle', issue: undefined });
+    if (this.state.issue !== 'off') return;
+    this.publish(
+      this.state.text ? { issue: 'transcription' } : { stage: 'idle', issue: undefined },
+    );
   };
 
   async start(

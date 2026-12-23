@@ -483,7 +483,10 @@ it('does not convert when speech to text comes on after the page was left', asyn
   fireEvent.click(screen.getByRole('button', { name: 'convert.convert' }));
   fireEvent.click(await screen.findByRole('button', { name: 'modelSettings.asr_enabled' }));
   unmount();
+  // Reopened with another source before the switch answered.
+  mount().upload('replacement.wav');
   await act(async () => enabled());
   expect(mock.convert).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId('convert-result')).not.toBeInTheDocument();
   enable.mockRestore();
 });

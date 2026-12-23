@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import io
 import wave
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -144,6 +145,37 @@ def test_the_omnivoice_helper_drops_its_preloaded_recognizer(monkeypatch):
     monkeypatch.setenv("OMNIVOICE_PRELOAD_TTS_ASR", "1")
     asr_backend.set_asr_enabled(False)
     assert stopped == ["omnivoice-subprocess"]
+
+
+@pytest.mark.parametrize("render_fails", [False, True])
+def test_a_helper_that_was_busy_frees_its_recognizer_after_the_line(monkeypatch, render_fails):
+    from engines.omnivoice_subprocess import main as helper
+
+    class Model:
+        _asr_pipe = object()
+
+        def release_reference_asr(self):
+            self._asr_pipe = None
+
+    model, sent = Model(), []
+    requests = iter([{"op": "ping"}, {"op": "synthesize"}, {"op": "shutdown"}])
+
+    def render(_msg, _stdout):
+        assert model._asr_pipe is not None  # speech to text was still on
+        _off()  # switched off while the line renders
+        if render_fails:
+            raise RuntimeError("render failed")
+
+    monkeypatch.setattr(helper, "_model", model)
+    monkeypatch.setattr(helper, "_recv", lambda _stdin: next(requests))
+    monkeypatch.setattr(helper, "_send", lambda _out, frame: sent.append(frame["op"]))
+    monkeypatch.setattr(helper, "_handle_synthesize", render)
+    # The helper takes over this process's output; saving a setting needs the real os.
+    monkeypatch.setattr(helper, "os", SimpleNamespace(
+        dup=lambda _fd: 1, dup2=lambda *_a: None, fdopen=lambda *_a: None))
+    assert helper.main() == 0
+    assert model._asr_pipe is None
+    assert sent == ["ready", "pong"] + (["error"] if render_fails else [])
 
 
 def test_startup_does_not_preload_a_recognizer_while_off(monkeypatch):

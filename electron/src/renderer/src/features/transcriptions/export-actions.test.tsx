@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   idle: { stage: 'idle', text: '', paused: false },
+  live: null as null | { stage: string; issue: string; text: string; paused: boolean },
   job: { running: false, error: null, file: null, saved: null },
 }));
 vi.mock('@/components/bridge', () => ({ getBridge: () => ({ files: { saveData: mocks.save } }) }));
@@ -39,8 +40,9 @@ vi.mock('./transcription-job', () => ({
 vi.mock('./live-dictation', () => ({
   LiveDictation: class {
     subscribe = () => () => {};
-    getSnapshot = () => mocks.idle;
+    getSnapshot = () => mocks.live ?? mocks.idle;
     cancel = vi.fn();
+    enabled = vi.fn();
   },
 }));
 vi.mock('@/components/workspace-sidebar', () => ({
@@ -55,6 +57,7 @@ vi.mock('./dictation-setup', () => ({ DictationSetup: () => null }));
 
 beforeEach(() => {
   localStorage.clear();
+  mocks.live = null;
   vi.clearAllMocks();
   mocks.save.mockResolvedValue({ canceled: false });
 });
@@ -168,3 +171,11 @@ async function openExport() {
   expect(screen.queryByRole('button', { name: 'transcriptions.export_plain' })).toBeNull();
   fireEvent.click(button);
 }
+
+it('shows and copies the words of a cut-off take once speech to text is back on', () => {
+  mocks.live = { stage: 'error', issue: 'transcription', text: 'Half a thought', paused: false };
+  render(<TranscriptionsPage />);
+  expect(screen.getByText('Half a thought')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'transcriptions.copy' })).toBeInTheDocument();
+  expect(screen.queryByText('asr_missing.off')).toBeNull();
+});
