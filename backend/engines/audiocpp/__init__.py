@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import atexit
 import base64
+import http.client
 import io
 import json
 import logging
@@ -46,6 +47,11 @@ from typing import TYPE_CHECKING, Any
 from core.contained_subprocess import spawn_owned
 from engines.audiocpp.routing import _device_min_vram_gb, compute_profile
 from services.expression import DRAMA3_INLINE_TAGS
+from services.inference_cancellation import (
+    current_cancellation,
+    raise_if_cancelled,
+    supervise_child,
+)
 from services.tts_backend import TTSBackend, TTSInputError
 
 if TYPE_CHECKING:
@@ -472,6 +478,7 @@ class AudioCPPBackend(TTSBackend):
             GENERATE_PROGRESS_GRACE_S,
             generate_timeout_s,
             report_generate_progress,
+            supervised_request_timeout_s,
         )
 
         if not text or not text.strip():
@@ -531,15 +538,27 @@ class AudioCPPBackend(TTSBackend):
                 raise TimeoutError(
                     "audio.cpp startup exhausted the generation time budget"
                 )
+            raise_if_cancelled()
             try:
-                obj = self._post_json(
-                    "/v1/audio/speech", payload, timeout=timeout,
-                )
+                # A busy server counts as progress; a cancelled job kills it.
+                with supervise_child(self._proc):
+                    obj = self._post_json(
+                        "/v1/audio/speech", payload,
+                        timeout=supervised_request_timeout_s(timeout),
+                    )
+                raise_if_cancelled()  # a killed server can leave a cut-off reply
             except TimeoutError:
                 self._terminate_server()
+                raise_if_cancelled()
                 raise RuntimeError(
                     "audio.cpp generation timed out; its managed server was reset"
                 ) from None
+            except (OSError, ValueError, RuntimeError, http.client.HTTPException):
+                scope = current_cancellation()
+                if scope is not None and scope.cancelled.is_set():
+                    self._terminate_server()
+                    raise_if_cancelled()  # killed on purpose, not a server failure
+                raise
         sr, wav_np = decode_speech_json(obj)
         self._sr = sr
         wav = torch.from_numpy(wav_np).float()

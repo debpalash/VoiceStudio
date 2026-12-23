@@ -96,6 +96,10 @@ def clear_install_cooldowns() -> None:
 # install then rolls the cache back (services.hf_cache_rollback).
 _cancelled: set[str] = set()
 
+# Bytes the segmented downloader has checkpointed per repo. An attempt that
+# raises this and then loses the network is not counted against the install.
+_kept_bytes: dict[str, int] = {}
+
 # One worker per repo. Repeated clicks and feature-level recovery can converge
 # on the same install; starting a second snapshot_download against the same HF
 # cache is wasteful and can corrupt the user-visible progress stream.
@@ -280,6 +284,52 @@ _ETAG_RE = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 _COMMIT_RE = re.compile(r"[0-9a-f]{40}")
 
 
+def _count_kept(repo_id: str, size: int) -> None:
+    _kept_bytes[repo_id] = _kept_bytes.get(repo_id, 0) + size
+
+
+def _is_interrupted_transfer(exc: BaseException) -> bool:
+    """A connection that dropped or stalled. httpx often words these with an
+    empty message or "Server disconnected", which no text signature matches."""
+    import httpx
+
+    return isinstance(exc, (
+        httpx.TimeoutException, httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError,
+    ))
+
+
+def _is_temporary_network_error(exc: BaseException) -> bool:
+    """Failures worth resuming once bytes have been kept: the network or the
+    server was working moments ago. Settled HTTP answers stay settled."""
+    import httpx
+
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        return status in (408, 429) or status >= 500
+    if isinstance(exc, httpx.TransportError):
+        return True
+    return is_hf_connectivity_error(str(exc))
+
+
+def _segmented_partial_bytes(repo_id: str) -> int:
+    """Disk already taken by this repo's resumable partials, which a resumed
+    install reuses. POSIX files may be sparse; NTFS allocates the full size."""
+    from huggingface_hub import constants as _C
+    from huggingface_hub.file_download import repo_folder_name
+
+    blobs = os.path.join(_C.HF_HUB_CACHE, repo_folder_name(repo_id=repo_id, repo_type="model"), "blobs")
+    total = 0
+    try:
+        for name in os.listdir(blobs):
+            if name.endswith(".part"):
+                info = os.stat(os.path.join(blobs, name))
+                blocks = getattr(info, "st_blocks", None)
+                total += info.st_size if blocks is None else min(info.st_size, blocks * 512)
+    except OSError:
+        return total
+    return total
+
+
 def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) -> str:
     """Fetch every file of a repo via the segmented downloader into the HF
     cache, mirroring hf_hub_download's blob+snapshot+refs layout so the result
@@ -344,6 +394,8 @@ def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) 
                     meta.location or url, blob_path,
                     token=token, expected_size=meta.size, expected_etag=etag,
                     on_bytes=lambda d, k=rel: download_aggregator.add_bytes(repo_id, k, d),
+                    on_resume=lambda n, k=rel: download_aggregator.reset_bytes(repo_id, k, n),
+                    on_kept=lambda n: _count_kept(repo_id, n),
                     cancel_check=lambda: _repo_cancelled(repo_id),
                 ))
             except DownloadCancelled as exc:
@@ -584,7 +636,7 @@ def _is_retryable_download_error(exc: BaseException) -> bool:
         if status in (401, 403, 404, 410):
             return False
         return True
-    if isinstance(exc, (LocalEntryNotFoundError, OSError)):
+    if isinstance(exc, (LocalEntryNotFoundError, OSError)) or _is_interrupted_transfer(exc):
         return True
     return is_hf_connectivity_error(str(exc))
 
@@ -818,7 +870,10 @@ async def install_model(req: InstallModelRequest):
                 # would overrun the cache volume — with the numbers named —
                 # instead of failing mid-download with a cryptic OSError. No-op
                 # when it fits or the size is unknown. Same on every platform.
-                _disk_err = disk_space_error(_summary["to_download_bytes"])
+                _needed = _summary["to_download_bytes"]
+                if not allow_patterns and _segmented_enabled() and not _xet_active():
+                    _needed = max(0, _needed - _segmented_partial_bytes(hub_repo))
+                _disk_err = disk_space_error(_needed)
                 if _disk_err:
                     logger.info("model install %s: rejected — %s", req.repo_id, _disk_err)
                     _resolving.set()  # stop the heartbeat thread before we bail
@@ -890,6 +945,7 @@ async def install_model(req: InstallModelRequest):
                 if req.repo_id in _cancelled:
                     raise _InstallCancelled()
                 _attempt += 1
+                _resumable = False  # interrupted after keeping new bytes
                 try:
                     # Segmented accelerator (FDL-09, default ON): parallel
                     # byte-range fetch with real live progress, for the
@@ -907,6 +963,7 @@ async def install_model(req: InstallModelRequest):
                         and _segmented_enabled()
                         and not _xet_active()
                     ):
+                        _kept_before = _kept_bytes.get(hub_repo, 0)
                         try:
                             _snapshot_path = _segmented_snapshot(
                                 req.repo_id,
@@ -920,12 +977,21 @@ async def install_model(req: InstallModelRequest):
                                 raise _InstallCancelled() from _seg_err
                             if is_disk_full_error(_seg_err):
                                 raise  # the plain path would hit the same wall
+                            _gained = _kept_bytes.get(hub_repo, 0) - _kept_before
+                            if _gained > 0 and _is_temporary_network_error(_seg_err):
+                                _resumable = True
+                                logger.info(
+                                    "segmented download for %s interrupted (%r) after keeping "
+                                    "%d new bytes; resuming, attempt not counted",
+                                    req.repo_id, _seg_err, _gained,
+                                )
+                                raise
                             _disable, _retry = _segmented_retry_plan(
                                 _seg_err, _attempt, _max_attempts,
                             )
                             _segmented_disabled = _segmented_disabled or _disable
                             logger.info(
-                                "segmented download for %s failed (%s); %s",
+                                "segmented download for %s failed (%r); %s",
                                 req.repo_id, _seg_err,
                                 _segmented_retry_log_phrase(_disable, _retry),
                             )
@@ -996,11 +1062,12 @@ async def install_model(req: InstallModelRequest):
                     # truncation signatures. Anything unrecognised (a cancel, a
                     # validation failure, a bug) propagates untouched, exactly
                     # as before.
-                    if _attempt >= _max_attempts or not _is_retryable_download_error(
-                        net_err
+                    if not _resumable and (
+                        _attempt >= _max_attempts
+                        or not _is_retryable_download_error(net_err)
                     ):
                         raise
-                    _backoff = min(30, 2 ** _attempt)
+                    _backoff = 2 if _resumable else min(30, 2 ** _attempt)
                     logger.info(
                         "model install %s: attempt %d/%d failed (%s); retry in %ds",
                         req.repo_id, _attempt, _max_attempts, net_err, _backoff,
@@ -1036,8 +1103,13 @@ async def install_model(req: InstallModelRequest):
                         "error": str(net_err),
                     })
                     _sleep_unless_cancelled(req.repo_id, _backoff)
+                    if _resumable:
+                        _attempt -= 1
             # Stop heartbeat once download completes
             _resolving.set()
+            if _segmented_disabled:
+                # The plain path succeeded; partials it cannot read are dead weight.
+                _discard_segmented_leftovers(hub_repo)
             # Flush the overall bar to 100% with the true byte total (FDL-06):
             # under Xet the per-file byte bars don't surface completion, so the
             # aggregator can sit below 100% even though every file landed.

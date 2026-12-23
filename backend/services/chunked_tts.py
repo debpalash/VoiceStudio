@@ -512,6 +512,38 @@ def _normalize_chunk_shapes(chunks: list) -> list:
     return chunks
 
 
+def retry_empty_take(take, again, *, voice_is_fixed: bool):
+    """Render a piece once more when the engine returned no audio for it.
+
+    ``again`` renders with a different seed; the same one would come back empty
+    again. ``voice_is_fixed`` is False when the seed alone defines the speaker
+    (a designed voice with no reference): a new seed would change the voice in
+    the middle of a take, so the piece stays empty and is reported as dropped.
+    A failed retry never costs the audio that did render.
+    """
+    shape = getattr(take, "shape", None)
+    empty = take is None or (shape is not None and (not len(shape) or shape[-1] == 0))
+    if not empty or not voice_is_fixed:
+        return take
+    from services.model_manager import report_generate_progress
+
+    report_generate_progress()  # the empty render finished; the retry gets its own time
+    try:
+        second = again()
+    except Exception:  # noqa: BLE001 — keep the rest of the take
+        logger.warning("Retrying a piece that rendered no audio failed", exc_info=True)
+        return take
+    shape = getattr(second, "shape", None)
+    recovered = bool(shape) and shape[-1] > 0
+    logger.info("A piece rendered no audio; one retry %s.", "recovered it" if recovered else "was empty too")
+    return second if recovered else take
+
+
+def next_seed(seed):
+    """The seed for a retake, or None when the take has none."""
+    return None if seed is None else (int(seed) + 1) % (2 ** 31)
+
+
 def report_dropped_chunks(dropped: list, total: int, texts=None, sink=None) -> None:
     """Log the sentences that produced no audio. Never raises.
 

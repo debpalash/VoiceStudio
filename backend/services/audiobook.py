@@ -461,6 +461,7 @@ def synthesize_chapter(
     from core.render_trace import call as trace_call
     from services.chunked_tts import (concatenate_audio_chunks,
                                       join_rendered_chunks,
+                                      retry_empty_take,
                                       split_text_into_chunks)
     from services.pronunciation import apply_lexicon_and_overrides
 
@@ -522,6 +523,11 @@ def synthesize_chapter(
                         _stop_if_abandoned()
                         out = trace_call("synthesis", synth, c, span.voice_id, span.speed,
                                          **direction)
+                        # Every piece here already has its own seed, so another
+                        # one does not change the narrator more than usual.
+                        out = retry_empty_take(
+                            out, lambda: synth(c, span.voice_id, span.speed, **{**direction, "retake": True}),
+                            voice_is_fixed=not retake)
                         rendered.append(out)
                         _note_chunk_done()
                         if retake:
