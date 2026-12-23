@@ -12,6 +12,7 @@ import struct
 import sys
 import textwrap
 import threading
+import time
 import types
 from pathlib import Path
 
@@ -328,14 +329,27 @@ def test_sidecar_error_reaches_the_caller(monkeypatch, z, tmp_path):
 def test_cancelling_ends_the_sidecar(monkeypatch, z, tmp_path):
     from services.inference_cancellation import InferenceCancellation
 
-    backend = _backend_running(monkeypatch, z, tmp_path, "time.sleep(60)\n")
+    asked = tmp_path / "asked"
+    backend = _backend_running(
+        monkeypatch, z, tmp_path, f"open({str(asked)!r}, 'w').close()\ntime.sleep(60)\n")
     scope = InferenceCancellation()
-    timer = threading.Timer(2.0, scope.cancel)
-    timer.start()
+
+    def cancel_once_rendering():
+        deadline = time.monotonic() + 30
+        while not asked.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        scope.cancel()
+
+    canceller = threading.Thread(target=cancel_once_rendering, daemon=True)
+    began = time.monotonic()
+    canceller.start()
     try:
         with scope.activate(), pytest.raises(RuntimeError):
             backend.generate("Hi.")
+        assert asked.exists(), "the sidecar never got the request"
+        # The sidecar sleeps 60 s: only a kill can end the wait sooner.
+        assert time.monotonic() - began < 45
         assert backend._proc is None or backend._proc.poll() is not None
     finally:
-        timer.cancel()
+        canceller.join(1)
         backend.shutdown()

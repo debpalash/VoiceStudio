@@ -495,6 +495,9 @@ export class DiagnosticReports {
     this.completionRetryAt.clear();
     this.outboxRestored = true;
     this.outboxRestoreAt = 0;
+    // Budgets belong to a grant: retired ones must not use up the new one's room.
+    this.repeats.clear();
+    this.inboxCounted.clear();
     this.inboxReadRetryAt.clear();
     this.sessionRecoveryPending = false;
     this.sessionEvidenceRecovered = false;

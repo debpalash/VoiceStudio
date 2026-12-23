@@ -972,6 +972,11 @@ it('keeps a live budget however many other failures arrive', async () => {
   reports.capture(gone);
   expect(internal.records).toHaveLength(0);
   expect(internal.repeats.size).toBe(MAX_REPEAT_KEYS);
+  // A new grant starts with room for its own failures.
+  await reports.setConsent(false);
+  await reports.setConsent(true);
+  reports.capture(gone);
+  expect(internal.records).toHaveLength(1);
 });
 
 it('keeps the carried count until the queue accepts it', async () => {
