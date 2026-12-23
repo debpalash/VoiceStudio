@@ -34,7 +34,7 @@ model directory, not only the parent Hugging Face cache directory.
 
 Click **Install** in **Model Catalogue → Engines → CosyVoice**. VoiceStudio
 gives CosyVoice its own folder under the data directory and its own Python
-3.10 environment, and runs it there in a separate process. The install:
+3.11 environment, and runs it there in a separate process. The install:
 
 - clones a reviewed CosyVoice commit and the Matcha-TTS code it depends on;
 - downloads the CosyVoice 3 weights (about 5.4 GB).
@@ -58,8 +58,11 @@ It differs from upstream's own setup:
   them and click **Install** again to resume. SoX is not needed.
 - **Patched dependencies.** Where upstream pins a release with a published
   security advisory (diffusers, hydra-core, lightning, modelscope, onnx,
-  protobuf, transformers), the install uses the fixed release. That set was
-  installed on Windows and passes the install's import check.
+  protobuf, transformers), the install uses the fixed release. Installs made
+  before 0.6.3 keep working with Python 3.10 and transformers 5.10.1, whose
+  known flaw is in the `transformers serve` command that VoiceStudio never
+  runs. To move one to the fixed release, uninstall CosyVoice in
+  **Model Catalogue → Engines** and install it again.
 - **No text normaliser.** Upstream's (wetext) downloads its data from
   ModelScope on every model load, and ModelScope rate-limits those
   downloads, so a normaliser could half-download and fail silently. The

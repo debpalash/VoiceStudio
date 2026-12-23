@@ -584,7 +584,7 @@ def _pyworld_install_args(
 ) -> tuple[str, ...]:
     """How CosyVoice's environment gets PyWORLD.
 
-    Upstream publishes a Python 3.10 wheel of the release we pin for Windows
+    Upstream publishes a Python 3.11 wheel of the release we pin for Windows
     x64 only. Using it there means no Visual Studio, whose detection fails even
     on machines that have it (#4853). Everywhere else it is built from source.
     """
@@ -1042,9 +1042,12 @@ SPECS: dict[str, SidecarSpec] = {
                 required_path="src/dio.cpp",
             ),
         ),
-        venv_args=("--python", "3.10"),
+        venv_args=("--python", "3.11"),
+        # The pinned transformers has no Python 3.10 release: a repair of an
+        # older environment rebuilds it.
+        compatible_python=("3.11",),
         install_args=("-r", _COSYVOICE_REQUIREMENTS, *_pyworld_install_args()),
-        install_revision="rocm-routing-v5",
+        install_revision="python311-v6",
         torch_pins=("torch==2.7.0", "torchaudio==2.7.0"),
         weights_repo_id="FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
         weights_revision="29e01c4e8d000f4bcd70751be16fa94bf3d85a18",
@@ -1868,10 +1871,12 @@ def _install_marker_valid(spec: SidecarSpec, checkout: Path) -> bool:
     try:
         lines = marker.read_text(encoding="utf-8").splitlines()
         accepted = {spec.install_revision}
-        # v5 changes only requirements comments and external Torch selection.
-        # Keep working v4 installs; _healthy separately enforces HIP on AMD.
-        if spec.engine_id == "cosyvoice" and spec.install_revision == "rocm-routing-v5":
-            accepted.add("security-floors-v4")
+        # v5 changed only requirements comments and external Torch selection,
+        # v6 raised transformers past a flaw in its `serve` command, which
+        # VoiceStudio never runs. Keep both working instead of asking for a
+        # multi-GB reinstall; _healthy separately enforces HIP on AMD.
+        if spec.engine_id == "cosyvoice" and spec.install_revision == "python311-v6":
+            accepted.update(("security-floors-v4", "rocm-routing-v5"))
         return len(lines) == 2 and lines[0] == spec.probe_module and lines[1] in accepted
     except (OSError, UnicodeError):
         return False
