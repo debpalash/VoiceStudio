@@ -76,31 +76,38 @@ export function prepareDev({
   // The desktop commands still open the app when the API setup fails: it may use
   // a saved remote backend, and otherwise its setup screen names the problem.
   requireApi = true,
+  install = true,
 } = {}) {
   assertSupportedNode(nodeVersion);
-  const commands = [["install"]];
-  if (needsLocalBackendSetup({ env, platform, arch, home, checkout })) {
-    commands.push(["run", "setup:api"]);
-  } else {
-    log("[dev] Skipping local API setup to preserve the configured backend.");
-  }
-
-  for (const args of commands) {
+  function execute(args) {
     const result = run(bun, args, { cwd: checkout, env, stdio: "inherit" });
     if (result.error) throw explainBunError(result.error);
-    if (result.status !== 0) {
-      if (requireApi || args[0] === "install" || result.signal) return result.status ?? 1;
-      log(
-        "[dev] Local API setup failed; the error is above. Opening the app anyway: a saved remote backend works, a local one needs `bun run setup:api` to finish.",
-      );
-    }
+    return result;
+  }
+  if (install) {
+    const result = execute(["install"]);
+    if (result.status !== 0) return result.status ?? 1;
+  }
+  // A running instance can change the selected interpreter during installation.
+  if (!needsLocalBackendSetup({ env, platform, arch, home, checkout })) {
+    log("[dev] Skipping local API setup to preserve the configured backend.");
+    return 0;
+  }
+  const result = execute(["run", "setup:api"]);
+  if (result.status !== 0) {
+    if (requireApi || result.signal) return result.status ?? 1;
+    log("[dev] Local API setup failed. See the error above and retry with `bun run setup:api`.");
   }
   return 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    process.exitCode = prepareDev({ requireApi: !process.argv.includes("--api-optional") });
+    const apiOnly = process.argv.includes("--api-only");
+    process.exitCode = prepareDev({
+      install: !apiOnly,
+      requireApi: !apiOnly && !process.argv.includes("--api-optional"),
+    });
   } catch (error) {
     console.error(`[dev] ${error.message}`);
     process.exitCode = 1;

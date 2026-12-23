@@ -167,8 +167,9 @@ test("root dev prepares the API before launch", (t) => {
   // Without this a fresh checkout opens to "the Python environment is
   // incomplete" (#4947). `start` only runs an app that was already built.
   assert.equal(pkg.scripts.predev, "node scripts/prepare-dev.mjs");
-  for (const name of ["desktop", "dev:desktop", "desktop-prod"])
-    assert.equal(pkg.scripts[`pre${name}`], "node scripts/prepare-dev.mjs --api-optional", name);
+  assert.equal(pkg.scripts.predesktop, "node scripts/prepare-dev.mjs --api-optional");
+  for (const name of ["dev:desktop", "desktop-prod"])
+    assert.equal(pkg.scripts[`pre${name}`], "node scripts/prepare-dev.mjs --api-only", name);
 
   const calls = [];
   assert.equal(
@@ -200,6 +201,37 @@ test("a failed API setup stops dev but not a desktop launch", (t) => {
   assert.equal(prepare(false, "setup:api"), 0);
   assert.equal(prepare(false, "install"), 3);
   assert.equal(prepare(false, "setup:api", "SIGINT"), 1); // Ctrl+C still stops
+});
+
+test("source launch honors a Python selection made during bun install", (t) => {
+  const opts = sourceFixture(t);
+  const profile = join(opts.home, ".config", "VoiceStudio");
+  const commands = [];
+  prepareDev({
+    ...opts,
+    log() {},
+    run(_command, args) {
+      commands.push(args);
+      mkdirSync(profile, { recursive: true });
+      writeFileSync(join(profile, "python-runtime-selection.json"),
+        JSON.stringify({ pythonPath: join(opts.checkout, ".venv/bin/python") }));
+      return { status: 0 };
+    },
+  });
+  assert.deepEqual(commands, [["install"]]);
+});
+
+test("API-only desktop hooks leave existing JavaScript dependencies alone", (t) => {
+  const commands = [];
+  prepareDev({
+    ...sourceFixture(t),
+    install: false,
+    run(_command, args) {
+      commands.push(args);
+      return { status: 0 };
+    },
+  });
+  assert.deepEqual(commands, [["run", "setup:api"]]);
 });
 
 test("Windows source ZIP repairs a partial environment in its own folder (#4947)", (t) => {
