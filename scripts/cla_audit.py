@@ -264,6 +264,9 @@ def markdown_row(key: str, person: dict) -> str:
 
 
 def main() -> None:
+    # A Windows console may not hold every name in the report; escape, never abort.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--json", type=Path, help="also write the full report as JSON")
     parser.add_argument("--no-signatures", action="store_true", help="ignore stored signatures for contributors required to sign")

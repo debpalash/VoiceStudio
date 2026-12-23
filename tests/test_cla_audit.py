@@ -1,6 +1,7 @@
 """Unit tests for scripts/cla_audit.py (who has code at HEAD but no CLA)."""
 from __future__ import annotations
 
+import argparse
 import os
 import collections
 import importlib.util
@@ -189,3 +190,22 @@ def test_head_file_inventory_excludes_gitlinks_and_uncommitted_files(tmp_path, m
     monkeypatch.setattr(audit, "REPO", tmp_path)
     assert audit.tracked_text_files() == [unusual]
     assert sum(audit.blame(unusual).values()) == 1
+
+
+def test_the_report_prints_on_a_console_that_lacks_a_character(monkeypatch):
+    """Windows consoles often use cp1252, which has no Greek letters."""
+    import io
+
+    written = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(written, encoding="cp1252"))
+    monkeypatch.setattr(sys, "argv", ["cla_audit"])
+
+    def stop_after_a_name():
+        print("\u03bb@example.com")
+        raise SystemExit
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", lambda _self: stop_after_a_name())
+    with pytest.raises(SystemExit):
+        audit.main()
+    sys.stdout.flush()
+    assert written.getvalue().strip() == b"\\u03bb@example.com"
