@@ -657,6 +657,15 @@ def _clear_asr_installed_memo(request):
     _clear_all()
 
 
+@pytest.fixture(autouse=True)
+def _clear_model_catalogue_cache():
+    """``GET /models`` is cached process-wide for a few seconds, so a test that
+    stubs the catalogue could be answered with the previous test's payload."""
+    catalogue = sys.modules.get("api.routers.setup.models")
+    getattr(catalogue, "_cache", {}).clear()
+    yield
+
+
 @pytest.fixture
 def torch_dtype_isolation(request):
     """Opt-in save/restore for tests known to trip the CI-Linux fp16 leak.
