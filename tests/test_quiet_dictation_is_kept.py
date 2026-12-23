@@ -3,7 +3,7 @@
 import importlib
 import pathlib
 import sys
-import time
+import threading
 import types
 
 import numpy as np
@@ -67,10 +67,11 @@ def test_live_dictation_types_a_quiet_sentence(capture, monkeypatch, sound, type
     monkeypatch.setattr(asr_backend, "asr_model_missing_error", lambda *args, **kwargs: None)
     monkeypatch.setattr(backend, "is_available", classmethod(lambda cls: (True, "ready")))
     monkeypatch.setattr(backend, "ensure_loaded", lambda self: setattr(self, "_rec", object()))
-    heard = []
+    # The first decode follows the silence check, whichever way it went.
+    checked = threading.Event()
 
     def decode(self, samples, sr):
-        heard.append(len(samples))
+        checked.set()
         # Only a window that still holds the sentence can be recognised.
         return "quiet words" if len(samples) > 3 * SR else ""
 
@@ -85,7 +86,7 @@ def test_live_dictation_types_a_quiet_sentence(capture, monkeypatch, sound, type
             f"/ws/transcribe?model=sherpa-whisper-tiny&sr={SR}") as ws:
         ws.send_bytes(_pcm(audio))
         ws.send_bytes(_pcm(np.zeros(SR)))
-        time.sleep(1)
+        assert checked.wait(30), "the live window was never decoded"
         ws.send_text("EOF")
         while not messages or messages[-1].get("final_kind") != "summary":
             messages.append(ws.receive_json())
