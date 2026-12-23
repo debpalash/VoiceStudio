@@ -2926,6 +2926,7 @@
     "match_duration_hint": "Streckt das Ergebnis zeitlich (Tonhöhe bleibt erhalten), damit es etwa so lang wird wie der Quellclip.",
     "keep_delivery": "Meinen Vortrag beibehalten",
     "output_device": "Ausgabegerät",
+    "keep_mic_when_hidden": "Mikrofon bei ausgeblendetem Fenster aktiv lassen (für virtuelles Kabel)",
     "virtual_mic_hint": "Für Anrufe hier den Ausgang eines installierten virtuellen Kabels und in der anderen App dessen Eingang wählen. Sprache wird verzögert, einzelne Phrasen können entfallen.",
     "output_routing_unavailable": "Das ausgewählte Audiogerät ist nicht verfügbar.",
     "singing": "Gesangsstimmenumwandlung (RVC)",

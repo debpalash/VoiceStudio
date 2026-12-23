@@ -181,3 +181,45 @@ def test_music_derivation_requires_a_source_track():
     with pytest.raises(ValidationError):
         Song(prompt="Jazz", source_track="track")
     assert Song(prompt="Jazz", operation="remix", source_track="track").source_track == "track"
+
+
+@pytest.mark.parametrize("bad_state", [False, True])
+def test_worker_score_capture_is_optional(monkeypatch, tmp_path, bad_state):
+    import json
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "mlx"])
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0,
+        "score": True, "capture_score": True,
+    }), encoding="utf-8")
+    notation = "X:1\nK:C\nCDEF|"
+
+    def generate():
+        take = tmp_path / "take"
+        take.mkdir()
+        (take / "music.wav").write_bytes(b"finished audio")
+        (take / "state.npz").write_bytes(b"state")
+
+    def saved_metadata(_):
+        if bad_state:
+            raise OSError("Unreadable state")
+        return {"state": {"abc": notation}}
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    monkeypatch.setitem(sys.modules, "acemusic.session", SimpleNamespace(
+        Session=SimpleNamespace(saved_metadata=saved_metadata),
+    ))
+    worker.main()
+    assert (tmp_path / "take/music.wav").read_bytes() == b"finished audio"
+    score = tmp_path / "score.abc"
+    if bad_state:
+        assert not score.exists()
+    else:
+        assert score.read_text(encoding="utf-8") == notation

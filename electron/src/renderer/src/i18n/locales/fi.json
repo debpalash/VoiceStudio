@@ -3027,6 +3027,7 @@
     "match_duration_hint": "Venytä muunnetun otoksen aikaa (äänenkorkeus säilytetään) niin, että se laskeutuu lähelle lähdeleikkeen pituutta.",
     "keep_delivery": "Pidä toimitukseni",
     "output_device": "Lähtölaite",
+    "keep_mic_when_hidden": "Pidä mikrofoni päällä ikkunan ollessa piilossa (virtuaalikaapelia varten)",
     "virtual_mic_hint": "Valitse puheluita varten tästä asennetun virtuaalikaapelin lähtö ja toisesta sovelluksesta sen tulo. Puhe viivästyy ja ilmauksia voi jäädä väliin.",
     "output_routing_unavailable": "Valittu äänilaite ei ole käytettävissä.",
     "singing": "Lauluäänen muunnos (RVC)",

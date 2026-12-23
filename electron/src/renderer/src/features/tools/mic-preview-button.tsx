@@ -3,6 +3,7 @@ import { MicIcon, SquareIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { describeError } from '@/lib/api/client';
 import { monitorVoice, supportsOutputRouting } from './mic-preview';
 // @ts-expect-error Shared JSX component has no declaration file.
@@ -23,6 +24,7 @@ export function MicPreviewButton({
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [input, setInput] = useState('');
   const [output, setOutput] = useState('');
+  const [keepWhenHidden, setKeepWhenHidden] = useState(false);
   const supportsRouting = supportsOutputRouting();
   const mediaDevices = navigator.mediaDevices;
   useEffect(() => {
@@ -64,12 +66,17 @@ export function MicPreviewButton({
   const current = useRef<AbortController | null>(null);
   useEffect(() => {
     const stop = () => current.current?.abort();
+    const hide = () => {
+      if (document.hidden && (!output || !keepWhenHidden)) stop();
+    };
+    document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', stop);
     return () => {
+      document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', stop);
       stop();
     };
-  }, [profile]);
+  }, [profile, output, keepWhenHidden]);
   const toggle = async () => {
     if (current.current) {
       current.current.abort();
@@ -135,7 +142,10 @@ export function MicPreviewButton({
             <SearchableSelect
               ariaLabel={t('convert.output_device')}
               value={output}
-              onChange={setOutput}
+              onChange={(value: string) => {
+                setOutput(value);
+                setKeepWhenHidden(false);
+              }}
               options={outputs}
               disabled={active || refreshing}
               menuPortal
@@ -145,6 +155,16 @@ export function MicPreviewButton({
       </div>
       {supportsRouting && (
         <p className="text-xs text-muted-foreground">{t('convert.virtual_mic_hint')}</p>
+      )}
+      {supportsRouting && output && (
+        <label className="flex items-center gap-2 text-sm">
+          <Switch
+            checked={keepWhenHidden}
+            onCheckedChange={setKeepWhenHidden}
+            disabled={active || refreshing}
+          />
+          {t('convert.keep_mic_when_hidden')}
+        </label>
       )}
       {missingDevice && (
         <p role="alert" className="text-xs text-destructive">

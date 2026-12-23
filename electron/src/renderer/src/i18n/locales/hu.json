@@ -3027,6 +3027,7 @@
     "match_duration_hint": "A konvertált felvétel időnyújtása (hangszín megőrzésével) a forrásklip hosszához közeli értékre.",
     "keep_delivery": "Tartsa meg a szállításomat",
     "output_device": "Kimeneti eszköz",
+    "keep_mic_when_hidden": "A mikrofon maradjon aktív rejtett ablaknál (virtuális kábelhez)",
     "virtual_mic_hint": "Hívásokhoz válassza itt a telepített virtuális kábel kimenetét, a másik alkalmazásban pedig a bemenetét. A beszéd késik, és egyes mondatok kimaradhatnak.",
     "output_routing_unavailable": "A kiválasztott hangeszköz nem érhető el.",
     "singing": "Énekhang átalakítása (RVC)",

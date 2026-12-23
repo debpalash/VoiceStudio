@@ -145,10 +145,16 @@ def soundtrack_command(ffmpeg: str, narration: str, music: str | None,
         f"{''.join(tracks)}amix=inputs={len(tracks)}:duration=first:normalize=0,"
         "alimiter=level=false:limit=0.98:latency=1[out]"
     )
-    # Preserve chapter/metadata from the narration and its preferred container.
-    codec = ["-c:a", "libmp3lame", "-b:a", "192k"] if dest.endswith(".mp3") else ["-c:a", "aac", "-b:a", "192k"]
-    return cmd + ["-filter_complex", ";".join(filters), "-map", "[out]", "-map_metadata", "0",
-                  "-map_chapters", "0", *codec, dest]
+    # Preserve narration metadata and chapters. The generated M4B's only
+    # video stream, when present, is its attached cover. Copy it intact.
+    cmd.extend(["-filter_complex", ";".join(filters), "-map", "[out]",
+                "-map_metadata", "0", "-map_chapters", "0"])
+    if dest.endswith(".mp3"):
+        cmd.extend(["-c:a", "libmp3lame", "-b:a", "192k"])
+    else:
+        cmd.extend(["-map", "0:v:0?", "-c:v", "copy", "-disposition:v", "attached_pic",
+                    "-c:a", "aac", "-b:a", "192k"])
+    return cmd + [dest]
 
 
 def soundtrack_sources(body: Soundtrack):
@@ -194,8 +200,12 @@ async def stories_soundtrack(body: Soundtrack, request: Request):
     if any(cue.seconds >= seconds for cue in body.effects):
         raise HTTPException(422, "Every sound effect must start within the narration.")
     folder = tempfile.TemporaryDirectory(prefix="vs-soundtrack-")
-    ext = os.path.splitext(body.narration)[1]
-    path = os.path.join(folder.name, f"soundtrack{ext}")
+    # User input selects a format, never a component of the output path.
+    if body.narration.endswith(".mp3"):
+        filename, mime = "soundtrack.mp3", "audio/mpeg"
+    else:
+        filename, mime = "soundtrack.m4b", "audio/mp4"
+    path = os.path.join(folder.name, filename)
     job = asyncio.create_task(run_ffmpeg(soundtrack_command(
         ffmpeg, narration, music, body.music_gain, effects, path,
     )))
@@ -210,8 +220,7 @@ async def stories_soundtrack(body: Soundtrack, request: Request):
         if os.path.getsize(path) > _MAX_SOUNDTRACK_BYTES:
             raise HTTPException(413, "Soundtrack export is too large.")
         return FileResponse(
-            path, media_type="audio/mpeg" if ext == ".mp3" else "audio/mp4",
-            filename=f"soundtrack{ext}", background=BackgroundTask(folder.cleanup),
+            path, media_type=mime, filename=filename, background=BackgroundTask(folder.cleanup),
         )
     except BaseException:
         if not job.done():

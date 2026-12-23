@@ -3048,6 +3048,7 @@
     "match_duration_hint": "Estira temporalment la presa convertida (preservant el to) per a aterrar prop de la longitud del clip origen.",
     "keep_delivery": "Mantingues la meva entrega",
     "output_device": "Dispositiu de sortida",
+    "keep_mic_when_hidden": "Mantén el micròfon actiu amb la finestra oculta (per al cable virtual)",
     "virtual_mic_hint": "Per a trucades, tria aquí la sortida d'un cable virtual instal·lat i l'entrada corresponent a l'altra aplicació. La veu té retard i es poden ometre frases.",
     "output_routing_unavailable": "El dispositiu d'àudio seleccionat no està disponible.",
     "singing": "Conversió de veu cantada (RVC)",

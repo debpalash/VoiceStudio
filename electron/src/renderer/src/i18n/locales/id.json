@@ -2926,6 +2926,7 @@
     "match_duration_hint": "Regangkan hasil secara waktu (nada tetap) agar mendekati panjang klip sumber.",
     "keep_delivery": "Pertahankan pembawaan saya",
     "output_device": "Perangkat keluaran",
+    "keep_mic_when_hidden": "Biarkan mikrofon tetap aktif saat jendela disembunyikan (untuk kabel virtual)",
     "virtual_mic_hint": "Untuk panggilan, pilih keluaran kabel virtual yang terpasang di sini dan masukannya di aplikasi lain. Ucapan tertunda dan frasa dapat terlewati.",
     "output_routing_unavailable": "Perangkat audio yang dipilih tidak tersedia.",
     "singing": "Konversi suara nyanyian (RVC)",

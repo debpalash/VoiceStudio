@@ -2926,6 +2926,7 @@
     "match_duration_hint": "Sonucu zamanda esnetir (perde korunur) ve kaynak klibin uzunluğuna yaklaştırır.",
     "keep_delivery": "Anlatımımı koru",
     "output_device": "Çıkış aygıtı",
+    "keep_mic_when_hidden": "Pencere gizlendiğinde mikrofonu açık tut (sanal kablo için)",
     "virtual_mic_hint": "Aramalar için burada kurulu sanal kablonun çıkışını, diğer uygulamada girişini seçin. Konuşma gecikir ve bazı ifadeler atlanabilir.",
     "output_routing_unavailable": "Seçilen ses aygıtı kullanılamıyor.",
     "singing": "Şarkı sesi dönüştürme (RVC)",

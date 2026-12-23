@@ -2922,6 +2922,7 @@
     "match_duration_hint": "对结果做时间伸缩(保持音高),使其接近源音频的时长。",
     "keep_delivery": "保留我的演绎",
     "output_device": "输出设备",
+    "keep_mic_when_hidden": "窗口隐藏时保持麦克风开启（用于虚拟音频线）",
     "virtual_mic_hint": "通话时，在此选择已安装的虚拟音频线输出，并在另一应用中选择其输入。语音会有延迟，部分短句可能被跳过。",
     "output_routing_unavailable": "所选音频设备不可用。",
     "singing": "歌声转换 (RVC)",

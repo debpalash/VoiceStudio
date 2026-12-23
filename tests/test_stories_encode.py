@@ -129,3 +129,89 @@ def test_soundtrack_places_effect_at_cue_time(tmp_path):
     assert np.max(np.abs(out[: rate // 2])) < 0.01
     assert np.max(np.abs(out[rate: rate * 3 // 2])) > 0.05
     assert np.max(np.abs(out[rate * 2:])) < 0.01
+
+
+@pytest.mark.parametrize("with_cover", [True, False])
+def test_m4b_soundtrack_preserves_chapters_and_optional_cover(tmp_path, with_cover):
+    import json
+    import subprocess
+
+    from PIL import Image
+    from services.ffmpeg_utils import find_ffprobe
+    from services.longform_render import build_render_cmd
+
+    ffmpeg, ffprobe = find_ffmpeg(), find_ffprobe()
+    if not ffmpeg or not ffprobe:
+        pytest.skip("ffmpeg and ffprobe required")
+
+    voice = tmp_path / "voice.wav"
+    voice.write_bytes(_wav_bytes(sec=1))
+    concat = tmp_path / "files.txt"
+    concat.write_text(f"file '{voice.as_posix()}'\n", encoding="utf-8")
+    metadata = tmp_path / "book.ffmeta"
+    metadata.write_text(
+        ";FFMETADATA1\ntitle=My book\n[CHAPTER]\nTIMEBASE=1/1000\n"
+        "START=0\nEND=1000\ntitle=Chapter one\n", encoding="utf-8",
+    )
+    cover = tmp_path / "cover.png"
+    Image.new("RGB", (32, 32), (250, 130, 20)).save(cover)
+    source, dest = tmp_path / "source.m4b", tmp_path / "mix.m4b"
+    subprocess.run(build_render_cmd(
+        ffmpeg, str(concat), str(metadata), str(source),
+        cover_path=str(cover) if with_cover else None,
+    ), check=True, capture_output=True)
+
+    def probe(path):
+        output = subprocess.run(
+            [ffprobe, "-v", "error", "-show_format", "-show_streams", "-show_chapters",
+             "-of", "json", str(path)], check=True, capture_output=True,
+        )
+        return json.loads(output.stdout)
+
+    source_info = probe(source)
+    assert any(stream["disposition"]["attached_pic"] for stream in source_info["streams"]) == with_cover
+    subprocess.run(stories.soundtrack_command(
+        ffmpeg, str(source), None, 0.25, [(str(voice), 0)], str(dest),
+    ), check=True, capture_output=True)
+    mixed = probe(dest)
+    assert mixed["format"]["tags"]["title"] == "My book"
+    assert mixed["chapters"][0]["tags"]["title"] == "Chapter one"
+    assert any(stream["disposition"]["attached_pic"] for stream in mixed["streams"]) == with_cover
+    if with_cover:
+        def picture(path):
+            return subprocess.run(
+                [ffmpeg, "-v", "error", "-i", str(path), "-map", "0:v:0",
+                 "-c:v", "copy", "-f", "image2pipe", "-"],
+                check=True, capture_output=True,
+            ).stdout
+        assert picture(source) == picture(dest)
+
+
+@pytest.mark.parametrize(("narration", "filename", "mime"), [
+    ("story_sample.mp3", "soundtrack.mp3", "audio/mpeg"),
+    ("audiobook_sample.m4b", "soundtrack.m4b", "audio/mp4"),
+])
+def test_soundtrack_uses_fixed_export_names(monkeypatch, narration, filename, mime):
+    from pathlib import Path
+    from services import ffmpeg_utils
+
+    outputs = []
+
+    async def render(args):
+        output = Path(args[-1])
+        outputs.append(output)
+        output.write_bytes(b"mixed")
+        return 0, b"", b""
+
+    monkeypatch.setattr(stories, "find_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr(stories, "soundtrack_sources", lambda body: (narration, "music.wav", []))
+    monkeypatch.setattr(ffmpeg_utils, "probe_audio_duration", lambda path: 2.0)
+    monkeypatch.setattr(ffmpeg_utils, "run_ffmpeg", render)
+    client = TestClient(_app(), client=("127.0.0.1", 50000))
+    response = client.post("/stories/soundtrack", json={"narration": narration, "music": "song"})
+    assert response.status_code == 200, response.text
+    assert response.content == b"mixed"
+    assert response.headers["content-type"] == mime
+    assert filename in response.headers["content-disposition"]
+    assert outputs[0].name == filename
+    assert not outputs[0].parent.exists()

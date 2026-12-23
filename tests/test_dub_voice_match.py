@@ -1243,3 +1243,27 @@ def test_checked_dub_repairs_voice_from_assigned_speaker_reference(patched_gener
     report = next(event["verification"] for event in model.events if event["type"] == "done")
     assert report["replaced"] == 1
     assert report["flagged"] == 0
+
+
+@pytest.mark.parametrize("verify", [False, True])
+def test_dub_segment_execution_budget_includes_speech_review(patched_generate, monkeypatch, verify):
+    from api.routers import dub_generate as dg
+    from core.generate_budget import SPEECH_REVIEW_BUDGET_MULTIPLIER
+    from services import model_manager
+    from services.narration_check import NarrationCheck
+
+    budgets = []
+    actual = dg.run_on_gpu_pool_guarded
+
+    async def capture(fn, *, what, timeout=None, **kwargs):
+        if what == "Dub generate":
+            budgets.append(timeout)
+        return await actual(fn, what=what, timeout=timeout, **kwargs)
+
+    monkeypatch.setattr(dg, "run_on_gpu_pool_guarded", capture)
+    monkeypatch.setattr(model_manager, "generate_timeout_s", lambda *a, **kw: 600.0)
+    heard = iter(["uno", "dos", "tres", "cuatro"])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    model = patched_generate(_HEURISTIC_JOB, _heuristic_body(verify_speech=verify))
+    assert any(event["type"] == "done" for event in model.events)
+    assert budgets == [600.0 * (SPEECH_REVIEW_BUDGET_MULTIPLIER if verify else 1)] * 4

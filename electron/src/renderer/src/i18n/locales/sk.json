@@ -3069,6 +3069,7 @@
     "match_duration_hint": "Časovo roztiahnite konvertovaný záznam (zachová sa výška) tak, aby sa blížil dĺžke zdrojového klipu.",
     "keep_delivery": "Nechajte si moju dodávku",
     "output_device": "Výstupné zariadenie",
+    "keep_mic_when_hidden": "Ponechať mikrofón zapnutý pri skrytom okne (pre virtuálny kábel)",
     "virtual_mic_hint": "Pri hovoroch tu vyberte výstup nainštalovaného virtuálneho kábla a v druhej aplikácii jeho vstup. Reč má oneskorenie a frázy môžu byť vynechané.",
     "output_routing_unavailable": "Vybrané zvukové zariadenie nie je dostupné.",
     "singing": "Prevod speváckeho hlasu (RVC)",

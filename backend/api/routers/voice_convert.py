@@ -472,6 +472,18 @@ async def preview_conversion(audio: UploadFile = File(...), profile_id: str = Fo
         return await _convert_keeping_delivery(row, profile_id, path, preview=True)
 
 
+@router.get("/convert/singing/status")
+async def singing_conversion_status() -> dict[str, bool]:
+    """Report whether the manually configured local RVC runtime is importable."""
+    from services.rvc import singing_model_config
+
+    try:
+        await asyncio.to_thread(singing_model_config)
+    except LookupError:
+        return {"available": False}
+    return {"available": True}
+
+
 @router.post("/convert/singing")
 @consumer_generation
 async def singing_conversion(audio: UploadFile = File(...)) -> dict:

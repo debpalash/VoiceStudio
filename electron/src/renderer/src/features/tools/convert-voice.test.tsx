@@ -8,6 +8,7 @@ const mock = vi.hoisted(() => ({
   retry: vi.fn(),
   convert: vi.fn(),
   singing: vi.fn(),
+  singingStatus: vi.fn(async () => ({ available: false })),
   ready: true,
   cloning: true as boolean | null,
   backends: [] as { available: boolean; supports_voice_conversion?: boolean }[],
@@ -30,7 +31,11 @@ vi.mock('@/hooks/use-engines', () => ({
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
-vi.mock('@/lib/api/convert', () => ({ convertSpeech: mock.convert, convertSinging: mock.singing }));
+vi.mock('@/lib/api/convert', () => ({
+  convertSpeech: mock.convert,
+  convertSinging: mock.singing,
+  fetchSingingStatus: mock.singingStatus,
+}));
 vi.mock('@/hooks/use-recording', () => ({
   useRecording: () => ({ isRecording: false, isStarting: false }),
 }));
@@ -94,6 +99,7 @@ afterEach(() => {
   mock.ready = true;
   mock.cloning = true;
   mock.backends = [];
+  mock.singingStatus.mockResolvedValue({ available: false });
   vi.clearAllMocks();
 });
 function mount() {
@@ -400,6 +406,7 @@ it('limits the video picker to containers that support replacement', () => {
 });
 
 it('converts isolated singing without requiring a speech model or saved profile', async () => {
+  mock.singingStatus.mockResolvedValue({ available: true });
   mock.ready = false;
   mock.singing.mockResolvedValue({
     id: 'singing',
@@ -408,7 +415,7 @@ it('converts isolated singing without requiring a speech model or saved profile'
     engine: 'rvc',
   });
   const { upload } = mount();
-  fireEvent.click(screen.getByRole('switch', { name: 'convert.singing' }));
+  fireEvent.click(await screen.findByRole('switch', { name: 'convert.singing' }));
   expect(screen.queryByRole('button', { name: 'Alpha' })).not.toBeInTheDocument();
   upload('vocals.wav');
   fireEvent.click(screen.getByRole('button', { name: 'convert.convert' }));
@@ -418,4 +425,13 @@ it('converts isolated singing without requiring a speech model or saved profile'
     expect.any(AbortSignal),
   );
   expect(mock.convert).not.toHaveBeenCalled();
+});
+
+it('hides singing when the runtime is unavailable', async () => {
+  const { upload } = mount();
+  await waitFor(() => expect(mock.singingStatus).toHaveBeenCalledOnce());
+  expect(screen.queryByRole('switch', { name: 'convert.singing' })).not.toBeInTheDocument();
+  upload();
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+  expect(screen.getByRole('button', { name: 'convert.convert' })).toBeEnabled();
 });

@@ -3027,6 +3027,7 @@
     "match_duration_hint": "Ajaliselt venitage teisendatud võtet (kõrgus säilitatud), et see jõuaks allikaklipi pikkuse lähedale.",
     "keep_delivery": "Hoia minu kohaletoimetamine",
     "output_device": "Väljundseade",
+    "keep_mic_when_hidden": "Hoia mikrofon akna peitmisel töös (virtuaalkaabli jaoks)",
     "virtual_mic_hint": "Kõnedeks vali siin paigaldatud virtuaalkaabli väljund ja teises rakenduses selle sisend. Kõne hilineb ja fraasid võivad vahele jääda.",
     "output_routing_unavailable": "Valitud heliseade pole saadaval.",
     "singing": "Lauluhääle teisendus (RVC)",

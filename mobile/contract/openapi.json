@@ -13640,6 +13640,29 @@
     "summary": "Singing Conversion"
    }
   },
+  "/convert/singing/status": {
+   "get": {
+    "description": "Report whether the manually configured local RVC runtime is importable.",
+    "operationId": "singing_conversion_status_convert_singing_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Singing Conversion Status Convert Singing Status Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Singing Conversion Status"
+   }
+  },
   "/demo/dubbing/download": {
    "post": {
     "operationId": "demo_dubbing_download_demo_dubbing_download_post",

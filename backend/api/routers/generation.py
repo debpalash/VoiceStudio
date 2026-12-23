@@ -4,7 +4,6 @@ import re
 import uuid
 import time
 import random
-import math
 import asyncio
 import tempfile
 import contextlib
@@ -1492,6 +1491,7 @@ def _generate_timeout_s(
     min_vram_gb=0.0,
     hardware_family=None,
     vram_gb=None,
+    verify_speech=False,
 ) -> float:
     """Wall-clock budget for one generate, scaled to the request.
 
@@ -1505,8 +1505,10 @@ def _generate_timeout_s(
     budgeted as fast hardware (#1804) — the same figure the dispatch already
     hands the guard so a timeout message can name the card (#1226/#1222).
     """
+    from core.generate_budget import speech_review_budget_s
     from services.model_manager import generate_timeout_s
-    return generate_timeout_s(
+
+    budget = generate_timeout_s(
         text,
         engine=engine,
         execution_device=execution_device,
@@ -1514,6 +1516,7 @@ def _generate_timeout_s(
         hardware_family=hardware_family,
         vram_gb=vram_gb,
     )
+    return speech_review_budget_s(budget) if verify_speech else budget
 
 
 def _run_inference(
@@ -3183,6 +3186,7 @@ async def generate_speech(
                         min_vram_gb=_engine_min_vram_gb,
                         hardware_family=_routing_hardware_family,
                         vram_gb=_routing_vram_gb,
+                        verify_speech=review is not None,
                     ),
                     min_vram_gb=_engine_min_vram_gb,
                     on_abandon=release,

@@ -3027,6 +3027,7 @@
     "match_duration_hint": "Time-stretch the converted take (pitch preserved) to land near the source clip's length.",
     "keep_delivery": "Keep my delivery",
     "output_device": "Output device",
+    "keep_mic_when_hidden": "Keep microphone active when hidden (for virtual cable)",
     "virtual_mic_hint": "For calls, select an installed virtual cable output here and its input in the other app. Speech is delayed and phrases may be skipped.",
     "output_routing_unavailable": "Selected audio device unavailable.",
     "singing": "Singing voice conversion (RVC)",

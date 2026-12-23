@@ -2412,6 +2412,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # starve the GPU pool and brick the backend (#730 class).
                 # Budget from the shared length-scaled helper (#1190): a long
                 # dub segment used to die on the flat 300s even after v0.3.22.
+                from core.generate_budget import speech_review_budget_s
                 from services.model_manager import generate_timeout_s
 
                 # Reuse this segment from an interrupted earlier render of the
@@ -2479,6 +2480,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     # segment's budget instead of ending the dub; past it the
                     # busy error fails the job, never a silent gap.
                     _seg_budget = generate_timeout_s(spoken_texts[i], engine=backend)
+                    execution_budget = speech_review_budget_s(_seg_budget) if review else _seg_budget
                     segment_guard = _guard_for_refs([own_refs.get(str(seg_id), {}).get("ref_audio")])
                     audio_tensor = await await_free_engine(
                         lambda: segment_guard(
@@ -2487,7 +2489,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                                 _num_step, req.guidance_scale, seg_speed, seg_profile, seg_effect_preset,
                             ),
                             what="Dub generate",
-                            timeout=_seg_budget,
+                            timeout=execution_budget,
                         ),
                         budget_s=_seg_budget, what="Dub engine",
                         is_cancelled=lambda: task_manager.is_cancelled(task_id),

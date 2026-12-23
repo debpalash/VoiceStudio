@@ -3048,6 +3048,7 @@
     "match_duration_hint": "Vrijeme rastezanje konvertiranog uzimanja (očuvana visina) kako bi se približio duljini izvornog isječka.",
     "keep_delivery": "Zadrži moju dostavu",
     "output_device": "Izlazni uređaj",
+    "keep_mic_when_hidden": "Ostavi mikrofon uključenim kada je prozor skriven (za virtualni kabel)",
     "virtual_mic_hint": "Za pozive ovdje odaberite izlaz instaliranog virtualnog kabela, a u drugoj aplikaciji njegov ulaz. Govor kasni i neke se fraze mogu preskočiti.",
     "output_routing_unavailable": "Odabrani audiouređaj nije dostupan.",
     "singing": "Pretvorba pjevačkog glasa (RVC)",

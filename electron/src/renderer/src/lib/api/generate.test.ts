@@ -422,28 +422,33 @@ describe('generateClone', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   });
 
-  it('aborts on its own after the backstop timeout', async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal(
-      'fetch',
-      (_url: string, init: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
-          );
-        }),
-    );
-    const pending = generateClone({ ...BASE_INPUT, profileId: 'p1' });
-    let settled = false;
-    pending.catch(() => {}).finally(() => (settled = true));
-    const assertion = expect(pending).rejects.toMatchObject({ name: 'TimeoutError' });
-    // Still waiting where the old 21-minute backstop gave up on a job the
-    // backend was legitimately queueing (30 min) or cold-loading.
-    await vi.advanceTimersByTimeAsync(generateAbortMs(BASE_INPUT.text.length) - 1);
-    expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(2);
-    await assertion;
-  });
+  it.each([false, true])(
+    'aborts on its own after the backstop timeout (speech review %s)',
+    async (verifySpeech) => {
+      vi.useFakeTimers();
+      vi.stubGlobal(
+        'fetch',
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            );
+          }),
+      );
+      const pending = generateClone({ ...BASE_INPUT, profileId: 'p1', verifySpeech });
+      let settled = false;
+      pending.catch(() => {}).finally(() => (settled = true));
+      const assertion = expect(pending).rejects.toMatchObject({ name: 'TimeoutError' });
+      // Still waiting where the old 21-minute backstop gave up on a job the
+      // backend was legitimately queueing (30 min) or cold-loading.
+      await vi.advanceTimersByTimeAsync(
+        generateAbortMs(BASE_INPUT.text.length, {}, verifySpeech) - 1,
+      );
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      await assertion;
+    },
+  );
 
   it('outlasts the default CPU budget, which scales with the text (#2609)', () => {
     const budget = BACKEND_GENERATE_BUDGET_S;
@@ -485,6 +490,21 @@ describe('generateClone', () => {
     expect(withCeiling).toBeGreaterThan(backendMaxS * 1000);
     expect(withCeiling).toBeGreaterThan(generateAbortMs(20));
     expect(generateAbortMs(20, { cpuAutoCeiling: Number.NaN })).toBe(generateAbortMs(20));
+  });
+
+  it('covers the complete review budget and its progress extension even at the CPU ceiling', () => {
+    const budget = BACKEND_GENERATE_BUDGET_S;
+    const execution =
+      (budget.cpuAutoCap + budget.sidecarGrace) * budget.speechReviewBudgetMultiplier;
+    const backendMaxS =
+      budget.modelLoad +
+      budget.queueWait +
+      execution +
+      Math.max(budget.progressExtensionCap, budget.progressExtensionBudgets * execution);
+    const reported = { cpuAutoCeiling: budget.cpuAutoCap };
+    expect(generateAbortMs(20, reported, true)).toBeGreaterThan(backendMaxS * 1000);
+    expect(generateAbortMs(20, reported, false)).toBe(generateAbortMs(20, reported));
+    expect(generateAbortMs(20, reported, true)).toBeGreaterThan(generateAbortMs(20, reported));
   });
 
   it('outlasts the backend budget, which grows with the text', () => {

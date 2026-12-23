@@ -1096,6 +1096,7 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
     """Render one chapter on this machine through the guarded GPU pool.
 
     ``on_progress`` is called from the GPU thread after every chunk (#3417)."""
+    from core.generate_budget import speech_review_budget_s
     from services import gpu_gateway
     from services.model_manager import (
         GpuJobTimeoutError, await_free_engine, generate_timeout_s,
@@ -1121,6 +1122,9 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
         engine_class = None
     spoken_text = "\n".join(span.text for span in chapter.spans)
     budget = generate_timeout_s(spoken_text, engine=engine_class)
+    execution_budget = budget
+    if verification != "off" and selected is None:
+        execution_budget = speech_review_budget_s(budget, retake=verification in ("retake", "review"))
     if temporary_path is None and (verification != "off" or selected is not None):
         temporary_path = os.path.join(cache_dir, f"retake-{uuid.uuid4().hex}.wav")
 
@@ -1148,7 +1152,7 @@ async def _run_chapter(chapter, *, default_voice, language, opts, voice_map,
                     ),
                     what="Audiobook chapter",
                     on_abandon=discard_abandoned if temporary_path else None,
-                    timeout=budget,
+                    timeout=execution_budget,
                 )
             ),
             budget_s=budget, what="Audiobook engine",

@@ -145,6 +145,9 @@ def render(**options):
             raise ValueError("Invalid samples")
         result = torch.from_numpy(audio.T.copy())
         if options.get("capture_score"):
-            score = work / "score.abc"
-            return result, score.read_text(encoding="utf-8") if score.is_file() else ""
+            try:
+                score = (work / "score.abc").read_text(encoding="utf-8")
+            except (OSError, UnicodeError):
+                score = ""
+            return result, score
         return result

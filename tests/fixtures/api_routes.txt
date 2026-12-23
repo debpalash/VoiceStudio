@@ -95,6 +95,7 @@ GET /community/items/{item_id}/preview
 GET /community/manifest
 GET /community/sources
 GET /community/submit-url
+GET /convert/singing/status
 GET /demo/dubbing/status
 GET /dictation/models
 GET /dictation/prefs

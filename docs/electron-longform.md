@@ -188,5 +188,5 @@ doors, rain and thunder. Review and edit the proposed descriptions and cue
 times. You can also add your own effect descriptions in either workspace.
 Generating missing effects requires the optional MOSS-SoundEffect model.
 The mixer exports a separate MP3 or M4B, preserving the original narration
-and its chapter metadata. Soundtrack exports support narration up to two hours
+and its chapter metadata and the M4B cover art. Soundtrack exports support narration up to two hours
 within the desktop and browser save buffer limits.

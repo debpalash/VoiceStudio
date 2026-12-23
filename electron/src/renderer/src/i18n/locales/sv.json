@@ -2926,6 +2926,7 @@
     "match_duration_hint": "Sträcker resultatet i tid (tonhöjden bevaras) så att det hamnar nära källklippets längd.",
     "keep_delivery": "Behåll mitt framförande",
     "output_device": "Utmatningsenhet",
+    "keep_mic_when_hidden": "Håll mikrofonen aktiv när fönstret är dolt (för virtuell kabel)",
     "virtual_mic_hint": "För samtal, välj utgången för en installerad virtuell kabel här och dess ingång i den andra appen. Talet fördröjs och fraser kan hoppas över.",
     "output_routing_unavailable": "Den valda ljudenheten är inte tillgänglig.",
     "singing": "Konvertering av sångröst (RVC)",

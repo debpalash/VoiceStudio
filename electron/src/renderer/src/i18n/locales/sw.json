@@ -3027,6 +3027,7 @@
     "match_duration_hint": "Wakati-kurefusha kubadilishwa kuchukua (mti uliohifadhiwa) kwa nchi karibu na urefu wa chanzo clip.",
     "keep_delivery": "Kuhifadhi utoaji wangu",
     "output_device": "Kifaa cha kutoa sauti",
+    "keep_mic_when_hidden": "Weka maikrofoni ikiendelea kufanya kazi dirisha likifichwa (kwa kebo pepe)",
     "virtual_mic_hint": "Kwa simu, chagua hapa matokeo ya kebo pepe iliyosakinishwa na ingizo lake kwenye programu nyingine. Matamshi huchelewa na vifungu vinaweza kurukwa.",
     "output_routing_unavailable": "Kifaa cha sauti kilichochaguliwa hakipatikani.",
     "singing": "Ubadilishaji wa sauti ya uimbaji (RVC)",

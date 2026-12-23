@@ -2926,6 +2926,7 @@
     "match_duration_hint": "Kéo giãn kết quả theo thời gian (giữ nguyên cao độ) để gần bằng độ dài clip nguồn.",
     "keep_delivery": "Giữ cách thể hiện của tôi",
     "output_device": "Thiết bị đầu ra",
+    "keep_mic_when_hidden": "Giữ micrô hoạt động khi ẩn cửa sổ (cho cáp ảo)",
     "virtual_mic_hint": "Để gọi điện, chọn đầu ra của cáp ảo đã cài đặt tại đây và đầu vào tương ứng trong ứng dụng khác. Lời nói bị trễ và có thể bỏ qua một số cụm từ.",
     "output_routing_unavailable": "Thiết bị âm thanh đã chọn không khả dụng.",
     "singing": "Chuyển đổi giọng hát (RVC)",

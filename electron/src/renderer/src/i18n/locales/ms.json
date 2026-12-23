@@ -3027,6 +3027,7 @@
     "match_duration_hint": "Regang masa ambil yang ditukar (picit dijaga) untuk mendarat dekat panjang klip sumber.",
     "keep_delivery": "Simpan penghantaran saya",
     "output_device": "Peranti output",
+    "keep_mic_when_hidden": "Biarkan mikrofon aktif ketika tetingkap disembunyikan (untuk kabel maya)",
     "virtual_mic_hint": "Untuk panggilan, pilih output kabel maya yang dipasang di sini dan inputnya dalam apl lain. Pertuturan tertunda dan frasa mungkin dilangkau.",
     "output_routing_unavailable": "Peranti audio yang dipilih tidak tersedia.",
     "singing": "Penukaran suara nyanyian (RVC)",

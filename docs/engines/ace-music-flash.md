@@ -140,7 +140,9 @@ Extended tracks are limited to 600 seconds. The new section is generated from
 the instructions; the model does not infer a musical continuation from the
 original waveform.
 
-New tracks generated with the **ABC** option retain the generated notation.
+New tracks generated with the **ABC** option retain the generated notation when
+the score can be recovered. If the notation is unavailable, the finished audio
+is still saved.
 **Remix track** uses that notation as the score for a new performance. Change
 the musical direction or singer and generate with a fresh seed. This control
 is available when a saved score exists. Both operations create separate takes

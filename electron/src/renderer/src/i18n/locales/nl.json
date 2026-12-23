@@ -2926,6 +2926,7 @@
     "match_duration_hint": "Rekt het resultaat in de tijd (toonhoogte blijft behouden) tot ongeveer de lengte van de bronclip.",
     "keep_delivery": "Mijn voordracht behouden",
     "output_device": "Uitvoerapparaat",
+    "keep_mic_when_hidden": "Microfoon actief houden als het venster verborgen is (voor virtuele kabel)",
     "virtual_mic_hint": "Selecteer voor gesprekken hier de uitgang van een geïnstalleerde virtuele kabel en in de andere app de ingang. Spraak is vertraagd en zinnen kunnen worden overgeslagen.",
     "output_routing_unavailable": "Het geselecteerde audioapparaat is niet beschikbaar.",
     "singing": "Zangstemconversie (RVC)",

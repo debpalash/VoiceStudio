@@ -459,7 +459,7 @@ export async function generateClone(
       deadlineReached = true;
       controller.abort();
     },
-    generateAbortMs(input.text.length, reportedGenerateBudget()),
+    generateAbortMs(input.text.length, reportedGenerateBudget(), input.verifySpeech === true),
   );
   const finishActivity = beginAppActivity('synthesis');
   try {

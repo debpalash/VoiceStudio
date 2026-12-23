@@ -2947,6 +2947,7 @@
     "match_duration_hint": "Allunga il risultato nel tempo (tono preservato) per avvicinarlo alla durata del clip sorgente.",
     "keep_delivery": "Mantieni la mia interpretazione",
     "output_device": "Dispositivo di uscita",
+    "keep_mic_when_hidden": "Mantieni il microfono attivo quando la finestra è nascosta (per il cavo virtuale)",
     "virtual_mic_hint": "Per le chiamate seleziona qui l'uscita di un cavo virtuale installato e il suo ingresso nell'altra app. La voce è ritardata e alcune frasi potrebbero essere omesse.",
     "output_routing_unavailable": "Il dispositivo audio selezionato non è disponibile.",
     "singing": "Conversione della voce cantata (RVC)",

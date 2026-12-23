@@ -1154,8 +1154,81 @@ def test_singing_conversion_checks_base_weights_before_import(monkeypatch, tmp_p
     from services import rvc
 
     model = tmp_path / "voice.pth"
-    model.touch()
+    model.write_bytes(b"model")
     monkeypatch.setenv("OMNIVOICE_RVC_MODEL", str(model))
     monkeypatch.setattr(rvc.importlib.util, "find_spec", lambda _: SimpleNamespace(submodule_search_locations=[str(tmp_path)]))
     with pytest.raises(LookupError, match="base models"):
         rvc.singing_model_config()
+
+
+@pytest.mark.parametrize("configured, importable, available", [
+    (False, False, False), (True, False, False), (True, True, True),
+])
+def test_singing_status_requires_local_assets_and_importable_runtime(monkeypatch, tmp_path, configured, importable, available):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from services import rvc
+
+    model = tmp_path / "voice.pth"
+    model.write_bytes(b"never deserialize this")
+    monkeypatch.setenv("OMNIVOICE_RVC_MODEL", str(model))
+    monkeypatch.setattr(rvc.importlib.util, "find_spec", lambda _: SimpleNamespace(submodule_search_locations=[str(tmp_path)]))
+    assets = tmp_path / "base_model"
+    assets.mkdir()
+    if configured:
+        for filename in ("hubert_base.pt", "rmvpe.pt", "rmvpe.onnx"):
+            (assets / filename).write_bytes(b"never deserialize this")
+
+    class ImportableRVC:
+        def __init__(self, **kwargs):
+            pytest.fail("Status must not initialize the engine")
+
+        def load_model(self):
+            pytest.fail("Status must not load weights")
+
+        def set_params(self):
+            pytest.fail("Status must not initialize the engine")
+
+        def infer_file(self):
+            pytest.fail("Status must not run inference")
+
+    probe = Mock(return_value=ImportableRVC) if importable else Mock(side_effect=ImportError("broken fairseq"))
+    monkeypatch.setattr(rvc, "_rvc_inference_class", probe)
+    assert asyncio.run(_vc_mod().singing_conversion_status()) == {"available": available}
+    assert probe.call_count == int(configured)
+
+
+def test_singing_status_does_not_import_without_model(monkeypatch):
+    from services import rvc
+    from unittest.mock import Mock
+
+    monkeypatch.delenv("OMNIVOICE_RVC_MODEL", raising=False)
+    probe = Mock()
+    monkeypatch.setattr(rvc, "_rvc_inference_class", probe)
+    assert asyncio.run(_vc_mod().singing_conversion_status()) == {"available": False}
+    probe.assert_not_called()
+
+
+def test_rvc_reuses_one_successfully_loaded_configuration_and_retries_failures(monkeypatch):
+    from unittest.mock import Mock
+    from services import rvc
+
+    first, second, third = Mock(), Mock(), Mock()
+    factory = Mock(side_effect=[RuntimeError("temporary failure"), first, second, third])
+    monkeypatch.setattr(rvc, "_rvc_inference_class", lambda: factory)
+    cfg = {
+        "model_path": "first.pth", "index_path": None, "pitch": 0,
+        "index_rate": 0.7, "filter_radius": 3, "protect": 0.33, "f0_method": "rmvpe",
+    }
+    rvc._load_engine.cache_clear()
+    try:
+        assert rvc._get_engine(cfg) is None
+        assert rvc._get_engine(cfg) is first
+        assert rvc._get_engine(dict(reversed(list(cfg.items())))) is first
+        first.load_model.assert_called_once_with("first.pth", index_path="")
+        first.set_params.assert_called_once_with(f0method="rmvpe", f0up_key=0, index_rate=0.7, filter_radius=3, protect=0.33)
+        assert rvc._get_engine({**cfg, "model_path": "second.pth"}) is second
+        assert rvc._get_engine(cfg) is third
+        assert factory.call_count == 4
+    finally:
+        rvc._load_engine.cache_clear()

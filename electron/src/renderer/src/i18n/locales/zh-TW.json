@@ -2926,6 +2926,7 @@
     "match_duration_hint": "對結果做時間伸縮(保持音高),使其接近來源音訊的長度。",
     "keep_delivery": "保留我的演繹",
     "output_device": "輸出裝置",
+    "keep_mic_when_hidden": "視窗隱藏時保持麥克風開啟（用於虛擬音訊線）",
     "virtual_mic_hint": "通話時，在此選擇已安裝的虛擬音訊線輸出，並在另一個應用程式中選擇其輸入。語音會有延遲，部分語句可能被跳過。",
     "output_routing_unavailable": "選取的音訊裝置無法使用。",
     "singing": "歌聲轉換 (RVC)",

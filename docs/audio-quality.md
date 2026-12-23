@@ -29,7 +29,10 @@ a clip, the result is scored only, so a new seed cannot change a designed voice.
 Streaming previews do not support this option. The completion notice reports
 the score, the number of voice comparisons and any replacements or skips.
 
-This uses the installed local speech recognizer and takes extra time. Missing
+This uses the installed local speech recognizer and takes extra time. Enabling
+review allows a larger, bounded compute budget for both synthesis attempts and
+their checks, including on slower CPU hosts. Ordinary generation keeps its
+usual execution budget. Missing
 recognition skips transcription and automatic replacements; local acoustic checks can still flag passages. No models are downloaded by this check. For voice
 comparison, install and accept the pyannote speaker identification bundle and
 use a reference with at least two seconds of active speech. The local WeSpeaker

@@ -3027,6 +3027,7 @@
     "match_duration_hint": "Stræk det konverterede optag (tonehøjde bevaret) tidsmæssigt, så det ligger tæt på kildeklipets længde.",
     "keep_delivery": "Behold min levering",
     "output_device": "Outputenhed",
+    "keep_mic_when_hidden": "Hold mikrofonen tændt, når vinduet skjules (til virtuelt kabel)",
     "virtual_mic_hint": "Til opkald skal du vælge udgangen fra et installeret virtuelt kabel her og dets indgang i den anden app. Tale forsinkes, og sætninger kan springes over.",
     "output_routing_unavailable": "Den valgte lydenhed er utilgængelig.",
     "singing": "Konvertering af sangstemme (RVC)",

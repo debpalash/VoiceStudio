@@ -22,6 +22,7 @@ import os
 import logging
 import importlib.util
 import threading
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -34,7 +35,8 @@ def rvc_config(*, require_enabled: bool = True) -> Optional[dict]:
         return None
     model = os.environ.get("OMNIVOICE_RVC_MODEL", "").strip()
     if not model or not os.path.isfile(model):
-        logger.warning("RVC enabled but OMNIVOICE_RVC_MODEL missing or invalid: %r", model)
+        if require_enabled or model:
+            logger.warning("RVC enabled but OMNIVOICE_RVC_MODEL missing or invalid: %r", model)
         return None
     return {
         "model_path": model,
@@ -51,9 +53,20 @@ def is_enabled() -> bool:
     return rvc_config() is not None
 
 
-_rvc_engine = None
-_rvc_engine_config = None
 _rvc_lock = threading.Lock()
+
+
+def _readable_asset(path: Path) -> bool:
+    try:
+        return path.is_file() and path.stat().st_size > 0 and os.access(path, os.R_OK)
+    except OSError:
+        return False
+
+
+def _rvc_inference_class():
+    from rvc_python.infer import RVCInference  # type: ignore
+
+    return RVCInference
 
 
 def singing_model_config() -> dict:
@@ -62,48 +75,60 @@ def singing_model_config() -> dict:
         cfg = rvc_config(require_enabled=False)
     except ValueError as exc:
         raise LookupError("Invalid RVC parameters. Check your RVC environment settings.") from exc
-    if cfg is None:
+    if cfg is None or not _readable_asset(Path(cfg["model_path"])):
         raise LookupError("Set OMNIVOICE_RVC_MODEL to a trusted trained singing voice .pth file.")
-    if cfg["index_path"] and not os.path.isfile(cfg["index_path"]):
+    if not (-24 <= cfg["pitch"] <= 24 and 0 <= cfg["index_rate"] <= 1
+            and 0 <= cfg["filter_radius"] <= 10 and 0 <= cfg["protect"] <= 0.5
+            and cfg["f0_method"] in ("rmvpe", "crepe", "pm", "harvest")):
+        raise LookupError("Invalid RVC parameters. Check your RVC environment settings.")
+    if cfg["index_path"] and not _readable_asset(Path(cfg["index_path"])):
         raise LookupError("OMNIVOICE_RVC_INDEX does not point to an installed index file.")
-    spec = importlib.util.find_spec("rvc_python")
+    try:
+        spec = importlib.util.find_spec("rvc_python")
+    except (ImportError, ValueError):
+        spec = None
     if spec is None or not spec.submodule_search_locations:
         raise LookupError("Install rvc-python and its base models in the backend environment.")
     # The upstream constructor downloads any absent files in base_model.
     # Require all three before loading the engine to preserve offline use.
     assets = Path(next(iter(spec.submodule_search_locations))) / "base_model"
-    if not all((assets / name).is_file() for name in ("hubert_base.pt", "rmvpe.pt", "rmvpe.onnx")):
+    if not all(_readable_asset(assets / name) for name in ("hubert_base.pt", "rmvpe.pt", "rmvpe.onnx")):
         raise LookupError("Install the RVC base models (HuBERT and RMVPE) before converting.")
+    # Import-only probe, after checking every configured asset. In particular,
+    # fairseq can be installed but fail to import on newer Python runtimes.
+    # Never construct RVCInference or deserialize a checkpoint for availability.
+    try:
+        inference = _rvc_inference_class()
+        if not all(callable(getattr(inference, method, None)) for method in ("load_model", "set_params", "infer_file")):
+            raise ImportError("Missing RVC inference API")
+    except Exception as exc:
+        raise LookupError("The installed rvc-python runtime could not be imported. Check its dependency compatibility.") from exc
     return cfg
 
 
+@lru_cache(maxsize=1)
+def _load_engine(config_items: tuple):
+    """Remember only a successfully initialized voice; an exception stays retryable."""
+    cfg = dict(config_items)
+    engine = _rvc_inference_class()(device="cpu:0")
+    engine.load_model(cfg["model_path"], index_path=cfg["index_path"] or "")
+    engine.set_params(
+        f0method=cfg["f0_method"],
+        f0up_key=cfg["pitch"],
+        index_rate=cfg["index_rate"],
+        filter_radius=cfg["filter_radius"],
+        protect=cfg["protect"],
+    )
+    return engine
+
+
 def _get_engine(cfg: Optional[dict] = None):
-    """Lazy-import the RVC library. Returns None if not installed."""
-    global _rvc_engine, _rvc_engine_config
+    """Lazy-import RVC under the caller's lock. Keep one configured voice loaded."""
     cfg = cfg if cfg is not None else rvc_config()
     if cfg is None:
         return None
-    if _rvc_engine is not None and cfg == _rvc_engine_config:
-        return _rvc_engine
     try:
-        # rvc-python is the most common drop-in. Adapt here if a different lib is used.
-        from rvc_python.infer import RVCInference  # type: ignore
-    except Exception:
-        logger.warning("RVC could not import rvc-python; skipping conversion.", exc_info=True)
-        return None
-    try:
-        engine = RVCInference(device="cpu:0")
-        engine.load_model(cfg["model_path"], index_path=cfg["index_path"] or "")
-        engine.set_params(
-            f0method=cfg["f0_method"],
-            f0up_key=cfg["pitch"],
-            index_rate=cfg["index_rate"],
-            filter_radius=cfg["filter_radius"],
-            protect=cfg["protect"],
-        )
-        _rvc_engine = engine
-        _rvc_engine_config = cfg.copy()
-        return engine
+        return _load_engine(tuple(sorted(cfg.items())))
     except Exception:
         logger.exception("Failed to initialise RVC engine")
         return None

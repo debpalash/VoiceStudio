@@ -680,3 +680,27 @@ def test_checked_whole_file_reports_quality_without_changing_stream_protocol(
     assert report["voice_checked"] == 0
     assert "examples" not in report
     assert client.post("/generate", data={**data, "stream": "true"}).status_code == 422
+
+
+def test_whole_file_review_gets_a_separate_execution_allowance(client, monkeypatch, no_omnivoice_model):
+    from core.generate_budget import SPEECH_REVIEW_BUDGET_MULTIPLIER
+    from services import gpu_gateway, model_manager
+    from services.narration_check import NarrationCheck
+
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", _make_deterministic_engine())
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "hello")
+    monkeypatch.setattr(model_manager, "generate_timeout_s", lambda *a, **kw: 600.0)
+    actual = gpu_gateway.run
+    budgets = []
+
+    async def capture(*, local, **kwargs):
+        if local.what == "TTS generate":
+            budgets.append(local.timeout)
+        return await actual(local=local, **kwargs)
+
+    monkeypatch.setattr(gpu_gateway, "run", capture)
+    data = {"text": "hello", "engine": "stream-fake"}
+    assert client.post("/generate", data=data).status_code == 200
+    checked = client.post("/generate", data={**data, "verify_speech": "true"})
+    assert checked.status_code == 200
+    assert budgets == [600.0, 600.0 * SPEECH_REVIEW_BUDGET_MULTIPLIER]

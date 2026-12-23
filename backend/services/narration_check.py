@@ -352,6 +352,7 @@ class GenerationReview:
         first = generate(seed)
         if first is None or not first.shape[-1]:
             return first
+        _note_chunk_done()  # the first synthesis completed before review starts
         if self.check is None:
             self.check = NarrationCheck(rate, retake=True, reference=lambda path: path)
         if self.check.sample_rate != rate:
@@ -364,6 +365,7 @@ class GenerationReview:
             if not reference and not target_reference:
                 return None
             candidate = (retry_generate or generate)((seed + 1) % (2 ** 31) if seed is not None else None)
+            _note_chunk_done()
             # A dub retry must not introduce or worsen timing overflow.
             if slot and candidate is not None and candidate.shape[-1] > max(first.shape[-1], round(rate * slot)):
                 return None

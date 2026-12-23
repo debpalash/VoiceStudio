@@ -2968,6 +2968,7 @@
     "match_duration_hint": "Rozciąga wynik w czasie (z zachowaniem wysokości dźwięku), aby zbliżyć go do długości klipu źródłowego.",
     "keep_delivery": "Zachowaj moje wykonanie",
     "output_device": "Urządzenie wyjściowe",
+    "keep_mic_when_hidden": "Pozostaw mikrofon aktywny po ukryciu okna (dla kabla wirtualnego)",
     "virtual_mic_hint": "Do rozmów wybierz tutaj wyjście zainstalowanego kabla wirtualnego, a w drugiej aplikacji jego wejście. Mowa jest opóźniona, a frazy mogą zostać pominięte.",
     "output_routing_unavailable": "Wybrane urządzenie audio jest niedostępne.",
     "singing": "Konwersja głosu śpiewanego (RVC)",

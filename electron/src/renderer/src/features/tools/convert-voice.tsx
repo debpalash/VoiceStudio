@@ -4,7 +4,7 @@ import { useConversion, setConversion } from './conversion-state';
 import { Link } from '@tanstack/react-router';
 import { MediaInput } from './media-input';
 import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftRightIcon, MicIcon, SquareIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,12 @@ import { useEngines } from '@/hooks/use-engines';
 import { useProfiles } from '@/hooks/use-profiles';
 import { useRecording } from '@/hooks/use-recording';
 import { ApiError, apiPath, describeError } from '@/lib/api/client';
-import { convertSinging, convertSpeech, type ConvertResult } from '@/lib/api/convert';
+import {
+  convertSinging,
+  convertSpeech,
+  fetchSingingStatus,
+  type ConvertResult,
+} from '@/lib/api/convert';
 import { queryKeys } from '@/lib/query';
 import { beginAppActivity } from '@/lib/app-activity';
 import { revokeObjectUrl } from '@/lib/audio/object-url';
@@ -44,6 +49,14 @@ export function ConvertVoice() {
       b.available && b.supports_voice_conversion === true && b.routing_status !== 'unavailable',
   );
   const client = useQueryClient();
+  const singingStatus = useQuery({
+    queryKey: ['singing-status'],
+    queryFn: ({ signal }) => fetchSingingStatus(signal),
+    staleTime: 0,
+    retry: false,
+  });
+  const singingAvailable = singingStatus.isSuccess && singingStatus.data.available;
+
   const {
     file,
     voice,
@@ -58,7 +71,12 @@ export function ConvertVoice() {
   const video = isVideoFile(file);
   const keepDelivery = keepDeliveryChoice || video;
   const singing = singingChoice && !video;
-  const ready = singing || (keepDelivery ? canKeepDelivery : canClone);
+  const ready = singing ? singingAvailable : keepDelivery ? canKeepDelivery : canClone;
+  useEffect(() => {
+    if (singingChoice && (singingStatus.isError || singingStatus.data?.available === false)) {
+      setConversion('singing', false);
+    }
+  }, [singingChoice, singingStatus.isError, singingStatus.data?.available]);
   const setFile = (value: File | null) => setConversion('file', value);
   const setVoice = (value: string) => setConversion('voice', value);
   const setSearch = (value: string) => setConversion('search', value);
@@ -153,19 +171,21 @@ export function ConvertVoice() {
           {t(singing ? 'convert.singing_hint' : 'convert.need_source_and_voice')}
         </p>
       </div>
-      <div className="space-y-1">
-        <label className="flex items-center gap-3 text-sm">
-          <Switch
-            checked={singing}
-            disabled={busy || video || recordingBusy}
-            onCheckedChange={(value) => {
-              invalidate();
-              setConversion('singing', value);
-            }}
-          />
-          {t('convert.singing')}
-        </label>
-      </div>
+      {singingAvailable && (
+        <div className="space-y-1">
+          <label className="flex items-center gap-3 text-sm">
+            <Switch
+              checked={singing}
+              disabled={busy || video || recordingBusy}
+              onCheckedChange={(value) => {
+                invalidate();
+                setConversion('singing', value);
+              }}
+            />
+            {t('convert.singing')}
+          </label>
+        </div>
+      )}
       <section className="space-y-3" aria-label={t('convert.source_kicker')}>
         <h3 className="text-sm font-medium">{t('convert.source_kicker')}</h3>
         <MediaInput
@@ -323,7 +343,7 @@ export function ConvertVoice() {
           </Button>
         </div>
       )}
-      {!ready && !(engines.isError && !engines.data) && !busy && (
+      {!singing && !ready && !(engines.isError && !engines.data) && !busy && (
         <div
           role="status"
           className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"

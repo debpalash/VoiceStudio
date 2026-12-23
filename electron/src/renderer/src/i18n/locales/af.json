@@ -3027,6 +3027,7 @@
     "match_duration_hint": "Strek die omgeskakelde neem (toonhoogte behou) tydens die tyd om naby die bronklip se lengte te land.",
     "keep_delivery": "Hou my aflewering",
     "output_device": "Uitvoertoestel",
+    "keep_mic_when_hidden": "Hou die mikrofoon aan wanneer versteek (vir virtuele kabel)",
     "virtual_mic_hint": "Vir oproepe, kies hier die uitvoer van 'n geïnstalleerde virtuele kabel en sy invoer in die ander toepassing. Spraak word vertraag en frases kan oorgeslaan word.",
     "output_routing_unavailable": "Gekose oudiotoestel is onbeskikbaar.",
     "singing": "Sangstemomskakeling (RVC)",

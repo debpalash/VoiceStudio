@@ -16,6 +16,10 @@ export interface ConvertResult {
   notes?: string[];
   message?: string;
 }
+export function fetchSingingStatus(signal?: AbortSignal): Promise<{ available: boolean }> {
+  return apiJson('/convert/singing/status', { signal });
+}
+
 export async function convertSinging(audio: File, signal: AbortSignal): Promise<ConvertResult> {
   signal.throwIfAborted();
   const release = acquireSynthesis();

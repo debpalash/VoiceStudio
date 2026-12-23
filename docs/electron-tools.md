@@ -135,14 +135,18 @@ recording endpoint as its microphone. VoiceStudio sends only converted frames
 to that endpoint. Use a separate physical output for the other app to avoid an
 audio loop. The control uses the Chromium output device API and requires the
 installed virtual device to advertise an audio output. VoiceStudio does not install
-or configure OS audio drivers. You can switch to your calling app while conversion
-is active. Stop recording or leave Voice Changer to end the session. Use Convert
+or configure OS audio drivers. Live Preview stops automatically when the window
+is hidden. When you select a specific output for a call, enable **Keep microphone
+active when hidden (for virtual cable)** if you need to switch apps or minimize
+VoiceStudio. Changing output resets that choice. Stop recording, leave Voice
+Changer or close the window to end the session. Use Convert
 for a saved take.
 
 ### Singing voice conversion (RVC)
 
-Voice Changer also converts isolated singing vocals with the optional local
-RVC engine. It uses pitch-aware conversion of the recording itself, keeping the
+Voice Changer also converts isolated singing vocals with an optional, manually
+provisioned local RVC engine. The singing control appears only after the local
+configuration and runtime import check pass. It uses pitch-aware conversion of the recording itself, keeping the
 performance and melody without transcribing lyrics. Start with an isolated vocal
 stem (use Vocal Separator on a song if needed), enable **Singing voice conversion
 (RVC)**, upload the vocals and choose Convert. The resulting WAV appears in the
@@ -155,8 +159,13 @@ absolute model path and optionally `OMNIVOICE_RVC_INDEX` to the index path in th
 backend environment; restart the backend. Provision the three base files
 `hubert_base.pt`, `rmvpe.pt` and `rmvpe.onnx` in the installed package's `base_model`
 directory following [rvc-python setup](https://github.com/daswer123/rvc-python).
-VoiceStudio checks these files before inference and reports missing setup. The
-mode uses RVC v2 on CPU, with `OMNIVOICE_RVC_PITCH` (semitones, default 0) and
+VoiceStudio checks the files and imports the inference class before showing the
+control, without instantiating it or loading a checkpoint. RVC-Python 0.1.5 and
+its dependencies (including fairseq) have Python and NumPy compatibility
+constraints. VoiceStudio does not supply an installation recipe or guarantee
+compatibility with its managed Python environment; this is an experimental
+integration for a working operator-provisioned environment, and a real model
+conversion has not been verified here. The mode uses RVC v2 on CPU, with `OMNIVOICE_RVC_PITCH` (semitones, default 0) and
 `OMNIVOICE_RVC_F0_METHOD` (default `rmvpe`) available for manually configured
 pitch control. Singing uses the trained RVC voice set by the backend operator.
 The voice profile selector is hidden for this mode. `OMNIVOICE_RVC_ENABLED` is
