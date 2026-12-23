@@ -19,6 +19,13 @@ class InstallerScriptTests(unittest.TestCase):
         self.assertIn('DoNotExpandEnvironmentNames', text)
         self.assertNotIn("SetEnvironmentVariable('Path'", text)
 
+    def test_path_helpers_cannot_stall_setup_indefinitely(self):
+        helpers = [line.strip() for line in INSTALLER.read_text(encoding='utf-8').splitlines()
+                   if 'path.ps1' in line]
+        self.assertEqual(len(helpers), 2)
+        for line in helpers:
+            self.assertTrue(line.startswith('nsExec::ExecToLog /TIMEOUT=30000 '), line)
+
     def test_a_silent_install_never_waits_on_a_dialog(self):
         for line in INSTALLER.read_text(encoding='utf-8').splitlines():
             if line.strip().startswith('MessageBox'):
