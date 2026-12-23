@@ -208,8 +208,10 @@ reuses every finished line. It re-renders only the line that was interrupted.
 A render that keeps finishing chunks (a long Generate text or an audiobook
 chapter) is not abandoned when it reaches its budget. It gets extra time while
 chunks keep landing, up to three times its own budget or 30 minutes, whichever
-is longer (#2287). A render that finishes no chunk within 5 minutes after its
-budget is still abandoned. Finishing a chapter counts too: joining, watermarking
+is longer (#2287). With the default OmniVoice engine, each decoding step inside
+a chunk counts as well, so one long chunk on a slow computer keeps its extra
+time. A render that reports no progress for 5 minutes is still abandoned once
+its budget is used up. Finishing a chapter counts too: joining, watermarking
 and writing it report progress, so a long chapter is not dropped after its last
 chunk (#4903).
 
