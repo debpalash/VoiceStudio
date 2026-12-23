@@ -965,6 +965,19 @@ files land where the app looks.)
 
 **Linked issue:** [#622](https://github.com/debpalash/VoiceStudio/issues/622)
 
+## A word from the reference clip turns up in the generated speech
+
+OmniVoice reads the reference transcript together with the clip. Words that are in
+the transcript but not in the audio are spoken at the start of a passage, which in
+a long script can be the middle. It usually means the clip was cut after it was
+transcribed, or speech recognition misheard its ending.
+
+1. Open the voice and play the clip. If it ends mid-word, or is longer than 20 seconds
+   (OmniVoice then picks and transcribes a passage itself and ignores your transcript),
+   replace it with one that ends in a short pause, 5 to 12 seconds long. Do this first:
+   choosing a new clip clears the transcript.
+2. Make the **Transcript** say exactly what you hear, including the last word, and save.
+
 ## "Backend unreachable: fetch failed" on Convert voice
 
 Builds up to 0.6.2-beta.1 gave up after five minutes on a conversion that was still running. Update, then convert again. A current build that says it **lost the connection to the backend** means the backend stopped or restarted: check **Settings → Logs → Backend**.

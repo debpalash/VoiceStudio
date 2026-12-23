@@ -183,7 +183,7 @@ first run, the setup wizard's network check reports which endpoint the
 automatic selection picked, and still offers the mirror quick-pick when
 nothing is reachable — the check is a warning, not a blocker, so an offline
 or firewalled machine can still finish setup once models are available
-(mirror, or manual download below). If a wizard download fails because the
+(mirror, or [manual download](#manual-download) below). If a wizard download fails because the
 **configured** mirror is unreachable, the same quick-pick (including
 **Hugging Face (official)**) appears right next to the failed row — switching
 applies to downloads **immediately** (no restart; only already-loaded engines
@@ -203,6 +203,54 @@ failed download at once. Caveats:
   they always do, even when automatic selection picked the mirror; with a
   mirror you chose yourself, the install fails with `HF_MIRROR_GATED` — switch
   to **Hugging Face (official)** to install them.
+
+## Manual download
+
+Use this when the app cannot finish a download itself. Models live in a standard
+Hugging Face cache: one `models--<owner>--<name>` folder per model.
+
+**Find the folder.** **Settings → Storage** shows the models folder, and can move it
+to another drive. Use the shown folder as it is, except in two cases that need the
+`hub` folder inside it: the default `~/.cache/huggingface` on macOS and Linux, and a
+folder you set with `HF_HOME`. If models are already installed, the right folder is the
+one that holds their `models--…` folders.
+
+**Then add the model**, either way:
+
+- **With the `hf` command** (`pip install -U huggingface_hub`). Finished files are
+  kept, so repeat the command until it completes. Put the folder you found above
+  after `--cache-dir`:
+
+  ```
+  hf download k2-fsa/OmniVoice --revision <revision> --cache-dir "<models folder>"
+  ```
+
+  `<revision>` is the version VoiceStudio has reviewed: the model's
+  `runtime_revision` in
+  [`backend/config/model_licenses.json`](../backend/config/model_licenses.json).
+  If `huggingface.co` is blocked, set both `HF_ENDPOINT=https://hf-mirror.com` and
+  `HF_HUB_DISABLE_IMPLICIT_TOKEN=1` first. Without the second, `hf` sends your saved
+  Hugging Face token to the mirror. Models that need a token have to come from
+  `huggingface.co` itself: remove both settings before downloading those.
+- **From another computer** that already has it: copy the whole
+  `models--<owner>--<name>` folder, with everything inside. Some models need others
+  too: speaker diarization (`pyannote/speaker-diarization-3.1`) also needs
+  `pyannote/segmentation-3.0` and `pyannote/wespeaker-voxceleb-resnet34-LM`, and
+  downloading it needs a Hugging Face token with access to those repositories.
+
+If you used `hf` and the model's folder already has a file named `voicestudio-revision`
+or `refs/main`, an older version may be recorded there. Write the `<revision>` you
+downloaded into `voicestudio-revision` (create it if needed, with no file extension) and
+leave `refs/main` alone.
+
+Restart VoiceStudio. If **Model Catalogue** still does not show the model as
+installed, press **Install**: finished files are reused, not downloaded again. On a
+computer with no connection, delete the file `voicestudio-installing` from the model's
+folder instead (an interrupted download leaves it there), but only once every file is
+in place.
+
+Loose files saved from the website are not recognised. Engines that need their own
+Python packages still have to be installed from Model Catalogue.
 
 ## Cancelling a download
 
