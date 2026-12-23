@@ -195,6 +195,7 @@ def set_secret(name: str, value: str) -> None:
             "VALUES (?, ?, ?)",
             (key, blob, time.time()),
         )
+    _count_secret_write()
 
 
 def clear_secret(name: str) -> None:
@@ -204,6 +205,14 @@ def clear_secret(name: str) -> None:
     key = _secret_key_name(name)
     with db_conn() as conn:
         conn.execute("DELETE FROM settings WHERE key = ?", (key,))
+    _count_secret_write()
+
+
+def _count_secret_write() -> None:
+    """A changed key may change results, but it is never announced for sync."""
+    from core import change_hooks
+
+    change_hooks.bump()
 
 
 def list_secret_names() -> list[str]:

@@ -82,6 +82,8 @@ _TRANSCRIBE_RUNS: dict[str, object] = {}
 # When /dub/abort last stopped each job (monotonic). A request clears only a
 # stop older than itself; one that lands while it starts up still applies.
 _ABORT_TIMES: dict[str, float] = {}
+# How often each job was stopped. Unlike the time above, never cleared by a retry.
+_ABORT_COUNTS: dict[str, int] = {}
 
 
 def _preload_pytorch_tts_asr() -> bool:
@@ -942,6 +944,7 @@ def dub_abort(job_id: str):
         # Time first: a claim on the event loop that sees the flag must also
         # see when it was set, or it would clear a Stop newer than itself.
         _ABORT_TIMES[job_id] = time.monotonic()
+        _ABORT_COUNTS[job_id] = _ABORT_COUNTS.get(job_id, 0) + 1
         job["aborted"] = True
     try:
         _kill_job_procs(job_id)

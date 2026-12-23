@@ -487,29 +487,22 @@ def _should_unload_nllb() -> bool:
 
 
 def _translation_key(req: TranslateRequest) -> str:
-    """Name everything that decides a translation, so only an identical one is reused.
+    """Name what decides a translation, so only an identical one is reused.
 
-    Beside the request: the detected source language, the language model chosen
-    in Settings, and the job's last cancel, after which it must run again.
+    Any settings write, stop of the job or newly measured speaking rate makes
+    the next request run again. That is broader than needed on purpose: listing
+    the settings that matter would go stale with the next one added.
     """
     import hashlib
 
-    from api.routers.dub_core import _ABORT_TIMES
-    from services import llm_providers, llm_skills
+    from api.routers.dub_core import _ABORT_COUNTS
+    from core import change_hooks
 
-    parts = [req.model_dump_json(), _resolve_source_lang(req), _ABORT_TIMES.get(req.job_id or "")]
-    parts += [os.environ.get(name) for name in (
-        "TRANSLATE_PROVIDER", "TRANSLATE_BASE_URL", "TRANSLATE_MODEL")]
-    try:
-        for skill in ("dub_translation", "slot_fitting"):
-            choice = llm_skills.resolve_skill(skill)
-            parts.append(choice.ready)
-            if choice.provider is not None:
-                parts += [choice.provider.id, llm_providers.resolve_model(choice.provider),
-                          llm_providers.resolve_base_url(choice.provider)]
-    except Exception:  # noqa: BLE001 — unreadable settings: translate, never reuse
-        logger.warning("Translation settings could not be read; not reusing a result")
-        parts.append(time.monotonic_ns())
+    environment = sorted(kv for kv in os.environ.items() if kv[0].startswith("TRANSLATE_"))
+    parts = (
+        req.model_dump_json(), _resolve_source_lang(req), change_hooks.revision(), environment,
+        _ABORT_COUNTS.get(req.job_id or "", 0), sorted(_measured_rates(req).items()),
+    )
     return "dub-translate:" + hashlib.sha256(repr(parts).encode()).hexdigest()
 
 
