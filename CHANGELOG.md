@@ -41,7 +41,7 @@ Voice cloning, conversion, music and narration each gain a way to check the resu
 - Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
 - The setup screen shows the actual error when an install stops for a reason it does not recognise, not only "The local engine could not start" (#4902)
 - Transcription no longer drops speech in Bengali and other scripts that fill Whisper's text limit; those files are decoded again without the cut (#4873) — thanks @ratulkhandok21-tech!
-- Bengali numbers, dates, prices and phone numbers are spoken as words instead of coming out garbled (#4873) — thanks @ratulkhandok21-tech!
+- Bengali numbers, years, prices and phone numbers are spoken as words instead of coming out garbled (#4873) — thanks @ratulkhandok21-tech!
 
 ### CI
 
@@ -94,7 +94,7 @@ Voice cloning, conversion, music and narration each gain a way to check the resu
 - Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
 - The setup screen shows the actual error when an install stops for a reason it does not recognise, not only "The local engine could not start" (#4902)
 - Transcription no longer drops speech in Bengali and other scripts that fill Whisper's text limit; those files are decoded again without the cut (#4873) — thanks @ratulkhandok21-tech!
-- Bengali numbers, dates, prices and phone numbers are spoken as words instead of coming out garbled (#4873) — thanks @ratulkhandok21-tech!
+- Bengali numbers, years, prices and phone numbers are spoken as words instead of coming out garbled (#4873) — thanks @ratulkhandok21-tech!
 
 ### CI
 
