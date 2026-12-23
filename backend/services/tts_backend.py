@@ -2043,6 +2043,9 @@ class OmniVoiceBackend(TTSBackend):
     @classmethod
     def is_available(cls) -> tuple[bool, str]:
         try:
+            from core.speechbrain_compat import install as harden_speechbrain
+
+            harden_speechbrain()
             import omnivoice.models.omnivoice  # noqa: F401
             return True, "ready"
         except Exception as e:
