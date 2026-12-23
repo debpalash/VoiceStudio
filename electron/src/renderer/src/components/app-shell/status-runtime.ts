@@ -18,6 +18,12 @@ export function sidebarToolState(state: string, online: boolean) {
   return state;
 }
 
+/** What an available engine shows while it has no work to do. */
+export function restingEngineState(loaded: boolean, modelMissing: boolean) {
+  if (loaded) return 'engineRuntime.ready';
+  return modelMissing ? 'engineSidebar.inactive' : 'engineRuntime.idle';
+}
+
 export function resolveRuntimeHealth(
   engines: EnginesResponse | undefined,
   enginesLoading: boolean,

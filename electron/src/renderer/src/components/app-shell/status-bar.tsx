@@ -39,8 +39,10 @@ import { useAppActivities } from '@/lib/app-activity';
 import {
   isResidentAsrModel,
   resolveRuntimeHealth,
+  restingEngineState,
   type SidebarModelStatus,
 } from './status-runtime';
+import { useAsrModelMissing } from './use-asr-model-missing';
 import { PerformanceProfile } from '@/components/performance-profile';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import type { BatchJob } from '@shared/api/batch-types';
@@ -206,6 +208,11 @@ export function StatusBar({
         }[];
       }>('/models'),
   });
+  const asrModelMissing = useAsrModelMissing(
+    engineFamilyState(data, 'asr')?.active,
+    modelCatalogue.data?.models,
+    isBackendReachable(status.stage),
+  );
   const batchJobs = useQuery({
     queryKey: ['batch-jobs', 'active'],
     notifyOnChangeProps: POLLED_CHIP_PROPS,
@@ -303,9 +310,10 @@ export function StatusBar({
                       selected.id === 'omnivoice' &&
                       (model.isError || model.data?.sub_stage === 'error' || model.data?.error)
                     ? 'modelSettings.unavailable'
-                    : resident
-                      ? 'engineRuntime.ready'
-                      : 'engineRuntime.idle',
+                    : restingEngineState(
+                        Boolean(resident),
+                        family === 'asr' && asrModelMissing,
+                      ),
     };
   });
   const runtimeHealth = resolveRuntimeHealth(
