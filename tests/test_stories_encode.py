@@ -234,3 +234,19 @@ def test_soundtrack_validates_all_prompts_before_generating(monkeypatch):
     })
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "sfx_bad_duration"
+
+
+def test_soundtrack_command_restricts_every_input_even_with_custom_ffmpeg_path():
+    from services.ffmpeg_utils import LOCAL_INPUT_PROTOCOLS, local_inputs_only
+
+    cmd = stories.soundtrack_command(
+        "/custom/media-tool", "narration.m4b", "music.wav", 0.25,
+        [("rain.wav", 2), ("thunder.wav", 4)], "mix.m4b",
+    )
+    inputs = [index for index, arg in enumerate(cmd) if arg == "-i"]
+    assert [cmd[index + 1] for index in inputs] == [
+        "narration.m4b", "music.wav", "rain.wav", "thunder.wav",
+    ]
+    assert all(cmd[index - 2:index] == ["-protocol_whitelist", LOCAL_INPUT_PROTOCOLS] for index in inputs)
+    assert cmd.count("-protocol_whitelist") == len(inputs)
+    assert local_inputs_only(cmd, tool="ffmpeg") == cmd  # run_ffmpeg also applies the guard

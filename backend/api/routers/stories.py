@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
 from core.upload_copy import copy_upload
-from services.ffmpeg_utils import find_ffmpeg, spawn_subprocess
+from services.ffmpeg_utils import find_ffmpeg, local_inputs_only, spawn_subprocess
 from core.http_headers import content_disposition
 
 router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
@@ -162,7 +162,7 @@ def soundtrack_command(ffmpeg: str, narration: str, music: str | None,
     else:
         cmd.extend(["-map", "0:v:0?", "-c:v", "copy", "-disposition:v", "attached_pic",
                     "-c:a", "aac", "-b:a", "192k"])
-    return cmd + [dest]
+    return local_inputs_only(cmd + [dest], tool="ffmpeg")
 
 
 def soundtrack_sources(body: Soundtrack):
