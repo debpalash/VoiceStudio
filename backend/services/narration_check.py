@@ -6,6 +6,7 @@ import hashlib
 import re
 import tempfile
 import uuid
+from collections import deque
 from pathlib import Path
 from statistics import median
 from typing import TYPE_CHECKING, Callable
@@ -23,6 +24,19 @@ from services.audiobook import (
 from services.inference_cancellation import InferenceCancelled
 from services.speech_quality import SpeakerCheck, assess
 from services.dub_qc import _TOKEN_RE, word_error_rate
+from services.cmu_arpabet import CMU_TAG_RE
+from services.expression import OMNIVOICE_INLINE_TAGS, COSYVOICE_INLINE_TAGS, DRAMA3_INLINE_TAGS
+from services.reference_transcript import strip_script_markup
+
+# Recognition measures words, not a request for a nonverbal reaction or
+# direction. Preserve ordinary bracketed prose such as [see appendix].
+_REACTIONS = re.compile("|".join(re.escape(tag) for tag in sorted(set(
+    OMNIVOICE_INLINE_TAGS + COSYVOICE_INLINE_TAGS + DRAMA3_INLINE_TAGS + ("[laughs]", "[sighs]",)
+))), re.IGNORECASE)
+
+
+def _review_words(text: str) -> str:
+    return strip_script_markup(_REACTIONS.sub(" ", text))
 
 
 def _excerpts(expected: str, heard: str) -> tuple[str, str]:
@@ -247,7 +261,7 @@ class NarrationCheck:
                 self.report["examples"].append(example)
         return audio
 
-    def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
+    def review(self, expected: str | None, audio: Tensor, retry: Callable[[], Tensor | None],
                *, start_s: float = 0, delivery: Delivery = (None, None, None)) -> Tensor:
         _stop_if_abandoned()
         report = self.report
@@ -262,9 +276,11 @@ class NarrationCheck:
                 audio = replacement.reshape(*audio.shape[:-1], -1).to(audio)
                 report["replaced"] += 1
             return audio
-        if not expected.strip():
+        if expected is not None:
+            expected = _review_words(expected)
+        if not expected or CMU_TAG_RE.search(expected):
             report["skipped"] += 1
-            return audio
+            return self._acoustic_only(audio, delivery, start_s)
         # Oversized spans cannot be transcribed or offered as a single retake.
         # Still provide an acoustic timestamp without inferring any words.
         if len(expected) > 2048 or audio.shape[-1] > 120 * self.sample_rate:
@@ -274,7 +290,7 @@ class NarrationCheck:
             report["skipped"] += 1
             return self._acoustic_only(audio, delivery, start_s)
         try:
-            heard = self._listen(audio)
+            heard = _review_words(self._listen(audio))
         except (ChapterRenderCancelled, InferenceCancelled):
             raise
         except Exception:
@@ -298,7 +314,7 @@ class NarrationCheck:
                     candidate is not None
                     and 0 < candidate.shape[-1] <= 120 * self.sample_rate
                 ):
-                    revised = self._listen(candidate)
+                    revised = _review_words(self._listen(candidate))
                     score = word_error_rate(expected, revised)
                     if self.takes:
                         extra = {
@@ -354,11 +370,35 @@ class NarrationCheck:
 class GenerationReview:
     """Check fresh engine calls before mastering. Never reseed a designed voice."""
 
-    def __init__(self):
+    def __init__(self, prepared_text: str | None = None):
         self.check = None
+        self.phoneme_words = deque(getattr(prepared_text, "phoneme_words", ()))
+
+    def _expected(self, text: str) -> str | None:
+        # Chunk and pause planning can move the boundaries when phoneme markup
+        # is longer than its graphemes, but tags are atomic and keep their order.
+        # Resolve each occurrence once, even when a mismatch gets a retry.
+        unresolved = False
+
+        def replace(match):
+            nonlocal unresolved
+            if self.phoneme_words and self.phoneme_words[0][0] == match.group():
+                _, word = self.phoneme_words.popleft()
+                if word is not None:
+                    return word
+            else:
+                # If a caller ever changes the tag sequence, avoid assigning
+                # the wrong word to a later occurrence with identical sounds.
+                self.phoneme_words.clear()
+            unresolved = True
+            return match.group()
+
+        expected = CMU_TAG_RE.sub(replace, text)
+        return None if unresolved else expected
 
     def render(self, text, rate, reference, seed, speed, generate, *, slot=None,
                target_reference=None, peers=(), retry_generate=None):
+        expected = self._expected(text)
         first = generate(seed)
         if first is None or not first.shape[-1]:
             return first
@@ -381,7 +421,7 @@ class GenerationReview:
                 return None
             return candidate
 
-        return self.check.review(text, first, retry, delivery=(target_reference or reference, speed, None))
+        return self.check.review(expected, first, retry, delivery=(target_reference or reference, speed, None))
 
     def summary(self):
         if self.check is None:

@@ -2099,6 +2099,7 @@
     "lock_identity": "Zamknout hlasovou identitu"
   },
   "stories": {
+    "probeFailed": "FFprobe není k dispozici. Stáhněte nebo opravte jej v nástroji Audio tools a zkuste to znovu.",
     "soundtrack": "Zvukový doprovod",
     "backgroundMusic": "Hudba na pozadí",
     "suggestEffects": "Navrhnout zvukové efekty",

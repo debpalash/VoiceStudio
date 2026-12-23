@@ -2088,6 +2088,7 @@
     "lock_identity": "נעול את זהות הקול"
   },
   "stories": {
+    "probeFailed": "FFprobe לא זמין. הורד או תיקן אותו בכלי אודיו, ואז נסי שוב.",
     "soundtrack": "פסקול",
     "backgroundMusic": "מוזיקת רקע",
     "suggestEffects": "הצעת אפקטים קוליים",

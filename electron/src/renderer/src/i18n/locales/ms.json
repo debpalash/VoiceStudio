@@ -2077,6 +2077,7 @@
     "lock_identity": "Kunci identiti suara"
   },
   "stories": {
+    "probeFailed": "FFprobe tidak ada. Muat turun atau baiki ia dalam alat Audio, kemudian cuba lagi.",
     "soundtrack": "Runut bunyi",
     "backgroundMusic": "Muzik latar",
     "suggestEffects": "Cadangkan kesan bunyi",

@@ -2077,6 +2077,7 @@
     "lock_identity": "आवाजाची ओळख कायम ठेवा"
   },
   "stories": {
+    "probeFailed": "FFprobe उपलब्ध नाही. ऑडिओ साधन अंतर्गत डाउनलोड करा किंवा सुधारा, आणि पुन्हा प्रयत्न करा.",
     "soundtrack": "ध्वनिपट",
     "backgroundMusic": "पार्श्वसंगीत",
     "suggestEffects": "ध्वनी प्रभाव सुचवा",

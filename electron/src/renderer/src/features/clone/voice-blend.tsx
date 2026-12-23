@@ -1,11 +1,17 @@
 // @ts-expect-error shared JSX component has no declaration file
 import VoiceSelector from '@shared/components/VoiceSelector';
 import { XIcon } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { useProfiles } from '@/hooks/use-profiles';
-import { patchCloneSettings, setCloneSetting, useCloneSettings } from '@/lib/store/clone-settings';
+import {
+  cloneSettingsStore,
+  patchCloneSettings,
+  setCloneSetting,
+  useCloneSettings,
+} from '@/lib/store/clone-settings';
 
 export function VoiceBlend({ disabled }: { disabled: boolean }) {
   const { t } = useTranslation();
@@ -17,7 +23,32 @@ export function VoiceBlend({ disabled }: { disabled: boolean }) {
   );
   const secondary = candidates.find((p) => p.id === blendProfileId);
   const percent = Math.round(blendWeight * 100);
-  if (!primary || !candidates.length) return null;
+  useEffect(() => {
+    // Only a successful, settled and enabled profile query proves absence.
+    // An existing voice without a recording may become usable after editing.
+    if (
+      !disabled &&
+      blendProfileId &&
+      profiles.isSuccess &&
+      profiles.isEnabled &&
+      profiles.fetchStatus === 'idle' &&
+      !profiles.isPlaceholderData &&
+      profiles.data &&
+      !profiles.data.some((profile) => profile.id === blendProfileId) &&
+      cloneSettingsStore.state.blendProfileId === blendProfileId
+    ) {
+      setCloneSetting('blendProfileId', '');
+    }
+  }, [
+    disabled,
+    blendProfileId,
+    profiles.isSuccess,
+    profiles.isEnabled,
+    profiles.fetchStatus,
+    profiles.isPlaceholderData,
+    profiles.data,
+  ]);
+  if (!blendProfileId && (!primary || !candidates.length)) return null;
   return (
     <div className="rounded-lg border border-border/70 p-3 space-y-2">
       <div className="flex items-center gap-2">
@@ -29,7 +60,7 @@ export function VoiceBlend({ disabled }: { disabled: boolean }) {
             gallery={false}
             engineDefault={false}
             menuPortal
-            disabled={disabled}
+            disabled={disabled || !primary || !candidates.length}
             ariaLabel={t('clone.blend_voices')}
             placeholder={t('convert.pick_voice')}
             onChange={(id: string) => patchCloneSettings({ blendProfileId: id, blendWeight: 0.5 })}
@@ -47,7 +78,7 @@ export function VoiceBlend({ disabled }: { disabled: boolean }) {
           </Button>
         )}
       </div>
-      {secondary && (
+      {primary && secondary && (
         <>
           <div className="flex justify-between gap-2 text-xs text-muted-foreground">
             <span className="truncate">

@@ -1875,6 +1875,7 @@
     "not_found_body": "Dit adres hoort bij geen enkele pagina in VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe is niet beschikbaar. Download of herstel het in Audiotools en probeer het opnieuw.",
     "soundtrack": "Geluidsspoor",
     "backgroundMusic": "Achtergrondmuziek",
     "suggestEffects": "Geluidseffecten voorstellen",

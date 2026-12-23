@@ -2077,6 +2077,7 @@
     "lock_identity": "Sluit stemidentiteit"
   },
   "stories": {
+    "probeFailed": "FFprobe is nie beskikbaar nie. Laai dit af of herstel dit in Oudiohulpmiddels en probeer dan weer.",
     "soundtrack": "Klankbaan",
     "backgroundMusic": "Agtergrondmusiek",
     "suggestEffects": "Stel klankeffekte voor",

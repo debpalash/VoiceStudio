@@ -2077,6 +2077,7 @@
     "lock_identity": "Kufunga utambulisho sauti"
   },
   "stories": {
+    "probeFailed": "FFprobe haipatikani. Pakua au urekebishe katika zana za sauti, kisha jaribu tena.",
     "soundtrack": "Wimbo wa sauti",
     "backgroundMusic": "Muziki wa mandharinyuma",
     "suggestEffects": "Pendekeza athari za sauti",

@@ -2088,6 +2088,7 @@
     "lock_identity": "Blocarea identității vocale"
   },
   "stories": {
+    "probeFailed": "FFprobe nu este disponibil. Descărcaţi sau reparaţi-l în Instrumente audio, apoi încercaţi din nou.",
     "soundtrack": "Coloană sonoră",
     "backgroundMusic": "Muzică de fundal",
     "suggestEffects": "Sugerează efecte sonore",

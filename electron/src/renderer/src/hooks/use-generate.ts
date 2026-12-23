@@ -684,25 +684,35 @@ function useGenerateController(): UseGenerateClone {
       abortRef.current = controller;
       const diagnosticConsent = observeDiagnosticConsent();
       try {
+        // All conditioning profiles must settle together, including edits
+        // that start while another voice's save is still in flight.
+        const voiceIds = Array.from(
+          new Set(
+            [
+              take.voiceFingerprint ? input.profileId : null,
+              input.blendProfileId,
+              input.emoProfileId,
+            ].filter((id): id is string => Boolean(id)),
+          ),
+        );
+        let pending = voiceIds.filter(voiceChangePending);
+        while (pending.length) {
+          await Promise.all(pending.map((id) => voiceChangesSettled(id, controller.signal)));
+          pending = voiceIds.filter(voiceChangePending);
+        }
+        // Compare one current profile snapshot, after every wait has settled.
+        const profiles = queryClient.getQueryData<Profile[]>(queryKeys.profiles);
         if (take.voiceFingerprint) {
-          // An edit, lock or unlock still in flight has reached (or may reach) the
-          // backend before the cache: wait for it to settle and refresh first.
-          if (input.profileId && voiceChangePending(input.profileId))
-            await voiceChangesSettled(input.profileId, controller.signal);
-          // A voice replaced, re-locked, restyled or re-transcribed while the take waited
-          // would render a voice the user never queued: skip it and say why.
-          const current = queryClient
-            .getQueryData<Profile[]>(queryKeys.profiles)
-            ?.find((profile) => profile.id === input.profileId);
+          const current = profiles?.find((profile) => profile.id === input.profileId);
           if (
-            current &&
-            (voiceFingerprint(current) !== take.voiceFingerprint ||
-              (take.transcriptBaseline !== null &&
-                transcriptSavedSince(
-                  current.id,
-                  take.transcriptBaseline.marker,
-                  take.transcriptBaseline.transcript,
-                )))
+            !current ||
+            voiceFingerprint(current) !== take.voiceFingerprint ||
+            (take.transcriptBaseline !== null &&
+              transcriptSavedSince(
+                current.id,
+                take.transcriptBaseline.marker,
+                take.transcriptBaseline.transcript,
+              ))
           )
             throw new QueuedVoiceChangedError(tr('generationQueue.voice_changed'));
         }
@@ -711,10 +721,7 @@ function useGenerateController(): UseGenerateClone {
           [input.emoProfileId, take.emotionFingerprint],
         ] as const) {
           if (!id) continue;
-          if (voiceChangePending(id)) await voiceChangesSettled(id, controller.signal);
-          const current = queryClient
-            .getQueryData<Profile[]>(queryKeys.profiles)
-            ?.find((profile) => profile.id === id);
+          const current = profiles?.find((profile) => profile.id === id);
           if (!current || voiceFingerprint(current) !== fingerprint)
             throw new QueuedVoiceChangedError(tr('generationQueue.voice_changed'));
         }

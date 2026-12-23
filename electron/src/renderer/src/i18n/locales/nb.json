@@ -2077,6 +2077,7 @@
     "lock_identity": "Lås stemmeidentitet"
   },
   "stories": {
+    "probeFailed": "FFprobe er ikke tilgjengelig. Last ned eller reparer den i Lydverktøy, og prøv deretter på nytt.",
     "soundtrack": "Lydspor",
     "backgroundMusic": "Bakgrunnsmusikk",
     "suggestEffects": "Foreslå lydeffekter",

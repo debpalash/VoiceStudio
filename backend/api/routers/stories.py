@@ -228,7 +228,12 @@ async def _export_soundtrack(body: Soundtrack, request: Request):
         raise HTTPException(503, "FFmpeg is required for soundtrack mixing")
     narration, music, effects = await asyncio.to_thread(soundtrack_sources, body)
     seconds = await asyncio.to_thread(probe_audio_duration, narration)
-    if not seconds or seconds > _MAX_SOUNDTRACK_SECONDS:
+    if seconds is None:
+        raise HTTPException(503, detail={
+            "code": "soundtrack_probe_failed",
+            "message": "Could not read narration duration. Open Settings → Audio tools and repair FFprobe, then retry.",
+        })
+    if seconds > _MAX_SOUNDTRACK_SECONDS:
         raise HTTPException(422, "Soundtrack exports require narration up to two hours.")
     if any(cue.seconds >= seconds for cue in body.effects):
         raise HTTPException(422, "Every sound effect must start within the narration.")

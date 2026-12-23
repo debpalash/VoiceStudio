@@ -2077,6 +2077,7 @@
     "lock_identity": "Hangidentitás zárolása"
   },
   "stories": {
+    "probeFailed": "Az FFprobe nem érhető el. Töltse le vagy javítsa meg a Hangeszközök alkalmazásban, majd próbálkozzon újra.",
     "soundtrack": "Hangsáv",
     "backgroundMusic": "Háttérzene",
     "suggestEffects": "Hangeffektusok javaslata",

@@ -704,3 +704,28 @@ def test_whole_file_review_gets_a_separate_execution_allowance(client, monkeypat
     checked = client.post("/generate", data={**data, "verify_speech": "true"})
     assert checked.status_code == 200
     assert budgets == [600.0, 600.0 * SPEECH_REVIEW_BUDGET_MULTIPLIER]
+
+
+def test_review_compares_aligned_words_across_phoneme_chunks_and_delivery_tags(client, monkeypatch, no_omnivoice_model):
+    from services import pronunciation
+    from services.narration_check import NarrationCheck
+
+    engine = _make_deterministic_engine()
+    engine.phoneme_formats = ("cmu",)
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", engine)
+    monkeypatch.setattr(pronunciation, "load_entries_from_db", lambda: [
+        {"id": name, "term": name, "replacement": "B EY1 S", "type": "cmu", "language": "*", "enabled": 1}
+        for name in ("base", "bass")
+    ])
+    heard = iter(["base.", "bass.", "base."])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    result = client.post("/generate", data={
+        "text": "base. bass. [pause 100ms] [laughs] base.", "engine": "stream-fake",
+        "verify_speech": "true", "max_chunk_chars": "20", "effect_preset": "raw",
+    })
+    assert result.status_code == 200, result.text[:1000]
+    assert [call[0].strip() for call in engine.calls] == ["[B EY1 S].", "[B EY1 S].", "[laughs] [B EY1 S]."]
+    report = json.loads(result.headers["X-Speech-Review"])
+    assert report["checked"] == 3
+    assert report["flagged"] == 0
+    assert report["quality"] == 100

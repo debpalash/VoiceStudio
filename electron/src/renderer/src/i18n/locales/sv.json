@@ -1875,6 +1875,7 @@
     "not_found_body": "Den här adressen matchar ingen sida i VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe är inte tillgängligt. Ladda ner eller reparera det i Ljudverktyg och försök igen.",
     "soundtrack": "Ljudspår",
     "backgroundMusic": "Bakgrundsmusik",
     "suggestEffects": "Föreslå ljudeffekter",

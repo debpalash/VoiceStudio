@@ -1292,7 +1292,7 @@ def apply_inline_overrides(text: str) -> str:
     return _INLINE_RE.sub(_inline_replacement, text)
 
 
-def _apply_around_brackets(text: str, matcher, literal_matcher) -> str:
+def _apply_around_brackets(text: str, matcher, literal_matcher, applied_edits=None) -> str:
     """Apply ``matcher`` to ``text`` but never inside ordinary ``[brackets]``,
     where its phoneme markup would nest; ``literal_matcher`` serves those.
 
@@ -1328,11 +1328,36 @@ def _apply_around_brackets(text: str, matcher, literal_matcher) -> str:
 
     out: list[str] = []
     done = 0
-    for start, end, replacement in sorted(edits):
+    edits.sort()
+    if applied_edits is not None:
+        applied_edits.extend(edits)
+    for start, end, replacement in edits:
         out += (text[done:start], replacement)
         done = end
     out.append(text[done:])
     return "".join(out)
+
+
+
+def _record_phoneme_words(text, edits, words):
+    """Associate each emitted phoneme tag with its actual matched source term.
+
+    Raw user-supplied tags have no readable word. Record these too, so two
+    identical phoneme tags can never be confused if one was typed explicitly.
+    Only accepted edits are recorded (blocked bracket matches aren't emitted).
+    """
+    def raw_tags(value):
+        words.extend((tag.group(), None) for tag in CMU_TAG_RE.finditer(value))
+
+    end = 0
+    for start, stop, replacement in edits:
+        raw_tags(text[end:start])
+        if CMU_TAG_RE.fullmatch(replacement):
+            words.append((replacement, text[start:stop]))
+        else:
+            raw_tags(replacement)
+        end = stop
+    raw_tags(text[end:])
 
 
 def _apply_matcher_and_overrides(
@@ -1342,6 +1367,7 @@ def _apply_matcher_and_overrides(
     literal_matcher=None,
     lowers_phonemes: bool = False,
     bracket_terms: frozenset[str] = frozenset(),
+    phoneme_words: list[tuple[str, str | None]] | None = None,
 ) -> str:
     """Apply ``matcher`` to the spoken parts of ``text`` and resolve ``[[…]]``.
 
@@ -1354,19 +1380,29 @@ def _apply_matcher_and_overrides(
     if not lowers_phonemes:
         literal_matcher = matcher
     if matcher is None and literal_matcher is None:
-        return apply_inline_overrides(text)
-    if "[" not in text:
-        return matcher(text) if matcher is not None else text
+        result = apply_inline_overrides(text)
+        if phoneme_words is not None:
+            _record_phoneme_words(result, [], phoneme_words)
+        return result
+
+    spell_depth = 0
 
     def apply(piece: str) -> str:
+        edits = [] if phoneme_words is not None and not spell_depth else None
         if lowers_phonemes and not spell_depth and "[" in piece:
-            return _apply_around_brackets(piece, matcher, literal_matcher)
-        active = literal_matcher if spell_depth else matcher
-        return active(piece) if active is not None else piece
+            result = _apply_around_brackets(piece, matcher, literal_matcher, edits)
+        else:
+            active = literal_matcher if spell_depth else matcher
+            result = active(piece, edits) if active is not None else piece
+        if edits is not None:
+            _record_phoneme_words(piece, edits, phoneme_words)
+        return result
+
+    if "[" not in text:
+        return apply(text)
 
     named_tags = {t.lower() for t in bracket_terms}  # naming a control tag opts it back in
     out: list[str] = []
-    spell_depth = 0
     last = 0
     for m in _BRACKET_TOKEN_RE.finditer(text):
         tag = m.group(0)
@@ -1376,11 +1412,18 @@ def _apply_matcher_and_overrides(
         out.append(apply(text[last:m.start()]))
         last = m.end()
         if inline:
-            out.append(_inline_replacement(m))
+            replacement = _inline_replacement(m)
+            out.append(replacement)
+            if phoneme_words is not None and not spell_depth:
+                _record_phoneme_words(replacement, [], phoneme_words)
         elif tag.lower() in named_tags and matcher is not None and (named := matcher(tag)) != tag:
             out.append(named)
+            if phoneme_words is not None and not spell_depth:
+                _record_phoneme_words(tag, [(0, len(tag), named)], phoneme_words)
         else:
             out.append(tag)
+            if phoneme_words is not None and not spell_depth:
+                _record_phoneme_words(tag, [], phoneme_words)
             spell = _SPELL_TAG_RE.fullmatch(tag)
             if spell is not None:
                 spell_depth = max(0, spell_depth - 1) if spell.group(1) else spell_depth + 1
@@ -1673,10 +1716,12 @@ class PreparedText(str):
     """
 
     transcript: str
+    phoneme_words: tuple[tuple[str, str | None], ...]
 
-    def __new__(cls, spoken: str, transcript: str) -> "PreparedText":
+    def __new__(cls, spoken: str, transcript: str, phoneme_words=()) -> "PreparedText":
         value = super().__new__(cls, spoken)
         value.transcript = transcript
+        value.phoneme_words = tuple(phoneme_words)
         return value
 
 
@@ -1719,7 +1764,7 @@ def speech_text_preparer(
             if "[" in normalized else frozenset()
         )
 
-        def substitute(target) -> str:
+        def substitute(target, phoneme_words=None) -> str:
             matcher = _cached_matcher(rows, rows_key, language, profile_id, None, target)
             lowers = bool(phoneme_formats_for_engine(target)) and "[" in normalized
             literal = (
@@ -1733,13 +1778,14 @@ def speech_text_preparer(
                     literal = _with_initialisms(literal)
             return _apply_matcher_and_overrides(
                 normalized, matcher, literal_matcher=literal, lowers_phonemes=lowers,
-                bracket_terms=bracket_terms,
+                bracket_terms=bracket_terms, phoneme_words=phoneme_words,
             ).strip()
 
-        spoken = substitute(engine)
+        phoneme_words = [] if lowering else None
+        spoken = substitute(engine, phoneme_words)
         if not lowering:
             return spoken
         transcript = substitute(None)
-        return spoken if transcript == spoken else PreparedText(spoken, transcript)
+        return spoken if transcript == spoken and not phoneme_words else PreparedText(spoken, transcript, phoneme_words)
 
     return prepare

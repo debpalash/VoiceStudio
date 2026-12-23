@@ -2077,6 +2077,7 @@
     "lock_identity": "Lukitse ääniidentiteetti"
   },
   "stories": {
+    "probeFailed": "FFprobe ei ole käytettävissä. Lataa tai korjaa se Äänityökalut-ohjelmassa ja yritä uudelleen.",
     "soundtrack": "Ääniraita",
     "backgroundMusic": "Taustamusiikki",
     "suggestEffects": "Ehdota äänitehosteita",

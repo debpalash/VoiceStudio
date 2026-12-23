@@ -2088,6 +2088,7 @@
     "lock_identity": "Zaključavanje glasovnog identiteta"
   },
   "stories": {
+    "probeFailed": "FFprobe nije dostupan. Preuzmite ga ili popravite u Audio alatima, a zatim pokušajte ponovno.",
     "soundtrack": "Zvučni zapis",
     "backgroundMusic": "Pozadinska glazba",
     "suggestEffects": "Predloži zvučne efekte",

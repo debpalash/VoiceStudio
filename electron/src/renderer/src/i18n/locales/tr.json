@@ -1875,6 +1875,7 @@
     "not_found_body": "Bu adres VoiceStudio'daki hiçbir sayfayla eşleşmiyor."
   },
   "stories": {
+    "probeFailed": "FFprobe kullanılamıyor. Ses araçları bölümünden indirin veya onarın, sonra yeniden deneyin.",
     "soundtrack": "Ses kuşağı",
     "backgroundMusic": "Arka plan müziği",
     "suggestEffects": "Ses efektleri öner",

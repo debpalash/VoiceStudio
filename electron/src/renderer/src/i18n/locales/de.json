@@ -1875,6 +1875,7 @@
     "not_found_body": "Diese Adresse passt zu keiner Seite in VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe ist nicht verfügbar. Lade es unter Audio-Tools herunter oder repariere es und versuche es erneut.",
     "soundtrack": "Tonspur",
     "backgroundMusic": "Hintergrundmusik",
     "suggestEffects": "Soundeffekte vorschlagen",

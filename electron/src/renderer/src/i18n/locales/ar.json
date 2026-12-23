@@ -1919,6 +1919,7 @@
     "not_found_body": "هذا العنوان لا يطابق أي صفحة في VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe غير متاح. نزّله أو أصلحه من أدوات الصوت ثم أعد المحاولة.",
     "soundtrack": "المسار الصوتي",
     "backgroundMusic": "موسيقى الخلفية",
     "suggestEffects": "اقتراح مؤثرات صوتية",

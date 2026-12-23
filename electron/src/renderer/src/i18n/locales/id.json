@@ -1875,6 +1875,7 @@
     "not_found_body": "Alamat ini tidak cocok dengan halaman mana pun di VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe tidak tersedia. Unduh atau perbaiki di Alat audio, lalu coba lagi.",
     "soundtrack": "Jalur suara",
     "backgroundMusic": "Musik latar",
     "suggestEffects": "Sarankan efek suara",

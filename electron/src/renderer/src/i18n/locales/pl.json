@@ -1897,6 +1897,7 @@
     "not_found_body": "Ten adres nie pasuje do żadnej strony w VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe jest niedostępny. Pobierz lub napraw go w Narzędziach audio i spróbuj ponownie.",
     "soundtrack": "Ścieżka dźwiękowa",
     "backgroundMusic": "Muzyka w tle",
     "suggestEffects": "Zaproponuj efekty dźwiękowe",

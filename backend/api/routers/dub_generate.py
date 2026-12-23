@@ -1287,7 +1287,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         if req.verify_speech:
             from services.narration_check import GenerationReview
             review = GenerationReview()
-            checkpoint_context["verify_speech"] = 2
+            checkpoint_context["verify_speech"] = 3
         checkpoints = SpeechCheckpoints(os.path.dirname(dub_seg_path(job_id, "checkpoint")),
                                         engine_id, backend.sample_rate, checkpoint_context)
         checkpoint_state["cache"] = checkpoints
@@ -1568,7 +1568,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "own_mastering": bool(getattr(backend, "applies_own_mastering", False)),
                 "track_lang": lang_code,
                 "voice_match": voice_match,
-                **({"verify_speech": 2} if review else {}),
+                **({"verify_speech": 3} if review else {}),
                 "ref_sha256": ref_hash,
                 **({"review_refs": quality_hashes, "review_ref_text": prepared.get("review_ref_text")}
                    if quality_hashes else {}),
@@ -1694,7 +1694,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             return dub_resume.build_key({
                 **args,
                 "window": [segment.start, segment.end],
-                **({"verify_speech": 2} if review else {}),
+                **({"verify_speech": 3} if review else {}),
                 "ref_sha256": ref_hash,
                 "ref_text": ref.get("ref_text"),
                 "engine": engine_id,
@@ -2095,7 +2095,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     if review is None:
                         return generate(used_seed)
                     return review.render(
-                        text, backend.sample_rate, ref_audio, used_seed, spd, generate,
+                        readable_texts[i], backend.sample_rate, ref_audio, used_seed, spd, generate,
                         slot=seg.end - seg.start, target_reference=correction_ref, peers=peers,
                         retry_generate=(lambda seed: generate(seed, corrected=True)) if correction_ref else None,
                     )

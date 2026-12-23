@@ -1233,6 +1233,7 @@ def test_rvc_reuses_one_successfully_loaded_configuration_and_retries_failures(m
         assert rvc._get_engine(cfg) is None
         assert rvc._get_engine(cfg) is first
         assert rvc._get_engine(dict(reversed(list(cfg.items())))) is first
+        factory.assert_called_with(device="cpu")
         first.load_model.assert_called_once_with("first.pth", index_path="")
         first.set_params.assert_called_once_with(f0method="rmvpe", f0up_key=0, index_rate=0.7, filter_radius=3, protect=0.33)
         assert rvc._get_engine({**cfg, "model_path": "second.pth"}) is second
@@ -1272,3 +1273,25 @@ def test_cancelled_singing_does_not_run_inference(monkeypatch, point):
     assert init.call_count == (point == "loaded")
     assert lock.release.call_count == (point != "waiting")
     engine.infer_file.assert_not_called()
+
+
+@pytest.mark.parametrize("singing", [False, True])
+def test_busy_rvc_does_not_strand_another_conversion(monkeypatch, singing):
+    from unittest.mock import MagicMock, Mock
+    from services import rvc
+    from services.model_manager import GpuPoolBusyError
+
+    lock = MagicMock()
+    lock.acquire.side_effect = [False] * 10
+    monkeypatch.setattr(rvc, "_rvc_lock", lock)
+    monkeypatch.setattr(rvc, "is_enabled", lambda: True)
+    load = Mock(return_value=None)
+    monkeypatch.setattr(rvc, "_get_engine", load)
+    with pytest.raises(GpuPoolBusyError):
+        if singing:
+            rvc.convert_singing("unused.wav", "unused-out.wav", {})
+        else:
+            rvc.apply_rvc("unused.wav")
+    assert 0 < sum(c.kwargs["timeout"] for c in lock.acquire.call_args_list) <= 1.01
+    lock.release.assert_not_called()
+    load.assert_not_called()

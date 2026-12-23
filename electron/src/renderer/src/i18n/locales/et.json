@@ -2077,6 +2077,7 @@
     "lock_identity": "Lukusta häälidentsus"
   },
   "stories": {
+    "probeFailed": "FFprobe pole saadaval. Laadige see alla või parandage helitööriistade kaudu ja proovige uuesti.",
     "soundtrack": "Heliriba",
     "backgroundMusic": "Taustamuusika",
     "suggestEffects": "Soovita heliefekte",

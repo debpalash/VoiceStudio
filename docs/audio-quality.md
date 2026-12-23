@@ -24,6 +24,10 @@ disabled while generation is running. Existing audio files are never modified.
 
 Turn on **Retake mismatched lines once** in Audio quality for whole-file
 generation. VoiceStudio checks each spoken chunk before joining and mastering.
+Review compares spoken words with the original terms behind pronunciation
+dictionary entries and ignores performance cues like `[laughs]`. If a raw
+phoneme sequence has no known spelling, review skips the word comparison for
+that chunk and can still check the audio.
 Clones with a reference clip can get one extra attempt per mismatch. Without
 a clip, the result is scored only, so a new seed cannot change a designed voice.
 Streaming previews do not support this option. The completion notice reports

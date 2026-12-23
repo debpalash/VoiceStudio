@@ -1267,3 +1267,30 @@ def test_dub_segment_execution_budget_includes_speech_review(patched_generate, m
     model = patched_generate(_HEURISTIC_JOB, _heuristic_body(verify_speech=verify))
     assert any(event["type"] == "done" for event in model.events)
     assert budgets == [600.0 * (SPEECH_REVIEW_BUDGET_MULTIPLIER if verify else 1)] * 4
+
+
+def test_checked_dub_compares_words_instead_of_engine_markup(patched_generate, monkeypatch):
+    from services import pronunciation
+    from services.narration_check import NarrationCheck
+
+    monkeypatch.setattr(_FakeBackend, "phoneme_formats", ("cmu",), raising=False)
+    monkeypatch.setattr(pronunciation, "load_entries_from_db", lambda: [
+        {"id": "base", "term": "base", "replacement": "B EY1 S", "type": "cmu", "language": "*", "enabled": 1},
+    ])
+    generated = []
+    original = _RefCapturingModel.generate
+
+    def generate(self, text, **kwargs):
+        generated.append(text)
+        return original(self, text, **kwargs)
+
+    monkeypatch.setattr(_RefCapturingModel, "generate", generate)
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "Use base.")
+    body = _heuristic_body(verify_speech=True)
+    body["segments"] = [dict(body["segments"][0], text="[laughs] Use base.")]
+    body["segment_ids"] = ["0"]
+    model = patched_generate(_HEURISTIC_JOB, body)
+    assert generated == ["[laughs] Use [B EY1 S]."]
+    report = next(event["verification"] for event in model.events if event["type"] == "done")
+    assert report["flagged"] == 0
+    assert report["quality"] == 100

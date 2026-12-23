@@ -1875,6 +1875,7 @@
     "not_found_body": "이 주소와 일치하는 VoiceStudio 페이지가 없습니다."
   },
   "stories": {
+    "probeFailed": "FFprobe를 사용할 수 없습니다. 오디오 도구에서 다운로드하거나 복구한 뒤 다시 시도하세요.",
     "soundtrack": "사운드트랙",
     "backgroundMusic": "배경 음악",
     "suggestEffects": "효과음 제안",

@@ -2077,6 +2077,7 @@
     "lock_identity": "I-lock ang pagkakakilanlan ng boses"
   },
   "stories": {
+    "probeFailed": "FFprobe ay hindi magagamit. I-download o ayusin ito sa Audio tools, pagkatapos ay subukan muli.",
     "soundtrack": "Soundtrack",
     "backgroundMusic": "Musika sa background",
     "suggestEffects": "Magmungkahi ng mga sound effect",
@@ -3027,7 +3028,7 @@
     "match_duration": "Mag-match ng tagal ng pinagmulan",
     "match_duration_hint": "Baguhin ang tagal ng na-convert na recording para halos tumugma sa haba ng orihinal na clip nang hindi binabago ang tono.",
     "keep_delivery": "Panatilihin ang aking paghahatid",
-    "output_device": "Output device",
+    "output_device": "Aparato para sa paglabas ng tunog",
     "keep_mic_when_hidden": "Panatilihing aktibo ang mikropono habang nakatago ang window (para sa virtual cable)",
     "virtual_mic_hint": "Para sa mga tawag, piliin dito ang input ng naka-install na virtual cable at ang output nito sa ibang app. May pagkaantala ang pagsasalita at maaaring malaktawan ang mga parirala.",
     "output_routing_unavailable": "Hindi available ang napiling audio device.",

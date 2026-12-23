@@ -2077,6 +2077,7 @@
     "lock_identity": "અવાજ ઓળખને તાળુ મારો"
   },
   "stories": {
+    "probeFailed": "FFprobe ઉપલબ્ધ નથી. ઓડિયો સાધનોમાં તેને ડાઉનલોડ કરો અથવા સુધારો, પછી ફરીથી પ્રયત્ન કરો.",
     "soundtrack": "સાઉન્ડટ્રૅક",
     "backgroundMusic": "પાર્શ્વસંગીત",
     "suggestEffects": "ધ્વનિ અસરો સૂચવો",

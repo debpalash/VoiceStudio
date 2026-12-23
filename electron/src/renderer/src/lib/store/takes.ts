@@ -144,13 +144,15 @@ export async function reuseTake(listed: HistoryItem): Promise<boolean> {
   const ticket = ++reuseTicket;
   const take = selected;
   const reference = referenceStore.state;
-  const profile = cloneSettingsStore.state.selectedProfileId;
+  const { selectedProfileId: profile, blendProfileId, blendWeight } = cloneSettingsStore.state;
   const item = await fullTake(listed);
   if (
     ticket !== reuseTicket ||
     selected !== take ||
     referenceStore.state !== reference ||
-    cloneSettingsStore.state.selectedProfileId !== profile
+    cloneSettingsStore.state.selectedProfileId !== profile ||
+    cloneSettingsStore.state.blendProfileId !== blendProfileId ||
+    cloneSettingsStore.state.blendWeight !== blendWeight
   ) {
     return false;
   }

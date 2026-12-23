@@ -53,14 +53,20 @@ it('uses contextual cues only from lines present in the narration', () => {
   expect(cues[0].seconds).toBeLessThan(3);
 });
 
-it('localizes a soundtrack SFX failure and releases synthesis admission', async () => {
+it.each([
+  ['sfx_timeout', 'Generating this sound effect took too long. Try a shorter duration.'],
+  [
+    'soundtrack_probe_failed',
+    'FFprobe is unavailable. Download or repair it in Audio tools, then retry.',
+  ],
+])('localizes %s during export and releases synthesis admission', async (code, message) => {
   api.mockImplementation(async (_path: string, init: RequestInit) => {
     expect(acquireSynthesis()).toBeNull();
     expect(JSON.parse(String(init.body)).effects).toEqual([
       { prompt: 'Rain', duration: 10, seconds: 0 },
     ]);
     throw new ApiError(503, 'English raw backend message', {
-      detail: { code: 'sfx_timeout', message: 'English raw backend message' },
+      detail: { code, message: 'English raw backend message' },
     });
   });
   const view = render(
@@ -84,9 +90,7 @@ it('localizes a soundtrack SFX failure and releases synthesis admission', async 
   const download = screen.getByRole('button', { name: 'Download' });
   await waitFor(() => expect(download).toBeEnabled());
   fireEvent.click(download);
-  expect(
-    await screen.findByText('Generating this sound effect took too long. Try a shorter duration.'),
-  ).toBeVisible();
+  expect(await screen.findByText(message)).toBeVisible();
   expect(screen.queryByText('English raw backend message')).toBeNull();
   const release = acquireSynthesis();
   expect(release).not.toBeNull();

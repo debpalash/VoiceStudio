@@ -250,3 +250,21 @@ def test_soundtrack_command_restricts_every_input_even_with_custom_ffmpeg_path()
     assert all(cmd[index - 2:index] == ["-protocol_whitelist", LOCAL_INPUT_PROTOCOLS] for index in inputs)
     assert cmd.count("-protocol_whitelist") == len(inputs)
     assert local_inputs_only(cmd, tool="ffmpeg") == cmd  # run_ffmpeg also applies the guard
+
+
+def test_soundtrack_missing_duration_reports_media_tools_repair(monkeypatch, tmp_path):
+    from services import ffmpeg_utils
+
+    narration = tmp_path / "story_fixture.mp3"
+    narration.write_bytes(b"local narration")
+    monkeypatch.setattr(stories, "find_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr(stories, "soundtrack_sources", lambda _body: (str(narration), "music.wav", []))
+    monkeypatch.setattr(ffmpeg_utils, "find_ffprobe", lambda: None)
+    client = TestClient(_app(), client=("127.0.0.1", 50000))
+    response = client.post("/stories/soundtrack", json={"narration": narration.name, "music": "song"})
+    assert response.status_code == 503
+    detail = response.json()["detail"]
+    assert detail["code"] == "soundtrack_probe_failed"
+    assert "FFprobe" in detail["message"]
+    assert "Audio tools" in detail["message"]
+    assert "repair" in detail["message"].lower()

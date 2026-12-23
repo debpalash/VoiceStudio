@@ -22,6 +22,7 @@ import os
 import logging
 import importlib.util
 import threading
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -110,7 +111,8 @@ def singing_model_config() -> dict:
 def _load_engine(config_items: tuple):
     """Remember only a successfully initialized voice; an exception stays retryable."""
     cfg = dict(config_items)
-    engine = _rvc_inference_class()(device="cpu:0")
+    # rvc-python checks the literal "cpu" when configuring full precision.
+    engine = _rvc_inference_class()(device="cpu")
     engine.load_model(cfg["model_path"], index_path=cfg["index_path"] or "")
     engine.set_params(
         f0method=cfg["f0_method"],
@@ -134,6 +136,28 @@ def _get_engine(cfg: Optional[dict] = None):
         return None
 
 
+@contextmanager
+def _engine_lease():
+    """Never strand a replacement pool behind an abandoned native call."""
+    from services.inference_cancellation import raise_if_cancelled
+    from services.model_manager import GpuPoolBusyError
+
+    # Keep exclusive access even if the original caller has gone away. A
+    # second client gets a retryable busy response (or a skipped-dub warning).
+    for _ in range(10):
+        raise_if_cancelled()
+        if _rvc_lock.acquire(timeout=0.1):
+            break
+    else:
+        raise_if_cancelled()
+        raise GpuPoolBusyError("RVC is still processing another recording.")
+    try:
+        raise_if_cancelled()
+        yield
+    finally:
+        _rvc_lock.release()
+
+
 def apply_rvc(wav_path: str) -> str:
     """Apply RVC to a segment wav in place. Returns the same path.
 
@@ -142,7 +166,7 @@ def apply_rvc(wav_path: str) -> str:
     """
     if not is_enabled():
         return wav_path
-    with _rvc_lock:
+    with _engine_lease():
         engine = _get_engine()
         if engine is None:
             return wav_path
@@ -163,10 +187,7 @@ def convert_singing(source_path: str, result_path: str, cfg: dict):
 
     from services.inference_cancellation import raise_if_cancelled
 
-    while not _rvc_lock.acquire(timeout=0.1):
-        raise_if_cancelled()
-    try:
-        raise_if_cancelled()
+    with _engine_lease():
         # Existing dub post-processing may use the same mutable engine instance.
         # Validate the offline asset requirement again just before initialization.
         if cfg != singing_model_config():
@@ -185,5 +206,3 @@ def convert_singing(source_path: str, result_path: str, cfg: dict):
             logger.exception("Singing voice conversion failed")
             raise ValueError("RVC could not convert this recording. Check the model and its dependencies.") from exc
         return audio.mean(dim=0, keepdim=True), sr
-    finally:
-        _rvc_lock.release()

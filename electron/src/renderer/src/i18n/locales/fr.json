@@ -1886,6 +1886,7 @@
     "not_found_body": "Cette adresse ne correspond à aucune page de VoiceStudio."
   },
   "stories": {
+    "probeFailed": "FFprobe est indisponible. Téléchargez-le ou réparez-le dans Outils audio, puis réessayez.",
     "soundtrack": "Bande sonore",
     "backgroundMusic": "Musique de fond",
     "suggestEffects": "Suggérer des effets sonores",

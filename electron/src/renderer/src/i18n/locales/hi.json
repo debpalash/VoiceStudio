@@ -1875,6 +1875,7 @@
     "not_found_body": "यह पता VoiceStudio के किसी पेज से मेल नहीं खाता।"
   },
   "stories": {
+    "probeFailed": "FFprobe उपलब्ध नहीं है। ऑडियो टूल्स में इसे डाउनलोड या ठीक करें, फिर दोबारा कोशिश करें।",
     "soundtrack": "ध्वनि-पट्टी",
     "backgroundMusic": "पृष्ठभूमि संगीत",
     "suggestEffects": "ध्वनि प्रभाव सुझाएँ",

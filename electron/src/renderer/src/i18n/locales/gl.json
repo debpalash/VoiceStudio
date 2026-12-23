@@ -2077,6 +2077,7 @@
     "lock_identity": "Bloquear a identidade da voz"
   },
   "stories": {
+    "probeFailed": "FFprobe non está dispoñible. Descárgueo ou repare en Ferramentas de audio e, a continuación, ténteo de novo.",
     "soundtrack": "Banda sonora",
     "backgroundMusic": "Música de fondo",
     "suggestEffects": "Suxerir efectos sonoros",

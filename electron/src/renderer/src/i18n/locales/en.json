@@ -2077,6 +2077,7 @@
     "lock_identity": "Lock voice identity"
   },
   "stories": {
+    "probeFailed": "FFprobe is unavailable. Download or repair it in Audio tools, then retry.",
     "soundtrack": "Soundtrack",
     "backgroundMusic": "Background music",
     "suggestEffects": "Suggest sound effects",

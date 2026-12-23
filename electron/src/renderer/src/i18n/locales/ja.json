@@ -1875,6 +1875,7 @@
     "not_found_body": "このアドレスに一致する VoiceStudio のページはありません。"
   },
   "stories": {
+    "probeFailed": "FFprobe が使えません。オーディオツールでダウンロードまたは修復してから再試行してください。",
     "soundtrack": "サウンドトラック",
     "backgroundMusic": "背景音楽",
     "suggestEffects": "効果音を提案",
@@ -2928,7 +2929,7 @@
     "keep_delivery": "自分の話し方を保つ",
     "output_device": "出力デバイス",
     "keep_mic_when_hidden": "ウィンドウを非表示にしてもマイクを有効にする（仮想ケーブル用）",
-    "virtual_mic_hint": "通話では、インストール済みの仮想ケーブルの入力をここで、出力を相手側のアプリで選択します。音声には遅延があり、フレーズが飛ぶことがあります。",
+    "virtual_mic_hint": "通話では、インストール済みの仮想ケーブルの入力をここで、出力を通話アプリのマイクとして選択します。音声には遅延があり、フレーズが飛ぶことがあります。",
     "output_routing_unavailable": "選択した音声デバイスを使用できません。",
     "singing": "歌声変換（RVC）",
     "singing_hint": "分離したボーカルを使用します。OMNIVOICE_RVC_MODEL の学習済み音声に変換します。",

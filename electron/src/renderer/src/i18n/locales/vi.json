@@ -1875,6 +1875,7 @@
     "not_found_body": "Địa chỉ này không khớp với trang nào trong VoiceStudio."
   },
   "stories": {
+    "probeFailed": "Không có FFprobe. Hãy tải xuống hoặc sửa trong Công cụ âm thanh rồi thử lại.",
     "soundtrack": "Nhạc phim",
     "backgroundMusic": "Nhạc nền",
     "suggestEffects": "Đề xuất hiệu ứng âm thanh",

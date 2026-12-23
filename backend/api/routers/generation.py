@@ -3141,7 +3141,7 @@ async def generate_speech(
     review = None
     if verify_speech is True:
         from services.narration_check import GenerationReview
-        review = GenerationReview()
+        review = GenerationReview(prepared)
     _dropped_text: list = []
     try:
         # The gateway owns the dispatch on both branches. Locally it still

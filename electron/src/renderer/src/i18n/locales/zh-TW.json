@@ -1875,6 +1875,7 @@
     "not_found_body": "此位址不符合 VoiceStudio 中的任何頁面。"
   },
   "stories": {
+    "probeFailed": "FFprobe 無法使用。請在音訊工具中下載或修復後重試。",
     "soundtrack": "配樂音軌",
     "backgroundMusic": "背景音樂",
     "suggestEffects": "建議音效",

@@ -2088,6 +2088,7 @@
     "lock_identity": "Bloqueja la identitat de veu"
   },
   "stories": {
+    "probeFailed": "FFprobe no està disponible. Baixeu-lo o repareu-lo a les eines d'àudio i torneu-ho a provar.",
     "soundtrack": "Banda sonora",
     "backgroundMusic": "Música de fons",
     "suggestEffects": "Suggereix efectes sonors",

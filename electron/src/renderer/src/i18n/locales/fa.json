@@ -2077,6 +2077,7 @@
     "lock_identity": "قفل کردن هویت صدا"
   },
   "stories": {
+    "probeFailed": "FFprobe در دسترس نیست. دانلود یا تعمیر آن در ابزارهای صوتی، سپس دوباره سعی کنید.",
     "soundtrack": "صداگذاری",
     "backgroundMusic": "موسیقی پس‌زمینه",
     "suggestEffects": "پیشنهاد جلوه‌های صوتی",

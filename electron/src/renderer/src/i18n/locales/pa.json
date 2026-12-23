@@ -2077,6 +2077,7 @@
     "lock_identity": "ਆਵਾਜ਼ ਪਛਾਣ ਲਾਕ ਕਰੋ"
   },
   "stories": {
+    "probeFailed": "FFprobe ਉਪਲੱਬਧ ਨਹੀਂ ਹੈ। ਆਡੀਓ ਟੂਲ ਵਿੱਚ ਡਾਊਨਲੋਡ ਕਰੋ ਜਾਂ ਸੁਧਾਰੋ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ ਕਰੋ।",
     "soundtrack": "ਧੁਨੀ ਪੱਟੀ",
     "backgroundMusic": "ਪਿਛੋਕੜ ਸੰਗੀਤ",
     "suggestEffects": "ਧੁਨੀ ਪ੍ਰਭਾਵ ਸੁਝਾਓ",

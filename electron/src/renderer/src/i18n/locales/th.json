@@ -1875,6 +1875,7 @@
     "not_found_body": "ที่อยู่นี้ไม่ตรงกับหน้าใดใน VoiceStudio"
   },
   "stories": {
+    "probeFailed": "ไม่มี FFprobe ดาวน์โหลดหรือซ่อมแซมในเครื่องมือเสียง แล้วลองอีกครั้ง",
     "soundtrack": "ซาวด์แทร็ก",
     "backgroundMusic": "เพลงประกอบ",
     "suggestEffects": "แนะนำเอฟเฟกต์เสียง",

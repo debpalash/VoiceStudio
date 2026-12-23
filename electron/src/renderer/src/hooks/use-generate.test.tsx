@@ -1184,6 +1184,64 @@ describe('generation queue', () => {
     expect(diagnosticCapture).not.toHaveBeenCalled();
   });
 
+  it.each(['blend', 'emotion'] as const)(
+    'rechecks a primary voice edit started while the take awaits the %s profile',
+    async (kind) => {
+      deferredRenders();
+      const client = new QueryClient();
+      const voice = { id: 'primary', name: 'Narrator', ref_audio_path: 'a.wav' } as Profile;
+      const secondary = { id: 'secondary', name: 'Reference', ref_audio_path: 'b.wav' } as Profile;
+      client.setQueryData(queryKeys.profiles, [voice, secondary]);
+      client.setQueryData(queryKeys.engines, {
+        tts: { active: kind === 'blend' ? 'qwen3-tts' : 'indextts2', backends: [] },
+      });
+      engine.emotion = kind === 'emotion';
+      const finishSecondary = beginVoiceChange('secondary');
+      let finishPrimary: (() => void) | undefined;
+      const view = render(
+        <QueryClientProvider client={client}>
+          <GenerationProvider>
+            <QueueConsumer />
+          </GenerationProvider>
+        </QueryClientProvider>,
+      );
+      try {
+        patchCloneSettings({
+          text: 'A line',
+          selectedProfileId: 'primary',
+          autoPlay: false,
+          blendProfileId: kind === 'blend' ? 'secondary' : '',
+          blendWeight: 0.5,
+          emotionMode: kind === 'emotion' ? 'audio' : 'none',
+          emotionProfileId: 'secondary',
+        });
+        fireEvent.click(screen.getByText('go'));
+        expect(statuses()).toEqual(['running']);
+        expect(generateClone).not.toHaveBeenCalled();
+        finishPrimary = beginVoiceChange('primary');
+        await act(async () => finishSecondary());
+        // The edit has started but the cache still shows the old recording.
+        expect(generateClone).not.toHaveBeenCalled();
+        await act(async () => {
+          client.setQueryData(queryKeys.profiles, [
+            { ...voice, ref_audio_path: 'replaced.wav' },
+            secondary,
+          ]);
+          finishPrimary!();
+        });
+        await waitFor(() => expect(statuses()).toEqual(['failed']));
+        expect(generateClone).not.toHaveBeenCalled();
+        expect(diagnosticCapture).not.toHaveBeenCalled();
+      } finally {
+        finishSecondary();
+        finishPrimary?.();
+        view.unmount();
+        engine.emotion = undefined;
+        patchCloneSettings({ blendProfileId: '', emotionMode: 'none', emotionProfileId: '' });
+      }
+    },
+  );
+
   it('does not report cancellation when the owner unmounts while waiting for a voice edit', async () => {
     deferredRenders();
     const client = new QueryClient();

@@ -97,6 +97,31 @@ describe('take metadata', () => {
       spy.mockRestore();
     }
   });
+  it.each([{ blendProfileId: 'new-secondary' }, { blendWeight: 0.8 }])(
+    'leaves a newer blend choice alone while take reuse loads the whole script (%j)',
+    async (change) => {
+      let finish!: (value: HistoryItem) => void;
+      const spy = vi
+        .spyOn(history, 'fullTake')
+        .mockReturnValue(new Promise<HistoryItem>((resolve) => (finish = resolve)));
+      try {
+        const initial = {
+          text: 'current',
+          selectedProfileId: 'before',
+          blendProfileId: 'secondary',
+          blendWeight: 0.5,
+        };
+        patchCloneSettings(initial);
+        const pending = reuseTake({ ...item, text_truncated: true } as HistoryItem);
+        patchCloneSettings(change);
+        finish({ ...item, text: 'whole script' });
+        expect(await pending).toBe(false);
+        expect(cloneSettingsStore.state).toMatchObject({ ...initial, ...change });
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
   it('reusing legacy take metadata clears emotion from an unrelated recording', async () => {
     // Old takes only saved a handful of controls: absent emotion must mean Off.
     localStorage.setItem(

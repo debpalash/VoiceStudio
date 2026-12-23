@@ -185,7 +185,9 @@ function SoundtrackEditor({
                 max: status.data?.max_seconds,
                 max_chars: maxPrompt,
               })
-            : describeError(cause),
+            : code === 'soundtrack_probe_failed'
+              ? t('stories.probeFailed')
+              : describeError(cause),
         );
       }
     } finally {
