@@ -12,11 +12,12 @@ public struct APIClient: Sendable {
     public init(address: PairingAddress, credentials: Credentials = .init(), transport: any HTTPTransport = URLSessionTransport()) {
         self.address = address; self.credentials = credentials; self.transport = transport
     }
+    static let silentWork = ["/generate", "/dub/transcribe/", "/dub/translate"]
     public func request(_ path: String, method: String = "GET", body: Data? = nil, contentType: String? = nil) throws -> URLRequest {
         var r = URLRequest(url: try address.endpoint(path))
         r.httpMethod = method; r.httpBody = body
-        // The computer sends nothing until its work is done. Wait as long as Android does.
-        if method == "POST" { r.timeoutInterval = 600 }
+        // The computer sends nothing until this work is done. Wait as long as Android does.
+        if Self.silentWork.contains(where: path.hasPrefix) { r.timeoutInterval = 600 }
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         if let pin = credentials.pin ?? address.pin { r.setValue(pin, forHTTPHeaderField: "X-OmniVoice-Pin") }
         if let session = credentials.session { r.setValue("Bearer " + session, forHTTPHeaderField: "Authorization") }

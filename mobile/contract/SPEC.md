@@ -139,7 +139,8 @@ All tabs work without pairing once on-device models are installed (see M2); the 
    - Play result in-app (streamed from the host), waveform/progress scrubber,
      share/save via system share sheet. Recent generations: `GET /history`
      (star/delete).
-   - The host is silent until the take is done: wait at least 10 minutes. A take
+   - The host is silent until the take is done: wait at least 10 minutes, as for
+     `/dub/transcribe/*` and `/dub/translate`. A take
      whose phone lost its connection is still finished and saved to history.
 4. **Voices**
    - List/search profiles, play preview, create a clone: record (mic) or pick
