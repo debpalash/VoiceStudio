@@ -341,3 +341,13 @@ async def test_detect_route_does_not_return_a_negative_for_an_unavailable_detect
         await route.detect_audio_watermark(clip())
     assert exc.value.status_code == 503
     assert "private cache path" not in exc.value.detail
+
+
+def test_detection_result_does_not_contain_exception_details(monkeypatch, watermark):
+    def unavailable():
+        raise RuntimeError("private cache path")
+
+    monkeypatch.setattr(watermark, "_check_available", lambda: True)
+    monkeypatch.setattr(watermark, "_get_detector", unavailable)
+    result = watermark.detect_watermark(torch.zeros(1, 2400), 24000)
+    assert result["error"] and "private cache path" not in result["error"]

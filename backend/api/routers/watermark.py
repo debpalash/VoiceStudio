@@ -68,7 +68,7 @@ async def detect_audio_watermark(file: UploadFile = File(...)):
     else:
         # The internal detector reports load failures alongside a false verdict.
         # HTTP and CLI clients must never count those as completed checks.
-        if result.get("error"):
+        if "error" in result:
             raise HTTPException(status_code=503, detail="Watermark detection unavailable. Check the AudioSeal model.")
         return result
     finally:

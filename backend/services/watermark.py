@@ -927,7 +927,7 @@ def detect_watermark(
             "confidence": 0.0,
             "message_bits": "",
             "is_omnivoice": False,
-            "error": str(e),
+            "error": "Watermark detection failed. Check the backend log for details.",
         }
 
 
