@@ -39,6 +39,9 @@ import asyncio
 import hashlib
 import gzip
 import json
+import os
+import re
+import stat
 import sys
 import tarfile
 import tempfile
@@ -175,6 +178,31 @@ def _write_featured_tarball(out: Path, previews: dict) -> dict:
     }
 
 
+def _matches_preview(directory: Path, key: str, entry: dict) -> bool:
+    """An interruption can leave a verified new MP3 beside the previous manifest."""
+    if not re.fullmatch(r"[0-9a-f]{16}", key) or not isinstance(entry, dict):
+        return False
+    path = directory / f"{key}.mp3"
+    size = entry.get("bytes")
+    if (entry.get("filename") != path.name or type(size) is not int or size <= 0
+            or not isinstance(entry.get("featured"), bool)):
+        return False
+    try:
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size != size:
+            return False
+
+        def nofollow(name, flags):
+            return os.open(name, flags | getattr(os, "O_NOFOLLOW", 0))
+
+        with open(path, "rb", opener=nofollow) as source:
+            if not os.path.samestat(info, os.fstat(source.fileno())):
+                return False
+            return hashlib.file_digest(source, "sha256").hexdigest() == entry.get("sha256")
+    except OSError:
+        return False
+
+
 async def _main(args: argparse.Namespace) -> int:
     from core import archetypes as catalog
     from core.version import APP_VERSION
@@ -183,6 +211,9 @@ async def _main(args: argparse.Namespace) -> int:
 
     out = Path(args.out).resolve()
     out_previews = out / "previews"
+    manifest_path = out / "manifest.json"
+    if any(path.is_symlink() for path in (out_previews, manifest_path, out / "featured.tar.gz")):
+        raise ValueError("Gallery output paths must not be symbolic links")
     out_previews.mkdir(parents=True, exist_ok=True)
 
     items = catalog.list_archetypes()
@@ -198,13 +229,17 @@ async def _main(args: argparse.Namespace) -> int:
         keys = keys[: args.limit]
 
     previews: dict[str, dict] = {}
-    manifest_path = out / "manifest.json"
     if args.resume and manifest_path.is_file():
-        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
-        previews = {
-            k: e for k, e in (previous.get("previews") or {}).items()
-            if (out_previews / f"{k}.mp3").is_file()
-        }
+        try:
+            previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            previous = {}  # Interrupted manifest write. Rebuild from the catalogue.
+        if (isinstance(previous, dict) and previous.get("schema") == SCHEMA_VERSION
+                and isinstance(previous.get("previews"), dict)):
+            previews = {
+                k: e for k, e in previous["previews"].items()
+                if _matches_preview(out_previews, k, e)
+            }
 
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="gallery-render-") as tmp:
@@ -261,7 +296,7 @@ def main() -> int:
                         help="render only the 51 featured archetypes")
     parser.add_argument("--limit", type=int, default=0, help="stop after N keys")
     parser.add_argument("--resume", action="store_true",
-                        help="keep previews already described by <out>/manifest.json")
+                        help="keep regular MP3s whose size and SHA-256 match <out>/manifest.json")
     return asyncio.run(_main(parser.parse_args()))
 
 
