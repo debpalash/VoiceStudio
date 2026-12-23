@@ -15,6 +15,21 @@ from pathlib import Path
 ROCM_LOW_VRAM_BELOW_GIB = 10.0
 CUDA_LOW_VRAM_UP_TO_GIB = 12.5
 
+# The complete published INT4 package. Mirrors INT4_WEIGHTS in __init__.py
+# (a test keeps the two equal); a partial download must not be handed to the
+# captured-graph runtime while the legacy BF16 checkpoint is still intact.
+INT4_WEIGHTS = (
+    ("chat_template.jinja", 7755),
+    ("config.json", 3745),
+    ("loop/config.json", 105),
+    ("loop/weights.safetensors", 8397032),
+    ("model.safetensors", 1945159008),
+    ("preprocessor_config.json", 390),
+    ("processor_config.json", 1192),
+    ("tokenizer.json", 26084173),
+    ("tokenizer_config.json", 1167),
+)
+
 _GPU_PROBE = """\
 import json, torch
 if torch.cuda.is_available():
@@ -55,6 +70,19 @@ def captured_graph_available():
     return importlib.util.find_spec("triton") is not None
 
 
+def packed_int4_ready(models):
+    """Whether every file of the published INT4 language model is complete."""
+    root = Path(models) / "lm-int4"
+    for name, size in INT4_WEIGHTS:
+        path = root / name
+        try:
+            if not path.is_file() or path.stat().st_size != size:
+                return False
+        except OSError:
+            return False
+    return True
+
+
 def memory_environment(gpu):
     """Upstream memory switches for the audio worker, chosen from the card."""
     if not gpu:
@@ -76,18 +104,20 @@ def main():
     models, backend = sys.argv[1:]
     song = json.loads(Path("input.json").read_text(encoding="utf-8"))
     gpu = None if backend == "mlx" else gpu_info()
+    # The low-VRAM switches belong to the audio worker (DiT and decoder take
+    # turns), not to the language-model choice: a small GPU keeps them even
+    # when the language model stays on the Transformers baseline.
     for name, value in memory_environment(gpu).items():
         # A value the user set in the environment stays theirs, as upstream's
         # launch plan does.
         os.environ.setdefault(name, value)
     packed = Path(models) / "lm-int4"
-    has_packed = (packed / "config.json").is_file()
     if backend == "mlx":
         lm_backend = "mlx"
-    elif gpu and captured_graph_available() and has_packed:
+    elif gpu and captured_graph_available() and packed_int4_ready(models):
         # The captured-graph runtime fits an 8 GB card and decodes far faster
-        # than the Transformers baseline. A legacy install without lm-int4
-        # keeps the previous baseline until its repair fetches the upgrade.
+        # than the Transformers baseline. A legacy install without the complete
+        # INT4 package keeps the previous baseline until its repair finishes.
         lm_backend = "nanovllm"
     else:
         lm_backend = "transformers"

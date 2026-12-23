@@ -39,22 +39,24 @@ CORE_WEIGHTS = [
     (f"{LM}/tokenizer.json", 26084173),
     (f"{LM}/tokenizer_config.json", 1167),
 ]
+# The published INT4 package the captured-graph language model loads directly
+# on a GPU. Without it that runtime packs the BF16 checkpoint as it loads,
+# which peaks near an 8 GB card's whole memory. worker.py repeats this list
+# (as INT4_WEIGHTS) to refuse a truncated download; a test keeps them equal.
+INT4_WEIGHTS = [
+    ("chat_template.jinja", 7755),
+    ("config.json", 3745),
+    ("loop/config.json", 105),
+    ("loop/weights.safetensors", 8397032),
+    ("model.safetensors", 1945159008),
+    ("preprocessor_config.json", 390),
+    ("processor_config.json", 1192),
+    ("tokenizer.json", 26084173),
+    ("tokenizer_config.json", 1167),
+]
 WEIGHTS = list(CORE_WEIGHTS)
 if not MLX:
-    # The published INT4 package the captured-graph language model loads
-    # directly on a GPU. Without it that runtime packs the BF16 checkpoint as
-    # it loads, which peaks near an 8 GB card's whole memory.
-    WEIGHTS += [
-        ("lm-int4/chat_template.jinja", 7755),
-        ("lm-int4/config.json", 3745),
-        ("lm-int4/loop/config.json", 105),
-        ("lm-int4/loop/weights.safetensors", 8397032),
-        ("lm-int4/model.safetensors", 1945159008),
-        ("lm-int4/preprocessor_config.json", 390),
-        ("lm-int4/processor_config.json", 1192),
-        ("lm-int4/tokenizer.json", 26084173),
-        ("lm-int4/tokenizer_config.json", 1167),
-    ]
+    WEIGHTS += [(f"lm-int4/{name}", size) for name, size in INT4_WEIGHTS]
 
 
 def installed() -> bool:

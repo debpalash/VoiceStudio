@@ -116,9 +116,12 @@ dependencies and temporary files.
 
 The size beside the model name covers weights only. A fresh installation
 checks for 18 GiB free on Apple Silicon or 28 GiB elsewhere, including
-5 GiB of headroom. If space runs short, the warning shows the additional
-space needed. Choose **Open Storage**, free space on the drive holding
-VoiceStudio’s data, then return to ACE Music and choose **Retry**.
+5 GiB of headroom. On Linux with an AMD GPU the installer needs more room
+for the ROCm PyTorch wheel: about 54 GiB fresh, or about 44 GiB when
+repairing an existing install whose weights are kept. If space runs short,
+the warning shows the additional space needed. Choose **Open Storage**, free
+space on the drive holding VoiceStudio’s data, then return to ACE Music and
+choose **Retry**.
 
 VoiceStudio starts the language model and audio stages in sequence.
 It skips the optional speculative drafter. Generation runs offline.

@@ -199,6 +199,19 @@ def test_music_derivation_requires_a_source_track():
     assert Song(prompt="Jazz", operation="remix", source_track="track").source_track == "track"
 
 
+def _write_fake_int4(monkeypatch, tmp_path, *, complete=True):
+    """A tiny stand-in for the published INT4 package (real files are 1.9 GB)."""
+    from engines.ace_music import worker
+
+    monkeypatch.setattr(worker, "INT4_WEIGHTS", (("config.json", 2), ("model.safetensors", 4)))
+    packed = tmp_path / "models" / "lm-int4"
+    packed.mkdir(parents=True)
+    (packed / "config.json").write_text("{}", encoding="utf-8")
+    if complete:
+        (packed / "model.safetensors").write_bytes(b"data")
+    return packed
+
+
 def test_worker_gpu_plan_uses_captured_graph_and_low_vram(monkeypatch, tmp_path):
     import json
     import os
@@ -213,9 +226,7 @@ def test_worker_gpu_plan_uses_captured_graph_and_low_vram(monkeypatch, tmp_path)
     monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
     monkeypatch.delenv("ACEMUSIC_LOW_VRAM", raising=False)
     monkeypatch.delenv("ACEMUSIC_AUDIO_VRAM_GIB", raising=False)
-    packed = tmp_path / "models" / "lm-int4"
-    packed.mkdir(parents=True)
-    (packed / "config.json").write_text("{}", encoding="utf-8")
+    packed = _write_fake_int4(monkeypatch, tmp_path)
     (tmp_path / "input.json").write_text(json.dumps({
         "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
     }), encoding="utf-8")
@@ -301,7 +312,7 @@ def test_worker_without_gpu_keeps_transformers_baseline(monkeypatch, tmp_path):
     assert not seen["low_vram"]
 
 
-def test_worker_gpu_without_triton_still_uses_low_vram_audio(monkeypatch, tmp_path):
+def test_worker_gpu_without_triton_keeps_transformers_and_low_vram_audio(monkeypatch, tmp_path):
     import json
     import os
     import sys
@@ -314,6 +325,9 @@ def test_worker_gpu_without_triton_still_uses_low_vram_audio(monkeypatch, tmp_pa
     monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
     monkeypatch.delenv("ACEMUSIC_LOW_VRAM", raising=False)
     monkeypatch.delenv("ACEMUSIC_AUDIO_VRAM_GIB", raising=False)
+    # A complete INT4 package is present, so the missing Triton is the only
+    # reason the captured-graph runtime is not chosen.
+    _write_fake_int4(monkeypatch, tmp_path)
     (tmp_path / "input.json").write_text(json.dumps({
         "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
     }), encoding="utf-8")
@@ -321,7 +335,9 @@ def test_worker_gpu_without_triton_still_uses_low_vram_audio(monkeypatch, tmp_pa
 
     def generate():
         seen["argv"] = list(sys.argv)
-        seen["low_vram"] = os.environ.get("ACEMUSIC_LOW_VRAM")
+        seen["low_vram"] = (
+            os.environ.get("ACEMUSIC_LOW_VRAM"), os.environ.get("ACEMUSIC_AUDIO_VRAM_GIB")
+        )
 
     package = ModuleType("acemusic")
     package.__path__ = []
@@ -330,8 +346,52 @@ def test_worker_gpu_without_triton_still_uses_low_vram_audio(monkeypatch, tmp_pa
     worker.main()
     argv = seen["argv"]
     assert argv[argv.index("--lm-backend") + 1] == "transformers"
-    assert "--bits" not in argv
-    assert seen["low_vram"] == "1"
+    assert "--bits" not in argv and "--target" not in argv
+    # Low-VRAM belongs to the audio worker, so a small GPU keeps it even when
+    # the language model stays on the Transformers baseline.
+    assert seen["low_vram"] == ("1", "3.5")
+
+
+def test_worker_gpu_with_partial_int4_keeps_transformers(monkeypatch, tmp_path):
+    import json
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "gpu_info", lambda: {"bytes": 8539602944, "hip": True})
+    monkeypatch.setattr(worker, "captured_graph_available", lambda: True)
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
+    monkeypatch.delenv("ACEMUSIC_LOW_VRAM", raising=False)
+    monkeypatch.delenv("ACEMUSIC_AUDIO_VRAM_GIB", raising=False)
+    _write_fake_int4(monkeypatch, tmp_path, complete=False)
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
+    }), encoding="utf-8")
+    seen = {}
+
+    def generate():
+        seen["argv"] = list(sys.argv)
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    worker.main()
+    argv = seen["argv"]
+    assert argv[argv.index("--lm-backend") + 1] == "transformers"
+    assert "--bits" not in argv and "--target" not in argv
+
+
+def test_worker_int4_manifest_matches_the_engine_manifest():
+    from engines import ace_music
+    from engines.ace_music import worker
+
+    assert dict(worker.INT4_WEIGHTS) == dict(ace_music.INT4_WEIGHTS)
+    expected = {f"lm-int4/{name}": size for name, size in ace_music.INT4_WEIGHTS}
+    assert {name: size for name, size in ace_music.WEIGHTS if name.startswith("lm-int4/")} == (
+        expected if not ace_music.MLX else {}
+    )
 
 
 def test_memory_environment_matches_upstream_gpu_tiers():

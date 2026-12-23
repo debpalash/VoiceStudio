@@ -13,6 +13,19 @@ def _host(monkeypatch, platform: str, family: str):
     monkeypatch.setattr(si, "_host_family", lambda: family)
 
 
+def _non_mlx_spec(monkeypatch):
+    """A non-MLX ACE spec even when the suite runs on Apple Silicon."""
+    from dataclasses import replace
+
+    spec = replace(
+        si.get_spec("ace-music-flash"),
+        install_args=("-e", "{checkout}[pytorch]"),
+        rocm_torch="torch==2.14.0+rocm7.2",
+    )
+    monkeypatch.setitem(si.SPECS, spec.engine_id, spec)
+    return spec
+
+
 def test_install_uses_the_upstream_pytorch_extra():
     from engines import ace_music
 
@@ -26,7 +39,7 @@ def test_install_uses_the_upstream_pytorch_extra():
 
 def test_linux_rocm_takes_torch_only_rocm_build(monkeypatch):
     _host(monkeypatch, "linux", "rocm")
-    spec = si.get_spec("ace-music-flash")
+    spec = _non_mlx_spec(monkeypatch)
     args = si._spec_rocm_torch_args(spec)
     assert args is not None
     assert args[:2] == ["--no-sources", "torch==2.14.0+rocm7.2"]
@@ -38,15 +51,17 @@ def test_linux_rocm_takes_torch_only_rocm_build(monkeypatch):
 def test_rocm_torch_only_args_respect_the_user_index(monkeypatch):
     _host(monkeypatch, "linux", "rocm")
     monkeypatch.setenv("OMNIVOICE_TORCH_INDEX", "https://mirror.example/whl/rocm7.2")
-    args = si._spec_rocm_torch_args(si.get_spec("ace-music-flash"))
+    spec = _non_mlx_spec(monkeypatch)
+    args = si._spec_rocm_torch_args(spec)
     assert args[args.index("--extra-index-url") + 1] == "https://mirror.example/whl/rocm7.2"
 
 
 def test_non_rocm_hosts_leave_torch_to_the_upstream_extra(monkeypatch):
     _host(monkeypatch, "linux", "cuda")
-    assert si._spec_rocm_torch_args(si.get_spec("ace-music-flash")) is None
+    spec = _non_mlx_spec(monkeypatch)
+    assert si._spec_rocm_torch_args(spec) is None
     _host(monkeypatch, "win32", "rocm")
-    assert si._spec_rocm_torch_args(si.get_spec("ace-music-flash")) is None
+    assert si._spec_rocm_torch_args(spec) is None
 
 
 def test_rocm_torch_only_args_reject_unpinned_versions():
