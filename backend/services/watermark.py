@@ -645,7 +645,12 @@ def mark_owed_file(path, root, *, context: str) -> None:
         return
     try:
         from services.audio_io import atomic_save_wav, load_audio
+        from services.model_manager import _hf_offline
 
+        # Keep the debt, but don't decode every cached take on every remix
+        # when there is no way to load the generator.
+        if _generator is None and _hf_offline() and not _generator_checkpoint_cached():
+            return
         audio, rate = load_audio(str(path))
         marked = mark_synthetic(audio, rate, context=context)
         if mark_embedded(audio, marked):
