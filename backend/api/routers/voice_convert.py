@@ -490,7 +490,7 @@ async def singing_conversion(audio: UploadFile = File(...)) -> dict:
     """Convert an isolated vocal recording with the operator's installed RVC model."""
     import numpy as np
     from api.routers.generation import _finalize_generation, _generate_timeout_s
-    from services.model_manager import GpuJobTimeoutError, GpuPoolBusyError, run_on_gpu_pool_guarded
+    from services.model_manager import GpuJobTimeoutError, GpuPoolBusyError, _rvc_pool, run_on_gpu_pool_guarded
     from services.rvc import convert_singing, singing_model_config
     from services.voice_conversion import CHARS_PER_SECOND, DECODE_SR, MAX_SOURCE_S, _write_wav, decode_mono
     from services.video_voice_swap import video_kind
@@ -525,7 +525,7 @@ async def singing_conversion(audio: UploadFile = File(...)) -> dict:
         # RVC runs on CPU even on a host with a GPU.
         chars = max(1, int(samples.size / DECODE_SR * CHARS_PER_SECOND))
         waveform, sr = await run_on_gpu_pool_guarded(
-            _render, what="Singing conversion",
+            _render, what="Singing conversion", executor=_rvc_pool, queue_timeout=1.0,
             timeout=_generate_timeout_s("x" * chars, execution_device="cpu"),
         )
     except LookupError as exc:
@@ -533,9 +533,15 @@ async def singing_conversion(audio: UploadFile = File(...)) -> dict:
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc)) from exc
     except GpuPoolBusyError as exc:
-        raise HTTPException(503, detail=str(exc), headers={"Retry-After": str(exc.retry_after)}) from exc
+        raise HTTPException(
+            503, detail="RVC is still processing another recording. Try again shortly.",
+            headers={"Retry-After": str(exc.retry_after)},
+        ) from exc
     except GpuJobTimeoutError as exc:
-        raise HTTPException(503, detail=str(exc), headers={"Retry-After": "30"}) from exc
+        raise HTTPException(
+            503, detail="Singing conversion timed out. Wait before retrying or try a shorter recording.",
+            headers={"Retry-After": "30"},
+        ) from exc
 
     _, meta = await _finalize_generation(
         waveform, sr, text="", history_mode="convert", ref_audio_path=None,

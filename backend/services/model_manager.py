@@ -165,6 +165,9 @@ class _GuardedCpuPool(ThreadPoolExecutor):
 
 _gpu_pool_singleton: "_ResilientGpuPool | None" = None
 _cpu_pool = _GuardedCpuPool(max_workers=CPU_POOL_WORKERS)
+# One mutable CPU engine serves singing and dubbing. A stalled conversion
+# must never occupy a worker needed for transcription in either shared pool.
+_rvc_pool = _GuardedCpuPool(max_workers=1, thread_name_prefix="rvc")
 
 
 def _workers_for_free_vram(free_gb: float) -> int:

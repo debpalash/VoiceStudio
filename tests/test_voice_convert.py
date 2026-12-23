@@ -1102,7 +1102,8 @@ def test_mic_preview_marks_audio_without_history(client, monkeypatch, profile):
     assert len(vc.vc_calls) == 1
 
 
-def test_singing_conversion_uses_configured_voice_and_shared_finalizer(monkeypatch):
+@pytest.mark.parametrize("outcome", ["ok", "busy", "timeout"])
+def test_singing_conversion_uses_configured_voice_and_shared_finalizer(monkeypatch, outcome):
     import numpy as np
     from fastapi import UploadFile
     from api.routers import generation, voice_convert
@@ -1129,6 +1130,13 @@ def test_singing_conversion_uses_configured_voice_and_shared_finalizer(monkeypat
 
     async def render(job, **kwargs):
         assert kwargs["timeout"] == 712
+        assert kwargs["executor"] is model_manager._rvc_pool
+        assert kwargs["executor"] not in (model_manager._cpu_pool, model_manager._gpu_pool)
+        assert kwargs["queue_timeout"] == 1.0
+        if outcome == "busy":
+            raise model_manager.GpuPoolBusyError("GPU busy", retry_after=5)
+        if outcome == "timeout":
+            raise model_manager.GpuJobTimeoutError("GPU timed out")
         return job()
 
     async def finalize(waveform, sample_rate, **kwargs):
@@ -1142,7 +1150,15 @@ def test_singing_conversion_uses_configured_voice_and_shared_finalizer(monkeypat
     monkeypatch.setattr(rvc, "convert_singing", convert)
     monkeypatch.setattr(model_manager, "run_on_gpu_pool_guarded", render)
     monkeypatch.setattr(generation, "_finalize_generation", finalize)
-    result = asyncio.run(voice_convert.singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename="vocals.wav")))
+    request = voice_convert.singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename="vocals.wav"))
+    if outcome != "ok":
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(request)
+        assert error.value.status_code == 503
+        assert error.value.headers["Retry-After"] == ("5" if outcome == "busy" else "30")
+        assert "GPU" not in error.value.detail
+        return
+    result = asyncio.run(request)
     assert result["engine"] == "rvc" and result["audio_url"] == "/audio/take.wav"
 
 

@@ -1104,31 +1104,21 @@ def test_fixed_window_shorter_than_a_sample_is_refused(render_dub):
     assert not render_dub.generated
 
 
-def test_dub_rvc_busy_worker_falls_back_while_gpu_pool_is_occupied(render_dub, monkeypatch):
-    """A singing call holding RVC and the last GPU worker must not strand a finished TTS take."""
-    from concurrent.futures import ThreadPoolExecutor
+def test_dub_rvc_busy_engine_keeps_finished_take(render_dub, monkeypatch):
     from api.routers import dub_generate as dg
     from services import rvc
 
-    blocker = threading.Event()
     monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
 
     def convert(_path):
         with rvc._engine_lease():
-            pytest.fail('The singing worker still owns RVC')
+            pytest.fail('Another call still owns RVC')
+
     monkeypatch.setattr(dg, 'apply_rvc', convert)
-    with ThreadPoolExecutor(max_workers=1) as gpu, ThreadPoolExecutor(max_workers=1) as cpu:
-        monkeypatch.setattr(dg, '_gpu_pool', gpu, raising=False)
-        monkeypatch.setattr(dg, '_cpu_pool', cpu, raising=False)
-        gpu.submit(blocker.wait, 10)
-        rvc._rvc_lock.acquire()
-        try:
-            async def render():
-                return await asyncio.wait_for(render_dub.run_async(), 4)
-            events = asyncio.run(render())
-        finally:
-            rvc._rvc_lock.release()
-            blocker.set()
+    with rvc._rvc_lock:
+        async def render():
+            return await asyncio.wait_for(render_dub.run_async(), 4)
+        events = asyncio.run(render())
     assert any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
     assert events[-1]['type'] == 'done'
     assert _level(render_dub.path / 'seg_en_a.wav') == 0.1
@@ -1143,7 +1133,7 @@ def test_dub_rvc_queue_timeout_keeps_original_audio_and_never_starts_abandoned_j
     monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
     monkeypatch.setattr(dg, 'apply_rvc', lambda path: applied.append(path))
     with ThreadPoolExecutor(max_workers=1) as cpu:
-        monkeypatch.setattr(dg, '_cpu_pool', cpu, raising=False)
+        monkeypatch.setattr(dg, '_rvc_pool', cpu)
         cpu.submit(blocker.wait, 10)
         try:
             async def render():
@@ -1185,7 +1175,7 @@ def test_dub_rvc_timeout_leaves_abandoned_worker_its_own_wav(render_dub, monkeyp
     monkeypatch.setattr(dg, 'apply_rvc', convert)
     monkeypatch.setattr(dg, 'run_on_gpu_pool_guarded', fast_guard)
     with ThreadPoolExecutor(max_workers=1) as cpu:
-        monkeypatch.setattr(dg, '_cpu_pool', cpu, raising=False)
+        monkeypatch.setattr(dg, '_rvc_pool', cpu)
         try:
             async def render():
                 return await asyncio.wait_for(render_dub.run_async(), 4)

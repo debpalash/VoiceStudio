@@ -27,7 +27,7 @@ from core.logging_utils import log_safe
 from core.tasks import task_manager
 from schemas.requests import DubRequest
 from services.model_manager import (
-    GpuJobTimeoutError, GpuPoolBusyError, _cpu_pool, await_free_engine, run_on_gpu_pool_guarded,
+    GpuJobTimeoutError, GpuPoolBusyError, _rvc_pool, await_free_engine, run_on_gpu_pool_guarded,
 )
 from services.srt_parser import vouch_cue_source
 from services.tts_backend import (
@@ -2572,7 +2572,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         rvc_wav, rvc_sr = await run_on_gpu_pool_guarded(
                             functools.partial(_convert_rvc_segment, audio_tensor, backend.sample_rate),
                             what="Dub RVC",
-                            executor=_cpu_pool,
+                            executor=_rvc_pool,
                             queue_timeout=1.0,
                             timeout=generate_timeout_s(spoken_texts[i], execution_device="cpu"),
                         )
