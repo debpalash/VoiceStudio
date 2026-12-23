@@ -2995,6 +2995,9 @@ def _load_model_sync():
         _preflight_truncated_weights(checkpoint)
 
         def _load_once():
+            # A retry waits first, and shutdown may have begun meanwhile.
+            if _shutting_down.is_set():
+                raise ModelLoadInterruptedByShutdown("model load skipped: backend shutting down")
             loaded = VoiceStudio.from_pretrained(
                 checkpoint, device_map=device,
                 dtype=getattr(torch, tts_dtype_name(device)), load_asr=False,

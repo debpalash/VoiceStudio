@@ -333,11 +333,13 @@ def test_cancelling_ends_the_sidecar(monkeypatch, z, tmp_path):
     backend = _backend_running(
         monkeypatch, z, tmp_path, f"open({str(asked)!r}, 'w').close()\ntime.sleep(60)\n")
     scope = InferenceCancellation()
+    finished = threading.Event()
 
     def cancel_once_rendering():
         deadline = time.monotonic() + 30
         while not asked.exists() and time.monotonic() < deadline:
-            time.sleep(0.05)
+            if finished.wait(0.05):
+                return
         scope.cancel()
 
     canceller = threading.Thread(target=cancel_once_rendering, daemon=True)
@@ -351,5 +353,6 @@ def test_cancelling_ends_the_sidecar(monkeypatch, z, tmp_path):
         assert time.monotonic() - began < 45
         assert backend._proc is None or backend._proc.poll() is not None
     finally:
+        finished.set()
         canceller.join(1)
         backend.shutdown()

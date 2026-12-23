@@ -471,7 +471,7 @@ def detect_unclean_shutdown(now: float | None = None) -> Optional[dict]:
                 try:
                     os.remove(SENTINEL_PATH)
                 except OSError:
-                    pass
+                    pass  # best effort: a leftover file is not a crash record
                 return None
 
             record = _build_crash_record(sentinel, now)

@@ -21,6 +21,7 @@ def _isolated(monkeypatch, tmp_path):
     si = importlib.import_module("services.sidecar_install")
     monkeypatch.setattr(si, "DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(si, "_RETRY_DELAY_S", 0, raising=False)
+    monkeypatch.setattr(si, "_jobs", {})
     monkeypatch.setattr(si, "_locate_uv", lambda: "uv")
     for key in si._UV_INDEX_ENV_VARS:
         monkeypatch.delenv(key, raising=False)
@@ -372,7 +373,7 @@ def test_app_closed_mid_repair(monkeypatch, changed):
 def test_running_repair_is_not_restored_under_it(monkeypatch):
     spec, _ = _installed(monkeypatch)
     job = si._new_job(spec.engine_id)
-    si._jobs[spec.engine_id] = job
+    monkeypatch.setitem(si._jobs, spec.engine_id, job)
     seen = []
     monkeypatch.setattr(
         si, "_run_uv_install",

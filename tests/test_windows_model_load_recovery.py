@@ -67,6 +67,23 @@ def test_a_lock_under_a_wrapper_error_is_found(monkeypatch):
     assert calls["load"] == 2
 
 
+def test_a_retry_does_not_start_a_load_during_shutdown(monkeypatch):
+    mm, calls = _drive(monkeypatch, [_winerror(32, "in use")])
+
+    class _ShutdownDuringWait(list):
+        def append(self, delay):
+            super().append(delay)
+            mm.begin_shutdown()
+
+    calls["sleeps"] = _ShutdownDuringWait()
+    try:
+        with pytest.raises(mm.ModelLoadInterruptedByShutdown):
+            mm._load_model_sync()
+    finally:
+        mm.reset_shutdown_flag()
+    assert calls["load"] == 1 and calls["sleeps"] == [1.0]
+
+
 def test_a_permanently_locked_file_stops_after_two_retries(monkeypatch):
     failures = [_winerror(5, "Access is denied") for _ in range(3)]
     mm, calls = _drive(monkeypatch, failures)

@@ -196,7 +196,8 @@ window. A process that dies any other way is reported too.
 The engine process the desktop app runs follows the same rule: the app notes
 locally, before ending it, that the end is intentional, so a Windows sign-out,
 restart or slow quit does not count as an engine crash. An engine that died on
-its own or had stopped answering is still reported.
+its own is still reported, and so is one that had stopped answering, unless it
+answers again in time to confirm the shutdown.
 A failed consent write is shown with Retry and leaves the current process off.
 On iOS, unread diagnostics consent also keeps reporting off and offers Retry.
 After the initial privacy check finishes, that read failure does not block
