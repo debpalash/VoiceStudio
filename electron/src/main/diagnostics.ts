@@ -268,6 +268,7 @@ export class DiagnosticReports {
   private sessionWriteAttemptAt: number | null = null;
   private outboxRestored = false;
   private outboxRestoreAt = 0;
+  private readonly inboxCounted = new Set<string>();
   private inboxReadRetryAt = new Map<string, number>();
   private outboxRestoreWork: Promise<boolean> | null = null;
   private sessionRecoveryPending = false;
@@ -1026,6 +1027,10 @@ export class DiagnosticReports {
         continue;
       if (now < (this.inboxReadRetryAt.get(entry.name) ?? 0)) continue;
       const path = join(this.inbox, entry.name);
+      if (this.inboxCounted.has(entry.name)) {
+        await this.removeInbox(entry.name);
+        continue;
+      }
       try {
         const parsed = await readJson(path, 8192);
         if (!current()) return;
@@ -1033,7 +1038,13 @@ export class DiagnosticReports {
         if (record && this.enabled && this.consent?.epoch === epoch) {
           // Keep stable producer IDs. A crash between outbox commit and inbox
           // unlink must not count the same record again on the next launch.
-          this.admit(record, false);
+          // Only counted, so no outbox record remembers it: a file that cannot be
+          // deleted must not be counted again on the next flush.
+          if (!this.admit(record, false)) {
+            if (this.inboxCounted.size >= MAX_REPEAT_KEYS)
+              this.inboxCounted.delete(this.inboxCounted.values().next().value!);
+            this.inboxCounted.add(entry.name);
+          }
           if (this.records.some((r) => r.id === record.id) && !(await this.tryPersist())) continue;
         }
       } catch (error) {
@@ -1050,8 +1061,14 @@ export class DiagnosticReports {
       }
       if (!current()) return;
       this.inboxReadRetryAt.delete(entry.name);
-      await rm(path, { force: true }).catch(() => {});
+      await this.removeInbox(entry.name);
     }
+  }
+  private async removeInbox(name: string): Promise<void> {
+    await rm(join(this.inbox, name), { force: true }).then(
+      () => this.inboxCounted.delete(name),
+      () => {},
+    );
   }
   private async run(): Promise<void> {
     if (killed(this.env)) this.killObserved = true;

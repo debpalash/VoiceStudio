@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mkdtemp, mkdir, readFile, rm, writeFile, readdir } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, readFile, rm, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -108,16 +108,18 @@ describe('independent desktop diagnostic permission', () => {
       const granted = dispatch.granted.bind(reports);
       let reached = false;
       let withdrawal: Promise<unknown> | undefined;
-      const observation = vi.spyOn(dispatch, 'granted').mockImplementation(async (epoch, revision) => {
-        const allowed = await granted(epoch, revision);
-        if (allowed && dispatch.activeId && !reached) {
-          reached = true;
-          // Authorization was true; OFF runs before its caller can resume and
-          // register a controller for the actual upload.
-          if (withdraw) withdrawal = reports.setConsent(false);
-        }
-        return allowed;
-      });
+      const observation = vi
+        .spyOn(dispatch, 'granted')
+        .mockImplementation(async (epoch, revision) => {
+          const allowed = await granted(epoch, revision);
+          if (allowed && dispatch.activeId && !reached) {
+            reached = true;
+            // Authorization was true; OFF runs before its caller can resume and
+            // register a controller for the actual upload.
+            if (withdraw) withdrawal = reports.setConsent(false);
+          }
+          return allowed;
+        });
       try {
         await reports.flush();
         await withdrawal;
@@ -131,7 +133,9 @@ describe('independent desktop diagnostic permission', () => {
         reports.capture({ category: 'operation_failed', stage: 'other' });
         await reports.flush();
         expect(send).toHaveBeenCalledOnce();
-        expect(JSON.parse(String(send.mock.calls[0][1]?.body)).props.category).toBe('operation_failed');
+        expect(JSON.parse(String(send.mock.calls[0][1]?.body)).props.category).toBe(
+          'operation_failed',
+        );
       }
     },
   );
@@ -856,8 +860,7 @@ it('limits how often one failure in a tight loop is reported, and carries the co
     stage: 'other',
     error_code: 'UTILITY_PROCESS_GONE',
   } as const;
-  const sent = () =>
-    send.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).props);
+  const sent = () => send.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).props);
   // Every report is delivered before the next event, so no queue slot is ever held.
   for (let index = 0; index < MAX_REPORTS_PER_WINDOW + 20; index += 1) {
     reports.capture(gone);
@@ -911,6 +914,47 @@ it('applies the hourly limit to reports from the managed backend inbox', async (
   expect(await readdir(join(root, 'diagnostics', 'inbox'))).toEqual([]);
   await reports.close();
 });
+
+// A read-only directory blocks deletion on POSIX only; root ignores it.
+it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+  'counts a suppressed inbox report once when its file cannot be deleted',
+  async () => {
+    const reports = reporter();
+    await reports.initialize();
+    await reports.setConsent(true);
+    const internal = reports as unknown as Internals & { importInbox(): Promise<void> };
+    const inbox = join(root, 'diagnostics', 'inbox');
+    const epoch = (await json('consent.json')).epoch;
+    const put = (index: number) =>
+      writeFile(
+        join(inbox, `${index.toString(16).padStart(32, '0')}.json`),
+        JSON.stringify({
+          version: 1,
+          id: index.toString(16).padStart(32, '0'),
+          timestamp_ms: Date.now(),
+          epoch,
+          props: { category: 'generation_failed', source: 'backend', stage: 'generation' },
+        }),
+      );
+    await mkdir(inbox, { recursive: true });
+    for (let index = 0; index < MAX_REPORTS_PER_WINDOW; index += 1) {
+      await put(index);
+      await internal.importInbox();
+      internal.records.length = 0; // delivered
+    }
+    await put(99);
+    await chmod(inbox, 0o555);
+    try {
+      for (let flush = 0; flush < 4; flush += 1) await internal.importInbox();
+    } finally {
+      await chmod(inbox, 0o755);
+    }
+    expect([...internal.repeats.values()].map((repeat) => repeat.suppressed)).toEqual([1]);
+    await internal.importInbox();
+    expect(await readdir(inbox)).toEqual([]);
+    await reports.close();
+  },
+);
 
 it('keeps a live budget however many other failures arrive', async () => {
   const reports = reporter();
