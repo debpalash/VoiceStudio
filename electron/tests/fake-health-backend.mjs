@@ -97,6 +97,8 @@ export const DEFAULT_FIXTURES = {
   '/dictation/models': { engine_available: false, models: [] },
   '/batch/jobs': [],
   '/history': [],
+  // Tools > Voice Changer: optional RVC runtime and singing weights are not configured.
+  '/convert/singing/status': { available: false },
   // Tools > Sound effects: not installed, host unsupported (no NVIDIA GPU in the smoke run).
   '/api/sfx/status': {
     engine_id: 'moss-soundeffect',

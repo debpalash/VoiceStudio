@@ -3029,7 +3029,7 @@
     "keep_delivery": "Pidä toimitukseni",
     "output_device": "Lähtölaite",
     "keep_mic_when_hidden": "Pidä mikrofoni päällä ikkunan ollessa piilossa (virtuaalikaapelia varten)",
-    "virtual_mic_hint": "Valitse puheluita varten tästä asennetun virtuaalikaapelin lähtö ja toisesta sovelluksesta sen tulo. Puhe viivästyy ja ilmauksia voi jäädä väliin.",
+    "virtual_mic_hint": "Valitse puheluita varten tästä asennetun virtuaalikaapelin tulo ja toisesta sovelluksesta sen lähtö. Puhe viivästyy ja ilmauksia voi jäädä väliin.",
     "output_routing_unavailable": "Valittu äänilaite ei ole käytettävissä.",
     "singing": "Lauluäänen muunnos (RVC)",
     "singing_hint": "Käytä eristettyä lauluraitaa. Muuntaa OMNIVOICE_RVC_MODEL-mallin koulutettuun ääneen.",
@@ -3818,6 +3818,7 @@
     "unknown": "Laitteiston tarkistus ei käytettävissä",
     "priority": "Äänenlaatu on etusijalla. Muut työkalut jakavat jäljellä olevan muistin.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU viestiketjuja",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Arvioitu sopivuus, jossa on tilaa järjestelmälle. Käyttää asennettuja, kieliyhteensopivia malleja; kuormitukset käytön aikana.",
     "reason": {

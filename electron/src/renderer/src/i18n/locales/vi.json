@@ -2928,7 +2928,7 @@
     "keep_delivery": "Giữ cách thể hiện của tôi",
     "output_device": "Thiết bị đầu ra",
     "keep_mic_when_hidden": "Giữ micrô hoạt động khi ẩn cửa sổ (cho cáp ảo)",
-    "virtual_mic_hint": "Để gọi điện, chọn đầu ra của cáp ảo đã cài đặt tại đây và đầu vào tương ứng trong ứng dụng khác. Lời nói bị trễ và có thể bỏ qua một số cụm từ.",
+    "virtual_mic_hint": "Để gọi điện, chọn đầu vào của cáp ảo đã cài đặt tại đây và đầu ra tương ứng trong ứng dụng khác. Lời nói bị trễ và có thể bỏ qua một số cụm từ.",
     "output_routing_unavailable": "Thiết bị âm thanh đã chọn không khả dụng.",
     "singing": "Chuyển đổi giọng hát (RVC)",
     "singing_hint": "Sử dụng giọng hát đã tách riêng. Chuyển sang giọng đã huấn luyện trong OMNIVOICE_RVC_MODEL.",
@@ -3818,6 +3818,7 @@
     "unknown": "Không thể kiểm tra phần cứng",
     "priority": "Ưu tiên chất lượng giọng nói. Các công cụ khác chia sẻ bộ nhớ còn lại.",
     "specs": "{{ram}} GB RAM · {{cores}} luồng CPU",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Ước tính có chừa bộ nhớ cho hệ thống. Dùng mô hình đã cài hỗ trợ ngôn ngữ; tải khi sử dụng.",
     "reason": {

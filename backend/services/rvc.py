@@ -161,12 +161,19 @@ def convert_singing(source_path: str, result_path: str, cfg: dict):
     import numpy as np
     from services.audio_io import load_audio
 
-    with _rvc_lock:
+    from services.inference_cancellation import raise_if_cancelled
+
+    while not _rvc_lock.acquire(timeout=0.1):
+        raise_if_cancelled()
+    try:
+        raise_if_cancelled()
         # Existing dub post-processing may use the same mutable engine instance.
         # Validate the offline asset requirement again just before initialization.
         if cfg != singing_model_config():
             raise LookupError("RVC setup changed. Retry singing conversion.")
+        raise_if_cancelled()
         engine = _get_engine(cfg)
+        raise_if_cancelled()
         if engine is None:
             raise ValueError("The installed RVC engine could not load the singing voice model.")
         try:
@@ -178,3 +185,5 @@ def convert_singing(source_path: str, result_path: str, cfg: dict):
             logger.exception("Singing voice conversion failed")
             raise ValueError("RVC could not convert this recording. Check the model and its dependencies.") from exc
         return audio.mean(dim=0, keepdim=True), sr
+    finally:
+        _rvc_lock.release()

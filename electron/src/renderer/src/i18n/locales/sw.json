@@ -3029,7 +3029,7 @@
     "keep_delivery": "Kuhifadhi utoaji wangu",
     "output_device": "Kifaa cha kutoa sauti",
     "keep_mic_when_hidden": "Weka maikrofoni ikiendelea kufanya kazi dirisha likifichwa (kwa kebo pepe)",
-    "virtual_mic_hint": "Kwa simu, chagua hapa matokeo ya kebo pepe iliyosakinishwa na ingizo lake kwenye programu nyingine. Matamshi huchelewa na vifungu vinaweza kurukwa.",
+    "virtual_mic_hint": "Kwa simu, chagua hapa ingizo la kebo pepe iliyosakinishwa na tokeo lake kwenye programu nyingine. Matamshi huchelewa na vifungu vinaweza kurukwa.",
     "output_routing_unavailable": "Kifaa cha sauti kilichochaguliwa hakipatikani.",
     "singing": "Ubadilishaji wa sauti ya uimbaji (RVC)",
     "singing_hint": "Tumia sauti za uimbaji zilizotengwa. Hubadilisha kuwa sauti iliyofunzwa katika OMNIVOICE_RVC_MODEL.",
@@ -3818,6 +3818,7 @@
     "unknown": "Hardware kuangalia haipatikani",
     "priority": "Ubora wa sauti kwanza. zana nyingine kushiriki kumbukumbu zilizobaki.",
     "specs": "{{ram}} GB ya RAM · {{cores}} threads ya CPU",
+    "ram": "{{ram}} GB ya RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Makadirio ya kutosha, na chumba kwa ajili ya mfumo. Matumizi imewekwa, lugha-sawa mifano; mizigo juu ya matumizi.",
     "reason": {

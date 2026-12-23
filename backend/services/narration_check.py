@@ -97,8 +97,17 @@ class NarrationCheck:
     def __init__(self, sample_rate: int, *, retake: bool, takes: ReviewTakes | None = None,
                  selected: dict[int, str] | None = None,
                  reference: Callable[[str | None], str | None] | None = None,
-                 previous: NarrationCheck | None = None, learn_without_reference=False) -> None:
-        self.speaker = (previous.speaker.fork(reference) if previous else
+                 previous: NarrationCheck | None = None, learn_without_reference=False,
+                 voice_signatures: dict[str, tuple[str, str | None, str]] | None = None) -> None:
+        # Voice id alone is only a cast label. Resolve conditioning once per
+        # chapter, and retain measurements only for unchanged voices, even
+        # when a profile is re-locked or remapped during a book render.
+        earlier = previous.voice_signatures if previous else {}
+        current = voice_signatures or {}
+        invalidated = frozenset(voice for voice, signature in current.items()
+                                if voice in earlier and earlier[voice] != signature)
+        self.voice_signatures = {**earlier, **current}
+        self.speaker = (previous.speaker.fork(reference, invalidated=invalidated) if previous else
                         SpeakerCheck(reference, learn_without_reference=learn_without_reference))
         self.score_sum = 0
         self.scored = 0
@@ -111,7 +120,8 @@ class NarrationCheck:
         self.retake = retake
         self.unavailable = False
         self.pitches: dict[Delivery, list[float]] = (
-            {key: values.copy() for key, values in previous.pitches.items()} if previous else {}
+            {key: values.copy() for key, values in previous.pitches.items()
+             if (key[0] or "") not in invalidated} if previous else {}
         )
         self.report = {
             "checked": 0,

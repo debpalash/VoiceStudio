@@ -2928,7 +2928,7 @@
     "keep_delivery": "Behåll mitt framförande",
     "output_device": "Utmatningsenhet",
     "keep_mic_when_hidden": "Håll mikrofonen aktiv när fönstret är dolt (för virtuell kabel)",
-    "virtual_mic_hint": "För samtal, välj utgången för en installerad virtuell kabel här och dess ingång i den andra appen. Talet fördröjs och fraser kan hoppas över.",
+    "virtual_mic_hint": "För samtal, välj ingången för en installerad virtuell kabel här och dess utgång i den andra appen. Talet fördröjs och fraser kan hoppas över.",
     "output_routing_unavailable": "Den valda ljudenheten är inte tillgänglig.",
     "singing": "Konvertering av sångröst (RVC)",
     "singing_hint": "Använd isolerad sång. Konverterar till den tränade rösten i OMNIVOICE_RVC_MODEL.",
@@ -3818,6 +3818,7 @@
     "unknown": "Maskinvarukontroll saknas",
     "priority": "Röstkvalitet först. Övriga verktyg delar på det återstående minnet.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU-trådar",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Uppskattning med utrymme för systemet. Använder installerade modeller som stöder språket; laddas vid användning.",
     "reason": {

@@ -489,10 +489,10 @@ async def singing_conversion_status() -> dict[str, bool]:
 async def singing_conversion(audio: UploadFile = File(...)) -> dict:
     """Convert an isolated vocal recording with the operator's installed RVC model."""
     import numpy as np
-    from api.routers.generation import _finalize_generation
+    from api.routers.generation import _finalize_generation, _generate_timeout_s
     from services.model_manager import GpuJobTimeoutError, GpuPoolBusyError, run_on_gpu_pool_guarded
     from services.rvc import convert_singing, singing_model_config
-    from services.voice_conversion import DECODE_SR, MAX_SOURCE_S, _write_wav, decode_mono
+    from services.voice_conversion import CHARS_PER_SECOND, DECODE_SR, MAX_SOURCE_S, _write_wav, decode_mono
     from services.video_voice_swap import video_kind
 
     if video_kind(audio.filename) is not None:
@@ -522,7 +522,12 @@ async def singing_conversion(audio: UploadFile = File(...)) -> dict:
                 _write_wav(source, samples, DECODE_SR)
                 return convert_singing(source, result, cfg)
 
-        waveform, sr = await run_on_gpu_pool_guarded(_render, what="Singing conversion")
+        # RVC runs on CPU even on a host with a GPU.
+        chars = max(1, int(samples.size / DECODE_SR * CHARS_PER_SECOND))
+        waveform, sr = await run_on_gpu_pool_guarded(
+            _render, what="Singing conversion",
+            timeout=_generate_timeout_s("x" * chars, execution_device="cpu"),
+        )
     except LookupError as exc:
         raise HTTPException(409, detail=str(exc)) from exc
     except ValueError as exc:

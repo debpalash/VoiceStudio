@@ -3029,7 +3029,7 @@
     "keep_delivery": "Hou my aflewering",
     "output_device": "Uitvoertoestel",
     "keep_mic_when_hidden": "Hou die mikrofoon aan wanneer versteek (vir virtuele kabel)",
-    "virtual_mic_hint": "Vir oproepe, kies hier die uitvoer van 'n geïnstalleerde virtuele kabel en sy invoer in die ander toepassing. Spraak word vertraag en frases kan oorgeslaan word.",
+    "virtual_mic_hint": "Vir oproepe, kies hier die invoer van 'n geïnstalleerde virtuele kabel en sy uitvoer in die ander toepassing. Spraak word vertraag en frases kan oorgeslaan word.",
     "output_routing_unavailable": "Gekose oudiotoestel is onbeskikbaar.",
     "singing": "Sangstemomskakeling (RVC)",
     "singing_hint": "Gebruik geïsoleerde sang. Skakel om na die opgeleide stem in OMNIVOICE_RVC_MODEL.",
@@ -3818,6 +3818,7 @@
     "unknown": "Hardewaretoets nie beskikbaar nie",
     "priority": "Spraakkwaliteit eerste. Ander nutsprogramme deel die oorblywende geheue.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU gesprekslyn",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Geskatte pas, met ruimte vir die stelsel. Gebruik geïnstalleer, taal-verenigbare modelle; laai op gebruik.",
     "reason": {

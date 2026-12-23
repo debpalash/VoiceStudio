@@ -46,16 +46,18 @@ class SpeakerCheck:
         self.unenrolled = set()
         self.observations = {}
 
-    def fork(self, reference):
-        """Keep successful chapter anchors, isolate an abandoned worker's writes."""
+    def fork(self, reference, *, invalidated: frozenset[str] = frozenset()):
+        """Keep unchanged chapter anchors, isolate an abandoned worker's writes."""
         checker = SpeakerCheck(reference, peers=self.peer_paths,
                                learn_without_reference=self.learn_without_reference)
         checker.model = self.model
-        checker.targets = self.targets.copy()
+        checker.targets = {voice: target for voice, target in self.targets.items()
+                           if (voice or "") not in invalidated}
         checker.peer_targets = self.peer_targets.copy()
         checker.unavailable = self.unavailable
-        checker.unenrolled = self.unenrolled.copy()
-        checker.observations = {key: values.copy() for key, values in self.observations.items()}
+        checker.unenrolled = {voice for voice in self.unenrolled if (voice or "") not in invalidated}
+        checker.observations = {voice: values.copy() for voice, values in self.observations.items()
+                                if (voice or "") not in invalidated}
         return checker
 
     def _encode(self, samples, rate):

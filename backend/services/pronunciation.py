@@ -1729,6 +1729,8 @@ def speech_text_preparer(
             )
             if spell_initialisms:
                 matcher = _with_initialisms(matcher)
+                if lowers:
+                    literal = _with_initialisms(literal)
             return _apply_matcher_and_overrides(
                 normalized, matcher, literal_matcher=literal, lowers_phonemes=lowers,
                 bracket_terms=bracket_terms,

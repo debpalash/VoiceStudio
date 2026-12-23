@@ -451,3 +451,71 @@ def test_voice_warning_is_kept_without_recognition():
     retry.assert_not_called()
     assert check.report["skipped"] == check.report["voice_checked"] == 1
     assert check.report["examples"] == [{"start_s": 5., "issues": ["voice"]}]
+
+
+@pytest.mark.parametrize("reference_changed", [True, False])
+def test_book_voice_replacement_resets_speaker_and_pitch_anchors(monkeypatch, tmp_path, reference_changed):
+    import torch
+    from api.routers.audiobook import _render_chapter_cached
+    from services.audiobook import Chapter, Span
+    from services.narration_check import NarrationCheck
+    from services.speech_quality import SpeakerCheck
+
+    old, new = torch.tensor([1., 0.]), torch.tensor([0., 1.])
+    current = {"ref_audio": str(tmp_path / "old.wav") if reference_changed else None,
+               "ref_text": None, "instruct": None, "seed": 1}
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "words")
+    monkeypatch.setattr("services.speech_quality._load_speaker", lambda: object())
+    target = Mock(side_effect=[old, new])
+    monkeypatch.setattr(SpeakerCheck, "_target", target)
+    monkeypatch.setattr(SpeakerCheck, "_encode", Mock(side_effect=[old, old, old, new]))
+    context = {}
+    rate = 16000
+
+    def render(index, hz):
+        audio = .2 * torch.sin(2 * torch.pi * hz * torch.arange(2 * rate) / rate)
+        chapter = Chapter(title=str(index), spans=[Span(voice_id=None, text="words", pause_ms_after=0)])
+        synth = Mock(return_value=audio)
+        _, _, _, stats = _render_chapter_cached(
+            chapter, synth, rate, "eng", lambda _: current, str(tmp_path),
+            verification="check", chapter_index=index, review_context=context,
+        )
+        return stats["verification"]
+
+    for index in range(3):
+        assert render(index, 120)["flagged"] == 0
+    assert len(context["previous"].pitches[(None, 1.0, None)]) == 3
+    if reference_changed:
+        current["ref_audio"] = str(tmp_path / "new.wav")
+    else:
+        current["seed"] = 2
+    report = render(3, 190)
+    assert report["flagged"] == 0
+    assert len(context["previous"].pitches[(None, 1.0, None)]) == 1
+    if reference_changed:
+        assert target.call_count == 2
+        assert report["voice_checked"] == 1
+    else:
+        assert target.call_count == 0
+        assert len(context["previous"].speaker.observations[None]) == 1
+
+
+def test_chapter_change_retains_other_cast_anchors_even_if_they_are_absent():
+    from services.narration_check import NarrationCheck
+
+    first = NarrationCheck(16000, retake=False, voice_signatures={
+        "a": ("eng", None, "voice-a-v1"), "b": ("eng", None, "voice-b-v1"),
+    })
+    first.speaker.targets.update({"a": "anchor-a", "b": "anchor-b"})
+    first.pitches.update({("a", 1.0, None): [10., 10., 10.], ("b", 1.0, None): [12., 12., 12.]})
+    second = NarrationCheck(16000, retake=False, previous=first, voice_signatures={
+        "a": ("eng", None, "voice-a-v2"),
+    })
+    assert second.speaker.targets == {"b": "anchor-b"}
+    assert second.pitches == {("b", 1.0, None): [12., 12., 12.]}
+    assert first.speaker.targets == {"a": "anchor-a", "b": "anchor-b"}
+    third = NarrationCheck(16000, retake=False, previous=second, voice_signatures={
+        "b": ("eng", None, "voice-b-v1"),
+    })
+    assert third.speaker.targets == second.speaker.targets
+    assert third.pitches == second.pitches

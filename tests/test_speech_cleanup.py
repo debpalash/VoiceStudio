@@ -2,11 +2,11 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from services.speech_cleanup import remove_mains_hum
-
 
 @pytest.mark.parametrize("frequency", [50, 60])
 def test_removes_mains_hum_and_stable_harmonic_without_filtering_nearby_tones(tmp_path, frequency):
+    from services.speech_cleanup import remove_mains_hum
+
     rate = 16000
     clock = np.arange(rate * 4) / rate
     tone = lambda hz: np.sin(2 * np.pi * hz * clock)
@@ -28,6 +28,8 @@ def test_removes_mains_hum_and_stable_harmonic_without_filtering_nearby_tones(tm
 
 
 def test_clean_non_mains_recording_needs_no_extra_filter(tmp_path):
+    from services.speech_cleanup import remove_mains_hum
+
     rate = 16000
     clock = np.arange(rate * 4) / rate
     source, output = tmp_path / "recording.wav", tmp_path / "dehummed.wav"

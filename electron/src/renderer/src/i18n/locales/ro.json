@@ -3050,7 +3050,7 @@
     "keep_delivery": "Păstrați livrarea mea",
     "output_device": "Dispozitiv de ieșire",
     "keep_mic_when_hidden": "Menține microfonul activ când fereastra este ascunsă (pentru cablul virtual)",
-    "virtual_mic_hint": "Pentru apeluri, selectați aici ieșirea unui cablu virtual instalat și intrarea acestuia în cealaltă aplicație. Vorbirea are întârziere și unele fraze pot fi omise.",
+    "virtual_mic_hint": "Pentru apeluri, selectați aici intrarea unui cablu virtual instalat și ieșirea acestuia în cealaltă aplicație. Vorbirea are întârziere și unele fraze pot fi omise.",
     "output_routing_unavailable": "Dispozitivul audio selectat este indisponibil.",
     "singing": "Conversia vocii cântate (RVC)",
     "singing_hint": "Folosiți vocea izolată. Convertește la vocea antrenată din OMNIVOICE_RVC_MODEL.",
@@ -3843,6 +3843,7 @@
     "unknown": "Verificarea hardware-ului nu este disponibilă",
     "priority": "Calitatea vocii pe primul loc. Alte instrumente împart memoria rămasă.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU subiecte",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Potrivire estimată, cu spaţiu pentru sistem. Utilizează modele instalate, compatibile cu limba; încărcături la utilizare.",
     "reason": {

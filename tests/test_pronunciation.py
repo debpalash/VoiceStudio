@@ -389,3 +389,11 @@ def test_initialism_edits_keep_bracket_offsets_and_dictionary_priority():
         rows=[_row("GPU", "graphics")], engine="omnivoice", spell_initialisms=True,
     )
     assert prepare("API [aside] GPU CPU [[API|API]]") == "A P I [aside] graphics C P U API"
+
+
+def test_initialisms_in_ordinary_brackets_match_the_spoken_transcript():
+    from services.pronunciation import speech_text_preparer, transcript_of
+
+    prepare = speech_text_preparer(rows=[], engine="omnivoice", spell_initialisms=True)
+    text = prepare("Read [Use HTTP here] GPU")
+    assert str(text) == transcript_of(text) == "Read [Use H T T P here] G P U"

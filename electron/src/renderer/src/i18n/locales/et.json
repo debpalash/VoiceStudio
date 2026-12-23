@@ -3029,7 +3029,7 @@
     "keep_delivery": "Hoia minu kohaletoimetamine",
     "output_device": "Väljundseade",
     "keep_mic_when_hidden": "Hoia mikrofon akna peitmisel töös (virtuaalkaabli jaoks)",
-    "virtual_mic_hint": "Kõnedeks vali siin paigaldatud virtuaalkaabli väljund ja teises rakenduses selle sisend. Kõne hilineb ja fraasid võivad vahele jääda.",
+    "virtual_mic_hint": "Kõnedeks vali siin paigaldatud virtuaalkaabli sisend ja teises rakenduses selle väljund. Kõne hilineb ja fraasid võivad vahele jääda.",
     "output_routing_unavailable": "Valitud heliseade pole saadaval.",
     "singing": "Lauluhääle teisendus (RVC)",
     "singing_hint": "Kasuta eraldatud vokaali. Teisendab OMNIVOICE_RVC_MODEL-is treenitud hääleks.",
@@ -3818,6 +3818,7 @@
     "unknown": "Riistvara kontroll pole saadaval",
     "priority": "Hääl kvaliteet esimene. Teised tööriistad jagavad järelejäänud mälu.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU teemad",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Hinnanguline sobivus, kus on ruumi süsteemile. Kasutab installitud, keeleühilduvaid mudeleid; koormused kasutamisel.",
     "reason": {

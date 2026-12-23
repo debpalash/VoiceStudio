@@ -2928,7 +2928,7 @@
     "keep_delivery": "Meinen Vortrag beibehalten",
     "output_device": "Ausgabegerät",
     "keep_mic_when_hidden": "Mikrofon bei ausgeblendetem Fenster aktiv lassen (für virtuelles Kabel)",
-    "virtual_mic_hint": "Für Anrufe hier den Ausgang eines installierten virtuellen Kabels und in der anderen App dessen Eingang wählen. Sprache wird verzögert, einzelne Phrasen können entfallen.",
+    "virtual_mic_hint": "Für Anrufe hier den Eingang eines installierten virtuellen Kabels und in der anderen App dessen Ausgang wählen. Sprache wird verzögert, einzelne Phrasen können entfallen.",
     "output_routing_unavailable": "Das ausgewählte Audiogerät ist nicht verfügbar.",
     "singing": "Gesangsstimmenumwandlung (RVC)",
     "singing_hint": "Isolierten Gesang verwenden. Wandelt in die trainierte Stimme aus OMNIVOICE_RVC_MODEL um.",
@@ -3818,6 +3818,7 @@
     "unknown": "Hardwareprüfung nicht verfügbar",
     "priority": "Sprachqualität zuerst. Andere Werkzeuge teilen den übrigen Speicher.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU-Threads",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Geschätzter Bedarf mit Systemreserve. Nutzt installierte, sprachkompatible Modelle und lädt sie bei Bedarf.",
     "reason": {

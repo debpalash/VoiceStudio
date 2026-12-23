@@ -47,7 +47,7 @@ export function MemoryEstimate({ memory }: { memory?: ModelMemoryEstimate | null
   const num = (n: number) => n.toLocaleString(i18n.language, { maximumFractionDigits: 1 });
   return (
     <span className="text-[11px] tabular-nums text-muted-foreground">
-      ~{num(memory.ram_gb)} GB {t('about.ram')}
+      ~{t('performanceHardware.ram', { ram: num(memory.ram_gb) })}
       {memory.vram_gb != null &&
         ` · ~${t('performanceHardware.vram', { memory: num(memory.vram_gb) })}`}
     </span>

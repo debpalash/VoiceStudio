@@ -1010,6 +1010,10 @@ def _render_chapter_cached(chapter, synth, sr, engine_id, resolve, cache_dir, le
             reference=lambda voice: resolve(voice).get("ref_audio"),
             previous=review_context.get("previous") if review_context is not None else None,
             learn_without_reference=True,
+            # Use the existing resolved-profile signatures that also key the
+            # spoken segment cache; include engine and installed default voice.
+            voice_signatures={voice: (engine_id, getattr(resolve, "engine_voice", None), signature)
+                              for voice, signature in seg_cache.voice_sig.items()},
         )
     for candidate in (() if verifier else dict.fromkeys((wav_path, *legacy_paths))):
         if not os.path.exists(candidate):

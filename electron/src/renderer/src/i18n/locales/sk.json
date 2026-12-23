@@ -3071,7 +3071,7 @@
     "keep_delivery": "Nechajte si moju dodávku",
     "output_device": "Výstupné zariadenie",
     "keep_mic_when_hidden": "Ponechať mikrofón zapnutý pri skrytom okne (pre virtuálny kábel)",
-    "virtual_mic_hint": "Pri hovoroch tu vyberte výstup nainštalovaného virtuálneho kábla a v druhej aplikácii jeho vstup. Reč má oneskorenie a frázy môžu byť vynechané.",
+    "virtual_mic_hint": "Pri hovoroch tu vyberte vstup nainštalovaného virtuálneho kábla a v druhej aplikácii jeho výstup. Reč má oneskorenie a frázy môžu byť vynechané.",
     "output_routing_unavailable": "Vybrané zvukové zariadenie nie je dostupné.",
     "singing": "Prevod speváckeho hlasu (RVC)",
     "singing_hint": "Použite izolované vokály. Prevádza na hlas natrénovaný v OMNIVOICE_RVC_MODEL.",
@@ -3868,6 +3868,7 @@
     "unknown": "Kontrola hardvéru nie je k dispozícii",
     "priority": "Hlasová kvalita na prvom mieste. Ostatné nástroje zdieľajú zostávajúcu pamäť.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU vlákna",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Odhadované prispôsobenie s priestorom pre systém. Používa nainštalované modely kompatibilné s jazykom; zaťaženie pri používaní.",
     "reason": {

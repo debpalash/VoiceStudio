@@ -2949,7 +2949,7 @@
     "keep_delivery": "Manter minha interpretação",
     "output_device": "Dispositivo de saída",
     "keep_mic_when_hidden": "Manter o microfone ativo com a janela oculta (para cabo virtual)",
-    "virtual_mic_hint": "Para chamadas, selecione aqui a saída de um cabo virtual instalado e a entrada correspondente no outro aplicativo. A fala é atrasada e algumas frases podem ser omitidas.",
+    "virtual_mic_hint": "Para chamadas, selecione aqui a entrada de um cabo virtual instalado e a saída correspondente no outro aplicativo. A fala é atrasada e algumas frases podem ser omitidas.",
     "output_routing_unavailable": "O dispositivo de áudio selecionado está indisponível.",
     "singing": "Conversão de voz cantada (RVC)",
     "singing_hint": "Use vocais isolados. Converte para a voz treinada em OMNIVOICE_RVC_MODEL.",
@@ -3843,6 +3843,7 @@
     "unknown": "Verificação de hardware indisponível",
     "priority": "Qualidade de voz primeiro. As outras ferramentas compartilham a memória restante.",
     "specs": "{{ram}} GB de RAM · {{cores}} threads de CPU",
+    "ram": "{{ram}} GB de RAM",
     "vram": "{{memory}} GB de VRAM",
     "estimate": "Estimativa com reserva para o sistema. Usa modelos instalados compatíveis com o idioma; carrega ao usar.",
     "reason": {

@@ -2970,7 +2970,7 @@
     "keep_delivery": "Zachowaj moje wykonanie",
     "output_device": "Urządzenie wyjściowe",
     "keep_mic_when_hidden": "Pozostaw mikrofon aktywny po ukryciu okna (dla kabla wirtualnego)",
-    "virtual_mic_hint": "Do rozmów wybierz tutaj wyjście zainstalowanego kabla wirtualnego, a w drugiej aplikacji jego wejście. Mowa jest opóźniona, a frazy mogą zostać pominięte.",
+    "virtual_mic_hint": "Do rozmów wybierz tutaj wejście zainstalowanego kabla wirtualnego, a w drugiej aplikacji jego wyjście. Mowa jest opóźniona, a frazy mogą zostać pominięte.",
     "output_routing_unavailable": "Wybrane urządzenie audio jest niedostępne.",
     "singing": "Konwersja głosu śpiewanego (RVC)",
     "singing_hint": "Użyj odizolowanego wokalu. Konwertuje na wytrenowany głos w OMNIVOICE_RVC_MODEL.",
@@ -3868,6 +3868,7 @@
     "unknown": "Sprawdzanie sprzętu niedostępne",
     "priority": "Jakość głosu ma priorytet. Pozostałe narzędzia dzielą pozostałą pamięć.",
     "specs": "{{ram}} GB RAM · {{cores}} wątków CPU",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Szacunek z rezerwą dla systemu. Używa zainstalowanych modeli obsługujących język; ładuje je w razie potrzeby.",
     "reason": {

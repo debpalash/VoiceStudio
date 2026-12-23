@@ -2928,7 +2928,7 @@
     "keep_delivery": "Mijn voordracht behouden",
     "output_device": "Uitvoerapparaat",
     "keep_mic_when_hidden": "Microfoon actief houden als het venster verborgen is (voor virtuele kabel)",
-    "virtual_mic_hint": "Selecteer voor gesprekken hier de uitgang van een geïnstalleerde virtuele kabel en in de andere app de ingang. Spraak is vertraagd en zinnen kunnen worden overgeslagen.",
+    "virtual_mic_hint": "Selecteer voor gesprekken hier de ingang van een geïnstalleerde virtuele kabel en in de andere app de uitgang. Spraak is vertraagd en zinnen kunnen worden overgeslagen.",
     "output_routing_unavailable": "Het geselecteerde audioapparaat is niet beschikbaar.",
     "singing": "Zangstemconversie (RVC)",
     "singing_hint": "Gebruik geïsoleerde zang. Zet deze om naar de getrainde stem in OMNIVOICE_RVC_MODEL.",
@@ -3818,6 +3818,7 @@
     "unknown": "Hardwarecontrole niet beschikbaar",
     "priority": "Spraakkwaliteit eerst. Andere hulpmiddelen delen het resterende geheugen.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU-threads",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Schatting met ruimte voor het systeem. Gebruikt geïnstalleerde modellen die de taal ondersteunen; laadt bij gebruik.",
     "reason": {

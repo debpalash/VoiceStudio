@@ -45,22 +45,52 @@ export function MicPreviewButton({
       mediaDevices.removeEventListener('devicechange', refresh);
     };
   }, [mediaDevices]);
+  const refreshController = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const stop = () => refreshController.current?.abort();
+    const hide = () => {
+      if (document.hidden) stop();
+    };
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', stop);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', stop);
+      const pending = refreshController.current;
+      refreshController.current = null;
+      pending?.abort();
+    };
+  }, []);
   const refresh = async () => {
+    if (refreshController.current) return;
+    const controller = new AbortController();
+    refreshController.current = controller;
+    let stream: MediaStream | undefined;
+    const finish = () => {
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = undefined;
+      if (refreshController.current === controller) {
+        refreshController.current = null;
+        setRefreshing(false);
+      }
+    };
+    controller.signal.addEventListener('abort', finish, { once: true });
     setRefreshing(true);
     setError('');
     try {
       // Chromium exposes device labels and non-default outputs after microphone access.
-      const stream = await mediaDevices.getUserMedia({ audio: true });
-      try {
-        setDevices(await mediaDevices.enumerateDevices());
-      } finally {
-        stream.getTracks().forEach((track) => track.stop());
-      }
+      stream = await mediaDevices.getUserMedia({ audio: true });
+      if (controller.signal.aborted) return;
+      const items = await mediaDevices.enumerateDevices();
+      if (!controller.signal.aborted) setDevices(items);
     } catch (error) {
-      const reason = describeMicError(error);
-      setError(t(reason.key, reason.params));
+      if (!controller.signal.aborted) {
+        const reason = describeMicError(error);
+        setError(t(reason.key, reason.params));
+      }
     } finally {
-      setRefreshing(false);
+      controller.signal.removeEventListener('abort', finish);
+      finish();
     }
   };
   const current = useRef<AbortController | null>(null);

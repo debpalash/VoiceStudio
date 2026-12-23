@@ -1120,7 +1120,15 @@ def test_singing_conversion_uses_configured_voice_and_shared_finalizer(monkeypat
         assert supplied_config == cfg
         return torch.full((1, 32000), 0.2), 32000
 
+    def timeout(text, *, execution_device):
+        assert execution_device == "cpu"
+        assert len(text) == voice_conversion.CHARS_PER_SECOND
+        return 712
+
+    monkeypatch.setattr(generation, "_generate_timeout_s", timeout)
+
     async def render(job, **kwargs):
+        assert kwargs["timeout"] == 712
         return job()
 
     async def finalize(waveform, sample_rate, **kwargs):
@@ -1232,3 +1240,35 @@ def test_rvc_reuses_one_successfully_loaded_configuration_and_retries_failures(m
         assert factory.call_count == 4
     finally:
         rvc._load_engine.cache_clear()
+
+
+@pytest.mark.parametrize("point", ["waiting", "acquired", "loaded"])
+def test_cancelled_singing_does_not_run_inference(monkeypatch, point):
+    from unittest.mock import MagicMock, Mock
+    from services import rvc
+    from services.inference_cancellation import InferenceCancellation, InferenceCancelled
+
+    scope = InferenceCancellation()
+    engine = Mock()
+
+    def acquire(timeout):
+        assert 0 < timeout <= 0.5
+        if point != "loaded":
+            scope.cancel()
+        return point != "waiting"
+
+    def load(cfg):
+        scope.cancel()
+        return engine
+
+    lock = MagicMock()
+    lock.acquire.side_effect = acquire
+    monkeypatch.setattr(rvc, "_rvc_lock", lock)
+    monkeypatch.setattr(rvc, "singing_model_config", lambda: {})
+    init = Mock(side_effect=load)
+    monkeypatch.setattr(rvc, "_get_engine", init)
+    with scope.activate(), pytest.raises(InferenceCancelled):
+        rvc.convert_singing("unused.wav", "unused-out.wav", {})
+    assert init.call_count == (point == "loaded")
+    assert lock.release.call_count == (point != "waiting")
+    engine.infer_file.assert_not_called()

@@ -2949,7 +2949,7 @@
     "keep_delivery": "Mantieni la mia interpretazione",
     "output_device": "Dispositivo di uscita",
     "keep_mic_when_hidden": "Mantieni il microfono attivo quando la finestra è nascosta (per il cavo virtuale)",
-    "virtual_mic_hint": "Per le chiamate seleziona qui l'uscita di un cavo virtuale installato e il suo ingresso nell'altra app. La voce è ritardata e alcune frasi potrebbero essere omesse.",
+    "virtual_mic_hint": "Per le chiamate seleziona qui l'ingresso di un cavo virtuale installato e la sua uscita nell'altra app. La voce è ritardata e alcune frasi potrebbero essere omesse.",
     "output_routing_unavailable": "Il dispositivo audio selezionato non è disponibile.",
     "singing": "Conversione della voce cantata (RVC)",
     "singing_hint": "Usa voci isolate. Converte nella voce addestrata in OMNIVOICE_RVC_MODEL.",
@@ -3843,6 +3843,7 @@
     "unknown": "Verifica hardware non disponibile",
     "priority": "Prima la qualità della voce. Gli altri strumenti condividono la memoria rimanente.",
     "specs": "{{ram}} GB di RAM · {{cores}} thread CPU",
+    "ram": "{{ram}} GB di RAM",
     "vram": "{{memory}} GB di VRAM",
     "estimate": "Stima con spazio per il sistema. Usa modelli installati compatibili con la lingua; li carica all’uso.",
     "reason": {

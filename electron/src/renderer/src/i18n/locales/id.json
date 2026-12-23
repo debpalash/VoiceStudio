@@ -2928,7 +2928,7 @@
     "keep_delivery": "Pertahankan pembawaan saya",
     "output_device": "Perangkat keluaran",
     "keep_mic_when_hidden": "Biarkan mikrofon tetap aktif saat jendela disembunyikan (untuk kabel virtual)",
-    "virtual_mic_hint": "Untuk panggilan, pilih keluaran kabel virtual yang terpasang di sini dan masukannya di aplikasi lain. Ucapan tertunda dan frasa dapat terlewati.",
+    "virtual_mic_hint": "Untuk panggilan, pilih masukan kabel virtual yang terpasang di sini dan keluarannya di aplikasi lain. Ucapan tertunda dan frasa dapat terlewati.",
     "output_routing_unavailable": "Perangkat audio yang dipilih tidak tersedia.",
     "singing": "Konversi suara nyanyian (RVC)",
     "singing_hint": "Gunakan vokal terisolasi. Mengonversi ke suara terlatih di OMNIVOICE_RVC_MODEL.",
@@ -3818,6 +3818,7 @@
     "unknown": "Pemeriksaan perangkat tidak tersedia",
     "priority": "Kualitas suara diutamakan. Alat lain berbagi sisa memori.",
     "specs": "{{ram}} GB RAM · {{cores}} utas CPU",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Perkiraan dengan ruang untuk sistem. Menggunakan model terpasang yang mendukung bahasa; dimuat saat digunakan.",
     "reason": {

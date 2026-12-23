@@ -118,9 +118,10 @@ line limits. Actual decoding/filter errors are reported without retrying.
 
 ### Preview a voice from the microphone
 
-In Voice Changer, enable Keep my delivery, select a voice with a saved recording,
-put on headphones and choose Live Preview. A compatible voice conversion engine
-must be installed. Speak in short phrases. The microphone sends up to three
+In Voice Changer, enable Keep my delivery and select a voice with a saved
+recording. A compatible voice conversion engine must be installed. For
+headphone monitoring, select your input and output devices before choosing
+Live Preview. Speak in short phrases. The microphone sends up to three
 seconds of speech at a time to your configured VoiceStudio backend. Playback
 starts after conversion and can overlap conversion of the next phrase. On slower
 machines only the newest waiting phrase is kept. The live voice is delayed by
@@ -129,9 +130,9 @@ possible gaps on slow hardware. No preview takes are saved to history.
 
 For calls, install a virtual audio device for your OS first (for example VB-CABLE
 on Windows, BlackHole on macOS, or a PipeWire/PulseAudio virtual sink on Linux).
-Choose **Refresh** to grant microphone access and list devices, select your actual
-microphone as Input device and the virtual cable's playback endpoint as Output
-device. Choosing a specific output reduces the maximum capture block to 1.2
+Before starting Live Preview, choose **Refresh** to grant microphone access
+and list devices, select your actual microphone as Input device and the virtual
+cable's playback endpoint as Output device. Choosing a specific output reduces the maximum capture block to 1.2
 seconds for lower latency. In your conferencing, recording or streaming app, select the cable's
 recording endpoint as its microphone. VoiceStudio sends only converted frames
 to that endpoint. Use a separate physical output for the other app to avoid an
@@ -139,10 +140,11 @@ audio loop. The control uses the Chromium output device API and requires the
 installed virtual device to advertise an audio output. VoiceStudio does not install
 or configure OS audio drivers. Live Preview stops automatically when the window
 is hidden. When you select a specific output for a call, enable **Keep microphone
-active when hidden (for virtual cable)** if you need to switch apps or minimize
-VoiceStudio. Changing output resets that choice. Stop recording, leave Voice
-Changer or close the window to end the session. Use Convert
-for a saved take.
+active when hidden (for virtual cable)** before starting Live Preview if you
+need to switch apps or minimize VoiceStudio. Changing output resets that choice.
+Stop the preview before changing the devices or hidden-mode setting. Choose
+Live Preview to begin. Stop recording, leave Voice Changer or close the window
+to end the session. Use Convert for a saved take.
 
 ### Singing voice conversion (RVC)
 

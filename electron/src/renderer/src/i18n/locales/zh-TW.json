@@ -2928,7 +2928,7 @@
     "keep_delivery": "保留我的演繹",
     "output_device": "輸出裝置",
     "keep_mic_when_hidden": "視窗隱藏時保持麥克風開啟（用於虛擬音訊線）",
-    "virtual_mic_hint": "通話時，在此選擇已安裝的虛擬音訊線輸出，並在另一個應用程式中選擇其輸入。語音會有延遲，部分語句可能被跳過。",
+    "virtual_mic_hint": "通話時，在此選擇已安裝的虛擬音訊線輸入，並在另一個應用程式中選擇其輸出。語音會有延遲，部分語句可能被跳過。",
     "output_routing_unavailable": "選取的音訊裝置無法使用。",
     "singing": "歌聲轉換 (RVC)",
     "singing_hint": "使用分離後的人聲。轉換為 OMNIVOICE_RVC_MODEL 中訓練好的聲音。",
@@ -3818,6 +3818,7 @@
     "unknown": "無法偵測硬體",
     "priority": "優先保障語音品質，其他工具共用剩餘記憶體。",
     "specs": "{{ram}} GB 記憶體 · {{cores}} 個 CPU 執行緒",
+    "ram": "{{ram}} GB 記憶體",
     "vram": "{{memory}} GB 顯示記憶體",
     "estimate": "此為預估，已為系統預留空間。僅使用已安裝且支援目前語言的模型，使用時載入。",
     "reason": {

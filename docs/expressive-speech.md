@@ -368,21 +368,22 @@ In **Voice Cloning**, select IndexTTS2 and open the **Emotion** (heart-pulse)
 button beside Voice controls. The default is **Off**. Choose **Description**
 for a free-form emotion instruction with an intensity slider (0–0.6, the
 recommended maximum for text emotion in IndexTTS2), or choose **Sliders** for
-the eight individual emotion weights (0–1). The reference audio continues to
-define the speaker's voice.
+the eight individual emotion weights (0–1), or choose **Reference recording**
+to transfer delivery from a different saved voice and set the strength. The
+main reference audio continues to define the speaker's voice.
 
 The **Audiobook** tab's Production Overrides also support the description and
 intensity; with any other engine those two fields stay visible but disabled. The multipart **`POST /generate`** API accepts either `emo_text`
-plus optional `emo_alpha`, or `emo_vector` as a JSON array of exactly eight
-finite numbers between 0 and 1. Mixing the two methods, supplying intensity
-without text, or choosing an unsupported engine returns HTTP 422 before
+plus optional `emo_alpha`, `emo_vector` as a JSON array of exactly eight
+finite numbers between 0 and 1, or `emo_profile_id` for a saved recording with
+optional `emo_alpha`. Mixing methods, supplying intensity without an emotion
+source that supports it, or choosing an unsupported engine returns HTTP 422 before
 loading any model. Classic audio responses and NDJSON streaming previews
 (`stream=true`) pass the same emotion controls to the engine.
 
-An independent **emotion reference clip** remains available via the WebSocket
-API `/ws/tts` (`emo_audio`, alongside the other controls;
-`backend/api/routers/tts_stream.py`). It is not yet exposed in Voice
-Cloning's Emotion popover.
+The WebSocket API `/ws/tts` also accepts an independent emotion reference
+clip (`emo_audio`, alongside the other controls;
+`backend/api/routers/tts_stream.py`).
 
 ## Breaths, specifically
 
@@ -461,8 +462,8 @@ Audiobook emotion fields appear on every engine and say what the active one
 can do, and the Insert menus offer only the tags it renders. Per-line emotion
 in Audiobook and Stories has shipped as `[emotion:TEXT]` (see
 [Per-line emotion](#per-line-emotion-audiobook-and-stories)). Still spec'd,
-not shipped: emotion inside a single Voice Cloning take, named emotion tags
-such as `[excited]`, and the emotion-reference clip picker. No
+not shipped: emotion inside a single Voice Cloning take and engine-agnostic
+named emotion tags such as `[excited]`. No
 promised date — when each lands, this page gets updated in the same PR.
 
 Omitted API join options keep legacy hard joins (zero gaps, no edge trim).

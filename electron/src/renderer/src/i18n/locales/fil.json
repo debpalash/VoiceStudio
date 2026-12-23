@@ -3029,7 +3029,7 @@
     "keep_delivery": "Panatilihin ang aking paghahatid",
     "output_device": "Output device",
     "keep_mic_when_hidden": "Panatilihing aktibo ang mikropono habang nakatago ang window (para sa virtual cable)",
-    "virtual_mic_hint": "Para sa mga tawag, piliin dito ang output ng naka-install na virtual cable at ang input nito sa ibang app. May pagkaantala ang pagsasalita at maaaring malaktawan ang mga parirala.",
+    "virtual_mic_hint": "Para sa mga tawag, piliin dito ang input ng naka-install na virtual cable at ang output nito sa ibang app. May pagkaantala ang pagsasalita at maaaring malaktawan ang mga parirala.",
     "output_routing_unavailable": "Hindi available ang napiling audio device.",
     "singing": "Pag-convert ng boses sa pagkanta (RVC)",
     "singing_hint": "Gumamit ng hiwalay na boses. Kino-convert sa sinanay na boses sa OMNIVOICE_RVC_MODEL.",
@@ -3818,6 +3818,7 @@
     "unknown": "Hindi magagamit ang hardware check",
     "priority": "Unang kalidad ng boses. Iba pang mga tool ibahagi ang natitirang memorya.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU thread",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Tinatayang fit, na may kuwarto para sa sistema. Ginagamit na-install, wika-kapaki-pakinabang na mga modelo; load sa paggamit.",
     "reason": {

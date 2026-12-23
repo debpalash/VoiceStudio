@@ -3029,7 +3029,7 @@
     "keep_delivery": "Behold min levering",
     "output_device": "Utdataenhet",
     "keep_mic_when_hidden": "Hold mikrofonen aktiv når vinduet er skjult (for virtuell kabel)",
-    "virtual_mic_hint": "For anrop velger du utgangen til en installert virtuell kabel her og inngangen i den andre appen. Tale forsinkes, og fraser kan bli hoppet over.",
+    "virtual_mic_hint": "For anrop velger du inngangen til en installert virtuell kabel her og utgangen i den andre appen. Tale forsinkes, og fraser kan bli hoppet over.",
     "output_routing_unavailable": "Valgt lydenhet er utilgjengelig.",
     "singing": "Konvertering av sangstemme (RVC)",
     "singing_hint": "Bruk isolert vokal. Konverterer til den trente stemmen i OMNIVOICE_RVC_MODEL.",
@@ -3818,6 +3818,7 @@
     "unknown": "Maskinvarekontroll ikke tilgjengelig",
     "priority": "Talekvalitet først. Andre verktøy deler det gjenværende minnet.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU tråder",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Beregnet passform, med plass til systemet. Bruker installerte, språkkompatible modeller; belaster ved bruk.",
     "reason": {

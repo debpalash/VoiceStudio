@@ -101,3 +101,61 @@ it('stops on hide by default, allows explicit virtual routing and resets it on o
   view.unmount();
   expect(signal().aborted).toBe(true);
 });
+
+it.each(['hide', 'pagehide', 'unmount'] as const)(
+  'releases the Refresh stream immediately on %s while device enumeration is pending',
+  async (event) => {
+    const stop = vi.fn();
+    let finishEnumeration!: (items: object[]) => void;
+    const pending = new Promise<object[]>((resolve) => {
+      finishEnumeration = resolve;
+    });
+    const devices = Object.assign(new EventTarget(), {
+      getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop }] })),
+      enumerateDevices: vi.fn().mockResolvedValueOnce([]).mockReturnValueOnce(pending),
+    });
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: devices });
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    const view = render(<MicPreviewButton profile="saved" onActive={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'common.refresh' }));
+    await waitFor(() => expect(devices.enumerateDevices).toHaveBeenCalledTimes(2));
+    if (event === 'unmount') view.unmount();
+    else if (event === 'pagehide') act(() => window.dispatchEvent(new Event('pagehide')));
+    else {
+      hidden.mockReturnValue(true);
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+    }
+    expect(stop).toHaveBeenCalledOnce();
+    await act(async () =>
+      finishEnumeration([{ kind: 'audiooutput', deviceId: 'late', label: 'Late cable' }]),
+    );
+    expect(stop).toHaveBeenCalledOnce();
+    if (event !== 'unmount') {
+      expect(screen.getByRole('button', { name: 'common.refresh' })).toBeEnabled();
+      expect(screen.queryByRole('option', { name: 'Late cable' })).toBeNull();
+    }
+  },
+);
+
+it('stops a Refresh microphone acquired after hiding without enumerating it', async () => {
+  const stop = vi.fn();
+  let grantPermission!: (stream: object) => void;
+  const pending = new Promise<object>((resolve) => {
+    grantPermission = resolve;
+  });
+  const devices = Object.assign(new EventTarget(), {
+    getUserMedia: vi.fn(() => pending),
+    enumerateDevices: vi.fn(async () => []),
+  });
+  vi.stubGlobal('navigator', { ...navigator, mediaDevices: devices });
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+  render(<MicPreviewButton profile="saved" onActive={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'common.refresh' }));
+  await waitFor(() => expect(devices.getUserMedia).toHaveBeenCalledOnce());
+  hidden.mockReturnValue(true);
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+  await act(async () => grantPermission({ getTracks: () => [{ stop }] }));
+  expect(stop).toHaveBeenCalledOnce();
+  expect(devices.enumerateDevices).toHaveBeenCalledOnce();
+  expect(screen.getByRole('button', { name: 'common.refresh' })).toBeEnabled();
+});

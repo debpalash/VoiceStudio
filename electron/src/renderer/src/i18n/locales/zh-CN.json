@@ -2924,7 +2924,7 @@
     "keep_delivery": "保留我的演绎",
     "output_device": "输出设备",
     "keep_mic_when_hidden": "窗口隐藏时保持麦克风开启（用于虚拟音频线）",
-    "virtual_mic_hint": "通话时，在此选择已安装的虚拟音频线输出，并在另一应用中选择其输入。语音会有延迟，部分短句可能被跳过。",
+    "virtual_mic_hint": "通话时，在此选择已安装的虚拟音频线输入，并在另一应用中选择其输出。语音会有延迟，部分短句可能被跳过。",
     "output_routing_unavailable": "所选音频设备不可用。",
     "singing": "歌声转换 (RVC)",
     "singing_hint": "使用分离后的人声。转换为 OMNIVOICE_RVC_MODEL 中训练好的声音。",
@@ -3814,6 +3814,7 @@
     "unknown": "无法检测硬件",
     "priority": "优先保障语音质量，其他工具共享剩余内存。",
     "specs": "{{ram}} GB 内存 · {{cores}} 个 CPU 线程",
+    "ram": "{{ram}} GB 内存",
     "vram": "{{memory}} GB 显存",
     "estimate": "此为预估，已为系统预留空间。仅使用已安装且支持当前语言的模型，使用时加载。",
     "reason": {

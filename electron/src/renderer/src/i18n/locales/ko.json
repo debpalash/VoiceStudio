@@ -2928,7 +2928,7 @@
     "keep_delivery": "내 전달 방식 유지",
     "output_device": "출력 장치",
     "keep_mic_when_hidden": "창이 숨겨져도 마이크 활성화 유지 (가상 케이블용)",
-    "virtual_mic_hint": "통화하려면 여기에서 설치된 가상 케이블의 출력을 선택하고 다른 앱에서 해당 입력을 선택하세요. 음성이 지연되고 구절이 건너뛰어질 수 있습니다.",
+    "virtual_mic_hint": "통화하려면 여기에서 설치된 가상 케이블의 입력을 선택하고 다른 앱에서 해당 출력을 선택하세요. 음성이 지연되고 구절이 건너뛰어질 수 있습니다.",
     "output_routing_unavailable": "선택한 오디오 장치를 사용할 수 없습니다.",
     "singing": "노래 음성 변환 (RVC)",
     "singing_hint": "분리된 보컬을 사용하세요. OMNIVOICE_RVC_MODEL에서 학습된 음성으로 변환합니다.",
@@ -3818,6 +3818,7 @@
     "unknown": "하드웨어 확인 불가",
     "priority": "음성 품질을 우선합니다. 다른 도구는 남은 메모리를 공유합니다.",
     "specs": "RAM {{ram}} GB · CPU {{cores}} 스레드",
+    "ram": "RAM {{ram}} GB",
     "vram": "VRAM {{memory}} GB",
     "estimate": "시스템 여유 공간을 포함한 추정입니다. 언어를 지원하는 설치된 모델을 사용 시 불러옵니다.",
     "reason": {

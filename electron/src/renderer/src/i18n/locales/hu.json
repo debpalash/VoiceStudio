@@ -3029,7 +3029,7 @@
     "keep_delivery": "Tartsa meg a szállításomat",
     "output_device": "Kimeneti eszköz",
     "keep_mic_when_hidden": "A mikrofon maradjon aktív rejtett ablaknál (virtuális kábelhez)",
-    "virtual_mic_hint": "Hívásokhoz válassza itt a telepített virtuális kábel kimenetét, a másik alkalmazásban pedig a bemenetét. A beszéd késik, és egyes mondatok kimaradhatnak.",
+    "virtual_mic_hint": "Hívásokhoz válassza itt a telepített virtuális kábel bemenetét, a másik alkalmazásban pedig a kimenetét. A beszéd késik, és egyes mondatok kimaradhatnak.",
     "output_routing_unavailable": "A kiválasztott hangeszköz nem érhető el.",
     "singing": "Énekhang átalakítása (RVC)",
     "singing_hint": "Használjon izolált éneksávot. Az OMNIVOICE_RVC_MODEL betanított hangjára alakít át.",
@@ -3818,6 +3818,7 @@
     "unknown": "Hardver ellenőrzés nem elérhető",
     "priority": "A hangminőség az első. Más eszközök megosztják a fennmaradó memóriát.",
     "specs": "{{ram}} GB RAM · {{cores}} CPU témák",
+    "ram": "{{ram}} GB RAM",
     "vram": "{{memory}} GB VRAM",
     "estimate": "Becsült illeszkedés, a rendszer számára elegendő hellyel. Telepített, nyelvileg kompatibilis modelleket használ; használat közben terhel.",
     "reason": {
