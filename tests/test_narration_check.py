@@ -444,7 +444,8 @@ def test_speaker_reference_changed_during_encoding_is_discarded(tmp_path, monkey
 
 
 @pytest.mark.parametrize("peer", [False, True])
-def test_speaker_reference_refresh_retries_transient_decode_error(tmp_path, monkeypatch, peer):
+@pytest.mark.parametrize("no_vector", [False, True])
+def test_speaker_reference_refresh_retries_transient_decode_error(tmp_path, monkeypatch, peer, no_vector):
     import torch
     from pathlib import Path
     from services.speech_quality import SpeakerCheck
@@ -458,9 +459,11 @@ def test_speaker_reference_refresh_retries_transient_decode_error(tmp_path, monk
 
     def target(path):
         nonlocal failed
-        if Path(path).read_bytes() == b"b":
+        if Path(path).read_bytes() == b"new":
             if not failed:
                 failed = True
+                if no_vector:
+                    return None
                 raise RuntimeError("temporary decoder failure")
             return b
         return a
@@ -471,7 +474,7 @@ def test_speaker_reference_refresh_retries_transient_decode_error(tmp_path, monk
     monkeypatch.setattr(checker, "_encode", lambda *_: b)
     assert checker.compare("one", _speech(), 16000) == pytest.approx(0)
     assert not checker.conflict
-    changed.write_bytes(b"b")
+    changed.write_bytes(b"new")
     failed_score = checker.compare("one", _speech(), 16000)
     if peer:
         assert failed_score == pytest.approx(0)

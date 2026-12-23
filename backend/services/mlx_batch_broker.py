@@ -114,12 +114,15 @@ def wait_results(futures, what: str = "MLX request", poll: float = 0.25) -> list
                         ) from None
             try:
                 out.append(f.result())
-            except (ValueError, RuntimeError):
+            except (ValueError, RuntimeError) as error:
                 # With no completed prefix, use the normal group fallback.
                 # Otherwise keep waiting within the original execution budget
                 # and let the verified row path retry only the missing takes.
-                if not out or not scope.retain_batch_prefix or scope.cancelled.is_set():
+                if not out or scope.batch_failures is None or scope.cancelled.is_set():
                     raise
+                # Keep the cause for the per-cue memory retry policy without
+                # keeping the broker's inference frames alive.
+                scope.batch_failures[len(out)] = error.with_traceback(None)
                 out.append(None)
         return out
     finally:

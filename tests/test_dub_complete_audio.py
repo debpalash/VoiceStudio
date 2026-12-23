@@ -1481,9 +1481,12 @@ def test_checked_native_batch_changed_first_reference_does_not_record_old_resume
     assert recorded == ['b']
 
 
-@pytest.mark.parametrize("drains", [True, False])
-@pytest.mark.parametrize("scenario", ["direct_timeout", "broker_timeout", "broker_failure"])
-def test_verified_batch_waits_for_worker_before_serial_retry(render_dub, monkeypatch, drains, scenario):
+@pytest.mark.parametrize("scenario,drains,verified", [
+    (scenario, drains, True)
+    for scenario in ("direct_timeout", "broker_timeout", "broker_failure")
+    for drains in (True, False)
+] + [("broker_failure", True, False)])
+def test_batch_waits_for_worker_before_serial_retry(render_dub, monkeypatch, drains, scenario, verified):
     from api.routers import dub_generate as dg
     from services.inference_cancellation import InferenceCancellation
     from services.mlx_batch_broker import MLXBatchBroker, wait_results
@@ -1536,7 +1539,7 @@ def test_verified_batch_waits_for_worker_before_serial_retry(render_dub, monkeyp
             except ValueError:
                 assert await asyncio.to_thread(started.wait, 2)
                 if drains:
-                    asyncio.get_running_loop().call_later(.02, release.set)
+                    asyncio.get_running_loop().call_later(.02 if verified else .15, release.set)
                 raise
 
         def run():
@@ -1556,18 +1559,19 @@ def test_verified_batch_waits_for_worker_before_serial_retry(render_dub, monkeyp
             await asyncio.to_thread(worker.join, 2)
             assert not worker.is_alive() and not finished.is_set()
         if drains:
-            asyncio.get_running_loop().call_later(.02, release.set)
+            asyncio.get_running_loop().call_later(.02 if verified else .15, release.set)
         raise dg.GpuJobTimeoutError("batch execution deadline")
 
     monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
     monkeypatch.setattr(dg, 'native_batch_width', lambda _: 2)
     monkeypatch.setattr(dg, 'run_on_gpu_pool_guarded', timeout_batch)
-    monkeypatch.setattr(dg, '_BATCH_DRAIN_SECONDS', 1.0 if drains else .02)
+    monkeypatch.setattr(dg, '_BATCH_DRAIN_SECONDS', 1.0 if drains and verified else .02)
+    monkeypatch.setattr(dg, 'batch_timeout_s', lambda *_: 3.)
     monkeypatch.setattr(NarrationCheck, '_listen', lambda *_: serial[-1])
     lines = ['first', 'second', 'third']
     try:
         events = render_dub.run(segments=[dict(start=i, end=i+1, text=text) for i, text in enumerate(lines)],
-                                segment_ids=['a', 'b', 'c'], verify_speech=True)
+                                segment_ids=['a', 'b', 'c'], verify_speech=verified)
         if scenario == "broker_failure":
             assert batches == [lines[:2], ['first'], ['second']]
         else:
@@ -1575,7 +1579,8 @@ def test_verified_batch_waits_for_worker_before_serial_retry(render_dub, monkeyp
         if drains:
             assert serial == lines
             assert events[-1]['type'] == 'done'
-            assert events[-1]['verification']['checked'] == 3
+            if verified:
+                assert events[-1]['verification']['checked'] == 3
         else:
             assert not serial
             assert events[-1]['type'] == 'error'
@@ -1662,7 +1667,8 @@ def test_replaced_reference_drops_stale_checkpoint(render_dub, monkeypatch, nati
     assert float(load_audio(str(wav))[0].mean()) == pytest.approx(.1 if replace_peer else .3, abs=.002)
 
 
-def test_verified_mlx_partial_group_retains_successful_cues(render_dub, monkeypatch):
+@pytest.mark.parametrize("oom", [False, True])
+def test_verified_mlx_partial_group_retains_successful_cues(render_dub, monkeypatch, oom):
     from api.routers import dub_generate as dg
     from services.mlx_batch_broker import MLXBatchBroker, wait_results
     from services.narration_check import NarrationCheck
@@ -1676,6 +1682,8 @@ def test_verified_mlx_partial_group_retains_successful_cues(render_dub, monkeypa
 
     def infer(texts):
         if 'second' in texts:
+            if oom:
+                raise RuntimeError('out of memory')
             raise ValueError('bad item in group')
         return [audio(text) for text in texts]
 
@@ -1689,7 +1697,7 @@ def test_verified_mlx_partial_group_retains_successful_cues(render_dub, monkeypa
             return wait_results(broker.submit_many(texts, ['voice'] * len(texts)))
 
         def generate(self, text, **kwargs):
-            serial.append(text)
+            serial.append((text, kwargs['num_step']))
             return audio(text)
 
     async def resolve():
@@ -1705,9 +1713,9 @@ def test_verified_mlx_partial_group_retains_successful_cues(render_dub, monkeypa
     monkeypatch.setattr(NarrationCheck, '_listen', listen)
     try:
         result = render_dub.run(segments=[dict(start=i, end=i+1, text=text) for i, text in enumerate(levels)],
-                                segment_ids=['a', 'b', 'c'], verify_speech=True)
+                                segment_ids=['a', 'b', 'c'], verify_speech=True, num_step=16)
         assert result[-1]['type'] == 'done'
         assert reviewed == list(levels)
-        assert serial == ['second']
+        assert serial == [('second', 8 if oom else 16)]
     finally:
         broker.shutdown()

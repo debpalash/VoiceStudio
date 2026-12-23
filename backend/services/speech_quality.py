@@ -148,7 +148,7 @@ class SpeakerCheck:
             target = self._target(path)
             # A replacement during decoding must not enroll the old audio
             # under the new file's revision. Retry on the next comparison.
-            if _reference_revision(path) == revision:
+            if target is not None and _reference_revision(path) == revision:
                 files[key] = identity
                 targets[key] = target
 

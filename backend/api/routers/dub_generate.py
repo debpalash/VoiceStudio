@@ -141,11 +141,10 @@ async def _resolve_dub_execution():
     return engine_id, await resolve_generation_backend(require_cloning=True)
 
 
-def _prepare_oom_retry(error: Exception) -> bool:
-    """Prepare one low-step retry after a genuine local device OOM."""
+def _is_device_oom(error: Exception) -> bool:
     from core.failure import is_gpu_oom
 
-    is_oom = (
+    return (
         isinstance(error, torch.cuda.OutOfMemoryError)
         or "out of memory" in str(error).lower()
         or "CUDA error" in str(error)
@@ -153,7 +152,11 @@ def _prepare_oom_retry(error: Exception) -> bool:
         # UR_RESULT_ERROR_OUT_OF_DEVICE_MEMORY.
         or is_gpu_oom(error)
     )
-    if not is_oom:
+
+
+def _prepare_oom_retry(error: Exception) -> bool:
+    """Prepare one low-step retry after a genuine local device OOM."""
+    if not _is_device_oom(error):
         return False
     from services.model_manager import release_after_oom
 
@@ -1663,7 +1666,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         _t_start = time.perf_counter()
         _t_cache = 0.0
         _t_tts = 0.0
-        _batched_audio: dict[int, torch.Tensor] = {}
+        _batched_audio: dict[int, torch.Tensor | Exception] = {}
         _batched_review_inputs: dict[int, tuple[dict, tuple | None]] = {}
         _profile_row_cache: dict[str, object | None] = {}
         _has_native_batch = (
@@ -2175,6 +2178,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                             # A review or OOM retry synthesizes normally.
                             audio = initial_audio
                             initial_audio = None
+                            if isinstance(audio, Exception) and _is_device_oom(audio):
+                                raise audio  # Use the same low-step retry as a serial OOM.
                             if isinstance(audio, torch.Tensor) and not _speech_unusable(audio):
                                 return audio
                         return backend.generate(
@@ -2440,29 +2445,28 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
                 finished = threading.Event()
                 pending_inference = []
+                item_failures: dict[int, Exception] = {}
 
                 def _tracked_batch():
                     from services.inference_cancellation import current_cancellation
 
                     scope = current_cancellation()
                     if scope is not None:
-                        scope.retain_batch_prefix = review is not None
+                        scope.batch_failures = item_failures if review is not None else None
                     try:
                         return _render_batch()
                     finally:
                         if scope is not None:
-                            scope.retain_batch_prefix = False
+                            scope.batch_failures = None
                             pending_inference.extend(scope.pending_inference)
                         finished.set()
 
+                batch_budget = _BATCH_DRAIN_SECONDS
                 try:
+                    batch_budget = batch_timeout_s([prepared["text"] for _, prepared in batch], backend)
                     batch_guard = _guard_for_refs(prepared["ref_audio"] for _, prepared in batch)
                     outputs = await batch_guard(
-                        _tracked_batch,
-                        what="Dub generate batch",
-                        timeout=batch_timeout_s(
-                            [prepared["text"] for _, prepared in batch], backend
-                        ),
+                        _tracked_batch, what="Dub generate batch", timeout=batch_budget,
                     )
                 except Exception as error:
                     busy = isinstance(error, TimeoutError) and hasattr(error, "retry_after")
@@ -2472,7 +2476,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     # A timed-out worker can still be running. An MLX waiter
                     # can also fail on one item while the broker is rendering
                     # another. Drain both before any retry or OOM cleanup.
-                    deadline = time.monotonic() + _BATCH_DRAIN_SECONDS
+                    # Unverified dubs historically allowed a slow sibling a
+                    # normal execution budget before the fallback could run.
+                    grace = _BATCH_DRAIN_SECONDS if review is not None else batch_budget
+                    deadline = time.monotonic() + grace
                     while (timed_out and not finished.is_set()) or any(not f.done() for f in pending_inference):
                         if task_manager.is_cancelled(task_id):
                             return
@@ -2497,7 +2504,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     )
                     return
                 _batched_audio.update(
-                    (index, output) for (index, _), output in zip(batch, outputs)
+                    (index, item_failures.get(position, outputs[position]))
+                    for position, (index, _) in enumerate(batch)
                 )
                 _batched_review_inputs.update(batch_review_inputs)
 
