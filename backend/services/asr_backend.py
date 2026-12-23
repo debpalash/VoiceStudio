@@ -530,8 +530,12 @@ def _is_repetition_loop(text: str) -> bool:
     Compares characters, not words: Burmese, Khmer and Chinese have no spaces.
     """
     written = "".join((text or "").split()).rstrip("\ufffd")  # a character cut in half
-    tail = written[-min(90, len(written) // 2):] if len(written) > 1 else ""
-    return any(tail[size:] == tail[:-size] for size in range(1, len(tail) // 3 + 1))
+    for size in range(1, len(written) // 3 + 1):
+        # Short phrases must repeat for 30 characters: "ha ha ha" is speech.
+        tail = written[-max(3 * size, 30):]
+        if tail[size:] == tail[:-size]:
+            return True
+    return False
 
 
 def _window_ran_out(token_count: int, text: str) -> bool:
@@ -1768,7 +1772,9 @@ class FasterWhisperBackend(ASRBackend):
                 ]
                 if ran_out:
                     logger.info("faster-whisper reached Whisper's text limit; decoding sequentially")
-                    cut_off, segments = (segments, info), None
+                    if any((seg.text or "").strip() for seg in segments):
+                        cut_off = segments, info
+                    segments = info = None
             except InferenceCancelled:
                 raise
             except Exception as e:  # noqa: BLE001 — any batched failure → sequential path
