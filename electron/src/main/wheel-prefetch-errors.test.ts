@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import type { get as httpsGet } from 'node:https';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import {
   DownloadTooSlowError,
   HttpStatusError,
@@ -161,12 +161,20 @@ it('aborts a size probe that stalls past the deadline (#4476)', async () => {
   expect(probeSignal?.aborted).toBe(true);
 });
 
+// Let the real file writes complete at any speed. Only simulated transfer
+// time counts towards the watchdog, even on a busy build machine.
+function useTransferClock() {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  onTestFinished(() => { vi.useRealTimers(); });
+}
+
 /** Serves `data[start..end]` in `piece`-byte steps every `everyMs`, honouring the abort signal. */
 function pacedTransport(data: Buffer, piece: number, everyMs: number) {
   return async (_url: string, start: number, end: number, signal: AbortSignal) =>
     (async function* () {
       for (let at = start; at <= end; at += piece) {
-        await new Promise((resolve) => setTimeout(resolve, everyMs));
+        if (vi.isFakeTimers()) vi.advanceTimersByTime(everyMs);
+        else await new Promise((resolve) => setTimeout(resolve, everyMs));
         signal.throwIfAborted();
         yield data.subarray(at, Math.min(at + piece, end + 1));
       }
@@ -174,6 +182,7 @@ function pacedTransport(data: Buffer, piece: number, everyMs: number) {
 }
 
 it('moves a trickling download to the next source instead of crawling for an hour (#4712)', async () => {
+  useTransferClock();
   const root = await mkdtemp(join(tmpdir(), 'voice-wheel-slow-'));
   try {
     const data = Buffer.alloc(64 * 1024, 7);
@@ -207,6 +216,7 @@ it('moves a trickling download to the next source instead of crawling for an hou
 });
 
 it('keeps a source that stays above the throughput floor (#4712)', async () => {
+  useTransferClock();
   const root = await mkdtemp(join(tmpdir(), 'voice-wheel-steady-'));
   try {
     const data = Buffer.alloc(16 * 1024, 3);
@@ -217,9 +227,7 @@ it('keeps a source that stays above the throughput floor (#4712)', async () => {
       size: data.length,
       connections: 1,
       chunkBytes: data.length,
-      // ~25 KB/s against a 1 KB/s floor, spread over several windows. Each
-      // window spans many chunks, so a busy runner's timer jitter (Windows
-      // ticks at ~16 ms) can't leave a window empty and trip the floor.
+      // ~25 KB/s against a 1 KB/s floor, spread over several windows.
       transport: pacedTransport(data, 256, 10),
       signal: new AbortController().signal,
       retryDelayMs: 0,
@@ -263,6 +271,7 @@ it('tries files.pythonhosted.org before the Auto fallback mirror (#4712)', async
 });
 
 it('fails the last source when it also trickles below the floor (#4712)', async () => {
+  useTransferClock();
   const root = await mkdtemp(join(tmpdir(), 'voice-wheel-both-slow-'));
   try {
     const data = Buffer.alloc(64 * 1024, 5);
