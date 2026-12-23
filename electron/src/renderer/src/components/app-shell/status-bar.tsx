@@ -293,27 +293,27 @@ export function StatusBar({
           ? 'engineRuntime.loading'
           : family === 'asr' && familyState?.enabled === false
             ? 'engineSidebar.inactive'
-          : !selected?.available
-            ? 'modelSettings.unavailable'
-            : family === 'llm' && selected.id === 'off'
-              ? 'engineSidebar.inactive'
-              : (family === 'tts' &&
-                    (activities.synthesis > 0 || activities.longform > 0 || batchTtsActive)) ||
-                  (family === 'asr' && (activities.transcription > 0 || batchAsrActive))
-                ? family === 'tts' &&
-                  selected.id === 'omnivoice' &&
-                  model.data?.status === 'loading'
-                  ? 'engineRuntime.loading'
-                  : 'engineRuntime.working'
-                : family === 'tts' &&
+            : !selected?.available
+              ? 'modelSettings.unavailable'
+              : family === 'llm' && selected.id === 'off'
+                ? 'engineSidebar.inactive'
+                : (family === 'tts' &&
+                      (activities.synthesis > 0 || activities.longform > 0 || batchTtsActive)) ||
+                    (family === 'asr' && (activities.transcription > 0 || batchAsrActive))
+                  ? family === 'tts' &&
                     selected.id === 'omnivoice' &&
-                    (model.isLoading || model.data?.status === 'loading')
-                  ? 'engineRuntime.loading'
+                    model.data?.status === 'loading'
+                    ? 'engineRuntime.loading'
+                    : 'engineRuntime.working'
                   : family === 'tts' &&
                       selected.id === 'omnivoice' &&
-                      (model.isError || model.data?.sub_stage === 'error' || model.data?.error)
-                    ? 'modelSettings.unavailable'
-                    : restingEngineState(Boolean(resident), family === 'asr' && asrModelMissing),
+                      (model.isLoading || model.data?.status === 'loading')
+                    ? 'engineRuntime.loading'
+                    : family === 'tts' &&
+                        selected.id === 'omnivoice' &&
+                        (model.isError || model.data?.sub_stage === 'error' || model.data?.error)
+                      ? 'modelSettings.unavailable'
+                      : restingEngineState(Boolean(resident), family === 'asr' && asrModelMissing),
     };
   });
   const runtimeHealth = resolveRuntimeHealth(

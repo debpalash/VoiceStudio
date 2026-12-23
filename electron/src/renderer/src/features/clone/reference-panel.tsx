@@ -336,9 +336,7 @@ export function OptionalDetails({
                     : 'clone.transcript_hint',
               )}
             </p>
-            {transcription?.state === 'off' && (
-              <SpeechToTextOff onEnabled={transcription.retry} />
-            )}
+            {transcription?.state === 'off' && <SpeechToTextOff onEnabled={transcription.retry} />}
             {transcription?.state === 'unavailable' && (
               <div className="space-y-1 text-xs text-muted-foreground">
                 <p>{t('asr_missing.message')}</p>

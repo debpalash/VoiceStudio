@@ -28,9 +28,9 @@ export function useReferenceTranscript(
   file: File | null,
   { skip = false, identity = file }: { skip?: boolean; identity?: File | null } = {},
 ) {
-  const [state, setState] = useState<
-    'idle' | 'busy' | 'ready' | 'unavailable' | 'off' | 'failed'
-  >('idle');
+  const [state, setState] = useState<'idle' | 'busy' | 'ready' | 'unavailable' | 'off' | 'failed'>(
+    'idle',
+  );
   const [attempt, setAttempt] = useState(0);
   // The model the backend offers when none is installed (hardware-aware).
   const [recommended, setRecommended] = useState<RecommendedAsrModel | null>(null);
