@@ -215,6 +215,10 @@ def unfinished_runs(call: ApiCall, repo: str, **query: Any) -> Iterator[Run]:
             if retried_count < retried_total:
                 errors += 1
                 print(f"::warning::{status}: retry discovered {retried_count} of {retried_total} reported runs; discovery is incomplete", file=sys.stderr)
+            elif retried_total < PER_PAGE:
+                # One response listed every run GitHub counts now, so no page
+                # could hide one: the missing run finished between the searches.
+                continue
             total = max(total, retried_total)
         if len(status_seen) < total:
             errors += 1
