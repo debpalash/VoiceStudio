@@ -131,11 +131,17 @@ The managed recipe includes gdown, wget and pyarrow, and builds pinned PyWORLD
 source that no longer needs `pkg_resources`. Its final check imports the dataset
 processor and Matcha utilities as well as AutoModel. If an older installation
 needs repair, choose **Install** to reuse the available weights. If only the
-weights are missing, the download resumes in the existing installation.
-A repair that requires Python 3.11 builds a separate environment and installs the dependencies
-again. Allow space for both copies. VoiceStudio switches only after the new
-installation passes its checks. A failed upgrade leaves the old environment
-in place.
+weights are missing and the import check passes, the download resumes in
+the existing installation without requiring `uv`.
+
+A repair that requires Python 3.11 builds a separate environment and installs
+the dependencies again. Allow space for both copies. VoiceStudio switches
+only after the new installation passes its checks. A failed upgrade leaves
+the old environment in place.
+
+If an external `OMNIVOICE_COSYVOICE_DIR` setting pins the managed installation,
+remove that setting and restart VoiceStudio before choosing **Install**.
+Otherwise the setting would override the repaired installation on restart.
 
 Older versions of VoiceStudio may not recognize an installation created or
 rebuilt with Python 3.11. If you roll back and the engine becomes unavailable,

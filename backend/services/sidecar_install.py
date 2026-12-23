@@ -1882,14 +1882,29 @@ def _install_marker_valid(spec: SidecarSpec, checkout: Path) -> bool:
         return False
 
 
+# Settings and the install worker must agree on the running and next-start
+# checkout. The preferences lock alone only protects the file.
+_selection_lock = threading.RLock()
+
+
+def save_selection(key: str, value: str) -> None:
+    """Save a managed or desktop-authorized sidecar folder, or clear it."""
+    from core import prefs
+    with _selection_lock:
+        if value:
+            prefs.set_(f"env.{key}", value)
+            os.environ[key] = value
+        else:
+            prefs.delete(f"env.{key}")
+            os.environ.pop(key, None)
+
+
 def _persist(spec: SidecarSpec) -> None:
     """Point the engine at the managed checkout: process env for immediate
     use, prefs.json ``env.*`` for the next launch, and invalidate the
     engine's memoised venv resolution so it re-probes without a restart."""
     checkout = managed_checkout(spec)
-    from core import prefs
-    prefs.set_(f"env.{spec.env_var}", str(checkout))
-    os.environ[spec.env_var] = str(checkout)
+    save_selection(spec.env_var, str(checkout))
     try:
         spec.invalidate()
     except Exception:
@@ -2025,11 +2040,12 @@ def uninstall(engine_id: str) -> dict:
     # The install is unusable either way, so clear its configuration below, but
     # never report a delete that left gigabytes behind as done.
     leftover = root.exists()
-    if env_dir:  # only ever the managed checkout at this point
-        os.environ.pop(spec.env_var, None)
     from core import prefs
-    if prefs.get(f"env.{spec.env_var}") in {str(path) for path in managed_paths}:
-        prefs.delete(f"env.{spec.env_var}")
+    with _selection_lock:
+        if prefs.get(f"env.{spec.env_var}") in {str(path) for path in managed_paths}:
+            prefs.delete(f"env.{spec.env_var}")
+        if env_dir and os.environ.get(spec.env_var) == env_dir:
+            os.environ.pop(spec.env_var, None)
     try:
         spec.invalidate()
     except Exception:
@@ -2052,17 +2068,26 @@ def uninstall(engine_id: str) -> dict:
 # ── Worker ─────────────────────────────────────────────────────────────────
 
 
-def _cosyvoice_only_needs_weights(spec: SidecarSpec) -> bool:
+def _cosyvoice_only_needs_weights(spec: SidecarSpec, job: dict) -> bool:
     """Resume in place when the verified environment and all sources are intact."""
     if spec.engine_id != "cosyvoice" or not spec.weights_repo_id:
         return False
     checkout = managed_checkout(spec)
-    return (
+    if not (
         checkout.is_dir()
         and not _weights_present(spec)
         and _healthy(replace(spec, weights_repo_id=None))
         and all(_extra_source_present(extra, checkout / extra.path) for extra in spec.extra_sources)
-    )
+    ):
+        return False
+    # A dependency may have disappeared since the last successful install.
+    # Check the actual imports without rewriting the legacy recipe marker.
+    try:
+        _probe_venv_import(spec, checkout)
+    except _StepError:
+        _log(job, "CosyVoice import check failed. Repairing the Python environment first.")
+        return False
+    return True
 
 
 def _cosyvoice_needs_separate_repair(spec: SidecarSpec) -> bool:
@@ -2102,7 +2127,8 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             rocm_repair = job.get("_preserve_existing") or (
                 _healthy(spec, check_rocm=False) and _spec_rocm_torch_args(spec) is not None
             )
-            weights_only = not rocm_repair and _cosyvoice_only_needs_weights(spec)
+            weights_only = not rocm_repair and _cosyvoice_only_needs_weights(spec, job)
+            job["_weights_only"] = weights_only
             if not weights_only and (rocm_repair or _cosyvoice_needs_separate_repair(spec)):
                 require_rocm = rocm_repair or _spec_rocm_torch_args(spec) is not None
                 from core import prefs
@@ -2135,16 +2161,19 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                         raise _StepError("The selected engine path changed during repair.",
                                          "The newer selection was kept; retry only if needed.")
                     copy_preserved_checkout(original_checkout, managed_checkout(spec), managed_root(spec))
-                if step_id == "persist" and stage is not None and os.environ.get(spec.env_var) != expected_env:
-                    raise _StepError("The selected engine path changed during repair.",
-                                     "The newer selection was kept; retry only if needed.")
                 if (step_id == "persist" and stage is not None and require_rocm
                         and not _venv_torch_is_rocm(managed_checkout(spec) / ".venv")):
                     raise _StepError("The replacement does not contain ROCm Torch.",
                                      "Check the selected package index and retry; the existing engine remains available.")
-                if step_id == "persist" and stage is not None:
-                    promotion_started = True
-                fn(spec, job)
+                if step_id == "persist":
+                    with _selection_lock:
+                        if os.environ.get(spec.env_var) != expected_env:
+                            raise _StepError("The selected engine path changed during repair.",
+                                             "The newer selection was kept; retry only if needed.")
+                        promotion_started = stage is not None
+                        fn(spec, job)
+                else:
+                    fn(spec, job)
             except _StepError:
                 step["state"] = "error"
                 raise
@@ -2180,7 +2209,8 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
 
 
 def _step_preflight(spec: SidecarSpec, job: dict) -> None:
-    if _locate_uv() is None:
+    weights_only = job.get("_weights_only", False)
+    if not weights_only and _locate_uv() is None:
         raise _StepError(
             "uv was not found (checked the bundled path via OMNIVOICE_BUNDLED_UV, "
             "then PATH).",
@@ -2192,8 +2222,9 @@ def _step_preflight(spec: SidecarSpec, job: dict) -> None:
         raise _StepError(err, "Free up disk space (or move VoiceStudio's data directory "
                               "to a larger volume) and retry.")
     managed_root(spec).mkdir(parents=True, exist_ok=True)
-    _job_step(job, "preflight")["detail"] = "uv found, disk space OK"
-    _log(job, "Preflight OK — uv resolved and enough free disk space.")
+    detail = "disk space OK" if weights_only else "uv found, disk space OK"
+    _job_step(job, "preflight")["detail"] = detail
+    _log(job, f"Preflight OK — {detail}.")
 
 
 def _step_fetch_source(spec: SidecarSpec, job: dict) -> None:
@@ -2817,11 +2848,8 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
     )
 
 
-def _step_verify(spec: SidecarSpec, job: dict) -> None:
-    checkout = managed_checkout(spec)
+def _probe_venv_import(spec: SidecarSpec, checkout: Path) -> None:
     py = _venv_python(checkout / ".venv")
-    _log(job, f"Verifying `import {spec.probe_module}` inside the venv …")
-    (checkout / _PREVIOUS_MARKER).unlink(missing_ok=True)
     try:
         probe = (
             _expand(spec.probe_code, checkout)
@@ -2846,6 +2874,13 @@ def _step_verify(spec: SidecarSpec, job: dict) -> None:
             "partial installs. If it keeps failing, use the manual install in "
             "the engine docs.",
         )
+
+
+def _step_verify(spec: SidecarSpec, job: dict) -> None:
+    checkout = managed_checkout(spec)
+    _log(job, f"Verifying `import {spec.probe_module}` inside the venv …")
+    (checkout / _PREVIOUS_MARKER).unlink(missing_ok=True)
+    _probe_venv_import(spec, checkout)
     _job_step(job, "verify")["detail"] = f"import {spec.probe_module} OK"
     marker_text = f"{spec.probe_module}\n"
     if spec.install_revision:

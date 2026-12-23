@@ -30,7 +30,7 @@ def test_previous_cosyvoice_marker_preserves_working_install(monkeypatch, tmp_pa
 
 @pytest.mark.parametrize("uv_fails,needs_rocm", [(True, False), (False, False), (False, True)])
 def test_partial_cosyvoice_upgrade_keeps_legacy_python(monkeypatch, tmp_path, uv_fails, needs_rocm):
-    """Missing weights must not turn a Python upgrade into a destructive repair."""
+    """A stale marker must not hide a missing dependency or risk the old interpreter."""
     from pathlib import Path
     from types import SimpleNamespace
 
@@ -49,6 +49,7 @@ def test_partial_cosyvoice_upgrade_keeps_legacy_python(monkeypatch, tmp_path, uv
     marker = original / si._INSTALL_COMPLETE_MARKER
     marker.write_bytes(b"cosyvoice\nrocm-routing-v5\n")
     monkeypatch.setattr(si, "_source_present", lambda *_: True)
+    monkeypatch.setattr(si, "_extra_source_present", lambda *_: True)
     monkeypatch.setattr(si, "_weights_present", lambda *_: False)
     monkeypatch.setattr(si, "_spec_rocm_torch_args", lambda _: ["rocm"] if needs_rocm else None)
     monkeypatch.setattr(si, "_venv_torch_is_rocm", lambda _: False)
@@ -60,6 +61,8 @@ def test_partial_cosyvoice_upgrade_keeps_legacy_python(monkeypatch, tmp_path, uv
     def probe(argv, **kwargs):
         if "-I" in argv:
             return SimpleNamespace(returncode=0, stdout="3.10")
+        if argv[0] == str(old_python):
+            return SimpleNamespace(returncode=1, stderr=b"ModuleNotFoundError: No module named 'gdown'")
         return SimpleNamespace(returncode=0)
 
     destinations = []
@@ -93,7 +96,9 @@ def test_partial_cosyvoice_upgrade_keeps_legacy_python(monkeypatch, tmp_path, uv
 
 
 def test_cosyvoice_resumes_only_missing_weights_in_place(monkeypatch, tmp_path):
-    """A retry reuses partial weights and keeps the tested Python 3.10 environment."""
+    """A retry verifies the old environment and reuses partial weights without uv."""
+    from types import SimpleNamespace
+
     from services import sidecar_install as si
 
     spec = si.SPECS["cosyvoice"]
@@ -110,7 +115,17 @@ def test_cosyvoice_resumes_only_missing_weights_in_place(monkeypatch, tmp_path):
     monkeypatch.setattr(si, "_weights_present", lambda *_: False)
     monkeypatch.setattr(si, "_spec_rocm_torch_args", lambda _: None)
     monkeypatch.setattr(si, "_existing_venv_compatible", lambda *_: False)
-    monkeypatch.setattr(si, "_step_preflight", lambda *_: None)
+    checks = []
+
+    def probe(argv, **kwargs):
+        assert argv[:2] == [str(python), "-c"]
+        assert "cosyvoice.dataset.processor" in argv[2]
+        checks.append("import")
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(si.subprocess, "run", probe)
+    monkeypatch.setattr(si, "_locate_uv", lambda: None)
+    monkeypatch.setattr(si, "disk_space_error", lambda *a, **kw: checks.append("disk"))
     monkeypatch.setattr(si, "_step_persist", lambda *_: None)
     for step in ("fetch_source", "create_venv", "install_deps", "verify"):
         monkeypatch.setattr(si, "_step_" + step, lambda *_: pytest.fail("unexpected rebuild"))
@@ -127,6 +142,8 @@ def test_cosyvoice_resumes_only_missing_weights_in_place(monkeypatch, tmp_path):
         job = si._new_job(spec.engine_id)
         si._run_install(spec, job)
         assert job["state"] == expected
+        assert sorted(checks) == ["disk", "import"]
+        checks.clear()
     assert not (tmp_path / ".voicestudio-generations").exists()
     assert marker.read_bytes() == b"cosyvoice\nrocm-routing-v5\n"
     assert python.read_bytes() == b"python3.10"

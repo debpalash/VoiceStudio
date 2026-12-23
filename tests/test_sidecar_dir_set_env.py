@@ -99,3 +99,41 @@ def test_other_keys_still_accept_plain_values(client):
         os.environ.pop("TRANSLATE_MODEL", None)
         from core import prefs
         prefs.delete("env.TRANSLATE_MODEL")
+
+
+def test_settings_during_promotion_keeps_live_and_saved_path_together(client, tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from core import prefs
+    from services import sidecar_install as installer
+
+    c, auth_dir = client
+    spec = next(spec for spec in installer.SPECS.values() if spec.env_var == KEY)
+    managed, manual = tmp_path / "managed", str(tmp_path / "manual")
+    monkeypatch.setattr(installer, "managed_checkout", lambda _: managed)
+    token = _authorize(auth_dir, manual)
+    saved, attempted, completed = Event(), Event(), Event()
+    real_set = prefs.set_
+
+    def pause_after_save(key, value):
+        real_set(key, value)
+        if key == f"env.{KEY}" and value == str(managed):
+            saved.set()
+            assert attempted.wait(5)
+            # A serialized Settings write must wait until promotion finishes.
+            completed.wait(0.25)
+
+    def select_manual():
+        assert saved.wait(5)
+        attempted.set()
+        response = c.post("/system/set-env", json={"key": KEY, "authorization": token})
+        completed.set()
+        assert response.status_code == 200
+
+    monkeypatch.setattr(prefs, "set_", pause_after_save)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(select_manual)
+        installer._persist(spec)
+        pending.result(timeout=5)
+    assert os.environ[KEY] == prefs.get(f"env.{KEY}") == manual
