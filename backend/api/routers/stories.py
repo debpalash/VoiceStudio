@@ -197,10 +197,10 @@ async def stories_soundtrack(body: Soundtrack, request: Request):
     """Export a dialogue-aware soundtrack without replacing the narration."""
     from api.routers.generation import reserve_history_takes
 
-    ids = [cue.track_id for cue in body.effects if cue.track_id is not None]
+    takes = [(cue.track_id, "sfx") for cue in body.effects if cue.track_id is not None]
     if body.music:
-        ids.append(body.music)
-    with reserve_history_takes(ids):
+        takes.append((body.music, "music"))
+    with reserve_history_takes(takes):
         return await _export_soundtrack(body, request)
 
 

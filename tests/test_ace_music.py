@@ -225,9 +225,38 @@ def test_worker_score_capture_is_optional(monkeypatch, tmp_path, bad_state):
         assert score.read_text(encoding="utf-8") == notation
 
 
+@pytest.fixture
+def music_history(monkeypatch, tmp_path):
+    import sqlite3
+    from contextlib import contextmanager
+    from api.routers import generation, music
+
+    db = tmp_path / "history.db"
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "CREATE TABLE generation_history (id TEXT PRIMARY KEY, text TEXT, mode TEXT, "
+            "audio_path TEXT, instruct TEXT, seed INTEGER, starred INTEGER, created_at REAL)"
+        )
+
+    @contextmanager
+    def connection():
+        conn = sqlite3.connect(db)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    monkeypatch.setattr(generation, "db_conn", connection)
+    monkeypatch.setattr(music, "db_conn", connection)
+    monkeypatch.setattr(generation, "OUTPUTS_DIR", str(tmp_path))
+    return connection
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("disappear_during_render", [False, True])
-async def test_unreadable_extension_source_returns_fixed_422(monkeypatch, tmp_path, disappear_during_render):
+async def test_unreadable_extension_source_returns_fixed_422(monkeypatch, tmp_path, disappear_during_render, music_history):
     from unittest.mock import AsyncMock
 
     import numpy as np
@@ -266,9 +295,7 @@ async def test_unreadable_extension_source_returns_fixed_422(monkeypatch, tmp_pa
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("fails", [False, True])
-async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeypatch, tmp_path, fails):
-    import sqlite3
-    from contextlib import contextmanager
+async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeypatch, tmp_path, fails, music_history):
     from unittest.mock import AsyncMock
 
     import numpy as np
@@ -279,27 +306,10 @@ async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeyp
     from engines import ace_music
     from services import model_acceptance, watermark
 
-    db = tmp_path / "history.db"
-    with sqlite3.connect(db) as conn:
-        conn.execute(
-            "CREATE TABLE generation_history (id TEXT PRIMARY KEY, text TEXT, mode TEXT, "
-            "audio_path TEXT, instruct TEXT, seed INTEGER, starred INTEGER, created_at REAL)"
-        )
-
-    @contextmanager
-    def connection():
-        conn = sqlite3.connect(db)
-        conn.row_factory = sqlite3.Row
-        try:
-            yield conn
-            conn.commit()
-        finally:
-            conn.close()
-
     def insert(track_id, created_at):
         path = tmp_path / f"{track_id}.wav"
         sf.write(path, np.zeros((48000, 2), dtype=np.float32), 48000)
-        with connection() as conn:
+        with music_history() as conn:
             conn.execute(
                 "INSERT INTO generation_history VALUES (?, 'Jazz', 'music', ?, '{}', 1, 0, ?)",
                 (track_id, path.name, created_at),
@@ -308,9 +318,6 @@ async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeyp
 
     source = insert("source", 1)
     newest = insert("newest", 2)
-    monkeypatch.setattr(generation, "db_conn", connection)
-    monkeypatch.setattr(music, "db_conn", connection)
-    monkeypatch.setattr(generation, "OUTPUTS_DIR", str(tmp_path))
     monkeypatch.setattr(generation, "_history_cap", lambda: 1)
     monkeypatch.setattr(model_acceptance, "ensure_accepted", lambda _: None)
     monkeypatch.setattr(ace_music, "installed", lambda: True)
@@ -320,13 +327,13 @@ async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeyp
     def export_source(track_id):
         # Retention can race even the initial source lookup.
         generation._prune_history_over_cap()
-        assert source.exists() and not newest.exists()
+        assert source.exists() and newest.exists()
         return lookup(track_id)
 
     def render(**_):
         rival = insert("concurrent", 3)
         generation._prune_history_over_cap()
-        assert source.exists() and not rival.exists()
+        assert source.exists() and rival.exists() and not newest.exists()
         if fails:
             raise RuntimeError("Worker failed")
         return torch.zeros((2, 4800))
@@ -339,7 +346,7 @@ async def test_extension_reserves_source_until_read_and_releases_on_exit(monkeyp
     def read(path, duration):
         rival = insert("read_rival", 4)
         generation._prune_history_over_cap()
-        assert source.exists() and not rival.exists()
+        assert source.exists() and rival.exists() and not (tmp_path / "concurrent.wav").exists()
         return read_source(path, duration)
 
     async def finalize(audio, rate, **_):

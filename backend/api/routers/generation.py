@@ -16,7 +16,7 @@ from core.render_trace import timed as _render_timed
 import threading
 import traceback
 from pathlib import Path
-from typing import Annotated, Optional, Literal
+from typing import Annotated, Iterable, Optional, Literal
 from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Depends, Request, Query
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
@@ -3427,16 +3427,40 @@ def _history_cap() -> int:
     return max(0, cap)
 
 
-# Long-form soundtrack exports temporarily protect their selected takes from
+# Music extensions and soundtrack exports temporarily protect their inputs from
 # automatic retention. Reference counts support overlapping exports.
 _history_retention_lock = threading.Lock()
 _history_retention_holds: Counter[str] = Counter()
 
 
 @contextlib.contextmanager
-def reserve_history_takes(ids):
-    held = set(ids)
+def reserve_history_takes(takes: Iterable[tuple[str, str]]):
+    """Hold existing audio of the requested mode until the caller finishes.
+
+    Validate against the library while serialized with pruning. The caller
+    still resolves its inputs and reports any missing or invalid source.
+    """
+    # A recovery-only music file has no history row to prune. Preserve its
+    # existing direct-file recovery path even if history storage is broken.
+    requested = {
+        (track_id, mode) for track_id, mode in takes
+        if not (mode == "music" and recovery_path(track_id) is not None)
+    }
+    held: set[str] = set()
     with _history_retention_lock:
+        if requested:
+            with db_conn() as conn:
+                for track_id, mode in requested:
+                    row = conn.execute(
+                        "SELECT audio_path FROM generation_history WHERE id=? AND mode=?",
+                        (track_id, mode),
+                    ).fetchone()
+                    if not row:
+                        continue
+                    audio_path = row["audio_path"]
+                    path = _safe_output_path(audio_path)
+                    if path and os.path.isfile(path) and (mode != "music" or audio_path.endswith(".wav")):
+                        held.add(track_id)
         _history_retention_holds.update(held)
     try:
         yield
@@ -3452,7 +3476,8 @@ def _prune_history_over_cap(*, keep_id: str | None = None) -> int:
     """Retention: keep the newest ``_history_cap()`` takes; delete the oldest
     UNstarred rows over the cap plus their WAVs (via the unreferenced guard).
     Starred takes are never pruned — even when they alone exceed the cap.
-    The currently generated take is retained until a later generation.
+    The currently generated take is retained until a later generation. Held
+    victims are deferred until a later prune instead of evicting newer rows.
     Returns the number of rows pruned."""
     cap = _history_cap()
     if cap <= 0:
@@ -3464,17 +3489,16 @@ def _prune_history_over_cap(*, keep_id: str | None = None) -> int:
             excess = total - cap
             if excess <= 0:
                 return 0
-            protected = set(_history_retention_holds)
-            if keep_id is not None:
-                protected.add(keep_id)
-            # At most len(protected) candidates can be reserved. Keep the
-            # query fixed even when many exports overlap on a small SQLite build.
+            # Select the same oldest unstarred victims as ordinary retention,
+            # then defer held ones. A hold must not redirect eviction to a
+            # newer take that otherwise would have survived.
             candidates = conn.execute(
                 "SELECT id, audio_path FROM generation_history "
-                "WHERE COALESCE(starred, 0)=0 ORDER BY created_at ASC LIMIT ?",
-                (excess + len(protected),),
+                "WHERE COALESCE(starred, 0)=0 AND (? IS NULL OR id != ?) "
+                "ORDER BY created_at ASC LIMIT ?",
+                (keep_id, keep_id, excess),
             ).fetchall()
-            victims = [row for row in candidates if row["id"] not in protected][:excess]
+            victims = [row for row in candidates if row["id"] not in _history_retention_holds]
             if not victims:
                 return 0
             victim_ids = [r["id"] for r in victims]

@@ -277,7 +277,7 @@ async def generate(song: Song, request: Request):
     # Retention may run in another request while the model generates a new
     # section. Keep the source until its samples are part of the new waveform.
     reservation = (
-        reserve_history_takes([song.source_track])
+        reserve_history_takes([(song.source_track, "music")])
         if song.operation == "extend" and song.source_track is not None
         else contextlib.nullcontext()
     )

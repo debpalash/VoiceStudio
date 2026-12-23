@@ -138,7 +138,8 @@ audio and joins a freshly generated section with a half-second crossfade. Edit
 the description or lyrics for the new section and choose its added duration.
 Extended tracks are limited to 600 seconds. The new section is generated from
 the instructions; the model does not infer a musical continuation from the
-original waveform.
+original waveform. Automatic history cleanup defers eviction of a source
+track while its extension is running.
 
 New tracks generated with the **ABC** option retain the generated notation when
 the score can be recovered. If the notation is unavailable, the finished audio

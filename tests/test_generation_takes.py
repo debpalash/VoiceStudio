@@ -315,9 +315,11 @@ def test_prune_handles_more_reserved_takes_than_sql_bind_slots(api, monkeypatch)
         return conn
 
     monkeypatch.setitem(gen.ensure_schema.__globals__, "get_db", limited_db)
-    with gen.reserve_history_takes(["t0", "t1", "missing"]), gen.reserve_history_takes(["t1"]):
-        assert gen._prune_history_over_cap(keep_id="t4") == 2
-    assert [wav.exists() for wav in wavs] == [True, True, False, False, True]
+    with gen.reserve_history_takes([("t0", "clone"), ("t1", "clone"), ("missing", "clone")]), gen.reserve_history_takes([("t1", "clone")]):
+        assert gen._prune_history_over_cap(keep_id="t4") == 0
+        assert all(wav.exists() for wav in wavs)
+    assert gen._prune_history_over_cap(keep_id="t4") == 2
+    assert [wav.exists() for wav in wavs] == [False, False, True, True, True]
 
 
 def test_prune_keeps_wav_shared_with_surviving_row(api, monkeypatch):
@@ -603,7 +605,7 @@ def test_soundtrack_preserves_inputs_during_cue_generation_and_releases_afterwar
         # Simulate another client's generation/retention while this cue runs.
         gen._prune_history_over_cap()
         assert music.exists() and cue.exists()
-        assert not other.exists()
+        assert other.exists()  # an export cannot redirect pruning onto a newer take
         generated.append(req.prompt)
         if fails and len(generated) == 2:
             raise HTTPException(503, detail={"code": "sfx_timeout"})
@@ -635,6 +637,35 @@ def test_soundtrack_preserves_inputs_during_cue_generation_and_releases_afterwar
     assert generated == ["Thunder", "Rain"]
     assert music.exists() and cue.exists()  # no new history rows to prune
     with sqlite3.connect(str(dbf)) as conn:
-        assert {row[0] for row in conn.execute("SELECT id FROM generation_history")} == {"music", "cue"}
-    assert gen._prune_history_over_cap() == 1  # reservations released
-    assert not music.exists() and cue.exists()
+        assert {row[0] for row in conn.execute("SELECT id FROM generation_history")} == {"music", "cue", "other"}
+    assert gen._prune_history_over_cap() == 2  # reservations released
+    assert not music.exists() and not cue.exists() and other.exists()
+
+
+def test_soundtrack_invalid_source_cannot_reserve_unrelated_take(api, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api.routers import stories
+
+    _, dbf, outdir, gen = api
+    monkeypatch.setattr(gen, "_history_cap", lambda: 1)
+    wrong_mode = _insert_take(dbf, outdir, "speech", 1.0)
+    newer = _insert_take(dbf, outdir, "newer", 2.0)
+    narration = outdir / "story_example.mp3"
+    narration.write_bytes(b"narration")
+    lookup = stories.soundtrack_sources
+
+    def sources(body):
+        gen._prune_history_over_cap()
+        assert not wrong_mode.exists() and newer.exists()
+        return lookup(body)
+
+    monkeypatch.setattr(stories, "soundtrack_sources", sources)
+    monkeypatch.setattr(stories, "find_ffmpeg", lambda: "ffmpeg")
+    app = FastAPI()
+    app.include_router(stories.router)
+    client = TestClient(app, client=("127.0.0.1", 50000))
+    response = client.post("/stories/soundtrack", json={
+        "narration": narration.name, "music": "speech",
+    })
+    assert response.status_code == 404

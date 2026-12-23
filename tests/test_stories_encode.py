@@ -13,6 +13,30 @@ from api.routers import stories
 from services.ffmpeg_utils import find_ffmpeg
 
 
+@pytest.fixture
+def empty_history(monkeypatch, tmp_path):
+    """The isolated route tests mock source lookup but still validate holds."""
+    import sqlite3
+    from contextlib import contextmanager
+    from api.routers import generation
+
+    db = tmp_path / "history.sqlite3"
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE generation_history (id TEXT, mode TEXT, audio_path TEXT)")
+
+    @contextmanager
+    def connection():
+        conn = sqlite3.connect(db)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    monkeypatch.setattr(generation, "db_conn", connection)
+
+
 def _app():
     app = FastAPI()
     app.include_router(stories.router)
@@ -88,7 +112,7 @@ def test_soundtrack_ducks_music_and_keeps_narration_duration(tmp_path):
     assert level(2.7, 2.9) > level(1.4, 1.8) * 2
 
 
-def test_soundtrack_rejects_cues_outside_narration(monkeypatch):
+def test_soundtrack_rejects_cues_outside_narration(monkeypatch, empty_history):
     from services import ffmpeg_utils
 
     monkeypatch.setattr(stories, "find_ffmpeg", lambda: "ffmpeg")
@@ -191,7 +215,7 @@ def test_m4b_soundtrack_preserves_chapters_and_optional_cover(tmp_path, with_cov
     ("story_sample.mp3", "soundtrack.mp3", "audio/mpeg"),
     ("audiobook_sample.m4b", "soundtrack.m4b", "audio/mp4"),
 ])
-def test_soundtrack_uses_fixed_export_names(monkeypatch, narration, filename, mime):
+def test_soundtrack_uses_fixed_export_names(monkeypatch, narration, filename, mime, empty_history):
     from pathlib import Path
     from services import ffmpeg_utils
 
@@ -252,7 +276,7 @@ def test_soundtrack_command_restricts_every_input_even_with_custom_ffmpeg_path()
     assert local_inputs_only(cmd, tool="ffmpeg") == cmd  # run_ffmpeg also applies the guard
 
 
-def test_soundtrack_missing_duration_reports_media_tools_repair(monkeypatch, tmp_path):
+def test_soundtrack_missing_duration_reports_media_tools_repair(monkeypatch, tmp_path, empty_history):
     from services import ffmpeg_utils
 
     narration = tmp_path / "story_fixture.mp3"
