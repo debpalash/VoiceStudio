@@ -36,6 +36,7 @@ Voice cloning, conversion, music and narration each gain a way to check the resu
 ### Fixed
 
 - Importing a PDF into Audiobook keeps words apart that used to run together, and the PDF reader includes the latest fixes for files crafted to use up memory (#4930)
+- Windows setup stops waiting if the optional command-line PATH helper stalls (#4932)
 - Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
 - Audiobook imports stop reading oversized or booby-trapped EPUB files before they can fill memory (#4923) — thanks @nikhilxbuild!
 - Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
@@ -89,6 +90,7 @@ Voice cloning, conversion, music and narration each gain a way to check the resu
 ### Fixed
 
 - Importing a PDF into Audiobook keeps words apart that used to run together, and the PDF reader includes the latest fixes for files crafted to use up memory (#4930)
+- Windows setup stops waiting if the optional command-line PATH helper stalls (#4932)
 - Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
 - Audiobook imports stop reading oversized or booby-trapped EPUB files before they can fill memory (#4923) — thanks @nikhilxbuild!
 - Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
