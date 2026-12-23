@@ -57,10 +57,23 @@ def test_only_a_json_refusal_counts_as_an_intake(status, content_type, body, cod
     assert seen == [("/api/public/v1/app-events", b"{}", None)]
 
 
-@pytest.mark.parametrize("status,code", [(202, 0), (401, 1), (400, 1), (405, 1)])
-def test_a_packaged_key_must_still_be_accepted(status, code, tmp_path, capsys):
+TOO_OLD = {"accepted": 0, "dropped": [{"index": 0, "reason": "too_old"}], "warnings": []}
+
+
+@pytest.mark.parametrize("status,reply,code", [
+    (202, TOO_OLD, 0),
+    (202, {}, 1),
+    (202, [], 1),
+    (202, {"accepted": 1, "dropped": []}, 1),
+    (202, {"accepted": 0, "dropped": [{"index": 0, "reason": "invalid"}]}, 1),
+    (202, {"accepted": 0, "dropped": [{"index": 0, "reason": "rate_limited"}]}, 1),
+    (401, {}, 1),
+    (400, {}, 1),
+    (405, {}, 1),
+])
+def test_a_packaged_key_must_still_be_accepted(status, reply, code, tmp_path, capsys):
     config = tmp_path / "supermetry-app.generated.json"
-    with _server(status, "application/json", b"{}") as (host, seen):
+    with _server(status, "application/json", json.dumps(reply).encode()) as (host, seen):
         config.write_text(json.dumps({"app_id": "abcdef123456", "ingest_key": KEY, "host": host}), encoding="utf-8")
         assert intake.main(["--config", str(config)]) == code
     ((_, sent, key),) = seen

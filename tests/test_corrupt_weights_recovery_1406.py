@@ -357,6 +357,20 @@ def test_an_unrepairable_shard_says_what_to_do(mm, monkeypatch):
     assert calls["load"] == 1, "no point retrying a load whose repair failed"
 
 
+def test_shutdown_during_the_re_download_is_not_a_damaged_model(mm, monkeypatch):
+    def _repair(checkpoint, force=False):
+        mm.begin_shutdown()
+        return True
+
+    _drive_load(mm, monkeypatch, Exception(REPORTED))
+    monkeypatch.setattr(mm, "_repair_model_cache", _repair)
+    try:
+        with pytest.raises(mm.ModelLoadInterruptedByShutdown):
+            mm._load_model_sync()
+    finally:
+        mm.reset_shutdown_flag()
+
+
 def test_an_unrelated_exception_still_propagates(mm, monkeypatch):
     """The new clause is broad; this is what stops it becoming a catch-all."""
     _drive_load(mm, monkeypatch, ValueError("something else entirely"))

@@ -43,9 +43,16 @@ def key_problem(status: int, content_type: str, body: bytes) -> str | None:
     """Why this answer means the key does not work, or None if it does."""
     if status == 401:
         return "rejected the key (401); it was revoked or replaced"
-    if status != 202 or "json" not in content_type.lower():
+    if status != 202:
         return f"answered {status} to a well-formed report"
-    return None
+    try:
+        reply = json.loads(body)
+        settled = reply["accepted"] == 0 and [
+            (drop["index"], drop["reason"]) for drop in reply["dropped"]
+        ] == [(0, "too_old")]
+    except (ValueError, KeyError, TypeError):
+        settled = False
+    return None if settled else "answered 202 but did not drop the 1970 report as too old"
 
 
 def _expired_report(app_id: str) -> bytes:

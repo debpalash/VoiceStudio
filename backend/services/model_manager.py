@@ -3067,6 +3067,8 @@ def _load_model_sync():
             _set_loading("loading_weights", f"Loading TTS weights on {device}…")
             try:
                 return _load()
+            except ModelLoadInterruptedByShutdown:
+                raise  # its context is the damaged file, which is not why it stopped
             except Exception as exc2:
                 if not _is_corrupt_weights_error(exc2):
                     raise
