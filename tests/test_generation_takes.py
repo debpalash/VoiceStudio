@@ -304,6 +304,22 @@ def test_prune_spares_starred_and_deletes_files(api, monkeypatch):
         assert wavs[tid].exists(), f"{tid}'s WAV must remain"
 
 
+def test_prune_handles_more_reserved_takes_than_sql_bind_slots(api, monkeypatch):
+    _client, dbf, outdir, gen = api
+    monkeypatch.setattr(gen, "_history_cap", lambda: 3)
+    wavs = [_insert_take(dbf, outdir, f"t{i}", float(i)) for i in range(5)]
+
+    def limited_db():
+        conn = _connect(dbf)
+        conn.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 3)
+        return conn
+
+    monkeypatch.setitem(gen.ensure_schema.__globals__, "get_db", limited_db)
+    with gen.reserve_history_takes(["t0", "t1", "missing"]), gen.reserve_history_takes(["t1"]):
+        assert gen._prune_history_over_cap(keep_id="t4") == 2
+    assert [wav.exists() for wav in wavs] == [True, True, False, False, True]
+
+
 def test_prune_keeps_wav_shared_with_surviving_row(api, monkeypatch):
     _client, dbf, outdir, gen = api
     monkeypatch.setattr("core.prefs.get", lambda k, d=None: 2)

@@ -26,7 +26,8 @@ export interface Cue {
 }
 
 // English prose cues are recognised locally, avoiding another model installation.
-// Use the surrounding sentence as generation context and let the author review it.
+// The English phrases below are editable MOSS model prompts, not UI labels.
+// Keep them in the detected prose language regardless of the app locale.
 const sounds = [
   [/\b(?:footsteps?|boots? (?:crunched|clattered)|steps? echoed)\b/i, 'Footsteps'],
   [

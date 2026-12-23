@@ -1361,6 +1361,35 @@ def _record_phoneme_words(
     raw_tags(text[end:])
 
 
+def _phoneme_words_after_spelling(
+    text: str, words: list[tuple[str, str | None]],
+) -> list[tuple[str, str | None]]:
+    """Keep only phoneme tags that survive Generate's emitted SSML spelling.
+
+    Dictionary replacements and explicit overrides can insert or remove
+    spelling controls, so the state in the original input is insufficient.
+    Scan the actual prepared text without modifying the engine input.
+    """
+    if not words:
+        return []
+    tags = list(CMU_TAG_RE.finditer(text))
+    if len(tags) != len(words) or any(tag.group() != word[0] for tag, word in zip(tags, words)):
+        # A tag formed across replacement boundaries cannot be attributed
+        # reliably. A lexical check can be skipped rather than misattribute it.
+        return []
+    controls = iter(_SPELL_TAG_RE.finditer(text))
+    control = next(controls, None)
+    depth = 0
+    retained = []
+    for tag, word in zip(tags, words):
+        while control is not None and control.start() < tag.start():
+            depth = max(0, depth - 1) if control.group(1) else depth + 1
+            control = next(controls, None)
+        if not depth:
+            retained.append(word)
+    return retained
+
+
 def _apply_matcher_and_overrides(
     text: str,
     matcher,
@@ -1389,7 +1418,7 @@ def _apply_matcher_and_overrides(
     spell_depth = 0
 
     def apply(piece: str) -> str:
-        edits = [] if phoneme_words is not None and not spell_depth else None
+        edits = [] if phoneme_words is not None else None
         if lowers_phonemes and not spell_depth and "[" in piece:
             result = _apply_around_brackets(piece, matcher, literal_matcher, edits)
         else:
@@ -1415,15 +1444,15 @@ def _apply_matcher_and_overrides(
         if inline:
             replacement = _inline_replacement(m)
             out.append(replacement)
-            if phoneme_words is not None and not spell_depth:
+            if phoneme_words is not None:
                 _record_phoneme_words(replacement, [], phoneme_words)
         elif tag.lower() in named_tags and matcher is not None and (named := matcher(tag)) != tag:
             out.append(named)
-            if phoneme_words is not None and not spell_depth:
+            if phoneme_words is not None:
                 _record_phoneme_words(tag, [(0, len(tag), named)], phoneme_words)
         else:
             out.append(tag)
-            if phoneme_words is not None and not spell_depth:
+            if phoneme_words is not None:
                 _record_phoneme_words(tag, [], phoneme_words)
             spell = _SPELL_TAG_RE.fullmatch(tag)
             if spell is not None:
@@ -1789,6 +1818,8 @@ def speech_text_preparer(
         if not lowering:
             return spoken
         transcript = substitute(None)
-        return spoken if transcript == spoken else PreparedText(spoken, transcript, phoneme_words)
+        return spoken if transcript == spoken else PreparedText(
+            spoken, transcript, _phoneme_words_after_spelling(spoken, phoneme_words),
+        )
 
     return prepare

@@ -397,3 +397,37 @@ def test_initialisms_in_ordinary_brackets_match_the_spoken_transcript():
     prepare = speech_text_preparer(rows=[], engine="omnivoice", spell_initialisms=True)
     text = prepare("Read [Use HTTP here] GPU")
     assert str(text) == transcript_of(text) == "Read [Use H T T P here] G P U"
+
+
+@pytest.mark.parametrize("text, replacement, spoken, words", [
+    ("letters base [/spell] bass", _row("letters", "[spell]"),
+     "[spell] [B EY1 S] [/spell] [B EY1 S]", (("[B EY1 S]", "bass"),)),
+    ("[spell] end [B EY1 S] [/spell] bass", _row("end", "[/spell]"),
+     "[spell] [/spell] [B EY1 S] [/spell] [B EY1 S]", (("[B EY1 S]", None), ("[B EY1 S]", "bass"))),
+])
+def test_review_phoneme_words_follow_emitted_spelling_controls(text, replacement, spoken, words):
+    from services.generate_markup import plan_spans
+    from services.narration_check import GenerationReview
+    from services.pronunciation import speech_text_preparer
+
+    prepare = speech_text_preparer(engine="omnivoice", rows=[
+        replacement, _row("base", "B EY1 S", type="cmu", id="base"),
+        _row("bass", "B EY1 S", type="cmu", id="bass"),
+    ])
+    prepared = prepare(text)
+    # Synthesis still receives the very same text and spelling controls.
+    assert str(prepared) == spoken
+    assert prepared.phoneme_words == words
+    planned = plan_spans(str(prepared))
+    review = GenerationReview(prepared)
+    if len(words) == 1:
+        # The first tag is spelled as individual characters. Only the final
+        # intact phoneme tag maps to a word, even though both tags are equal.
+        expected = review._expected(planned[0].text)
+        assert expected.endswith("bass")
+        assert expected.count("bass") == 1
+    else:
+        # The first surviving tag was typed by the user, not lowered. The
+        # reviewer must not attach the later known word to this unknown tag.
+        assert review._expected(planned[0].text) is None
+    assert not review.phoneme_words

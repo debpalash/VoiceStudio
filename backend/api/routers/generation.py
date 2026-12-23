@@ -3464,27 +3464,26 @@ def _prune_history_over_cap(*, keep_id: str | None = None) -> int:
             excess = total - cap
             if excess <= 0:
                 return 0
-            protected = list(_history_retention_holds)
+            protected = set(_history_retention_holds)
             if keep_id is not None:
-                protected.append(keep_id)
-            placeholders = ",".join("?" for _ in protected)
-            victims = conn.execute(
+                protected.add(keep_id)
+            # At most len(protected) candidates can be reserved. Keep the
+            # query fixed even when many exports overlap on a small SQLite build.
+            candidates = conn.execute(
                 "SELECT id, audio_path FROM generation_history "
-                "WHERE COALESCE(starred, 0)=0 "
-                + (f"AND id NOT IN ({placeholders}) " if protected else "")
-                + "ORDER BY created_at ASC LIMIT ?",
-                (*protected, excess),
+                "WHERE COALESCE(starred, 0)=0 ORDER BY created_at ASC LIMIT ?",
+                (excess + len(protected),),
             ).fetchall()
+            victims = [row for row in candidates if row["id"] not in protected][:excess]
             if not victims:
                 return 0
             victim_ids = [r["id"] for r in victims]
             conn.executemany(
                 "DELETE FROM generation_history WHERE id=?", [(i,) for i in victim_ids]
             )
+            # These rows have already been deleted in this transaction.
             for r in victims:
-                _remove_wav_if_unreferenced(
-                    conn, r["audio_path"], exclude_ids=victim_ids, defer=doomed
-                )
+                _remove_wav_if_unreferenced(conn, r["audio_path"], defer=doomed)
         # Files go only after the row deletion has committed.
         _remove_deferred_wavs(doomed)
     logger.info("history retention: pruned %d takes over the %d cap", len(victims), cap)

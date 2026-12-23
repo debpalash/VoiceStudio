@@ -184,8 +184,9 @@ during speech, then restores its level during pauses.
 
 In Stories, **Suggest sound effects** uses the completed render's line timing
 and automatically finds common English prose sound cues, such as footsteps,
-doors, rain and thunder. Review and edit the proposed descriptions and cue
-times. You can also add your own effect descriptions in either workspace.
+doors, rain and thunder. The proposed descriptions are editable English prompts
+for MOSS, even when you use VoiceStudio in another language. Review their wording
+and cue times. You can also add your own effect descriptions in either workspace.
 Generating effects requires the optional MOSS-SoundEffect model. Effects
 created for a soundtrack use temporary audio files and are saved in the mixed
 export. Selected library tracks are protected from automatic history retention
