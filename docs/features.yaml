@@ -71,6 +71,8 @@ tts_engines:
     doc: docs/engines/qwen3-tts.md
   - id: ming-tts
     doc: docs/engines/ming-tts.md
+  - id: zonos3-small
+    doc: docs/engines/zonos3-small.md
   - id: pockettts
   - id: audiocpp
     doc: docs/engines/audio-cpp.md
