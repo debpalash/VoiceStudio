@@ -170,10 +170,14 @@ describe('recovery when the tray icon is missing', () => {
     // Windows can kill the process right after session-end returns, and an
     // installer force-kills it shortly after asking it to close.
     expect(source).toMatch(
-      /win\.on\('session-end', \(\) => \{[^}]*?sessionEnding = true;\s*diagnostics\?\.endSession\(\);/,
+      /win\.on\('session-end', \(\) => \{[^}]*?sessionEnding = true;\s*diagnostics\?\.endSession\(\);\s*supervisor\?\.endBackendRun\(\);/,
+    );
+    // macOS and Linux announce a shutdown through powerMonitor instead.
+    expect(source).toMatch(
+      /powerMonitor\.on\('shutdown', \(\) => \{\s*sessionEnding = true;\s*diagnostics\?\.endSession\(\);\s*supervisor\?\.endBackendRun\(\);\s*app\.quit\(\);/,
     );
     expect(source).toMatch(
-      /return quitPreparation;\r?\n(?:\s*\/\/[^\r\n]*\r?\n)*\s*diagnostics\?\.endSession\(\);\s*quitPreparation = \(async/,
+      /return quitPreparation;\r?\n(?:\s*\/\/[^\r\n]*\r?\n)*\s*diagnostics\?\.endSession\(\);\s*supervisor\?\.endBackendRun\(\);\s*quitPreparation = \(async/,
     );
   });
 

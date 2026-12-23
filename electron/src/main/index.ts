@@ -23,6 +23,7 @@ import {
   Menu,
   nativeImage,
   powerSaveBlocker,
+  powerMonitor,
   session,
   shell,
   Tray,
@@ -289,6 +290,7 @@ function beginOrderlyQuit(flushPersistence = true): Promise<void> {
   // An installer asks the app to close and force-kills it shortly after: an
   // orderly quit is not a crash even if the renderer flush outlasts that.
   diagnostics?.endSession();
+  supervisor?.endBackendRun();
   quitPreparation = (async () => {
     if (flushPersistence) await flushRendererPersistence();
     const teardown = tearDownNativeResources();
@@ -445,9 +447,10 @@ function createWindow(): BrowserWindow {
   win.on('session-end', () => {
     // Windows is logging off, shutting down or restarting: never hide the
     // window instead. Windows may end the process as soon as this returns,
-    // before the orderly quit runs, so retire the crash marker now.
+    // before the orderly quit runs, so retire the crash markers now.
     sessionEnding = true;
     diagnostics?.endSession();
+    supervisor?.endBackendRun();
   });
   win.on('close', (event) => {
     const action = decideWindowClose({
@@ -810,6 +813,18 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
           },
         });
         idleShutdown.start();
+      }
+
+      // macOS and Linux announce a shutdown here instead of `session-end`.
+      // Quit at once: the running-work question would hold the marker until
+      // the system ends the process.
+      if (process.platform !== 'win32') {
+        powerMonitor.on('shutdown', () => {
+          sessionEnding = true;
+          diagnostics?.endSession();
+          supervisor?.endBackendRun();
+          app.quit();
+        });
       }
 
       app.on('activate', () => {

@@ -779,6 +779,8 @@ class Reporter:
     def _session(self, records):
         if self.managed or self.session_retired:
             return
+        from core import run_end
+
         path = self.root / 'session.json'
         now = time.time()
         if self.marker_owned and self.marker_active_at is not None and 0 <= now-self.marker_active_at < 60:
@@ -792,7 +794,7 @@ class Reporter:
                     return  # A live concurrent process owns this marker.
                 active = previous.get('last_active_at', started)
                 identity = (previous.get('epoch'), pid, started)
-                if previous.get('epoch') == self.epoch and type(pid) is int and previous.get('clean') is not True and identity != self.recovered_marker and type(active) in (int,float) and math.isfinite(active) and self._recent(active*1000):
+                if previous.get('epoch') == self.epoch and type(pid) is int and previous.get('clean') is not True and not run_end.ended_deliberately(previous.get('run_id')) and identity != self.recovered_marker and type(active) in (int,float) and math.isfinite(active) and self._recent(active*1000):
                     if self.session_recovery is None or self.session_recovery[0] != identity:
                         fields = sanitize_props({'category':'backend_crash','stage':'startup','reason':'unclean_exit','source':'backend'},self.schema)
                         item = (self.epoch, fields, None, _app_version(previous.get('app_version')), int(active*1000))
@@ -813,7 +815,7 @@ class Reporter:
                 raise
             except (ValueError, TypeError, AttributeError, OverflowError, RecursionError):
                 pass  # Proven malformed evidence can be replaced; unread IO cannot.
-        _atomic(path, {'version':1,'epoch':self.epoch,'pid':os.getpid(),'started_at':self.started,'last_active_at':now,'app_version':self.app_version})
+        _atomic(path, {'version':1,'epoch':self.epoch,'pid':os.getpid(),'run_id':run_end.current_run_id(),'started_at':self.started,'last_active_at':now,'app_version':self.app_version})
         self.session_recovery = None
         self.marker_owned = True
         self.marker_active_at = now

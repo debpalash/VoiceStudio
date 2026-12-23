@@ -429,3 +429,23 @@ def test_prepare_shutdown_does_not_initialize_or_create_a_profile(session_report
     reports.prepare_shutdown()
     assert reports._reporter is None
     assert not (tmp_path / 'diagnostics').exists()
+
+
+@pytest.mark.parametrize(('ended', 'reported'), [(['run-1'], False), (['run-0'], True)])
+def test_session_the_desktop_app_ended_is_not_an_unclean_exit(
+    session_reporter, monkeypatch, tmp_path, ended, reported
+):
+    reports, old = session_reporter
+    listing = tmp_path / 'backend-ended-runs.json'
+    listing.write_text(json.dumps(ended), encoding='utf-8')
+    monkeypatch.setenv('OMNIVOICE_RUN_ID', 'run-1')
+    monkeypatch.setenv('OMNIVOICE_ENDED_RUNS', str(listing))
+    old.consent(True); old._tick()
+    # The process is then ended without retire_session(), as at Windows sign-out.
+    recovered = reports.Reporter(); recovered.schema = reports._schema()
+    try:
+        recovered._tick()
+        reasons = [row['props']['reason'] for row in saved(recovered)]
+        assert reasons == (['unclean_exit'] if reported else [])
+    finally:
+        recovered.shutdown()
