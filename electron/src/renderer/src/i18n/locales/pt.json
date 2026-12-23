@@ -492,7 +492,8 @@
     "failed": "Não foi possível alterar o mecanismo. Tente novamente.",
     "empty": "Ainda não há motores nem modelos para esta categoria.",
     "modelsInstalled": "{{installed}} de {{count}} instalados",
-    "dictation_enabled": "Ativar ditado"
+    "dictation_enabled": "Ativar ditado",
+    "asr_enabled": "Ativar fala para texto"
   },
   "modelMaintenance": {
     "freeSpace": "Libere mais {{size}} para concluir a instalação.",
@@ -2742,6 +2743,7 @@
     "free_space": "{{free}} GiB livres nesta unidade; o ambiente de execução precisa de pelo menos {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "A conversão de fala para texto está desativada.",
     "add_file": "Adicionar arquivo de modelo…",
     "message": "Nenhum modelo de fala para texto está instalado — este recurso precisa de um para transcrever áudio.",
     "download": "Baixar {{label}}",

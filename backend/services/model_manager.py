@@ -2516,8 +2516,11 @@ def should_preload_tts_asr() -> bool:
     TTS and ASR together, which can leave the desktop waiting indefinitely at
     model startup. Recognition engines remain available through lazy loading.
     """
-    preload_requested = _env_flag("OMNIVOICE_PRELOAD_TTS_ASR")
-    return True if preload_requested else False
+    if not _env_flag("OMNIVOICE_PRELOAD_TTS_ASR"):
+        return False
+    from services.asr_backend import asr_enabled
+
+    return asr_enabled()
 
 
 def _is_incomplete_cache_error(exc: BaseException) -> bool:
@@ -3266,6 +3269,12 @@ def _load_model_sync():
             if not _is_corrupt_weights_error(e_corrupt):
                 raise
             _model = _recover_corrupt_weights(e_corrupt)
+
+        # A clone without a transcript may load a recognizer: only while the
+        # speech-to-text switch is on (#4959).
+        from services.asr_backend import asr_enabled
+
+        _model.reference_asr_allowed = asr_enabled
 
         if preload_asr:
             # Keep ASR outside `from_pretrained`: if its separate HF cache is

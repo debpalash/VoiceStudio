@@ -498,7 +498,8 @@
     "failed": "Nie można zmienić silnika. Spróbuj ponownie.",
     "empty": "Brak jeszcze silników i modeli w tej kategorii.",
     "modelsInstalled": "Zainstalowano {{installed}} z {{count}}",
-    "dictation_enabled": "Włącz dyktowanie"
+    "dictation_enabled": "Włącz dyktowanie",
+    "asr_enabled": "Włącz zamianę mowy na tekst"
   },
   "modelMaintenance": {
     "freeSpace": "Zwolnij jeszcze {{size}} na potrzeby instalacji.",
@@ -2762,6 +2763,7 @@
     "free_space": "{{free}} GiB wolnego miejsca na tym dysku; środowisko uruchomieniowe wymaga co najmniej {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "Zamiana mowy na tekst jest wyłączona.",
     "add_file": "Dodaj plik modelu…",
     "message": "Nie zainstalowano modelu zamiany mowy na tekst — ta funkcja wymaga go do transkrypcji dźwięku.",
     "download": "Pobierz {{label}}",

@@ -30,6 +30,7 @@ import logging
 import math
 import os
 import re
+import sys
 import contextlib
 import contextvars
 import functools
@@ -3962,7 +3963,69 @@ def active_backend_id() -> str:
 _ISOLATED_INSTANCES: dict[str, "ASRBackend"] = {}
 
 
+# ── Speech-to-text switch (#4959) ───────────────────────────────────────────
+#: Settings → Models → Speech to text. Absent means on.
+ASR_ENABLED_PREF = "asr_enabled"
+#: Machine-readable error id for "the user turned it off". Deliberately not
+#: ``asr_model_missing``: a client must offer to turn it on, not a download.
+ASR_DISABLED = "asr_disabled"
+
+
+def asr_enabled() -> bool:
+    """False only when the user turned speech to text off."""
+    from core import prefs
+
+    return prefs.get(ASR_ENABLED_PREF, True) is not False
+
+
+def asr_disabled_payload() -> dict | None:
+    """The typed refusal while speech to text is off, else None."""
+    if asr_enabled():
+        return None
+    payload = {
+        "error": ASR_DISABLED,
+        "missing_repo_id": None,
+        "reason": "disabled",
+        "recommended": None,
+    }
+    # Clients that do not know this id show the message, so it is always there.
+    return {**payload, "message": asr_model_missing_detail(payload)}
+
+
+def _ensure_asr_enabled() -> None:
+    """Every loader calls this, so no path can load a recognizer while off."""
+    disabled = asr_disabled_payload()
+    if disabled is not None:
+        raise ASRModelMissingError(disabled)
+
+
+def set_asr_enabled(enabled: bool) -> None:
+    """Persist the switch. Off also frees loaded recognizers; their files, and
+    the selected engine and model, stay as they are."""
+    from core import prefs
+
+    prefs.set_(ASR_ENABLED_PREF, bool(enabled))
+    if not enabled:
+        _release_all_asr()
+
+
+def _release_all_asr() -> None:
+    """Free every resident recognizer. One in use finishes first. Never raises."""
+    release_transcription_backend()
+    release_idle_capture_backend(0.0)
+    for backend in list(_ISOLATED_INSTANCES.values()):
+        try:
+            _unload_when_idle(backend)
+        except Exception:  # noqa: BLE001 — the switch is saved either way
+            logger.warning("could not unload an isolated recognizer", exc_info=True)
+    manager = sys.modules.get("services.model_manager")
+    model = getattr(manager, "model", None)
+    if getattr(model, "_asr_pipe", None) is not None:
+        model._asr_pipe = None  # a running call holds its own reference
+
+
 def get_active_asr_backend(*, asr_pipe=None) -> ASRBackend:
+    _ensure_asr_enabled()
     bid = active_backend_id()
     if bid == "pytorch-whisper":
         return PyTorchWhisperBackend(asr_pipe=asr_pipe)
@@ -4357,6 +4420,8 @@ def _installed_reference_fallbacks(
 ) -> list[ASRBackend]:
     """Return the strongest compatible local fallbacks without changing prefs."""
     fallbacks: list[ASRBackend] = []
+    if not asr_enabled():
+        return fallbacks
     selected_repos = {
         _fw_repo(str(getattr(item, "_model_name", "")))
         for item in selected
@@ -4874,6 +4939,7 @@ def get_sherpa_dictation_backend(model_id: str) -> "SherpaDictationBackend":
     from services.model_acceptance import ensure_accepted
     from services.performance_profiles import requested_tier
 
+    _ensure_asr_enabled()
     # Checked on every handout, cached or not, so revocation applies (#2689).
     spec = _sd.get_spec(model_id)
     ensure_accepted([spec.repo_id] if spec is not None else [])
@@ -5069,6 +5135,7 @@ def get_capture_asr_backend(*, skip_sherpa: bool = False) -> ASRBackend:
 def _select_capture_asr_backend(*, skip_sherpa: bool) -> ASRBackend:
     global _capture_backend, _capture_backend_key
 
+    _ensure_asr_enabled()
     _touch_capture()  # any handout resets the idle clock (#1101 class)
     # Atomic resolve+build so the preload thread and a WS session (which may
     # call get_sherpa_dictation_backend concurrently) can't both build a model.
@@ -5788,7 +5855,13 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
     so a payload here would trap the user in an un-installable CTA loop; the
     previous auto-download behaviour is the honest fallback. Never raises —
     a broken preflight must degrade to the old behaviour, not block ASR.
+
+    While the user has speech to text turned off, every purpose gets the
+    ``asr_disabled`` payload instead (#4959).
     """
+    disabled = asr_disabled_payload()
+    if disabled is not None:
+        return disabled
     try:
         if require_installed and purpose != "dictation":
             bid = backend_id or active_backend_id()
@@ -5898,6 +5971,9 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
 def asr_model_missing_detail(payload: dict) -> str:
     """Human-readable (English) fallback message for the typed payload —
     what legacy clients / logs see; the frontend renders its own i18n copy."""
+    if payload.get("error") == ASR_DISABLED:
+        return ("Speech to text is turned off. Turn it on in VoiceStudio on your computer: "
+                "Settings > Models > Speech to text.")
     if payload.get("reason") == "manual_install":
         if payload.get("missing_repo_id") in _OPTIONAL_LOCAL_ASR:
             return f"Configure local {payload['missing_repo_id']} weights in speech recognition setup."

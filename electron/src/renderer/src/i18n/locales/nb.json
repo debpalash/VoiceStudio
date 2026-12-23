@@ -937,7 +937,8 @@
     "failed": "Kunne ikke endre motor. Prøv igjen.",
     "empty": "Ingen motorer eller modeller for denne familien ennå.",
     "modelsInstalled": "{{installed}} av {{count}} installert",
-    "dictation_enabled": "Slå på diktering"
+    "dictation_enabled": "Slå på diktering",
+    "asr_enabled": "Slå på tale til tekst"
   },
   "modelMaintenance": {
     "freeSpace": "Frigjør ytterligere {{size}} for å installere.",
@@ -2823,6 +2824,7 @@
     "free_space": "{{free}} GiB ledig på denne stasjonen; minst {{needed}} GiB nødvendig for kjøretid"
   },
   "asr_missing": {
+    "off": "Tale til tekst er slått av.",
     "add_file": "Legg til modellfil…",
     "message": "Ingen tale-til-tekst-modell er installert – denne funksjonen trenger en for å transkribere lyd.",
     "download": "Last ned {{label}}",

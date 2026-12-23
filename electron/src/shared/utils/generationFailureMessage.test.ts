@@ -48,3 +48,13 @@ describe('generationFailureMessage', () => {
     expect(translate).not.toHaveBeenCalled();
   });
 });
+
+it('tells speech to text turned off apart from no model installed', () => {
+  const translate = (key: string) => key;
+  expect(generationFailureMessage({ error: 'asr_disabled' }, translate)).toBe('asr_missing.off');
+  const topic = { docs_topic: 'REFERENCE_STT_MISSING' };
+  const reason =
+    'Automatic reference transcription is off because speech to text is turned off. Provide one.';
+  expect(generationFailureMessage({ ...topic, reason }, translate)).toBe('asr_missing.off');
+  expect(generationFailureMessage(topic, translate)).toBe('tts_errors.reference_stt_missing');
+});

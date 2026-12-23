@@ -937,7 +937,8 @@
     "failed": "Tidak dapat menukar enjin. Cuba lagi.",
     "empty": "Tiada enjin atau model untuk keluarga ini lagi.",
     "modelsInstalled": "{{installed}} daripada {{count}} dipasang",
-    "dictation_enabled": "Aktifkan diktum"
+    "dictation_enabled": "Aktifkan diktum",
+    "asr_enabled": "Aktifkan pertuturan kepada teks"
   },
   "modelMaintenance": {
     "freeSpace": "Kosongkan {{size}} lagi untuk memasang.",
@@ -2823,6 +2824,7 @@
     "free_space": "{{free}} GiB bebas pada pemacu ini; sekurang-kurangnya {{needed}} GiB diperlukan untuk masa jalan"
   },
   "asr_missing": {
+    "off": "Pertuturan kepada teks dimatikan.",
     "add_file": "Tambah fail model…",
     "message": "Tiada model ucapan-ke-teks dipasang — ciri ini memerlukan satu untuk mentranskripsi audio.",
     "download": "Muat turun {{label}}",

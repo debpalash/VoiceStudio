@@ -937,7 +937,8 @@
     "failed": "Non se puido cambiar o motor. Téntao de novo.",
     "empty": "Aínda non hai motores nin modelos para esta familia.",
     "modelsInstalled": "{{installed}} de {{count}} instalados",
-    "dictation_enabled": "Activa o ditado"
+    "dictation_enabled": "Activa o ditado",
+    "asr_enabled": "Activar a voz a texto"
   },
   "modelMaintenance": {
     "freeSpace": "Libera {{size}} máis para completar a instalación.",
@@ -2823,6 +2824,7 @@
     "free_space": "{{free}} GiB libres nesta unidade; o contorno de execución precisa polo menos {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "A conversión de voz a texto está desactivada.",
     "add_file": "Engadir ficheiro de modelo…",
     "message": "Non hai instalado ningún modelo de voz a texto; esta función necesita un para transcribir o audio.",
     "download": "Descargar {{label}}",

@@ -944,7 +944,8 @@
     "failed": "Nu am putut schimba motorul. Încearcă din nou.",
     "empty": "Nu există încă motoare sau modele pentru această familie.",
     "modelsInstalled": "{{installed}} din {{count}} instalate",
-    "dictation_enabled": "Activarea funcției dictare"
+    "dictation_enabled": "Activarea funcției dictare",
+    "asr_enabled": "Activează vorbirea în text"
   },
   "modelMaintenance": {
     "freeSpace": "Eliberează încă {{size}} pentru instalare.",
@@ -2843,6 +2844,7 @@
     "free_space": "{{free}} GiB liber pe această unitate; cel puțin {{needed}} GiB necesar pentru timpul de execuție"
   },
   "asr_missing": {
+    "off": "Conversia vorbirii în text este dezactivată.",
     "add_file": "Adaugă fișier de model…",
     "message": "Nu este instalat niciun model de vorbire în text — această caracteristică are nevoie de unul pentru a transcrie audio.",
     "download": "Descarcă {{label}}",

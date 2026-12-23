@@ -1623,6 +1623,7 @@ async def _transcribe_request(
     diagnostic_epoch = diagnostic_reports.inherited_grant()
     from services.asr_backend import (
         ASRModelMissingError,
+        asr_disabled_payload,
         asr_model_missing_detail,
         asr_model_missing_error,
         load_active_asr_backend,
@@ -1651,6 +1652,12 @@ async def _transcribe_request(
             param="timestamp_granularities", code="invalid_value",
         )
     want_words = response_format == "verbose_json" and "word" in granularities
+
+    # First: a named model that is not installed must not ask for a download
+    # while speech to text is off.
+    disabled = await asyncio.to_thread(asr_disabled_payload)
+    if disabled is not None:
+        raise HTTPException(status_code=409, detail=disabled)
 
     use_capture_asr = model == CAPTURE_ASR_MODEL
     # Off the loop: resolving can import sherpa_onnx for the first time.

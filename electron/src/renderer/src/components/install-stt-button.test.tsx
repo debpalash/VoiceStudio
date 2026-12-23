@@ -15,6 +15,7 @@ vi.mock('@/lib/api/client', () => ({
 }));
 vi.mock('@/router', () => ({ router: { navigate: mock.navigate } }));
 vi.mock('sonner', () => ({ toast: { success: mock.success, error: mock.error } }));
+vi.mock('@/hooks/use-backend-status', () => ({ useBackendStatus: () => ({ stage: 'ready' }) }));
 import { InstallSttButton } from './install-stt-button';
 
 const renderButton = () =>
@@ -76,4 +77,25 @@ it('reports a failed install request instead of failing silently', async () => {
   renderButton();
   fireEvent.click(screen.getByRole('button', { name: /speech-to-text/i }));
   await waitFor(() => expect(mock.error).toHaveBeenCalled());
+});
+
+it('offers to turn speech to text on instead of a model while it is off', async () => {
+  let enabled = false;
+  mock.api.mockImplementation((path: string) => {
+    if (path === '/engines/asr/enabled') {
+      enabled = true;
+      return Promise.resolve({ enabled });
+    }
+    if (path === '/engines')
+      return Promise.resolve({ asr: { active: 'whisperx', enabled, backends: [] } });
+    return Promise.resolve({ models: [], jobs: [], engine_available: true });
+  });
+  renderButton();
+  fireEvent.click(await screen.findByRole('button', { name: 'Enable speech to text' }));
+  await waitFor(() => expect(screen.queryByText('Speech to text is turned off.')).toBeNull());
+  expect(mock.api).toHaveBeenCalledWith(
+    '/engines/asr/enabled',
+    expect.objectContaining({ body: JSON.stringify({ enabled: true }) }),
+  );
+  expect(mock.api.mock.calls.some(([path]) => path === '/models/install')).toBe(false);
 });

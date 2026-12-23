@@ -161,7 +161,9 @@ All tabs work without pairing once on-device models are installed (see M2); the 
 6. **Dictate**
    - Hold/tap to record, stream to the host dictation WebSocket (ticket from
      `POST /api/auth/ws-ticket` when a session is used), show live transcript,
-     copy/share. Readiness from `GET /dictation/readiness`.
+     copy/share. Readiness from `GET /dictation/readiness`. When its `missing.error` is one
+     the app does not know (such as `asr_disabled`, speech to text turned off on the
+     computer), show `missing.message`.
 7. **Settings**
    - Connection (hosts, disconnect), Appearance (mode + palette per appearance,
      live preview), Language, Notifications, Privacy (analytics choice, what

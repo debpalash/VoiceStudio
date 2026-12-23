@@ -14,6 +14,7 @@ import {
 import type { TranscriptEntry } from '@shared/utils/transcriptionsStore';
 import { frameRms, rmsToLevel } from './level-meter';
 import { apiJson } from '@/lib/api/client';
+import { ASR_DISABLED } from '@/lib/speech-to-text';
 import { announceModelLicenceRequired } from '@/features/settings/model-license-contract';
 import { backendWebSocketUrl } from '@/lib/api/websocket';
 import { beginAppActivity } from '@/lib/app-activity';
@@ -23,13 +24,14 @@ export interface DictationState {
   stage: 'idle' | 'starting' | 'recording' | 'transcribing' | 'done' | 'error';
   text: string;
   modelStage?: string;
-  issue?: 'model' | 'microphone' | 'connection' | 'transcription' | 'storage';
+  issue?: 'off' | 'model' | 'microphone' | 'connection' | 'transcription' | 'storage';
   paused: boolean;
   /** Epoch ms when the microphone started delivering audio. */
   startedAt?: number;
 }
 interface Frame extends Partial<TranscriptEntry> {
   type: string;
+  kind?: string;
   final_kind?: string;
   stage?: string;
   model_silent?: boolean;
@@ -247,6 +249,10 @@ export class LiveDictation {
       return;
     }
     if (message.type === 'error') announceModelLicenceRequired(message);
+    if (message.type === 'error' && message.kind === ASR_DISABLED) {
+      this.fail('off');
+      return;
+    }
     if (message.type === 'error' || (message.model_silent && !message.text?.trim())) {
       this.fail('transcription');
       return;

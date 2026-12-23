@@ -937,7 +937,8 @@
     "failed": "Hindi maaaring baguhin ang engine. Subukan muli.",
     "empty": "Walang mga engine o modelo para sa pamilyang ito pa.",
     "modelsInstalled": "{{installed}} ng {{count}} naka-install",
-    "dictation_enabled": "Paganahin ang pagdidikta"
+    "dictation_enabled": "Paganahin ang pagdidikta",
+    "asr_enabled": "Paganahin ang pagsasalita-sa-text"
   },
   "modelMaintenance": {
     "freeSpace": "Magbakante pa ng {{size}} para makapag-install.",
@@ -2823,6 +2824,7 @@
     "free_space": "{{free}} GiB libreng sa drive na ito; hindi bababa sa {{needed}} GiB kailangan para sa runtime"
   },
   "asr_missing": {
+    "off": "Naka-off ang pagsasalita-sa-text.",
     "add_file": "Magdagdag ng file ng modelo…",
     "message": "Walang modelo ng pagsasalita-sa-text na naka-install — kailangan ng tampok na ito ang isa upang isalin ang audio.",
     "download": "Pag-download {{label}}",

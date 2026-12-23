@@ -937,7 +937,8 @@
     "failed": "Nem sikerült módosítani a motort, próbálja újra.",
     "empty": "Még nincsenek motorok vagy modellek ehhez a családhoz.",
     "modelsInstalled": "{{installed}} a {{count}} telepített",
-    "dictation_enabled": "Diktálás engedélyezése"
+    "dictation_enabled": "Diktálás engedélyezése",
+    "asr_enabled": "Beszédfelismerés engedélyezése"
   },
   "modelMaintenance": {
     "freeSpace": "A telepítéshez szabadíts fel még {{size}} helyet.",
@@ -2823,6 +2824,7 @@
     "free_space": "{{free}} GiB szabad ezen a meghajtón; legalább {{needed}} GiB szükséges a futtatáshoz"
   },
   "asr_missing": {
+    "off": "A beszédfelismerés ki van kapcsolva.",
     "add_file": "Modellfájl hozzáadása…",
     "message": "Nincs telepítve beszéd-szöveg átalakító modell – a funkció a hangok átírásához igényel egyet.",
     "download": "Letöltés {{label}}",

@@ -296,6 +296,9 @@ def _construct_model(stdout, progress: dict):
         )
     finally:
         unregister_listener(lid)
+    from services.asr_backend import asr_enabled
+
+    _model.reference_asr_allowed = asr_enabled
     # Record completion before announcing it: the heartbeat thread repeats
     # progress["percent"] until the load context exits, and a stale 0 sent
     # after this frame would move the reported progress backwards.

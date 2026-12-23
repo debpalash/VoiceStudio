@@ -120,6 +120,10 @@ class _ReferenceAsrNotInstalled(ValueError):
     diagnostic_expected = True
 
 
+class _ReferenceAsrTurnedOff(_ReferenceAsrNotInstalled):
+    """The user turned speech to text off, so no recognizer may be loaded."""
+
+
 @dataclass
 class VoiceClonePrompt:
     ref_audio_tokens: torch.Tensor  # (C, T)
@@ -706,6 +710,9 @@ class OmniVoice(PreTrainedModel):
     # ASR support (optional, for auto-transcription)
     # -------------------------------------------------------------------
 
+    #: Set by the host app: may a clone without a transcript load a recognizer?
+    reference_asr_allowed = None
+
     def load_asr_model(self, model_name: str = _DEFAULT_ASR_MODEL, revision=None):
         """Load a Whisper ASR model for reference audio transcription.
 
@@ -737,6 +744,13 @@ class OmniVoice(PreTrainedModel):
 
     def _load_cached_reference_asr(self):
         """Implicit cloning fallback may reuse local weights, never download them."""
+        allowed = self.reference_asr_allowed
+        if allowed is not None and not allowed():
+            raise _ReferenceAsrTurnedOff(
+                "Automatic reference transcription is off because speech to text is "
+                "turned off. Provide a matching reference transcript, or turn speech "
+                "to text on in Settings > Models > Speech to text, then try again."
+            )
         snapshot = _find_cached_reference_asr()
         if snapshot is None:
             raise _ReferenceAsrNotInstalled(

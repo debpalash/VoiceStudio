@@ -273,3 +273,9 @@ it('opens the licence dialog when dictation is refused for an unaccepted model',
   expect(seen).toHaveBeenCalledTimes(1);
   expect(live.getSnapshot().stage).toBe('error');
 });
+
+it('says speech to text is off instead of reporting a failed transcription', async () => {
+  await live.start(vi.fn());
+  Socket.instances[0].frame({ type: 'error', kind: 'asr_disabled', message: 'off' });
+  expect(live.getSnapshot()).toMatchObject({ stage: 'error', issue: 'off' });
+});

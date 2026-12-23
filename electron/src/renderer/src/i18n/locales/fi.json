@@ -937,7 +937,8 @@
     "failed": "Moottorin vaihto ei onnistunut. Yritä uudelleen.",
     "empty": "Tähän perheeseen ei ole vielä moottoreita tai malleja.",
     "modelsInstalled": "{{installed}} of {{count}} asennettu",
-    "dictation_enabled": "Sanelutoiminnon ottaminen käyttöön"
+    "dictation_enabled": "Sanelutoiminnon ottaminen käyttöön",
+    "asr_enabled": "Ota puheen muuntaminen tekstiksi käyttöön"
   },
   "modelMaintenance": {
     "freeSpace": "Vapauta asennusta varten vielä {{size}}.",
@@ -2823,6 +2824,7 @@
     "free_space": "{{free}} GiB vapaata tällä asemalla; vähintään {{needed}} GiB tarvitaan ajonaikaiseen käyttöön"
   },
   "asr_missing": {
+    "off": "Puheen muuntaminen tekstiksi on poissa käytöstä.",
     "add_file": "Lisää mallitiedosto…",
     "message": "Puheen muuntamista tekstiksi ei ole asennettuna – tämä ominaisuus tarvitsee sellaisen äänen transkriptiota varten.",
     "download": "Lataa {{label}}",

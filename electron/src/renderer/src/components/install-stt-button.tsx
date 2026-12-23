@@ -3,6 +3,7 @@ import { DownloadIcon, LoaderCircleIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { SpeechToTextOff, useSpeechToTextOff } from '@/components/speech-to-text-off';
 import { InstallProgress } from '@/components/model-install-progress';
 import { useModelInstall } from '@/hooks/use-model-install';
 import { apiJson, describeError } from '@/lib/api/client';
@@ -20,7 +21,13 @@ interface RecommendedModel {
  * host's curated preset lists and follows it inline; with nothing left to
  * install it opens the speech-to-text models, where one can be selected.
  */
-export function InstallSttButton({ repoId, onReady }: { repoId?: string; onReady?: () => void }) {
+export function InstallSttButton(props: { repoId?: string; onReady?: () => void }) {
+  // Nothing to install while speech to text is turned off: offer to turn it on.
+  if (useSpeechToTextOff()) return <SpeechToTextOff onEnabled={props.onReady} />;
+  return <InstallModelButton {...props} />;
+}
+
+function InstallModelButton({ repoId, onReady }: { repoId?: string; onReady?: () => void }) {
   const { t } = useTranslation();
   const [resolving, setResolving] = useState(false);
   const install = useModelInstall(repoId, {

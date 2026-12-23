@@ -165,6 +165,19 @@
     "title": "ArgosPackRequest",
     "type": "object"
    },
+   "AsrEnabledRequest": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "enabled"
+    ],
+    "title": "AsrEnabledRequest",
+    "type": "object"
+   },
    "AttestationBody": {
     "properties": {
      "basis": {
@@ -18771,6 +18784,43 @@
      }
     },
     "summary": "List Asr Backends"
+   }
+  },
+  "/engines/asr/enabled": {
+   "post": {
+    "description": "Turn speech to text on or off. Off frees loaded recognizers and refuses\nnew work with ``asr_disabled``; model files and the selection are kept.",
+    "operationId": "set_asr_enabled_engines_asr_enabled_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AsrEnabledRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Asr Enabled"
    }
   },
   "/engines/audiocpp/runtime/install": {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiJson, ApiError } from '@/lib/api/client';
+import { ASR_DISABLED } from '@/lib/speech-to-text';
 import { cloneSettingsStore, setCloneSetting } from '@/lib/store/clone-settings';
 import { beginAppActivity } from '@/lib/app-activity';
 
@@ -78,7 +79,7 @@ export function useReferenceTranscript(
             detail &&
             typeof detail === 'object' &&
             'error' in detail &&
-            detail.error === 'asr_model_missing' &&
+            (detail.error === 'asr_model_missing' || detail.error === ASR_DISABLED) &&
             !('reason' in detail && detail.reason === 'verification_failed');
           const offer = missing
             ? (detail as { recommended?: Partial<RecommendedAsrModel> }).recommended

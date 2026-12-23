@@ -16,6 +16,15 @@ backend-recommended model to download after an explicit click. It shows install
 progress, supports cancellation, and unlocks recording/upload when ready. If the
 dictation engine is unavailable, use Settings > Models > Dictation to recover it.
 
+**Settings > Models > Speech to text > Enable speech to text** turns the whole
+capability off or on; it is on by default. While it is off, transcription,
+dictation, dubbing transcription, voice conversion, narration checks and automatic
+reference transcripts do not run, and the API answers `409` with `asr_disabled`.
+The app says it is turned off and offers a button to turn it on. Loaded recognizers
+are released, one in use after it finishes. Downloaded models and the selected
+engine are kept, so turning it back on restores the previous setup without a
+download.
+
 The history pane appears after the first saved transcript. When a search finds no matches, **Clear search** restores the history. Keyboard focus returns to the search field, or to the expand button when the pane is collapsed.
 
 Results use the existing Tauri `omni_transcriptions` history format, shared reader

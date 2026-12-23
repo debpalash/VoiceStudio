@@ -492,7 +492,8 @@
     "failed": "Impossibile cambiare motore. Riprova.",
     "empty": "Nessun motore o modello per questa categoria al momento.",
     "modelsInstalled": "{{installed}} di {{count}} installati",
-    "dictation_enabled": "Attiva dettatura"
+    "dictation_enabled": "Attiva dettatura",
+    "asr_enabled": "Attiva da voce a testo"
   },
   "modelMaintenance": {
     "freeSpace": "Libera altri {{size}} per completare l’installazione.",
@@ -2742,6 +2743,7 @@
     "free_space": "{{free}} GiB liberi su questa unità; l’ambiente di esecuzione richiede almeno {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "La conversione da voce a testo è disattivata.",
     "add_file": "Aggiungi file modello…",
     "message": "Nessun modello di riconoscimento vocale è installato — questa funzione ne richiede uno per trascrivere l'audio.",
     "download": "Scarica {{label}}",

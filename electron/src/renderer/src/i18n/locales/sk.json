@@ -951,7 +951,8 @@
     "failed": "Nepodarilo sa zmeniť motor. Skúste to znova.",
     "empty": "Pre túto rodinu zatiaľ nie sú žiadne motory ani modely.",
     "modelsInstalled": "{{installed}} z {{count}} nainštalovaných",
-    "dictation_enabled": "Zapnutie diktovania"
+    "dictation_enabled": "Zapnutie diktovania",
+    "asr_enabled": "Zapnúť prevod reči na text"
   },
   "modelMaintenance": {
     "freeSpace": "Na inštaláciu uvoľnite ďalších {{size}}.",
@@ -2863,6 +2864,7 @@
     "free_space": "{{free}} GiB voľné miesto na tomto disku; aspoň {{needed}} GiB potrebné pre runtime"
   },
   "asr_missing": {
+    "off": "Prevod reči na text je vypnutý.",
     "add_file": "Pridať súbor modelu…",
     "message": "Nie je nainštalovaný žiadny model prevodu reči na text – táto funkcia ho vyžaduje na prepis zvuku.",
     "download": "Na stiahnutie {{label}}",

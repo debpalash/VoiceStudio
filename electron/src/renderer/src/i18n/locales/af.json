@@ -937,7 +937,8 @@
     "failed": "Kon nie verander die masjien. Probeer weer.",
     "empty": "Geen masjiene of modelle vir hierdie familie nog nie.",
     "modelsInstalled": "{{installed}} van {{count}} geïnstalleer",
-    "dictation_enabled": "Aktiveer dikte"
+    "dictation_enabled": "Aktiveer dikte",
+    "asr_enabled": "Aktiveer spraak-na-teks"
   },
   "modelMaintenance": {
     "freeSpace": "Maak nog {{size}} vry om te installeer.",
@@ -2823,6 +2824,7 @@
     "free_space": "{{free}} GiB vry op hierdie aandrywer; ten minste {{needed}} GiB nodig vir die looptyd"
   },
   "asr_missing": {
+    "off": "Spraak-na-teks is afgeskakel.",
     "add_file": "Voeg modellêer by…",
     "message": "Geen spraak-na-teks model is geïnstalleer nie - hierdie funksie benodig een om oudio te transkribeer.",
     "download": "Aflaai {{label}}",

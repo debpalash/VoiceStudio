@@ -1091,7 +1091,10 @@ def classify(reason: BaseException | str) -> str:
         return "BROKEN_VENV"
     # The reference clip has no transcript and no speech-to-text model exists to
     # write one (omnivoice.models.omnivoice._ReferenceAsrNotInstalled).
-    if "automatic reference transcription needs an installed speech-to-text" in low:
+    if (
+        "automatic reference transcription needs an installed speech-to-text" in low
+        or "automatic reference transcription is off because speech to text" in low
+    ):
         return "REFERENCE_STT_MISSING"
     # Last and narrowest-by-type: an engine imported a package that is not
     # installed. Every earlier no-module rule (encodings, omnivoice) wins first.

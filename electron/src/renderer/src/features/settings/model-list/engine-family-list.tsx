@@ -2,6 +2,8 @@ import { CaramelPreview } from '@/features/clone/caramel-sample';
 import { useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { engineFamilyState, useEngines } from '@/hooks/use-engines';
 import { describeError } from '@/lib/api/client';
@@ -24,7 +26,9 @@ import {
 } from './linking';
 import { useModelOps, type ModelOps } from './model-ops';
 import { describeJob } from './model-job';
-import { SettingsPageTitleContext } from '../settings-layout';
+import { SettingsPageTitleContext, SettingsRow } from '../settings-layout';
+import { Switch } from '@/components/ui/switch';
+import { setSpeechToText } from '@/lib/speech-to-text';
 import { modelRowActions, weightDownload } from './model-actions';
 import { ModelFailure, ModelGatedAccess } from './model-notices';
 import { ModelLine, SelectButton, modelFamilyItem } from './model-line';
@@ -334,6 +338,32 @@ function standaloneItem(ctx: Context, model: CatalogueModel): FamilyItem {
   });
 }
 
+function SpeechToTextSwitch({ enabled }: { enabled: boolean }) {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const change = async (next: boolean) => {
+    setBusy(true);
+    try {
+      await setSpeechToText(next, client);
+    } catch (error) {
+      toast.error(describeError(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SettingsRow id="asr-enabled" title={t('modelSettings.asr_enabled')}>
+      <Switch
+        aria-labelledby="asr-enabled"
+        checked={enabled}
+        disabled={busy}
+        onCheckedChange={(next) => void change(next)}
+      />
+    </SettingsRow>
+  );
+}
+
 /** Settings -> Models -> TTS / ASR: engines with their models, in one list. */
 export function EngineFamilyList({ family, footer }: { family: Family; footer?: ReactNode }) {
   const { t } = useTranslation();
@@ -393,6 +423,8 @@ export function EngineFamilyList({ family, footer }: { family: Family; footer?: 
                 </Button>
               ))}
             </div>
+          ) : family === 'asr' && state?.enabled !== undefined ? (
+            <SpeechToTextSwitch enabled={state.enabled} />
           ) : undefined
         }
         error={

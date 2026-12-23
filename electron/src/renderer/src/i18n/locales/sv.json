@@ -486,7 +486,8 @@
     "failed": "Kunde inte byta motor. Försök igen.",
     "empty": "Inga motorer eller modeller för den här kategorin ännu.",
     "modelsInstalled": "{{installed}} av {{count}} installerade",
-    "dictation_enabled": "Aktivera diktering"
+    "dictation_enabled": "Aktivera diktering",
+    "asr_enabled": "Aktivera tal till text"
   },
   "modelMaintenance": {
     "freeSpace": "Frigör ytterligare {{size}} för installationen.",
@@ -2722,6 +2723,7 @@
     "free_space": "{{free}} GiB ledigt på den här enheten; körmiljön behöver minst {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "Tal till text är avstängt.",
     "add_file": "Lägg till modellfil…",
     "message": "Ingen tal-till-text-modell är installerad — den här funktionen behöver en för att transkribera ljud.",
     "download": "Ladda ner {{label}}",

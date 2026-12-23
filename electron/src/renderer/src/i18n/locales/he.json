@@ -944,7 +944,8 @@
     "failed": "לא ניתן להחליף את המנוע, נסה שוב.",
     "empty": "אין מנועים או דגמים עבור המשפחה הזו עדיין.",
     "modelsInstalled": "{{installed}} מתוך {{count}} מותקנים",
-    "dictation_enabled": "הפעל דיקטציה"
+    "dictation_enabled": "הפעל דיקטציה",
+    "asr_enabled": "הפעל דיבור לטקסט"
   },
   "modelMaintenance": {
     "freeSpace": "יש לפנות עוד {{size}} לצורך ההתקנה.",
@@ -2843,6 +2844,7 @@
     "free_space": "{{free}} GiB חופשי על הכונן הזה; לפחות {{needed}} GiB נדרש לזמן הריצה"
   },
   "asr_missing": {
+    "off": "דיבור לטקסט כבוי.",
     "add_file": "הוספת קובץ מודל…",
     "message": "אין מודל דיבור-לטקסט מותקן - התכונה הזו זקוקה לאחד כדי לתרגם אודיו.",
     "download": "הורדה {{label}}",

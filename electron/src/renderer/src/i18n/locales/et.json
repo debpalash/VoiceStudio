@@ -937,7 +937,8 @@
     "failed": "Mootorit ei õnnestunud vahetada. Proovige uuesti.",
     "empty": "Selle perekonna jaoks veel mootoreid ega mudeleid pole.",
     "modelsInstalled": "{{installed}} of {{count}} paigaldatud",
-    "dictation_enabled": "Dikteerimise lubamine"
+    "dictation_enabled": "Dikteerimise lubamine",
+    "asr_enabled": "Luba kõne tekstiks"
   },
   "modelMaintenance": {
     "freeSpace": "Vabasta installimiseks veel {{size}}.",
@@ -2823,6 +2824,7 @@
     "free_space": "{{free}} GiB sellel kettal vaba; käitusaja jaoks on vaja vähemalt {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "Kõne tekstiks teisendamine on välja lülitatud.",
     "add_file": "Lisa mudelifail…",
     "message": "Kõne tekstiks teisendamise mudel pole installitud – see funktsioon vajab heli transkriptsiooniks kõne tekstiks muutmise mudelit.",
     "download": "Laadi {{label}} alla",

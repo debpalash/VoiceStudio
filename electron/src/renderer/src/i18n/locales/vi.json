@@ -486,7 +486,8 @@
     "failed": "Không thể đổi bộ máy. Hãy thử lại.",
     "empty": "Chưa có công cụ hoặc mô hình nào cho nhóm này.",
     "modelsInstalled": "Đã cài {{installed}}/{{count}}",
-    "dictation_enabled": "Bật đọc chính tả"
+    "dictation_enabled": "Bật đọc chính tả",
+    "asr_enabled": "Bật giọng nói thành văn bản"
   },
   "modelMaintenance": {
     "freeSpace": "Giải phóng thêm {{size}} để cài đặt.",
@@ -2722,6 +2723,7 @@
     "free_space": "Ổ đĩa này còn trống {{free}} GiB; môi trường chạy cần ít nhất {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "Giọng nói thành văn bản đang tắt.",
     "add_file": "Thêm tệp mô hình…",
     "message": "Chưa cài đặt mô hình chuyển giọng nói thành văn bản — tính năng này cần một mô hình để phiên âm.",
     "download": "Tải xuống {{label}}",

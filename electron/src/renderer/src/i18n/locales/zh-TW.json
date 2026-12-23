@@ -486,7 +486,8 @@
     "failed": "無法更換引擎，請重試。",
     "empty": "此類別尚無引擎或模型。",
     "modelsInstalled": "已安裝 {{installed}}/{{count}}",
-    "dictation_enabled": "啟用聽寫"
+    "dictation_enabled": "啟用聽寫",
+    "asr_enabled": "啟用語音轉文字"
   },
   "modelMaintenance": {
     "freeSpace": "請再騰出 {{size}} 空間以完成安裝。",
@@ -2722,6 +2723,7 @@
     "free_space": "此磁碟可用空間 {{free}} GiB；執行環境至少需要 {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "語音轉文字已關閉。",
     "add_file": "新增模型檔案…",
     "message": "尚未安裝語音轉文字模型 — 此功能需要一個模型來轉錄音訊。",
     "download": "下載 {{label}}",

@@ -104,7 +104,10 @@ async def _auto_transcribe_reference(audio_path: str, vocabulary=None) -> str:
     """
     timeout = _reference_transcribe_timeout()
     try:
-        from services.asr_backend import transcribe_reference
+        from services.asr_backend import asr_enabled, transcribe_reference
+
+        if not asr_enabled():
+            return ""  # nothing will transcribe: leave the TTS model where it is
         from services.model_manager import offload_tts_for_asr, restore_tts_after_asr
 
         # Clone uploads auto-transcribe a reference while the TTS model is

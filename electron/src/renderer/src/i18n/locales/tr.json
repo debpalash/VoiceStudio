@@ -486,7 +486,8 @@
     "failed": "Motor değiştirilemedi. Tekrar deneyin.",
     "empty": "Bu kategori için henüz motor veya model yok.",
     "modelsInstalled": "{{count}} modelden {{installed}} tanesi yüklü",
-    "dictation_enabled": "Dikteyi etkinleştir"
+    "dictation_enabled": "Dikteyi etkinleştir",
+    "asr_enabled": "Sesten metne özelliğini etkinleştir"
   },
   "modelMaintenance": {
     "freeSpace": "Kurulum için {{size}} daha yer açın.",
@@ -2722,6 +2723,7 @@
     "free_space": "Bu sürücüde {{free}} GiB boş alan var; çalışma ortamı için en az {{needed}} GiB gerekli"
   },
   "asr_missing": {
+    "off": "Sesten metne özelliği kapalı.",
     "add_file": "Model dosyası ekle…",
     "message": "Yüklü bir konuşmadan metne modeli yok — bu özellik sesi yazıya dökmek için bir model gerektirir.",
     "download": "{{label}} indir",

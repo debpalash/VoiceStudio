@@ -486,6 +486,7 @@
     "empty": "이 범주에는 아직 엔진이나 모델이 없습니다.",
     "modelsInstalled": "{{count}}개 중 {{installed}}개 설치됨",
     "dictation_enabled": "받아쓰기 사용",
+    "asr_enabled": "음성을 텍스트로 변환 사용",
     "available": "사용 가능"
   },
   "modelMaintenance": {
@@ -2722,6 +2723,7 @@
     "storage_temp": "임시 파일"
   },
   "asr_missing": {
+    "off": "음성을 텍스트로 변환하는 기능이 꺼져 있습니다.",
     "add_file": "모델 파일 추가…",
     "message": "음성 인식 모델이 설치되어 있지 않습니다 — 이 기능으로 오디오를 전사하려면 모델이 필요합니다.",
     "download": "{{label}} 다운로드",

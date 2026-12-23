@@ -6,6 +6,7 @@ const mock = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({ apiJson: mock.api, describeError: String }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@tanstack/react-router', () => ({ Link: (props: any) => <a>{props.children}</a> }));
+vi.mock('@/hooks/use-backend-status', () => ({ useBackendStatus: () => ({ stage: 'ready' }) }));
 import { DictationSetup } from './dictation-setup';
 
 afterEach(() => {
@@ -100,4 +101,26 @@ it('starts only the recommended model after an explicit click', async () => {
     '/models/install',
   ]);
   expect(screen.getByRole('button', { name: 'common.cancel' })).toBeInTheDocument();
+});
+
+it('offers to turn speech to text on instead of a model while it is off', async () => {
+  let enabled = false;
+  mock.api.mockImplementation((path: string) => {
+    if (path === '/engines/asr/enabled') {
+      enabled = true;
+      return Promise.resolve({ enabled });
+    }
+    if (path === '/engines')
+      return Promise.resolve({ asr: { active: 'whisperx', enabled, backends: [] } });
+    return Promise.resolve({ models: [], jobs: [], engine_available: true });
+  });
+  const onReady = mount();
+  fireEvent.click(await screen.findByRole('button', { name: 'modelSettings.asr_enabled' }));
+  await waitFor(() => expect(screen.queryByText('asr_missing.off')).toBeNull());
+  expect(onReady).toHaveBeenCalled();
+  expect(mock.api).toHaveBeenCalledWith(
+    '/engines/asr/enabled',
+    expect.objectContaining({ body: JSON.stringify({ enabled: true }) }),
+  );
+  expect(mock.api.mock.calls.some(([path]) => path === '/models/install')).toBe(false);
 });

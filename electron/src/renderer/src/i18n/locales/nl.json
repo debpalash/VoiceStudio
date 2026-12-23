@@ -486,7 +486,8 @@
     "failed": "De engine kon niet worden gewijzigd. Probeer opnieuw.",
     "empty": "Nog geen engines of modellen voor deze categorie.",
     "modelsInstalled": "{{installed}} van {{count}} geïnstalleerd",
-    "dictation_enabled": "Dicteren inschakelen"
+    "dictation_enabled": "Dicteren inschakelen",
+    "asr_enabled": "Spraak naar tekst inschakelen"
   },
   "modelMaintenance": {
     "freeSpace": "Maak nog {{size}} vrij voor de installatie.",
@@ -2722,6 +2723,7 @@
     "free_space": "{{free}} GiB vrij op deze schijf; minstens {{needed}} GiB nodig voor de runtime"
   },
   "asr_missing": {
+    "off": "Spraak naar tekst is uitgeschakeld.",
     "add_file": "Modelbestand toevoegen…",
     "message": "Er is geen spraak-naar-tekstmodel geïnstalleerd — deze functie heeft er een nodig om audio te transcriberen.",
     "download": "{{label}} downloaden",

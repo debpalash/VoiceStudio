@@ -486,7 +486,8 @@
     "failed": "エンジンを変更できませんでした。再試行してください。",
     "empty": "このカテゴリのエンジンやモデルはまだありません。",
     "modelsInstalled": "{{count}} 個中 {{installed}} 個をインストール済み",
-    "dictation_enabled": "音声入力を有効にする"
+    "dictation_enabled": "音声入力を有効にする",
+    "asr_enabled": "音声の文字起こしを有効にする"
   },
   "modelMaintenance": {
     "freeSpace": "インストールするには、あと {{size}} の空き容量が必要です。",
@@ -2722,6 +2723,7 @@
     "free_space": "このドライブの空き容量は {{free}} GiB です。実行環境には最低 {{needed}} GiB 必要です"
   },
   "asr_missing": {
+    "off": "音声の文字起こしはオフになっています。",
     "add_file": "モデルファイルを追加…",
     "message": "音声認識モデルがインストールされていません — この機能で文字起こしを行うにはモデルが必要です。",
     "download": "{{label}} をダウンロード",

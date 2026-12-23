@@ -944,7 +944,8 @@
     "failed": "No s' ha pogut canviar el motor. Torneu a provar.",
     "empty": "Encara no hi ha motors ni models per a aquesta família.",
     "modelsInstalled": "{{installed}} de {{count}} instal· lats",
-    "dictation_enabled": "Habilita el dictat"
+    "dictation_enabled": "Habilita el dictat",
+    "asr_enabled": "Activa la conversió de veu a text"
   },
   "modelMaintenance": {
     "freeSpace": "Allibera {{size}} més per instal·lar el model.",
@@ -2843,6 +2844,7 @@
     "free_space": "{{free}} GiB lliure en aquesta unitat; almenys {{needed}} GiB necessari per a l' execució"
   },
   "asr_missing": {
+    "off": "La conversió de veu a text està desactivada.",
     "add_file": "Afegeix un fitxer de model…",
     "message": "No s' ha instal· lat cap model de veu a text - aquesta característica en necessita un per a transcriure l' àudio.",
     "download": "Baixa {{label}}",

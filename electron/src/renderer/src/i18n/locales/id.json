@@ -486,7 +486,8 @@
     "failed": "Mesin tidak dapat diganti. Coba lagi.",
     "empty": "Belum ada mesin atau model untuk kategori ini.",
     "modelsInstalled": "{{installed}} dari {{count}} terpasang",
-    "dictation_enabled": "Aktifkan dikte"
+    "dictation_enabled": "Aktifkan dikte",
+    "asr_enabled": "Aktifkan suara ke teks"
   },
   "modelMaintenance": {
     "freeSpace": "Kosongkan {{size}} lagi untuk menginstal.",
@@ -2722,6 +2723,7 @@
     "free_space": "{{free}} GiB kosong di drive ini; runtime memerlukan setidaknya {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "Suara ke teks dinonaktifkan.",
     "add_file": "Tambahkan berkas model…",
     "message": "Tidak ada model ucapan-ke-teks yang terpasang — fitur ini membutuhkannya untuk mentranskripsi audio.",
     "download": "Unduh {{label}}",

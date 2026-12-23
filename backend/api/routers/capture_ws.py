@@ -379,7 +379,7 @@ async def ws_transcribe(websocket: WebSocket):
     if missing is not None:
         try:
             await websocket.send_json({
-                "type": "error", "kind": "asr_model_missing",
+                "type": "error", "kind": missing["error"],
                 "message": asr_model_missing_detail(missing), **missing,
             })
             await websocket.close()

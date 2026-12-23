@@ -492,7 +492,8 @@
     "failed": "Impossible de changer de moteur. Réessayez.",
     "empty": "Aucun moteur ni modèle pour cette catégorie pour l’instant.",
     "modelsInstalled": "{{installed}} sur {{count}} installés",
-    "dictation_enabled": "Activer la dictée"
+    "dictation_enabled": "Activer la dictée",
+    "asr_enabled": "Activer la parole en texte"
   },
   "modelMaintenance": {
     "freeSpace": "Libérez encore {{size}} pour l’installation.",
@@ -2742,6 +2743,7 @@
     "free_space": "{{free}} Gio libres sur ce disque ; au moins {{needed}} Gio nécessaires pour l’environnement d’exécution"
   },
   "asr_missing": {
+    "off": "La parole en texte est désactivée.",
     "add_file": "Ajouter un fichier de modèle…",
     "message": "Aucun modèle de reconnaissance vocale n'est installé — cette fonction en a besoin pour transcrire l'audio.",
     "download": "Télécharger {{label}}",

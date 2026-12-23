@@ -2164,6 +2164,7 @@ async def dub_transcribe_stream(
                     from services.asr_backend import (
                         ASRModelMissingError,
                         active_backend_id,
+                        asr_enabled,
                         asr_model_missing_detail,
                         asr_model_missing_error,
                         load_active_asr_backend,
@@ -2178,7 +2179,7 @@ async def dub_transcribe_stream(
                     # active backend still loads its own weights, so the preflight
                     # must run for them even when the pipe is present.
                     _missing = None
-                    _skip_preflight = (
+                    _skip_preflight = asr_enabled() and (
                         getattr(_model, "_asr_pipe", None) is not None
                         and active_backend_id() == "pytorch-whisper"
                     )
@@ -3282,10 +3283,11 @@ async def _transcribe_job(job_id: str, num_speakers: Optional[int], run_token: o
         # backend (its sole consumer), so it only skips the preflight there.
         from services.asr_backend import (
             active_backend_id,
+            asr_enabled,
             asr_model_missing_detail,
             asr_model_missing_error,
         )
-        if not (getattr(_model, "_asr_pipe", None) is not None
+        if not (asr_enabled() and getattr(_model, "_asr_pipe", None) is not None
                 and active_backend_id() == "pytorch-whisper"):
             missing = await asyncio.to_thread(asr_model_missing_error)
             if missing is not None:

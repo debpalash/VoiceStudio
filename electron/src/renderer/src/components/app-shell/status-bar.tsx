@@ -293,7 +293,8 @@ export function StatusBar({
           ? 'engineRuntime.loading'
           : !selected?.available
             ? 'modelSettings.unavailable'
-            : family === 'llm' && selected.id === 'off'
+            : (family === 'llm' && selected.id === 'off') ||
+                (family === 'asr' && familyState?.enabled === false)
               ? 'engineSidebar.inactive'
               : (family === 'tts' &&
                     (activities.synthesis > 0 || activities.longform > 0 || batchTtsActive)) ||
