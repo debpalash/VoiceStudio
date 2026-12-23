@@ -98,6 +98,7 @@ def _lazy_omnivoice():
 
 from core.config import IDLE_TIMEOUT_SECONDS, CPU_POOL_WORKERS
 from services import hub_kernels
+from services import windows_load_retry
 from core.generate_budget import (
     automatic_cpu_ceiling_s,
     cpu_auto_budget_s,
@@ -2993,7 +2994,7 @@ def _load_model_sync():
             logger.info("PyTorch Whisper preload skipped; ASR will load on demand.")
         _preflight_truncated_weights(checkpoint)
 
-        def _load():
+        def _load_once():
             loaded = VoiceStudio.from_pretrained(
                 checkpoint, device_map=device,
                 dtype=getattr(torch, tts_dtype_name(device)), load_asr=False,
@@ -3002,6 +3003,13 @@ def _load_model_sync():
             )
             hub_kernels.bind(loaded)  # no-op without USE_HUB_KERNELS=1
             return loaded
+
+        def _reclaim_for_retry(exc: BaseException) -> None:
+            release_after_oom(exc)  # drops the failed attempt's partial weights
+            _release_idle_tts_memory("load")
+
+        def _load():
+            return windows_load_retry.load_with_retry(_load_once, reclaim=_reclaim_for_retry)
 
         def _recover_corrupt_weights(exc: BaseException):
             """Re-fetch weights that are on disk but unparseable (#1406).

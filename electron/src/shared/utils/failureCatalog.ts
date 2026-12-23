@@ -97,6 +97,7 @@ export const FAILURE_CATALOG = {
   },
   SSL_HANDSHAKE_FAILURE: { messageKey: 'failureClass.ssl_handshake_failure' },
   TLS_CONNECTION_DROPPED: { messageKey: 'failureClass.tls_connection_dropped' },
+  TORCH_DLL_LOAD_FAILED: { messageKey: 'backend.setup_torch_dll_init_failed' },
   TRANSFORMERS_IMPORT: { messageKey: 'failureClass.transformers_import', action: open('logs') },
   UNSUPPORTED_VIDEO_URL: { messageKey: 'failureClass.unsupported_video_url' },
   VIDEO_DOWNLOAD_BOT_CHECK: { messageKey: 'failureClass.video_download_bot_check' },
