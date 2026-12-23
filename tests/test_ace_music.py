@@ -249,6 +249,71 @@ def test_worker_gpu_plan_uses_captured_graph_and_low_vram(monkeypatch, tmp_path)
     assert seen["env"] == ("1", "4")
 
 
+@pytest.mark.parametrize("failure", [RuntimeError("kernel for: Piano"), SystemExit(1)])
+def test_worker_retries_on_transformers_when_the_int4_runtime_fails(
+    monkeypatch, tmp_path, failure,
+):
+    import json
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "gpu_info", lambda: {"bytes": 24 * 2**30, "hip": False})
+    monkeypatch.setattr(worker, "captured_graph_available", lambda: True)
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
+    _write_fake_int4(monkeypatch, tmp_path)
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 7, "score": False,
+    }), encoding="utf-8")
+    tried = []
+
+    def generate():
+        tried.append(sys.argv[sys.argv.index("--lm-backend") + 1])
+        if len(tried) == 1:
+            (tmp_path / "half-done").mkdir()
+            raise failure
+        assert "--target" not in sys.argv and "--bits" not in sys.argv
+        assert sys.argv[sys.argv.index("--seed") + 1] == "7"
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    worker.main()
+
+    assert tried == ["nanovllm", "transformers"]
+    assert not (tmp_path / "half-done").exists()
+    assert (tmp_path / "models").exists()
+    # The reason names the kind of failure, never text from the prompt.
+    assert (tmp_path / "fallback.txt").read_text(encoding="utf-8") == type(failure).__name__
+
+
+def test_a_fallback_is_logged_with_its_reason(monkeypatch, tmp_path, caplog):
+    import sys
+    from core import contained_subprocess
+    from engines import ace_music
+    from services import sidecar_install
+
+    script = tmp_path / "fixture.py"
+    script.write_text("""
+import pathlib, wave
+pathlib.Path("fallback.txt").write_text("OutOfMemoryError")
+pathlib.Path("take").mkdir()
+with wave.open("take/music.wav", "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    w.writeframes(bytes(4800))
+""")
+    spawn = contained_subprocess.spawn_owned
+    monkeypatch.setattr(sidecar_install, "managed_checkout", lambda _: tmp_path)
+    monkeypatch.setattr(contained_subprocess, "spawn_owned",
+                        lambda _cmd, **kwargs: spawn([sys.executable, str(script)], **kwargs))
+    with caplog.at_level("WARNING"):
+        ace_music.render(prompt="private prompt", lyrics="")
+    assert "OutOfMemoryError" in caplog.text
+    assert "private" not in caplog.text
+
+
 def test_worker_legacy_gpu_install_keeps_transformers_until_upgrade(monkeypatch, tmp_path):
     import json
     import os

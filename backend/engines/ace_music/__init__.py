@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
+import logging
 import os
 import platform
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 ENGINE = "ace-music-flash"
 REPO = "ACE-Music/ACE-Music-V1-Flash"
@@ -156,6 +160,10 @@ def render(**options):
                     proc.wait(timeout=0.25)
                 except subprocess.TimeoutExpired:
                     continue
+            with contextlib.suppress(OSError, UnicodeError):
+                reason = (work / "fallback.txt").read_text(encoding="utf-8")
+                logger.warning("ACE Music's INT4 runtime failed (%s); "
+                               "used the Transformers language model instead", reason)
             if proc.returncode:
                 raise RuntimeError("ACE Music worker failed")
         finally:

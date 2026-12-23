@@ -166,5 +166,7 @@ def test_fetch_weights_repairs_a_legacy_install(monkeypatch, tmp_path):
     si._job_step(job, "fetch_weights")["state"] = "running"
     si._step_fetch_weights(spec, job)
     assert len(calls) == 1
-    assert "lm-int4/*" in spec.weights_allow_patterns
+    from engines import ace_music
+    # Apple Silicon keeps its MLX model and never fetches the INT4 package.
+    assert ("lm-int4/*" in spec.weights_allow_patterns) is not ace_music.MLX
     assert si._weights_present(spec, complete=True) is True

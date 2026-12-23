@@ -1,9 +1,11 @@
 """Entry point in the isolated Python 3.12 environment. No service or network."""
 
 import contextlib
+import gc
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -98,6 +100,37 @@ def memory_environment(gpu):
     return {"ACEMUSIC_LOW_VRAM": "1", "ACEMUSIC_AUDIO_VRAM_GIB": cap}
 
 
+def generate_with_fallback(generate, arguments, lm_backend):
+    """Render, retrying a failed captured-graph run on the Transformers baseline.
+
+    The baseline worked on these cards before the faster runtime was chosen for
+    them, so a card or driver that runtime cannot handle must not lose music.
+    """
+    sys.argv = arguments(lm_backend)
+    if lm_backend != "nanovllm":
+        generate()
+        return
+    before = set(Path.cwd().iterdir())
+    try:
+        generate()
+        return
+    except (Exception, SystemExit) as exc:
+        if isinstance(exc, SystemExit) and not exc.code:
+            return
+        # Only the kind of failure: its message may quote the prompt or lyrics.
+        Path("fallback.txt").write_text(type(exc).__name__, encoding="utf-8")
+    # Outside the handler, so the failed run's frames no longer hold GPU memory.
+    for left in set(Path.cwd().iterdir()) - before:
+        if left.is_dir():
+            shutil.rmtree(left, ignore_errors=True)
+    gc.collect()
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    sys.argv = arguments("transformers")
+    generate()
+
+
 def main():
     from acemusic.generate import main as generate
 
@@ -121,38 +154,43 @@ def main():
         lm_backend = "nanovllm"
     else:
         lm_backend = "transformers"
-    sys.argv = [
-        "acemusic.generate",
-        "--models",
-        models,
-        "--out",
-        str(Path.cwd()),
-        "--backend",
-        backend,
-        "--lm-backend",
-        lm_backend,
-        "--caption=" + song["prompt"],
-        "--lyrics=" + song["lyrics"],
-        "--duration",
-        str(song["duration"]),
-        "--seed",
-        str(song["seed"]),
-        "--staged",
-        "--quiet",
-    ]
-    if backend == "mlx":
-        sys.argv.extend(["--bits", "4", "--draft-text", "0", "--draft-music", "0"])
-    elif lm_backend == "nanovllm":
-        # The published INT4 package needs no BF16 copy of the checkpoint on
-        # the card while the weights are packed.
-        sys.argv.extend(["--bits", "4", "--target", str(packed)])
     if song.get("abc_score"):
         score = Path("reference.abc")
         score.write_text(song["abc_score"], encoding="utf-8")
-        sys.argv.extend(["--score", str(score.resolve())])
-    if song["score"]:
-        sys.argv.append("--abc")
-    generate()
+
+    def arguments(lm):
+        args = [
+            "acemusic.generate",
+            "--models",
+            models,
+            "--out",
+            str(Path.cwd()),
+            "--backend",
+            backend,
+            "--lm-backend",
+            lm,
+            "--caption=" + song["prompt"],
+            "--lyrics=" + song["lyrics"],
+            "--duration",
+            str(song["duration"]),
+            "--seed",
+            str(song["seed"]),
+            "--staged",
+            "--quiet",
+        ]
+        if lm == "mlx":
+            args.extend(["--bits", "4", "--draft-text", "0", "--draft-music", "0"])
+        elif lm == "nanovllm":
+            # The published INT4 package needs no BF16 copy of the checkpoint on
+            # the card while the weights are packed.
+            args.extend(["--bits", "4", "--target", str(packed)])
+        if song.get("abc_score"):
+            args.extend(["--score", str(score.resolve())])
+        if song["score"]:
+            args.append("--abc")
+        return args
+
+    generate_with_fallback(generate, arguments, lm_backend)
     if song.get("capture_score"):
         # A finished song is usable even when optional checkpoint metadata is
         # missing, corrupt or cannot be saved. Publish the score atomically.

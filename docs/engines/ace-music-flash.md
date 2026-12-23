@@ -111,7 +111,8 @@ installer takes the ROCm build of PyTorch. On a small GPU the audio stage
 runs in low-VRAM mode: the DiT and decoder take turns on the card and the
 text encoders wait in their file mapping, so an 8 GB card is enough. CPU-only
 hosts — and hosts whose PyTorch has no Triton — use the BF16 Transformers
-language model on PyTorch, which is much slower. Allow extra space for
+language model on PyTorch, which is much slower. If the captured-graph
+runtime fails, VoiceStudio retries the song on that baseline and logs why. Allow extra space for
 dependencies and temporary files.
 
 The size beside the model name covers weights only. A fresh installation
