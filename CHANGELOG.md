@@ -8,33 +8,56 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
-Voice cloning, conversion, music and narration each gain a way to check the result by ear. This release also fixes speech lost from Bengali transcripts and a Windows setup failure.
+Quiet dictation is no longer lost, long speech no longer skips a silent sentence, and setup and downloads recover from more of what goes wrong on real computers. Voice cloning, conversion, music and narration also gain new ways to check the result by ear.
 
 **Highlights**
 
-- Compare a voice sample before and after cleaning, and preview your converted voice from the microphone
-- Split a song into four parts, and let Stories and Audiobook point out passages where the pitch jumps
-- Transcripts no longer lose speech in Bengali and similar scripts, and Bengali numbers are read aloud as words
-- Windows setup survives antivirus locking its files, and setup shows the real error when something else goes wrong
-- Security updates for reading PDF and EPUB files and for the optional demo page
-
+- Long speech gives a sentence that comes back silent a second try, and MLX engines on Apple Silicon no longer hoard memory
+- Dictation types quiet speech instead of dropping it, and transcripts no longer lose speech in Bengali and similar scripts
+- Windows recovers from locked files during setup, engine installs and model loading, and model downloads resume on an unstable connection
+- Review and blend voices, convert singing, extend or remix music, and split a song into four parts
+- Optional ZONOS3-Small engine for Apple Silicon Macs with 64 GB of memory
 
 ### Changed
 
+- API: `/generate` with `stream=true` returns its first audio after a sentence or two of long text instead of up to 800 characters; the app's own Generate screen does not stream and is unchanged (#4944)
+- Updated the model libraries (Transformers 5.27, Hugging Face Hub 2) to clear a security advisory; downloaded models are reused (#4936)
 - The optional demo page (`omnivoice-demo`) no longer installs orjson, which has unpatched memory-safety flaws (#4929)
 
 ### Added
 
+- ZONOS3-Small, an optional speech, voice cloning and voice description engine for Apple Silicon Macs with 64 GB of memory (#4935)
+- Review speech, blend voices, route live audio and convert singing with local RVC. Extend or remix music, mix soundtracks and get model suggestions based on your computer’s memory (#4933)
 - Compare cleaned clone samples, preview converted speech, split four stems and review narration pitch and expression (#4922)
 
 ### Docs
 
+- Speech speed claims can be checked with a repeatable first-audio benchmark, `scripts/bench/first_audio.py` (#4944)
 - Who counts as this computer behind a reverse proxy, and how a local helper can reach administrator routes without the API key (#4928) — thanks @nklowns!
 - How to download models by hand, or copy them from another computer (#4866) — thanks @gearlam!
 - Why a word from the reference clip can turn up in generated speech, and how to fix the voice (#4820) — thanks @sauravk58!
 
 ### Fixed
 
+- Music extensions release the source recording from memory before saving the joined track. (#4946)
+- Verified dubs can batch first takes, music extensions use less memory, and the model catalogue opens faster. (#4945)
+- An interrupted PyTorch download on CPU, AMD ROCm and older NVIDIA setups resumes instead of starting over (#4944)
+- Long speech no longer drops a sentence without a second try when the engine returns no audio for it (#4944)
+- Dictation types quiet speech instead of dropping it as silence (#4944)
+- Parakeet through NeMo reports sentence and word times again (#4944)
+- Opted-in failure reports count a failed dub once instead of twice (#4944)
+- A model download on an unstable connection keeps resuming while it makes progress, instead of starting over (#4944)
+- CosyVoice GGUF and audio.cpp no longer give up on a slow chunk while their server is still working, and a cancelled or abandoned render now stops that server instead of leaving it holding the device (#4944)
+- Autofit uses how fast each voice really speaks when an earlier render without Lip sync measured it, not only an average for the language (#4944)
+- Optional engine installs now say when a package is unavailable or altered instead of blaming the network (#4944)
+- Signing out of or restarting Windows with VoiceStudio open is no longer recorded as an engine crash (#4943)
+- Optional engine installs recover from half-made environments and brief network or file-lock errors, and a failed repair that changed nothing no longer disables a working engine (#4943)
+- Windows: a TTS model load that hits a briefly locked file or runs out of memory is retried, and a PyTorch library that will not load now says how to fix it (#4943)
+- VoxCPM2 on Apple Silicon (MLX) keeps its full 48 kHz quality instead of being reduced to 24 kHz (#4941) — thanks @jee1!
+- Apple Silicon: MLX voice and transcription models no longer hold on to more and more memory between uses (#4940) — thanks @jee1!
+- A stuck generation no longer waits up to 5 extra minutes because of a progress mark left by earlier work (#4938)
+- Automatic error reports no longer count everyday input problems as crashes, send one failure twice, or flood when a process fails in a loop (#4934)
+- Windows setup now says how to check PATH when it cannot confirm the change, and warns if the uninstaller leaves an entry behind (#4932)
 - Importing a PDF into Audiobook keeps words apart that used to run together, and the PDF reader includes the latest fixes for files crafted to use up memory (#4930)
 - Windows setup stops waiting if the optional command-line PATH helper stalls (#4932)
 - Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
@@ -46,6 +69,89 @@ Voice cloning, conversion, music and narration each gain a way to check the resu
 
 ### CI
 
+- The release check for failure reports refuses unencrypted hosts and malformed keys (#4944)
+- A release check now confirms that failure reports can be delivered, and new builds send them to the working address (#4943)
+- The backend test suite runs in parallel, with leaks between tests fixed (#4938)
+- The Homebrew update no longer fails at random when the build machine has used up GitHub's anonymous request limit (#4925)
+
+### Contributors
+
+- @debpalash and @nikhilxbuild
+
+### Bug reports
+
+- @sauravk58 (#4820), @ratulkhandok21-tech (#4873), @ridloabelian (#4918) and @piaoxixi408-ui (#4926)
+
+### Questions that improved the docs
+
+- @gearlam (#4866) and @nklowns (#4928)
+
+## [0.6.3-beta.2] — 2026-12-23
+
+Quiet dictation is no longer lost, long speech no longer skips a silent sentence, and setup and downloads recover from more of what goes wrong on real computers. Voice cloning, conversion, music and narration also gain new ways to check the result by ear.
+
+**Highlights**
+
+- Long speech gives a sentence that comes back silent a second try, and MLX engines on Apple Silicon no longer hoard memory
+- Dictation types quiet speech instead of dropping it, and transcripts no longer lose speech in Bengali and similar scripts
+- Windows recovers from locked files during setup, engine installs and model loading, and model downloads resume on an unstable connection
+- Review and blend voices, convert singing, extend or remix music, and split a song into four parts
+- Optional ZONOS3-Small engine for Apple Silicon Macs with 64 GB of memory
+
+### Changed
+
+- API: `/generate` with `stream=true` returns its first audio after a sentence or two of long text instead of up to 800 characters; the app's own Generate screen does not stream and is unchanged (#4944)
+- Updated the model libraries (Transformers 5.27, Hugging Face Hub 2) to clear a security advisory; downloaded models are reused (#4936)
+- The optional demo page (`omnivoice-demo`) no longer installs orjson, which has unpatched memory-safety flaws (#4929)
+
+### Added
+
+- ZONOS3-Small, an optional speech, voice cloning and voice description engine for Apple Silicon Macs with 64 GB of memory (#4935)
+- Review speech, blend voices, route live audio and convert singing with local RVC. Extend or remix music, mix soundtracks and get model suggestions based on your computer’s memory (#4933)
+- Compare cleaned clone samples, preview converted speech, split four stems and review narration pitch and expression (#4922)
+
+### Docs
+
+- Speech speed claims can be checked with a repeatable first-audio benchmark, `scripts/bench/first_audio.py` (#4944)
+- Who counts as this computer behind a reverse proxy, and how a local helper can reach administrator routes without the API key (#4928) — thanks @nklowns!
+- How to download models by hand, or copy them from another computer (#4866) — thanks @gearlam!
+- Why a word from the reference clip can turn up in generated speech, and how to fix the voice (#4820) — thanks @sauravk58!
+
+### Fixed
+
+- Music extensions release the source recording from memory before saving the joined track. (#4946)
+- Verified dubs can batch first takes, music extensions use less memory, and the model catalogue opens faster. (#4945)
+- An interrupted PyTorch download on CPU, AMD ROCm and older NVIDIA setups resumes instead of starting over (#4944)
+- Long speech no longer drops a sentence without a second try when the engine returns no audio for it (#4944)
+- Dictation types quiet speech instead of dropping it as silence (#4944)
+- Parakeet through NeMo reports sentence and word times again (#4944)
+- Opted-in failure reports count a failed dub once instead of twice (#4944)
+- A model download on an unstable connection keeps resuming while it makes progress, instead of starting over (#4944)
+- CosyVoice GGUF and audio.cpp no longer give up on a slow chunk while their server is still working, and a cancelled or abandoned render now stops that server instead of leaving it holding the device (#4944)
+- Autofit uses how fast each voice really speaks when an earlier render without Lip sync measured it, not only an average for the language (#4944)
+- Optional engine installs now say when a package is unavailable or altered instead of blaming the network (#4944)
+- Signing out of or restarting Windows with VoiceStudio open is no longer recorded as an engine crash (#4943)
+- Optional engine installs recover from half-made environments and brief network or file-lock errors, and a failed repair that changed nothing no longer disables a working engine (#4943)
+- Windows: a TTS model load that hits a briefly locked file or runs out of memory is retried, and a PyTorch library that will not load now says how to fix it (#4943)
+- VoxCPM2 on Apple Silicon (MLX) keeps its full 48 kHz quality instead of being reduced to 24 kHz (#4941) — thanks @jee1!
+- Apple Silicon: MLX voice and transcription models no longer hold on to more and more memory between uses (#4940) — thanks @jee1!
+- A stuck generation no longer waits up to 5 extra minutes because of a progress mark left by earlier work (#4938)
+- Automatic error reports no longer count everyday input problems as crashes, send one failure twice, or flood when a process fails in a loop (#4934)
+- Windows setup now says how to check PATH when it cannot confirm the change, and warns if the uninstaller leaves an entry behind (#4932)
+- Importing a PDF into Audiobook keeps words apart that used to run together, and the PDF reader includes the latest fixes for files crafted to use up memory (#4930)
+- Windows setup stops waiting if the optional command-line PATH helper stalls (#4932)
+- Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
+- Audiobook imports stop reading oversized or booby-trapped EPUB files before they can fill memory (#4923) — thanks @nikhilxbuild!
+- Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
+- The setup screen shows the actual error when an install stops for a reason it does not recognise, not only "The local engine could not start" (#4902)
+- Transcription no longer drops speech in Bengali and other scripts that fill Whisper's text limit; those files are decoded again without the cut (#4873) — thanks @ratulkhandok21-tech!
+- Bengali numbers, years, prices and phone numbers are spoken as words instead of coming out garbled (#4873) — thanks @ratulkhandok21-tech!
+
+### CI
+
+- The release check for failure reports refuses unencrypted hosts and malformed keys (#4944)
+- A release check now confirms that failure reports can be delivered, and new builds send them to the working address (#4943)
+- The backend test suite runs in parallel, with leaks between tests fixed (#4938)
 - The Homebrew update no longer fails at random when the build machine has used up GitHub's anonymous request limit (#4925)
 
 ### Contributors
