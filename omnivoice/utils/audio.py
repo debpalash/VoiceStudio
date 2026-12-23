@@ -100,6 +100,16 @@ def format_reference_duration(duration_s: float) -> str:
     return str(round(float(duration_s), 6))
 
 
+class ExpectedInputError(ValueError):
+    """A ``ValueError`` that tells the user how to fix their input.
+
+    Behaves as a plain ``ValueError`` everywhere; automatic failure reporting
+    reads the flag and does not count it as a fault.
+    """
+
+    diagnostic_expected = True
+
+
 def clone_ref_transcript_too_long_message(duration_s: float) -> str:
     """The actionable error for a supplied transcript on an over-long clip."""
     return (
@@ -388,7 +398,7 @@ def validate_clone_reference(ref_wav: torch.Tensor, ref_rms: float) -> None:
     localized guidance, and tells API callers the concrete fix directly.
     """
     if ref_wav.size(-1) == 0 or not math.isfinite(ref_rms) or ref_rms <= 0.0:
-        raise ValueError(
+        raise ExpectedInputError(
             f"{CLONE_REF_UNUSABLE_MARKER} Reference audio has no usable "
             "sound — the clip is empty or completely silent, so there is no "
             "voice to clone. Record again closer to the microphone (check "

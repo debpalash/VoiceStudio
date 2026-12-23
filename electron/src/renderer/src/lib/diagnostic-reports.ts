@@ -290,6 +290,14 @@ export function prepareDiagnosticException(
       errorName === 'CancelledError'
     )
       return null;
+    // The backend already reported this failure, or it is an expected outcome.
+    if (
+      error &&
+      typeof error === 'object' &&
+      'diagnosticHandled' in error &&
+      error.diagnosticHandled === true
+    )
+      return null;
     const code = errorCodeOf(error);
     // A classified compatibility failure may use HTTP 400; routine 4xx stays local.
     if (

@@ -61,6 +61,7 @@ from omnivoice.utils.audio import (
     CLONE_REF_TEXT_MAX_SECONDS,
     CLONE_REF_TOO_LONG_MARKER,
     CLONE_REF_WINDOW_SECONDS,
+    ExpectedInputError,
     check_reference_encode_memory,
     clone_ref_transcript_too_long_message,
     cross_fade_chunks,
@@ -115,6 +116,8 @@ _VOICE_CLONE_PROMPT_FORMAT_VERSION = 1
 
 class _ReferenceAsrNotInstalled(ValueError):
     """No cached speech-to-text snapshot exists for implicit cloning."""
+
+    diagnostic_expected = True
 
 
 @dataclass
@@ -1117,7 +1120,7 @@ class OmniVoice(PreTrainedModel):
 
         ref_duration = ref_wav.size(-1) / self.sampling_rate
         if ref_text is not None and ref_duration > CLONE_REF_TEXT_MAX_SECONDS:
-            raise ValueError(clone_ref_transcript_too_long_message(ref_duration))
+            raise ExpectedInputError(clone_ref_transcript_too_long_message(ref_duration))
         if ref_text is None and ref_duration > CLONE_REF_WINDOW_SECONDS:
             # Transcript-free automatic selection examines every passage, but
             # caps the work at five bounded ASR calls. Longer references need
@@ -1126,7 +1129,7 @@ class OmniVoice(PreTrainedModel):
             max_samples = int(CLONE_REF_WINDOW_SECONDS * self.sampling_rate)
             max_auto_samples = CLONE_REF_MAX_WINDOWS * max_samples
             if ref_wav.size(-1) > max_auto_samples:
-                raise ValueError(
+                raise ExpectedInputError(
                     f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is "
                     f"{format_reference_duration(ref_duration)} seconds long; automatic transcript-free "
                     "selection supports at most 75 seconds. Trim the audio to a "
@@ -1149,7 +1152,7 @@ class OmniVoice(PreTrainedModel):
                         raise
                     # A typed transcript is refused for this length, so the
                     # transcript advice in the generic message is a dead end.
-                    raise ValueError(
+                    raise ExpectedInputError(
                         f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is "
                         f"{format_reference_duration(ref_duration)} seconds long; a transcript only "
                         f"works up to {CLONE_REF_TEXT_MAX_SECONDS:.0f} seconds. "
@@ -1216,7 +1219,7 @@ class OmniVoice(PreTrainedModel):
                     if ref_duration <= CLONE_REF_TEXT_MAX_SECONDS
                     else ""
                 )
-                raise ValueError(
+                raise ExpectedInputError(
                     f"{CLONE_REF_NO_SPEECH_MARKER} Automatic speech detection "
                     "could not find spoken words in the reference. Trim it to a "
                     f"clear 3-10 second speech passage{transcript_hint}."
@@ -2074,14 +2077,14 @@ def _resolve_instruct(
             "'male, indian accent'),\nChinese instructs should use full-width "
             "comma (e.g. '男，河南话')."
         )
-        raise ValueError(err)
+        raise ExpectedInputError(err)
 
     # --- Language consistency: dialect forces Chinese, accent forces English ---
     has_dialect = any(n.endswith("话") for n in normalised)
     has_accent = any(" accent" in n for n in normalised)
 
     if has_dialect and has_accent:
-        raise ValueError(
+        raise ExpectedInputError(
             "Cannot mix Chinese dialect and English accent in a single instruct. "
             "Dialects are for Chinese speech, accents for English speech."
         )
@@ -2107,7 +2110,7 @@ def _resolve_instruct(
         parts = []
         for group in conflicts:
             parts.append(" vs ".join(f"'{x}'" for x in group))
-        raise ValueError(
+        raise ExpectedInputError(
             "Conflicting instruct items within the same category: "
             + "; ".join(parts)
             + ". Each category (gender, age, pitch, style, accent, dialect) "

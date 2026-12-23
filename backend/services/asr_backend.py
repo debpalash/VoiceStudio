@@ -3990,6 +3990,8 @@ class ASRModelMissingError(RuntimeError):
     silently auto-download multi-GB weights, violating the local-first
     no-download-without-consent guarantee)."""
 
+    diagnostic_expected = True
+
     def __init__(self, payload: dict):
         self.payload = payload
         super().__init__(asr_model_missing_detail(payload))

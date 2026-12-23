@@ -211,6 +211,21 @@ class TTSInputError(ValueError):
     /v1/audio/speech maps it to 400 explicitly (#1173 class — these used to
     surface as opaque 500s like "need at least one array to concatenate")."""
 
+    diagnostic_expected = True
+
+
+class TTSReferenceFault(TTSInputError):
+    """Reading the reference failed in a way the user's input does not explain."""
+
+    diagnostic_expected = False
+
+
+def reference_error(message: str, cause: BaseException) -> TTSInputError:
+    """A missing or invalid reference is expected; any other I/O error is a fault."""
+    absent = (FileNotFoundError, IsADirectoryError, NotADirectoryError)
+    fault = isinstance(cause, OSError) and not isinstance(cause, absent)
+    return (TTSReferenceFault if fault else TTSInputError)(message)
+
 
 def _speech_rate(value) -> float:
     import math
@@ -3347,7 +3362,7 @@ def _outetts_speaker_file(ref_audio: str) -> str:
     try:
         st = os.stat(ref_audio)
     except OSError as e:
-        raise TTSInputError("The reference audio file is missing or unreadable.") from e
+        raise reference_error("The reference audio file is missing or unreadable.", e) from e
     digest = hashlib.sha256(
         f"{os.path.abspath(ref_audio)}|{st.st_size}|{st.st_mtime_ns}".encode()
     ).hexdigest()[:32]

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -14,6 +14,9 @@ import {
 } from './diagnostics-capture';
 import {
   MAX_PER_FINGERPRINT,
+  MAX_REPORTS_PER_WINDOW,
+  MAX_REPEAT_KEYS,
+  REPEAT_WINDOW_MS,
   projectException,
   sanitizeProperties,
   sanitizeFrames,
@@ -840,6 +843,112 @@ it('counts an in-flight batch toward the per-failure budget and never evicts oth
   categories = internal.records.map((r) => r.props.category);
   expect(categories.filter((c) => c === 'generation_failed')).toHaveLength(MAX_PER_FINGERPRINT);
   expect(categories).toContain('backend_crash');
+});
+
+it('limits how often one failure in a tight loop is reported, and carries the count', async () => {
+  let clock = Date.now();
+  const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 200 }));
+  const reports = reporter({ now: () => clock, send });
+  await reports.initialize();
+  await reports.setConsent(true);
+  const gone = {
+    category: 'app_crash',
+    stage: 'other',
+    error_code: 'UTILITY_PROCESS_GONE',
+  } as const;
+  const sent = () =>
+    send.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).props);
+  // Every report is delivered before the next event, so no queue slot is ever held.
+  for (let index = 0; index < MAX_REPORTS_PER_WINDOW + 20; index += 1) {
+    reports.capture(gone);
+    await reports.flush();
+    clock += 1_000;
+  }
+  expect(sent()).toHaveLength(MAX_REPORTS_PER_WINDOW);
+  // A different failure has its own budget, and a real one is still sent once.
+  reports.capture({ category: 'backend_crash', stage: 'startup', error_type: 'RuntimeError' });
+  await reports.flush();
+  expect(sent()).toHaveLength(MAX_REPORTS_PER_WINDOW + 1);
+  clock += REPEAT_WINDOW_MS;
+  reports.capture(gone);
+  await reports.flush();
+  expect(sent()).toHaveLength(MAX_REPORTS_PER_WINDOW + 2);
+  expect(sent().at(-1)).toMatchObject({ occurrences: 21 });
+  await reports.close();
+});
+
+type Internals = {
+  records: Array<{ id: string; props: { occurrences: number; fingerprint: string } }>;
+  activeIds: Set<string>;
+  repeats: Map<string, { suppressed: number }>;
+};
+const gone = { category: 'app_crash', stage: 'other' } as const;
+
+it('applies the hourly limit to reports from the managed backend inbox', async () => {
+  let clock = Date.now();
+  const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 200 }));
+  const reports = reporter({ now: () => clock, send });
+  await reports.initialize();
+  await reports.setConsent(true);
+  const epoch = (await json('consent.json')).epoch;
+  await mkdir(join(root, 'diagnostics', 'inbox'), { recursive: true });
+  for (let index = 0; index < MAX_REPORTS_PER_WINDOW + 5; index += 1) {
+    const identity = index.toString(16).padStart(32, '0');
+    await writeFile(
+      join(root, 'diagnostics', 'inbox', `${identity}.json`),
+      JSON.stringify({
+        version: 1,
+        id: identity,
+        // Older files may be read after newer ones.
+        timestamp_ms: clock - (index % 2) * 1_000,
+        epoch,
+        props: { category: 'generation_failed', source: 'backend', stage: 'generation' },
+      }),
+    );
+    await reports.flush();
+  }
+  expect(send).toHaveBeenCalledTimes(MAX_REPORTS_PER_WINDOW);
+  expect(await readdir(join(root, 'diagnostics', 'inbox'))).toEqual([]);
+  await reports.close();
+});
+
+it('keeps a live budget however many other failures arrive', async () => {
+  const reports = reporter();
+  await reports.initialize();
+  await reports.setConsent(true);
+  const internal = reports as unknown as Internals;
+  for (let index = 0; index < MAX_REPORTS_PER_WINDOW; index += 1) {
+    reports.capture(gone);
+    internal.records.length = 0; // delivered
+  }
+  for (let exit_code = 1; exit_code <= MAX_REPEAT_KEYS + 5; exit_code += 1) {
+    reports.capture({ ...gone, exit_code });
+    internal.records.length = 0;
+  }
+  reports.capture(gone);
+  expect(internal.records).toHaveLength(0);
+  expect(internal.repeats.size).toBe(MAX_REPEAT_KEYS);
+});
+
+it('keeps the carried count until the queue accepts it', async () => {
+  let clock = Date.now();
+  const reports = reporter({ now: () => clock });
+  await reports.initialize();
+  await reports.setConsent(true);
+  const internal = reports as unknown as Internals;
+  for (let index = 0; index < MAX_REPORTS_PER_WINDOW + 3; index += 1) {
+    reports.capture(gone);
+    if (index < MAX_REPORTS_PER_WINDOW - MAX_PER_FINGERPRINT) internal.records.length = 0;
+    clock += 61_000;
+  }
+  // Eight of this failure are mid-upload, so the next window's first is refused.
+  internal.activeIds = new Set(internal.records.map((record) => record.id));
+  clock += REPEAT_WINDOW_MS;
+  reports.capture(gone);
+  internal.activeIds = new Set();
+  internal.records.length = 0;
+  reports.capture(gone);
+  expect(internal.records.at(-1)?.props.occurrences).toBe(5);
 });
 
 it('expires offline records after the seven-day retention window', async () => {
