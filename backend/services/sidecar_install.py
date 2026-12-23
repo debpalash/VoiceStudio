@@ -2052,8 +2052,23 @@ def uninstall(engine_id: str) -> dict:
 # ── Worker ─────────────────────────────────────────────────────────────────
 
 
+def _cosyvoice_needs_separate_repair(spec: SidecarSpec) -> bool:
+    """Keep the old Python until a replacement works, even if weights are missing."""
+    if spec.engine_id != "cosyvoice":
+        return False
+    checkout = managed_checkout(spec)
+    venv = checkout / ".venv"
+    if _venv_broken(venv):
+        return False
+    # An incomplete source tree is removed before the interpreter check.
+    return not _source_present(spec, checkout) or not _existing_venv_compatible(
+        spec, _venv_python(venv)
+    )
+
+
 def _run_install(spec: SidecarSpec, job: dict) -> None:
     stage = None
+    require_rocm = False
     promotion_started = False
     original_checkout = None
     expected_env = job.get("_expected_env", os.environ.get(spec.env_var))
@@ -2071,7 +2086,11 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             if _user_managed_dir(spec) is not None:
                 raise _StepError("The engine now points to a user-managed install.",
                                  "Repair that installation manually or restore the managed path.")
-            if job.get("_preserve_existing") or (_healthy(spec, check_rocm=False) and _spec_rocm_torch_args(spec) is not None):
+            rocm_repair = job.get("_preserve_existing") or (
+                _healthy(spec, check_rocm=False) and _spec_rocm_torch_args(spec) is not None
+            )
+            if rocm_repair or _cosyvoice_needs_separate_repair(spec):
+                require_rocm = rocm_repair or _spec_rocm_torch_args(spec) is not None
                 from core import prefs
                 from services.sidecar_generations import new_generation
                 if prefs.is_env_shadowed(spec.env_var):
@@ -2098,7 +2117,8 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                 if step_id == "persist" and stage is not None and os.environ.get(spec.env_var) != expected_env:
                     raise _StepError("The selected engine path changed during repair.",
                                      "The newer selection was kept; retry only if needed.")
-                if step_id == "persist" and stage is not None and not _venv_torch_is_rocm(managed_checkout(spec) / ".venv"):
+                if (step_id == "persist" and stage is not None and require_rocm
+                        and not _venv_torch_is_rocm(managed_checkout(spec) / ".venv")):
                     raise _StepError("The replacement does not contain ROCm Torch.",
                                      "Check the selected package index and retry; the existing engine remains available.")
                 if step_id == "persist" and stage is not None:
