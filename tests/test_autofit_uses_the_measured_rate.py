@@ -63,7 +63,7 @@ def test_a_fast_voice_keeps_a_line_that_really_fits(fit):
     assert text == LINE and prompts == []
 
 
-@pytest.mark.parametrize("other", [{"voice": "v2"}, {"voice": None}, {"engine": "kittentts"}, {"forced": True}])
+@pytest.mark.parametrize("other", [{"voice": "v2"}, {"voice": None}, {"engine": "kittentts"}, {"model": "other"}, {"forced": True}])
 def test_another_voice_engine_or_forced_length_uses_the_language_average(fit, other):
     average, _, _ = fit(slot=3.4, spoken_seconds=None)
     expected, text, _ = fit(slot=3.4, spoken_seconds=6.0, **other)

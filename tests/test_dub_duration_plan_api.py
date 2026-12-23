@@ -307,8 +307,8 @@ def test_generate_records_natural_durations_for_calibration(patched_generate):
         timing_strategy="concise",
     ))
     recs = job["seg_natural_durs_by_lang"]["es"]
-    assert recs["0"] == {"chars": len("1.5:hola"), "dur": 1.5, "voice": None, "engine": "omnivoice"}
-    assert recs["1"] == {"chars": len("2.0:adios"), "dur": 2.0, "voice": None, "engine": "omnivoice"}
+    assert recs["0"] == {"chars": len("1.5:hola"), "dur": 1.5, "voice": None, "engine": "omnivoice", "model": None}
+    assert recs["1"] == {"chars": len("2.0:adios"), "dur": 2.0, "voice": None, "engine": "omnivoice", "model": None}
 
     # The records feed a usable calibration once enough samples exist.
     from services.duration_planner import calibration_from_job

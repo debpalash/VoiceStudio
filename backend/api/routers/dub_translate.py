@@ -1304,22 +1304,24 @@ def _measured_rates(req) -> dict[str, float]:
     """Segment id -> characters per second its own voice spoke in this dub.
 
     An earlier render recorded how long its lines really took. Only lines of the
-    same voice on the same engine count, and only if they were not made to fill
+    same voice on the same engine and model count, and only if they were not made to fill
     their slot (Lip sync does that); the rest use the language table.
     """
     try:
         from services.duration_planner import calibrate_cps
         from services.omnivoice_runner import effective_engine_id
-        from services.tts_backend import active_backend_id
+        from services.tts_backend import active_backend_id, get_backend_class
 
         job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
         records = ((job or {}).get("seg_natural_durs_by_lang") or {}).get(req.target_lang) or {}
         if not records:
             return {}
         engine = effective_engine_id(active_backend_id())
+        # One engine can host several models, each with its own pace.
+        model = get_backend_class(engine).configured_identity()
         samples: dict[str | None, list] = {}
         for record in records.values():
-            if record.get("engine") == engine and not record.get("forced"):
+            if (record.get("engine"), record.get("model")) == (engine, model) and not record.get("forced"):
                 samples.setdefault(record.get("voice"), []).append((record.get("chars", 0), record.get("dur", 0)))
         rates = {voice: calibrate_cps(taken) for voice, taken in samples.items()}
         voices = {str(s.id): getattr(s, "profile_id", None) or None for s in req.segments}
