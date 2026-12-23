@@ -90,6 +90,10 @@ _CHANGE_CASES = [
     ("English", "worth $5 million pounds", "worth five million dollars pounds"),
     ("English", "£5-£10", "five pounds-ten pounds"),
     ("English", "$5 million-€10 million", "five million dollars-ten million euros"),
+    ("English", "£5-$10", "five pounds-ten dollars"),
+    ("English", "€5 million-$10 million", "five million euros-ten million dollars"),
+    # Only an amount grouped with "000" is one number; "$5 250" is two.
+    ("English", "£5 250 times", "five pounds two hundred and fifty times"),
     ("English", "rated 3.5 stars", "rated three point five stars"),
     # The written trailing zeros are spoken, not dropped by the float.
     ("English", "version 3.0 ships", "version three point zero ships"),
@@ -195,6 +199,7 @@ _CHANGE_CASES = [
     # Narrow and no-break spaces (what French keyboards and word processors
     # insert) collapse to a plain space, and the group stays whole.
     ("French", "soit 1\u202f234\u00a0567 euros", "soit 1 234 567 euros"),
+    ("English", "It costs £12\u00a0000", "It costs £12 000"),
     # English keeps reading separate numbers: "2 100" is not a group there.
     ("English", "room 2 100 meters away", "room two one hundred meters away"),
     ("Russian", "у меня 42 кота", "у меня сорок два кота"),
@@ -359,6 +364,11 @@ _UNCHANGED_CASES = [
     # A number is not split from the currency sign in front of it.
     ("English", "It costs £1,000."),
     ("English", "It costs £5.5."),
+    # Space-grouped amounts stay whole, like "10 000" does.
+    ("English", "It costs $1 000."),
+    ("English", "It costs £1 000."),
+    ("English", "It costs €12 345 000 now"),
+    ("English", "It costs €1 000.50."),
     ("English", "a ₹250 fare"),
     ("English", "a £5-note"),
     ("Dutch", "Het kost €5."),

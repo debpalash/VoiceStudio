@@ -668,23 +668,21 @@ _SOFT_GAP = r"(?:[ \u00a0\u202f]?\n[ \u00a0\u202f]?(?=[a-z])|[ \u00a0\u202f])"
 _AMOUNT_START = r"(?<![\w.,:/$%*+])(?<!(?<!\w)-)"
 _SCALE_END = r"(?!\w|-(?!R?[$£€]))"
 
-
-def _currency_re(symbol: str, unit: str) -> re.Pattern:
-    return re.compile(
-        _AMOUNT_START + re.escape(symbol)
-        + r"(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
-        r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
-        + r"(?:" + _SOFT_GAP + rf"(?i:{unit})(?!\w))?)?"
-    )
-
-
-# (pattern, one unit, several units, one hundredth, several hundredths). The
-# repeated unit is matched per symbol, so "$5 million euros" keeps its "euros".
-_CURRENCIES = (
-    (_currency_re("$", "dollars"), "dollar", "dollars", "cent", "cents"),
-    (_currency_re("£", "pounds"), "pound", "pounds", "penny", "pence"),
-    (_currency_re("€", "euros?"), "euro", "euros", "cent", "cents"),
+# One pattern for every sign, so both sides of a mixed range ("£5-$10") are
+# matched in the text as written. A space-grouped amount ("£1 000") is rejected
+# whole, like the integer rule does (see _EN_SPACE_GROUP_RE).
+_CURRENCY_RE = re.compile(
+    _AMOUNT_START + r"[$£€](?!\d{1,3}(?: \d{3})* 000(?!\d))"
+    r"(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
+    r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
+    + r"(" + _SOFT_GAP + r"(?i:dollars|pounds|euros?)(?!\w))?)?"
 )
+# sign -> one unit, several units, one hundredth, several hundredths
+_CURRENCY_UNITS = {
+    "$": ("dollar", "dollars", "cent", "cents"),
+    "£": ("pound", "pounds", "penny", "pence"),
+    "€": ("euro", "euros", "cent", "cents"),
+}
 
 # Portuguese clock times: 14h30, 14h, 14:30. Rejects durations (14:30:00).
 _PT_TIME_RE = re.compile(
@@ -843,13 +841,18 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
 
         text = _ORDINAL_RE.sub(lambda m: _safe(m, _ordinal), text)
 
-        def _currency(m: re.Match, one: str, many: str, cent: str, cents_word: str) -> str:
+        def _currency(m: re.Match) -> str:
+            one, many, cent, cents_word = _CURRENCY_UNITS[m.group(0)[0]]
             whole = int(m.group(1))
             cents = int(m.group(2) or 0)
             if m.group(3):
                 # "$2.50 million" is "two point five million dollars".
                 amount = float(f"{whole}.{m.group(2)}") if cents else whole
-                return f"{num2words(amount, lang='en')} {m.group(3)} {many}"
+                # Drop a repeated unit, but only this sign's own.
+                extra = m.group(4) or ""
+                if extra.strip().lower().startswith(one):
+                    extra = ""
+                return f"{num2words(amount, lang='en')} {m.group(3)} {many}{extra}"
             spoken = f"{num2words(whole, lang='en')} {one if whole == 1 else many}"
             # "$0.50" is "fifty cents" and "$5.00" is "five dollars": the
             # zero part is not spoken ("zero dollars, fifty cents").
@@ -858,8 +861,7 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
             spoken_cents = f"{num2words(cents, lang='en')} {cent if cents == 1 else cents_word}"
             return spoken_cents if whole == 0 else f"{spoken}, {spoken_cents}"
 
-        for pattern, *units in _CURRENCIES:
-            text = pattern.sub(lambda m: _safe(m, lambda hit: _currency(hit, *units)), text)
+        text = _CURRENCY_RE.sub(lambda m: _safe(m, _currency), text)
 
     elif lang == "pt":
         def _pt_time(m: re.Match) -> str:
