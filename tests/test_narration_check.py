@@ -369,9 +369,18 @@ def test_voice_comparison_caches_reference_per_speaker(tmp_path, monkeypatch):
     assert checker.compare("two", _speech()[:500], 16000) is None
 
 
+def _rewrite_reference(path, content):
+    import os
+
+    # These mock encodes can finish inside a single filesystem clock tick.
+    # Give same-size edits a distinct revision without sleeping.
+    previous = path.stat()
+    path.write_bytes(content)
+    os.utime(path, (previous.st_atime, previous.st_mtime + 2))
+
+
 @pytest.mark.parametrize("peer", [False, True])
 def test_speaker_reference_rewrite_refreshes_cached_vector(tmp_path, monkeypatch, peer):
-    import os
     import torch
     from pathlib import Path
     from services.speech_quality import SpeakerCheck
@@ -397,10 +406,7 @@ def test_speaker_reference_rewrite_refreshes_cached_vector(tmp_path, monkeypatch
     assert checker.compare("one", _speech(), 16000) == pytest.approx(0)
     assert target.call_count == (2 if peer else 1)
     changed = other if peer else first
-    # Give even coarse filesystems a distinct timestamp for a same-size edit.
-    previous = changed.stat()
-    changed.write_bytes(b"a" if peer else b"b")
-    os.utime(changed, (previous.st_atime, previous.st_mtime + 2))
+    _rewrite_reference(changed, b"a" if peer else b"b")
     assert checker.compare("one", _speech(), 16000) == pytest.approx(0 if peer else 1)
     assert not checker.conflict
     assert target.call_count == (3 if peer else 2)
@@ -501,7 +507,7 @@ def test_speaker_reference_changed_during_scoring_discards_score_and_conflict(tm
     monkeypatch.setattr(checker, "_target", lambda path: vectors[Path(path).read_bytes()])
 
     def encode(*_):
-        changed.write_bytes(b"a" if peer else b"b")
+        _rewrite_reference(changed, b"a" if peer else b"b")
         return vectors[b"b"]
 
     monkeypatch.setattr(checker, "_encode", encode)
