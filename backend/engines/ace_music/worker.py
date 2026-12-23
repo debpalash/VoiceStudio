@@ -80,12 +80,14 @@ def main():
         # A value the user set in the environment stays theirs, as upstream's
         # launch plan does.
         os.environ.setdefault(name, value)
+    packed = Path(models) / "lm-int4"
+    has_packed = (packed / "config.json").is_file()
     if backend == "mlx":
         lm_backend = "mlx"
-    elif gpu and captured_graph_available():
+    elif gpu and captured_graph_available() and has_packed:
         # The captured-graph runtime fits an 8 GB card and decodes far faster
-        # than the Transformers baseline; it reads lm-int4 when installed and
-        # otherwise packs the released BF16 checkpoint to 4 bits as it loads.
+        # than the Transformers baseline. A legacy install without lm-int4
+        # keeps the previous baseline until its repair fetches the upgrade.
         lm_backend = "nanovllm"
     else:
         lm_backend = "transformers"
@@ -111,12 +113,9 @@ def main():
     if backend == "mlx":
         sys.argv.extend(["--bits", "4", "--draft-text", "0", "--draft-music", "0"])
     elif lm_backend == "nanovllm":
-        sys.argv.extend(["--bits", "4"])
-        # Prefer the published INT4 package: loading it needs no BF16
-        # copy of the checkpoint on the card while the weights are packed.
-        packed = Path(models) / "lm-int4"
-        if (packed / "config.json").is_file():
-            sys.argv.extend(["--target", str(packed)])
+        # The published INT4 package needs no BF16 copy of the checkpoint on
+        # the card while the weights are packed.
+        sys.argv.extend(["--bits", "4", "--target", str(packed)])
     if song.get("abc_score"):
         score = Path("reference.abc")
         score.write_text(song["abc_score"], encoding="utf-8")

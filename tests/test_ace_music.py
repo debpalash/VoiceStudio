@@ -203,6 +203,7 @@ def test_worker_gpu_plan_uses_captured_graph_and_low_vram(monkeypatch, tmp_path)
     import json
     import os
     import sys
+    from pathlib import Path
     from types import ModuleType, SimpleNamespace
     from engines.ace_music import worker
 
@@ -212,6 +213,9 @@ def test_worker_gpu_plan_uses_captured_graph_and_low_vram(monkeypatch, tmp_path)
     monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
     monkeypatch.delenv("ACEMUSIC_LOW_VRAM", raising=False)
     monkeypatch.delenv("ACEMUSIC_AUDIO_VRAM_GIB", raising=False)
+    packed = tmp_path / "models" / "lm-int4"
+    packed.mkdir(parents=True)
+    (packed / "config.json").write_text("{}", encoding="utf-8")
     (tmp_path / "input.json").write_text(json.dumps({
         "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
     }), encoding="utf-8")
@@ -229,15 +233,15 @@ def test_worker_gpu_plan_uses_captured_graph_and_low_vram(monkeypatch, tmp_path)
     argv = seen["argv"]
     assert argv[argv.index("--lm-backend") + 1] == "nanovllm"
     assert argv[argv.index("--bits") + 1] == "4"
-    assert "--target" not in argv  # no lm-int4 in the fake models directory
+    assert Path(argv[argv.index("--target") + 1]).resolve() == packed.resolve()
     assert "--staged" in argv
     assert seen["env"] == ("1", "4")
 
 
-def test_worker_gpu_plan_prefers_published_int4_model(monkeypatch, tmp_path):
+def test_worker_legacy_gpu_install_keeps_transformers_until_upgrade(monkeypatch, tmp_path):
     import json
+    import os
     import sys
-    from pathlib import Path
     from types import ModuleType, SimpleNamespace
     from engines.ace_music import worker
 
@@ -245,9 +249,8 @@ def test_worker_gpu_plan_prefers_published_int4_model(monkeypatch, tmp_path):
     monkeypatch.setattr(worker, "gpu_info", lambda: {"bytes": 8539602944, "hip": True})
     monkeypatch.setattr(worker, "captured_graph_available", lambda: True)
     monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
-    packed = tmp_path / "models" / "lm-int4"
-    packed.mkdir(parents=True)
-    (packed / "config.json").write_text("{}", encoding="utf-8")
+    monkeypatch.delenv("ACEMUSIC_LOW_VRAM", raising=False)
+    monkeypatch.delenv("ACEMUSIC_AUDIO_VRAM_GIB", raising=False)
     (tmp_path / "input.json").write_text(json.dumps({
         "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
     }), encoding="utf-8")
@@ -255,6 +258,7 @@ def test_worker_gpu_plan_prefers_published_int4_model(monkeypatch, tmp_path):
 
     def generate():
         seen["argv"] = list(sys.argv)
+        seen["low_vram"] = os.environ.get("ACEMUSIC_LOW_VRAM")
 
     package = ModuleType("acemusic")
     package.__path__ = []
@@ -262,7 +266,9 @@ def test_worker_gpu_plan_prefers_published_int4_model(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
     worker.main()
     argv = seen["argv"]
-    assert Path(argv[argv.index("--target") + 1]).resolve() == packed.resolve()
+    assert argv[argv.index("--lm-backend") + 1] == "transformers"
+    assert "--bits" not in argv and "--target" not in argv
+    assert seen["low_vram"] == "1"
 
 
 def test_worker_without_gpu_keeps_transformers_baseline(monkeypatch, tmp_path):
