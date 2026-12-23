@@ -1601,7 +1601,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "own_mastering": bool(getattr(backend, "applies_own_mastering", False)),
                 "track_lang": lang_code,
                 "voice_match": voice_match,
-                **({"verify_speech": 3} if review else {}),
+                **({"verify_speech": 3, "review_slot": prepared["review_slot"]} if review else {}),
                 "ref_sha256": ref_hash,
                 **({"review_refs": quality_hashes, "review_ref_text": prepared.get("review_ref_text")}
                    if quality_hashes else {}),
@@ -2095,6 +2095,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         "effect_preset": effect_preset or "broadcast",
                         "seed": used_seed,
                     }
+                if review is not None:
+                    # Review uses the cue window even for natural speech, where
+                    # the synthesizer receives no target duration. Include it
+                    # in both checkpoint and journal identities.
+                    prepared["review_slot"] = seg.end - seg.start
                 if correction_ref:
                     prepared["review_reference"] = correction_ref
                     prepared["review_ref_text"] = correction_text
@@ -2129,7 +2134,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         return generate(used_seed)
                     return review.render(
                         readable_texts[i], backend.sample_rate, ref_audio, used_seed, spd, generate,
-                        slot=seg.end - seg.start, target_reference=correction_ref, peers=peers,
+                        slot=prepared["review_slot"], target_reference=correction_ref, peers=peers,
                         retry_generate=(lambda seed: generate(seed, corrected=True)) if correction_ref else None,
                     )
 

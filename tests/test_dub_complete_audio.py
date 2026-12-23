@@ -1330,3 +1330,30 @@ def test_partial_render_preserves_accepted_rvc_takes(render_dub, monkeypatch, co
     assert repaired['type'] == 'done'
     assert len(render_dub.generated) == len(calls) == 3
     assert kept.read_bytes() == original_bytes
+
+
+@pytest.mark.parametrize('checkpoint_only', [True, False])
+def test_shortened_review_slot_skips_stale_speech_recovery(render_dub, monkeypatch, checkpoint_only):
+    import shutil
+    from services.dub_resume import JOURNAL_DIRNAME
+    from services.narration_check import GenerationReview
+
+    slots = []
+
+    def review(self, text, rate, reference, seed, speed, generate, *, slot, **kwargs):
+        slots.append(slot)
+        return generate(seed)
+
+    monkeypatch.setattr(GenerationReview, 'render', review)
+    # Leave an oversized reviewed take in both the journal and the checkpoint.
+    render_dub.output[0] = lambda: torch.ones(1, 48000) * .1
+    assert render_dub.run(verify_speech=True)[-1]['error_code'] == 'dub_timing_overflow'
+    if checkpoint_only:
+        shutil.rmtree(render_dub.path / JOURNAL_DIRNAME)
+    assert _generation_plan(verify_speech=True)['reuse'] == 1
+
+    changed = dict(verify_speech=True, segments=[dict(start=0, end=.5, text='hello')])
+    render_dub.output[0] = lambda: torch.ones(1, 10000) * .1
+    assert _generation_plan(**changed)['synthesize'] == 1
+    assert render_dub.run(**changed)[-1]['type'] == 'done'
+    assert slots == [1, .5]

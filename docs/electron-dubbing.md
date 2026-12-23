@@ -14,8 +14,10 @@ reference, including comparisons against available references among the first
 first take keeps its line-specific reference. A mismatched line gets one retry
 with the assigned speaker’s shared reference. Explicit source slices and manually
 bound reference clips retain their chosen identity. Only lines with a voice
-reference can be retried. A retry cannot introduce or worsen slot overflow. Reused audio stays unchanged and
-does not count toward the completion score. Checking can increase render time.
+reference can be retried. A retry cannot introduce or worsen slot overflow.
+If you change a cue’s duration before resuming a checked render, VoiceStudio
+reviews a fresh take for that window. Reused audio stays unchanged and does
+not count toward the completion score. Checking can increase render time.
 
 ## Start a dub
 
