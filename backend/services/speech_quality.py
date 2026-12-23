@@ -88,11 +88,37 @@ class SpeakerCheck:
 
         if self.model is None:
             self.model = _load_speaker()
-        with sf.SoundFile(path) as source:
-            sr = source.samplerate
-            if not 8000 <= sr <= 192000 or source.channels > 8:
+        try:
+            with sf.SoundFile(path) as source:
+                sr = source.samplerate
+                if not 8000 <= sr <= 192000 or source.channels > 8:
+                    return None
+                ref = source.read(sr * 15, dtype="float32", always_2d=True)
+        except RuntimeError:
+            # Recorded WebM and uploaded M4A may be unreadable by libsndfile.
+            # Decode only the same 15-second prefix, using installed tools.
+            import subprocess
+            from services.ffmpeg_utils import UPLOAD_FORMATS, find_ffmpeg, local_inputs_only
+
+            ffmpeg = find_ffmpeg()
+            if not ffmpeg:
                 return None
-            ref = source.read(sr * 15, dtype="float32", always_2d=True)
+            sr = 16000
+            try:
+                result = subprocess.run(
+                    local_inputs_only([
+                        ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin",
+                        "-format_whitelist", UPLOAD_FORMATS, "-i", str(path),
+                        "-map", "0:a:0", "-t", "15", "-ac", "1", "-ar", str(sr),
+                        "-c:a", "pcm_f32le", "-f", "f32le", "pipe:1",
+                    ], tool="ffmpeg"),
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    check=True, timeout=30,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+            except (OSError, subprocess.SubprocessError):
+                return None
+            return self._encode(np.frombuffer(result.stdout, dtype="<f4"), sr)
         return self._encode(ref.mean(axis=1), sr)
 
     def _learn(self, voice, actual):

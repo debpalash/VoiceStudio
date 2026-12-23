@@ -35,18 +35,12 @@ from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from services import director, speech_rate, incremental
-from services.ffmpeg_utils import find_ffprobe, run_ffmpeg, spawn_subprocess
+from services.ffmpeg_utils import UPLOAD_FORMATS as _UPLOAD_FORMATS, find_ffprobe, run_ffmpeg, spawn_subprocess
 from api.dependencies import require_admin, require_native_access
 from core.path_security import UnsafePath, resolve_within
 
 logger = logging.getLogger("omnivoice.tools")
 router = APIRouter()
-
-_UPLOAD_FORMATS = (
-    "wav,mp3,flac,ogg,aac,aiff,mov,matroska,webm,avi,asf,mpeg,mpegts,ac3,opus,"
-    "caf,amr,wv,ape,au,flv,mp4,m4a,3gp,3g2,mj2"
-)
-
 
 # ── Probe (ffprobe wrapper) ────────────────────────────────────────────────
 

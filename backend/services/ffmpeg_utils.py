@@ -143,6 +143,13 @@ def bed_mix_filter(
 LOCAL_INPUT_PROTOCOLS = "file,pipe"
 _WHITELIST_FLAG = "-protocol_whitelist"
 
+# Direct media demuxers accepted for uploaded audio/video. Keep this shared
+# across inspection and decoding paths.
+UPLOAD_FORMATS = (
+    "wav,mp3,flac,ogg,aac,aiff,mov,matroska,webm,avi,asf,mpeg,mpegts,ac3,opus,"
+    "caf,amr,wv,ape,au,flv,mp4,m4a,3gp,3g2,mj2"
+)
+
 
 def _media_tool_kind(exe) -> "str | None":
     """``"ffmpeg"``/``"ffprobe"`` when ``exe`` runs one of them, else None."""

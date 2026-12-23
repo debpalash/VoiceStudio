@@ -369,6 +369,45 @@ def test_voice_comparison_caches_reference_per_speaker(tmp_path, monkeypatch):
     assert checker.compare("two", _speech()[:500], 16000) is None
 
 
+@pytest.mark.parametrize("suffix,codec", [("webm", "libopus"), ("m4a", "aac")])
+def test_voice_comparison_reads_bounded_recorded_reference(tmp_path, monkeypatch, suffix, codec):
+    import subprocess
+
+    import soundfile as sf
+    import torch
+    from services import speech_quality
+    from services.ffmpeg_utils import find_ffmpeg
+
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        pytest.skip("requires installed ffmpeg")
+    source = tmp_path / "ref.wav"
+    sf.write(source, _speech().repeat(6).numpy(), 16000)
+    recording = tmp_path / f"ref.{suffix}"
+    encoded = subprocess.run(
+        [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(source),
+         "-c:a", codec, str(recording)],
+        capture_output=True, timeout=30,
+    )
+    if encoded.returncode and b"Unknown encoder" in encoded.stderr:
+        pytest.skip(f"{codec} encoder unavailable in installed FFmpeg")
+    encoded.check_returncode()
+    model = Mock(side_effect=[torch.tensor([[1., 0.]]), torch.tensor([[0., 1.]]),
+                              torch.tensor([[1., 0.]])])
+    monkeypatch.setattr(speech_quality, "_load_speaker", lambda: model)
+    resolve = Mock(return_value=str(recording))
+    checker = speech_quality.SpeakerCheck(resolve)
+    checker._encode = Mock(wraps=checker._encode)
+
+    # A saved recording supports detecting the wrong voice and reusing the
+    # reference vector for later lines. The decoder never reads the full 18s.
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(0)
+    samples, rate = checker._encode.call_args_list[0].args
+    assert len(samples) == 15 * rate
+    assert checker.compare("one", _speech(), 16000) == pytest.approx(1)
+    assert resolve.call_count == 1
+
+
 def test_timed_take_never_introduces_overflow_or_reseeds_design(monkeypatch):
     from services.narration_check import GenerationReview, NarrationCheck
 
