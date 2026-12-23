@@ -15,10 +15,13 @@ const show = (installed: boolean) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const view = renderHook(({ models }) => useAsrModelMissing('faster-whisper', models, true), {
-    wrapper,
-    initialProps: { models: whisper(installed) },
-  });
+  const view = renderHook(
+    ({ models, model }) => useAsrModelMissing('faster-whisper', model, models, true),
+    {
+      wrapper,
+      initialProps: { models: whisper(installed), model: 'large-v3' },
+    },
+  );
   return { ...view, client };
 };
 
@@ -33,11 +36,21 @@ it('follows the models being deleted and installed again', async () => {
   expect(view.result.current).toBe(false);
 
   apiJson.mockResolvedValueOnce({ ready: false });
-  view.rerender({ models: whisper(false) });
+  view.rerender({ models: whisper(false), model: 'large-v3' });
   await waitFor(() => expect(view.result.current).toBe(true));
 
   apiJson.mockResolvedValueOnce({ ready: true });
-  view.rerender({ models: whisper(true) });
+  view.rerender({ models: whisper(true), model: 'large-v3' });
+  await waitFor(() => expect(view.result.current).toBe(false));
+});
+
+it('follows a switch to another installed model', async () => {
+  apiJson.mockResolvedValueOnce({ ready: false });
+  const view = show(true);
+  await waitFor(() => expect(view.result.current).toBe(true));
+
+  apiJson.mockResolvedValueOnce({ ready: true });
+  view.rerender({ models: whisper(true), model: 'large-v3-turbo' });
   await waitFor(() => expect(view.result.current).toBe(false));
 });
 

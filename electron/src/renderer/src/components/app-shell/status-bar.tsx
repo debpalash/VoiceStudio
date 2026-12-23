@@ -210,6 +210,7 @@ export function StatusBar({
   });
   const asrModelMissing = useAsrModelMissing(
     engineFamilyState(data, 'asr')?.active,
+    engineFamilyState(data, 'asr')?.active_model,
     modelCatalogue.data?.models,
     isBackendReachable(status.stage),
   );

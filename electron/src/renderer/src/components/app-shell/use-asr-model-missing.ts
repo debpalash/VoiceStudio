@@ -9,6 +9,7 @@ import { apiJson } from '@/lib/api/client';
  */
 export function useAsrModelMissing(
   activeEngine: string | null | undefined,
+  activeModel: string | null | undefined,
   models: { repo_id: string; role: string; installed: boolean }[] | undefined,
   enabled: boolean,
 ) {
@@ -17,8 +18,8 @@ export function useAsrModelMissing(
     .map((model) => model.repo_id)
     .sort();
   const readiness = useQuery({
-    // Asked again whenever the engine or the installed models change.
-    queryKey: ['transcription-readiness', 'accurate', activeEngine, installed],
+    // Asked again whenever the engine, its chosen model or the installed models change.
+    queryKey: ['transcription-readiness', 'accurate', activeEngine, activeModel, installed],
     queryFn: ({ signal }) =>
       apiJson<{ ready: boolean }>('/dictation/readiness?purpose=transcribe', { signal }),
     enabled: enabled && Boolean(activeEngine && models),
