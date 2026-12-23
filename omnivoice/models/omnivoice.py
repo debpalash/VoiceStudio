@@ -504,7 +504,7 @@ class OmniVoice(PreTrainedModel):
 
     #: Called with no arguments after each completed decoding step, on the
     #: thread running ``generate``. The host app sets it to tell a slow render
-    #: from a stuck one; it must be cheap and must not raise.
+    #: from a stuck one. It must be cheap; raising ends the render.
     on_decode_step = None
 
     # ── Desktop-bundle safety overrides ─────────────────────────────────

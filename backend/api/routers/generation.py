@@ -1231,6 +1231,9 @@ def _oom_friendly_reraise(e):
 
     if isinstance(e, (GpuPoolBusyError, BrokerQueueFull)) or is_compiled_inference_abandoned(e):
         raise e
+    from services.inference_cancellation import InferenceCancelled
+    if isinstance(e, InferenceCancelled):
+        raise e  # stopped on request, not an engine failure
 
     import gc
     from services.model_manager import release_device_cache

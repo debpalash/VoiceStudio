@@ -4,10 +4,14 @@ A finished chunk already extends a render's budget (#1391). OmniVoice decodes a
 chunk in steps and said nothing between them, so a single chunk that needed more
 than the whole budget was abandoned while it was still working.
 
+The same signal ends a cancelled render at its next step. It used to run to the
+end of its text, holding the device while nobody waited for it.
+
 The decode loop here is the real one; only the network is replaced.
 """
 from __future__ import annotations
 
+import asyncio
 import importlib
 import threading
 import time
@@ -33,6 +37,12 @@ def mm(monkeypatch):
     mod._MODEL_LOAD_ACTIVITY.clear()
     yield mod
     mod._MODEL_LOAD_ACTIVITY.clear()
+
+
+@pytest.fixture
+def stops():
+    """The live module: other suites purge ``services`` between tests."""
+    return importlib.import_module("services.inference_cancellation")
 
 
 @pytest.fixture
@@ -136,3 +146,106 @@ def test_both_decode_loops_report_their_steps():
         source = (models / name).read_text(encoding="utf-8")
         loop = source.split("batch_logits = ", 1)[1]
         assert "_notify_decode_step(self)" in loop.split("return [tokens", 1)[0], name
+
+
+# ── a render nobody waits for ends at its next step ────────────────────────
+
+
+async def _drained(pool):
+    """The worker is free again once a new job gets to run on it."""
+    await asyncio.wait_for(asyncio.wrap_future(pool.submit(lambda: None)), 10)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("compiled", [False, True])
+async def test_a_cancelled_render_stops_at_its_next_step(
+    mm, pool, release, monkeypatch, compiled,
+):
+    at_step_two = asyncio.Event()
+    loop = asyncio.get_running_loop()
+
+    def on_step(step):
+        if step == 2:
+            loop.call_soon_threadsafe(at_step_two.set)
+            release.wait(10)
+
+    model = _load(mm, monkeypatch, _model(on_step), compiled)
+    job = asyncio.ensure_future(mm.run_on_gpu_pool_guarded(
+        model.generate, what="TTS generate", timeout=30, queue_timeout=5, executor=pool))
+    await asyncio.wait_for(at_step_two.wait(), 10)
+    job.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await job
+    release.set()
+    await _drained(pool)
+    if compiled:
+        await asyncio.wrap_future(mm._compiled_inference_executor.submit(lambda: None))
+    assert model.steps == 3 < STEPS
+
+
+@pytest.mark.asyncio
+async def test_a_timed_out_render_stops_once_its_stuck_step_returns(
+    mm, pool, release, monkeypatch,
+):
+    model = _load(mm, monkeypatch, _model(
+        lambda step: release.wait(30) if step == 2 else None), False)
+    with pytest.raises(mm.GpuJobTimeoutError):
+        await mm.run_on_gpu_pool_guarded(
+            model.generate, what="TTS generate", timeout=BUDGET_S, queue_timeout=5, executor=pool)
+    release.set()
+    await _drained(pool)
+    assert model.steps == 3
+
+
+@pytest.mark.parametrize("install", ["_install_compile_fallback", "_install_flashinfer_fallback"])
+def test_a_cancel_is_not_taken_for_a_failed_optimization(monkeypatch, stops, install):
+    """The fallbacks switch an optimization off and render the text again."""
+    manager = importlib.import_module("services.model_manager")
+    env = importlib.import_module("services.engine_env")
+    marked = []
+    monkeypatch.setattr(env, "mark_compile_runtime_failure", marked.append)
+    monkeypatch.setattr(env, "mark_flashinfer_runtime_failure", marked.append)
+    calls = []
+
+    # Real stops come out of the FlashInfer module, whose file name alone marks
+    # an error as a FlashInfer failure.
+    scope = {"InferenceCancelled": stops.InferenceCancelled, "calls": calls}
+    exec(compile("def generate():\n    calls.append(1)\n    raise InferenceCancelled('cancelled')\n",
+                 "omnivoice_flashinfer/torch/_inductor/cudagraph_trees.py", "exec"), scope)
+    model = SimpleNamespace(generate=scope["generate"], llm=SimpleNamespace(_orig_mod=object()))
+    getattr(manager, install)(model)
+    with pytest.raises(stops.InferenceCancelled):
+        model.generate()
+    assert calls == [1]
+    assert marked == []
+
+
+def test_a_cancel_does_not_retry_without_the_saved_voice(monkeypatch, stops):
+    tts = importlib.import_module("services.tts_backend")
+    monkeypatch.setattr(tts, "_get_clone_prompt", lambda *_a, **_k: object())
+    calls = []
+
+    def generate(**kwargs):
+        calls.append(kwargs)
+        raise stops.InferenceCancelled("cancelled")
+
+    with pytest.raises(stops.InferenceCancelled):
+        tts.generate_with_cached_ref(
+            SimpleNamespace(generate=generate), ref_audio="voice.wav", ref_text="hi", text="Hello.")
+    assert len(calls) == 1
+
+
+def test_a_cancel_is_not_reported_as_an_engine_failure(monkeypatch, stops):
+    generation = importlib.import_module("api.routers.generation")
+    manager = importlib.import_module("services.model_manager")
+    monkeypatch.setattr(manager, "release_device_cache",
+                        lambda *_a, **_k: pytest.fail("a cancel must not flush the model caches"))
+    with pytest.raises(stops.InferenceCancelled):
+        generation._oom_friendly_reraise(stops.InferenceCancelled("cancelled"))
+
+
+def test_the_step_hook_is_silent_outside_a_cancelled_job(stops):
+    manager = importlib.import_module("services.model_manager")
+    manager._on_decode_step()
+    with stops.InferenceCancellation().activate():
+        manager._on_decode_step()

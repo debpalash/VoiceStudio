@@ -36,6 +36,7 @@ from core.media_types import media_upload_suffix
 from core.path_security import UnsafePath, contained_join, portable_filename, resolve_within
 from core.durable_io import flush_dir, flush_fd
 from core.file_cleanup import FileCleanupError, unlink_if_present
+from services.inference_cancellation import InferenceCancelled
 from services.dub_batching import (
     BATCH_WIDTH_ENV,
     batch_timeout_s as _batch_timeout_s,
@@ -898,6 +899,8 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                     # Let the pipeline fail the job rather than export silence
                     # when a stream is temporarily using the engine.
                     raise
+                except InferenceCancelled:
+                    raise  # stopped on request: not a failed line, and not silence
                 except Exception as e:
                     logger.warning("TTS failed for seg %d (lang=%s): %s", i, lang, e)
                     # #1190: the silence still stands in for the segment (one
