@@ -192,3 +192,29 @@ def test_cuda_host_keeps_nvidia_readings(host, monkeypatch):
         payload["total_vram"],
         payload["gpu_active"],
     ) == (42, 1, 12, True)
+
+
+def test_overlapping_polls_do_not_start_more_ioreg_processes(host, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    started, finish = Event(), Event()
+    run = host.system.subprocess.run
+
+    def slow_run(*args, **kwargs):
+        if not started.is_set():
+            started.set()
+            assert finish.wait(5)
+        return run(*args, **kwargs)
+
+    monkeypatch.setattr(host.system.subprocess, "run", slow_run)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(host.system._apple_gpu_utilization)
+        try:
+            assert started.wait(5)
+            assert _sysinfo(host)["gpu_utilization"] is None
+        finally:
+            finish.set()
+        assert first.result() == 6
+    assert len(_ioreg_calls(host)) == 1
+    assert _sysinfo(host)["gpu_utilization"] == 6

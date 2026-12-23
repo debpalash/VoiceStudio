@@ -9,6 +9,7 @@ import uuid
 import psutil
 import asyncio
 import functools
+import threading
 import logging
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Query, Request
 from pydantic import BaseModel
@@ -292,7 +293,20 @@ def _log_no_apple_gpu_reading(reason: str) -> None:
     logger.info("macOS GPU utilization unavailable: %s", reason)
 
 
+_apple_gpu_probe = threading.Lock()
+
+
 def _apple_gpu_utilization() -> float | None:
+    # One slow ioreg must not tie up another worker for each concurrent poll.
+    if not _apple_gpu_probe.acquire(blocking=False):
+        return None
+    try:
+        return _read_apple_gpu_utilization()
+    finally:
+        _apple_gpu_probe.release()
+
+
+def _read_apple_gpu_utilization() -> float | None:
     """Return macOS's GPU% for the whole Mac, or None when it gives no reading."""
     try:
         result = subprocess.run(
