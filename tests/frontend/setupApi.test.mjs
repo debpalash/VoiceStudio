@@ -158,8 +158,9 @@ test("root dev prepares the API before launch", () => {
   assert.equal(pkg.scripts["setup:api"], "node scripts/setup-api.mjs");
   // Without this a fresh checkout opens to "the Python environment is
   // incomplete" (#4947). `start` only runs an app that was already built.
-  for (const name of ["dev", "desktop", "dev:desktop", "desktop-prod"])
-    assert.equal(pkg.scripts[`pre${name}`], "node scripts/prepare-dev.mjs", name);
+  assert.equal(pkg.scripts.predev, "node scripts/prepare-dev.mjs");
+  for (const name of ["desktop", "dev:desktop", "desktop-prod"])
+    assert.equal(pkg.scripts[`pre${name}`], "node scripts/prepare-dev.mjs --api-optional", name);
 
   const calls = [];
   assert.equal(
@@ -178,6 +179,22 @@ test("root dev prepares the API before launch", () => {
     ["bun", "install"],
     ["bun", "run", "setup:api"],
   ]);
+});
+
+test("a failed API setup stops dev but not a desktop launch, which may use a saved remote", () => {
+  const prepare = (requireApi, failing, signal = null) =>
+    prepareDev({
+      env: {},
+      platform: "linux",
+      arch: "x64",
+      requireApi,
+      log() {},
+      run: (_command, args) => ({ status: args.includes(failing) ? (signal ? null : 3) : 0, signal }),
+    });
+  assert.equal(prepare(true, "setup:api"), 3);
+  assert.equal(prepare(false, "setup:api"), 0);
+  assert.equal(prepare(false, "install"), 3);
+  assert.equal(prepare(false, "setup:api", "SIGINT"), 1); // Ctrl+C still stops
 });
 
 test("root dev leaves external-backend and Intel Mac launches usable", () => {

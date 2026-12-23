@@ -25,6 +25,9 @@ export function prepareDev({
   run = spawnSync,
   log = console.log,
   bun = bunCommand({ env, platform }),
+  // The desktop commands still open the app when the API setup fails: it may use
+  // a saved remote backend, and otherwise its setup screen names the problem.
+  requireApi = true,
 } = {}) {
   assertSupportedNode(nodeVersion);
   const commands = [["install"]];
@@ -37,14 +40,19 @@ export function prepareDev({
   for (const args of commands) {
     const result = run(bun, args, { cwd: root, env, stdio: "inherit" });
     if (result.error) throw explainBunError(result.error);
-    if (result.status !== 0) return result.status ?? 1;
+    if (result.status !== 0) {
+      if (requireApi || args[0] === "install" || result.signal) return result.status ?? 1;
+      log(
+        "[dev] Local API setup failed; the error is above. Opening the app anyway: a saved remote backend works, a local one needs `bun run setup:api` to finish.",
+      );
+    }
   }
   return 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    process.exitCode = prepareDev();
+    process.exitCode = prepareDev({ requireApi: !process.argv.includes("--api-optional") });
   } catch (error) {
     console.error(`[dev] ${error.message}`);
     process.exitCode = 1;
