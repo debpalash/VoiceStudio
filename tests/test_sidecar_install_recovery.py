@@ -295,3 +295,114 @@ def test_locked_weight_file_resumes(monkeypatch):
     si._step_fetch_weights(spec, si._new_job(spec.engine_id))
 
     assert len(calls) == 2
+
+
+# ── a failed in-place repair of a working engine ──
+
+
+class _AppClosed(BaseException):
+    """Stands for the process ending: no job bookkeeping runs after it."""
+
+
+def _installed(monkeypatch):
+    """A managed engine the runtime accepts: venv, one package, marker."""
+    spec = _spec()
+    monkeypatch.setitem(si.SPECS, spec.engine_id, spec)
+    checkout = si.managed_checkout(spec)
+    py = si._venv_python(checkout / ".venv")
+    py.parent.mkdir(parents=True)
+    py.write_text("")
+    package = checkout / ".venv" / "lib" / "pkg.py"
+    package.parent.mkdir(exist_ok=True)
+    package.write_text("old")
+    (checkout / si._INSTALL_COMPLETE_MARKER).write_text("fake_side\n")
+    monkeypatch.setenv(spec.env_var, str(checkout))
+    assert si.engine_venv_python(spec.env_var) == py
+    return spec, package
+
+
+def _repair_fails(monkeypatch, spec, action=None):
+    _runner(monkeypatch, [(1, "No solution found", action)])
+    job = si._new_job(spec.engine_id)
+    with pytest.raises(si._StepError):
+        si._step_install_deps(spec, job)
+    return job
+
+
+def test_repair_failing_before_any_change_keeps_the_engine(monkeypatch):
+    spec, _ = _installed(monkeypatch)
+
+    job = _repair_fails(monkeypatch, spec)
+
+    assert si.engine_venv_python(spec.env_var) is not None
+    assert any("still usable" in line for line in job["log"])
+
+
+def test_repair_failing_halfway_leaves_the_engine_incomplete(monkeypatch):
+    spec, package = _installed(monkeypatch)
+
+    _repair_fails(monkeypatch, spec, package.unlink)
+
+    assert si.engine_venv_python(spec.env_var) is None
+    assert not (si.managed_checkout(spec) / si._PREVIOUS_MARKER).exists()
+
+
+@pytest.mark.parametrize("changed", [False, True], ids=["untouched", "half-changed"])
+def test_app_closed_mid_repair(monkeypatch, changed):
+    spec, package = _installed(monkeypatch)
+    checkout = si.managed_checkout(spec)
+
+    # What is left on disk when the process dies inside the dependency step.
+    def die(job, argv, env):
+        if changed:
+            package.write_text("half")
+        raise _AppClosed
+
+    monkeypatch.setattr(si, "_run_uv_install", die)
+    with monkeypatch.context() as gone:
+        gone.setattr(si, "_restore_marker", lambda checkout: False)
+        with pytest.raises(_AppClosed):
+            si._step_install_deps(spec, si._new_job(spec.engine_id))
+    assert not (checkout / si._INSTALL_COMPLETE_MARKER).exists()
+
+    # Next launch.
+    assert (si.engine_venv_python(spec.env_var) is None) is changed
+
+
+def test_running_repair_is_not_restored_under_it(monkeypatch):
+    spec, _ = _installed(monkeypatch)
+    job = si._new_job(spec.engine_id)
+    si._jobs[spec.engine_id] = job
+    seen = []
+    monkeypatch.setattr(
+        si, "_run_uv_install",
+        lambda *a: seen.append(si.engine_venv_python(spec.env_var)) or 0,
+    )
+
+    si._step_install_deps(spec, job)
+
+    assert seen == [None]
+
+
+def test_rebuilt_venv_never_gets_the_old_marker_back(monkeypatch):
+    spec, _ = _installed(monkeypatch)
+    checkout = si.managed_checkout(spec)
+    si._venv_python(checkout / ".venv").unlink()
+    _uv_venv(monkeypatch, checkout / ".venv")
+    si._step_create_venv(spec, si._new_job(spec.engine_id))
+
+    _repair_fails(monkeypatch, spec)
+
+    assert si.engine_venv_python(spec.env_var) is None
+
+
+def test_failed_smoke_check_voids_the_old_marker(monkeypatch):
+    spec, _ = _installed(monkeypatch)
+    monkeypatch.setattr(si, "_run_uv_install", lambda *a: 0)
+    si._step_install_deps(spec, si._new_job(spec.engine_id))
+    monkeypatch.setattr(si.subprocess, "run", lambda *a, **k: types.SimpleNamespace(returncode=1, stderr=b"boom"))
+
+    with pytest.raises(si._StepError):
+        si._step_verify(spec, si._new_job(spec.engine_id))
+
+    assert si.engine_venv_python(spec.env_var) is None

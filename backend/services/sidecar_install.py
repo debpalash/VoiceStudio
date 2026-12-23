@@ -1157,6 +1157,71 @@ def managed_checkout(spec: SidecarSpec) -> Path:
     return selected_generation(spec, root, os.environ.get(spec.env_var)) or root / spec.checkout_dirname
 
 
+def _venv_fingerprint(venv_dir: Path) -> Optional[str]:
+    """Digest of every file in the venv (path, size, mtime), bytecode aside.
+
+    Equal digests prove no installed package changed. None when that cannot be
+    told (no venv, unreadable entry).
+    """
+    import hashlib
+
+    def fail(exc: OSError) -> None:
+        raise exc
+
+    digest = hashlib.sha256()
+    try:
+        for root, dirs, files in os.walk(venv_dir, onerror=fail):
+            dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+            for name in sorted(files):
+                path = os.path.join(root, name)
+                info = os.lstat(path)
+                rel = os.path.relpath(path, venv_dir)
+                digest.update(f"{rel}\0{info.st_size}\0{info.st_mtime_ns}\n".encode("utf-8", "surrogateescape"))
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
+def _set_marker_aside(checkout: Path) -> None:
+    """Keep a valid completion marker, with proof of the venv it vouched for."""
+    fingerprint = _venv_fingerprint(checkout / ".venv")
+    if fingerprint is None:
+        return
+    record = {"marker": (checkout / _INSTALL_COMPLETE_MARKER).read_text(encoding="utf-8"),
+              "venv": fingerprint}
+    (checkout / _PREVIOUS_MARKER).write_text(json.dumps(record), encoding="utf-8")
+
+
+def _restore_marker(checkout: Path) -> bool:
+    """Put a set-aside marker back if the venv is exactly as it was; drop it if
+    not. Also covers an app closed mid-repair."""
+    aside = checkout / _PREVIOUS_MARKER
+    if not aside.is_file():
+        return False
+    restored = False
+    try:
+        record = json.loads(aside.read_text(encoding="utf-8"))
+        if (not (checkout / _INSTALL_COMPLETE_MARKER).is_file()
+                and _venv_python(checkout / ".venv").is_file()
+                and _venv_fingerprint(checkout / ".venv") == record["venv"]):
+            (checkout / _INSTALL_COMPLETE_MARKER).write_text(record["marker"], encoding="utf-8")
+            restored = True
+            logger.info("A repair ended before changing %s; the engine stays installed", checkout.name)
+        else:
+            logger.info("A repair changed %s; it stays marked incomplete", checkout.name)
+        aside.unlink(missing_ok=True)
+    except (OSError, ValueError, KeyError, TypeError):
+        logger.warning("Could not restore the previous install marker", exc_info=True)
+    return restored
+
+
+def _recover_interrupted_repair(engine_id: str, checkout: Path) -> None:
+    """:func:`_restore_marker`, unless a repair of this engine is running now."""
+    job = _jobs.get(engine_id)
+    if not (job and job["state"] == "running"):
+        _restore_marker(checkout)
+
+
 def engine_venv_python(env_var: str) -> Optional[Path]:
     """The interpreter of the install *env_var* points at, if it has one.
 
@@ -1168,6 +1233,9 @@ def engine_venv_python(env_var: str) -> Optional[Path]:
     if not env_dir:
         return None
     py = _venv_python(Path(env_dir) / ".venv")
+    spec = next((s for s in SPECS.values() if s.env_var == env_var), None)
+    if spec:
+        _recover_interrupted_repair(spec.engine_id, Path(env_dir))
     # The interpreter alone proves nothing: a reinstall that failed partway
     # leaves it behind. The completion marker is written only after the
     # engine's import probe passed in this venv, and removed when a new
@@ -1177,7 +1245,6 @@ def engine_venv_python(env_var: str) -> Optional[Path]:
         return None
     # Apply recipe upgrades only to app-managed environments. External source
     # installations keep their own dependency contract and marker format.
-    spec = next((s for s in SPECS.values() if s.env_var == env_var), None)
     if spec and Path(env_dir) == managed_checkout(spec):
         if not _install_marker_valid(spec, Path(env_dir)):
             return None
@@ -1765,6 +1832,7 @@ def _healthy(spec: SidecarSpec, *, check_rocm: bool = True) -> bool:
 
 def _install_marker_valid(spec: SidecarSpec, checkout: Path) -> bool:
     """Share the completion verdict between inventory and runtime selection."""
+    _recover_interrupted_repair(spec.engine_id, checkout)
     marker = checkout / _INSTALL_COMPLETE_MARKER
     if not spec.install_revision:
         return marker.is_file()
@@ -2121,6 +2189,8 @@ _SOURCE_REVISION_MARKER = ".voicestudio_source_revision"
 # download, the venv interpreter existing proves nothing: a dependency
 # install that died halfway leaves one behind.
 _INSTALL_COMPLETE_MARKER = ".voicestudio_install_complete"
+# The marker of a working install while its dependencies are being repaired.
+_PREVIOUS_MARKER = ".voicestudio_install_previous"
 
 
 def _source_layout_ok(spec: SidecarSpec, checkout: Path) -> bool:
@@ -2387,6 +2457,7 @@ def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
         _log(job, "Rebuilding the .venv: it is incomplete or its Python is gone."
              if broken else "Rebuilding incompatible .venv Python environment …")
         (checkout / _INSTALL_COMPLETE_MARKER).unlink(missing_ok=True)
+        (checkout / _PREVIOUS_MARKER).unlink(missing_ok=True)
         _remove_tree(venv_dir)
         if os.path.lexists(venv_dir):
             time.sleep(_RETRY_DELAY_S)
@@ -2424,6 +2495,22 @@ def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
 
 
 def _step_install_deps(spec: SidecarSpec, job: dict) -> None:
+    """:func:`_install_deps`, keeping a working engine usable if it fails
+    before changing anything."""
+    checkout = managed_checkout(spec)
+    _restore_marker(checkout)  # left by a repair the app was closed during
+    if _venv_python(checkout / ".venv").is_file() and _install_marker_valid(spec, checkout):
+        _set_marker_aside(checkout)
+    try:
+        _install_deps(spec, job)
+    except BaseException:
+        if _restore_marker(checkout):
+            spec.invalidate()
+            _log(job, "The repair changed nothing; the installed engine is still usable.")
+        raise
+
+
+def _install_deps(spec: SidecarSpec, job: dict) -> None:
     """`uv pip install -e <checkout>` into the dedicated venv.
 
     Deliberately NOT `uv sync` — sync would apply the sidecar's lockfile
@@ -2644,6 +2731,7 @@ def _step_verify(spec: SidecarSpec, job: dict) -> None:
     checkout = managed_checkout(spec)
     py = _venv_python(checkout / ".venv")
     _log(job, f"Verifying `import {spec.probe_module}` inside the venv …")
+    (checkout / _PREVIOUS_MARKER).unlink(missing_ok=True)
     try:
         probe = (
             _expand(spec.probe_code, checkout)
