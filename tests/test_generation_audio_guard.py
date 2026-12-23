@@ -24,9 +24,10 @@ from api.routers.generation import (  # noqa: E402
 
 def _missing_media_process_error() -> FileNotFoundError:
     """Capture a real process-launch ENOENT so traceback origin is preserved."""
-    env = {**os.environ, "PATH": os.path.join(os.path.dirname(__file__), "missing-bin")}
+    # A full path: Windows looks up bare names on the parent's PATH, not env's.
+    missing = os.path.join(os.path.dirname(__file__), "missing-bin", "ffmpeg")
     try:
-        subprocess.run(["ffmpeg"], check=False, env=env)
+        subprocess.run([missing], check=False)
     except FileNotFoundError as exc:
         return exc
     raise AssertionError("missing ffmpeg unexpectedly launched")

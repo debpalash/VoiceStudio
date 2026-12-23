@@ -14,6 +14,7 @@ the importer frame (both Windows- and POSIX-style `inspect.py` paths, plus a
 real-caller path) so they pin the behaviour regardless of the host OS.
 """
 import os
+import subprocess
 import sys
 
 import pytest
@@ -82,3 +83,27 @@ def test_patch_is_idempotent():
     _harden_speechbrain_lazy_imports()
     assert importutils.LazyModule.ensure_module is first
     assert getattr(importutils.LazyModule, "_omnivoice_xplat_guard", False) is True
+
+
+_FRESH = """
+import inspect, sys
+sys.path.insert(0, {backend!r})
+if {loaded_first}:
+    import speechbrain.utils.importutils
+from core.windows_rocm.pipelines import prepare_audio_imports
+prepare_audio_imports()
+from speechbrain.utils import importutils
+sys.modules["omnivoice_bogus"] = importutils.LazyModule("omnivoice_bogus", "omnivoice_bogus_target", None)
+inspect.getmodule(None, "no-such-file.py")  # the sys.modules walk torch triggers
+assert importutils.LazyModule._omnivoice_xplat_guard
+"""
+
+
+@pytest.mark.parametrize("loaded_first", [True, False])
+def test_every_audio_import_path_installs_the_guard(loaded_first):
+    """Only WhisperX's model load used to install it, so any other route to
+    speechbrain left OmniVoice reported as not installed on Windows."""
+    backend = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    code = _FRESH.format(backend=backend, loaded_first=loaded_first)
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=180)
+    assert done.returncode == 0, done.stderr

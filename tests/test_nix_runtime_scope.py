@@ -14,6 +14,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / '.github/workflows/nix.yml'
+# The step only runs on Linux, and the fake gh/git are shebang scripts.
+pytestmark = pytest.mark.skipif(sys.platform == 'win32', reason='needs a POSIX shell')
 
 
 def _scope(tmp_path: Path, files: Any, *, event: str = 'pull_request',

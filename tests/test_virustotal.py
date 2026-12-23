@@ -22,12 +22,16 @@ def response(payload):
     return io.BytesIO(json.dumps(payload).encode())
 
 
+# Windows forbids double quotes in file names; both need escaping in the header.
+NAME = "public 'sample'.zip" if os.name == "nt" else 'public "sample".zip'
+
+
 class VirusTotalTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         # The script resolves its input; macOS reports /var temp dirs as /private/var.
-        self.path = Path(self.temporary.name).resolve() / 'public "sample".zip'
+        self.path = Path(self.temporary.name).resolve() / NAME
         self.path.write_bytes(b"public sample bytes\x00\xff")
         self.client = vt.Client("private-test-key")
         self.client.opener = Mock()

@@ -72,7 +72,7 @@ NOTES = {
 
 
 def git(*args: str) -> str:
-    result = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, errors="replace")
+    result = subprocess.run(["git", "-c", "i18n.logOutputEncoding=UTF-8", "-C", str(REPO), *args], capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise SystemExit(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout
@@ -185,7 +185,7 @@ def names_to_logins() -> dict[str, tuple[str, int]]:
 
 
 def signed_ids(allow_missing: bool) -> set[int]:
-    result = subprocess.run(["git", "-C", str(REPO), "show", SIGNATURES], capture_output=True, text=True)
+    result = subprocess.run(["git", "-C", str(REPO), "show", SIGNATURES], capture_output=True, encoding="utf-8")
     if result.returncode != 0:
         if allow_missing:
             return set()

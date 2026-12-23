@@ -1,6 +1,7 @@
 """Unit tests for scripts/cla_audit.py (who has code at HEAD but no CLA)."""
 from __future__ import annotations
 
+import os
 import collections
 import importlib.util
 import json
@@ -173,7 +174,8 @@ def test_head_file_inventory_excludes_gitlinks_and_uncommitted_files(tmp_path, m
     git("init", "-q")
     git("config", "user.name", "Audit Test")
     git("config", "user.email", "audit@example.com")
-    unusual = "tab\tand\nnewline.py"
+    # Names Git quotes in plain listings; Windows forbids control characters.
+    unusual = "caf\u00e9 \u00fcber.py" if os.name == "nt" else "tab\tand\nnewline.py"
     (tmp_path / unusual).write_text("retained source\n")
     (tmp_path / "sample.wav").write_bytes(b"audio")
     git("add", ".")
