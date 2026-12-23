@@ -405,7 +405,7 @@ def test_rvc_and_preview_renders_do_not_journal(dub, monkeypatch):
     dub.run(preview=True)
     assert not (dub.path / ".resume").exists()
     monkeypatch.setattr(dub.dg, "rvc_is_enabled", lambda: True)
-    monkeypatch.setattr(dub.dg, "apply_rvc", lambda _: None)
+    monkeypatch.setattr(dub.dg, "apply_rvc", lambda path: path)
     dub.run()
     assert not (dub.path / ".resume").exists()
 

@@ -146,7 +146,7 @@ def test_strict_slot_keeps_full_cache_and_fits_the_tail(render_dub, monkeypatch,
     import api.routers.dub_generate as dg
     render_dub.output[0] = lambda: torch.cat((torch.ones(1, 24000)*.1, torch.ones(1, 24000)*.3), dim=-1)
     monkeypatch.setattr(dg, "rvc_is_enabled", lambda: rvc_enabled)
-    monkeypatch.setattr(dg, "apply_rvc", lambda _: None)
+    monkeypatch.setattr(dg, "apply_rvc", lambda path: path)
     calls=[]
     async def stretch(wav, target, sr):
         # Probe just before the tail fade (#4229): the loud tail must arrive uncut.
@@ -1064,6 +1064,7 @@ def test_rvc_output_never_becomes_the_kept_take(render_dub, monkeypatch):
     def convert(path):
         audio, rate = load_audio(path)
         atomic_save_wav(path, audio * 5, rate)
+        return path
 
     marking = _flaky_marking(monkeypatch)
     monkeypatch.setattr(dg, 'apply_rvc', convert)
@@ -1102,6 +1103,50 @@ def test_fixed_window_shorter_than_a_sample_is_refused(render_dub):
                        segment_ids=['a', 'b'], auto_fit_overflow=True)
     assert [i['code'] for i in error.value.detail['issues']] == ['dub_cue_invalid_window']
     assert not render_dub.generated
+
+
+@pytest.mark.parametrize('cancel', [False, True])
+def test_dub_waits_for_brief_rvc_contention_and_checks_cancellation(render_dub, monkeypatch, cancel):
+    from api.routers import dub_generate as dg
+
+    resume = threading.Event()
+    cancelled = threading.Event()
+    attempts = []
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    monkeypatch.setattr(dg.task_manager, 'is_cancelled', lambda *_: cancelled.is_set())
+    monkeypatch.setattr(dg, '_convert_rvc_segment', lambda audio, rate: (audio * 3, rate))
+
+    with type(dg._rvc_pool)() as pool:
+        monkeypatch.setattr(dg, '_rvc_pool', pool)
+        pool.submit(resume.wait, 10)
+        submit = pool.submit
+
+        def contend(*args, **kwargs):
+            attempts.append(True)
+            try:
+                return submit(*args, **kwargs)
+            except dg.GpuPoolBusyError:
+                # Free the worker during backoff, after the first rejection.
+                loop = asyncio.get_running_loop()
+                if cancel:
+                    loop.call_soon(cancelled.set)
+                loop.call_later(0.02, resume.set)
+                raise
+
+        monkeypatch.setattr(pool, 'submit', contend)
+        try:
+            events = asyncio.run(render_dub.run_async())
+        finally:
+            resume.set()
+    assert not any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+    if cancel:
+        assert len(attempts) == 1
+        assert events[-1]['type'] == 'cancelled'
+        assert not (render_dub.path / 'seg_en_a.wav').exists()
+    else:
+        assert len(attempts) >= 2
+        assert events[-1]['type'] == 'done'
+        assert _level(render_dub.path / 'seg_en_a.wav') == 0.3
 
 
 def test_dub_rvc_busy_engine_keeps_finished_take(render_dub, monkeypatch):
@@ -1163,6 +1208,7 @@ def test_dub_rvc_timeout_leaves_abandoned_worker_its_own_wav(render_dub, monkeyp
             signal, rate = load_audio(path)
             atomic_save_wav(path, signal * 3, rate)
             wrote.append(True)
+            return path
 
     guard = dg.run_on_gpu_pool_guarded
 
@@ -1193,7 +1239,7 @@ def test_dub_rvc_timeout_leaves_abandoned_worker_its_own_wav(render_dub, monkeyp
     assert _level(published) == 0.1
 
 
-@pytest.mark.parametrize('failure', ['busy', 'timeout', 'unusable'])
+@pytest.mark.parametrize('failure', ['busy', 'timeout'])
 def test_partial_render_repairs_only_the_skipped_voice_conversion(render_dub, monkeypatch, failure):
     from api.routers import dub_generate as dg
     from services.incremental import plan_incremental
@@ -1203,12 +1249,10 @@ def test_partial_render_repairs_only_the_skipped_voice_conversion(render_dub, mo
 
     def convert(audio, sample_rate):
         calls.append(True)
-        if len(calls) == 1:
+        if len(render_dub.generated) == 1:
             if failure == 'busy':
                 raise dg.GpuPoolBusyError('busy')
-            if failure == 'timeout':
-                raise dg.GpuJobTimeoutError('timeout')
-            return torch.zeros_like(audio), sample_rate
+            raise dg.GpuJobTimeoutError('timeout')
         return audio * 3, sample_rate
 
     monkeypatch.setattr(dg, '_convert_rvc_segment', convert)
@@ -1224,6 +1268,7 @@ def test_partial_render_repairs_only_the_skipped_voice_conversion(render_dub, mo
     plan = plan_incremental(inputs, stored_hashes=first['seg_hashes'], track_lang='en')
     assert plan['stale'] == ['a']
     assert plan['fresh'] == ['b']
+    initial_conversion_calls = len(calls)
 
     # A fit-only or otherwise partial request cannot reuse the failed
     # conversion even if its caller never performed the incremental check.
@@ -1232,7 +1277,56 @@ def test_partial_render_repairs_only_the_skipped_voice_conversion(render_dub, mo
     assert plan['reuse'] == 1
     repaired = render_dub.run(**body, regen_only=[])[-1]
     assert repaired['type'] == 'done'
-    assert len(render_dub.generated) == len(calls) == 3
+    assert len(render_dub.generated) == 3
+    assert len(calls) == initial_conversion_calls + 1
     assert _level(render_dub.path / 'seg_en_a.wav') == 0.3
     assert _level(render_dub.path / 'seg_en_b.wav') == 0.3
     assert plan_incremental(inputs, stored_hashes=repaired['seg_hashes'], track_lang='en')['fresh'] == ['a', 'b']
+
+
+@pytest.mark.parametrize('conversion', ['different-rate', 'unusable', 'no-conversion'])
+def test_partial_render_preserves_accepted_rvc_takes(render_dub, monkeypatch, conversion):
+    from api.routers import dub_generate as dg
+    from services.audio_io import atomic_save_wav, load_audio
+    from services.incremental import plan_incremental
+
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    calls = []
+
+    def convert(path):
+        calls.append(path)
+        if conversion == 'no-conversion':
+            return None
+        level = 0.3 if conversion == 'different-rate' else 0.0
+        atomic_save_wav(path, torch.ones(1, 40000) * level, 40000)
+        return path
+
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    segments = [dict(start=0, end=1, text='first'), dict(start=2, end=3, text='second')]
+    inputs = [dict(seg, id=sid, num_step=4, speed=1, guidance_scale=2)
+              for sid, seg in zip(['a', 'b'], segments)]
+    body = dict(segments=segments, segment_ids=['a', 'b'])
+    events = render_dub.run(**body)
+    first = events[-1]
+    assert first['type'] == 'done'
+    warning = any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+    assert warning == (conversion != 'different-rate')
+    kept = render_dub.path / 'seg_en_b.wav'
+    signal, sr = load_audio(str(kept))
+    assert sr == 24000
+    assert signal.shape[-1] == 24000
+    expected_level = 0.3 if conversion == 'different-rate' else 0.1
+    assert float(signal[0, 12000]) == pytest.approx(expected_level, abs=0.002)
+    original_bytes = kept.read_bytes()
+    assert plan_incremental(inputs, stored_hashes=first['seg_hashes'], track_lang='en')['fresh'] == ['a', 'b']
+
+    # Editing one cue must preserve the accepted take of its neighbor,
+    # regardless of the converter's native rate or a lasting failure.
+    segments[0]['text'] = 'first edited'
+    plan = _generation_plan(**body, regen_only=['a'])
+    assert plan['synthesize'] == 1
+    assert plan['reuse'] == 1
+    repaired = render_dub.run(**body, regen_only=['a'])[-1]
+    assert repaired['type'] == 'done'
+    assert len(render_dub.generated) == len(calls) == 3
+    assert kept.read_bytes() == original_bytes

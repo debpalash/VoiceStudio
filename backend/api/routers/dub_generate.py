@@ -73,8 +73,8 @@ from omnivoice.utils.voice_design import heal_design_instruct
 
 logger = logging.getLogger("omnivoice.dub")
 
-# An installed fallback is playable but does not prove the requested voice
-# conversion. This marker cannot match a segment_fingerprint's hex digest.
+# A fallback from a temporary conversion failure can be retried. This marker
+# cannot match a segment_fingerprint's hex digest.
 _RVC_SKIPPED_FINGERPRINT = "rvc-skipped"
 
 
@@ -89,8 +89,15 @@ def _convert_rvc_segment(audio: torch.Tensor, sample_rate: int) -> tuple[torch.T
     with tempfile.TemporaryDirectory(prefix="vs-dub-rvc-") as folder:
         path = os.path.join(folder, "speech.wav")
         atomic_save_wav(path, audio, sample_rate)
-        apply_rvc(path)
-        return load_audio(path)
+        if apply_rvc(path) is None:
+            raise ValueError("RVC could not convert this speech. Original speech kept.")
+        converted, converted_rate = load_audio(path)
+        if converted_rate != sample_rate:
+            import torchaudio.functional as AF
+
+            converted = AF.resample(converted, converted_rate, sample_rate)
+        return converted, sample_rate
+
 
 def _timing_overflow(index, segment_id, message, speech_samples, room_samples, sample_rate):
     """The blocking event for speech that does not fit, with both lengths in seconds.
@@ -2577,22 +2584,31 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 _fresh_checkpoint = _fresh_takes.pop(str(seg_id), None)
                 if _rvc_on:
                     try:
-                        rvc_wav, rvc_sr = await run_on_gpu_pool_guarded(
-                            functools.partial(_convert_rvc_segment, audio_tensor, backend.sample_rate),
-                            what="Dub RVC",
-                            executor=_rvc_pool,
-                            queue_timeout=1.0,
-                            timeout=generate_timeout_s(spoken_texts[i], execution_device="cpu"),
+                        # Wait outside the worker queue. A brief overlap with singing
+                        # should not drop the requested voice or retain cancelled audio.
+                        rvc_wav, rvc_sr = await await_free_engine(
+                            functools.partial(
+                                run_on_gpu_pool_guarded,
+                                functools.partial(_convert_rvc_segment, audio_tensor, backend.sample_rate),
+                                what="Dub RVC", executor=_rvc_pool, queue_timeout=1.0,
+                                timeout=generate_timeout_s(spoken_texts[i], execution_device="cpu"),
+                            ),
+                            budget_s=1.0, backoff=(0.05, 0.1), what="Dub RVC",
+                            is_cancelled=lambda: task_manager.is_cancelled(task_id),
                         )
                         if rvc_sr != backend.sample_rate or _speech_unusable(rvc_wav):
                             raise ValueError("RVC returned unusable audio or a different sample rate.")
                         audio_tensor = rvc_wav
                         _rvc_converted = True
                     except Exception as e:
-                        _seg_fp = _RVC_SKIPPED_FINGERPRINT
+                        if task_manager.is_cancelled(task_id):
+                            yield f"data: {json.dumps({'type': 'cancelled', 'segments_processed': i + 1})}\n\n"
+                            return
                         if isinstance(e, GpuPoolBusyError):
+                            _seg_fp = _RVC_SKIPPED_FINGERPRINT
                             reason = "Voice conversion is busy. Original speech kept."
                         elif isinstance(e, GpuJobTimeoutError):
+                            _seg_fp = _RVC_SKIPPED_FINGERPRINT
                             reason = "Voice conversion timed out. Original speech kept."
                         else:
                             reason = str(e)[:120]

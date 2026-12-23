@@ -175,9 +175,14 @@ pitch control. Singing uses the trained RVC voice set by the backend operator.
 The voice profile selector is hidden for this mode. `OMNIVOICE_RVC_ENABLED` is
 required only to apply RVC automatically in dubbing. Singing and dubbing share
 one dedicated conversion worker so transcription can continue even if a
-conversion stalls. If the worker is busy, singing asks you to retry and dubbing
-keeps the original segment with a warning. The next partial render retries
-skipped segments and reuses unaffected takes. Audio from retries is never
-queued behind a stalled conversion. Only source audio up to
-64 MiB / ten minutes is accepted. No RVC model or dependency is bundled or
+conversion stalls. Singing asks you to retry if that worker is busy. Dubbing
+waits up to one second for a free worker and checks for cancellation while
+waiting. It resamples converted speech to the track’s sample rate.
+
+If conversion fails, dubbing keeps the original speech and shows a warning.
+The next partial render retries segments skipped because the worker was busy
+or timed out. After fixing a model or recording problem, regenerate the
+affected lines explicitly. Unaffected takes stay in place.
+
+Singing accepts isolated vocals up to 64 MiB and ten minutes. No RVC model or dependency is bundled or
 installed automatically, and no model download occurs in the conversion path.

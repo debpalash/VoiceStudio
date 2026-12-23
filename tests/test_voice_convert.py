@@ -1263,6 +1263,37 @@ def test_rvc_reuses_one_successfully_loaded_configuration_and_retries_failures(m
         rvc._load_engine.cache_clear()
 
 
+@pytest.mark.parametrize("outcome", ["disabled", "missing_model", "invalid_params", "load_failed", "inference_failed", "success"])
+def test_dub_rvc_returns_path_only_on_success(monkeypatch, tmp_path, outcome):
+    from unittest.mock import Mock
+    from services import rvc
+
+    model = tmp_path / "voice.pth"
+    if outcome != "missing_model":
+        model.write_bytes(b"model")
+    monkeypatch.setenv("OMNIVOICE_RVC_ENABLED", "0" if outcome == "disabled" else "1")
+    monkeypatch.setenv("OMNIVOICE_RVC_MODEL", str(model))
+    monkeypatch.setenv("OMNIVOICE_RVC_PITCH", "invalid" if outcome == "invalid_params" else "0")
+    engine = Mock()
+    if outcome == "inference_failed":
+        engine.infer_file.side_effect = RuntimeError("conversion failed")
+    load = Mock(return_value=None if outcome == "load_failed" else engine)
+    monkeypatch.setattr(rvc, "_get_engine", load)
+
+    path = str(tmp_path / "speech.wav")
+    result = rvc.apply_rvc(path)
+
+    assert result == (path if outcome == "success" else None)
+    if outcome in ("disabled", "missing_model", "invalid_params"):
+        load.assert_not_called()
+    else:
+        load.assert_called_once()
+    if outcome in ("inference_failed", "success"):
+        engine.infer_file.assert_called_once_with(path, path)
+    else:
+        engine.infer_file.assert_not_called()
+
+
 @pytest.mark.parametrize("point", ["waiting", "acquired", "loaded"])
 def test_cancelled_singing_does_not_run_inference(monkeypatch, point):
     from unittest.mock import MagicMock, Mock

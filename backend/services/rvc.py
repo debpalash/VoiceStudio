@@ -51,7 +51,11 @@ def rvc_config(*, require_enabled: bool = True) -> Optional[dict]:
 
 
 def is_enabled() -> bool:
-    return rvc_config() is not None
+    try:
+        return rvc_config() is not None
+    except ValueError as exc:
+        logger.warning("Invalid RVC environment settings: %s", exc)
+        return False
 
 
 _rvc_lock = threading.Lock()
@@ -158,22 +162,23 @@ def _engine_lease():
         _rvc_lock.release()
 
 
-def apply_rvc(wav_path: str) -> str:
-    """Apply RVC to a segment wav in place. Returns the same path.
+def apply_rvc(wav_path: str) -> str | None:
+    """Apply RVC to a segment wav in place and return its path on success.
 
-    No-op when RVC is disabled, unconfigured, or the library is missing.
-    Errors during inference are logged and swallowed (returns original path).
+    Return None when disabled, unconfigured, or initialization or inference
+    fails. The caller retains the original audio and handles busy exceptions.
     """
     if not is_enabled():
-        return wav_path
+        return None
     with _engine_lease():
         engine = _get_engine()
         if engine is None:
-            return wav_path
+            return None
         try:
             engine.infer_file(wav_path, wav_path)
         except Exception:
             logger.exception("RVC inference failed for %s", wav_path)
+            return None
     return wav_path
 
 
