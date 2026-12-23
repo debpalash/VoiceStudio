@@ -193,6 +193,10 @@ exit. An installer closing the app counts as a quit, except with close to tray
 on: the window then only hides, and the installer's forced kill is still
 reported, as is a Windows shutdown of an app started from a terminal without a
 window. A process that dies any other way is reported too.
+The engine process the desktop app runs follows the same rule: the app notes
+locally, before ending it, that the end is intentional, so a Windows sign-out,
+restart or slow quit does not count as an engine crash. An engine that died on
+its own or had stopped answering is still reported.
 A failed consent write is shown with Retry and leaves the current process off.
 On iOS, unread diagnostics consent also keeps reporting off and offers Retry.
 After the initial privacy check finishes, that read failure does not block
