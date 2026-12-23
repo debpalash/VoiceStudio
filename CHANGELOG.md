@@ -8,6 +8,110 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+Voice cloning, conversion, music and narration each gain a way to check the result by ear. This release also fixes speech lost from Bengali transcripts and a Windows setup failure.
+
+**Highlights**
+
+- Compare a voice sample before and after cleaning, and preview your converted voice from the microphone
+- Split a song into four parts, and let Stories and Audiobook point out passages where the pitch jumps
+- Transcripts no longer lose speech in Bengali and similar scripts, and Bengali numbers are read aloud as words
+- Windows setup survives antivirus locking its files, and setup shows the real error when something else goes wrong
+- Security updates for reading PDF and EPUB files and for the optional demo page
+
+
+### Changed
+
+- The optional demo page (`omnivoice-demo`) no longer installs orjson, which has unpatched memory-safety flaws (#4929)
+
+### Added
+
+- Compare cleaned clone samples, preview converted speech, split four stems and review narration pitch and expression (#4922)
+
+### Docs
+
+- Who counts as this computer behind a reverse proxy, and how a local helper can reach administrator routes without the API key (#4928) — thanks @nklowns!
+- How to download models by hand, or copy them from another computer (#4866) — thanks @gearlam!
+- Why a word from the reference clip can turn up in generated speech, and how to fix the voice (#4820) — thanks @sauravk58!
+
+### Fixed
+
+- Importing a PDF into Audiobook keeps words apart that used to run together, and a crafted PDF can no longer use up the computer's memory (#4930)
+- Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
+- Audiobook imports stop reading oversized or booby-trapped EPUB files before they can fill memory (#4923) — thanks @nikhilxbuild!
+- Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
+- The setup screen shows the actual error when an install stops for a reason it does not recognise, not only "The local engine could not start" (#4902)
+- Transcription no longer drops speech in Bengali and other scripts that fill Whisper's text limit; those files are decoded again without the cut (#4873) — thanks @ratulkhandok21-tech!
+- Bengali numbers, dates, prices and phone numbers are spoken as words instead of coming out garbled (#4873) — thanks @ratulkhandok21-tech!
+
+### CI
+
+- The Homebrew update no longer fails at random when the build machine has used up GitHub's anonymous request limit (#4925)
+
+### Contributors
+
+- @debpalash and @nikhilxbuild
+
+### Bug reports
+
+- @sauravk58 (#4820), @ratulkhandok21-tech (#4873), @ridloabelian (#4918) and @piaoxixi408-ui (#4926)
+
+### Questions that improved the docs
+
+- @gearlam (#4866) and @nklowns (#4928)
+
+## [0.6.3-beta.1] — 2026-12-23
+
+Voice cloning, conversion, music and narration each gain a way to check the result by ear. This release also fixes speech lost from Bengali transcripts and a Windows setup failure.
+
+**Highlights**
+
+- Compare a voice sample before and after cleaning, and preview your converted voice from the microphone
+- Split a song into four parts, and let Stories and Audiobook point out passages where the pitch jumps
+- Transcripts no longer lose speech in Bengali and similar scripts, and Bengali numbers are read aloud as words
+- Windows setup survives antivirus locking its files, and setup shows the real error when something else goes wrong
+- Security updates for reading PDF and EPUB files and for the optional demo page
+
+
+### Changed
+
+- The optional demo page (`omnivoice-demo`) no longer installs orjson, which has unpatched memory-safety flaws (#4929)
+
+### Added
+
+- Compare cleaned clone samples, preview converted speech, split four stems and review narration pitch and expression (#4922)
+
+### Docs
+
+- Who counts as this computer behind a reverse proxy, and how a local helper can reach administrator routes without the API key (#4928) — thanks @nklowns!
+- How to download models by hand, or copy them from another computer (#4866) — thanks @gearlam!
+- Why a word from the reference clip can turn up in generated speech, and how to fix the voice (#4820) — thanks @sauravk58!
+
+### Fixed
+
+- Importing a PDF into Audiobook keeps words apart that used to run together, and a crafted PDF can no longer use up the computer's memory (#4930)
+- Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
+- Audiobook imports stop reading oversized or booby-trapped EPUB files before they can fill memory (#4923) — thanks @nikhilxbuild!
+- Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
+- The setup screen shows the actual error when an install stops for a reason it does not recognise, not only "The local engine could not start" (#4902)
+- Transcription no longer drops speech in Bengali and other scripts that fill Whisper's text limit; those files are decoded again without the cut (#4873) — thanks @ratulkhandok21-tech!
+- Bengali numbers, dates, prices and phone numbers are spoken as words instead of coming out garbled (#4873) — thanks @ratulkhandok21-tech!
+
+### CI
+
+- The Homebrew update no longer fails at random when the build machine has used up GitHub's anonymous request limit (#4925)
+
+### Contributors
+
+- @debpalash and @nikhilxbuild
+
+### Bug reports
+
+- @sauravk58 (#4820), @ratulkhandok21-tech (#4873), @ridloabelian (#4918) and @piaoxixi408-ui (#4926)
+
+### Questions that improved the docs
+
+- @gearlam (#4866) and @nklowns (#4928)
+
 ## [0.6.2] — 2026-12-22
 
 **Privacy fix:** on macOS and Linux, VoiceStudio 0.5.1 to 0.6.1 and 0.6.2-beta.1 bundled a Microsoft library (ONNX Runtime) that reported usage to Microsoft by default. It sent a permanent device ID, hardware details, the OS version and the file names of the AI models it loaded. We found no audio, text or voice names in the events we checked. We missed this, and it should never have happened without your yes. This version turns it off, so please update. The phone apps were not affected. You can also delete the `Microsoft/DeveloperTools/.onnxruntime` folder it may have left in your user data folder, though other apps can share it. [More about what was sent](https://github.com/debpalash/VoiceStudio/blob/v0.6.2/docs/electron-privacy.md#onnx-runtime-usage-reporting) (#4916)
