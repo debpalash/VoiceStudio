@@ -59,11 +59,26 @@ class ColabAsrSetupTests(unittest.TestCase):
         cells = self.cells()
         return "".join(cells[self.source_index(lambda s: s.startswith(marker))]["source"])
 
+    def test_watermark_detection_distinguishes_unavailable_from_negative(self):
+        cell = self.code_source("# ── 14.")
+        source = cell[cell.index("def detect(path):"):cell.index("generated = ensure_wav")]
+        result = {"is_watermarked": False, "confidence": 0}
+        response = types.SimpleNamespace(status_code=200, json=lambda: result)
+        requests = types.SimpleNamespace(post=lambda *args, **kwargs: response)
+        ns = {"os": os, "BASE": "", "requests": requests}
+        exec(source, ns)
+        self.assertFalse(ns["detect"](__file__)["is_watermarked"])
+        result["error"] = "detector unavailable"
+        with self.assertRaisesRegex(RuntimeError, "detector unavailable"):
+            ns["detect"](__file__)
+
     def run_setup(self, snapshot_download, namespace=None):
         fake = types.ModuleType("huggingface_hub")
         fake.snapshot_download = snapshot_download
         ns = namespace if namespace is not None else {}
-        with patch.dict("sys.modules", {"huggingface_hub": fake}):
+        # Importing real CTranslate2 here can load torch inside patch.dict,
+        # which evicts it on exit while leaving native registrations alive.
+        with patch.dict("sys.modules", {"huggingface_hub": fake, "ctranslate2": types.ModuleType("ctranslate2")}):
             exec(self.code_source("# ── 12a."), ns)
         return ns
 

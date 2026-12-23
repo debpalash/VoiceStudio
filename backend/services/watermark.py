@@ -88,8 +88,8 @@ class _GeneratorLoadDeferred(RuntimeError):
     """The generator load failed recently and its retry is deferred."""
 
 
-class _DamagedCheckpointDiscarded(RuntimeError):
-    """A damaged checkpoint was removed by a caller that may not download."""
+class _CacheOnlyMiss(RuntimeError):
+    """A cache-only load found no usable AudioSeal checkpoint."""
 
 
 #: Cards whose damaged checkpoint was already discarded once by this process.
@@ -241,14 +241,26 @@ def _load_audioseal_model(card_name: str, load, *, may_download: bool = True):
     after every restart. The repair removes that one cache file and, when this
     caller may download, loads again. Call with the model's lock held.
     """
+    from services.model_manager import _hf_offline
+
+    # AudioSeal's HTTPS cards use torch.hub, which ignores Hugging Face's
+    # offline switches. Pass the local file itself so even a concurrent cache
+    # eviction cannot turn the load into a download. Both cards are 16-bit.
+    path = None
+    if not may_download or _hf_offline():
+        path = _audioseal_checkpoint_path(_card_checkpoint(card_name)).absolute()
+        if not path.is_file():
+            raise _CacheOnlyMiss(f"AudioSeal checkpoint {card_name} is not cached")
     try:
+        if path is not None:
+            return load(str(path), nbits=16)
         return load(card_name)
     except Exception as exc:
         if not _discard_damaged_checkpoint(card_name, exc):
             raise
-        if not may_download:
-            raise _DamagedCheckpointDiscarded(
-                "Damaged AudioSeal checkpoint removed; the next use downloads it again"
+        if path is not None:
+            raise _CacheOnlyMiss(
+                "Damaged AudioSeal checkpoint removed. The next online use downloads it again."
             ) from exc
     try:
         return load(card_name)
@@ -258,6 +270,11 @@ def _load_audioseal_model(card_name: str, load, *, may_download: bool = True):
             "(no connection, or the new download failed); audio stays unmarked."
         )
         raise
+
+
+def _generator_in_cooldown(now: float) -> bool:
+    failed_at = _generator_failed_at
+    return failed_at is not None and now - failed_at < _GENERATOR_RETRY_SECONDS
 
 
 def _get_generator(mark_prefetched: bool = False, *, may_download: bool = True):
@@ -273,10 +290,7 @@ def _get_generator(mark_prefetched: bool = False, *, may_download: bool = True):
     with _generator_lock:
         _last_used = time.monotonic()
         if _generator is None:
-            if (
-                _generator_failed_at is not None
-                and _last_used - _generator_failed_at < _GENERATOR_RETRY_SECONDS
-            ):
+            if _generator_in_cooldown(_last_used):
                 raise _GeneratorLoadDeferred(
                     "AudioSeal generator load failed recently; retry deferred"
                 )
@@ -285,8 +299,8 @@ def _get_generator(mark_prefetched: bool = False, *, may_download: bool = True):
                 _generator = _load_audioseal_model(
                     _GENERATOR_CARD, AudioSeal.load_generator, may_download=may_download
                 )
-            except _DamagedCheckpointDiscarded:
-                raise  # no cooldown: the first real embed downloads right away
+            except _CacheOnlyMiss:
+                raise  # No network failure. A newly cached file can be used immediately.
             except Exception:
                 _generator_failed_at = time.monotonic()
                 raise
@@ -456,7 +470,7 @@ def prefetch_generator(*, allow_download: bool = False) -> None:
             return
         _get_generator(mark_prefetched=True, may_download=allow_download)
         logger.info("AudioSeal generator prefetched in the background")
-    except _DamagedCheckpointDiscarded as exc:
+    except _CacheOnlyMiss as exc:
         logger.info("Watermark prefetch skipped: %s", exc)
     except Exception:
         logger.warning(
@@ -633,7 +647,15 @@ def mark_owed_file(path, root, *, context: str) -> None:
         return
     try:
         from services.audio_io import atomic_save_wav, load_audio
+        from services.model_manager import _hf_offline
 
+        # Keep the debt, but don't decode every cached take on every remix
+        # when there is no way to load the generator.
+        if _generator is None and (
+            _generator_in_cooldown(time.monotonic())
+            or (_hf_offline() and not _generator_checkpoint_cached())
+        ):
+            return
         audio, rate = load_audio(str(path))
         marked = mark_synthetic(audio, rate, context=context)
         if mark_embedded(audio, marked):
@@ -816,7 +838,7 @@ def embed_watermark(
 
         return watermarked
 
-    except _GeneratorLoadDeferred as e:
+    except (_GeneratorLoadDeferred, _CacheOnlyMiss) as e:
         logger.warning("Watermark embedding skipped (passing through original): %s", e)
         return waveform
     except Exception as e:
@@ -905,7 +927,7 @@ def detect_watermark(
             "confidence": 0.0,
             "message_bits": "",
             "is_omnivoice": False,
-            "error": str(e),
+            "error": "Watermark detection failed. Check the backend log for details.",
         }
 
 

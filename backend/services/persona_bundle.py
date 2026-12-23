@@ -52,6 +52,10 @@ class BundleError(Exception):
         self.detail = detail
 
 
+class PreviewWatermarkUnavailable(Exception):
+    """A preview-only export must never silently share an unmarked clip."""
+
+
 class NoPreviewSource(Exception):
     """No readable source clip exists to build a preview from (A2/A3/A4/A5/A12).
     The router maps this to HTTP 503."""
@@ -259,13 +263,15 @@ def build_persona_bundle(
 ) -> bytes:
     """Assemble a ``.ovsvoice`` ZIP in memory and return its bytes.
 
-    Always writes a watermarked ``preview.wav`` + ``manifest.json`` +
+    Always writes a ``preview.wav`` + ``manifest.json`` +
     (legacy-shaped) ``metadata.json``. Writes ``consent.json`` when there's
     something to attest, the raw ``ref_audio``/``locked_audio`` members unless
     ``include_reference=False`` (privacy / preview-only, A12), and
     ``consent_audio`` when a recording exists. Raises :class:`NoPreviewSource`
     (router → 503) when no source clip is readable."""
     preview_bytes, watermarked, duration_s = _generate_preview(profile, embed_fn)
+    if not include_reference and not watermarked:
+        raise PreviewWatermarkUnavailable
 
     members: dict = {"ref_audio": None, "locked_audio": None, "consent_audio": None}
     buf = io.BytesIO()

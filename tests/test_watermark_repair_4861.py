@@ -10,6 +10,7 @@ import io
 import sys
 import threading
 import types
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -35,6 +36,10 @@ def watermark():
 @pytest.fixture
 def env(monkeypatch, tmp_path, watermark):
     """A fake audioseal that reads the cache file and "downloads" it if absent."""
+    # Exercise ordinary online repair even on offline CI. Only the fake loader
+    # below can fetch anything, and its source is an in-memory torch fixture.
+    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+    monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
     monkeypatch.setenv("AUDIOSEAL_CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(watermark, "_generator", None)
     monkeypatch.setattr(watermark, "_detector", None)
@@ -51,15 +56,30 @@ def env(monkeypatch, tmp_path, watermark):
     paths[watermark._GENERATOR_CARD].parent.mkdir(parents=True, exist_ok=True)
     state = SimpleNamespace(downloads=[], served=GOOD, online=True)
 
-    def load(card):
-        path = paths[card]
+    class Model:
+        def eval(self):
+            return self
+
+        def __call__(self, audio, **kwargs):
+            return audio.clone()
+
+        def detect_watermark(self, audio, **kwargs):
+            return 0.9, torch.tensor(watermark.OMNI_MESSAGE)
+
+    def load(card, *, nbits=None):
+        if card not in paths:
+            assert nbits == 16  # Required when loading from a file without the card.
+            path = Path(card)
+            assert path in paths.values()
+        else:
+            path = paths[card]
         if not path.exists():
             if not state.online:
                 raise OSError("no connection")
             state.downloads.append(card)
             path.write_bytes(state.served)
         torch.load(path, map_location="cpu", weights_only=True)
-        return SimpleNamespace(eval=lambda: None)
+        return Model()
 
     fake = types.ModuleType("audioseal")
     fake.AudioSeal = SimpleNamespace(load_generator=load, load_detector=load)
@@ -68,6 +88,67 @@ def env(monkeypatch, tmp_path, watermark):
     state.generator = paths[watermark._GENERATOR_CARD]
     state.detector = paths[watermark._DETECTOR_CARD]
     return state
+
+
+@pytest.mark.parametrize("flag", ["HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"])
+@pytest.mark.parametrize("damaged", [False, True])
+def test_offline_never_downloads_watermark_models(env, watermark, monkeypatch, flag, damaged):
+    monkeypatch.setenv(flag, "1")
+    if damaged:
+        env.generator.write_bytes(GOOD[:100])
+        env.detector.write_bytes(GOOD[:100])
+
+    audio = torch.zeros(1, 2400)
+    assert watermark.mark_synthetic(audio, 24000, context="test.offline", force=True) is audio
+    assert "error" in watermark.detect_watermark(audio, 24000)
+    watermark.prefetch_generator(allow_download=True)
+
+    assert env.downloads == []
+    assert not env.generator.exists() and not env.detector.exists()
+
+
+@pytest.mark.parametrize("reason", ["offline", "cooldown"])
+def test_saved_audio_waits_for_generator_before_decoding(env, watermark, monkeypatch, tmp_path, reason):
+    from services import audio_io
+
+    if reason == "offline":
+        monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    else:
+        watermark._generator_failed_at = watermark.time.monotonic()
+    clip = tmp_path / "take.wav"
+    clip.write_bytes(b"saved take")
+    watermark.remember_unmarked(clip, tmp_path)
+    calls = []
+
+    def load(path):
+        calls.append("load")
+        return torch.zeros(1, 24000), 24000
+
+    monkeypatch.setattr(audio_io, "load_audio", load)
+    monkeypatch.setattr(audio_io, "atomic_save_wav", lambda *a, **kw: calls.append("save"))
+    watermark.mark_owed_file(clip, tmp_path, context="test.offline")
+    assert calls == []
+    assert watermark.owes_mark(clip, tmp_path)
+
+    env.generator.write_bytes(GOOD)
+    watermark._generator_failed_at = None
+    watermark.mark_owed_file(clip, tmp_path, context="test.offline")
+    assert calls == ["load", "save"]
+    assert env.downloads == []
+
+
+def test_offline_accepts_newly_cached_models_without_a_cooldown(env, watermark, monkeypatch):
+    monkeypatch.setenv("HF_HUB_OFFLINE", "yes")
+    watermark.prefetch_generator(allow_download=True)
+    assert env.downloads == []
+
+    env.generator.write_bytes(GOOD)
+    env.detector.write_bytes(GOOD)
+    audio = torch.zeros(1, 2400)
+    marked = watermark.mark_synthetic(audio, 24000, context="test.offline")
+    assert marked is not audio
+    assert watermark.detect_watermark(marked, 24000)["is_omnivoice"]
+    assert env.downloads == []
 
 
 @pytest.mark.parametrize(
@@ -209,6 +290,7 @@ def test_chapter_whose_mark_failed_is_marked_from_cache(monkeypatch, tmp_path, w
     audio_io = importlib.import_module("services.audio_io")
     works = [False]
     monkeypatch.setattr(watermark, "will_mark", lambda: True)
+    monkeypatch.setattr(watermark, "_generator", object())  # The fake embedder is already loaded.
     monkeypatch.setattr(
         watermark, "mark_synthetic", lambda audio, sr, **kw: audio + 0.02 if works[0] else audio
     )
@@ -237,3 +319,35 @@ def test_chapter_whose_mark_failed_is_marked_from_cache(monkeypatch, tmp_path, w
         assert (path, cached) == (first, True)
         assert level == pytest.approx(0.12, abs=0.002)
     assert len(synthesized) == 1
+
+
+@pytest.mark.asyncio
+async def test_detect_route_does_not_return_a_negative_for_an_unavailable_detector(monkeypatch):
+    from fastapi import HTTPException, UploadFile
+    from api.routers import watermark as route
+    from services import audio_io
+
+    monkeypatch.setattr(route, "_check_available", lambda: True)
+    monkeypatch.setattr(audio_io, "load_audio", lambda _: (torch.zeros(1, 8), 24000))
+    verdict = {"is_watermarked": False, "confidence": 0}
+    monkeypatch.setattr(route, "detect_watermark", lambda *_: verdict)
+
+    def clip():
+        return UploadFile(file=io.BytesIO(b"audio"), filename="clip.wav")
+
+    assert await route.detect_audio_watermark(clip()) == verdict
+    verdict["error"] = "private cache path"
+    with pytest.raises(HTTPException) as exc:
+        await route.detect_audio_watermark(clip())
+    assert exc.value.status_code == 503
+    assert "private cache path" not in exc.value.detail
+
+
+def test_detection_result_does_not_contain_exception_details(monkeypatch, watermark):
+    def unavailable():
+        raise RuntimeError("private cache path")
+
+    monkeypatch.setattr(watermark, "_check_available", lambda: True)
+    monkeypatch.setattr(watermark, "_get_detector", unavailable)
+    result = watermark.detect_watermark(torch.zeros(1, 2400), 24000)
+    assert result["error"] and "private cache path" not in result["error"]

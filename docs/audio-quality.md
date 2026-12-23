@@ -193,3 +193,7 @@ Generated WAV reads use a shared TorchCodec fallback, including dub assembly,
 cached segments, watermark detection, longform and persona previews. Voice Clone
 blocks models that explicitly report no cloning support and explains how to select
 a capable model; plain text-to-speech remains available.
+
+A completed watermark check returns a positive or negative verdict. If the
+detector cannot run, `POST /watermark/detect` returns HTTP 503 and the CLI
+exits with an error. Offline checks require the cached AudioSeal detector.

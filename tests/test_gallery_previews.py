@@ -678,14 +678,20 @@ def test_publish_script_forces_the_watermark_and_asserts_detection():
                for node in ast.walk(tree) if isinstance(node, ast.Raise))
 
 
-@pytest.mark.asyncio
-async def test_publish_build_aborts_when_watermark_detection_fails(tmp_path, monkeypatch):
-    """Prove the publish assertion executes, not merely that its source exists."""
+@pytest.fixture
+def publish():
     spec = importlib.util.spec_from_file_location(
         "render_gallery_under_test", _REPO / "scripts" / "render_gallery.py")
     assert spec and spec.loader
     publish = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(publish)
+    return publish
+
+
+@pytest.mark.parametrize("previous", [None, b"verified preview"], ids=["new", "rebuild"])
+@pytest.mark.asyncio
+async def test_publish_build_aborts_when_watermark_detection_fails(tmp_path, monkeypatch, previous, publish):
+    """A rejected rebuild must leave the previous manifest's preview intact."""
     from api.routers import archetypes as router_mod
     from api.routers import generation
     from services import watermark
@@ -704,17 +710,101 @@ async def test_publish_build_aborts_when_watermark_detection_fails(tmp_path, mon
     monkeypatch.setattr(publish, "_encode_mp3", _file_step)
     monkeypatch.setattr(publish, "_decode_wav", _file_step)
     monkeypatch.setattr(watermark, "mark_synthetic", lambda audio, _sr, **_kw: audio)
-    monkeypatch.setattr(watermark, "detect_watermark", lambda _audio, _sr: {
-        "is_watermarked": False, "confidence": 0.0,
-    })
     monkeypatch.setattr(generation, "_safe_torchaudio_save",
                         lambda path, _audio, _sr: Path(path).write_bytes(b"marked"))
 
     out = tmp_path / "previews"
     out.mkdir()
+    target = out / f"{KEY_A}.mp3"
+    verdict = {"is_watermarked": False, "confidence": 0.0}
+    if previous is not None:
+        target.write_bytes(previous)
+        verdict["error"] = "AudioSeal detector checkpoint is not cached"
+
+    def detect(_audio, _sr):
+        assert (target.read_bytes() if target.exists() else None) == previous
+        return verdict
+
+    monkeypatch.setattr(watermark, "detect_watermark", detect)
     with pytest.raises(AssertionError, match="watermark did not survive"):
         await publish._build_one({"id": "x"}, KEY_A, tmp_path, out)
-    assert not (out / f"{KEY_A}.mp3").exists()
+    assert list(out.iterdir()) == ([] if previous is None else [target])
+    if previous is not None:
+        assert target.read_bytes() == previous
+
+    # On retry, a verified replacement becomes the exact file in the manifest.
+    verdict = {"is_watermarked": True}
+    entry = await publish._build_one({"id": "x"}, KEY_A, tmp_path, out)
+    assert list(out.iterdir()) == [target]
+    assert target.read_bytes() == b"audio"
+    assert entry["filename"] == target.name
+    assert entry["sha256"] == hashlib.sha256(target.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("problem", ["interrupted", "size", "filename", "symlink", "truncated_manifest"])
+@pytest.mark.asyncio
+async def test_resume_rebuilds_only_invalid_previews(tmp_path, monkeypatch, problem, publish):
+    from argparse import Namespace
+
+    from api.routers import archetypes
+    from core import archetypes as catalog
+    from services import tts_backend
+
+    items = [{"id": key, "name": key} for key in (KEY_A, KEY_B)]
+    monkeypatch.setattr(catalog, "list_archetypes", lambda: items)
+    monkeypatch.setattr(archetypes, "_preview_key", lambda item: item["id"])
+    monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "test")
+    previews = tmp_path / "previews"
+    previews.mkdir()
+
+    def entry(key, data):
+        return {"filename": f"{key}.mp3", "featured": True, "duration": 1.0,
+                "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+    old = _mp3(b"old")
+    previous = {key: entry(key, old) for key in (KEY_A, KEY_B, "../outside")}
+    outside = tmp_path / "outside.mp3"
+    outside.write_bytes(old)
+    (previews / f"{KEY_A}.mp3").write_bytes(old)
+    target = previews / f"{KEY_B}.mp3"
+    if problem == "symlink":
+        try:
+            target.symlink_to(outside)
+        except OSError:
+            pytest.skip("symlinks unavailable")
+    else:
+        # A rebuild can replace one file with equal-length new bytes, then
+        # stop before the manifest is written.
+        target.write_bytes(_mp3(b"new") if problem == "interrupted" else old)
+        if problem == "size":
+            previous[KEY_B]["bytes"] += 1
+        if problem == "filename":
+            previous[KEY_B]["filename"] = f"{KEY_A}.mp3"
+    manifest = tmp_path / "manifest.json"
+    document = json.dumps({"schema": 1, "previews": previous})
+    manifest.write_text(document[:-1] if problem == "truncated_manifest" else document, encoding="utf-8")
+    rendered = []
+    replacement = _mp3(b"verified")
+
+    async def render(_item, key, _work, out):
+        rendered.append(key)
+        staged = out / "staged.mp3"
+        staged.write_bytes(replacement)
+        staged.replace(out / f"{key}.mp3")
+        return entry(key, replacement)
+
+    monkeypatch.setattr(publish, "_build_one", render)
+    args = Namespace(out=tmp_path, resume=True, featured_only=False, limit=0)
+    assert await publish._main(args) == 0
+    rebuild_all = problem == "truncated_manifest"
+    assert rendered == ([KEY_A, KEY_B] if rebuild_all else [KEY_B])
+    assert outside.read_bytes() == old and not target.is_symlink()
+    assert json.loads(manifest.read_text(encoding="utf-8"))["previews"] == {
+        KEY_A: entry(KEY_A, replacement if rebuild_all else old),
+        KEY_B: entry(KEY_B, replacement),
+    }
+    with tarfile.open(tmp_path / "featured.tar.gz") as archive:
+        assert archive.extractfile(f"previews/{KEY_B}.mp3").read() == replacement
 
 
 def test_publish_script_and_client_agree_on_the_schema():
@@ -728,13 +818,7 @@ def test_publish_script_and_client_agree_on_the_schema():
     assert schema == gallery.SCHEMA_VERSION
 
 
-def test_featured_tarball_is_byte_deterministic(tmp_path):
-    spec = importlib.util.spec_from_file_location(
-        "render_gallery_determinism", _REPO / "scripts" / "render_gallery.py"
-    )
-    assert spec and spec.loader
-    publish = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(publish)
+def test_featured_tarball_is_byte_deterministic(tmp_path, publish):
     previews = tmp_path / "previews"
     previews.mkdir()
     (previews / "voice.mp3").write_bytes(b"same audio")
