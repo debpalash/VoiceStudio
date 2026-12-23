@@ -4,7 +4,7 @@ The in-process engine needs CosyVoice importable from VoiceStudio's own
 interpreter, which upstream's setup (its own Python 3.10 environment, pins
 that conflict with the app's) never provides. The one-click installer clones a
 reviewed CosyVoice commit and the Matcha-TTS code it vendors as a submodule
-into ``DATA_DIR/engines/cosyvoice/``, builds a Python 3.10 venv from a trimmed
+into ``DATA_DIR/engines/cosyvoice/``, builds a Python 3.11 venv from a trimmed
 requirements list (``requirements.txt`` beside this file), downloads the
 CosyVoice 3 weights, and this class runs the model there in a sidecar.
 

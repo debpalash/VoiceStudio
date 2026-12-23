@@ -116,11 +116,15 @@ async function setup() {
   await writeFile(join(bundle, 'uv.lock'), 'version = 1\n');
   /** Every real (not dry-run) `uv pip install`, with whether its local wheel existed. */
   const installs: Array<{ args: string[]; present: boolean }> = [];
-  const uv = { failInstall: false };
+  const uv = { failInstall: false, failProbe: '' };
+  const syncs: string[][] = [];
   const run = vi.fn(async (_command: string, args: string[]) => {
     await mkdir(dirname(runtimePython(project)), { recursive: true });
     await writeFile(runtimePython(project), 'interpreter');
     await writeFile(join(project, '.venv', 'pyvenv.cfg'), 'version_info = 3.11.9\n');
+    if (args[0] === 'sync') syncs.push(args);
+    if (uv.failProbe && args[0] === '-c' && args[1]!.includes(uv.failProbe) && installs.length)
+      throw new Error('check failed');
     if (args[0] === '-v' && args[1] === 'pip')
       return 'DEBUG Identified uncached distribution: torch==2.10.0+cpu\n';
     if (args[0] === 'pip' && args[1] === 'install') {
@@ -135,7 +139,7 @@ async function setup() {
     installRuntime(bundle, project, 'uv', run, signal, undefined, 'global', { log });
   const logged = () => log.mock.calls.join('\n');
   const leftovers = () => readdir(torchOverlayDir(project)).catch(() => [] as string[]);
-  return { project, install, installs, uv, logged, leftovers };
+  return { project, install, installs, syncs, uv, logged, leftovers };
 }
 
 describe('resumable PyTorch overlay download', () => {
@@ -220,6 +224,48 @@ describe('resumable PyTorch overlay download', () => {
     const flags = (args: string[]) => args.filter((_, i) => args[i - 1] === '--reinstall-package');
     expect(flags(host.installs[0]!.args)).toEqual(['torch', 'torchaudio', 'torchvision']);
     expect(flags(host.installs[1]!.args)).toEqual(['torchaudio', 'torchvision']);
+  });
+
+  it('keeps the installed PyTorch when only the check after it failed', async () => {
+    const host = await setup();
+    host.uv.failProbe = 'import';
+    await expect(host.install()).rejects.toThrow();
+    expect(host.installs).toHaveLength(1);
+    expect(host.syncs.at(-1)).not.toContain('--inexact');
+    host.uv.failProbe = '';
+    await host.install();
+    // An exact sync here would uninstall PyTorch and download it again.
+    expect(host.syncs.at(-1)).toContain('--inexact');
+    // Another build must still be removed.
+    vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'rocm');
+    await host.install();
+    expect(host.syncs.at(-1)).not.toContain('--inexact');
+  });
+
+  it.each([false, true])(
+    'replaces ordinary PyTorch after a failed ROCm check (previously verified: %s)',
+    async (previouslyVerified) => {
+      vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'rocm');
+      const host = await setup();
+      if (previouslyVerified) await host.install();
+      host.uv.failProbe = "getattr(torch.version, 'hip'";
+      await expect(host.install()).rejects.toThrow('ROCm');
+      host.uv.failProbe = '';
+      await host.install();
+      expect(host.syncs.at(-1)).not.toContain('--inexact');
+    },
+  );
+
+  it('prefers the installed overlay over a stale verification after a switch', async () => {
+    const host = await setup();
+    await host.install();
+    vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'rocm');
+    host.uv.failProbe = 'import';
+    await expect(host.install()).rejects.toThrow();
+    vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'cpu');
+    host.uv.failProbe = '';
+    await host.install();
+    expect(host.syncs.at(-1)).not.toContain('--inexact');
   });
 
   it('gives up saved downloads when they are what keeps a retry from starting', async () => {

@@ -34,7 +34,7 @@ model directory, not only the parent Hugging Face cache directory.
 
 Click **Install** in **Model Catalogue → Engines → CosyVoice**. VoiceStudio
 gives CosyVoice its own folder under the data directory and its own Python
-3.10 environment, and runs it there in a separate process. The install:
+3.11 environment, and runs it there in a separate process. The install:
 
 - clones a reviewed CosyVoice commit and the Matcha-TTS code it depends on;
 - downloads the CosyVoice 3 weights (about 5.4 GB).
@@ -58,8 +58,11 @@ It differs from upstream's own setup:
   them and click **Install** again to resume. SoX is not needed.
 - **Patched dependencies.** Where upstream pins a release with a published
   security advisory (diffusers, hydra-core, lightning, modelscope, onnx,
-  protobuf, transformers), the install uses the fixed release. That set was
-  installed on Windows and passes the install's import check.
+  protobuf, transformers), the install uses the fixed release. Healthy installs
+  from before 0.6.3 keep working with Python 3.10 and transformers 5.10.1, whose
+  known flaw is in the `transformers serve` command that VoiceStudio never
+  runs. To move one to the fixed release, uninstall CosyVoice in
+  **Model Catalogue → Engines** and install it again.
 - **No text normaliser.** Upstream's (wetext) downloads its data from
   ModelScope on every model load, and ModelScope rate-limits those
   downloads, so a normaliser could half-download and fail silently. The
@@ -126,8 +129,23 @@ establish that every reported installation or speech-quality problem is fixed.
 
 The managed recipe includes gdown, wget and pyarrow, and builds pinned PyWORLD
 source that no longer needs `pkg_resources`. Its final check imports the dataset
-processor and Matcha utilities as well as AutoModel. Older completion markers
-are treated as needing repair; retry Install to reuse the existing model weights.
+processor and Matcha utilities as well as AutoModel. If an older installation
+needs repair, choose **Install** to reuse the available weights. If only the
+weights are missing and the import check passes, the download resumes in
+the existing installation without requiring `uv`.
+
+A repair that requires Python 3.11 builds a separate environment and installs
+the dependencies again. Allow space for both copies. VoiceStudio switches
+only after the new installation passes its checks. A failed upgrade leaves
+the old environment in place.
+
+If an external `OMNIVOICE_COSYVOICE_DIR` setting pins the managed installation,
+remove that setting and restart VoiceStudio before choosing **Install**.
+Otherwise the setting would override the repaired installation on restart.
+
+Older versions of VoiceStudio may not recognize an installation created or
+rebuilt with Python 3.11. If you roll back and the engine becomes unavailable,
+run **Install** in that version to rebuild it with its own dependencies.
 User-managed environments are not rewritten. Do not downgrade setuptools merely
 to restore `pkg_resources`.
 

@@ -12,8 +12,9 @@
 #   CUDA 12.1 and cannot run on RTX 50-series GPUs.
 # - Raised past published security advisories, where upstream pins an
 #   affected release: diffusers, hydra-core, lightning, modelscope, onnx,
-#   protobuf and transformers. This exact set was installed on Windows and
-#   passes the installer's import probe (tests pin the advisory floors).
+#   protobuf and transformers (tests pin the advisory floors). transformers
+#   5.25 and later need Python 3.11 and Hugging Face Hub 2, which diffusers
+#   0.39 refused.
 #   transformers 5 was also checked against CosyVoice's own tokenizer (token
 #   ids identical to 4.57.6). The sidecar repairs cached attention masks and
 #   checkpoint loading precision; real CPU synthesis is also validated.
@@ -30,7 +31,7 @@
 # Everything else keeps upstream's exact pin. tests/test_cosyvoice_subprocess.py
 # checks this file.
 conformer==0.3.2
-diffusers==0.39.0
+diffusers==0.43.0
 hydra-core==1.3.8
 HyperPyYAML==1.2.3
 inflect==7.3.1
@@ -48,7 +49,7 @@ protobuf==5.29.6
 pydantic==2.7.0
 rich==13.7.1
 soundfile==0.12.1
-transformers==5.10.1
+transformers==5.27.1
 x-transformers==2.11.24
 
 gdown==6.4.0

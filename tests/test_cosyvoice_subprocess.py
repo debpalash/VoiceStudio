@@ -275,7 +275,7 @@ _ADVISORY_FLOORS = {
     "modelscope": "1.27.0",
     "onnx": "1.21.0",
     "protobuf": "5.29.6",
-    "transformers": "5.10.0",
+    "transformers": "5.25.0",
 }
 
 
@@ -322,7 +322,8 @@ def test_managed_install_probes_late_imports_and_restores_dependencies():
     for host in (('win32', 'ARM64'), ('linux', 'x86_64'), ('darwin', 'arm64')):
         assert sidecar_install._pyworld_install_args(*host) == ('{checkout}/third_party/PyWorld',)
     assert spec.install_args[2:] == sidecar_install._pyworld_install_args()
-    assert spec.install_revision == 'rocm-routing-v5'
+    assert spec.install_revision == 'python311-v6'
+    assert spec.venv_args == ('--python', '3.11') and spec.compatible_python == ('3.11',)
     sources = {source.path: source for source in spec.extra_sources}
     assert sources['third_party/PyWorld'].revision == 'f31ad88d543fdaebbda2d0c9a5e4d4f991ae0b6c'
     assert sources['third_party/PyWorld/lib/World'].revision == 'd625e7608ca23a870018f01e7c562ac683d9847f'
@@ -403,6 +404,7 @@ def test_load_preserves_legacy_non_qwen_checkout(monkeypatch, tmp_path):
 # completion marker and never receive the change.
 _REQUIREMENTS_BY_REVISION = {
     "security-floors-v3": "10d15c52b78ae41cfd040880f97a3b9b71c2fa2dab9893bceb982fc46b72d9dd",
+    "python311-v6": "4c62835582b1746281c632b57c7e89e139c8643ec77c1054d4a930b81be38b28",
     "rocm-routing-v5": "eb92a6a6dc01fc02e46c72654f91c33169d77824c8e88d468a6003d09b6bfc80",
     "security-floors-v4": "607deac39c6ee97e595d05426af10e87070b4b52a3df2ad809d71e20d5058658",
 }
