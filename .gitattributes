@@ -16,6 +16,8 @@ mobile/contract/openapi.json text eol=lf
 mobile/contract/models.json text eol=lf
 mobile/contract/design.json text eol=lf
 mobile/contract/tokens.json text eol=lf
+mobile/contract/maintainer-cards.json text eol=lf
+mobile/ios/VoiceStudio/Resources/Contributors.xcassets/**/Contents.json text eol=lf
 mobile/ios/VoiceStudioKit/Sources/VoiceStudioKit/Theme/Tokens.generated.swift text eol=lf
 mobile/android/core/designsystem/src/main/kotlin/com/voicestudio/mobile/designsystem/Tokens.generated.kt text eol=lf
 

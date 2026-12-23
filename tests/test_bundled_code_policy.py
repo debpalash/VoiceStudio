@@ -35,6 +35,7 @@ def test_policy_reports_its_active_state_on_repeat_calls():
     assert run_policy("print(policy.install())", False).stdout.strip() == "False"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the policy guards the Mac App Store build")
 def test_store_build_rejects_model_supplied_python_source():
     result = run_policy("exec(compile('raise AssertionError(\"executed\")','/unbundled/model.py','exec'))")
     assert result.returncode != 0
@@ -48,6 +49,7 @@ def test_store_build_allows_bundled_code_and_generated_python_expressions():
     assert result.stdout.strip() == "43"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the policy guards the Mac App Store build")
 def test_store_build_rejects_package_installer_subprocess_before_it_runs():
     result = run_policy("subprocess.run([sys.executable,'-m','pip','--version'],check=True)",
                         resources=Path(sys.executable).resolve().parent)

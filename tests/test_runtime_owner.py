@@ -35,7 +35,9 @@ def test_crashed_owner_releases_the_directory(tmp_path):
             DataDirectoryLease(tmp_path).__enter__()
         holder.kill()  # a crash: no __exit__, no cleanup
         holder.wait(timeout=10)
-        with DataDirectoryLease(tmp_path):
+        # A Windows venv python.exe is a launcher: the real process it started
+        # exits a moment after it.
+        with DataDirectoryLease(tmp_path, timeout=10):
             pass
     finally:
         holder.kill()

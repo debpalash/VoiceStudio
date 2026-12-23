@@ -155,7 +155,32 @@ def _settings_files_restore(snapshot: dict) -> None:
         os.replace(tmp, path)
 
 
+def _skip_posix_scripts_on_windows():
+    """Skip a test on Windows when it starts a bare ``bash``.
+
+    Those tests run steps of Linux and macOS CI jobs. On Windows the name finds
+    the WSL launcher, which drops the test's environment. Git Bash is no safe
+    substitute: a stub directory joined to PATH with ``:`` is lost there, so the
+    step would run the developer's real, signed-in ``gh`` and ``git``. Tests that
+    choose a native Bash themselves pass its full path and are unaffected.
+    """
+    import subprocess
+
+    start = subprocess.Popen.__init__
+
+    def guarded(self, args, *rest, **options):
+        if isinstance(args, (list, tuple)) and args and args[0] == "bash":
+            self.returncode = 0  # never started: nothing for Popen.__del__ to reap
+            self._child_created = False
+            pytest.skip("runs a POSIX CI script; covered on Linux")
+        return start(self, args, *rest, **options)
+
+    subprocess.Popen.__init__ = guarded
+
+
 def pytest_configure(config):
+    if os.name == "nt":
+        _skip_posix_scripts_on_windows()
     config.addinivalue_line(
         "markers",
         "model_licence_gate: run with real model-licence acceptance (default: accepted)",
