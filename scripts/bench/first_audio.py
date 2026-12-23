@@ -21,6 +21,7 @@ import json
 import os
 import statistics
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -90,8 +91,13 @@ def run_once(base: str, fields: dict[str, str]) -> dict[str, float]:
     request = urllib.request.Request(
         f"{base.rstrip('/')}/generate", data=urllib.parse.urlencode(fields).encode(), headers=headers)
     started = time.perf_counter()
-    with urllib.request.urlopen(request, timeout=3600) as reply:  # noqa: S310 - the user's own backend
-        return playback(read_stream(reply, started))
+    try:
+        with urllib.request.urlopen(request, timeout=3600) as reply:  # noqa: S310 - the user's own backend
+            return playback(read_stream(reply, started))
+    except urllib.error.HTTPError as error:
+        # The backend says what to do about it, such as accepting a model licence.
+        reason = error.read(2000).decode("utf-8", "replace")
+        raise SystemExit(f"The backend refused the request ({error.code}): {reason}") from None
 
 
 def main() -> None:

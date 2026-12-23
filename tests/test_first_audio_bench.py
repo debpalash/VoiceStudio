@@ -77,3 +77,26 @@ def test_one_run_against_a_backend(monkeypatch):
     assert seen["path"] == "/generate" and seen["key"] == "Bearer secret"
     assert seen["form"] == {"text": ["Hi there"], "stream": ["true"]}
     assert result["audio"] == pytest.approx(2.0)
+
+
+def test_a_refusal_shows_the_reason_of_the_backend():
+    class Refusal(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(403)
+            self.end_headers()
+            self.wfile.write(b'{"detail": "accept the licence first"}')
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Refusal)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        with pytest.raises(SystemExit, match="403.*accept the licence first"):
+            bench.run_once(f"http://127.0.0.1:{server.server_port}", {"text": "Hi"})
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
