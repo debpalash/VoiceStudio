@@ -1980,8 +1980,18 @@ export async function installRuntime(
   const torch = resolveTorchVariant();
   const windowsRocm = windowsRocmSelected(torch.variant);
   const requiredBytes = runtimeRequiredGib(process.platform, torch.variant) * 1024 ** 3;
-  const disk = await statfs(project);
-  if (disk.bavail * disk.bsize < requiredBytes) {
+  const lacksSpace = async () => {
+    const disk = await statfs(project);
+    return disk.bavail * disk.bsize < requiredBytes;
+  };
+  let tooSmall = await lacksSpace();
+  // Wheels saved for a resume are worth less than a Retry that can run at all.
+  for (const saved of [runtimeWheelPrefetchDir(project), torchOverlayDir(project)]) {
+    if (!tooSmall || !(await stat(saved).catch(() => null))) continue;
+    await clearPrefetchedWheels(saved);
+    tooSmall = await lacksSpace();
+  }
+  if (tooSmall) {
     throw Object.assign(
       new Error(
         `Runtime setup needs at least ${requiredBytes / 1024 ** 3} GiB of free disk space.`,

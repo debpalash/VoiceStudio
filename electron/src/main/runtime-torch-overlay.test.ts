@@ -1,14 +1,19 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, rm, statfs, writeFile } from 'node:fs/promises';
 import { createServer, get as httpGet, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CPU_TORCH_PINS, installRuntime, runtimePython } from './runtime-project';
+import {
+  CPU_TORCH_PINS,
+  installRuntime,
+  runtimePython,
+  runtimeWheelPrefetchDir,
+} from './runtime-project';
 import { torchOverlayDir } from './torch-overlay-prefetch';
 
 // Every https request (index page and wheel) goes to the local fake server.
@@ -215,5 +220,21 @@ describe('resumable PyTorch overlay download', () => {
     const flags = (args: string[]) => args.filter((_, i) => args[i - 1] === '--reinstall-package');
     expect(flags(host.installs[0]!.args)).toEqual(['torch', 'torchaudio', 'torchvision']);
     expect(flags(host.installs[1]!.args)).toEqual(['torchaudio', 'torchvision']);
+  });
+
+  it('gives up saved downloads when they are what keeps a retry from starting', async () => {
+    const { project, install, installs } = await setup();
+    const saved = [torchOverlayDir(project), runtimeWheelPrefetchDir(project)];
+    for (const dir of saved) {
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, 'torch.part'), 'saved');
+    }
+    const room = (gib: number) => ({ bavail: gib * 1024 ** 3, bsize: 1 }) as never;
+    vi.mocked(statfs).mockImplementation(async () =>
+      room(saved.some((dir) => existsSync(dir)) ? 1 : 100),
+    );
+    await install();
+    expect(installs).toHaveLength(1);
+    expect(saved.some((dir) => existsSync(dir))).toBe(false);
   });
 });
