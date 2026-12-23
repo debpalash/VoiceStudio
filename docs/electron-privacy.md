@@ -192,8 +192,7 @@ marker before the process can be ended, so they are not reported as an unclean
 exit. An installer closing the app counts as a quit, except with close to tray
 on: the window then only hides, and the installer's forced kill is still
 reported, as is a Windows shutdown of an app started from a terminal without a
-window. A macOS or Linux shutdown quits the app at once, without asking about
-running work. A process that dies any other way is reported too.
+window. A process that dies any other way is reported too.
 The engine process the desktop app runs follows the same rule: the app notes
 locally, before ending it, that the end is intentional, so a Windows sign-out,
 restart or slow quit does not count as an engine crash. An engine that died on

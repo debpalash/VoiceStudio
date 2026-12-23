@@ -23,7 +23,6 @@ import {
   Menu,
   nativeImage,
   powerSaveBlocker,
-  powerMonitor,
   session,
   shell,
   Tray,
@@ -813,18 +812,6 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
           },
         });
         idleShutdown.start();
-      }
-
-      // macOS and Linux announce a shutdown here instead of `session-end`.
-      // Quit at once: the running-work question would hold the marker until
-      // the system ends the process.
-      if (process.platform !== 'win32') {
-        powerMonitor.on('shutdown', () => {
-          sessionEnding = true;
-          diagnostics?.endSession();
-          supervisor?.endBackendRun();
-          app.quit();
-        });
       }
 
       app.on('activate', () => {

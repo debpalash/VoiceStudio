@@ -172,10 +172,6 @@ describe('recovery when the tray icon is missing', () => {
     expect(source).toMatch(
       /win\.on\('session-end', \(\) => \{[^}]*?sessionEnding = true;\s*diagnostics\?\.endSession\(\);\s*supervisor\?\.endBackendRun\(\);/,
     );
-    // macOS and Linux announce a shutdown through powerMonitor instead.
-    expect(source).toMatch(
-      /powerMonitor\.on\('shutdown', \(\) => \{\s*sessionEnding = true;\s*diagnostics\?\.endSession\(\);\s*supervisor\?\.endBackendRun\(\);\s*app\.quit\(\);/,
-    );
     expect(source).toMatch(
       /return quitPreparation;\r?\n(?:\s*\/\/[^\r\n]*\r?\n)*\s*diagnostics\?\.endSession\(\);\s*supervisor\?\.endBackendRun\(\);\s*quitPreparation = \(async/,
     );
