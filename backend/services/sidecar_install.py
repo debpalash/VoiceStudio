@@ -2589,7 +2589,8 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
         package = None if _transient_cause(output) else _failed_package(output)
         if package:
             reason, remedy = package
-            mirror = _user_index_mirror(env)
+            # None when a retry had already gone to PyPI instead.
+            mirror = job.get("_last_install_mirror")
             if mirror:
                 setting = " and ".join(k for k in ("UV_DEFAULT_INDEX", "UV_INDEX_URL") if env.get(k))
                 remedy = (
@@ -2737,6 +2738,7 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
     cache, so the retry only re-downloads what was in flight.
     """
     watch = _UvStallWatch(_uv_cache_dir(env))
+    job["_last_install_mirror"] = _user_index_mirror(env)
     rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env, stall_watch=watch)
     if rc != _RC_STALLED:
         return rc
@@ -2747,6 +2749,7 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
         # Also drop the mirror where UV_INDEX / UV_EXTRA_INDEX_URL / UV_FIND_LINKS
         # name it: uv tries those before the default index.
         retry_env = _env_without_host(env, mirror)
+        job["_last_install_mirror"] = None
         _log(job, f"Download from {hosts} stalled; retrying once from PyPI instead of {mirror} …")
     else:
         _log(job, f"Download from {hosts} stalled; retrying once over fresh connections …")

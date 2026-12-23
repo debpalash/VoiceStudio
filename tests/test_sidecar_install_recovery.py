@@ -187,6 +187,18 @@ def test_an_outdated_mirror_and_its_setting_are_named(monkeypatch, settings):
     assert f"clear {' and '.join(settings)} in Settings" in error.remediation
 
 
+@pytest.mark.parametrize("first", [(1, "error sending request", None), (si._RC_STALLED, "", None)])
+def test_a_mirror_the_retry_already_skipped_is_not_blamed(monkeypatch, first):
+    monkeypatch.setenv("UV_INDEX_URL", "https://mirror.example/simple")
+    spec = _spec()
+    calls = _runner(monkeypatch, [first, (1, _MISSING_VERSION, None)])
+    with pytest.raises(si._StepError) as err:
+        si._step_install_deps(spec, si._new_job(spec.engine_id))
+    assert len(calls) == 2 and "UV_INDEX_URL" not in calls[1][1]
+    assert "is not available" in str(err.value)
+    assert "mirror" not in err.value.remediation
+
+
 def test_a_network_failure_keeps_the_network_advice(monkeypatch):
     _, error = _failed_install(
         monkeypatch, "Caused by: error sending request for url (https://pypi.org/simple/six/)")
