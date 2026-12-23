@@ -188,6 +188,11 @@ class SidecarSpec:
     # tested. It must match upstream's own pin: a sidecar never takes the main
     # app's ROCm stack, whose torch an upstream pin may reject (#4760).
     upstream_torch: str = ""
+    # Full ROCm torch pin for an upstream that installs torch through an extra
+    # and never imports torchaudio (ACE Music), e.g. "torch==2.14.0+rocm7.2".
+    # Linux ROCm hosts get this pin and its PyTorch index; other hosts keep
+    # install_args.
+    rocm_torch: str = ""
     # torch/torchaudio pins for an upstream that leaves torch unpinned. Left
     # to the resolver, PyPI's newest torch (CPU-only on Windows) pairs with a
     # CUDA torchaudio from the other index. The host picks the build of the
@@ -366,13 +371,17 @@ def _spec_rocm_torch_args(spec: "SidecarSpec") -> Optional[list[str]]:
     index = _rocm_index_url()
     if index is None:
         return None
+    custom = bool(os.environ.get("OMNIVOICE_TORCH_INDEX"))
+    if spec.rocm_torch:
+        from services.rocm_sidecar_index import rocm_torch_only_args
+
+        return rocm_torch_only_args(index, spec.rocm_torch, custom=custom)
     versions = _spec_torch_versions(spec)
     if versions is None:
         return None
     from services.rocm_sidecar_index import rocm_torch_args
 
-    return rocm_torch_args(index, *versions,
-                           custom=bool(os.environ.get("OMNIVOICE_TORCH_INDEX")))
+    return rocm_torch_args(index, *versions, custom=custom)
 
 
 def _rocm_host_requested() -> bool:
@@ -800,18 +809,22 @@ SPECS: dict[str, SidecarSpec] = {
         source_revision="929bfb7546387d5b4a5ef3135612af0c768a3977",
         source_required_path="acemusic/generate.py",
         venv_args=("--python", "3.12"),
-        install_args=("-e", "{checkout}[mlx]") if ace_music.MLX else ("-e", "{checkout}", "torch>=2.14"),
+        # The pytorch extra brings torch, flash-linear-attention for the DiT and
+        # compressed-tensors for the captured-graph language model.
+        install_args=("-e", "{checkout}[mlx]") if ace_music.MLX else ("-e", "{checkout}[pytorch]"),
+        rocm_torch="" if ace_music.MLX else "torch==2.14.0+rocm7.2",
         weights_repo_id=ace_music.REPO,
         weights_manifest=tuple(ace_music.WEIGHTS),
         weights_revision="24af681c6be59f85cca8213a898de2e0b854ea04",
         weights_config_names=("config.json",),
         weights_allow_patterns=("LICENSE", "LICENSE-APACHE-2.0.txt", "config.json",
-                                "decoder/*", "dit/*", f"{ace_music.LM}/*"),
+                                "decoder/*", "dit/*", f"{ace_music.LM}/*")
+                               + (() if ace_music.MLX else ("lm-int4/*",)),
         docs_path="docs/engines/ace-music-flash.md",
         host_supported=_no_intel_mac(
             "ACE Music v1 Flash needs a PyTorch version that has no Intel Mac build."
         ),
-        required_bytes=(13 if ace_music.MLX else 21) * _GIB,
+        required_bytes=(13 if ace_music.MLX else 23) * _GIB,
         weights_bytes=sum(size for _, size in ace_music.WEIGHTS),
         dependency_bytes=(2 if ace_music.MLX else 8) * _GIB,
         temporary_free_bytes=2 * _GIB,

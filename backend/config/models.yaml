@@ -857,5 +857,5 @@ models:
     label: "ACE Music v1 Flash"
     role: MUSIC
     engines: []
-    size_gb: 10.6
+    size_gb: 12.5
     note: "Tools > ACE Music. Community License. https://acemusic.ai"

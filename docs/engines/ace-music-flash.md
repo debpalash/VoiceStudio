@@ -103,12 +103,19 @@ the job finishes. Drafts and running jobs live in the current window.
 The optional installer uses Python 3.12 in a separate environment. Apple
 Silicon uses the 4-bit MLX language model and MLX audio workers (about
 7.8 GB of weights). Intel Macs lack a compatible PyTorch build.
-Other supported hosts use the BF16 Transformers model and PyTorch
-(about 10.6 GB of weights). Allow extra space for dependencies
-and temporary files. CPU generation can take a long time.
+On an NVIDIA or AMD GPU with an accelerated PyTorch build the released
+weights (about 12.5 GB, including the 4-bit language model) run on PyTorch:
+the captured-graph runtime loads that INT4 language model directly, and the
+DiT and audio decoder are its audio workers. On Linux with an AMD GPU the
+installer takes the ROCm build of PyTorch. On a small GPU the audio stage
+runs in low-VRAM mode: the DiT and decoder take turns on the card and the
+text encoders wait in their file mapping, so an 8 GB card is enough. CPU-only
+hosts — and hosts whose PyTorch has no Triton — use the BF16 Transformers
+language model on PyTorch, which is much slower. Allow extra space for
+dependencies and temporary files.
 
 The size beside the model name covers weights only. A fresh installation
-checks for 18 GiB free on Apple Silicon or 26 GiB elsewhere, including
+checks for 18 GiB free on Apple Silicon or 28 GiB elsewhere, including
 5 GiB of headroom. If space runs short, the warning shows the additional
 space needed. Choose **Open Storage**, free space on the drive holding
 VoiceStudio’s data, then return to ACE Music and choose **Retry**.
@@ -122,7 +129,9 @@ The desktop backend exposes `GET /api/music/status` and
 `seed`, `duration`, `score`, `direction`, `credits` and `parent` (original track ID).
 It returns a local audio URL, ID, seed and duration. History exposes the
 saved settings under `music`. Administrators can replace credits with
-`PUT /api/music/tracks/{track_id}/credits`.
+`PUT /api/music/tracks/{track_id}/credits`. Agents connected to the mounted
+[MCP server](../mcp.md) can generate songs with the `generate_music` tool,
+which calls the same route and returns the WAV in the configured output mode.
 
 ## Terms and upstream
 

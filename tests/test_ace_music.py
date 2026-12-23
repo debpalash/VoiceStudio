@@ -3,6 +3,7 @@ import pytest
 
 def test_offline_install_and_platform_recipe():
     from services import sidecar_install as si, hf_revisions
+    from engines import ace_music
     from engines.ace_music import ENGINE, REPO, installed
 
     spec = si.SPECS[ENGINE]
@@ -14,6 +15,9 @@ def test_offline_install_and_platform_recipe():
     assert ("lm-mlx-4bit/*" in spec.weights_allow_patterns) != (
         "lm/*" in spec.weights_allow_patterns
     )
+    if not ace_music.MLX:
+        assert "lm-int4/*" in spec.weights_allow_patterns
+        assert any(name.startswith("lm-int4/") for name, _ in spec.weights_manifest)
     assert isinstance(installed(), bool)
 
 
@@ -193,6 +197,205 @@ def test_music_derivation_requires_a_source_track():
     with pytest.raises(ValidationError):
         Song(prompt="Jazz", source_track="track")
     assert Song(prompt="Jazz", operation="remix", source_track="track").source_track == "track"
+
+
+def test_worker_gpu_plan_uses_captured_graph_and_low_vram(monkeypatch, tmp_path):
+    import json
+    import os
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "gpu_info", lambda: {"bytes": 8539602944, "hip": True})
+    monkeypatch.setattr(worker, "captured_graph_available", lambda: True)
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
+    monkeypatch.delenv("ACEMUSIC_LOW_VRAM", raising=False)
+    monkeypatch.delenv("ACEMUSIC_AUDIO_VRAM_GIB", raising=False)
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
+    }), encoding="utf-8")
+    seen = {}
+
+    def generate():
+        seen["argv"] = list(sys.argv)
+        seen["env"] = (os.environ.get("ACEMUSIC_LOW_VRAM"), os.environ.get("ACEMUSIC_AUDIO_VRAM_GIB"))
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    worker.main()
+    argv = seen["argv"]
+    assert argv[argv.index("--lm-backend") + 1] == "nanovllm"
+    assert argv[argv.index("--bits") + 1] == "4"
+    assert "--target" not in argv  # no lm-int4 in the fake models directory
+    assert "--staged" in argv
+    assert seen["env"] == ("1", "4")
+
+
+def test_worker_gpu_plan_prefers_published_int4_model(monkeypatch, tmp_path):
+    import json
+    import sys
+    from pathlib import Path
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "gpu_info", lambda: {"bytes": 8539602944, "hip": True})
+    monkeypatch.setattr(worker, "captured_graph_available", lambda: True)
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
+    packed = tmp_path / "models" / "lm-int4"
+    packed.mkdir(parents=True)
+    (packed / "config.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
+    }), encoding="utf-8")
+    seen = {}
+
+    def generate():
+        seen["argv"] = list(sys.argv)
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    worker.main()
+    argv = seen["argv"]
+    assert Path(argv[argv.index("--target") + 1]).resolve() == packed.resolve()
+
+
+def test_worker_without_gpu_keeps_transformers_baseline(monkeypatch, tmp_path):
+    import json
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "gpu_info", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
+    monkeypatch.delenv("ACEMUSIC_LOW_VRAM", raising=False)
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
+    }), encoding="utf-8")
+    seen = {}
+
+    def generate():
+        seen["argv"] = list(sys.argv)
+        seen["low_vram"] = "ACEMUSIC_LOW_VRAM" in __import__("os").environ
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    worker.main()
+    argv = seen["argv"]
+    assert argv[argv.index("--lm-backend") + 1] == "transformers"
+    assert "--bits" not in argv
+    assert not seen["low_vram"]
+
+
+def test_worker_gpu_without_triton_still_uses_low_vram_audio(monkeypatch, tmp_path):
+    import json
+    import os
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "gpu_info", lambda: {"bytes": 8 * 2**30, "hip": False})
+    monkeypatch.setattr(worker, "captured_graph_available", lambda: False)
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
+    monkeypatch.delenv("ACEMUSIC_LOW_VRAM", raising=False)
+    monkeypatch.delenv("ACEMUSIC_AUDIO_VRAM_GIB", raising=False)
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
+    }), encoding="utf-8")
+    seen = {}
+
+    def generate():
+        seen["argv"] = list(sys.argv)
+        seen["low_vram"] = os.environ.get("ACEMUSIC_LOW_VRAM")
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    worker.main()
+    argv = seen["argv"]
+    assert argv[argv.index("--lm-backend") + 1] == "transformers"
+    assert "--bits" not in argv
+    assert seen["low_vram"] == "1"
+
+
+def test_memory_environment_matches_upstream_gpu_tiers():
+    from engines.ace_music import worker
+
+    gib = 2**30
+    assert worker.memory_environment({"bytes": int(7.95 * gib), "hip": True}) == {
+        "ACEMUSIC_LOW_VRAM": "1", "ACEMUSIC_AUDIO_VRAM_GIB": "4",
+    }
+    assert worker.memory_environment({"bytes": 16 * gib, "hip": True}) == {}
+    assert worker.memory_environment({"bytes": int(8.0 * gib), "hip": False}) == {
+        "ACEMUSIC_LOW_VRAM": "1", "ACEMUSIC_AUDIO_VRAM_GIB": "3.5",
+    }
+    assert worker.memory_environment({"bytes": 24 * gib, "hip": False}) == {}
+    assert worker.memory_environment(None) == {}
+
+
+def test_worker_low_vram_env_keeps_user_override(monkeypatch, tmp_path):
+    import json
+    import os
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "gpu_info", lambda: {"bytes": 8539602944, "hip": True})
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "pytorch"])
+    monkeypatch.setenv("ACEMUSIC_LOW_VRAM", "0")
+    monkeypatch.setenv("ACEMUSIC_AUDIO_VRAM_GIB", "3")
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
+    }), encoding="utf-8")
+
+    def generate():
+        assert os.environ["ACEMUSIC_LOW_VRAM"] == "0"
+        assert os.environ["ACEMUSIC_AUDIO_VRAM_GIB"] == "3"
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    worker.main()
+
+
+def test_worker_mlx_does_not_probe_for_a_gpu(monkeypatch, tmp_path):
+    import json
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from engines.ace_music import worker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "gpu_info", lambda: pytest.fail("MLX must not probe CUDA"))
+    monkeypatch.setattr(sys, "argv", ["worker.py", "models", "mlx"])
+    (tmp_path / "input.json").write_text(json.dumps({
+        "prompt": "Piano", "lyrics": "", "duration": 1, "seed": 0, "score": False,
+    }), encoding="utf-8")
+    seen = {}
+
+    def generate():
+        seen["argv"] = list(sys.argv)
+
+    package = ModuleType("acemusic")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "acemusic", package)
+    monkeypatch.setitem(sys.modules, "acemusic.generate", SimpleNamespace(main=generate))
+    worker.main()
+    argv = seen["argv"]
+    assert argv[argv.index("--lm-backend") + 1] == "mlx"
+    assert argv[argv.index("--bits") + 1] == "4"
+    assert "--draft-text" in argv and "--draft-music" in argv
 
 
 @pytest.mark.parametrize("bad_state", [False, True])
