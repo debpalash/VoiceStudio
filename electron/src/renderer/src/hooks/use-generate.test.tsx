@@ -646,6 +646,8 @@ it.each([
 it.each([
   ['text', true, false, 'text'],
   ['vector', true, false, 'vector'],
+  ['delivery', true, false, 'audio'],
+  ['unsupported delivery', false, false, 'audio'],
   ['unsupported engine', false, false, 'text'],
   ['Voice Design', true, true, 'text'],
 ] as const)(
@@ -657,6 +659,8 @@ it.each([
       text: 'A cloned voice line.',
       selectedProfileId: 'speaker-emotion',
       emotionMode: mode,
+      emotionProfileId: 'performance',
+      spellInitialisms: true,
       emotionText: '  gently reassuring  ',
       emotionAlpha: 0.4,
       emotionVector: [0.2, 0, 0.5, 0, 0, 0.1, 0, 0],
@@ -677,8 +681,10 @@ it.each([
         </button>
       );
     }
+    const client = new QueryClient();
+    client.setQueryData(queryKeys.profiles, [{ id: 'performance', ref_audio_path: 'delivery.wav' }]);
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <GenerationProvider>
           <EmotionConsumer />
         </GenerationProvider>
@@ -687,10 +693,18 @@ it.each([
     fireEvent.click(screen.getByText('emotion render'));
     await waitFor(() => expect(generateClone).toHaveBeenCalled());
     const input = vi.mocked(generateClone).mock.calls[0][0];
+    expect(input.spellInitialisms).toBe(true);
     if (!supportsEmotion || design) {
+      expect(input.emoProfileId).toBeUndefined();
       expect(input.emoText).toBeUndefined();
       expect(input.emoVector).toBeUndefined();
       expect(input.emoAlpha).toBeUndefined();
+    } else if (mode === 'audio') {
+      expect(input.emoProfileId).toBe('performance');
+      expect(input.emoAlpha).toBe(0.4);
+      expect(input.profileId).toBe('speaker-emotion');
+      expect(input.emoText).toBeUndefined();
+      expect(input.emoVector).toBeUndefined();
     } else if (mode === 'text') {
       expect(input.emoText).toBe('gently reassuring');
       expect(input.emoAlpha).toBe(0.4);

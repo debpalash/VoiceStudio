@@ -235,6 +235,13 @@ describe('toGenerateForm', () => {
     expect(toGenerateForm(BASE_INPUT).has('design_recipe')).toBe(false);
   });
 
+  it('only enables initialism correction on request', () => {
+    expect(toGenerateForm(BASE_INPUT).has('spell_initialisms')).toBe(false);
+    expect(toGenerateForm({ ...BASE_INPUT, spellInitialisms: true }).get('spell_initialisms')).toBe(
+      'true',
+    );
+  });
+
   it('keeps the delivery reference independent from the speaker', () => {
     const form = toGenerateForm({
       ...BASE_INPUT,

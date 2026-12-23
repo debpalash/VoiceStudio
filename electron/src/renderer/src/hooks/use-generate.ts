@@ -441,6 +441,16 @@ function useGenerateController(): UseGenerateClone {
       const settings = cloneSettingsStore.state;
       const reference = referenceStore.state;
       if (
+        !design &&
+        activeTts?.supports_emotion &&
+        settings.emotionMode === 'audio' &&
+        !settings.emotionProfileId
+      ) {
+        setErrorCause(null);
+        setError(tr('clone.reference_audio') + ' · ' + tr('convert.pick_voice'));
+        return null;
+      }
+      if (
         !cachedTtsLanguagesSupported(queryClient, design ? 'tts' : 'clone', [
           design?.language ?? settings.language,
         ])
