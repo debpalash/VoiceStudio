@@ -272,6 +272,11 @@ def _load_audioseal_model(card_name: str, load, *, may_download: bool = True):
         raise
 
 
+def _generator_in_cooldown(now: float) -> bool:
+    failed_at = _generator_failed_at
+    return failed_at is not None and now - failed_at < _GENERATOR_RETRY_SECONDS
+
+
 def _get_generator(mark_prefetched: bool = False, *, may_download: bool = True):
     """Lazy-load the AudioSeal generator model.
 
@@ -285,10 +290,7 @@ def _get_generator(mark_prefetched: bool = False, *, may_download: bool = True):
     with _generator_lock:
         _last_used = time.monotonic()
         if _generator is None:
-            if (
-                _generator_failed_at is not None
-                and _last_used - _generator_failed_at < _GENERATOR_RETRY_SECONDS
-            ):
+            if _generator_in_cooldown(_last_used):
                 raise _GeneratorLoadDeferred(
                     "AudioSeal generator load failed recently; retry deferred"
                 )
@@ -649,7 +651,10 @@ def mark_owed_file(path, root, *, context: str) -> None:
 
         # Keep the debt, but don't decode every cached take on every remix
         # when there is no way to load the generator.
-        if _generator is None and _hf_offline() and not _generator_checkpoint_cached():
+        if _generator is None and (
+            _generator_in_cooldown(time.monotonic())
+            or (_hf_offline() and not _generator_checkpoint_cached())
+        ):
             return
         audio, rate = load_audio(str(path))
         marked = mark_synthetic(audio, rate, context=context)

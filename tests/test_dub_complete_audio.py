@@ -1028,7 +1028,7 @@ def _flaky_marking(monkeypatch):
 
     monkeypatch.setattr(dg, 'mark_synthetic_async', AsyncMock(side_effect=mark))
     monkeypatch.setattr(watermark, 'mark_synthetic', mark)
-    monkeypatch.setattr(watermark, "_generator_checkpoint_cached", lambda: True)
+    monkeypatch.setattr(watermark, "_generator", object())  # The fake embedder is already loaded.
     monkeypatch.setattr(dg, 'will_mark', lambda: True)
     monkeypatch.setattr(watermark, 'will_mark', lambda: True)
     return state

@@ -107,10 +107,14 @@ def test_offline_never_downloads_watermark_models(env, watermark, monkeypatch, f
     assert not env.generator.exists() and not env.detector.exists()
 
 
-def test_saved_audio_waits_for_offline_generator_before_decoding(env, watermark, monkeypatch, tmp_path):
+@pytest.mark.parametrize("reason", ["offline", "cooldown"])
+def test_saved_audio_waits_for_generator_before_decoding(env, watermark, monkeypatch, tmp_path, reason):
     from services import audio_io
 
-    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    if reason == "offline":
+        monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    else:
+        watermark._generator_failed_at = watermark.time.monotonic()
     clip = tmp_path / "take.wav"
     clip.write_bytes(b"saved take")
     watermark.remember_unmarked(clip, tmp_path)
@@ -127,6 +131,7 @@ def test_saved_audio_waits_for_offline_generator_before_decoding(env, watermark,
     assert watermark.owes_mark(clip, tmp_path)
 
     env.generator.write_bytes(GOOD)
+    watermark._generator_failed_at = None
     watermark.mark_owed_file(clip, tmp_path, context="test.offline")
     assert calls == ["load", "save"]
     assert env.downloads == []
@@ -285,7 +290,7 @@ def test_chapter_whose_mark_failed_is_marked_from_cache(monkeypatch, tmp_path, w
     audio_io = importlib.import_module("services.audio_io")
     works = [False]
     monkeypatch.setattr(watermark, "will_mark", lambda: True)
-    monkeypatch.setattr(watermark, "_generator_checkpoint_cached", lambda: True)
+    monkeypatch.setattr(watermark, "_generator", object())  # The fake embedder is already loaded.
     monkeypatch.setattr(
         watermark, "mark_synthetic", lambda audio, sr, **kw: audio + 0.02 if works[0] else audio
     )
