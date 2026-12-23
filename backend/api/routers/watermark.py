@@ -55,7 +55,6 @@ async def detect_audio_watermark(file: UploadFile = File(...)):
         from services.audio_io import load_audio
         waveform, sr = load_audio(tmp_path)
         result = detect_watermark(waveform, sr)
-        return result
 
     except Exception as e:
         detail = public_failure(
@@ -66,6 +65,12 @@ async def detect_audio_watermark(file: UploadFile = File(...)):
             traceback=True,
         )
         raise HTTPException(status_code=500, detail=detail) from e
+    else:
+        # The internal detector reports load failures alongside a false verdict.
+        # HTTP and CLI clients must never count those as completed checks.
+        if "error" in result:
+            raise HTTPException(status_code=503, detail="Watermark detection unavailable. Check the AudioSeal model.")
+        return result
     finally:
         try:
             os.unlink(tmp_path)

@@ -68,9 +68,11 @@ export function PersonaExport({
       toast.success(t('voice_profile.persona_exported'));
     } catch (error) {
       setIssue(
-        error instanceof ApiError && error.status === 503
-          ? 'voice_profile.persona_export_no_audio'
-          : 'voice_profile.persona_export_failed',
+        error instanceof ApiError && error.status === 409 && !includeReference
+          ? 'privacy.watermark_title'
+          : error instanceof ApiError && error.status === 503
+            ? 'voice_profile.persona_export_no_audio'
+            : 'voice_profile.persona_export_failed',
       );
     } finally {
       lock.current = false;
@@ -98,6 +100,7 @@ export function PersonaExport({
       {issue && (
         <p role="alert" className="text-xs text-destructive">
           {t(issue)}
+          {issue === 'privacy.watermark_title' && <> · {t('modelSettings.unavailable')}</>}
         </p>
       )}
       <Button
