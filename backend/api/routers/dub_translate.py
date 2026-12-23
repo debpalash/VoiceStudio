@@ -1300,10 +1300,27 @@ async def _finalize_duration_plan(rows, req, loop) -> None:
         await _apply_condense_pass(rows, req, loop)
 
 
+def _measured_cps(req) -> float | None:
+    """This job's measured speaking rate in the target language, if it has one.
+
+    An earlier render of the dub recorded how long its lines really took.
+    """
+    try:
+        from services.duration_planner import calibration_from_job
+
+        job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
+        calibration = calibration_from_job(job, req.target_lang) if job else None
+        return calibration.cps if calibration else None
+    except Exception as e:  # noqa: BLE001 — without it the language table decides
+        logger.debug("measured speaking rate unavailable: %s", e)
+        return None
+
+
 def _stamp_predicted_rate_ratio(translated, req) -> None:
     """Stamp a predicted ``rate_ratio`` on every row that has a known slot.
 
-    No LLM needed — just the per-language CPS table from ``services/speech_rate``.
+    No LLM needed — just this voice's measured rate, or else the per-language CPS
+    table from ``services/speech_rate``.
     The UI's ``seg-rate-badge`` reads it (Fast mode included) to show which
     segments will compress hard at generation time, so users can edit text or
     pick a heavier quality. Mutates ``translated`` in place; never raises.
@@ -1311,12 +1328,13 @@ def _stamp_predicted_rate_ratio(translated, req) -> None:
     try:
         from services.speech_rate import rate_ratio as _predict_rate_ratio
         slots = {str(s.id): getattr(s, "slot_seconds", None) for s in req.segments}
+        cps = _measured_cps(req)
         for row in translated:
             slot = slots.get(str(row["id"]))
             text = (row.get("text") or "").strip()
             if slot and text and not row.get("error"):
                 row["rate_ratio"] = round(
-                    _predict_rate_ratio(text, float(slot), req.target_lang), 3,
+                    _predict_rate_ratio(text, float(slot), req.target_lang, cps), 3,
                 )
     except Exception as e:
         logger.debug("non-LLM rate_ratio prediction skipped: %s", e)
@@ -1346,7 +1364,7 @@ async def _apply_fit_pass(rows, req, slots_by_id, source_by_id, quality, loop, d
     try:
         from services.speech_rate import adjust_for_slot_many
         fits = await adjust_for_slot_many(
-            items, executor=_cpu_pool, deadline=deadline, loop=loop,
+            items, executor=_cpu_pool, deadline=deadline, loop=loop, cps=_measured_cps(req),
         )
     except Exception as e:
         logger.warning("rate-fit pass skipped: %s", e)
