@@ -737,7 +737,11 @@ def is_torch_dll_failure(error: BaseException | str) -> bool:
             pending.extend((current.__cause__, current.__context__))
     if any(_DLL_OTHER_CAUSE_RE.search(text) for text in links):
         return False
-    return any(_DLL_LOAD_RE.search(text) and "torch" in text for text in links)
+    # TorchCodec is not PyTorch: its libraries fail to load when FFmpeg is missing.
+    return any(
+        _DLL_LOAD_RE.search(text) and "torch" in text and "torchcodec" not in text
+        for text in links
+    )
 
 
 def classify(reason: BaseException | str) -> str:

@@ -137,6 +137,9 @@ def test_the_dll_failure_is_found_under_a_transformers_wrapper():
     ("DLL load failed while importing _C: The paging file is too small for this operation. torch",
      "WINDOWS_PAGING_FILE_TOO_SMALL"),
     ("DLL load failed while importing _soxr: The specified module could not be found.", ""),
+    # Missing FFmpeg, not a broken PyTorch: the redistributable would not help.
+    ("Could not load libtorchcodec. FFmpeg is not properly installed. Could not find module "
+     "'C:\\app\\torchcodec\\libtorchcodec_core7.dll' (or one of its dependencies).", ""),
 ])
 def test_other_dll_failures_keep_their_own_class(message, topic):
     from core.failure import classify
