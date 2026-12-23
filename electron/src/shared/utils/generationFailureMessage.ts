@@ -27,6 +27,15 @@ export function generationFailureMessage(
       return translate('modelSettings.localModelBusy');
     case 'singing_conversion_timeout':
       return translate('convert.singing_timeout');
+    case 'singing_setup_unavailable':
+    case 'singing_conversion_failed':
+      return translate('convert.singing_setup_error');
+    case 'singing_invalid_recording':
+      return translate('convert.singing_invalid_recording');
+    case 'singing_recording_too_long':
+      return translate('convert.singing_recording_too_long');
+    case 'singing_upload_too_large':
+      return translate('workflowRun.invalid_media');
   }
   // Every diagnosed class has a catalog message (failureCatalog.ts).
   const topic = (value as { docs_topic?: unknown }).docs_topic;

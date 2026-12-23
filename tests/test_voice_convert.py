@@ -1174,7 +1174,61 @@ def test_singing_conversion_requires_local_rvc_setup(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         asyncio.run(_vc_mod().singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename="vocals.wav")))
     assert exc.value.status_code == 409
-    assert "OMNIVOICE_RVC_MODEL" in exc.value.detail
+    detail = exc.value.detail
+    assert isinstance(detail, dict)
+    assert detail["error"] == "singing_setup_unavailable"
+    assert "OMNIVOICE_RVC_MODEL" in detail["message"]
+
+
+@pytest.mark.parametrize(("outcome", "status", "code"), [
+    ("video", 415, "singing_invalid_recording"),
+    ("upload_cap", 413, "singing_upload_too_large"),
+    ("decode_failed", 422, "singing_invalid_recording"),
+    ("silent", 422, "singing_invalid_recording"),
+    ("invalid", 422, "singing_invalid_recording"),
+    ("too_long", 422, "singing_recording_too_long"),
+    ("setup_changed", 409, "singing_setup_unavailable"),
+    ("inference_failed", 422, "singing_conversion_failed"),
+])
+def test_singing_conversion_localizable_validation_errors(monkeypatch, outcome, status, code):
+    import numpy as np
+    from fastapi import UploadFile
+    from services import model_manager, rvc, voice_conversion
+
+    route = _vc_mod()
+    monkeypatch.setattr(rvc, "singing_model_config", lambda: {})
+    monkeypatch.setattr(voice_conversion, "MAX_SOURCE_S", 1)
+    if outcome == "upload_cap":
+        monkeypatch.setattr(route, "_MAX_SOURCE_AUDIO_BYTES", 1)
+
+    async def decode(path, rate, **kwargs):
+        if outcome == "decode_failed":
+            raise ValueError("Unreadable recording")
+        if outcome == "silent":
+            return np.zeros(rate, dtype=np.float32)
+        if outcome == "invalid":
+            return np.array([np.nan], dtype=np.float32)
+        if outcome == "too_long":
+            return np.full(rate + 1, 0.1, dtype=np.float32)
+        return np.full(rate, 0.1, dtype=np.float32)
+
+    async def render(job, **kwargs):
+        if outcome == "setup_changed":
+            raise LookupError("RVC setup changed")
+        if outcome == "inference_failed":
+            raise ValueError("RVC inference failed")
+        pytest.fail("Invalid input must never reach inference")
+
+    monkeypatch.setattr(voice_conversion, "decode_mono", decode)
+    monkeypatch.setattr(model_manager, "run_on_gpu_pool_guarded", render)
+    filename = "vocals.mp4" if outcome == "video" else "vocals.wav"
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(route.singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename=filename)))
+    assert exc.value.status_code == status
+    detail = exc.value.detail
+    assert isinstance(detail, dict)
+    assert detail["error"] == code
+    assert detail["message"]
 
 
 def test_singing_conversion_checks_base_weights_before_import(monkeypatch, tmp_path):

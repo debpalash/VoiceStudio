@@ -496,23 +496,34 @@ async def singing_conversion(audio: UploadFile = File(...)) -> dict:
     from services.video_voice_swap import video_kind
 
     if video_kind(audio.filename) is not None:
-        raise HTTPException(415, "Choose an audio recording of isolated singing vocals.")
+        raise HTTPException(415, detail={
+            "error": "singing_invalid_recording",
+            "message": "Choose an audio recording of isolated singing vocals.",
+        })
+
     try:
         cfg = await asyncio.to_thread(singing_model_config)
-    except LookupError as exc:
-        raise HTTPException(409, detail=str(exc)) from exc
-
-    start_time = time.time()
-    try:
+        start_time = time.time()
         with tempfile.TemporaryDirectory(prefix="vs-singing-upload-") as folder:
             path = os.path.join(folder, "source" + (upload_suffix(audio.filename, ".wav") or ".wav"))
             with open(path, "wb") as source:
                 await _copy_source_upload(audio, source)
-            samples = await decode_mono(path, DECODE_SR, max_s=MAX_SOURCE_S + 1)
+            try:
+                samples = await decode_mono(path, DECODE_SR, max_s=MAX_SOURCE_S + 1)
+            except ValueError as exc:
+                raise HTTPException(422, detail={
+                    "error": "singing_invalid_recording", "message": str(exc),
+                }) from exc
         if samples.size > MAX_SOURCE_S * DECODE_SR:
-            raise ValueError("The vocal recording is longer than 10 minutes. Convert it in parts.")
+            raise HTTPException(422, detail={
+                "error": "singing_recording_too_long",
+                "message": "The vocal recording is longer than 10 minutes. Convert it in parts.",
+            })
         if samples.size == 0 or not np.isfinite(samples).all() or np.max(np.abs(samples)) < 1e-4:
-            raise ValueError("The vocal recording is silent or invalid.")
+            raise HTTPException(422, detail={
+                "error": "singing_invalid_recording",
+                "message": "The vocal recording is silent or invalid.",
+            })
 
         def _render():
             # The worker owns its files, even if the request is abandoned or times out.
@@ -528,10 +539,20 @@ async def singing_conversion(audio: UploadFile = File(...)) -> dict:
             _render, what="Singing conversion", executor=_rvc_pool, queue_timeout=1.0,
             timeout=_generate_timeout_s("x" * chars, execution_device="cpu"),
         )
+    except HTTPException as exc:
+        if exc.status_code != 413:
+            raise
+        raise HTTPException(413, detail={
+            "error": "singing_upload_too_large", "message": exc.detail,
+        }) from exc
     except LookupError as exc:
-        raise HTTPException(409, detail=str(exc)) from exc
+        raise HTTPException(409, detail={
+            "error": "singing_setup_unavailable", "message": str(exc),
+        }) from exc
     except ValueError as exc:
-        raise HTTPException(422, detail=str(exc)) from exc
+        raise HTTPException(422, detail={
+            "error": "singing_conversion_failed", "message": str(exc),
+        }) from exc
     except GpuPoolBusyError as exc:
         raise HTTPException(
             503, detail={
