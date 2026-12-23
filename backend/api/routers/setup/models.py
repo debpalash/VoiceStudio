@@ -113,10 +113,10 @@ def _current_platform_tags() -> list[str]:
     return tags
 
 
-def _model_supported(model: dict) -> bool:
+def _model_supported(model: dict, tags: set[str] | None = None) -> bool:
     """Check if a model is supported on the current platform."""
     plats = model.get("platforms")
-    if plats and not set(plats) & set(_current_platform_tags()):
+    if plats and set(plats).isdisjoint(tags if tags is not None else _current_platform_tags()):
         return False
     min_macos = model.get("min_macos")
     if min_macos and sys.platform == "darwin":
@@ -208,7 +208,7 @@ def _fits_recommendation(model: dict, hardware: dict) -> bool:
 
 def _hardware_curated_models(tags: set[str], hardware: dict) -> set[str]:
     """Keep the required model and prefer fits among optional Whisper variants."""
-    candidates = [model for model in KNOWN_MODELS if _model_supported(model) and _model_curated(model, tags)]
+    candidates = [model for model in KNOWN_MODELS if _model_supported(model, tags) and _model_curated(model, tags)]
     fitting = [model for model in candidates if model.get("required") or _fits_recommendation(model, hardware)]
     skipped_whisper = any(
         model not in fitting and model["role"] == "ASR" and not model.get("dictation_id")
@@ -219,7 +219,7 @@ def _hardware_curated_models(tags: set[str], hardware: dict) -> set[str]:
             "Systran/faster-whisper-small", "Systran/faster-whisper-base",
         )
         fallback = next((model for repo in options for model in KNOWN_MODELS
-                         if model["repo_id"] == repo and _model_supported(model)
+                         if model["repo_id"] == repo and _model_supported(model, tags)
                          and _fits_recommendation(model, hardware)), None)
         if fallback and fallback not in fitting:
             fitting.append(fallback)
@@ -706,7 +706,7 @@ def list_models():
             "incomplete": incomplete,
             "size_on_disk_bytes": cached["size_on_disk"] if cached else 0,
             "nb_files": cached["nb_files"] if cached else 0,
-            "supported": _model_supported(m),
+            "supported": _model_supported(m, host_tags),
             # Curated "best for your system" pick (curated_on in models.yaml) —
             # drives the recommended badge in the wizard and Settings model store.
             "curated": key in curated_ids,
@@ -814,7 +814,7 @@ def recommendations():
             "for live dictation, KittenTTS for instant English TTS."
         )
 
-    if any(_model_curated(m, tags) and _model_supported(m) and model_key(m) not in curated_ids
+    if any(_model_curated(m, tags) and _model_supported(m, tags) and model_key(m) not in curated_ids
            for m in KNOWN_MODELS):
         rationale = ("Memory-aware preset: required VoiceStudio TTS remains available. "
                      "Optional Whisper picks are sized to the host's estimated working memory; "

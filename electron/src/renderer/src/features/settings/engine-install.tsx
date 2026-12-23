@@ -21,11 +21,14 @@ export function EngineInstall({
   device,
   reason,
   weights,
+  active = true,
 }: {
   device?: string | null;
   reason?: string | null;
   weights?: WeightDownload;
   id: string;
+  /** Keep the control mounted while its containing disclosure is closed. */
+  active?: boolean;
   /** Shown in the delete confirmation; defaults to the engine id. */
   name?: string;
   repairOnly?: boolean;
@@ -44,6 +47,7 @@ export function EngineInstall({
   const [removeFailed, setRemoveFailed] = useState<string | null>(null);
   const status = useQuery({
     ...engineInstallQuery(id),
+    enabled: active,
     refetchInterval: (query) =>
       query.state.data?.job?.state === 'running' ? 1500 : repairOnly ? false : 10_000,
   });

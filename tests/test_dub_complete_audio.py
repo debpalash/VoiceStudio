@@ -1357,3 +1357,125 @@ def test_shortened_review_slot_skips_stale_speech_recovery(render_dub, monkeypat
     assert _generation_plan(**changed)['synthesize'] == 1
     assert render_dub.run(**changed)[-1]['type'] == 'done'
     assert slots == [1, .5]
+
+
+@pytest.mark.parametrize("batch_case", ["clean", "empty", "cancel"])
+def test_checked_native_batch_skips_recovered_cues_and_reviews_raw_first_takes(render_dub, monkeypatch, batch_case):
+    from api.routers import dub_generate as dg
+    from services.narration_check import NarrationCheck
+
+    levels = {'first': .1, 'second': .2, 'third': .3}
+    batches = []
+    serial = []
+    checked = []
+    cancelled = False
+
+    def speech(text):
+        return torch.full((1, 12000), levels[text])
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate(self, text, **kwargs):
+            serial.append(text)
+            return speech(text)
+
+        def generate_batch(self, texts, **kwargs):
+            nonlocal cancelled
+            batches.append(texts)
+            cancelled = batch_case == 'cancel'
+            return [torch.empty(1, 0) if batch_case == 'empty' and text == 'third' else speech(text)
+                    for text in texts]
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    def listen(self, audio):
+        # Observe the actual raw waveform before any mastering.
+        value = round(float(audio.mean()), 1)
+        text = next(text for text, level in levels.items() if value == level)
+        assert float(audio.mean()) == pytest.approx(levels[text], abs=.001)
+        checked.append(text)
+        return text
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 2)
+    monkeypatch.setattr(dg.task_manager, 'is_cancelled', lambda *_: cancelled)
+    monkeypatch.setattr(dg, 'normalize_audio', lambda audio, **kwargs: audio + .02)
+    monkeypatch.setattr(NarrationCheck, '_listen', listen)
+    render_dub.job['duration'] = 5.0
+    segments = [dict(start=0, end=1, text='first'), dict(start=1, end=2.5, text='second'),
+                dict(start=2.5, end=3.5, text='third')]
+    assert render_dub.run(segments=[segments[1]], segment_ids=['b'], verify_speech=True)[-1]['type'] == 'done'
+    kept = render_dub.path / 'seg_en_b.wav'
+    original_bytes = kept.read_bytes()
+    done = render_dub.run(segments=segments, segment_ids=['a', 'b', 'c'], verify_speech=True)[-1]
+    assert batches == [['first', 'third']]
+    if batch_case == 'cancel':
+        assert done['type'] == 'cancelled'
+        assert serial == checked == ['second']
+        assert kept.read_bytes() == original_bytes
+        assert not (render_dub.path / 'seg_en_a.wav').exists()
+        return
+    assert done['type'] == 'done'
+    assert serial == (['second', 'third'] if batch_case == 'empty' else ['second'])
+    assert checked == ['second', 'first', 'third']
+    assert done['verification']['checked'] == 2
+    assert kept.read_bytes() == original_bytes
+    assert _level(render_dub.path / 'seg_en_a.wav') == .12
+    assert _level(render_dub.path / 'seg_en_c.wav') == .32
+
+
+def test_checked_native_batch_changed_first_reference_does_not_record_old_resume_key(render_dub, monkeypatch):
+    from api.routers import dub_generate as dg
+    from services.dub_resume import DubResumeJournal
+    from services.narration_check import NarrationCheck
+    from services.speech_quality import SpeakerCheck
+
+    paths = {}
+    for name in ('a', 'b', 'updated'):
+        path = render_dub.path / f'{name}.wav'
+        path.write_bytes(name.encode())
+        paths[name] = str(path)
+    segments = [dict(start=0, end=1, text='first', profile_id='auto-seg:a'),
+                dict(start=1, end=2, text='second', profile_id='auto-seg:b')]
+    render_dub.job['segments'] = [dict(id='a', speaker_id='Speaker 1'),
+                                  dict(id='b', speaker_id='Speaker 2')]
+    render_dub.job['segment_clones'] = {
+        sid: dict(ref_audio=paths[sid], ref_text=sid, duration=4) for sid in ('a', 'b')
+    }
+    recorded = []
+    serial = []
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate(self, text, *, ref_audio, **kwargs):
+            serial.append((text, ref_audio))
+            return torch.full((1, 24000), .1)
+
+        def generate_batch(self, texts, **kwargs):
+            # Change the current row's resolved inputs after journal preflight.
+            render_dub.job['segment_clones']['a']['ref_audio'] = paths['updated']
+            return [torch.full((1, 24000), .1), torch.full((1, 24000), .2)]
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    record = DubResumeJournal.record
+
+    def record_segment(journal, segment_id, *args, **kwargs):
+        recorded.append(segment_id)
+        return record(journal, segment_id, *args, **kwargs)
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 2)
+    monkeypatch.setattr(DubResumeJournal, 'record', record_segment)
+    monkeypatch.setattr(NarrationCheck, '_listen', lambda _, audio: 'first' if audio.mean() < .15 else 'second')
+    monkeypatch.setattr(SpeakerCheck, 'compare', lambda *_args, **_kwargs: None)
+    done = render_dub.run(segments=segments, segment_ids=['a', 'b'], verify_speech=True)[-1]
+    assert done['type'] == 'done'
+    assert serial == [('first', paths['updated'])]
+    assert recorded == ['b']

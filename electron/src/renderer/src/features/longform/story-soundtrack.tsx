@@ -80,11 +80,14 @@ export function StorySoundtrack({
 }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
+  const [visible, setVisible] = useState(false);
   return (
     <details
       className="studio-panel p-3"
       onToggle={(event) => {
-        if (event.currentTarget.open) setOpened(true);
+        const open = event.currentTarget.open;
+        setVisible(open);
+        if (open) setOpened(true);
       }}
     >
       <summary className="cursor-pointer text-sm font-medium">{t('stories.soundtrack')}</summary>
@@ -93,6 +96,7 @@ export function StorySoundtrack({
           draft={draft}
           mode={mode}
           timeline={timeline}
+          visible={visible}
           disabled={disabled}
           onBusy={onBusy}
         />
@@ -105,17 +109,19 @@ function SoundtrackEditor({
   draft,
   mode,
   timeline,
+  visible,
   disabled,
   onBusy,
 }: {
   draft: Draft;
   mode: Mode;
   timeline: StoryTimeline;
+  visible: boolean;
   disabled: boolean;
   onBusy: (busy: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const musicHistory = useHistory('music');
+  const musicHistory = useHistory('music', visible);
   const [music, setMusic] = useState('');
   const [gain, setGain] = useState(25);
   const [cues, setCues] = useState<Cue[]>([]);
@@ -125,7 +131,14 @@ function SoundtrackEditor({
   const status = useQuery({
     queryKey: ['sfx-status'],
     queryFn: ({ signal }) => fetchSfxStatus(signal),
-    refetchInterval: (query) => (query.state.data?.available ? false : 5000),
+    enabled: visible && cues.length > 0,
+    refetchInterval: (query) => {
+      const info = query.state.data;
+      // Retry a failed availability check, but never poll an unsupported host.
+      return (info ? info.supported && !info.available : query.state.status === 'error')
+        ? 5000
+        : false;
+    },
   });
   useEffect(() => () => controller.current?.abort(), []);
   const tracks = (musicHistory.data ?? []).filter(
@@ -270,7 +283,9 @@ function SoundtrackEditor({
       {cues.length > 0 && !status.data?.available && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground">{t(sfxReasonKey(status.data?.reason_code))}</span>
-          {status.data?.supported && !status.data.installed && <EngineInstall id={SFX_ENGINE_ID} />}
+          {status.data?.supported && !status.data.installed && (
+            <EngineInstall id={SFX_ENGINE_ID} active={visible} />
+          )}
         </div>
       )}
       {cues.map((cue) => (

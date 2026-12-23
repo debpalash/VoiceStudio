@@ -1210,8 +1210,12 @@ def test_checked_dub_retries_only_mismatch_and_publishes_counts(patched_generate
     assert "examples" not in report
 
 
-def test_checked_dub_repairs_voice_from_assigned_speaker_reference(patched_generate, monkeypatch, tmp_path):
+@pytest.mark.parametrize("native,replace_ref", [(False, False), (True, False), (True, True)])
+def test_checked_dub_repairs_voice_from_assigned_speaker_reference(patched_generate, monkeypatch, tmp_path,
+                                                                 native, replace_ref):
     import copy
+    from pathlib import Path
+    from api.routers import dub_generate as dg
     from services.narration_check import NarrationCheck
     from services.speech_quality import SpeakerCheck
 
@@ -1233,11 +1237,32 @@ def test_checked_dub_repairs_voice_from_assigned_speaker_reference(patched_gener
         return score
 
     monkeypatch.setattr(SpeakerCheck, "compare", compare)
+    batches = []
+    if native:
+        def generate_batch(self, texts, *, ref_audio, ref_text, cache_ref, **kwargs):
+            batches.append(texts)
+            outputs = [self.generate(text, ref_audio=path, ref_text=transcript, cache_ref=cache_ref)
+                       for text, path, transcript in zip(texts, ref_audio, ref_text)]
+            if replace_ref:
+                # Re-recording in place between prefetch and row consumption
+                # makes just that old output invalid.
+                Path(ref_audio[1]).write_bytes(b"new reference recording")
+            return outputs
+
+        monkeypatch.setattr(_FakeBackend, "generate_batch", generate_batch, raising=False)
+        monkeypatch.setattr(dg, "native_batch_width", lambda _: 2)
+
     body = _heuristic_body(verify_speech=True)
     body["segments"] = body["segments"][:2]
     body["segment_ids"] = body["segment_ids"][:2]
     model = patched_generate(job, body)
-    assert [os.path.basename(ref[0]) for ref in model.refs] == ["seg0.wav", "spk1.wav", "seg1.wav"]
+    assert batches == ([["uno", "dos"]] if native else [])
+    expected_refs = (
+        ["seg0.wav", "seg1.wav", "spk1.wav"] if native else ["seg0.wav", "spk1.wav", "seg1.wav"]
+    )
+    if replace_ref:
+        expected_refs.append("seg1.wav")
+    assert [os.path.basename(ref[0]) for ref in model.refs] == expected_refs
     assert expected_targets == [("spk1.wav", ("spk2.wav",)), ("spk1.wav", ("spk2.wav",)),
                                 ("spk2.wav", ("spk1.wav",))]
     report = next(event["verification"] for event in model.events if event["type"] == "done")
