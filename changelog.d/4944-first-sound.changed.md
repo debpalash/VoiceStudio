@@ -1,1 +1,0 @@
-API: `/generate` with `stream=true` returns its first audio after a sentence or two of long text instead of up to 800 characters; the app's own Generate screen does not stream and is unchanged (#4944)
