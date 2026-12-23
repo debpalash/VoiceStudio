@@ -747,13 +747,19 @@ _SPACE_GROUP_RE = re.compile(
 # sign the run is one price whatever its last group is ("£1 250", "€1 250.50").
 _EN_SPACE_GROUP_RE = re.compile(
     r"(?<![\w.,:/$%-])-?\d{1,3}(?: \d{3})*(?: 000)(?:\s?%)?(?![\w:/%-])(?![.,]\d)"
-    r"|(?<=[$£€])\d{1,3}(?: \d{3})+(?!\w)(?:\.\d+)?"
 )
+# Check the Unicode category in Python so unsupported currency signs follow
+# the same rule here as in _safe. Keep this scan independent of the 000 rule
+# which can otherwise consume only the prefix of a price like ₹12 000 345.
+_EN_GROUPED_PRICE_RE = re.compile(r"[^\w\s]\d{1,3}(?: \d{3})+(?!\w)(?:\.\d+)?")
 
 
 def _grouped_spans(text: str, lang: str) -> list[tuple[int, int]]:
     if lang == "en":
-        return [g.span() for g in _EN_SPACE_GROUP_RE.finditer(text)]
+        spans = [g.span() for g in _EN_SPACE_GROUP_RE.finditer(text)]
+        spans.extend((g.start() + 1, g.end()) for g in _EN_GROUPED_PRICE_RE.finditer(text)
+                     if unicodedata.category(text[g.start()]) == "Sc")
+        return spans
     if lang not in _COMMA_DECIMAL_LANGS:
         return []
     return [g.span() for g in _SPACE_GROUP_RE.finditer(text)]
