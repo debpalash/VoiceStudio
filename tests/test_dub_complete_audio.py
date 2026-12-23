@@ -1102,3 +1102,102 @@ def test_fixed_window_shorter_than_a_sample_is_refused(render_dub):
                        segment_ids=['a', 'b'], auto_fit_overflow=True)
     assert [i['code'] for i in error.value.detail['issues']] == ['dub_cue_invalid_window']
     assert not render_dub.generated
+
+
+def test_dub_rvc_busy_worker_falls_back_while_gpu_pool_is_occupied(render_dub, monkeypatch):
+    """A singing call holding RVC and the last GPU worker must not strand a finished TTS take."""
+    from concurrent.futures import ThreadPoolExecutor
+    from api.routers import dub_generate as dg
+    from services import rvc
+
+    blocker = threading.Event()
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+
+    def convert(_path):
+        with rvc._engine_lease():
+            pytest.fail('The singing worker still owns RVC')
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    with ThreadPoolExecutor(max_workers=1) as gpu, ThreadPoolExecutor(max_workers=1) as cpu:
+        monkeypatch.setattr(dg, '_gpu_pool', gpu, raising=False)
+        monkeypatch.setattr(dg, '_cpu_pool', cpu, raising=False)
+        gpu.submit(blocker.wait, 10)
+        rvc._rvc_lock.acquire()
+        try:
+            async def render():
+                return await asyncio.wait_for(render_dub.run_async(), 4)
+            events = asyncio.run(render())
+        finally:
+            rvc._rvc_lock.release()
+            blocker.set()
+    assert any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+    assert events[-1]['type'] == 'done'
+    assert _level(render_dub.path / 'seg_en_a.wav') == 0.1
+
+
+def test_dub_rvc_queue_timeout_keeps_original_audio_and_never_starts_abandoned_job(render_dub, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from api.routers import dub_generate as dg
+
+    blocker = threading.Event()
+    applied = []
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    monkeypatch.setattr(dg, 'apply_rvc', lambda path: applied.append(path))
+    with ThreadPoolExecutor(max_workers=1) as cpu:
+        monkeypatch.setattr(dg, '_cpu_pool', cpu, raising=False)
+        cpu.submit(blocker.wait, 10)
+        try:
+            async def render():
+                return await asyncio.wait_for(render_dub.run_async(), 4)
+            events = asyncio.run(render())
+        finally:
+            blocker.set()
+    assert not applied
+    assert any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+    assert events[-1]['type'] == 'done'
+    assert _level(render_dub.path / 'seg_en_a.wav') == 0.1
+
+
+def test_dub_rvc_timeout_leaves_abandoned_worker_its_own_wav(render_dub, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+    from api.routers import dub_generate as dg
+    from services.audio_io import atomic_save_wav, load_audio
+
+    proceed = threading.Event()
+    paths = []
+    wrote = []
+
+    def convert(path):
+        paths.append(Path(path))
+        if proceed.wait(10):
+            signal, rate = load_audio(path)
+            atomic_save_wav(path, signal * 3, rate)
+            wrote.append(True)
+
+    guard = dg.run_on_gpu_pool_guarded
+
+    async def fast_guard(job, **kwargs):
+        if kwargs.get('what') == 'Dub RVC':
+            kwargs['timeout'] = 0.15
+        return await guard(job, **kwargs)
+
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    monkeypatch.setattr(dg, 'run_on_gpu_pool_guarded', fast_guard)
+    with ThreadPoolExecutor(max_workers=1) as cpu:
+        monkeypatch.setattr(dg, '_cpu_pool', cpu, raising=False)
+        try:
+            async def render():
+                return await asyncio.wait_for(render_dub.run_async(), 4)
+            events = asyncio.run(render())
+            assert paths and paths[0].is_file()
+            assert any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+            assert events[-1]['type'] == 'done'
+            published = render_dub.path / 'seg_en_a.wav'
+            assert _level(published) == 0.1
+        finally:
+            proceed.set()
+    # A late write remains confined to the worker's independent scratch WAV.
+    assert wrote == [True]
+    assert not paths[0].exists()
+    assert _level(published) == 0.1

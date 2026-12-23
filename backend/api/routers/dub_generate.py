@@ -7,6 +7,7 @@ import logging
 import time
 import asyncio
 import contextlib
+import functools
 import shutil
 import string
 import tempfile
@@ -26,7 +27,7 @@ from core.logging_utils import log_safe
 from core.tasks import task_manager
 from schemas.requests import DubRequest
 from services.model_manager import (
-    GpuJobTimeoutError, GpuPoolBusyError, _gpu_pool, await_free_engine, run_on_gpu_pool_guarded,
+    GpuJobTimeoutError, GpuPoolBusyError, _cpu_pool, await_free_engine, run_on_gpu_pool_guarded,
 )
 from services.srt_parser import vouch_cue_source
 from services.tts_backend import (
@@ -71,6 +72,21 @@ from services.dub_pipeline import (
 from omnivoice.utils.voice_design import heal_design_instruct
 
 logger = logging.getLogger("omnivoice.dub")
+
+
+def _convert_rvc_segment(audio: torch.Tensor, sample_rate: int) -> tuple[torch.Tensor, int]:
+    """Own the input and output until the CPU worker actually finishes.
+
+    A caller can time out or cancel while native RVC inference still runs.
+    It must never write into the dubbing render's staging or published cache.
+    """
+    from services.audio_io import load_audio
+
+    with tempfile.TemporaryDirectory(prefix="vs-dub-rvc-") as folder:
+        path = os.path.join(folder, "speech.wav")
+        atomic_save_wav(path, audio, sample_rate)
+        apply_rvc(path)
+        return load_audio(path)
 
 def _timing_overflow(index, segment_id, message, speech_samples, room_samples, sample_rate):
     """The blocking event for speech that does not fit, with both lengths in seconds.
@@ -2389,7 +2405,6 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 except Exception as e:
                     logger.debug("direction parse skipped for %s: %s", getattr(seg, 'id', '?'), e)
 
-            loop = asyncio.get_running_loop()
             try:
                 # Fast-preview mode for interactive edits — trade ~10–20 %
                 # quality for ~2× speed by dropping flow-matching steps.
@@ -2541,8 +2556,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
                 _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, actual_steps))
 
-                # RVC needs the WAV on disk, so write it immediately only
-                # when RVC is active (uncommon path).
+                # RVC runs on CPU. Keep its intermediate WAV in the worker
+                # so abandoned inference cannot write to render staging.
                 _rvc_converted = False
                 _rvc_on = rvc_is_enabled()
                 _checkpoint_file = _checkpoint_hits.pop(str(seg_id), None)
@@ -2553,18 +2568,26 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     _used_recovery = True
                 _fresh_checkpoint = _fresh_takes.pop(str(seg_id), None)
                 if _rvc_on:
-                    seg_wav_path = _staged_seg_path(seg_id)
-                    atomic_save_wav(seg_wav_path, audio_tensor, backend.sample_rate)
                     try:
-                        await loop.run_in_executor(_gpu_pool, apply_rvc, seg_wav_path)
-                        from services.audio_io import load_audio
-                        rvc_wav, rvc_sr = load_audio(seg_wav_path)
-                        if rvc_sr == backend.sample_rate:
-                            audio_tensor = rvc_wav
-                            _rvc_converted = True
-
+                        rvc_wav, rvc_sr = await run_on_gpu_pool_guarded(
+                            functools.partial(_convert_rvc_segment, audio_tensor, backend.sample_rate),
+                            what="Dub RVC",
+                            executor=_cpu_pool,
+                            queue_timeout=1.0,
+                            timeout=generate_timeout_s(spoken_texts[i], execution_device="cpu"),
+                        )
+                        if rvc_sr != backend.sample_rate or _speech_unusable(rvc_wav):
+                            raise ValueError("RVC returned unusable audio or a different sample rate.")
+                        audio_tensor = rvc_wav
+                        _rvc_converted = True
                     except Exception as e:
-                        yield f"data: {json.dumps({'type': 'warning', 'segment': i, 'message': f'RVC skipped: {str(e)[:120]}'})}\n\n"
+                        if isinstance(e, GpuPoolBusyError):
+                            reason = "Voice conversion is busy. Original speech kept."
+                        elif isinstance(e, GpuJobTimeoutError):
+                            reason = "Voice conversion timed out. Original speech kept."
+                        else:
+                            reason = str(e)[:120]
+                        yield f"data: {json.dumps({'type': 'warning', 'segment': i, 'message': f'RVC skipped: {reason}'})}\n\n"
 
                 # Watermark policy: fresh TTS output is marked exactly once,
                 # here, just before it is persisted. That WAV is both the
