@@ -59,7 +59,15 @@ export function needsLocalBackendSetup({
   if (readPythonSelection(join(profile, PYTHON_SELECTION_FILE))) return false;
   if (platform !== "linux" && platform !== "win32") return true;
   const venv = resolve(checkout, env.UV_PROJECT_ENVIRONMENT || ".venv");
-  return requestedTorchVariant(env) !== "auto" || !hasRocmTorch(venv, platform);
+  let variant;
+  try {
+    variant = requestedTorchVariant(env);
+  } catch {
+    // setup:api reports invalid variants. Let the launcher's normal
+    // required/optional setup policy decide whether to stop.
+    return true;
+  }
+  return variant !== "auto" || !hasRocmTorch(venv, platform);
 }
 
 /** Validate Node before installing dependencies and preparing a local backend. */

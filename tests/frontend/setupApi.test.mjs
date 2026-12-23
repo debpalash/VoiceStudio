@@ -234,6 +234,21 @@ test("API-only desktop hooks leave existing JavaScript dependencies alone", (t) 
   assert.deepEqual(commands, [["run", "setup:api"]]);
 });
 
+test("the setup command handles an unsupported inherited PyTorch variant", (t) => {
+  const opts = sourceFixture(t);
+  opts.env.OMNIVOICE_TORCH_VARIANT = "cu126";
+  for (const requireApi of [true, false]) {
+    const status = prepareDev({
+      ...opts,
+      install: false,
+      requireApi,
+      log() {},
+      run: () => ({ status: 1 }),
+    });
+    assert.equal(status, requireApi ? 1 : 0);
+  }
+});
+
 test("Windows source ZIP repairs a partial environment in its own folder (#4947)", (t) => {
   const opts = sourceFixture(t);
   const checkout = join(opts.home, "Téléchargements", "VoiceStudio-main", "VoiceStudio-main");
