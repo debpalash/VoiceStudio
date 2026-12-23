@@ -42,6 +42,7 @@ def test_dub_budget_uses_the_once_prepared_saved_respelling(
                          segment_ids=["long"], language="English")
         assert any(event["type"] == "done" for event in events), events
         assert dub.job["seg_natural_durs_by_lang"]["en"]["long"]["chars"] == len(expected)
+        assert {"voice", "engine"} <= dub.job["seg_natural_durs_by_lang"]["en"]["long"].keys()
     else:
         response = client.post("/dub/preview-segment/job", json={
             "text": "cats", "language": "English", "profile_id": "pron-voice", "duration": 1,

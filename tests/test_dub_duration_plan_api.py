@@ -307,8 +307,8 @@ def test_generate_records_natural_durations_for_calibration(patched_generate):
         timing_strategy="concise",
     ))
     recs = job["seg_natural_durs_by_lang"]["es"]
-    assert recs["0"] == {"chars": len("1.5:hola"), "dur": 1.5}
-    assert recs["1"] == {"chars": len("2.0:adios"), "dur": 2.0}
+    assert recs["0"] == {"chars": len("1.5:hola"), "dur": 1.5, "voice": None, "engine": "omnivoice", "model": None}
+    assert recs["1"] == {"chars": len("2.0:adios"), "dur": 2.0, "voice": None, "engine": "omnivoice", "model": None}
 
     # The records feed a usable calibration once enough samples exist.
     from services.duration_planner import calibration_from_job
@@ -332,3 +332,27 @@ def test_strict_slot_records_duration_before_assembly_fitting(patched_generate):
         timing_strategy="strict_slot",
     ))
     assert job["seg_natural_durs_by_lang"]["es"]["0"]["dur"] == 1.5
+
+
+@pytest.mark.parametrize("segment,request_", [
+    ({}, {"timing_strategy": "strict_slot"}),
+    ({"speed": 1.4}, {"timing_strategy": "concise"}),
+    ({}, {"timing_strategy": "concise", "voice_match": "source_slice"}),
+])
+def test_only_the_normal_pace_of_the_saved_voice_counts(
+        patched_generate, monkeypatch, tmp_path, segment, request_):
+    """A forced length or speed, or the source speaker, says nothing about it."""
+    from api.routers import dub_generate
+    from services.duration_planner import calibration_from_job
+
+    slice_path = tmp_path / "slice.wav"
+    slice_path.write_bytes(b"source speaker")
+    monkeypatch.setattr(dub_generate, "_source_slice_for_window",
+                        lambda *args: {"ref_audio": str(slice_path), "ref_text": "hello"})
+    run, job = patched_generate
+    lines = [{"start": 2.0 * i, "end": 2.0 * i + 2, "text": f"2.0:hola {i}"} for i in range(4)]
+    run(_body([{**line, **segment} for line in lines], **request_))
+    assert len(job["seg_natural_durs_by_lang"]["es"]) == 4
+    assert calibration_from_job(job, "es") is None
+    run(_body(lines, timing_strategy="concise"))
+    assert calibration_from_job(job, "es") is not None

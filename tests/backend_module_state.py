@@ -55,3 +55,18 @@ def restore(before: dict) -> None:
         owner = before.get(parent)
         if owner is not None and mod is not None:
             setattr(owner, child, mod)
+    _forget_replaced_engine_classes()
+
+
+def _forget_replaced_engine_classes() -> None:
+    """The engine registries keep every class they loaded on demand. One from a
+    module dropped above is a twin of the class the next import returns."""
+    for name in ("services.tts_backend", "services.asr_backend"):
+        module = sys.modules.get(name)
+        registry = getattr(module, "_REGISTRY", None)
+        if not isinstance(registry, dict):
+            continue
+        for key in getattr(module, "_LAZY_REGISTRY", None) or getattr(registry, "_LAZY", ()):
+            cls = dict.get(registry, key)
+            if cls is not None and getattr(sys.modules.get(cls.__module__), cls.__name__, None) is not cls:
+                dict.pop(registry, key)

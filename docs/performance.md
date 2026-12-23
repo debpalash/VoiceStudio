@@ -402,6 +402,13 @@ divided by generated-audio duration — measured around the render calls only,
 so a slow client cannot inflate it. The backend log records the same values, so a slow first chunk is
  distinguishable from a fast first chunk followed by a long render.
 
+Streamed speech starts with short pieces: up to about 200 characters, then up to
+about 400, then the normal size, each ending at a sentence end. Text without a
+sentence end in reach, a request with a smaller `max_chunk_chars` or an explicit
+`duration`, and a designed voice with no reference clip are split as usual. A
+long streamed take therefore differs slightly from a non-streamed one made with
+the same seed.
+
 ## Things that look like knobs but aren't
 
 - **Deleting and re-adding a voice** doesn't speed anything up; the reference

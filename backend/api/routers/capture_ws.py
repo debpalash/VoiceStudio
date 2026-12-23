@@ -744,6 +744,29 @@ def _pcm16_to_f32(pcm: bytes):
     return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
 
 
+def _quiet_speech_end(pcm: bytes, sample_rate: int) -> "float | None":
+    """Seconds into *pcm* where its last speech ends, or None when it has none.
+
+    Asked only about audio under the volume floor: a soft voice or a low
+    microphone sits there too, and its words used to be dropped as silence. The
+    detector ships with faster-whisper; without it the floor decides alone.
+    """
+    try:
+        import numpy as np
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+        samples = _pcm16_to_f32(pcm)
+        if sample_rate != 16000:
+            times = np.arange(int(len(samples) * 16000 / sample_rate)) * (sample_rate / 16000)
+            samples = np.interp(times, np.arange(len(samples)), samples).astype("float32")
+        spans = get_speech_timestamps(
+            samples, VadOptions(min_silence_duration_ms=300, speech_pad_ms=0))
+        return spans[-1]["end"] / 16000 if spans else None
+    except Exception as e:  # noqa: BLE001 — a missing detector must not stop dictation
+        logger.debug("quiet speech check unavailable: %s", e)
+        return None
+
+
 def _pcm16_rms(pcm: bytes) -> float:
     samples = _pcm16_to_f32(pcm)
     if not len(samples):
@@ -1172,11 +1195,17 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
                     _pcm16_rms(snapshot[-sil_bytes:]) < SHERPA_OFFLINE_RMS_FLOOR:
                 if _pcm16_rms(snapshot[:-sil_bytes]) >= SHERPA_OFFLINE_RMS_FLOOR:
                     await _commit(snapshot)
-                else:
+                    continue
+                speech_end = await asyncio.to_thread(_quiet_speech_end, snapshot, pcm_sr)
+                if speech_end is None:
                     # Pure silence — drop it (keep the gate window for
                     # continuity) so a long pause can't grow the buffer.
                     del buf[:len(snapshot) - sil_bytes]
-                continue
+                    continue
+                if speech_end * pcm_sr * 2 <= len(snapshot) - sil_bytes:
+                    await _commit(snapshot)
+                    continue
+                # Still talking, only quietly: show a partial like any other.
             try:
                 text = await asyncio.to_thread(_decode_window, snapshot)
             except Exception as e:

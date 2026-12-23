@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import http.client
 import json
+import re
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -47,9 +48,11 @@ def key_problem(status: int, content_type: str, body: bytes) -> str | None:
         return f"answered {status} to a well-formed report"
     try:
         reply = json.loads(body)
-        settled = reply["accepted"] == 0 and [
-            (drop["index"], drop["reason"]) for drop in reply["dropped"]
-        ] == [(0, "too_old")]
+        (drop,) = reply["dropped"]
+        # The apps refuse false in place of 0, so compare the types as well.
+        settled = [type(reply["accepted"]), type(drop["index"])] == [int, int] and (
+            reply["accepted"], drop["index"], drop["reason"]
+        ) == (0, 0, "too_old")
     except (ValueError, KeyError, TypeError):
         settled = False
     return None if settled else "answered 202 but did not drop the 1970 report as too old"
@@ -66,6 +69,8 @@ def check(host: str, timeout: float = 15, *, app_id: str = "", key: str = "") ->
     url = urlsplit(host)
     if url.scheme not in ("http", "https") or not url.hostname:
         return "is not an http(s) address"
+    if key and url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
+        return "is not https, so the key was not sent"
     kind = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     connection = kind(url.hostname, url.port, timeout=timeout)
     try:
@@ -92,8 +97,8 @@ def main(argv: list[str]) -> int:
         config = json.loads(args.config.read_text(encoding="utf-8"))
         host, app_id, key = (config.get(name) or "" for name in ("host", "app_id", "ingest_key"))
         host = host or DEFAULT_HOST
-        if not app_id or not key:
-            print("This build has no report credentials.", file=sys.stderr)
+        if not app_id or not re.fullmatch(r"smk_[a-z2-7]{39}", str(key)):
+            print("This build has no usable report credentials.", file=sys.stderr)
             return 1
     reason = check(host, app_id=app_id, key=key)
     if reason:

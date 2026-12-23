@@ -62,8 +62,10 @@ on first load — see [downloading-models](../downloading-models.md).
 
 ## Quirks
 
-- Output is a **single segment** for the whole file (NeMo doesn't VAD-split
-  like Whisper), with word timestamps when the model exposes them — fine for
-  dictation and plain transcripts, not ideal for long-form subtitles.
+- With NeMo's sentence times, output is one segment per sentence, each with its
+  word times. When the model gives no sentence times, or word timing is not
+  requested, the whole file comes back as a single segment.
+- The whole file is transcribed in one pass, not in chunks, so very long
+  recordings need a lot of memory.
 - The detected language isn't exposed cleanly by NeMo, so results report
   `en` regardless of the actual (auto-detected) language.

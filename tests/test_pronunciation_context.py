@@ -10,6 +10,11 @@ import time
 import pytest
 
 
+# CPU time of this thread leaves out waiting for a busy CI runner. Windows only
+# counts it in steps of about 16 ms, too coarse here.
+_clock = time.perf_counter if sys.platform == "win32" else time.thread_time
+
+
 def _repo_root() -> str:
     root = os.path.abspath(os.path.dirname(__file__))
     while root and root != "/" and not os.path.isfile(os.path.join(root, "alembic.ini")):
@@ -202,17 +207,17 @@ def test_linear_time_performance_on_large_document():
         text = ("prev word0 next filler text " * repeats).strip()
         best = float("inf")
         for _ in range(3):
-            t0 = time.perf_counter()
+            t0 = _clock()
             out = apply_pronunciation(text, rows, "en")
-            best = min(best, time.perf_counter() - t0)
+            best = min(best, _clock() - t0)
         assert "prev spoken0 next" in out
         return best
 
     best_time(50)  # warm the lazy imports and pattern caches
-    small, large = best_time(1000), best_time(4000)
-    # Linear work grows about 4x for 4x the text; a quadratic matcher grows
-    # about 16x. Absolute limits are flaky on shared CI runners, the ratio is not.
-    assert large / small < 8, f"Contextual substitution scales super-linearly: {small:.3f}s -> {large:.3f}s"
+    # 8x the text: linear work grows ~8x, quadratic ~64x, so 24 is far from both.
+    # Thread time leaves out waiting for a busy CI runner.
+    small, large = best_time(1000), best_time(8000)
+    assert large / small < 24, f"Contextual substitution scales super-linearly: {small:.3f}s -> {large:.3f}s"
 
 
 def test_repeated_wrapper_terms_scan_in_linear_time():
@@ -228,9 +233,9 @@ def test_repeated_wrapper_terms_scan_in_linear_time():
         text = "'" * count
         best = float("inf")
         for _ in range(3):
-            t0 = time.perf_counter()
+            t0 = _clock()
             apply_pronunciation(text, rows, "en")
-            best = min(best, time.perf_counter() - t0)
+            best = min(best, _clock() - t0)
         return best
 
     best_time(100)
@@ -545,9 +550,9 @@ def test_many_same_length_terms_group_without_an_all_pairs_scan():
         best = float("inf")
         for _ in range(3):
             pron._MATCHER_CACHE.clear()
-            t0 = time.perf_counter()
+            t0 = _clock()
             out = pron.apply_pronunciation("I have read term00001", rows, "en")
-            best = min(best, time.perf_counter() - t0)
+            best = min(best, _clock() - t0)
         assert out == "I have red spoken1"
         return best
 

@@ -139,9 +139,76 @@ def test_python_download_failure_is_retried_and_named(monkeypatch):
 # ── dependency install ──
 
 
+# Copied from uv 0.11.24, wrapped as it prints them.
+_MISSING_VERSION = """  × No solution found when resolving dependencies:
+  ╰─▶ Because there is no version of six==99.99 and you require six==99.99, we
+      can conclude that your requirements are unsatisfiable."""
+_WRONG_WHEEL = """  × No solution found when resolving
+  │ dependencies:
+  ╰─▶ Because pywin32==306 has no wheels with a matching platform tag (e.g.,
+      `macosx_27_0_arm64`) and you require pywin32==306, we can conclude that
+      your requirements are unsatisfiable."""
+_REMOVED_FILE = """  × Failed to download `nope @ https://files.pythonhosted.org/nope-1.0-py3-none-any.whl`
+  ╰─▶ HTTP status client error (404 Not Found) for url
+      (https://files.pythonhosted.org/nope-1.0-py3-none-any.whl)"""
+_BAD_HASH = """  × Failed to download `six==1.16.0`
+  ╰─▶ Hash mismatch for `six==1.16.0`"""
+
+
+def _failed_install(monkeypatch, output):
+    spec = _spec()
+    calls = _runner(monkeypatch, [(1, output, None)])
+    with pytest.raises(si._StepError) as err:
+        si._step_install_deps(spec, si._new_job(spec.engine_id))
+    return calls, err.value
+
+
+@pytest.mark.parametrize("output,reason", [
+    (_MISSING_VERSION, "is not available"),
+    (_WRONG_WHEEL, "is not available"),
+    (_REMOVED_FILE, "is not available"),
+    (_BAD_HASH, "does not match its expected checksum"),
+])
+def test_a_package_problem_is_not_called_a_network_problem(monkeypatch, output, reason):
+    calls, error = _failed_install(monkeypatch, output)
+    assert len(calls) == 1, "retrying cannot help"
+    assert reason in str(error)
+    assert "network" not in error.remediation and "proxy, set" not in error.remediation
+
+
+@pytest.mark.parametrize("settings", [("UV_INDEX_URL",), ("UV_DEFAULT_INDEX",), ("UV_DEFAULT_INDEX", "UV_INDEX_URL")])
+def test_an_outdated_mirror_and_its_setting_are_named(monkeypatch, settings):
+    for name in ("UV_DEFAULT_INDEX", "UV_INDEX_URL"):
+        monkeypatch.delenv(name, raising=False)
+    for name in settings:
+        monkeypatch.setenv(name, "https://mirror.example/simple")
+    _, error = _failed_install(monkeypatch, _MISSING_VERSION)
+    assert error.remediation.startswith("Your package mirror (mirror.example)")
+    assert f"clear {' and '.join(settings)} in Settings" in error.remediation
+
+
+@pytest.mark.parametrize("first", [(1, "error sending request", None), (si._RC_STALLED, "", None)])
+def test_a_mirror_the_retry_already_skipped_is_not_blamed(monkeypatch, first):
+    monkeypatch.setenv("UV_INDEX_URL", "https://mirror.example/simple")
+    spec = _spec()
+    calls = _runner(monkeypatch, [first, (1, _MISSING_VERSION, None)])
+    with pytest.raises(si._StepError) as err:
+        si._step_install_deps(spec, si._new_job(spec.engine_id))
+    assert len(calls) == 2 and "UV_INDEX_URL" not in calls[1][1]
+    assert "is not available" in str(err.value)
+    assert "mirror" not in err.value.remediation
+
+
+def test_a_network_failure_keeps_the_network_advice(monkeypatch):
+    _, error = _failed_install(
+        monkeypatch, "Caused by: error sending request for url (https://pypi.org/simple/six/)")
+    assert "network" in error.remediation
+
+
 @pytest.mark.parametrize("platform,output", [
     ("linux", "error: error sending request for url (https://pypi.org/simple/x/)"),
     ("linux", "error: HTTP status server error (502 Bad Gateway)"),
+    ("linux", "  ├─▶ error sending\n  │   request for url"),
     ("win32", "failed to rename: Access is denied. (os error 5)"),
     ("win32", "being used by another process. (os error 32)"),
 ])

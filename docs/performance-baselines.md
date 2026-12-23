@@ -34,8 +34,22 @@ timing is reported as median / p90 over N runs.
 | `bundle` | Raw and gzip size of each chunk in `electron/out/renderer`, what `index.html` loads at startup, the ten largest chunks. |
 | `app` | Launch to first contentful paint and to the Home screen (backend ready, the backend already running), then main, renderer and GPU process CPU over 30 s at idle on Home (`app.getAppMetrics()`). The profile is seeded as "setup complete" once; measured launches reuse it. |
 
-Not covered yet: Windows and Linux numbers, a first launch right after
-install (see [perf/baseline.md](perf/baseline.md)), and inference.
+Not covered yet: Windows and Linux numbers, and a first launch right after
+install (see [perf/baseline.md](perf/baseline.md)).
+
+### How soon speech starts
+
+`scripts/bench/first_audio.py` does load a model: it sends a long text to a
+backend you already run, through `/generate` with `stream=true`, and times each
+piece of audio. Use it for any claim about speech speed.
+
+```bash
+.venv/bin/python scripts/bench/first_audio.py --profile <voice id> --runs 3
+```
+
+It reports the first audio, every pause a listener would hear, the longest one,
+the earliest start that would play without pauses, and the speed (audio seconds
+per second of work). The first run warms the model up and is not counted.
 
 ## Baseline: 0.5.8-beta.3, macOS (2026-11-09)
 

@@ -1606,11 +1606,18 @@ _MISSING_COMPILER_MARKERS = (
 )
 
 
+def _flat_output(lines: Iterable[str]) -> str:
+    """Output as one lower-case line, so a wrapped message still matches.
+
+    Build tools wrap long messages ("... 14.0 or greater is\\n required", #4559),
+    and uv also draws its error tree (``│``, ``├─▶``) through the wrapped text.
+    """
+    return " ".join(re.sub(r"[│├╰─▶×]", " ", " ".join(lines)).split()).lower()
+
+
 def _output_shows_missing_compiler(lines: Iterable[str]) -> bool:
     """True when a failing build's own output says no compiler is installed."""
-    # Build tools wrap long messages across lines ("... 14.0 or greater is\n
-    # required"), so compare with all whitespace collapsed (#4559).
-    text = " ".join(" ".join(lines).split()).lower()
+    text = _flat_output(lines)
     return any(marker in text for marker in _MISSING_COMPILER_MARKERS)
 
 
@@ -1640,11 +1647,33 @@ _NETWORK_REMEDIATION = (
 
 def _transient_cause(lines: Iterable[str]) -> Optional[str]:
     """``"network"``, ``"file-lock"`` or None for a failed step's own output."""
-    text = " ".join(" ".join(lines).split()).lower()
+    text = _flat_output(lines)
     if sys.platform == "win32" and any(m in text for m in _WINDOWS_LOCK_MARKERS):
         return "file-lock"
     if any(m in text for m in _TRANSIENT_NETWORK_MARKERS):
         return "network"
+    return None
+
+
+def _failed_package(lines: Iterable[str]) -> "tuple[str, str] | None":
+    """``(reason, remedy)`` when a package itself is the problem, else None.
+
+    Running the install again gives the same answer, so these must not read as a
+    network failure. The wording is uv's own (0.11).
+    """
+    text = _flat_output(lines)
+    if "hash mismatch for" in text:
+        return "a downloaded package does not match its expected checksum", (
+            "The file was changed on the way (a proxy, antivirus or mirror) or replaced "
+            "at its source, so it was not installed. Turn off the mirror or proxy if you "
+            "use one, then re-run the install. If it happens again, please report it."
+        )
+    gone = "http status client error (404" in text or "http status client error (410" in text
+    if gone or "no solution found when resolving dependencies" in text:
+        return "a package version this engine needs is not available", (
+            "Running the install again will not help. Update VoiceStudio and try again. "
+            "If you are on the latest version, please report it with this log."
+        )
     return None
 
 
@@ -2556,6 +2585,19 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
                 f"uv pip install failed (exit {rc}): no C++ compiler found.",
                 _missing_compiler_remediation(),
             )
+        output = job.get("_last_run_output") or ()
+        package = None if _transient_cause(output) else _failed_package(output)
+        if package:
+            reason, remedy = package
+            # None when a retry had already gone to PyPI instead.
+            mirror = job.get("_last_install_mirror")
+            if mirror:
+                setting = " and ".join(k for k in ("UV_DEFAULT_INDEX", "UV_INDEX_URL") if env.get(k))
+                remedy = (
+                    f"Your package mirror ({mirror}) may be out of date: clear {setting} "
+                    f"in Settings → Environment and re-run the install. {remedy}"
+                )
+            raise _StepError(f"uv pip install failed (exit {rc}): {reason}.", remedy)
         hint = (
             "Usually a network hiccup — re-run the install to resume. Behind a "
             "proxy, set HTTPS_PROXY in Settings → Environment first."
@@ -2696,6 +2738,7 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
     cache, so the retry only re-downloads what was in flight.
     """
     watch = _UvStallWatch(_uv_cache_dir(env))
+    job["_last_install_mirror"] = _user_index_mirror(env)
     rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env, stall_watch=watch)
     if rc != _RC_STALLED:
         return rc
@@ -2706,6 +2749,7 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
         # Also drop the mirror where UV_INDEX / UV_EXTRA_INDEX_URL / UV_FIND_LINKS
         # name it: uv tries those before the default index.
         retry_env = _env_without_host(env, mirror)
+        job["_last_install_mirror"] = None
         _log(job, f"Download from {hosts} stalled; retrying once from PyPI instead of {mirror} …")
     else:
         _log(job, f"Download from {hosts} stalled; retrying once over fresh connections …")
