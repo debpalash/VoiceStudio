@@ -647,7 +647,7 @@ _TIME_RE = re.compile(r"(?<![\w:.,/$%*+-])([01]?\d|2[0-3]):([0-5]\d)(?![\w:/%*+-
 # EN-only ordinal, suffix verified in the callback ("2th" stays as-is).
 _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%*+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%*+-])(?![.,]\d)")
 
-# EN-only dollars: $N or $N.CC. "$1,000" and "$5.5" are blocked by the
+# EN-only dollars, pounds and euros: $N or $N.CC. "$1,000" and "$5.5" are blocked by the
 # lookahead; a period or comma that ends the sentence or clause is not, the
 # same guard the integer and decimal rules use ("It costs $5." is spoken).
 # A following scale word is captured so it is read before the unit
@@ -666,12 +666,23 @@ _SOFT_GAP = r"(?:[ \u00a0\u202f]?\n[ \u00a0\u202f]?(?=[a-z])|[ \u00a0\u202f])"
 # left alone instead of becoming "five dollars*three" (see the boundary note
 # above _TIME_RE).
 _AMOUNT_START = r"(?<![\w.,:/$%*+])(?<!(?<!\w)-)"
-_SCALE_END = r"(?!\w|-(?!R?\$))"
+_SCALE_END = r"(?!\w|-(?!R?[$£€]))"
+
+# One pattern for every sign, so both sides of a mixed range ("£5-$10") are
+# matched in the text as written. A space-grouped amount ("£1 250") is rejected
+# whole; _EN_SPACE_GROUP_RE keeps the later rules off its groups.
 _CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
+    _AMOUNT_START + r"[$£€](?!\d{1,3}(?: \d{3})+(?!\w))"
+    r"(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
-    + r"(?:" + _SOFT_GAP + r"(?i:dollars)(?!\w))?)?"
+    + r"(" + _SOFT_GAP + r"(?i:dollars|pounds|euros?)(?!\w))?)?"
 )
+# sign -> one unit, several units, one hundredth, several hundredths
+_CURRENCY_UNITS = {
+    "$": ("dollar", "dollars", "cent", "cents"),
+    "£": ("pound", "pounds", "penny", "pence"),
+    "€": ("euro", "euros", "cent", "cents"),
+}
 
 # Portuguese clock times: 14h30, 14h, 14:30. Rejects durations (14:30:00).
 _PT_TIME_RE = re.compile(
@@ -732,9 +743,11 @@ _SPACE_GROUP_RE = re.compile(
 # is "000" ("10 000", "12 345 000", "12 000%") is kept whole there, with every
 # earlier 3-digit group included: a "000" group never starts a number of its
 # own, and the integer rule used to speak the leading group and leave the zeros
-# behind ("ten 000", or "345 000" split off "12 345 000").
+# behind ("ten 000", or "345 000" split off "12 345 000"). Right after a currency
+# sign the run is one price whatever its last group is ("£1 250", "€1 250.50").
 _EN_SPACE_GROUP_RE = re.compile(
     r"(?<![\w.,:/$%-])-?\d{1,3}(?: \d{3})*(?: 000)(?:\s?%)?(?![\w:/%-])(?![.,]\d)"
+    r"|(?<=[$£€])\d{1,3}(?: \d{3})+(?!\w)(?:\.\d+)?"
 )
 
 
@@ -798,6 +811,10 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         whole = m.group(1).partition(".")[0]
         if _glued_to_mark(m) or (_leading_zero(whole) and not clock):
             return m.group(0)
+        # A number behind any currency sign no rule above has spoken ("€5" in
+        # Dutch, "₹250", "£5.5") stays an amount: "€vijf" is not readable.
+        if m.start() and unicodedata.category(m.string[m.start() - 1]) == "Sc":
+            return m.group(0)
         try:
             return render(m)
         except Exception:  # noqa: BLE001 — conservative: never mangle
@@ -827,25 +844,24 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         text = _ORDINAL_RE.sub(lambda m: _safe(m, _ordinal), text)
 
         def _currency(m: re.Match) -> str:
-            dollars = int(m.group(1))
+            one, many, cent, cents_word = _CURRENCY_UNITS[m.group(0)[0]]
+            whole = int(m.group(1))
+            cents = int(m.group(2) or 0)
             if m.group(3):
                 # "$2.50 million" is "two point five million dollars".
-                cents = int(m.group(2) or 0)
-                amount = float(f"{dollars}.{m.group(2)}") if cents else dollars
-                return f"{num2words(amount, lang='en')} {m.group(3)} dollars"
-            unit = "dollar" if dollars == 1 else "dollars"
-            spoken = f"{num2words(dollars, lang='en')} {unit}"
-            if m.group(2) is None:
-                return spoken
-            cents = int(m.group(2))
+                amount = float(f"{whole}.{m.group(2)}") if cents else whole
+                # Drop a repeated unit, but only this sign's own.
+                extra = m.group(4) or ""
+                if extra.strip().lower().startswith(one):
+                    extra = ""
+                return f"{num2words(amount, lang='en')} {m.group(3)} {many}{extra}"
+            spoken = f"{num2words(whole, lang='en')} {one if whole == 1 else many}"
             # "$0.50" is "fifty cents" and "$5.00" is "five dollars": the
             # zero part is not spoken ("zero dollars, fifty cents").
             if cents == 0:
                 return spoken
-            if dollars == 0:
-                return f"{num2words(cents, lang='en')} {'cent' if cents == 1 else 'cents'}"
-            amount = float(f"{m.group(1)}.{m.group(2)}")
-            return num2words(amount, lang="en", to="currency", currency="USD")
+            spoken_cents = f"{num2words(cents, lang='en')} {cent if cents == 1 else cents_word}"
+            return spoken_cents if whole == 0 else f"{spoken}, {spoken_cents}"
 
         text = _CURRENCY_RE.sub(lambda m: _safe(m, _currency), text)
 
@@ -939,9 +955,11 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         text = _PERCENT_RE.sub(lambda m: _safe(m, _percent), text)
 
     if lang in _DECIMAL_LANGS:
+        grouped_decimals = _grouped_spans(text, lang)
+
         def _decimal(m: re.Match) -> str:
             whole, fraction = m.group(1), m.group(2)
-            if _thousands_group(lang, fraction):
+            if _thousands_group(lang, fraction) or _in_span(m, grouped_decimals):
                 return m.group(0)
             return _spoken_decimal(whole, fraction)
 
