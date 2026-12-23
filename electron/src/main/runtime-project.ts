@@ -811,6 +811,8 @@ function cudnn8DownloadDir(project: string): string {
   return join(project, '..', '.tmp', 'cudnn8-wheel');
 }
 
+/** The CPU or Linux ROCm PyTorch now installed, verified or not. */
+const TORCH_OVERLAY_MARKER = '.runtime-torch-overlay';
 export const RUNTIME_INSTALLING_MARKER = '.runtime-installing';
 export const RUNTIME_READY_MARKER = '.runtime-ready';
 
@@ -2173,10 +2175,15 @@ export async function installRuntime(
     );
     signal.throwIfAborted();
   }
+  // A newly installed overlay supersedes the last verified variant even if
+  // verification was interrupted. Older installs have only .runtime-torch.
   const keepTorchOverlay =
     overlayTorch &&
     existingPython &&
-    (await readFile(join(project, RUNTIME_TORCH_MARKER), 'utf8').catch(() => '')) === torch.variant;
+    (await readFile(join(project, TORCH_OVERLAY_MARKER), 'utf8').catch(() =>
+      readFile(join(project, RUNTIME_TORCH_MARKER), 'utf8').catch(() => ''),
+    )) === torch.variant;
+  if (!keepTorchOverlay) await rm(join(project, TORCH_OVERLAY_MARKER), { force: true });
   // The lock resolves torch to the CUDA build (and, on Linux, ~3 GB of nvidia-*
   // runtime wheels) for every Linux/Windows x64 host. CPU and Linux ROCm lay
   // down their own torch wheels after syncing the remaining locked dependencies.
@@ -2334,6 +2341,9 @@ export async function installRuntime(
     );
     signal.throwIfAborted();
   }
+  // From here a failed check must not cost the PyTorch download again: without
+  // this, the next attempt's exact sync would uninstall the finished overlay.
+  if (cpuTorch || linuxRocm) await writeFile(join(project, TORCH_OVERLAY_MARKER), torch.variant);
   // Every overlay is installed: any partial left by an earlier attempt is junk.
   await clearPrefetchedWheels(torchOverlayDir(physicalProject));
   await ensureCudnn8Compat(uv, project, run, env, signal, legacyFallback ? 'cpu' : torch.variant, {
@@ -2376,6 +2386,10 @@ export async function installRuntime(
       try {
         await run(runtimePython(project), ['-c', ROCM_TORCH_PROBE], project);
       } catch {
+        // A failed HIP probe invalidates both the new overlay and any
+        // earlier successful ROCm check for this same environment.
+        await rm(join(project, RUNTIME_TORCH_MARKER), { force: true });
+        await rm(join(project, TORCH_OVERLAY_MARKER), { force: true });
         throw new Error(ROCM_TORCH_PROBE_FAILURE);
       }
     }

@@ -1362,7 +1362,11 @@ async def set_env_var(body: dict):
         )
 
     if key in _SIDECAR_DIR_KEYS:
+        from core.prefs import is_env_shadowed
+        from services.sidecar_install import save_selection
         value = _authorized_sidecar_dir(value, body.get("authorization"))
+        save_selection(key, value)
+        return {"key": key, "set": bool(value), "shadowed": is_env_shadowed(key)}
 
     if value:
         # Port keys must be a numeric string in the unprivileged range so a

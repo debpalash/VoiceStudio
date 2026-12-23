@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { runRuntimeProbe } from './runtime-probe';
 import { RUNTIME_IMPORT_PROBE, lastImportAttempted } from './runtime-import-probe';
+import { readPythonSelection, PYTHON_SELECTION_FILE } from '../../scripts/backend-selection.mjs';
 
-const FILE = 'python-runtime-selection.json';
 const MIN_PYTHON = [3, 11] as const;
 const PROBE_TIMEOUT_MS = 180_000;
 const VERSION_PREFIX = 'VOICESTUDIO_PYTHON=';
@@ -74,14 +74,10 @@ export function isVenvInterpreter(pythonPath: string, _cwd = process.cwd()): boo
   try { return existsSync(join(root, 'pyvenv.cfg')); } catch { return false; }
 }
 
-function selectionFile(): string { return join(app.getPath('userData'), FILE); }
+function selectionFile(): string { return join(app.getPath('userData'), PYTHON_SELECTION_FILE); }
 
 export function loadPythonRuntimeSelection(): PythonRuntimeSelection | null {
-  try {
-    const parsed = JSON.parse(readFileSync(selectionFile(), 'utf8')) as { pythonPath?: unknown };
-    if (typeof parsed.pythonPath !== 'string' || !isAbsolute(parsed.pythonPath)) return null;
-    return { pythonPath: resolve(parsed.pythonPath) };
-  } catch { return null; }
+  return readPythonSelection(selectionFile());
 }
 
 export function savePythonRuntimeSelection(pythonPath: string): PythonRuntimeSelection {
