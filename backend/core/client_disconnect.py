@@ -29,7 +29,7 @@ class NoResponse(Response):
         return None
 
 
-def _is_phone(request: Request) -> bool:
+def is_phone(request: Request) -> bool:
     """A phone drops its connection when it locks or switches app, and installed
     iPhone apps also give up after two silent minutes. The user is still there
     and finds the finished take in history."""
@@ -49,9 +49,9 @@ async def run_while_connected(request: Request | None, work: Awaitable[T]) -> T:
 
     Work that finished is returned even if the client left at the same moment.
     ``request`` is None for a direct, in-process call. Phones are exempt
-    (see :func:`_is_phone`): their work always runs to the end.
+    (see :func:`is_phone`): their work always runs to the end.
     """
-    if request is None or _is_phone(request):
+    if request is None or is_phone(request):
         return await work
     task = asyncio.ensure_future(work)
     watcher = asyncio.ensure_future(_gone(request))

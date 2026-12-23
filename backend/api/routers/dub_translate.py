@@ -7,7 +7,7 @@ import logging
 import threading
 import types
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
 from fastapi.responses import JSONResponse
 
@@ -488,7 +488,24 @@ def _should_unload_nllb() -> bool:
 
 @router.post("/dub/translate")
 @consumer_generation
-async def dub_translate(req: TranslateRequest):
+async def dub_translate(req: TranslateRequest, request: Request = None):
+    """Translate a dub's lines. A phone that lost its connection joins its
+    running translation, or collects the result, by asking again."""
+    import hashlib
+
+    from core import phone_work
+
+    return await phone_work.run_once(
+        request, lambda: "dub-translate:" + hashlib.sha256(req.model_dump_json().encode()).hexdigest(),
+        lambda: _translate_dub(req),
+        # Short: a glossary or provider setting changed later must apply.
+        keep_s=15 * 60,
+        keep=lambda result: isinstance(result, dict) and not any(
+            row.get("error") for row in result.get("translated") or ()),
+    )
+
+
+async def _translate_dub(req: TranslateRequest):
     from core import diagnostic_reports
     diagnostic_epoch = diagnostic_reports.inherited_grant()
 

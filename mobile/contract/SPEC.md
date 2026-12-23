@@ -142,6 +142,8 @@ All tabs work without pairing once on-device models are installed (see M2); the 
    - The host is silent until the take is done: wait at least 10 minutes, as for
      `/dub/transcribe/*` and `/dub/translate`. A take
      whose phone lost its connection is still finished and saved to history.
+   - After a lost connection, send the same transcribe or translate request again:
+     it joins the run in progress or returns its finished result.
 4. **Voices**
    - List/search profiles, play preview, create a clone: record (mic) or pick
      audio file → upload as the clone endpoint expects (see OpenAPI

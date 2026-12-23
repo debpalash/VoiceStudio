@@ -3208,8 +3208,32 @@ async def dub_transcribe_stream(
 
 
 @router.post("/dub/transcribe/{job_id}")
-async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
-    """Legacy synchronous transcribe (kept for the headless CLI).
+async def dub_transcribe(
+    job_id: str, num_speakers: Optional[int] = None, request: Request = None,
+):
+    """Synchronous transcribe, for the headless CLI and the phone apps.
+
+    A phone that lost its connection joins its running pass, or collects the
+    finished transcript, by asking again (core/phone_work.py).
+    """
+    from core import phone_work
+
+    run_token = object()
+
+    def _wanted() -> bool:
+        job = _get_job(job_id) or {}
+        return not job.get("aborted") and _TRANSCRIBE_RUNS.get(job_id, run_token) is run_token
+
+    return await phone_work.run_once(
+        request, lambda: f"dub-transcribe:{job_id}:{num_speakers}",
+        lambda: _transcribe_job(job_id, num_speakers, run_token),
+        keep_s=6 * 3600, joinable=_wanted,
+        fresh=lambda result: (_get_job(job_id) or {}).get("segments") == result["segments"],
+    )
+
+
+async def _transcribe_job(job_id: str, num_speakers: Optional[int], run_token: object):
+    """Transcribe the whole job in one pass and store the result on it.
 
     `num_speakers` mirrors the SSE endpoint's query param (same 1–20 clamp):
     an exact speaker count forwarded to pyannote, or cycled by the silence-gap
@@ -3232,7 +3256,6 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
     start_rev = segments_revision(job)
     # Claimed before the preflight awaits below, so a cancel that lands while
     # models load is kept, and released on every exit.
-    run_token = object()
     stopped = _claim_transcription(job_id, job, run_token, started)
     try:
         # Committed with the segments. This pass cuts no voice references, and the
