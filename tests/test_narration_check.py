@@ -519,3 +519,15 @@ def test_chapter_change_retains_other_cast_anchors_even_if_they_are_absent():
     })
     assert third.speaker.targets == second.speaker.targets
     assert third.pitches == second.pitches
+
+
+def test_delivery_annotations_are_not_compared_as_words():
+    from services.narration_check import NarrationCheck
+
+    check = NarrationCheck(16000, retake=True)
+    check._listen = Mock(return_value="hello [laughs] there see appendix")
+    retry = Mock()
+    check.review("hello [laughs] there [pause 200ms] [see appendix]", _speech(), retry)
+    assert check.report["quality"] == 100
+    assert check.report["flagged"] == 0
+    retry.assert_not_called()

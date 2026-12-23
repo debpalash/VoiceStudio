@@ -1338,8 +1338,9 @@ def _apply_around_brackets(text: str, matcher, literal_matcher, applied_edits=No
     return "".join(out)
 
 
-
-def _record_phoneme_words(text, edits, words):
+def _record_phoneme_words(
+    text: str, edits: list[tuple[int, int, str]], words: list[tuple[str, str | None]],
+) -> None:
     """Associate each emitted phoneme tag with its actual matched source term.
 
     Raw user-supplied tags have no readable word. Record these too, so two
@@ -1713,6 +1714,8 @@ class PreparedText(str):
     (respellings kept): what history, reference transcripts and character
     counts store. Any string operation returns a plain ``str``, so read it
     from the value the preparer returned, with :func:`transcript_of`.
+    ``phoneme_words`` records the actual source words in tag order for review
+    after chunking, where a full transcript would have different boundaries.
     """
 
     transcript: str
@@ -1786,6 +1789,6 @@ def speech_text_preparer(
         if not lowering:
             return spoken
         transcript = substitute(None)
-        return spoken if transcript == spoken and not phoneme_words else PreparedText(spoken, transcript, phoneme_words)
+        return spoken if transcript == spoken else PreparedText(spoken, transcript, phoneme_words)
 
     return prepare

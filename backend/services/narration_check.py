@@ -30,9 +30,12 @@ from services.reference_transcript import strip_script_markup
 
 # Recognition measures words, not a request for a nonverbal reaction or
 # direction. Preserve ordinary bracketed prose such as [see appendix].
-_REACTIONS = re.compile("|".join(re.escape(tag) for tag in sorted(set(
-    OMNIVOICE_INLINE_TAGS + COSYVOICE_INLINE_TAGS + DRAMA3_INLINE_TAGS + ("[laughs]", "[sighs]",)
-))), re.IGNORECASE)
+_REACTIONS = re.compile(
+    "|".join(re.escape(tag) for tag in sorted(set(
+        OMNIVOICE_INLINE_TAGS + COSYVOICE_INLINE_TAGS + DRAMA3_INLINE_TAGS + ("[laughs]", "[sighs]")
+    ))),
+    re.IGNORECASE,
+)
 
 
 def _review_words(text: str) -> str:
