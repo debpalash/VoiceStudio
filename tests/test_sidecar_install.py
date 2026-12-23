@@ -1447,6 +1447,8 @@ def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, m
     monkeypatch.setattr(si.sys, "platform", platform)
     monkeypatch.setattr(platform_mod, "machine", lambda: machine)
     # Offered on every host: IndexTTS 2.5, Confucius4, Supertonic-3.
+    # ZONOS3-Small needs a 64 GB Mac: pin a smaller one so no host changes the set.
+    monkeypatch.setattr("engines.zonos3_small._total_memory_bytes", lambda: 16 * 1024 ** 3)
     expected = set(expected) | {"indextts2", "confucius4-tts", "supertonic3"}
     if (platform, machine) != ("darwin", "x86_64"):
         expected.add("ace-music-flash")

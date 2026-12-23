@@ -4632,6 +4632,9 @@ _LAZY_REGISTRY: dict[str, tuple[str, str]] = {
     # own Python 3.10 venv (upstream pins transformers==4.46.3 / torch==2.6.0,
     # which conflict with the parent's >=5.3). Gated behind its venv + a CUDA host.
     "ming-tts": ("engines.ming_tts", "MingTTSBackend"),
+    # ZONOS3-Small (MLX nvfp4) — opt-in, 64 GB Apple Silicon only, own venv
+    # (the runtime is a pinned, unreleased mlx-audio commit).
+    "zonos3-small": ("engines.zonos3_small", "Zonos3SmallBackend"),
     # audio.cpp (0xShug0/audio.cpp) — pure-C++ ggml runtime, no Python venv.
     # v1 serves Breeze-TTS-2 (en+zh, clone+design) through a parent-managed
     # audiocpp_server over loopback HTTP. Gated behind a server binary
@@ -4754,6 +4757,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "dots-tts":      "git clone rednote-hilab/dots.tts + set OMNIVOICE_DOTS_TTS_DIR  (own venv, transformers==4.57; 2B, ~9 GB weights; CUDA/CPU, Linux/macOS only — on Windows use the audio.cpp dots.tts engine; Apache-2.0)",
     "confucius4-tts":"git clone netease-youdao/Confucius4-TTS + set OMNIVOICE_CONFUCIUS4_TTS_DIR  (own Python 3.10 venv; 14-lang cross-lingual zero-shot clone; ~5 GB weights auto-download; CUDA/ROCm/XPU/NPU/CPU, no MPS; Apache-2.0)",
     "ming-tts":      "git clone inclusionAI/Ming-3.0-tts + set OMNIVOICE_MING_TTS_DIR  (own Python 3.10 venv, transformers==4.46.3; 0.5B, ~3 GB weights auto-download; 7 langs zero-shot clone; NVIDIA CUDA only; MIT)",
+    "zonos3-small":  "Install ZONOS3-Small from Model Catalogue (Apple Silicon with 64 GB of memory or more, own venv), then download its 40 GB weights row. See docs/engines/zonos3-small.md.",
     "audiocpp":     "download the matching audio.cpp v0.9.7 prebuilt + set OMNIVOICE_AUDIOCPP_BIN, then explicitly install Breeze-TTS-2 in Model Catalogue → Models  (native CPU/Vulkan/CUDA/Metal GGUF server, no Python; en+zh clone+design; ~4.73 GiB; weights research/non-commercial only)",
     "audiocpp-dots": "download the matching audio.cpp v0.9.7 prebuilt (Model Catalogue installs it) + explicitly install dots.tts SOAR in Model Catalogue → Models  (native CPU/Vulkan/CUDA/Metal GGUF on Windows, macOS and Linux; multilingual voice cloning; ~3 GB; Apache-2.0)",
     "audiocpp-drama3": "install audio.cpp v0.9.7 (Model Catalogue installs it) + Drama 3 GGUF in Model Catalogue → Models  (35B MoE multilingual clone + inline/scoped tags, 15.88–23.87 GiB download, GPU staging or CPU fallback; Built with Fish Audio — Fish Audio Community License v1.0)",
@@ -4803,6 +4807,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "dots-tts":             "docs/engines/dots-tts.md",
     "confucius4-tts":       "docs/engines/confucius4-tts.md",
     "ming-tts":             "docs/engines/ming-tts.md",
+    "zonos3-small":         "docs/engines/zonos3-small.md",
     "indextts2":            "docs/engines/indextts.md",
     "gpt-sovits":           "docs/engines/gpt-sovits.md",
     "sherpa-onnx":          "docs/engines/sherpa-onnx.md",
