@@ -174,6 +174,11 @@ version only after validation.
    signature or provenance question is resolved.
 7. Confirm the version matches the intended tag.
 8. [Rehearse the release](#rehearse-a-release) from the commit you will tag.
+9. Run `python scripts/check_report_intake.py <host>` with the host in the
+   `SUPERMETRY_APP_HOST` repository variable. Then run it with `--config` on the
+   `config/supermetry-app.generated.json` inside a packaged app, which also checks
+   the key. If either fails, opted-in failure reports from the new build will not
+   be delivered.
 
 ## Rehearse a release
 
