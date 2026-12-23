@@ -32,6 +32,7 @@
     "tip": "Tip: Form leveringen med Emotion nedenfor, og tilføj reaktioner som latter eller suk fra Insert i scriptet."
   },
   "cloneQuality": {
+    "initialisms": "Stav almindelige forkortelser",
     "title": "Høj lydkvalitet",
     "size": "Omkring {{size}} MB pr. minut; varierer afhængigt af motor.",
     "hint16": "God til at lytte og dele.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Kunne ikke køre selvtesten. Kontroller, at VoiceStudio stadig kører, og prøv igen."
   },
   "clone": {
+    "blend_voices": "Bland stemmer",
     "title": "Stemmekloning",
     "text_label": "Tekst",
     "paste": "Indsæt",
@@ -2074,6 +2076,12 @@
     "lock_identity": "Lås stemmeidentitet"
   },
   "stories": {
+    "soundtrack": "Lydspor",
+    "backgroundMusic": "Baggrundsmusik",
+    "suggestEffects": "Foreslå lydeffekter",
+    "noSoundCues": "Ingen lydsignaler fundet.",
+    "addEffect": "Tilføj effekt",
+    "cueTime": "Tid (s)",
     "title": "Historieredigering",
     "subtitle": "Multi-track lydbog med per-tegn stemmer",
     "cast": "Stemmefordeling",
@@ -3018,6 +3026,11 @@
     "match_duration": "Match kildevarighed",
     "match_duration_hint": "Stræk det konverterede optag (tonehøjde bevaret) tidsmæssigt, så det ligger tæt på kildeklipets længde.",
     "keep_delivery": "Behold min levering",
+    "output_device": "Outputenhed",
+    "virtual_mic_hint": "Til opkald skal du vælge udgangen fra et installeret virtuelt kabel her og dets indgang i den anden app. Tale forsinkes, og sætninger kan springes over.",
+    "output_routing_unavailable": "Den valgte lydenhed er utilgængelig.",
+    "singing": "Konvertering af sangstemme (RVC)",
+    "singing_hint": "Brug isoleret vokal. Konverterer til den trænede stemme i OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Brug hovedtelefoner på grund af lydforsinkelsen.",
     "keep_delivery_hint": "Ændrer kun stemmen, og timingen, pauserne og intonationen forbliver som optaget. Fra: Klippet transskriberes og indtales igen.",
     "keep_delivery_engine_required": "Bevar mine leveringsbehov CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Forlæng nummer",
+    "remix": "Remiks nummer",
+    "added_duration": "Tilføjet varighed: {{seconds}} s",
     "strip": "Fjern sangtekst og alle sangens metadata",
     "singer": "Sanger",
     "personality": "Personlighed",

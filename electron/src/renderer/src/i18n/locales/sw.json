@@ -32,6 +32,7 @@
     "tip": "Ushauri: sura ya utoaji na hisia chini, na kuongeza majibu kama vile kicheko au mshtuko kutoka Insert katika script."
   },
   "cloneQuality": {
+    "initialisms": "Tamka vifupisho vya kawaida herufi kwa herufi",
     "title": "Ubora wa sauti",
     "size": "Kuhusu {{size}} MB kwa dakika; tofauti na injini.",
     "hint16": "Bora kwa ajili ya kusikiliza na kushiriki.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Hakuweza kukimbia kuji-mtihani. Angalia kwamba VoiceStudio bado ni mbio, kisha jaribu tena."
   },
   "clone": {
+    "blend_voices": "Changanya sauti",
     "title": "Kuiga sauti",
     "text_label": "Hati ya kusoma",
     "paste": "Ingiza",
@@ -2074,6 +2076,12 @@
     "lock_identity": "Kufunga utambulisho sauti"
   },
   "stories": {
+    "soundtrack": "Wimbo wa sauti",
+    "backgroundMusic": "Muziki wa mandharinyuma",
+    "suggestEffects": "Pendekeza athari za sauti",
+    "noSoundCues": "Hakuna vidokezo vya sauti vilivyopatikana.",
+    "addEffect": "Ongeza athari",
+    "cueTime": "Muda (s)",
     "title": "Matukio ya Mhariri",
     "subtitle": "Kitabu cha sauti chenye mikondo kadhaa na sauti tofauti kwa kila mhusika",
     "cast": "Kucheza",
@@ -3018,6 +3026,11 @@
     "match_duration": "Kulingana na muda wa chanzo",
     "match_duration_hint": "Wakati-kurefusha kubadilishwa kuchukua (mti uliohifadhiwa) kwa nchi karibu na urefu wa chanzo clip.",
     "keep_delivery": "Kuhifadhi utoaji wangu",
+    "output_device": "Kifaa cha kutoa sauti",
+    "virtual_mic_hint": "Kwa simu, chagua hapa matokeo ya kebo pepe iliyosakinishwa na ingizo lake kwenye programu nyingine. Matamshi huchelewa na vifungu vinaweza kurukwa.",
+    "output_routing_unavailable": "Kifaa cha sauti kilichochaguliwa hakipatikani.",
+    "singing": "Ubadilishaji wa sauti ya uimbaji (RVC)",
+    "singing_hint": "Tumia sauti za uimbaji zilizotengwa. Hubadilisha kuwa sauti iliyofunzwa katika OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Tumia vipokea sauti vya masikioni. Sauti inachelewa kidogo.",
     "keep_delivery_hint": "Badilisha sauti tu. Muda wako, mapumziko na intonation kukaa kama kumbukumbu. Off: clip ni kutafsiriwa na tena-kuzungumza.",
     "keep_delivery_engine_required": "Kuhifadhi mahitaji yangu ya utoaji CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Asili"
   },
   "music": {
+    "extend": "Refusha wimbo",
+    "remix": "Changanya upya wimbo",
+    "added_duration": "Muda ulioongezwa: {{seconds}} s",
     "strip": "Ondoa maneno na metadata zote za wimbo",
     "singer": "Mwimbaji",
     "personality": "Haiba",

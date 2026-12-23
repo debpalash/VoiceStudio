@@ -1603,6 +1603,37 @@ def dictionary_enabled() -> bool:
     return value is None or value.strip().lower() not in ("0", "false", "no", "off", "")
 
 
+# Opt-in, case-sensitive fallback. Keep word-like acronyms (NASA), filenames,
+# addresses and identifiers intact, even in otherwise non-English scripts.
+_INITIALISM = re.compile(
+    r"(?<![\w@/.-])(AI|API|ASR|CPU|CSS|CSV|DNS|DVD|FAQ|FPS|GPU|HTML|HTTP|HTTPS|"
+    r"ID|IP|LLM|PDF|PC|SDK|SSD|STT|TTS|UI|URL|USB|UX|VPN|VR|XML)(s?)(?![\w@/-]|\.\w)"
+)
+
+
+def _with_initialisms(matcher):
+    """Only respell gaps between matches, never user-supplied replacements."""
+    def expand(text):
+        return _INITIALISM.sub(lambda m: " ".join(m[1]) + m[2], text)
+
+    def substitute(text):
+        if matcher is None:
+            return expand(text)
+        hits = []
+        rendered = matcher(text, hits)
+        if not hits:
+            return expand(rendered)
+        pieces = []
+        offset = 0
+        for start, end, replacement in hits:
+            pieces.extend((expand(text[offset:start]), replacement))
+            offset = end
+        pieces.append(expand(text[offset:]))
+        return "".join(pieces)
+
+    return substitute
+
+
 def prepare_speech_text(
     text: str,
     language: Optional[str] = None,
@@ -1610,6 +1641,7 @@ def prepare_speech_text(
     profile_id: Optional[str] = None,
     dictionary: Optional[bool] = None,
     engine=None,
+    spell_initialisms: bool = False,
 ) -> str:
     """Resolve spoken text once, before chunking or building synthesis keys.
 
@@ -1618,7 +1650,7 @@ def prepare_speech_text(
     use the same dictionary machinery as the editor. Audiobooks retain their
     project-lexicon path.
     """
-    return speech_text_preparer(dictionary=dictionary, engine=engine)(
+    return speech_text_preparer(dictionary=dictionary, engine=engine, spell_initialisms=spell_initialisms)(
         text, language, profile_id=profile_id,
     )
 
@@ -1646,7 +1678,7 @@ def transcript_of(prepared: str) -> str:
 
 
 def speech_text_preparer(
-    *, dictionary: Optional[bool] = None, engine=None, rows=None,
+    *, dictionary: Optional[bool] = None, engine=None, rows=None, spell_initialisms: bool = False,
 ) -> Callable[..., str]:
     """Snapshot saved entries for one render, including batch/retry attempts.
 
@@ -1687,6 +1719,8 @@ def speech_text_preparer(
                 if lowers
                 else None
             )
+            if spell_initialisms:
+                matcher = _with_initialisms(matcher)
             return _apply_matcher_and_overrides(
                 normalized, matcher, literal_matcher=literal, lowers_phonemes=lowers,
                 bracket_terms=bracket_terms,

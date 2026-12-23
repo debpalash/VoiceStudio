@@ -32,6 +32,7 @@
     "tip": "Consello: dálle forma á interpretación con Emoción, abaixo, e engade reaccións como risos ou suspiros desde Inserir no guión."
   },
   "cloneQuality": {
+    "initialisms": "Deletrear as siglas habituais",
     "title": "Calidade de audio",
     "size": "Aproximadamente {{size}} MB por minuto; varía segundo o motor.",
     "hint16": "Bo para escoitar e compartir.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Non se puido executar a autoproba. Comproba que VoiceStudio segue en marcha e téntao de novo."
   },
   "clone": {
+    "blend_voices": "Mesturar voces",
     "title": "Clonación de voz",
     "text_label": "Guión",
     "paste": "Pegar",
@@ -2074,6 +2076,12 @@
     "lock_identity": "Bloquear a identidade da voz"
   },
   "stories": {
+    "soundtrack": "Banda sonora",
+    "backgroundMusic": "Música de fondo",
+    "suggestEffects": "Suxerir efectos sonoros",
+    "noSoundCues": "Non se atoparon indicios sonoros.",
+    "addEffect": "Engadir efecto",
+    "cueTime": "Tempo (s)",
     "title": "Editor de historias",
     "subtitle": "Audiolibro de varias pistas con voces por personaxe",
     "cast": "Cast",
@@ -3018,6 +3026,11 @@
     "match_duration": "Coincide a duración da fonte",
     "match_duration_hint": "Estira o tempo a toma convertida (conserva o ton) para aterrar preto da lonxitude do clip de orixe.",
     "keep_delivery": "Manter a miña interpretación",
+    "output_device": "Dispositivo de saída",
+    "virtual_mic_hint": "Para chamadas, escolle aquí a saída dun cable virtual instalado e a súa entrada na outra aplicación. A fala leva atraso e poden omitirse frases.",
+    "output_routing_unavailable": "O dispositivo de audio seleccionado non está dispoñible.",
+    "singing": "Conversión de voz cantada (RVC)",
+    "singing_hint": "Usa voces illadas. Converte á voz adestrada en OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Usa auriculares. O son ten un pequeno atraso.",
     "keep_delivery_hint": "Só cambia a voz. O teu ritmo, as pausas e a entoación quedan como se gravaron. Desactivado: o clip transcríbese e vólvese locutar.",
     "keep_delivery_engine_required": "«Manter a miña interpretación» precisa de CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Orixinal"
   },
   "music": {
+    "extend": "Alongar pista",
+    "remix": "Remesturar pista",
+    "added_duration": "Duración engadida: {{seconds}} s",
     "strip": "Eliminar a letra e todos os metadatos da canción",
     "singer": "Cantante",
     "personality": "Personalidade",

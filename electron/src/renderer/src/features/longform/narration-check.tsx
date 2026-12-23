@@ -131,6 +131,7 @@ function readReport(value: unknown) {
             (e) =>
               ((typeof e?.expected === 'string' && typeof e.heard === 'string') ||
                 ((typeof e?.take === 'string' ||
+                  (Array.isArray(e?.issues) && e.issues.length > 0) ||
                   (Array.isArray(e?.pitch_hz) &&
                     e.pitch_hz.length === 2 &&
                     e.pitch_hz.every((hz: unknown) => Number.isSafeInteger(hz)))) &&
@@ -206,7 +207,7 @@ export function NarrationReview({
                 <>
                   {' '}
                   ·{' '}
-                  {row.flagged
+                  {row.flagged || row.skipped
                     ? t('dub.qc_result', { flagged: row.flagged, total: row.checked })
                     : t('dub.qc_clean', { total: row.checked })}
                 </>
@@ -224,11 +225,13 @@ export function NarrationReview({
                 </>
               )}
             </div>
-            {row.quality !== undefined && (
+            {(row.quality !== undefined || row.voiceChecked !== undefined) && (
               <div className="flex flex-wrap gap-x-3 text-muted-foreground tabular-nums">
-                <span>
-                  {t('performanceProfile.quality')} · {row.quality}/100
-                </span>
+                {row.quality !== undefined && (
+                  <span>
+                    {t('performanceProfile.quality')} · {row.quality}/100
+                  </span>
+                )}
                 {row.voiceChecked !== undefined && (
                   <span>
                     {t('nav.voice')} · {row.voiceChecked}/{row.checked}

@@ -38,6 +38,12 @@ describe('renderer permissions', () => {
       true,
     );
     expect(
+      allowsRendererPermission('speaker-selection', 'app://voicestudio/index.html', undefined),
+    ).toBe(true);
+    expect(allowsRendererPermission('speaker-selection', 'https://example.com', undefined)).toBe(
+      false,
+    );
+    expect(
       allowsRendererPermission('notifications', 'app://voicestudio/index.html', undefined),
     ).toBe(false);
   });

@@ -32,6 +32,7 @@
     "tip": "Dica: molde a interpretação com Emoção abaixo e adicione reações como risadas ou suspiros em Inserir no roteiro."
   },
   "cloneQuality": {
+    "initialisms": "Soletrar siglas comuns",
     "title": "Qualidade do áudio",
     "size": "Cerca de {{size}} MB por minuto; varia conforme o motor.",
     "hint16": "Bom para ouvir e compartilhar.",
@@ -576,6 +577,7 @@
     "working": "Processando…"
   },
   "clone": {
+    "blend_voices": "Combinar vozes",
     "text_label": "Texto",
     "paste": "Colar",
     "paste_failed": "O acesso à área de transferência foi bloqueado. Cole diretamente no campo de texto usando o teclado.",
@@ -1883,6 +1885,12 @@
     "not_found_body": "Este endereço não corresponde a nenhuma página do VoiceStudio."
   },
   "stories": {
+    "soundtrack": "Banda sonora",
+    "backgroundMusic": "Música de fundo",
+    "suggestEffects": "Sugerir efeitos sonoros",
+    "noSoundCues": "Não foram encontrados indícios sonoros.",
+    "addEffect": "Adicionar efeito",
+    "cueTime": "Tempo (s)",
     "title": "Editor de histórias",
     "subtitle": "Audiolivro multitrilha com vozes por personagem",
     "cast": "Elenco",
@@ -2938,6 +2946,11 @@
     "match_duration": "Igualar duração de origem",
     "match_duration_hint": "Estica o resultado no tempo (tom preservado) para se aproximar da duração do clipe de origem.",
     "keep_delivery": "Manter minha interpretação",
+    "output_device": "Dispositivo de saída",
+    "virtual_mic_hint": "Para chamadas, selecione aqui a saída de um cabo virtual instalado e a entrada correspondente no outro aplicativo. A fala é atrasada e algumas frases podem ser omitidas.",
+    "output_routing_unavailable": "O dispositivo de áudio selecionado está indisponível.",
+    "singing": "Conversão de voz cantada (RVC)",
+    "singing_hint": "Use vocais isolados. Converte para a voz treinada em OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Use fones de ouvido. O áudio tem um pequeno atraso.",
     "keep_delivery_hint": "Só a voz muda. Seu ritmo, pausas e entonação ficam como foram gravados. Desligado: o clipe é transcrito e falado de novo.",
     "keep_delivery_engine_required": "“Manter minha interpretação” precisa do CosyVoice 3.",
@@ -4797,6 +4810,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Prolongar faixa",
+    "remix": "Remisturar faixa",
+    "added_duration": "Duração adicionada: {{seconds}} s",
     "strip": "Remover a letra e todos os metadados da música",
     "singer": "Cantor",
     "personality": "Personalidade",

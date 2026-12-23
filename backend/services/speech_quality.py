@@ -6,7 +6,7 @@ from typing import Callable
 
 import numpy as np
 
-from services.audiobook import ChapterRenderCancelled
+from services.audiobook import ChapterRenderCancelled, _note_chunk_done, _stop_if_abandoned
 from services.inference_cancellation import InferenceCancelled
 
 
@@ -32,10 +32,31 @@ def _load_speaker():
 class SpeakerCheck:
     """One local encoder and reference per cast member, scoped to the render."""
 
-    def __init__(self, reference: Callable[[str | None], str | None] | None):
+    def __init__(self, reference: Callable[[str | None], str | None] | None,
+                 *, peers: tuple[str, ...] = (), learn_without_reference=False):
         self.reference = reference
         self.model = None
         self.targets = {}
+        self.peer_paths = peers
+        self.peer_targets = {}
+        self.conflict = False
+        self.offset = 0.
+        self.unavailable = False
+        self.learn_without_reference = learn_without_reference
+        self.unenrolled = set()
+        self.observations = {}
+
+    def fork(self, reference):
+        """Keep successful chapter anchors, isolate an abandoned worker's writes."""
+        checker = SpeakerCheck(reference, peers=self.peer_paths,
+                               learn_without_reference=self.learn_without_reference)
+        checker.model = self.model
+        checker.targets = self.targets.copy()
+        checker.peer_targets = self.peer_targets.copy()
+        checker.unavailable = self.unavailable
+        checker.unenrolled = self.unenrolled.copy()
+        checker.observations = {key: values.copy() for key, values in self.observations.items()}
+        return checker
 
     def _encode(self, samples, rate):
         import torch
@@ -60,38 +81,97 @@ class SpeakerCheck:
                 return vector / norm
         return None
 
-    def compare(self, voice, audio, rate) -> float | None:
-        if self.reference is None or audio.shape[-1] < 2 * rate:
+    def _target(self, path):
+        import soundfile as sf
+
+        if self.model is None:
+            self.model = _load_speaker()
+        with sf.SoundFile(path) as source:
+            sr = source.samplerate
+            if not 8000 <= sr <= 192000 or source.channels > 8:
+                return None
+            ref = source.read(sr * 15, dtype="float32", always_2d=True)
+        return self._encode(ref.mean(axis=1), sr)
+
+    def _learn(self, voice, actual):
+        """Enroll only three mutually similar, intelligible speech windows."""
+        history = self.observations.setdefault(voice, [])
+        if any(float(prior.dot(actual)) < .5 for prior in history):
+            history.clear()
+        history.append(actual)
+        if len(history) == 3:
+            anchor = sum(history)
+            self.targets[voice] = anchor / anchor.norm()
+            self.observations.pop(voice, None)
+            self.unenrolled.discard(voice)
+
+    def compare(self, voice, audio, rate, *, learn=False) -> float | None:
+        """Return the weakest valid window, with an independent cast-conflict flag."""
+        self.conflict = False
+        self.offset = 0.
+        if self.unavailable or self.reference is None or audio.shape[-1] < 2 * rate:
             return None
         try:
             if voice not in self.targets:
-                import soundfile as sf
-
                 self.targets[voice] = None
                 path = self.reference(voice)
-                if not path:
+                if path:
+                    self.targets[voice] = self._target(path)
+                elif self.learn_without_reference:
+                    self.unenrolled.add(voice)
+            target = self.targets[voice]
+            if target is None:
+                if not learn or voice not in self.unenrolled:
                     return None
                 if self.model is None:
                     self.model = _load_speaker()
-                with sf.SoundFile(path) as source:
-                    sr = source.samplerate
-                    if not 8000 <= sr <= 192000 or source.channels > 8:
-                        return None
-                    ref = source.read(sr * 15, dtype="float32", always_2d=True)
-                self.targets[voice] = self._encode(ref.mean(axis=1), sr)
-            target = self.targets[voice]
-            if target is not None:
-                clip = audio[..., :rate * 15].detach().float().cpu().numpy()
+            # A weak absolute score alone can miss a line whose voice
+            # resembles another enrolled cast member.
+            for path in self.peer_paths:
+                _stop_if_abandoned()
+                if path not in self.peer_targets:
+                    self.peer_targets[path] = None
+                    try:
+                        self.peer_targets[path] = self._target(path)
+                    except (ChapterRenderCancelled, InferenceCancelled):
+                        raise
+                    except (OSError, RuntimeError, ValueError):
+                        continue
+            lowest = None
+            for start in range(0, audio.shape[-1], 6 * rate):
+                _stop_if_abandoned()
+                clip = audio[..., start:start + 6 * rate].detach().float().cpu().numpy()
+                if clip.shape[-1] < 2 * rate:
+                    continue
                 actual = self._encode(clip.reshape(-1, clip.shape[-1]).mean(axis=0), rate)
-                if actual is not None:
-                    return float(target.dot(actual))
+                _note_chunk_done()
+                if actual is None:
+                    continue
+                if target is None:
+                    self._learn(voice, actual)
+                    target = self.targets[voice]
+                    continue
+                score = float(target.dot(actual))
+                conflict = any(
+                    (other_score := float(other.dot(actual))) >= .5 and other_score - score >= .2
+                    for path in self.peer_paths
+                    if (other := self.peer_targets.get(path)) is not None
+                )
+                if lowest is None or score < lowest:
+                    lowest = score
+                    if not self.conflict:
+                        self.offset = start / rate
+                if conflict and not self.conflict:
+                    self.conflict = True
+                    self.offset = start / rate
+            return lowest
         except (ChapterRenderCancelled, InferenceCancelled):
             raise
         except Exception:
             # Missing optional bundle or unreadable reference. Don't keep
             # attempting to load an unavailable engine for every cast member.
             if self.model is None:
-                self.reference = None
+                self.unavailable = True
         return None
 
 
@@ -116,7 +196,7 @@ class Assessment:
                 and (self.drift < original.drift or bool(original.issues)))
 
 
-def assess(audio, rate, drift, speaker, voice):
+def assess(audio, rate, drift, speaker, voice, *, learn=True):
     if rate < 8000 or not audio.shape[-1]:
         return Assessment(drift, None, (), 0.)
     data = audio.detach().float().cpu().numpy().reshape(-1, audio.shape[-1])
@@ -137,7 +217,7 @@ def assess(audio, rate, drift, speaker, voice):
     gaps = np.flatnonzero(np.diff(active) >= 21)
     if gaps.size:
         issues["silence"] = int(active[gaps[0]] + 1) * size / rate
-    similarity = speaker.compare(voice, audio, rate)
-    if similarity is not None and similarity < .15:
-        issues["voice"] = 0.
+    similarity = speaker.compare(voice, audio, rate, learn=learn and not (drift or issues))
+    if similarity is not None and (similarity < .15 or speaker.conflict):
+        issues["voice"] = speaker.offset
     return Assessment(drift, similarity, tuple(issues), min(issues.values(), default=0.))

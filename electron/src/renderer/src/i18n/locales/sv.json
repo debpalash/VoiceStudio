@@ -32,6 +32,7 @@
     "tip": "Tips: forma framförandet med Känsla nedan och lägg till reaktioner som skratt eller suckar via Infoga i manuset."
   },
   "cloneQuality": {
+    "initialisms": "Bokstavera vanliga förkortningar",
     "title": "Ljudkvalitet",
     "size": "Cirka {{size}} MB per minut; varierar med motorn.",
     "hint16": "Bra för att lyssna och dela.",
@@ -570,6 +571,7 @@
     "working": "Bearbetar…"
   },
   "clone": {
+    "blend_voices": "Blanda röster",
     "text_label": "Text",
     "paste": "Klistra in",
     "paste_failed": "Åtkomst till urklipp blockerades. Klistra in direkt i textfältet med tangentbordet.",
@@ -1872,6 +1874,12 @@
     "not_found_body": "Den här adressen matchar ingen sida i VoiceStudio."
   },
   "stories": {
+    "soundtrack": "Ljudspår",
+    "backgroundMusic": "Bakgrundsmusik",
+    "suggestEffects": "Föreslå ljudeffekter",
+    "noSoundCues": "Inga ljudledtrådar hittades.",
+    "addEffect": "Lägg till effekt",
+    "cueTime": "Tid (s)",
     "title": "Redaktör för berättelser",
     "subtitle": "Flerspårig ljudbok med röster per karaktär",
     "cast": "Cast",
@@ -2917,6 +2925,11 @@
     "match_duration": "Matcha källans längd",
     "match_duration_hint": "Sträcker resultatet i tid (tonhöjden bevaras) så att det hamnar nära källklippets längd.",
     "keep_delivery": "Behåll mitt framförande",
+    "output_device": "Utmatningsenhet",
+    "virtual_mic_hint": "För samtal, välj utgången för en installerad virtuell kabel här och dess ingång i den andra appen. Talet fördröjs och fraser kan hoppas över.",
+    "output_routing_unavailable": "Den valda ljudenheten är inte tillgänglig.",
+    "singing": "Konvertering av sångröst (RVC)",
+    "singing_hint": "Använd isolerad sång. Konverterar till den tränade rösten i OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Använd hörlurar. Ljudet är något fördröjt.",
     "keep_delivery_hint": "Bara rösten ändras. Din timing, dina pauser och din intonation blir kvar som inspelat. Av: klippet transkriberas och läses upp på nytt.",
     "keep_delivery_engine_required": "Behåll mitt framförande kräver CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Förläng låt",
+    "remix": "Remixa låt",
+    "added_duration": "Tillagd längd: {{seconds}} s",
     "strip": "Ta bort låttext och alla låtens metadata",
     "singer": "Sångare",
     "personality": "Personlighet",

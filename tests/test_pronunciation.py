@@ -366,3 +366,17 @@ def test_inert_entries_use_the_same_language_resolution():
     rows = [_row("cafe", "kaˈfeː", type="ipa", language="es", id="i")]
     assert inert_entries_for_language(rows, "Spanish") == [{"term": "cafe", "type": "ipa"}]
     assert inert_entries_for_language(rows, "Estonian") == []
+
+
+def test_initialism_fallback_respects_user_pronunciations_and_identifiers():
+    """Spell common technical terms only where no user correction won."""
+    from services.pronunciation import speech_text_preparer
+
+    text = "Mi GPU usa APIs y CPU. GPU_ID gpu NASA [[CPU|custom]]"
+    assert speech_text_preparer(rows=[])(text).startswith("Mi GPU")
+    prepare = speech_text_preparer(
+        rows=[_row("GPU", "graphics")],
+        spell_initialisms=True,
+    )
+    assert prepare(text) == "Mi graphics usa A P Is y C P U. GPU_ID graphics NASA custom"
+    assert prepare("CPU [[GPU|GPU]]") == "C P U GPU"

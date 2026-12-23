@@ -32,6 +32,7 @@
     "tip": "Consell: formeu la presentació amb Emoció a sota, i afegiu reaccions com ara rialles o sospirs des d' Insereix a l' script."
   },
   "cloneQuality": {
+    "initialisms": "Lletreja les sigles habituals",
     "title": "Qualitat d' àudio",
     "size": "Al voltant de {{size}} MB per minut; varia segons el motor.",
     "hint16": "És bo per escoltar i compartir.",
@@ -504,6 +505,7 @@
     "selfTestUnreachable": "No s' ha pogut executar l' autoprova. Comproveu que VoiceStudio encara s' executi i torneu- ho a provar."
   },
   "clone": {
+    "blend_voices": "Barreja veus",
     "title": "Clonació de veu",
     "text_label": "Text",
     "paste": "Enganxa",
@@ -2085,6 +2087,12 @@
     "lock_identity": "Bloqueja la identitat de veu"
   },
   "stories": {
+    "soundtrack": "Banda sonora",
+    "backgroundMusic": "Música de fons",
+    "suggestEffects": "Suggereix efectes sonors",
+    "noSoundCues": "No s’han trobat indicis sonors.",
+    "addEffect": "Afegeix un efecte",
+    "cueTime": "Temps (s)",
     "title": "Editor d’històries",
     "subtitle": "Audiollibre multipista amb veus per caràcter",
     "cast": "Repartiment de veus",
@@ -3039,6 +3047,11 @@
     "match_duration": "Coincideix amb la durada de l' origen",
     "match_duration_hint": "Estira temporalment la presa convertida (preservant el to) per a aterrar prop de la longitud del clip origen.",
     "keep_delivery": "Mantingues la meva entrega",
+    "output_device": "Dispositiu de sortida",
+    "virtual_mic_hint": "Per a trucades, tria aquí la sortida d'un cable virtual instal·lat i l'entrada corresponent a l'altra aplicació. La veu té retard i es poden ometre frases.",
+    "output_routing_unavailable": "El dispositiu d'àudio seleccionat no està disponible.",
+    "singing": "Conversió de veu cantada (RVC)",
+    "singing_hint": "Utilitza vocals aïllades. Converteix a la veu entrenada a OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Fes servir auriculars pel retard de l’àudio.",
     "keep_delivery_hint": "Canvia només la veu. La vostra sincronització, pauses i entonació es mantenen com a gravades. Desactivat: el clip es transcriu i es torna a parlar.",
     "keep_delivery_engine_required": "Mantingui les meves necessitats de lliurament CosyVoice 3.",
@@ -4797,6 +4810,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Allarga la pista",
+    "remix": "Remescla la pista",
+    "added_duration": "Durada afegida: {{seconds}} s",
     "strip": "Elimina la lletra i totes les metadades de la cançó",
     "singer": "Cantant",
     "personality": "Personalitat",

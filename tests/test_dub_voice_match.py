@@ -1208,3 +1208,38 @@ def test_checked_dub_retries_only_mismatch_and_publishes_counts(patched_generate
     assert report["quality"] == 100
     assert report["replaced"] == 1
     assert "examples" not in report
+
+
+def test_checked_dub_repairs_voice_from_assigned_speaker_reference(patched_generate, monkeypatch, tmp_path):
+    import copy
+    from services.narration_check import NarrationCheck
+    from services.speech_quality import SpeakerCheck
+
+    job = copy.deepcopy(_DIARIZED_JOB)
+    for clones in (job["speaker_clones"], job["segment_clones"]):
+        for ref in clones.values():
+            path = tmp_path / os.path.basename(ref["ref_audio"])
+            path.write_bytes(b"reference")
+            ref["ref_audio"] = str(path)
+    heard = iter(["uno", "uno", "dos"])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    scores = iter([.3, .8, .8])
+    expected_targets = []
+
+    def compare(self, voice, audio, rate, **kwargs):
+        expected_targets.append((os.path.basename(voice), tuple(os.path.basename(p) for p in self.peer_paths)))
+        score = next(scores)
+        self.conflict = score == .3
+        return score
+
+    monkeypatch.setattr(SpeakerCheck, "compare", compare)
+    body = _heuristic_body(verify_speech=True)
+    body["segments"] = body["segments"][:2]
+    body["segment_ids"] = body["segment_ids"][:2]
+    model = patched_generate(job, body)
+    assert [os.path.basename(ref[0]) for ref in model.refs] == ["seg0.wav", "spk1.wav", "seg1.wav"]
+    assert expected_targets == [("spk1.wav", ("spk2.wav",)), ("spk1.wav", ("spk2.wav",)),
+                                ("spk2.wav", ("spk1.wav",))]
+    report = next(event["verification"] for event in model.events if event["type"] == "done")
+    assert report["replaced"] == 1
+    assert report["flagged"] == 0

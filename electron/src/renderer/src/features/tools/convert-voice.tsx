@@ -21,7 +21,7 @@ import { useEngines } from '@/hooks/use-engines';
 import { useProfiles } from '@/hooks/use-profiles';
 import { useRecording } from '@/hooks/use-recording';
 import { ApiError, apiPath, describeError } from '@/lib/api/client';
-import { convertSpeech, type ConvertResult } from '@/lib/api/convert';
+import { convertSinging, convertSpeech, type ConvertResult } from '@/lib/api/convert';
 import { queryKeys } from '@/lib/query';
 import { beginAppActivity } from '@/lib/app-activity';
 import { revokeObjectUrl } from '@/lib/audio/object-url';
@@ -50,13 +50,15 @@ export function ConvertVoice() {
     search,
     match,
     keepDelivery: keepDeliveryChoice,
+    singing: singingChoice,
     language,
     result,
   } = useConversion();
   // A video always swaps the voice in place: re-speaking could not stay in sync.
   const video = isVideoFile(file);
   const keepDelivery = keepDeliveryChoice || video;
-  const ready = keepDelivery ? canKeepDelivery : canClone;
+  const singing = singingChoice && !video;
+  const ready = singing || (keepDelivery ? canKeepDelivery : canClone);
   const setFile = (value: File | null) => setConversion('file', value);
   const setVoice = (value: string) => setConversion('voice', value);
   const setSearch = (value: string) => setConversion('search', value);
@@ -89,6 +91,7 @@ export function ConvertVoice() {
     }
     invalidate();
     setFile(next);
+    if (isVideoFile(next)) setConversion('singing', false);
   };
   const recording = useRecording(ingest, false);
   const recordingBusy = recording.isStarting || recording.isRecording;
@@ -109,24 +112,20 @@ export function ConvertVoice() {
       p.ref_audio_path ||
       (p.is_locked && p.locked_audio_path),
   );
-  const valid = ready && file && voices.some((p) => p.id === voice) && !recordingBusy;
+  const valid = ready && file && (singing || voices.some((p) => p.id === voice)) && !recordingBusy;
   const run = async () => {
     if (!valid || convertSession.request) return;
     const controller = new AbortController();
     convertSession.start(controller);
-    const finishTranscription = beginAppActivity('transcription');
+    const finishTranscription =
+      singing || keepDelivery ? () => {} : beginAppActivity('transcription');
     const finishSynthesis = beginAppActivity('synthesis');
     patch({ needsModel: false });
     setResult(null);
     try {
-      const converted = await convertSpeech(
-        file,
-        voice,
-        match,
-        controller.signal,
-        language,
-        keepDelivery,
-      );
+      const converted = singing
+        ? await convertSinging(file, controller.signal)
+        : await convertSpeech(file, voice, match, controller.signal, language, keepDelivery);
       if (!controller.signal.aborted) {
         setResult(converted);
         void client.invalidateQueries({ queryKey: queryKeys.history });
@@ -150,7 +149,22 @@ export function ConvertVoice() {
   return (
     <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">
       <div>
-        <p className="mt-1 text-sm text-muted-foreground">{t('convert.need_source_and_voice')}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(singing ? 'convert.singing_hint' : 'convert.need_source_and_voice')}
+        </p>
+      </div>
+      <div className="space-y-1">
+        <label className="flex items-center gap-3 text-sm">
+          <Switch
+            checked={singing}
+            disabled={busy || video || recordingBusy}
+            onCheckedChange={(value) => {
+              invalidate();
+              setConversion('singing', value);
+            }}
+          />
+          {t('convert.singing')}
+        </label>
       </div>
       <section className="space-y-3" aria-label={t('convert.source_kicker')}>
         <h3 className="text-sm font-medium">{t('convert.source_kicker')}</h3>
@@ -160,7 +174,7 @@ export function ConvertVoice() {
           hint={t('convert.drop_audio')}
           disabled={recordingBusy || monitoring}
           onFile={ingest}
-          video="conversion"
+          video={singing ? false : 'conversion'}
         />
         {sourceUrl &&
           (video ? (
@@ -191,6 +205,7 @@ export function ConvertVoice() {
           {file && (
             <Button
               variant="ghost"
+              disabled={monitoring}
               onClick={() => {
                 invalidate();
                 setFile(null);
@@ -201,62 +216,71 @@ export function ConvertVoice() {
           )}
         </div>
       </section>
-      <section className="space-y-3" aria-label={t('convert.target_voice')}>
-        <h3 className="text-sm font-medium">{t('convert.target_voice')}</h3>
-        <Input
-          aria-label={t('convert.pick_voice')}
-          placeholder={t('convert.pick_voice')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <div className="max-h-48 space-y-1 overflow-y-auto">
-          {voices
-            .filter((p) => p.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
-            .map((p) => (
-              <Button
-                key={p.id}
-                variant={voice === p.id ? 'secondary' : 'ghost'}
-                className="w-full justify-start"
-                disabled={monitoring}
-                aria-pressed={voice === p.id}
-                onClick={() => {
-                  invalidate();
-                  setVoice(p.id);
-                }}
-              >
-                <ProfileAvatar name={p.name} imageUrl={p.image_url} className="size-6" />
-                {p.name}
-              </Button>
-            ))}
-          {!voices.length && (
-            <p className="text-sm text-muted-foreground">
-              {keepDelivery && profiles.data?.length
-                ? t('convert.keep_delivery_no_voices')
-                : t('clone.no_profiles')}
-            </p>
-          )}
-        </div>
-      </section>
-      <div className="space-y-1">
-        <label className="flex items-center gap-3 text-sm">
-          <Switch
-            checked={keepDelivery}
-            disabled={busy || video}
-            onCheckedChange={(value) => {
-              invalidate();
-              setKeepDelivery(value);
-            }}
+      {!singing && (
+        <section className="space-y-3" aria-label={t('convert.target_voice')}>
+          <h3 className="text-sm font-medium">{t('convert.target_voice')}</h3>
+          <Input
+            aria-label={t('convert.pick_voice')}
+            placeholder={t('convert.pick_voice')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
           />
-          {t('convert.keep_delivery')}
-        </label>
-        <p className="text-xs text-muted-foreground">
-          {video ? t('convert.video_hint') : t('convert.keep_delivery_hint')}
-        </p>
-        {keepDelivery && !video && ready && !request && !recordingBusy && voices.some(p => p.id === voice) && (
-          <MicPreviewButton profile={voice} onActive={setMonitoring} />
-        )}
-      </div>
-      {!keepDelivery && (
+          <div className="max-h-48 space-y-1 overflow-y-auto">
+            {voices
+              .filter((p) => p.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
+              .map((p) => (
+                <Button
+                  key={p.id}
+                  variant={voice === p.id ? 'secondary' : 'ghost'}
+                  className="w-full justify-start"
+                  disabled={monitoring}
+                  aria-pressed={voice === p.id}
+                  onClick={() => {
+                    invalidate();
+                    setVoice(p.id);
+                  }}
+                >
+                  <ProfileAvatar name={p.name} imageUrl={p.image_url} className="size-6" />
+                  {p.name}
+                </Button>
+              ))}
+            {!voices.length && (
+              <p className="text-sm text-muted-foreground">
+                {keepDelivery && profiles.data?.length
+                  ? t('convert.keep_delivery_no_voices')
+                  : t('clone.no_profiles')}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+      {!singing && (
+        <div className="space-y-1">
+          <label className="flex items-center gap-3 text-sm">
+            <Switch
+              checked={keepDelivery}
+              disabled={busy || video}
+              onCheckedChange={(value) => {
+                invalidate();
+                setKeepDelivery(value);
+              }}
+            />
+            {t('convert.keep_delivery')}
+          </label>
+          <p className="text-xs text-muted-foreground">
+            {video ? t('convert.video_hint') : t('convert.keep_delivery_hint')}
+          </p>
+          {keepDelivery &&
+            !video &&
+            ready &&
+            !request &&
+            !recordingBusy &&
+            voices.some((p) => p.id === voice) && (
+              <MicPreviewButton profile={voice} onActive={setMonitoring} />
+            )}
+        </div>
+      )}
+      {!singing && !keepDelivery && (
         <div className="space-y-2 text-sm">
           <p>{t('convert.source_language')}</p>
           <div>
@@ -273,7 +297,7 @@ export function ConvertVoice() {
           </div>
         </div>
       )}
-      {!keepDelivery && (
+      {!singing && !keepDelivery && (
         <div className="space-y-1">
           <label className="flex items-center gap-3 text-sm">
             <Switch
@@ -288,7 +312,7 @@ export function ConvertVoice() {
           <p className="text-xs text-muted-foreground">{t('convert.match_duration_hint')}</p>
         </div>
       )}
-      {engines.isError && !engines.data && !busy && (
+      {!singing && engines.isError && !engines.data && !busy && (
         <div
           role="alert"
           className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"

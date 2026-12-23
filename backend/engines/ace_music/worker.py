@@ -31,9 +31,21 @@ def main():
     ]
     if backend == "mlx":
         sys.argv.extend(["--bits", "4", "--draft-text", "0", "--draft-music", "0"])
+    if song.get("abc_score"):
+        score = Path("reference.abc")
+        score.write_text(song["abc_score"], encoding="utf-8")
+        sys.argv.extend(["--score", str(score.resolve())])
     if song["score"]:
         sys.argv.append("--abc")
     generate()
+    if song.get("capture_score"):
+        from acemusic.session import Session
+
+        state = next(Path.cwd().glob("*/state.npz"), None)
+        if state:
+            notation = Session.saved_metadata(state)["state"].get("abc")
+            if notation:
+                Path("score.abc").write_text(notation, encoding="utf-8")
 
 
 if __name__ == "__main__":

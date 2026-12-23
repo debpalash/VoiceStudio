@@ -32,6 +32,7 @@
     "tip": "Suggerimento: modella l’interpretazione con Emozione qui sotto e aggiungi reazioni come risate o sospiri da Inserisci nel copione."
   },
   "cloneQuality": {
+    "initialisms": "Leggi le sigle comuni lettera per lettera",
     "title": "Qualità audio",
     "size": "Circa {{size}} MB al minuto; varia secondo il motore.",
     "hint16": "Ideale per ascoltare e condividere.",
@@ -576,6 +577,7 @@
     "working": "Elaborazione…"
   },
   "clone": {
+    "blend_voices": "Combina voci",
     "text_label": "Testo",
     "paste": "Incolla",
     "paste_failed": "L’accesso agli appunti è bloccato. Incolla direttamente nel campo di testo con la tastiera.",
@@ -1883,6 +1885,12 @@
     "not_found_body": "Questo indirizzo non corrisponde a nessuna pagina di VoiceStudio."
   },
   "stories": {
+    "soundtrack": "Colonna sonora",
+    "backgroundMusic": "Musica di sottofondo",
+    "suggestEffects": "Suggerisci effetti sonori",
+    "noSoundCues": "Nessun indizio sonoro trovato.",
+    "addEffect": "Aggiungi effetto",
+    "cueTime": "Tempo (s)",
     "title": "Redattore di storie",
     "subtitle": "Audiolibro multitraccia con voci per personaggio",
     "cast": "Cast",
@@ -2938,6 +2946,11 @@
     "match_duration": "Adatta alla durata sorgente",
     "match_duration_hint": "Allunga il risultato nel tempo (tono preservato) per avvicinarlo alla durata del clip sorgente.",
     "keep_delivery": "Mantieni la mia interpretazione",
+    "output_device": "Dispositivo di uscita",
+    "virtual_mic_hint": "Per le chiamate seleziona qui l'uscita di un cavo virtuale installato e il suo ingresso nell'altra app. La voce è ritardata e alcune frasi potrebbero essere omesse.",
+    "output_routing_unavailable": "Il dispositivo audio selezionato non è disponibile.",
+    "singing": "Conversione della voce cantata (RVC)",
+    "singing_hint": "Usa voci isolate. Converte nella voce addestrata in OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Usa le cuffie. Sentirai la voce con un breve ritardo.",
     "keep_delivery_hint": "Cambia solo la voce. Tempi, pause e intonazione restano come registrati. Disattivato: il clip viene trascritto e ripronunciato.",
     "keep_delivery_engine_required": "«Mantieni la mia interpretazione» richiede CosyVoice 3.",
@@ -4797,6 +4810,9 @@
     "res_original": "Originale"
   },
   "music": {
+    "extend": "Estendi brano",
+    "remix": "Remixa brano",
+    "added_duration": "Durata aggiunta: {{seconds}} s",
     "strip": "Rimuovi il testo e tutti i metadati del brano",
     "singer": "Cantante",
     "personality": "Personalità",

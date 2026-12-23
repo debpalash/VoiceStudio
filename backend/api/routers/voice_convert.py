@@ -472,6 +472,63 @@ async def preview_conversion(audio: UploadFile = File(...), profile_id: str = Fo
         return await _convert_keeping_delivery(row, profile_id, path, preview=True)
 
 
+@router.post("/convert/singing")
+@consumer_generation
+async def singing_conversion(audio: UploadFile = File(...)) -> dict:
+    """Convert an isolated vocal recording with the operator's installed RVC model."""
+    import numpy as np
+    from api.routers.generation import _finalize_generation
+    from services.model_manager import GpuJobTimeoutError, GpuPoolBusyError, run_on_gpu_pool_guarded
+    from services.rvc import convert_singing, singing_model_config
+    from services.voice_conversion import DECODE_SR, MAX_SOURCE_S, _write_wav, decode_mono
+    from services.video_voice_swap import video_kind
+
+    if video_kind(audio.filename) is not None:
+        raise HTTPException(415, "Choose an audio recording of isolated singing vocals.")
+    try:
+        cfg = await asyncio.to_thread(singing_model_config)
+    except LookupError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+
+    start_time = time.time()
+    try:
+        with tempfile.TemporaryDirectory(prefix="vs-singing-upload-") as folder:
+            path = os.path.join(folder, "source" + (upload_suffix(audio.filename, ".wav") or ".wav"))
+            with open(path, "wb") as source:
+                await _copy_source_upload(audio, source)
+            samples = await decode_mono(path, DECODE_SR, max_s=MAX_SOURCE_S + 1)
+        if samples.size > MAX_SOURCE_S * DECODE_SR:
+            raise ValueError("The vocal recording is longer than 10 minutes. Convert it in parts.")
+        if samples.size == 0 or not np.isfinite(samples).all() or np.max(np.abs(samples)) < 1e-4:
+            raise ValueError("The vocal recording is silent or invalid.")
+
+        def _render():
+            # The worker owns its files, even if the request is abandoned or times out.
+            with tempfile.TemporaryDirectory(prefix="vs-singing-") as folder:
+                source = os.path.join(folder, "vocals.wav")
+                result = os.path.join(folder, "converted.wav")
+                _write_wav(source, samples, DECODE_SR)
+                return convert_singing(source, result, cfg)
+
+        waveform, sr = await run_on_gpu_pool_guarded(_render, what="Singing conversion")
+    except LookupError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    except GpuPoolBusyError as exc:
+        raise HTTPException(503, detail=str(exc), headers={"Retry-After": str(exc.retry_after)}) from exc
+    except GpuJobTimeoutError as exc:
+        raise HTTPException(503, detail=str(exc), headers={"Retry-After": "30"}) from exc
+
+    _, meta = await _finalize_generation(
+        waveform, sr, text="", history_mode="convert", ref_audio_path=None,
+        language=None, instruct=None, resolved_profile_id=None,
+        used_seed=None, start_time=start_time, engine_id="rvc",
+    )
+    return {"id": meta["id"], "audio_url": f"/audio/{meta['filename']}", "text": "",
+            "duration_s": meta["duration"], "gen_time_s": meta["gen_time"], "engine": "rvc"}
+
+
 @router.post("/convert")
 @consumer_generation
 async def convert_speech(

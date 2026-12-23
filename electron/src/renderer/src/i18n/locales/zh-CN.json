@@ -32,6 +32,7 @@
     "tip": "提示：用下方的“情绪”塑造演绎，并从脚本的“插入”中添加笑声或叹气等反应。"
   },
   "cloneQuality": {
+    "initialisms": "逐字母朗读常用缩写",
     "title": "音频质量",
     "size": "每分钟约 {{size}} MB，因引擎而异。",
     "hint16": "适合收听和分享。",
@@ -584,6 +585,7 @@
     "working": "处理中…"
   },
   "clone": {
+    "blend_voices": "混合声音",
     "text_label": "文本",
     "paste": "粘贴",
     "paste_failed": "剪贴板访问被阻止。请使用键盘直接粘贴到文本框中。",
@@ -1872,6 +1874,12 @@
     "not_found_body": "此地址与 VoiceStudio 中的任何页面都不匹配。"
   },
   "stories": {
+    "soundtrack": "配乐音轨",
+    "backgroundMusic": "背景音乐",
+    "suggestEffects": "推荐音效",
+    "noSoundCues": "未找到声音线索。",
+    "addEffect": "添加音效",
+    "cueTime": "时间（秒）",
     "title": "故事编辑器",
     "subtitle": "多轨有声书，为每个角色分配语音",
     "cast": "配音",
@@ -2913,6 +2921,11 @@
     "match_duration": "匹配源时长",
     "match_duration_hint": "对结果做时间伸缩(保持音高),使其接近源音频的时长。",
     "keep_delivery": "保留我的演绎",
+    "output_device": "输出设备",
+    "virtual_mic_hint": "通话时，在此选择已安装的虚拟音频线输出，并在另一应用中选择其输入。语音会有延迟，部分短句可能被跳过。",
+    "output_routing_unavailable": "所选音频设备不可用。",
+    "singing": "歌声转换 (RVC)",
+    "singing_hint": "使用分离后的人声。转换为 OMNIVOICE_RVC_MODEL 中训练好的声音。",
     "mic_preview_hint": "请使用耳机。声音会有短暂延迟。",
     "keep_delivery_hint": "只改变音色。你的节奏、停顿和语调保持录音原样。关闭时：先转写片段，再重新朗读。",
     "keep_delivery_engine_required": "“保留我的演绎”需要 CosyVoice 3。",
@@ -4771,6 +4784,9 @@
     "res_original": "原始"
   },
   "music": {
+    "extend": "延长曲目",
+    "remix": "混编曲目",
+    "added_duration": "新增时长：{{seconds}} 秒",
     "strip": "移除歌词和所有歌曲元数据",
     "singer": "歌手",
     "personality": "性格",

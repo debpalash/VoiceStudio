@@ -32,6 +32,7 @@
     "tip": "Astuce : façonnez le jeu avec Émotion ci-dessous et ajoutez des réactions comme des rires ou des soupirs via Insérer dans le script."
   },
   "cloneQuality": {
+    "initialisms": "Épeler les sigles courants",
     "title": "Qualité audio",
     "size": "Environ {{size}} Mo par minute ; selon le moteur.",
     "hint16": "Pour écouter et partager.",
@@ -576,6 +577,7 @@
     "working": "Traitement en cours…"
   },
   "clone": {
+    "blend_voices": "Mélanger les voix",
     "text_label": "Texte",
     "paste": "Coller",
     "paste_failed": "L’accès au presse-papiers est bloqué. Collez directement dans le champ de texte avec le clavier.",
@@ -1883,6 +1885,12 @@
     "not_found_body": "Cette adresse ne correspond à aucune page de VoiceStudio."
   },
   "stories": {
+    "soundtrack": "Bande sonore",
+    "backgroundMusic": "Musique de fond",
+    "suggestEffects": "Suggérer des effets sonores",
+    "noSoundCues": "Aucun indice sonore trouvé.",
+    "addEffect": "Ajouter un effet",
+    "cueTime": "Temps (s)",
     "title": "Éditeur d'histoires",
     "subtitle": "Livre audio multipiste avec voix par personnage",
     "cast": "Casting",
@@ -2938,6 +2946,11 @@
     "match_duration": "Aligner sur la durée source",
     "match_duration_hint": "Étire le résultat dans le temps (hauteur préservée) pour approcher la durée du clip source.",
     "keep_delivery": "Garder mon interprétation",
+    "output_device": "Périphérique de sortie",
+    "virtual_mic_hint": "Pour les appels, choisissez ici la sortie d’un câble virtuel installé et son entrée dans l’autre application. La parole est retardée et des phrases peuvent être omises.",
+    "output_routing_unavailable": "Le périphérique audio sélectionné est indisponible.",
+    "singing": "Conversion de voix chantée (RVC)",
+    "singing_hint": "Utilisez des voix isolées. Convertit vers la voix entraînée dans OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Utilisez un casque. La voix est légèrement décalée.",
     "keep_delivery_hint": "Seule la voix change. Votre rythme, vos pauses et votre intonation restent tels qu'enregistrés. Désactivé : le clip est transcrit puis réénoncé.",
     "keep_delivery_engine_required": "« Garder mon interprétation » nécessite CosyVoice 3.",
@@ -4797,6 +4810,9 @@
     "res_original": "Originale"
   },
   "music": {
+    "extend": "Prolonger le morceau",
+    "remix": "Remixer le morceau",
+    "added_duration": "Durée ajoutée : {{seconds}} s",
     "strip": "Supprimer les paroles et toutes les métadonnées du morceau",
     "singer": "Chant",
     "personality": "Personnalité",

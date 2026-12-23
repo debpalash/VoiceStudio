@@ -149,6 +149,68 @@ def _model_curated(model: dict, tags: "set[str] | None" = None) -> bool:
     return bool(set(curated_on) & tags)
 
 
+def _memory_estimate(model: dict, hardware: dict) -> dict | None:
+    """Estimate working memory for known model families, on this host's runtime."""
+    from services.performance_budget import TTS_WORKING_SETS, whisper_working_set
+
+    repo = model["repo_id"]
+    engines = set(model.get("engines") or [])
+    dedicated = hardware["device"] in {"cuda", "rocm", "xpu"}
+    if repo in TTS_WORKING_SETS:
+        ram, gpu = TTS_WORKING_SETS[repo]
+        vram = gpu if dedicated else 0
+    elif engines & {"faster-whisper", "mlx-whisper", "pytorch-whisper"} and repo.startswith((
+        "Systran/faster-whisper-", "deepdml/faster-whisper-", "mlx-community/whisper-", "openai/whisper-",
+    )):
+        _, ram, gpu = whisper_working_set(repo)
+        ct2_gpu = hardware["device"] == "cuda"
+        if hardware["device"] == "rocm" and "faster-whisper" in engines:
+            from core.windows_rocm.ct2 import hip_ct2_available
+
+            ct2_gpu = hip_ct2_available()
+        if "pytorch-whisper" in engines and dedicated:
+            from services.asr_backend import PyTorchWhisperBackend
+
+            vram = PyTorchWhisperBackend._cuda_budget_gb(repo)
+        else:
+            vram = gpu if ct2_gpu and "faster-whisper" in engines else 0
+    else:
+        return None
+    return {"ram_gb": ram, "vram_gb": None if hardware["device"] == "mps" else vram}
+
+
+def _fits_recommendation(model: dict, hardware: dict) -> bool:
+    from services.performance_budget import hardware_budgets
+
+    estimate = _memory_estimate(model, hardware)
+    if not estimate or not hardware.get("probe_ok", True):
+        return True
+    budget = hardware_budgets(hardware)
+    if hardware.get("ram_gb") and estimate["ram_gb"] > budget["ram_gb"]:
+        return False
+    return not hardware.get("vram_gb") or (estimate["vram_gb"] or 0) <= budget["vram_gb"]
+
+
+def _hardware_curated_models(tags: set[str], hardware: dict) -> set[str]:
+    """Keep the required model and prefer fits among optional Whisper variants."""
+    candidates = [model for model in KNOWN_MODELS if _model_supported(model) and _model_curated(model, tags)]
+    fitting = [model for model in candidates if model.get("required") or _fits_recommendation(model, hardware)]
+    skipped_whisper = any(
+        model not in fitting and model["role"] == "ASR" and not model.get("dictation_id")
+        for model in candidates
+    )
+    if skipped_whisper:
+        options = ("mlx-community/whisper-tiny-mlx",) if "darwin-arm64" in tags else (
+            "Systran/faster-whisper-small", "Systran/faster-whisper-base",
+        )
+        fallback = next((model for repo in options for model in KNOWN_MODELS
+                         if model["repo_id"] == repo and _model_supported(model)
+                         and _fits_recommendation(model, hardware)), None)
+        if fallback and fallback not in fitting:
+            fitting.append(fallback)
+    return {model_key(model) for model in fitting}
+
+
 # ── HF Cache Helpers ───────────────────────────────────────────────────────
 
 # ── Disk-space guard (shared, single-sourced) ──────────────────────────────
@@ -597,6 +659,10 @@ def list_models():
 
     out = []
     host_tags = set(platform_tags)
+    from services.performance_budget import hardware_snapshot
+
+    hardware = hardware_snapshot()
+    curated_ids = _hardware_curated_models(host_tags, hardware)
     for m in map(model_for_host, KNOWN_MODELS):
         # Audio tools install their own runtime and platform-specific weights.
         if str(m.get("role", "")).upper() in ("SFX", "MUSIC"):
@@ -628,7 +694,8 @@ def list_models():
             "supported": _model_supported(m),
             # Curated "best for your system" pick (curated_on in models.yaml) —
             # drives the recommended badge in the wizard and Settings model store.
-            "curated": _model_curated(m, host_tags),
+            "curated": key in curated_ids,
+            "memory_estimate": _memory_estimate(m, hardware),
             "license_info": _model_license_info(key),
             "license_acceptance": _model_licence_acceptance(key),
             "license_dependencies": _deps,
@@ -685,13 +752,16 @@ def recommendations():
         device_label = f"{target_os} / {target_arch}"
 
     # Curated preset for this host, in catalog order (required entries lead).
-    curated = [
-        m for m in KNOWN_MODELS
-        if _model_curated(m, tags) and _model_supported(m)
-    ]
+    from services.performance_budget import hardware_snapshot
 
-    if not (is_mac_arm or has_cuda or has_rocm):
-        # CPU-only preset: lead with the light Whisper (small) so a user working
+    hardware = hardware_snapshot()
+    curated_ids = _hardware_curated_models(tags, hardware)
+    curated = [m for m in KNOWN_MODELS if model_key(m) in curated_ids]
+
+    if not (is_mac_arm or has_cuda or has_rocm) or any(
+        m["repo_id"] in {"Systran/faster-whisper-small", "mlx-community/whisper-tiny-mlx"} for m in curated
+    ):
+        # Resource-constrained preset: lead with the light Whisper (small) so a user working
         # down the list meets the cheap download before large-v3 / Turbo. Only
         # the ASR slots are reordered (smallest first); every other entry keeps
         # its catalog position.
@@ -729,6 +799,12 @@ def recommendations():
             "for live dictation, KittenTTS for instant English TTS."
         )
 
+    if any(_model_curated(m, tags) and _model_supported(m) and model_key(m) not in curated_ids
+           for m in KNOWN_MODELS):
+        rationale = ("Memory-aware preset: required VoiceStudio TTS remains available. "
+                     "Optional Whisper picks are sized to the host's estimated working memory; "
+                     "other models remain available in the full catalogue.")
+
     cached_ids: set[str] = set()
     try:
         from huggingface_hub import scan_cache_dir
@@ -760,6 +836,7 @@ def recommendations():
             "size_gb": meta.get("size_gb", 0),
             "required": bool(meta.get("required", False)),
             "note": meta.get("note"),
+            "memory_estimate": _memory_estimate(meta, hardware),
             "installed": installed,
         })
 
@@ -777,6 +854,8 @@ def recommendations():
             "is_windows": is_windows,
             "has_cuda": has_cuda,
             "label": device_label,
+            "ram_gb": hardware["ram_gb"],
+            "vram_gb": hardware["vram_gb"],
         },
         "rationale": rationale,
         "models": entries,

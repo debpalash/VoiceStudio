@@ -32,6 +32,7 @@
     "tip": "Tips: bentuk penyampaian dengan Emosi di bawah, dan tambahkan reaksi seperti tawa atau desahan dari Sisipkan di skrip."
   },
   "cloneQuality": {
+    "initialisms": "Eja singkatan umum",
     "title": "Kualitas audio",
     "size": "Sekitar {{size}} MB per menit; tergantung mesin.",
     "hint16": "Cocok untuk didengarkan dan dibagikan.",
@@ -570,6 +571,7 @@
     "working": "Memproses…"
   },
   "clone": {
+    "blend_voices": "Padukan suara",
     "text_label": "Teks",
     "paste": "Tempel",
     "paste_failed": "Akses papan klip diblokir. Tempel langsung ke kolom teks menggunakan papan ketik.",
@@ -1872,6 +1874,12 @@
     "not_found_body": "Alamat ini tidak cocok dengan halaman mana pun di VoiceStudio."
   },
   "stories": {
+    "soundtrack": "Jalur suara",
+    "backgroundMusic": "Musik latar",
+    "suggestEffects": "Sarankan efek suara",
+    "noSoundCues": "Tidak ditemukan petunjuk suara.",
+    "addEffect": "Tambah efek",
+    "cueTime": "Waktu (dtk)",
     "title": "Editor Cerita",
     "subtitle": "Buku audio multi-track dengan suara per karakter",
     "cast": "Pemeran",
@@ -2917,6 +2925,11 @@
     "match_duration": "Samakan durasi sumber",
     "match_duration_hint": "Regangkan hasil secara waktu (nada tetap) agar mendekati panjang klip sumber.",
     "keep_delivery": "Pertahankan pembawaan saya",
+    "output_device": "Perangkat keluaran",
+    "virtual_mic_hint": "Untuk panggilan, pilih keluaran kabel virtual yang terpasang di sini dan masukannya di aplikasi lain. Ucapan tertunda dan frasa dapat terlewati.",
+    "output_routing_unavailable": "Perangkat audio yang dipilih tidak tersedia.",
+    "singing": "Konversi suara nyanyian (RVC)",
+    "singing_hint": "Gunakan vokal terisolasi. Mengonversi ke suara terlatih di OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Gunakan headphone. Suara sedikit tertunda.",
     "keep_delivery_hint": "Hanya suara yang berubah. Tempo, jeda, dan intonasi Anda tetap seperti rekaman. Mati: klip ditranskripsi lalu diucapkan ulang.",
     "keep_delivery_engine_required": "Pertahankan pembawaan saya memerlukan CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Asli"
   },
   "music": {
+    "extend": "Perpanjang trek",
+    "remix": "Remiks trek",
+    "added_duration": "Durasi tambahan: {{seconds}} dtk",
     "strip": "Hapus lirik dan semua metadata lagu",
     "singer": "Penyanyi",
     "personality": "Kepribadian",

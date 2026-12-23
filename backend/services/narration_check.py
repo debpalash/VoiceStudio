@@ -96,8 +96,10 @@ Delivery = tuple[str | None, float | None, str | None]
 class NarrationCheck:
     def __init__(self, sample_rate: int, *, retake: bool, takes: ReviewTakes | None = None,
                  selected: dict[int, str] | None = None,
-                 reference: Callable[[str | None], str | None] | None = None) -> None:
-        self.speaker = SpeakerCheck(reference)
+                 reference: Callable[[str | None], str | None] | None = None,
+                 previous: NarrationCheck | None = None, learn_without_reference=False) -> None:
+        self.speaker = (previous.speaker.fork(reference) if previous else
+                        SpeakerCheck(reference, learn_without_reference=learn_without_reference))
         self.score_sum = 0
         self.scored = 0
         self.takes = takes
@@ -108,7 +110,9 @@ class NarrationCheck:
         self.sample_rate = sample_rate
         self.retake = retake
         self.unavailable = False
-        self.pitches: dict[Delivery, list[float]] = {}
+        self.pitches: dict[Delivery, list[float]] = (
+            {key: values.copy() for key, values in previous.pitches.items()} if previous else {}
+        )
         self.report = {
             "checked": 0,
             "flagged": 0,
@@ -191,9 +195,47 @@ class NarrationCheck:
         for start in range(0, audio.shape[-1], step):
             _stop_if_abandoned()
             pitch = self._pitch_change(audio[..., start:start + step], delivery)
+            _note_chunk_done()
             if pitch:
                 return pitch, start / self.sample_rate
         return None, 0.0
+
+    def _acoustic_only(self, audio, delivery, start_s):
+        """Retain timestamped acoustic warnings when text cannot be checked."""
+        if self.sample_rate < 8000:
+            return audio
+        # A single manuscript span may cover an entire chapter. Bound every
+        # signal array and encoder input while checking the full duration.
+        voice_checked = False
+        issues = ()
+        pitch = None
+        offset = 0.0
+        step = 30 * self.sample_rate
+        for start in range(0, audio.shape[-1], step):
+            _stop_if_abandoned()
+            result = assess(audio[..., start:start + step], self.sample_rate, 0.,
+                            self.speaker, delivery[0], learn=False)
+            _note_chunk_done()
+            voice_checked |= result.similarity is not None
+            if result.issues and not issues:
+                issues = result.issues
+                offset = start / self.sample_rate + result.offset
+        if not issues:
+            pitch, offset = self._pitch_scan(audio, delivery)
+        if not (voice_checked or issues or pitch):
+            return audio
+        self.report["checked"] += 1
+        self.report["voice_checked"] = self.report.get("voice_checked", 0) + int(voice_checked)
+        if issues or pitch:
+            self.report["flagged"] += 1
+            if len(self.report["examples"]) < 8:
+                example = {"start_s": round(start_s + offset, 3)}
+                if issues:
+                    example["issues"] = list(issues)
+                if pitch:
+                    example["pitch_hz"] = pitch
+                self.report["examples"].append(example)
+        return audio
 
     def review(self, expected: str, audio: Tensor, retry: Callable[[], Tensor | None],
                *, start_s: float = 0, delivery: Delivery = (None, None, None)) -> Tensor:
@@ -217,25 +259,19 @@ class NarrationCheck:
         # Still provide an acoustic timestamp without inferring any words.
         if len(expected) > 2048 or audio.shape[-1] > 120 * self.sample_rate:
             report["skipped"] += 1
-            pitch, offset = self._pitch_scan(audio, delivery)
-            if pitch:
-                report["checked"] += 1
-                report["flagged"] += 1
-                if len(report["examples"]) < 8:
-                    report["examples"].append({"pitch_hz": pitch, "start_s": round(start_s + offset, 3)})
-            return audio
+            return self._acoustic_only(audio, delivery, start_s)
         if self.unavailable:
             report["skipped"] += 1
-            return audio
+            return self._acoustic_only(audio, delivery, start_s)
         try:
             heard = self._listen(audio)
         except (ChapterRenderCancelled, InferenceCancelled):
             raise
         except Exception:
-            # Avoid reloading an unavailable engine for every line in a chapter.
+            # An unavailable recognizer must not disable local voice checks.
             self.unavailable = True
             report["skipped"] += 1
-            return audio
+            return self._acoustic_only(audio, delivery, start_s)
         report["checked"] += 1
         drift = word_error_rate(expected, heard)
         result = assess(audio, self.sample_rate, drift, self.speaker, delivery[0])
@@ -261,7 +297,7 @@ class NarrationCheck:
                             "revised": _excerpts(expected, revised)[1],
                         }
                     elif revised:
-                        alternative = assess(candidate, self.sample_rate, score, self.speaker, delivery[0])
+                        alternative = assess(candidate, self.sample_rate, score, self.speaker, delivery[0], learn=False)
                         if alternative.improves(result):
                             # A rejected candidate must never become the baseline.
                             history = {key: values.copy() for key, values in self.pitches.items()}
@@ -311,7 +347,8 @@ class GenerationReview:
     def __init__(self):
         self.check = None
 
-    def render(self, text, rate, reference, seed, speed, generate, *, slot=None):
+    def render(self, text, rate, reference, seed, speed, generate, *, slot=None,
+               target_reference=None, peers=(), retry_generate=None):
         first = generate(seed)
         if first is None or not first.shape[-1]:
             return first
@@ -321,16 +358,18 @@ class GenerationReview:
             self.check.report["skipped"] += 1
             return first
 
+        self.check.speaker.peer_paths = peers
+
         def retry():
-            if not reference:
+            if not reference and not target_reference:
                 return None
-            candidate = generate((seed + 1) % (2 ** 31) if seed is not None else None)
+            candidate = (retry_generate or generate)((seed + 1) % (2 ** 31) if seed is not None else None)
             # A dub retry must not introduce or worsen timing overflow.
             if slot and candidate is not None and candidate.shape[-1] > max(first.shape[-1], round(rate * slot)):
                 return None
             return candidate
 
-        return self.check.review(text, first, retry, delivery=(reference, speed, None))
+        return self.check.review(text, first, retry, delivery=(target_reference or reference, speed, None))
 
     def summary(self):
         if self.check is None:

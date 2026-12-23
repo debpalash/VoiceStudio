@@ -32,6 +32,7 @@
     "tip": "Tip: shape the delivery with Emotion below, and add reactions such as laughs or sighs from Insert in the script."
   },
   "cloneQuality": {
+    "initialisms": "Spell common initialisms",
     "title": "Audio quality",
     "size": "About {{size}} MB per minute; varies by engine.",
     "hint16": "Good for listening and sharing.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Couldn't run the self-test. Check that VoiceStudio is still running, then try again."
   },
   "clone": {
+    "blend_voices": "Blend voices",
     "title": "Voice cloning",
     "text_label": "Script",
     "paste": "Paste",
@@ -2074,6 +2076,12 @@
     "lock_identity": "Lock voice identity"
   },
   "stories": {
+    "soundtrack": "Soundtrack",
+    "backgroundMusic": "Background music",
+    "suggestEffects": "Suggest sound effects",
+    "noSoundCues": "No sound cues found.",
+    "addEffect": "Add effect",
+    "cueTime": "Time (s)",
     "title": "Stories Editor",
     "subtitle": "Multi-track audiobook with per-character voices",
     "cast": "Cast",
@@ -3018,6 +3026,11 @@
     "match_duration": "Match source duration",
     "match_duration_hint": "Time-stretch the converted take (pitch preserved) to land near the source clip's length.",
     "keep_delivery": "Keep my delivery",
+    "output_device": "Output device",
+    "virtual_mic_hint": "For calls, select an installed virtual cable output here and its input in the other app. Speech is delayed and phrases may be skipped.",
+    "output_routing_unavailable": "Selected audio device unavailable.",
+    "singing": "Singing voice conversion (RVC)",
+    "singing_hint": "Use isolated vocals. Converts to the trained voice in OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Use headphones. You’ll hear the voice after a short delay.",
     "keep_delivery_hint": "Change only the voice. Your timing, pauses and intonation stay as recorded. Off: the clip is transcribed and re-spoken.",
     "keep_delivery_engine_required": "Keep my delivery needs CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Extend track",
+    "remix": "Remix track",
+    "added_duration": "Added duration: {{seconds}} s",
     "strip": "Strip lyrics and all song metadata",
     "singer": "Singer",
     "personality": "Personality",

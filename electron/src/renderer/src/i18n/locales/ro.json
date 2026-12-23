@@ -32,6 +32,7 @@
     "tip": "Sfat: modelați livrarea cu Emoție de mai jos și adăugați reacții precum râsete sau suspinuri din Inserare în script."
   },
   "cloneQuality": {
+    "initialisms": "Citește abrevierile uzuale pe litere",
     "title": "Calitate audio excelentă",
     "size": "Aproximativ {{size}} MB pe minut; variază în funcție de motor.",
     "hint16": "Bun pentru ascultare și partajare.",
@@ -504,6 +505,7 @@
     "selfTestUnreachable": "Nu am putut rula auto-testul. Verificați că VoiceStudio este încă în funcțiune, apoi încercați din nou."
   },
   "clone": {
+    "blend_voices": "Combină voci",
     "title": "Clonarea vocii",
     "text_label": "Text",
     "paste": "Lipire",
@@ -2085,6 +2087,12 @@
     "lock_identity": "Blocarea identității vocale"
   },
   "stories": {
+    "soundtrack": "Coloană sonoră",
+    "backgroundMusic": "Muzică de fundal",
+    "suggestEffects": "Sugerează efecte sonore",
+    "noSoundCues": "Nu s-au găsit indicii sonore.",
+    "addEffect": "Adaugă efect",
+    "cueTime": "Timp (s)",
     "title": "Editor de povestiri",
     "subtitle": "Audiobook multi-track cu voci per-character",
     "cast": "Distribuție",
@@ -3039,6 +3047,11 @@
     "match_duration": "Potrivirea duratei sursei",
     "match_duration_hint": "Întindeți în timp luarea convertită (pitch păstrat) pentru a ateriza aproape de lungimea clipului sursă.",
     "keep_delivery": "Păstrați livrarea mea",
+    "output_device": "Dispozitiv de ieșire",
+    "virtual_mic_hint": "Pentru apeluri, selectați aici ieșirea unui cablu virtual instalat și intrarea acestuia în cealaltă aplicație. Vorbirea are întârziere și unele fraze pot fi omise.",
+    "output_routing_unavailable": "Dispozitivul audio selectat este indisponibil.",
+    "singing": "Conversia vocii cântate (RVC)",
+    "singing_hint": "Folosiți vocea izolată. Convertește la vocea antrenată din OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Folosește căști. Sunetul are o mică întârziere.",
     "keep_delivery_hint": "Modifică doar vocea, iar sincronizarea, pauzele și intonația rămân așa cum au fost înregistrate. Dezactivat: clipul este transcris și revorbit.",
     "keep_delivery_engine_required": "Păstraţi nevoile mele de livrare CosyVoice 3.",
@@ -4797,6 +4810,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Extinde piesa",
+    "remix": "Remixează piesa",
+    "added_duration": "Durată adăugată: {{seconds}} s",
     "strip": "Elimină versurile și toate metadatele piesei",
     "singer": "Cântăreț",
     "personality": "Personalitate",

@@ -202,7 +202,10 @@ class QwenCUDABackend(TTSBackend):
             raise TTSInputError("This CustomVoice checkpoint cannot apply a delivery direction.")
         speaker = None
         clone_request = None
-        if variant == "base":
+        blend_ref = kw.get("blend_ref_audio")
+        if blend_ref and (variant != "base" or not ref_audio):
+            raise TTSInputError("Voice blending requires two recordings and Qwen3-TTS Base.")
+        if variant == "base" and not blend_ref:
             clone_request = self._clone_request(ref_audio, ref_text)
         elif variant == "voice_design" and not instruct:
             raise TTSInputError("Qwen3-TTS VoiceDesign needs a description of the voice.")
@@ -226,7 +229,16 @@ class QwenCUDABackend(TTSBackend):
             with torch.random.fork_rng(devices=[0], enabled=seed is not None):
                 if seed is not None:
                     torch.manual_seed(seed)
-                if clone_request is not None:
+                if blend_ref:
+                    from engines.qwen3_tts_cuda_subprocess.main import blended_speaker_prompt
+
+                    prompt = blended_speaker_prompt(self._model, ref_audio, blend_ref,
+                                                    float(kw["blend_weight"]), self._prompts)
+                    chunks = self._model.generate_voice_clone_streaming(
+                        text=text, language=language_name, voice_clone_prompt=prompt,
+                        chunk_size=8, non_streaming_mode=True,
+                    )
+                elif clone_request is not None:
                     audio, key = clone_request
                     chunks = self._clone_stream(text, language_name, audio, key, ref_text)
                 elif variant == "voice_design":

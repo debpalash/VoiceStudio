@@ -6,13 +6,15 @@ via ffmpeg, so users can export a small shareable file. Encoding runs through
 `spawn_subprocess` (the Windows-`--reload`-safe helper, #122/#175).
 """
 import asyncio
+import contextlib
 import os
 import re
 import tempfile
 
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
-from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Request
+from api.dependencies import consumer_generation, require_consumer_credential, require_consumer_reads_admin_writes
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
 
 from core.upload_copy import copy_upload
 from services.ffmpeg_utils import find_ffmpeg, spawn_subprocess
@@ -88,3 +90,133 @@ async def stories_encode(
                     os.remove(p)
                 except OSError:
                     pass
+
+
+# The desktop export IPC and browser currently save complete byte buffers.
+# Keep one export bounded until those paths support streaming downloads.
+_MAX_SOUNDTRACK_SECONDS = 7200
+_MAX_SOUNDTRACK_BYTES = 192 * 1024 * 1024
+
+
+class SoundCue(BaseModel):
+    track_id: str = Field(min_length=1, max_length=120)
+    seconds: float = Field(ge=0, le=_MAX_SOUNDTRACK_SECONDS)
+
+
+class Soundtrack(BaseModel):
+    narration: str = Field(pattern=r"^(story|audiobook)_[A-Za-z0-9_-]{1,64}\.(mp3|m4b)$")
+    music: str | None = Field(None, max_length=120)
+    music_gain: float = Field(0.25, ge=0, le=1)
+    effects: list[SoundCue] = Field(default_factory=list, max_length=50)
+
+
+def soundtrack_command(ffmpeg: str, narration: str, music: str | None,
+                       music_gain: float, effects: list[tuple[str, float]], dest: str) -> list[str]:
+    """Loop and duck the bed under narration, then overlay timed effects."""
+    cmd = [ffmpeg, "-nostdin", "-v", "error", "-i", narration]
+    stereo = "aresample=48000,aformat=channel_layouts=stereo"
+    filters = [f"[0:a]{stereo}[voice]"]
+    tracks = ["[voice]"]
+    index = 1
+    if music:
+        cmd.extend(["-stream_loop", "-1", "-i", music])
+        filters.extend([
+            "[voice]asplit=2[narration][voice_side];[voice_side]apad[sidechain]",
+            f"[{index}:a]{stereo},volume={music_gain:g}[bed]",
+            "[bed][sidechain]sidechaincompress=threshold=0.025:ratio=8:attack=15:release=350[ducked]",
+        ])
+        tracks = ["[narration]", "[ducked]"]
+        index += 1
+    for offset, (path, seconds) in enumerate(effects):
+        cmd.extend(["-i", path])
+        label = f"effect{offset}"
+        filters.append(f"[{index + offset}:a]{stereo},volume=0.35[{label}audio]")
+        if seconds > 0:
+            # adelay allocates a delay buffer proportional to the timestamp.
+            # Stream silence instead so a cue late in a book stays bounded.
+            filters.extend([
+                f"anullsrc=r=48000:cl=stereo:d={seconds:.3f}[{label}silence]",
+                f"[{label}silence][{label}audio]concat=n=2:v=0:a=1[{label}]",
+            ])
+            tracks.append(f"[{label}]")
+        else:
+            tracks.append(f"[{label}audio]")
+    filters.append(
+        f"{''.join(tracks)}amix=inputs={len(tracks)}:duration=first:normalize=0,"
+        "alimiter=level=false:limit=0.98:latency=1[out]"
+    )
+    # Preserve chapter/metadata from the narration and its preferred container.
+    codec = ["-c:a", "libmp3lame", "-b:a", "192k"] if dest.endswith(".mp3") else ["-c:a", "aac", "-b:a", "192k"]
+    return cmd + ["-filter_complex", ";".join(filters), "-map", "[out]", "-map_metadata", "0",
+                  "-map_chapters", "0", *codec, dest]
+
+
+def soundtrack_sources(body: Soundtrack):
+    from api.routers.generation import _safe_output_path
+    from api.routers.music import export_source
+    from core.db import db_conn
+
+    narration = _safe_output_path(body.narration)
+    if not narration or not os.path.isfile(narration):
+        raise HTTPException(404, "Narration audio not found")
+    music = str(export_source(body.music)[0]) if body.music else None
+    effects = []
+    if body.effects:
+        with db_conn() as conn:
+            for cue in body.effects:
+                row = conn.execute(
+                    "SELECT audio_path FROM generation_history WHERE id=? AND mode='sfx'", (cue.track_id,)
+                ).fetchone()
+                path = _safe_output_path(row["audio_path"]) if row else None
+                if not path or not os.path.isfile(path):
+                    raise HTTPException(404, "Sound effect not found")
+                effects.append((path, cue.seconds))
+    return narration, music, effects
+
+
+@router.post("/stories/soundtrack", response_class=FileResponse,
+             dependencies=[Depends(require_consumer_credential)])
+@consumer_generation
+async def stories_soundtrack(body: Soundtrack, request: Request):
+    """Export a dialogue-aware soundtrack without replacing the narration."""
+    from services.ffmpeg_utils import probe_audio_duration, run_ffmpeg
+    from starlette.background import BackgroundTask
+
+    if not body.music and not body.effects:
+        raise HTTPException(422, "Choose music or sound effects")
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise HTTPException(503, "FFmpeg is required for soundtrack mixing")
+    narration, music, effects = await asyncio.to_thread(soundtrack_sources, body)
+    seconds = await asyncio.to_thread(probe_audio_duration, narration)
+    if not seconds or seconds > _MAX_SOUNDTRACK_SECONDS:
+        raise HTTPException(422, "Soundtrack exports require narration up to two hours.")
+    if any(cue.seconds >= seconds for cue in body.effects):
+        raise HTTPException(422, "Every sound effect must start within the narration.")
+    folder = tempfile.TemporaryDirectory(prefix="vs-soundtrack-")
+    ext = os.path.splitext(body.narration)[1]
+    path = os.path.join(folder.name, f"soundtrack{ext}")
+    job = asyncio.create_task(run_ffmpeg(soundtrack_command(
+        ffmpeg, narration, music, body.music_gain, effects, path,
+    )))
+    try:
+        while not job.done():
+            if await request.is_disconnected():
+                raise HTTPException(499, "Client disconnected")
+            await asyncio.wait({job}, timeout=0.5)
+        code, _, _ = job.result()
+        if code or not os.path.isfile(path):
+            raise HTTPException(500, "Soundtrack mixing failed")
+        if os.path.getsize(path) > _MAX_SOUNDTRACK_BYTES:
+            raise HTTPException(413, "Soundtrack export is too large.")
+        return FileResponse(
+            path, media_type="audio/mpeg" if ext == ".mp3" else "audio/mp4",
+            filename=f"soundtrack{ext}", background=BackgroundTask(folder.cleanup),
+        )
+    except BaseException:
+        if not job.done():
+            job.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await job
+        folder.cleanup()
+        raise

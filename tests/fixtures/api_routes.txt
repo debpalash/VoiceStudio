@@ -274,6 +274,7 @@ POST /clean-audio
 POST /community/items/{item_id}/use
 POST /convert
 POST /convert/preview
+POST /convert/singing
 POST /demo/dubbing/download
 POST /design/describe
 POST /dictation/import
@@ -380,6 +381,7 @@ POST /pronunciation/parse-pls
 POST /pronunciation/test
 POST /setup/warmup
 POST /stories/encode
+POST /stories/soundtrack
 POST /system/crash/ack
 POST /system/diagnostic-bundle
 POST /system/flush-memory

@@ -32,6 +32,7 @@
     "tip": "Tipp: Gestalten Sie den Vortrag unten mit „Emotion“ und fügen Sie über „Einfügen“ im Skript Reaktionen wie Lachen oder Seufzen hinzu."
   },
   "cloneQuality": {
+    "initialisms": "Gängige Kürzel buchstabieren",
     "title": "Audioqualität",
     "size": "Etwa {{size}} MB pro Minute; je nach Modell.",
     "hint16": "Gut zum Anhören und Teilen.",
@@ -570,6 +571,7 @@
     "working": "Wird verarbeitet…"
   },
   "clone": {
+    "blend_voices": "Stimmen mischen",
     "text_label": "Text",
     "paste": "Einfügen",
     "paste_failed": "Der Zugriff auf die Zwischenablage wurde blockiert. Füge den Inhalt mit der Tastatur direkt ins Textfeld ein.",
@@ -1872,6 +1874,12 @@
     "not_found_body": "Diese Adresse passt zu keiner Seite in VoiceStudio."
   },
   "stories": {
+    "soundtrack": "Tonspur",
+    "backgroundMusic": "Hintergrundmusik",
+    "suggestEffects": "Soundeffekte vorschlagen",
+    "noSoundCues": "Keine Geräuschhinweise gefunden.",
+    "addEffect": "Effekt hinzufügen",
+    "cueTime": "Zeit (s)",
     "title": "Story-Editor",
     "subtitle": "Mehrspuriges Hörbuch mit Stimmen pro Charakter",
     "cast": "Besetzung",
@@ -2917,6 +2925,11 @@
     "match_duration": "Quelldauer angleichen",
     "match_duration_hint": "Streckt das Ergebnis zeitlich (Tonhöhe bleibt erhalten), damit es etwa so lang wird wie der Quellclip.",
     "keep_delivery": "Meinen Vortrag beibehalten",
+    "output_device": "Ausgabegerät",
+    "virtual_mic_hint": "Für Anrufe hier den Ausgang eines installierten virtuellen Kabels und in der anderen App dessen Eingang wählen. Sprache wird verzögert, einzelne Phrasen können entfallen.",
+    "output_routing_unavailable": "Das ausgewählte Audiogerät ist nicht verfügbar.",
+    "singing": "Gesangsstimmenumwandlung (RVC)",
+    "singing_hint": "Isolierten Gesang verwenden. Wandelt in die trainierte Stimme aus OMNIVOICE_RVC_MODEL um.",
     "mic_preview_hint": "Verwende wegen der Tonverzögerung Kopfhörer.",
     "keep_delivery_hint": "Nur die Stimme ändert sich. Timing, Pausen und Betonung bleiben wie aufgenommen. Aus: Der Clip wird transkribiert und neu gesprochen.",
     "keep_delivery_engine_required": "„Meinen Vortrag beibehalten“ benötigt CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Original"
   },
   "music": {
+    "extend": "Titel verlängern",
+    "remix": "Titel remixen",
+    "added_duration": "Zusätzliche Dauer: {{seconds}} s",
     "strip": "Liedtext und alle Song-Metadaten entfernen",
     "singer": "Gesang",
     "personality": "Persönlichkeit",

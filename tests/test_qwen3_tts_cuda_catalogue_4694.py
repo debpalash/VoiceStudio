@@ -281,3 +281,52 @@ def test_installed_base_worker_does_not_override_configured_variant(monkeypatch,
     monkeypatch.setenv("VOICESTUDIO_QWEN_CUDA_MODEL", str(tmp_path))
     monkeypatch.setattr(engine, "own_venv_python", lambda: tmp_path / "python")
     assert tts_backend._effective_backend_class("qwen3-tts", QwenCUDABackend) is QwenCUDABackend
+
+
+def test_sidecar_blend_uses_interpolated_prompt_without_reference_transcript(tmp_path):
+    from types import SimpleNamespace
+    import torch
+
+    spec = importlib.util.spec_from_file_location("qwen3_sidecar_blend", _MAIN)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    first, second = tmp_path / "a.wav", tmp_path / "b.wav"
+    sf.write(first, np.full(24000, .1, dtype=np.float32), 24000)
+    sf.write(second, np.full(24000, .4, dtype=np.float32), 24000)
+    calls = []
+
+    def encode(*, ref_audio, x_vector_only_mode):
+        assert x_vector_only_mode is True
+        samples, _ = ref_audio
+        vector = torch.tensor([1., 2.]) if samples.mean() < .2 else torch.tensor([3., 4.])
+        return [SimpleNamespace(ref_spk_embedding=vector)]
+
+    def stream(**kw):
+        calls.append(kw)
+        yield np.array([.2], dtype=np.float32), 24000, {}
+
+    module._MODEL = SimpleNamespace(model=SimpleNamespace(create_voice_clone_prompt=encode),
+                                    generate_voice_clone_streaming=stream)
+    module._MODEL_DIR = str(tmp_path)
+    out = io.BytesIO()
+    module._handle_synthesize({
+        "text": "hello", "ref_audio": str(first), "blend_ref_audio": str(second),
+        "blend_weight": .5, "model_dir": str(tmp_path),
+    }, out)
+    assert _frames(out.getvalue())[-1]["op"] == "audio"
+    prompt = calls[0]["voice_clone_prompt"]
+    torch.testing.assert_close(prompt["ref_spk_embedding"][0], torch.tensor([2., 3.]))
+    assert prompt["ref_code"] == [None]
+
+
+def test_blending_rejects_oversized_reference_before_encoder(tmp_path):
+    from collections import OrderedDict
+    from unittest.mock import Mock
+    from engines.qwen3_tts_cuda_subprocess.main import blended_speaker_prompt
+
+    ref = tmp_path / "long.wav"
+    sf.write(ref, np.zeros(76 * 8000, dtype=np.float32), 8000)
+    encoder = Mock()
+    with pytest.raises(ValueError, match="1 and 75 seconds"):
+        blended_speaker_prompt(encoder, str(ref), str(ref), .5, OrderedDict())
+    encoder.model.create_voice_clone_prompt.assert_not_called()

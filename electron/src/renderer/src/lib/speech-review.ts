@@ -19,11 +19,10 @@ export function announceSpeechReview(value: unknown) {
   )
     return;
   const parts: string[] = [];
-  if (checked && count(quality) && quality <= 100) {
+  if (checked && count(quality) && quality <= 100)
     parts.push(`${tr('performanceProfile.quality')} · ${quality}/100`);
-    if (count(voice_checked) && voice_checked <= checked)
-      parts.push(`${tr('nav.voice')} · ${voice_checked}/${checked}`);
-  }
+  if (checked && count(voice_checked) && voice_checked <= checked)
+    parts.push(`${tr('nav.voice')} · ${voice_checked}/${checked}`);
   if (flagged) parts.push(tr('dub.qc_result', { flagged, total: checked }));
   if (replaced) parts.push(`${tr('audiobook.retaken')} ${replaced}`);
   if (skipped) parts.push(`${tr('audiobook.skipped')} ${skipped}`);

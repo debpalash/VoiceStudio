@@ -27,9 +27,19 @@ def client():
     return TestClient(app)
 
 
-def _recommend(client, tags: list[str]) -> dict:
+def _recommend(client, tags: list[str], **overrides) -> dict:
     from api.routers.setup import models as setup_models
-    with patch.object(setup_models, "_current_platform_tags", return_value=tags):
+    family = "mps" if "darwin-arm64" in tags else "rocm" if "rocm" in tags else "cuda" if "cuda" in tags else "cpu"
+    hardware = {
+        "device": family,
+        "vram_gb": 12.0 if family in {"cuda", "rocm"} else None,
+        "ram_gb": 32.0,
+        "probe_ok": True,
+        **overrides,
+    }
+    with patch.object(setup_models, "_current_platform_tags", return_value=tags), patch(
+        "services.performance_budget.hardware_snapshot", return_value=hardware
+    ):
         r = client.get("/setup/recommendations")
     assert r.status_code == 200
     return r.json()
@@ -123,3 +133,29 @@ def test_missing_speech_worker_curates_onnx(client, monkeypatch, tmp_path):
     ids = _ids(_recommend(client, ["linux", "linux-x86_64", "cpu"]))
     assert "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8" in ids
     assert "handy-computer/parakeet-tdt-0.6b-v3-gguf" not in ids
+
+
+
+def test_low_vram_cuda_curates_smaller_whisper_and_reports_working_memory(client):
+    payload = _recommend(client, ["linux", "linux-x86_64", "cuda"], vram_gb=4.0, ram_gb=16.0)
+    models = {model["repo_id"]: model for model in payload["models"]}
+    assert "Systran/faster-whisper-small" in models
+    assert "deepdml/faster-whisper-large-v3-turbo-ct2" in models
+    assert "Systran/faster-whisper-large-v3" not in models
+    assert models["Systran/faster-whisper-small"]["memory_estimate"]["vram_gb"] == 1.5
+    assert models["deepdml/faster-whisper-large-v3-turbo-ct2"]["memory_estimate"]["vram_gb"] == 3
+    assert models["KittenML/kitten-tts-mini-0.8"]["memory_estimate"]["vram_gb"] == 0
+    assert models["k2-fsa/OmniVoice"]["required"]
+
+
+def test_apple_silicon_does_not_count_unified_memory_as_vram(client):
+    payload = _recommend(client, ["darwin", "darwin-arm64"], ram_gb=8.0)
+    models = {model["repo_id"]: model for model in payload["models"]}
+    assert models["mlx-community/whisper-large-v3-turbo"]["memory_estimate"] == {
+        "ram_gb": 3, "vram_gb": None,
+    }
+
+
+def test_unknown_hardware_preserves_curated_options(client):
+    payload = _recommend(client, ["linux", "linux-x86_64", "cuda"], vram_gb=1.0, probe_ok=False)
+    assert "Systran/faster-whisper-large-v3" in _ids(payload)

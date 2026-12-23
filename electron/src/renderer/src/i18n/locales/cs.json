@@ -32,6 +32,7 @@
     "tip": "Tip: vytvořte doručení pomocí Emoce níže a přidejte reakce, jako je smích nebo povzdech, z Insert ve skriptu."
   },
   "cloneQuality": {
+    "initialisms": "Hláskovat běžné zkratky",
     "title": "Kvalita zvuku",
     "size": "Přibližně {{size}} MB za minutu; liší se podle motoru.",
     "hint16": "Dobré pro poslech a sdílení.",
@@ -508,6 +509,7 @@
     "selfTestUnreachable": "Zkontrolujte, zda VoiceStudio stále běží, a zkuste to znovu."
   },
   "clone": {
+    "blend_voices": "Míchat hlasy",
     "title": "Klonování hlasu",
     "text_label": "Skript",
     "paste": "Vložit",
@@ -2096,6 +2098,12 @@
     "lock_identity": "Zamknout hlasovou identitu"
   },
   "stories": {
+    "soundtrack": "Zvukový doprovod",
+    "backgroundMusic": "Hudba na pozadí",
+    "suggestEffects": "Navrhnout zvukové efekty",
+    "noSoundCues": "Nebyly nalezeny zvukové podněty.",
+    "addEffect": "Přidat efekt",
+    "cueTime": "Čas (s)",
     "title": "Editor příběhů",
     "subtitle": "Vícestopá audiokniha s hlasy jednotlivých postav",
     "cast": "Hlasové obsazení",
@@ -3060,6 +3068,11 @@
     "match_duration": "Shoda zdroje trvání",
     "match_duration_hint": "Časově roztáhněte převedený take (se zachovanou výškou tónu) tak, aby se přiblížil délce zdrojového klipu.",
     "keep_delivery": "Udržovat mou dodávku",
+    "output_device": "Výstupní zařízení",
+    "virtual_mic_hint": "Pro hovory zde vyberte výstup instalovaného virtuálního kabelu a v druhé aplikaci jeho vstup. Řeč má zpoždění a některé fráze mohou být vynechány.",
+    "output_routing_unavailable": "Vybrané zvukové zařízení není dostupné.",
+    "singing": "Převod zpěvního hlasu (RVC)",
+    "singing_hint": "Použijte izolované vokály. Převádí na hlas natrénovaný v OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Kvůli zpoždění zvuku použijte sluchátka.",
     "keep_delivery_hint": "Změňte pouze hlas, časování, pauzy a intonace zůstanou stejné jako v nahrávce. Vypnuto: Klip se přepíše a znovu se přemluví.",
     "keep_delivery_engine_required": "Uložit mé potřeby doručení CosyVoice 3.",
@@ -4823,6 +4836,9 @@
     "res_original": "Originál"
   },
   "music": {
+    "extend": "Prodloužit skladbu",
+    "remix": "Remixovat skladbu",
+    "added_duration": "Přidaná délka: {{seconds}} s",
     "strip": "Odstranit text a všechna metadata skladby",
     "singer": "Zpěvák",
     "personality": "Osobnost",

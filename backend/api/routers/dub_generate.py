@@ -1287,7 +1287,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         if req.verify_speech:
             from services.narration_check import GenerationReview
             review = GenerationReview()
-            checkpoint_context["verify_speech"] = True
+            checkpoint_context["verify_speech"] = 2
         checkpoints = SpeechCheckpoints(os.path.dirname(dub_seg_path(job_id, "checkpoint")),
                                         engine_id, backend.sample_rate, checkpoint_context)
         checkpoint_state["cache"] = checkpoints
@@ -1321,6 +1321,19 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         # every segment of that speaker for the whole run.
         voice_match = "consistent" if strategy == "narration" else (req.voice_match or "per_line").lower()
         _consistent_ref_memo: dict = {}
+        review_peers = {}
+        if review is not None and voice_match != "source_slice":
+            # Resolve the comparison cast once, keeping references pinned for
+            # the render. Limit optional cross-speaker checks to 32 speakers.
+            keys = dict.fromkeys(
+                auto_profile_id(row.get("speaker_id") or "Speaker 1")[len("auto:"):]
+                for row in job.get("segments") or [] if isinstance(row, dict)
+            )
+            for key in list(keys)[:32]:
+                info = resolve_consistent_ref(job, key, _consistent_ref_memo)
+                path = info.get("ref_audio") if info else None
+                if path and os.path.isfile(path):
+                    review_peers[key] = voice_lease.hold(path)
         own_refs: dict[str, dict] = {}
         # Spoken rows without their own source clip, by index. They are never
         # synthesized or filled; a track with any of them is not published.
@@ -1541,6 +1554,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             ref_hash = dub_resume.hash_reference_file(ref_audio, _ref_hash_memo)
             if ref_audio and ref_hash is None:
                 return None
+            quality_refs = [prepared.get("review_reference"), *prepared.get("review_peers", ())]
+            quality_hashes = [dub_resume.hash_reference_file(path, _ref_hash_memo) for path in quality_refs if path]
+            if any(value is None for value in quality_hashes):
+                return None
             identity = getattr(backend, "model_identity", None)
             return dub_resume.build_key({
                 "engine": engine_id,
@@ -1551,8 +1568,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "own_mastering": bool(getattr(backend, "applies_own_mastering", False)),
                 "track_lang": lang_code,
                 "voice_match": voice_match,
-                **({"verify_speech": True} if review else {}),
+                **({"verify_speech": 2} if review else {}),
                 "ref_sha256": ref_hash,
+                **({"review_refs": quality_hashes, "review_ref_text": prepared.get("review_ref_text")}
+                   if quality_hashes else {}),
                 # The saved audio carries (or lacks) the provenance mark and
                 # the mastering/effect chain it was rendered with (#1169).
                 "watermark": bool(will_mark()),
@@ -1675,7 +1694,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             return dub_resume.build_key({
                 **args,
                 "window": [segment.start, segment.end],
-                **({"verify_speech": True} if review else {}),
+                **({"verify_speech": 2} if review else {}),
                 "ref_sha256": ref_hash,
                 "ref_text": ref.get("ref_text"),
                 "engine": engine_id,
@@ -1863,6 +1882,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # potentially hundreds of segment clips). cache_ref=False =
                 # "encode it, don't let it displace anything".
                 ref_single_use = False
+                review_speaker = None
 
                 # Auto-clones extracted from the source video during prepare
                 # (see services/speaker_clone.py) live at job["speaker_clones"]
@@ -1889,8 +1909,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     # CROSS binding (sid != this segment) can only come from an
                     # explicit request — honour its clip unchanged.
                     _consistent_alt = None
+                    if sid == str(effective_seg_id):
+                        review_speaker = _speaker_key_for_segment(job, sid)
                     if voice_match == "consistent" and sid == str(effective_seg_id):
-                        _spk_key = _speaker_key_for_segment(job, sid)
+                        _spk_key = review_speaker
                         if _spk_key:
                             _consistent_alt = resolve_consistent_ref(
                                 job, _spk_key, _consistent_ref_memo
@@ -1908,6 +1930,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
                 elif profile_id and profile_id.startswith("auto:"):
                     key = profile_id[len("auto:"):]
+                    review_speaker = key
                     if voice_match == "consistent":
                         # ONE reference per speaker for the whole dub: the
                         # pooled per-speaker clone, else the deterministic
@@ -2004,6 +2027,25 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     ref_audio, job_id=job_id, seg_id=effective_seg_id, where="dub render",
                 ))
 
+                # Keep the line-specific prosody on the first take, but verify
+                # its identity against the assigned speaker's shared reference.
+                # Explicit source slices/cross bindings keep their own reference.
+                correction_ref = None
+                correction_text = None
+                peers = ()
+                if review is not None and review_speaker is not None:
+                    canonical = resolve_consistent_ref(job, review_speaker, _consistent_ref_memo)
+                    if canonical and canonical.get("ref_audio"):
+                        path = canonical["ref_audio"]
+                        if os.path.isfile(path):
+                            correction_ref = voice_lease.hold(path)
+                            correction_text = canonical.get("ref_text")
+                    if correction_ref:
+                        peers = tuple(dict.fromkeys(
+                            path for key, path in review_peers.items()
+                            if key != review_speaker and path != correction_ref
+                        ))
+
                 prepared = {
                         "text": text,
                         "language": lang if lang != "Auto" else None,
@@ -2020,6 +2062,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         "effect_preset": effect_preset or "broadcast",
                         "seed": used_seed,
                     }
+                if correction_ref:
+                    prepared["review_reference"] = correction_ref
+                    prepared["review_ref_text"] = correction_text
+                    prepared["review_peers"] = peers
                 if prepare_only:
                     return prepared
                 if reuse_checkpoints and str(effective_seg_id) not in forced_speech_ids:
@@ -2034,11 +2080,12 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     return audio
 
                 def synthesize(steps):
-                    def generate(seed):
+                    def generate(seed, *, corrected=False):
                         return backend.generate(
                             text=text, language=lang if lang != "Auto" else None,
-                            ref_audio=ref_audio, ref_text=ref_text,
-                            cache_ref=not ref_single_use,
+                            ref_audio=correction_ref if corrected else ref_audio,
+                            ref_text=correction_text if corrected else ref_text,
+                            cache_ref=corrected or not ref_single_use,
                             instruct=instruct_str if instruct_str else None,
                             duration=dur_s, num_step=steps, guidance_scale=cfg,
                             speed=spd, denoise=True, postprocess_output=_job_postprocess,
@@ -2047,8 +2094,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
                     if review is None:
                         return generate(used_seed)
-                    return review.render(text, backend.sample_rate, ref_audio, used_seed, spd,
-                                         generate, slot=seg.end - seg.start)
+                    return review.render(
+                        text, backend.sample_rate, ref_audio, used_seed, spd, generate,
+                        slot=seg.end - seg.start, target_reference=correction_ref, peers=peers,
+                        retry_generate=(lambda seed: generate(seed, corrected=True)) if correction_ref else None,
+                    )
 
                 try:
                     audio_out = synthesize(nstep)

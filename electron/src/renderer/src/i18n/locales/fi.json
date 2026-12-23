@@ -32,6 +32,7 @@
     "tip": "Vinkki: muotoile toimitus alla olevan Tunne-kohdan avulla ja lisää komentosarjaan reaktioita, kuten naurua tai huokauksia, Lisää-kohdasta."
   },
   "cloneQuality": {
+    "initialisms": "Tavaa yleiset lyhenteet",
     "title": "Äänenlaatu",
     "size": "Noin {{size}} MB minuutissa; vaihtelee moottorin mukaan.",
     "hint16": "Hyvä kuunteluun ja jakamiseen.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Tarkista, että VoiceStudio on edelleen käynnissä, ja yritä sitten uudelleen."
   },
   "clone": {
+    "blend_voices": "Yhdistä ääniä",
     "title": "Äänen kloonaus",
     "text_label": "Komentosarja",
     "paste": "Liitä",
@@ -2074,6 +2076,12 @@
     "lock_identity": "Lukitse ääniidentiteetti"
   },
   "stories": {
+    "soundtrack": "Ääniraita",
+    "backgroundMusic": "Taustamusiikki",
+    "suggestEffects": "Ehdota äänitehosteita",
+    "noSoundCues": "Äänivihjeitä ei löytynyt.",
+    "addEffect": "Lisää tehoste",
+    "cueTime": "Aika (s)",
     "title": "Tarinaeditori",
     "subtitle": "Moniraidan äänikirja, jossa on hahmokohtaisia ääniä",
     "cast": "Roolitus",
@@ -3018,6 +3026,11 @@
     "match_duration": "Sovita alkuperäiseen kestoon",
     "match_duration_hint": "Venytä muunnetun otoksen aikaa (äänenkorkeus säilytetään) niin, että se laskeutuu lähelle lähdeleikkeen pituutta.",
     "keep_delivery": "Pidä toimitukseni",
+    "output_device": "Lähtölaite",
+    "virtual_mic_hint": "Valitse puheluita varten tästä asennetun virtuaalikaapelin lähtö ja toisesta sovelluksesta sen tulo. Puhe viivästyy ja ilmauksia voi jäädä väliin.",
+    "output_routing_unavailable": "Valittu äänilaite ei ole käytettävissä.",
+    "singing": "Lauluäänen muunnos (RVC)",
+    "singing_hint": "Käytä eristettyä lauluraitaa. Muuntaa OMNIVOICE_RVC_MODEL-mallin koulutettuun ääneen.",
     "mic_preview_hint": "Käytä kuulokkeita. Äänessä on pieni viive.",
     "keep_delivery_hint": "Muuta vain ääntä, ja ajoitus, tauot ja intonaatio säilyvät tallennettuina. Pois päältä: leike transkriboidaan ja puhutaan uudelleen.",
     "keep_delivery_engine_required": "Säilytä toimitustarpeeni CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Alkuperäinen"
   },
   "music": {
+    "extend": "Pidennä kappaletta",
+    "remix": "Remiksaa kappale",
+    "added_duration": "Lisätty kesto: {{seconds}} s",
     "strip": "Poista sanoitukset ja kaikki kappaleen metatiedot",
     "singer": "Laulaja",
     "personality": "Persoonallisuus",

@@ -1100,3 +1100,62 @@ def test_mic_preview_marks_audio_without_history(client, monkeypatch, profile):
     assert count() == before
     assert preview(15).status_code == 422
     assert len(vc.vc_calls) == 1
+
+
+def test_singing_conversion_uses_configured_voice_and_shared_finalizer(monkeypatch):
+    import numpy as np
+    from fastapi import UploadFile
+    from api.routers import generation, voice_convert
+    from services import model_manager, rvc, voice_conversion
+
+    cfg = {"model_path": "configured-singer.pth"}
+    monkeypatch.setattr(rvc, "singing_model_config", lambda: cfg)
+
+    async def decode(path, rate, **kwargs):
+        assert os.path.isfile(path)
+        return np.full(rate, 0.1, dtype=np.float32)
+
+    def convert(source, target, supplied_config):
+        assert os.path.isfile(source) and not os.path.exists(target)
+        assert supplied_config == cfg
+        return torch.full((1, 32000), 0.2), 32000
+
+    async def render(job, **kwargs):
+        return job()
+
+    async def finalize(waveform, sample_rate, **kwargs):
+        assert waveform.shape == (1, 32000) and sample_rate == 32000
+        assert kwargs["history_mode"] == "convert"
+        assert kwargs["resolved_profile_id"] is None
+        assert not kwargs.get("already_marked", False)
+        return waveform, {"id": "take", "filename": "take.wav", "duration": 1, "gen_time": 1}
+
+    monkeypatch.setattr(voice_conversion, "decode_mono", decode)
+    monkeypatch.setattr(rvc, "convert_singing", convert)
+    monkeypatch.setattr(model_manager, "run_on_gpu_pool_guarded", render)
+    monkeypatch.setattr(generation, "_finalize_generation", finalize)
+    result = asyncio.run(voice_convert.singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename="vocals.wav")))
+    assert result["engine"] == "rvc" and result["audio_url"] == "/audio/take.wav"
+
+
+def test_singing_conversion_requires_local_rvc_setup(monkeypatch):
+    from fastapi import UploadFile
+    from services import rvc
+
+    monkeypatch.delenv("OMNIVOICE_RVC_MODEL", raising=False)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(_vc_mod().singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename="vocals.wav")))
+    assert exc.value.status_code == 409
+    assert "OMNIVOICE_RVC_MODEL" in exc.value.detail
+
+
+def test_singing_conversion_checks_base_weights_before_import(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from services import rvc
+
+    model = tmp_path / "voice.pth"
+    model.touch()
+    monkeypatch.setenv("OMNIVOICE_RVC_MODEL", str(model))
+    monkeypatch.setattr(rvc.importlib.util, "find_spec", lambda _: SimpleNamespace(submodule_search_locations=[str(tmp_path)]))
+    with pytest.raises(LookupError, match="base models"):
+        rvc.singing_model_config()

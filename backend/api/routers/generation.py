@@ -4,6 +4,7 @@ import re
 import uuid
 import time
 import random
+import math
 import asyncio
 import tempfile
 import contextlib
@@ -271,10 +272,11 @@ def _ref_upload_suffix(filename: Optional[str]) -> str:
 
 
 class _TempReferenceLease:
-    """Delete a request-owned reference once every abandoned reader drains."""
+    """Release request-owned references once every abandoned reader drains."""
 
-    def __init__(self, path: str):
+    def __init__(self, path: str | None, *, on_cleanup=None):
         self.path = path
+        self._on_cleanup = on_cleanup
         self._lock = threading.Lock()
         self._active = 0
         self._request_done = False
@@ -308,8 +310,7 @@ class _TempReferenceLease:
                 self._deleted = True
                 delete = True
         if delete:
-            with contextlib.suppress(OSError):
-                os.remove(self.path)
+            self._cleanup()
 
     def finish_request(self) -> None:
         delete = False
@@ -319,8 +320,15 @@ class _TempReferenceLease:
                 self._deleted = True
                 delete = True
         if delete:
+            self._cleanup()
+
+
+    def _cleanup(self):
+        if self.path:
             with contextlib.suppress(OSError):
                 os.remove(self.path)
+        if self._on_cleanup:
+            self._on_cleanup()
 
 
 async def _run_with_reference_lease(lease, factory):
@@ -1626,7 +1634,7 @@ def _run_backend_inference(
     max_chunk_chars=None, crossfade_ms=None, *, t_shift=None,
     layer_penalty_factor=None, position_temperature=None,
     class_temperature=None, dropped_sink=None, preset_voice=None,
-    emotion_kwargs=None, joins=None, review=None,
+    emotion_kwargs=None, joins=None, review=None, blend_kwargs=None,
 ):
     """Engine-aware twin of :func:`_run_inference` (issue #312).
 
@@ -1654,6 +1662,8 @@ def _run_backend_inference(
             gen_kwargs["voice"] = preset_voice
         if emotion_kwargs and (getattr(backend, "supports_emotion", False) or getattr(backend, "emotion_presets", ())):
             gen_kwargs.update(emotion_kwargs)
+        if blend_kwargs:
+            gen_kwargs.update(blend_kwargs)
         native_proxy = bool(
             getattr(backend, "supports_native_omnivoice_controls", False)
         )
@@ -1686,7 +1696,7 @@ def _run_backend_inference(
 
             if review is None:
                 return generate(used_seed)
-            return review.render(chunk, sr, ref_audio_path, used_seed, pace, generate)
+            return review.render(chunk, sr, None if blend_kwargs else ref_audio_path, used_seed, pace, generate)
 
         if has_pause:
             def _gen_span(span_text, chunk_index=None, speed_factor=None):
@@ -2179,6 +2189,7 @@ async def generate_speech(
     class_temperature: Optional[float] = Form(None),
     # IndexTTS2 cloning: emotion timbre is independent of the speaker reference.
     # Optional; existing engines and requests retain their previous behavior.
+    emo_profile_id: Optional[str] = Form(None, max_length=128),
     emo_text: Optional[str] = Form(None, max_length=500),
     emo_alpha: Optional[float] = Form(None, ge=0.0, le=1.0),
     emo_vector: Optional[str] = Form(None),
@@ -2186,6 +2197,8 @@ async def generate_speech(
     # exactly as the full render applies it; ignored by engines without emotion.
     emotion: Optional[str] = Form(None, max_length=200),
     profile_id: Optional[str] = Form(None),
+    blend_profile_id: Optional[str] = Form(None, max_length=128),
+    blend_weight: Optional[float] = Form(None, gt=0, lt=1),
     seed: Optional[int] = Form(None),
     effect_preset: str = Form("broadcast"),
     wav_bits: Literal["16", "24", "32"] = Form("16"),
@@ -2208,6 +2221,7 @@ async def generate_speech(
     # OMNIVOICE_PRONUNCIATION env var can disable it for power users. Omitting it
     # with an empty dictionary is byte-identical to legacy behavior.
     pronounce: bool = Form(True),
+    spell_initialisms: bool = Form(False),
     # Streaming preview: when true, the response is application/x-ndjson —
     # one JSON event per line ("start" → N × "chunk" (base64 PCM16 preview of
     # each text chunk, playable the moment it arrives) → "done" with the saved
@@ -2283,20 +2297,23 @@ async def generate_speech(
     # without this capability, or send conflicting emotion sources.
     import math
 
+    emo_profile_id = emo_profile_id if isinstance(emo_profile_id, str) else None
     emotion_vector = _parse_emotion_vector(emo_vector)
     emotion_text = (emo_text or "").strip() or None
     if emo_alpha is not None and not math.isfinite(emo_alpha):
         raise HTTPException(status_code=422, detail="Emotion strength must be finite.")
+    if emo_profile_id and (emotion_text or emotion_vector is not None or (emotion or "").strip()):
+        raise HTTPException(status_code=422, detail="Choose a single emotion source.")
     if emotion_text and emotion_vector is not None:
         raise HTTPException(
             status_code=422, detail="Choose an emotion description OR an emotion vector."
         )
     # A line's emotion (#3422) takes the strength just as a description does.
-    if emo_alpha is not None and not emotion_text and not (emotion or "").strip():
+    if emo_alpha is not None and not (emotion_text or emo_profile_id or (emotion or "").strip()):
         raise HTTPException(
-            status_code=422, detail="Emotion strength requires an emotion description."
+            status_code=422, detail="Emotion strength requires a description or recording."
         )
-    if (emotion_text or emotion_vector is not None) and not getattr(
+    if (emo_profile_id or emotion_text or emotion_vector is not None) and not getattr(
         backend_cls, "supports_emotion", False
     ):
         raise HTTPException(
@@ -2310,12 +2327,50 @@ async def generate_speech(
         if not 2 <= num_step <= 64:
             raise HTTPException(status_code=422, detail="Caramel-2 requires 2 to 64 steps.")
         emotion_kwargs.update(best_of=caramel_best_of, schedule=caramel_schedule)
-    if emotion_vector is not None:
+    if emo_profile_id:
+        with db_conn() as conn:
+            source = conn.execute(
+                "SELECT is_locked, locked_audio_path, ref_audio_path FROM voice_profiles WHERE id=?",
+                (emo_profile_id,),
+            ).fetchone()
+        clip = None
+        if source:
+            locked = source["is_locked"] and source["locked_audio_path"]
+            clip = contained_join(VOICES_DIR, locked or source["ref_audio_path"])
+        if not clip or not os.path.isfile(clip):
+            raise HTTPException(status_code=422, detail="Choose a saved voice with a recording.")
+        emotion_kwargs["emo_audio"] = clip
+        if emo_alpha is not None:
+            emotion_kwargs["emo_alpha"] = emo_alpha
+    elif emotion_vector is not None:
         emotion_kwargs["emo_vector"] = emotion_vector
     elif emotion_text:
         emotion_kwargs["emo_text"] = emotion_text
         if emo_alpha is not None:
             emotion_kwargs["emo_alpha"] = emo_alpha
+
+    blend_kwargs = {}
+    if isinstance(blend_profile_id, str) and blend_profile_id:
+        if engine_id != "qwen3-tts" or not getattr(backend_cls, "supports_cloning", False):
+            raise HTTPException(status_code=422, detail="Voice blending requires Qwen3-TTS Base.")
+        if not profile_id or profile_id == blend_profile_id or ref_audio is not None:
+            raise HTTPException(status_code=422, detail="Choose two different saved voices.")
+        if not isinstance(blend_weight, (float, int)) or not math.isfinite(blend_weight) or not 0 < blend_weight < 1:
+            raise HTTPException(status_code=422, detail="Voice blend strength must be between zero and one.")
+        with db_conn() as conn:
+            rows = [conn.execute(
+                "SELECT is_locked, locked_audio_path, ref_audio_path FROM voice_profiles WHERE id=?", (key,),
+            ).fetchone() for key in (profile_id, blend_profile_id)]
+        paths = []
+        for row in rows:
+            path = contained_join(VOICES_DIR, (row["locked_audio_path"] if row["is_locked"] else None)
+                                  or row["ref_audio_path"]) if row else None
+            if not path or not os.path.isfile(path):
+                raise HTTPException(status_code=422, detail="Both saved voices need a recording.")
+            paths.append(path)
+        blend_kwargs = {"blend_ref_audio": paths[1], "blend_weight": float(blend_weight)}
+    elif isinstance(blend_weight, (float, int)):
+        raise HTTPException(status_code=422, detail="Choose a second saved voice to blend.")
 
     # Before any routing, eviction or load, and for remote renders too: the
     # licence is accepted by the user asking for the audio. Raises the 403.
@@ -2542,6 +2597,29 @@ async def generate_speech(
                 ref_lease = _TempReferenceLease(ref_audio_path)
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
+    if blend_kwargs:
+        # A blended take becomes its own voice and may be saved as a profile.
+        resolved_profile_id = None
+        history_mode = "clone"
+        if ref_audio_path != paths[0]:
+            raise HTTPException(status_code=422, detail="A saved voice changed. Generate the blend again.")
+    if blend_kwargs or emotion_kwargs.get("emo_audio"):
+        from core.voice_leases import VoiceFileLease
+
+        saved_lease = VoiceFileLease()
+        references = (ref_audio_path, blend_kwargs.get("blend_ref_audio"), emotion_kwargs.get("emo_audio"))
+        # An uploaded speaker reference can coexist with a saved performance.
+        # Its cleanup and release of saved recordings share the same worker lifetime.
+        upload = ref_lease.path if ref_lease else None
+        ref_lease = _TempReferenceLease(upload, on_cleanup=saved_lease.release)
+        cleanup_ref = True
+        for reference in references:
+            if not reference or reference == upload:
+                continue
+            saved_lease.hold(reference)
+            if not os.path.isfile(reference):
+                ref_lease.finish_request()
+                raise HTTPException(status_code=422, detail="A saved recording changed. Generate again.")
     # Script markup is never spoken, so it is never part of a transcript (#3062).
     ref_text = strip_script_markup(ref_text) or None
     # After the profile settles the voice's instruct, so a direction engine adds
@@ -2580,7 +2658,7 @@ async def generate_speech(
     # built-in transformers pipeline, which cannot load whisper-large-v3-turbo
     # on transformers 5.3. On failure ref_text stays None and the model's
     # installed-only fallback can try without downloading another ASR model.
-    if ref_audio_path and not ref_text and not ref_picks_own_passage:
+    if ref_audio_path and not ref_text and not ref_picks_own_passage and not blend_kwargs:
         from services.asr_backend import transcribe_reference
         # Same #730 hang risk as any whisperx transcribe — bound + reset the pool
         # so a wedged reference transcribe can't brick the backend. This path is
@@ -2662,6 +2740,7 @@ async def generate_speech(
         prepared = await asyncio.to_thread(
             prepare_speech_text, text, language, profile_id=resolved_profile_id,
             dictionary=pronounce and pronunciation_enabled(),
+            **({"spell_initialisms": True} if spell_initialisms is True else {}),
             engine=backend_cls,
         )
         # The engine input may hold phoneme markup; history keeps the words.
@@ -2732,6 +2811,7 @@ async def generate_speech(
                         denoise=denoise, postprocess_output=postprocess_output,
                         **({"voice": preset_voice} if preset_voice else {}),
                         **emotion_kwargs,
+                        **blend_kwargs,
                         **({
                             key: value for key, value in {
                                 "t_shift": t_shift,
@@ -2827,6 +2907,7 @@ async def generate_speech(
                                     dropped_sink=_dropped_sink,
                                     preset_voice=preset_voice,
                                     emotion_kwargs=emotion_kwargs,
+                                    **({"blend_kwargs": blend_kwargs} if blend_kwargs else {}),
                                     joins=joins,
                                 ),
                                 what="TTS generate",
@@ -3080,6 +3161,7 @@ async def generate_speech(
                 dropped_sink=_dropped_text,
                 preset_voice=preset_voice,
                 emotion_kwargs=emotion_kwargs,
+                **({"blend_kwargs": blend_kwargs} if blend_kwargs else {}),
                 joins=joins, **({"review": review} if review else {}),
             )
         else:

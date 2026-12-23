@@ -7,6 +7,7 @@ const mock = vi.hoisted(() => ({
   queryError: false,
   retry: vi.fn(),
   convert: vi.fn(),
+  singing: vi.fn(),
   ready: true,
   cloning: true as boolean | null,
   backends: [] as { available: boolean; supports_voice_conversion?: boolean }[],
@@ -29,7 +30,7 @@ vi.mock('@/hooks/use-engines', () => ({
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
-vi.mock('@/lib/api/convert', () => ({ convertSpeech: mock.convert }));
+vi.mock('@/lib/api/convert', () => ({ convertSpeech: mock.convert, convertSinging: mock.singing }));
 vi.mock('@/hooks/use-recording', () => ({
   useRecording: () => ({ isRecording: false, isStarting: false }),
 }));
@@ -396,4 +397,25 @@ it('limits the video picker to containers that support replacement', () => {
   const input = screen.getByLabelText('convert.source_kicker', { selector: 'input' });
   expect(input.getAttribute('accept')).toContain('.mkv');
   expect(input.getAttribute('accept')).not.toMatch(/video\/\*|\.avi|\.mpeg/);
+});
+
+it('converts isolated singing without requiring a speech model or saved profile', async () => {
+  mock.ready = false;
+  mock.singing.mockResolvedValue({
+    id: 'singing',
+    audio_url: '/audio/singing.wav',
+    text: '',
+    engine: 'rvc',
+  });
+  const { upload } = mount();
+  fireEvent.click(screen.getByRole('switch', { name: 'convert.singing' }));
+  expect(screen.queryByRole('button', { name: 'Alpha' })).not.toBeInTheDocument();
+  upload('vocals.wav');
+  fireEvent.click(screen.getByRole('button', { name: 'convert.convert' }));
+  expect(await screen.findByTestId('convert-result')).toBeInTheDocument();
+  expect(mock.singing).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'vocals.wav' }),
+    expect.any(AbortSignal),
+  );
+  expect(mock.convert).not.toHaveBeenCalled();
 });

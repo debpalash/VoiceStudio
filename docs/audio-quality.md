@@ -30,11 +30,11 @@ Streaming previews do not support this option. The completion notice reports
 the score, the number of voice comparisons and any replacements or skips.
 
 This uses the installed local speech recognizer and takes extra time. Missing
-recognition skips review. No models are downloaded by this check. For voice
+recognition skips transcription and automatic replacements; local acoustic checks can still flag passages. No models are downloaded by this check. For voice
 comparison, install and accept the pyannote speaker identification bundle and
 use a reference with at least two seconds of active speech. The local WeSpeaker
-encoder compares up to six seconds of active audio from the first 15 seconds of
-each clip. Voice coverage of 0/3 means none of three checked passages could be
+encoder compares up to six seconds of active reference audio against successive
+six-second windows throughout each generated passage. Voice coverage of 0/3 means none of three checked passages could be
 compared. Speaker vectors stay in memory for the render. A low similarity is
 a listening cue, never proof of a speaker's identity.
 

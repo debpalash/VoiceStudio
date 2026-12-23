@@ -225,6 +225,15 @@ export function QualityControls({
             />
           </div>
           <div className="flex items-center justify-between gap-3 text-xs">
+            {t('cloneQuality.initialisms')}
+            <Switch
+              aria-label={t('cloneQuality.initialisms')}
+              checked={settings.spellInitialisms}
+              disabled={disabled}
+              onCheckedChange={(checked) => setCloneSetting('spellInitialisms', checked)}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3 text-xs">
             {t('audiobook.retry_mismatch')}
             <Switch
               aria-label={t('audiobook.retry_mismatch')}

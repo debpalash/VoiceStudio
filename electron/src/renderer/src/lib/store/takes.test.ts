@@ -36,11 +36,14 @@ describe('take metadata', () => {
       instruct: '',
       selectedProfileId: 'voice',
       refText: '',
+      blendProfileId: '',
+      blendWeight: 0.5,
       caramelTone: 'normal',
       caramelBestOf: 4,
       caramelSchedule: 'cosine125_180',
       caramelSeed: '',
       emotionMode: 'none',
+      emotionProfileId: '',
       emotionText: '',
       emotionAlpha: 0.6,
       emotionVector: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -210,11 +213,13 @@ describe('take metadata', () => {
       refText: 'reference words',
       instruct: 'ignored',
       emotionMode: 'text',
+      emotionProfileId: '',
       emotionText: 'quietly relieved',
       emotionAlpha: 0.4,
       emotionVector: [0.2, 0, 0, 0, 0, 0, 0, 0],
       direction: 'nervous, then bold',
       steps: 32,
+      spellInitialisms: false,
       verifySpeech: false,
       wavBits: 24,
       effectPreset: 'raw',
@@ -232,6 +237,8 @@ describe('take metadata', () => {
       trimEngineSilence: true,
       showOverrides: true,
       selectedProfileId: 'ignored',
+      blendProfileId: '',
+      blendWeight: 0.5,
       autoPlay: true,
     };
     rememberTake('take', changed);
@@ -251,4 +258,19 @@ describe('take metadata', () => {
     expect(restored).not.toHaveProperty('effectPreset');
     expect(restored).not.toHaveProperty('speed');
   });
+});
+
+it('restores a blended take from its local recipe and clears blending on an unrelated take', () => {
+  rememberTake('take', {
+    ...DEFAULT_CLONE_SETTINGS,
+    selectedProfileId: 'a',
+    blendProfileId: 'b',
+    blendWeight: 0.35,
+  });
+  expect(takeSettings({ ...item, profile_id: null })).toMatchObject({
+    selectedProfileId: 'a',
+    blendProfileId: 'b',
+    blendWeight: 0.35,
+  });
+  expect(takeSettings(item)).toMatchObject({ selectedProfileId: 'voice', blendProfileId: '' });
 });

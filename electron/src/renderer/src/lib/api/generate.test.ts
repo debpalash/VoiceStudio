@@ -156,7 +156,9 @@ describe('toGenerateForm', () => {
   });
   it('resolves best quality per engine and clamps explicit steps to its range', () => {
     expect(toGenerateForm({ ...BASE_INPUT, steps: null }, 'omnivoice').get('num_step')).toBe('32');
-    expect(toGenerateForm({ ...BASE_INPUT, steps: null }, 'supertonic3').get('num_step')).toBe('12');
+    expect(toGenerateForm({ ...BASE_INPUT, steps: null }, 'supertonic3').get('num_step')).toBe(
+      '12',
+    );
     // Engines that ignore steps keep the old wire value.
     expect(toGenerateForm({ ...BASE_INPUT, steps: null }, 'kittentts').get('num_step')).toBe('16');
     expect(toGenerateForm({ ...BASE_INPUT, steps: 100 }, 'voxcpm2').get('num_step')).toBe('64');
@@ -231,6 +233,19 @@ describe('toGenerateForm', () => {
     const withRecipe = toGenerateForm({ ...BASE_INPUT, designRecipe: recipe });
     expect(JSON.parse(String(withRecipe.get('design_recipe')))).toEqual(recipe);
     expect(toGenerateForm(BASE_INPUT).has('design_recipe')).toBe(false);
+  });
+
+  it('keeps the delivery reference independent from the speaker', () => {
+    const form = toGenerateForm({
+      ...BASE_INPUT,
+      profileId: 'actor',
+      emoProfileId: 'delivery',
+      emoAlpha: 0.3,
+    });
+    expect(form.get('profile_id')).toBe('actor');
+    expect(form.get('emo_profile_id')).toBe('delivery');
+    expect(form.get('emo_alpha')).toBe('0.3');
+    expect(form.has('emo_text')).toBe(false);
   });
 
   it('omits emotion on a neutral take and sends text emotion with strength', () => {
@@ -629,4 +644,17 @@ it('only requests speech checks explicitly and reads the take score', () => {
     parseGenerateHeaders(new Headers({ 'X-Speech-Review': JSON.stringify(verification) }))
       .verification,
   ).toEqual(verification);
+});
+
+it('serializes a second saved voice and its blend weight on the generation form', () => {
+  const form = toGenerateForm({
+    ...BASE_INPUT,
+    profileId: 'voice-a',
+    blendProfileId: 'voice-b',
+    blendWeight: 0.35,
+  });
+  expect(form.get('profile_id')).toBe('voice-a');
+  expect(form.get('blend_profile_id')).toBe('voice-b');
+  expect(form.get('blend_weight')).toBe('0.35');
+  expect(toGenerateForm(BASE_INPUT).has('blend_profile_id')).toBe(false);
 });

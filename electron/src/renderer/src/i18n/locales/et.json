@@ -32,6 +32,7 @@
     "tip": "Näpunäide: kujundage edastamine allpool oleva emotsiooniga ja lisage skripti lisatud reaktsioonid, nagu naer või ohkad."
   },
   "cloneQuality": {
+    "initialisms": "Veeri levinud lühendeid",
     "title": "Heli kvaliteet",
     "size": "Umbes {{size}} MB minutis; varieerub mootori järgi.",
     "hint16": "Hea kuulamiseks ja jagamiseks.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Kontrollige, kas VoiceStudio on ikka veel käivitatud, ja proovige uuesti."
   },
   "clone": {
+    "blend_voices": "Sega hääli",
     "title": "Hääle kloonimine",
     "text_label": "Skript",
     "paste": "Kleebi",
@@ -2074,6 +2076,12 @@
     "lock_identity": "Lukusta häälidentsus"
   },
   "stories": {
+    "soundtrack": "Heliriba",
+    "backgroundMusic": "Taustamuusika",
+    "suggestEffects": "Soovita heliefekte",
+    "noSoundCues": "Helivihjeid ei leitud.",
+    "addEffect": "Lisa efekt",
+    "cueTime": "Aeg (s)",
     "title": "Lugude redaktor",
     "subtitle": "Mitme rajaga audioraamat tähemärkide häälega",
     "cast": "Valatud",
@@ -3018,6 +3026,11 @@
     "match_duration": "Match allika kestus",
     "match_duration_hint": "Ajaliselt venitage teisendatud võtet (kõrgus säilitatud), et see jõuaks allikaklipi pikkuse lähedale.",
     "keep_delivery": "Hoia minu kohaletoimetamine",
+    "output_device": "Väljundseade",
+    "virtual_mic_hint": "Kõnedeks vali siin paigaldatud virtuaalkaabli väljund ja teises rakenduses selle sisend. Kõne hilineb ja fraasid võivad vahele jääda.",
+    "output_routing_unavailable": "Valitud heliseade pole saadaval.",
+    "singing": "Lauluhääle teisendus (RVC)",
+    "singing_hint": "Kasuta eraldatud vokaali. Teisendab OMNIVOICE_RVC_MODEL-is treenitud hääleks.",
     "mic_preview_hint": "Kasuta kõrvaklappe. Heli kostab viivitusega.",
     "keep_delivery_hint": "Muutke ainult häält, ajastus, pausid ja intonatsioon jäävad salvestatud kujul. Väljas: klipp transkribeeritakse ja räägitakse uuesti.",
     "keep_delivery_engine_required": "Hoia minu tarnevajadused CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Algne"
   },
   "music": {
+    "extend": "Pikenda lugu",
+    "remix": "Remiksi lugu",
+    "added_duration": "Lisatud kestus: {{seconds}} s",
     "strip": "Eemalda sõnad ja kõik loo metaandmed",
     "singer": "Laulja",
     "personality": "Iseloom",

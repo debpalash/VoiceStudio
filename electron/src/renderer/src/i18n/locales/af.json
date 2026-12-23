@@ -32,6 +32,7 @@
     "tip": "Leidraad: vorm die aflewering met Emosie onder, en voeg by reaksies soos lag of zucht van Voeg by in die skrip."
   },
   "cloneQuality": {
+    "initialisms": "Spel algemene voorletters uit",
     "title": "Oudiokwaliteit",
     "size": "Ongeveer {{size}} MB per minuut; wissel volgens masjien.",
     "hint16": "Goed vir luister en deel.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Kon nie die selftoets uitvoer nie. Bevestig dat VoiceStudio nog loop en probeer weer."
   },
   "clone": {
+    "blend_voices": "Meng stemme",
     "title": "Stemkloning",
     "text_label": "Skrip",
     "paste": "Plak",
@@ -2074,6 +2076,12 @@
     "lock_identity": "Sluit stemidentiteit"
   },
   "stories": {
+    "soundtrack": "Klankbaan",
+    "backgroundMusic": "Agtergrondmusiek",
+    "suggestEffects": "Stel klankeffekte voor",
+    "noSoundCues": "Geen klankaanwysings gevind nie.",
+    "addEffect": "Voeg effek by",
+    "cueTime": "Tyd (s)",
     "title": "Verhaalredigeerder",
     "subtitle": "Multi-spoor oudioboek met per-karakter stemme",
     "cast": "Stemverdeling",
@@ -3018,6 +3026,11 @@
     "match_duration": "Pas bronduur aan",
     "match_duration_hint": "Strek die omgeskakelde neem (toonhoogte behou) tydens die tyd om naby die bronklip se lengte te land.",
     "keep_delivery": "Hou my aflewering",
+    "output_device": "Uitvoertoestel",
+    "virtual_mic_hint": "Vir oproepe, kies hier die uitvoer van 'n geïnstalleerde virtuele kabel en sy invoer in die ander toepassing. Spraak word vertraag en frases kan oorgeslaan word.",
+    "output_routing_unavailable": "Gekose oudiotoestel is onbeskikbaar.",
+    "singing": "Sangstemomskakeling (RVC)",
+    "singing_hint": "Gebruik geïsoleerde sang. Skakel om na die opgeleide stem in OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Gebruik oorfone weens die vertraging.",
     "keep_delivery_hint": "Verander slegs die stem. Jou tyd, pauses en intonasie bly soos opgeneem. Af: die klippie word getranskribeer en her- gesproke.",
     "keep_delivery_engine_required": "Hou my aflewering behoeftes CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Oorspronklike"
   },
   "music": {
+    "extend": "Verleng snit",
+    "remix": "Hermeng snit",
+    "added_duration": "Bygevoegde duur: {{seconds}} s",
     "strip": "Verwyder liedteks en alle liedjiemetadata",
     "singer": "Sanger",
     "personality": "Persoonlikheid",

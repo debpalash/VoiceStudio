@@ -45,3 +45,83 @@ it('releases the mic when permission arrives after stop', async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it('routes converted playback to the selected sink and balances capture cleanup', async () => {
+  const track = Object.assign(new EventTarget(), { stop: vi.fn() });
+  const stream = { getTracks: () => [track], getAudioTracks: () => [track] };
+  const capture = vi.fn();
+  const output = new EventTarget();
+  const mediaDevices = Object.assign(new EventTarget(), {
+    getUserMedia: vi.fn(async () => stream),
+    enumerateDevices: vi.fn(async () => [{ kind: 'audiooutput', deviceId: 'virtual-cable' }]),
+  });
+  const setSinkId = vi.fn(async () => {});
+  const close = vi.fn(async () => {});
+  const start = vi.fn();
+  const connect = vi.fn();
+  const sources: { onended: (() => void) | null }[] = [];
+  const api = await import('@/lib/api/client');
+  const fetch = vi
+    .spyOn(api, 'apiFetch')
+    .mockImplementation(async () => new Response(new Uint8Array([1])));
+  const mic = await import('@shared/utils/aec/micCapture');
+  const startCapture = vi
+    .spyOn(mic, 'startMicCapture')
+    .mockImplementation(async (_stream, onFrame) => {
+      capture.mockImplementation(onFrame);
+      return Object.assign(async () => {}, { sampleRate: 16000, channels: 1 });
+    });
+  vi.stubGlobal('navigator', { mediaDevices });
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      currentTime = 0;
+      destination = output;
+      setSinkId = setSinkId;
+      close = close;
+      async resume() {}
+      async decodeAudioData() {
+        return { duration: 1 };
+      }
+      createBufferSource() {
+        const source = { onended: null, connect, start, disconnect: vi.fn() };
+        sources.push(source);
+        return source;
+      }
+    },
+  );
+  const controller = new AbortController();
+  try {
+    const task = monitorVoice('profile', controller.signal, {
+      inputId: 'mic',
+      outputId: 'virtual-cable',
+    });
+    await vi.waitFor(() => expect(startCapture).toHaveBeenCalledOnce());
+    expect(setSinkId).toHaveBeenCalledWith('virtual-cable');
+    expect(mediaDevices.getUserMedia).toHaveBeenCalledWith({
+      audio: { deviceId: { exact: 'mic' }, echoCancellation: true },
+    });
+    const phrase = () => {
+      for (let i = 0; i < 60; i++) capture(new Float32Array(320).fill(0.2));
+    };
+    phrase();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    phrase();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+    expect(start.mock.calls).toEqual([[0], [1]]);
+    expect(connect).toHaveBeenCalledWith(output);
+    phrase();
+    phrase();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    sources[0]!.onended?.();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(3));
+    controller.abort();
+    await task;
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+  } finally {
+    controller.abort();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});

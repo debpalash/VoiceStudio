@@ -32,6 +32,7 @@
     "tip": "Tipp: alakítsa a szállítást az alábbi érzelmekkel, és adjon hozzá reakciókat, például nevetéseket vagy sóhajtásokat a szkriptbe a Beszúrásból."
   },
   "cloneQuality": {
+    "initialisms": "Gyakori rövidítések betűzése",
     "title": "Hangminőség",
     "size": "Körülbelül {{size}} MB percenként; motortól függően változik.",
     "hint16": "Jó hallgatásra és megosztásra.",
@@ -500,6 +501,7 @@
     "selfTestUnreachable": "Ellenőrizd, hogy a VoiceStudio még mindig fut-e, majd próbáld újra."
   },
   "clone": {
+    "blend_voices": "Hangok keverése",
     "title": "Hangklónozás",
     "text_label": "Szövegkönyv",
     "paste": "Beillesztés",
@@ -2074,6 +2076,12 @@
     "lock_identity": "Hangidentitás zárolása"
   },
   "stories": {
+    "soundtrack": "Hangsáv",
+    "backgroundMusic": "Háttérzene",
+    "suggestEffects": "Hangeffektusok javaslata",
+    "noSoundCues": "Nem találhatók hangjelzések.",
+    "addEffect": "Effektus hozzáadása",
+    "cueTime": "Idő (mp)",
     "title": "Történetszerkesztő",
     "subtitle": "Többsávos hangoskönyv karakterenkénti hangokkal",
     "cast": "Szereposztás",
@@ -3018,6 +3026,11 @@
     "match_duration": "Egyezés forrás időtartama",
     "match_duration_hint": "A konvertált felvétel időnyújtása (hangszín megőrzésével) a forrásklip hosszához közeli értékre.",
     "keep_delivery": "Tartsa meg a szállításomat",
+    "output_device": "Kimeneti eszköz",
+    "virtual_mic_hint": "Hívásokhoz válassza itt a telepített virtuális kábel kimenetét, a másik alkalmazásban pedig a bemenetét. A beszéd késik, és egyes mondatok kimaradhatnak.",
+    "output_routing_unavailable": "A kiválasztott hangeszköz nem érhető el.",
+    "singing": "Énekhang átalakítása (RVC)",
+    "singing_hint": "Használjon izolált éneksávot. Az OMNIVOICE_RVC_MODEL betanított hangjára alakít át.",
     "mic_preview_hint": "Használj fejhallgatót. A hang kissé késik.",
     "keep_delivery_hint": "Csak a hangját módosíthatja, az időzítés, a szünetek és az intonáció ugyanúgy marad, mint a felvételen. Ki: A klip átírásra és újrahangzásra kerül.",
     "keep_delivery_engine_required": "Szállítási igényeim megőrzése CosyVoice 3.",
@@ -4771,6 +4784,9 @@
     "res_original": "Eredeti"
   },
   "music": {
+    "extend": "Szám meghosszabbítása",
+    "remix": "Szám remixelése",
+    "added_duration": "Hozzáadott időtartam: {{seconds}} mp",
     "strip": "Dalszöveg és az összes metaadat eltávolítása",
     "singer": "Énekes",
     "personality": "Személyiség",

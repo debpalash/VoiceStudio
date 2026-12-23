@@ -32,6 +32,7 @@
     "tip": "팁: 아래 감정으로 전달 방식을 조절하고, 스크립트의 삽입에서 웃음이나 한숨 같은 리액션을 추가하세요."
   },
   "cloneQuality": {
+    "initialisms": "일반적인 약어를 한 글자씩 읽기",
     "title": "오디오 품질",
     "size": "분당 약 {{size}} MB이며 엔진에 따라 다릅니다.",
     "hint16": "듣거나 공유하기에 적합합니다.",
@@ -570,6 +571,7 @@
     "working": "처리 중…"
   },
   "clone": {
+    "blend_voices": "음성 혼합",
     "text_label": "텍스트",
     "paste": "붙여넣기",
     "paste_failed": "클립보드 접근이 차단되었습니다. 키보드로 텍스트 입력란에 직접 붙여넣으세요.",
@@ -1872,6 +1874,12 @@
     "not_found_body": "이 주소와 일치하는 VoiceStudio 페이지가 없습니다."
   },
   "stories": {
+    "soundtrack": "사운드트랙",
+    "backgroundMusic": "배경 음악",
+    "suggestEffects": "효과음 제안",
+    "noSoundCues": "효과음 단서를 찾지 못했습니다.",
+    "addEffect": "효과음 추가",
+    "cueTime": "시간(초)",
     "title": "스토리 편집자",
     "cast": "캐스트",
     "addCharacter": "캐릭터 추가",
@@ -2917,6 +2925,11 @@
     "match_duration": "원본 길이에 맞추기",
     "match_duration_hint": "결과를 타임 스트레치(음높이 유지)하여 소스 클립 길이에 가깝게 만듭니다.",
     "keep_delivery": "내 전달 방식 유지",
+    "output_device": "출력 장치",
+    "virtual_mic_hint": "통화하려면 여기에서 설치된 가상 케이블의 출력을 선택하고 다른 앱에서 해당 입력을 선택하세요. 음성이 지연되고 구절이 건너뛰어질 수 있습니다.",
+    "output_routing_unavailable": "선택한 오디오 장치를 사용할 수 없습니다.",
+    "singing": "노래 음성 변환 (RVC)",
+    "singing_hint": "분리된 보컬을 사용하세요. OMNIVOICE_RVC_MODEL에서 학습된 음성으로 변환합니다.",
     "mic_preview_hint": "헤드폰을 사용하세요. 소리가 약간 지연됩니다.",
     "keep_delivery_hint": "목소리만 바뀝니다. 타이밍, 쉼, 억양은 녹음된 그대로 유지됩니다. 끄면: 클립을 받아쓴 뒤 다시 읽습니다.",
     "keep_delivery_engine_required": "'내 전달 방식 유지'에는 CosyVoice 3가 필요합니다.",
@@ -4771,6 +4784,9 @@
     "res_original": "원본"
   },
   "music": {
+    "extend": "트랙 연장",
+    "remix": "트랙 리믹스",
+    "added_duration": "추가 길이: {{seconds}}초",
     "strip": "가사와 모든 곡 메타데이터 삭제",
     "singer": "가수",
     "personality": "성격",

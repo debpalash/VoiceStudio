@@ -32,6 +32,7 @@
     "tip": "Wskazówka: kształtuj interpretację za pomocą przycisku Emocje poniżej i dodawaj reakcje, takie jak śmiech czy westchnienie, przez Wstaw w skrypcie."
   },
   "cloneQuality": {
+    "initialisms": "Literuj popularne skróty",
     "title": "Jakość dźwięku",
     "size": "Około {{size}} MB na minutę; zależy od silnika.",
     "hint16": "Do słuchania i udostępniania.",
@@ -582,6 +583,7 @@
     "working": "Przetwarzanie…"
   },
   "clone": {
+    "blend_voices": "Mieszaj głosy",
     "text_label": "Tekst",
     "paste": "Wklej",
     "paste_failed": "Dostęp do schowka został zablokowany. Wklej bezpośrednio do pola tekstowego za pomocą klawiatury.",
@@ -1894,6 +1896,12 @@
     "not_found_body": "Ten adres nie pasuje do żadnej strony w VoiceStudio."
   },
   "stories": {
+    "soundtrack": "Ścieżka dźwiękowa",
+    "backgroundMusic": "Muzyka w tle",
+    "suggestEffects": "Zaproponuj efekty dźwiękowe",
+    "noSoundCues": "Nie znaleziono wskazówek dźwiękowych.",
+    "addEffect": "Dodaj efekt",
+    "cueTime": "Czas (s)",
     "title": "Redaktor opowiadań",
     "subtitle": "Wielościeżkowy audiobook z głosami poszczególnych postaci",
     "cast": "Obsada",
@@ -2959,6 +2967,11 @@
     "match_duration": "Dopasuj do długości źródła",
     "match_duration_hint": "Rozciąga wynik w czasie (z zachowaniem wysokości dźwięku), aby zbliżyć go do długości klipu źródłowego.",
     "keep_delivery": "Zachowaj moje wykonanie",
+    "output_device": "Urządzenie wyjściowe",
+    "virtual_mic_hint": "Do rozmów wybierz tutaj wyjście zainstalowanego kabla wirtualnego, a w drugiej aplikacji jego wejście. Mowa jest opóźniona, a frazy mogą zostać pominięte.",
+    "output_routing_unavailable": "Wybrane urządzenie audio jest niedostępne.",
+    "singing": "Konwersja głosu śpiewanego (RVC)",
+    "singing_hint": "Użyj odizolowanego wokalu. Konwertuje na wytrenowany głos w OMNIVOICE_RVC_MODEL.",
     "mic_preview_hint": "Użyj słuchawek. Dźwięk jest nieco opóźniony.",
     "keep_delivery_hint": "Zmienia się tylko głos. Tempo, pauzy i intonacja zostają jak w nagraniu. Wyłączone: klip jest transkrybowany i czytany od nowa.",
     "keep_delivery_engine_required": "„Zachowaj moje wykonanie” wymaga CosyVoice 3.",
@@ -4823,6 +4836,9 @@
     "res_original": "Oryginalna"
   },
   "music": {
+    "extend": "Przedłuż utwór",
+    "remix": "Zremiksuj utwór",
+    "added_duration": "Dodany czas: {{seconds}} s",
     "strip": "Usuń tekst i wszystkie metadane utworu",
     "singer": "Wokalista",
     "personality": "Osobowość",

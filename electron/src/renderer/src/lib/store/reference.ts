@@ -56,6 +56,7 @@ export function selectCloneProfile(
   clearReference();
   patchCloneSettings({
     selectedProfileId: profile.id,
+    blendProfileId: '',
     refText: profile.ref_text ?? '',
     instruct: profile.instruct ?? '',
   });
@@ -92,6 +93,7 @@ export async function setReferenceFile(file: File | null): Promise<SetReferenceR
     // it. Output language belongs to the script and must survive voice changes.
     patchCloneSettings({
       selectedProfileId: null,
+      blendProfileId: '',
       refText: '',
       instruct: '',
     });

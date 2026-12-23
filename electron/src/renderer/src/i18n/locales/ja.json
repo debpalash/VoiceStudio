@@ -32,6 +32,7 @@
     "tip": "ヒント：下の「感情」で話し方を調整し、スクリプトの「挿入」から笑い声やため息などのリアクションを追加できます。"
   },
   "cloneQuality": {
+    "initialisms": "一般的な略語を一文字ずつ読む",
     "title": "音声品質",
     "size": "1分あたり約{{size}} MB。エンジンによって異なります。",
     "hint16": "再生や共有に適しています。",
@@ -570,6 +571,7 @@
     "working": "処理中…"
   },
   "clone": {
+    "blend_voices": "声をブレンド",
     "text_label": "テキスト",
     "paste": "貼り付け",
     "paste_failed": "クリップボードへのアクセスが拒否されました。キーボードでテキスト欄に直接貼り付けてください。",
@@ -1872,6 +1874,12 @@
     "not_found_body": "このアドレスに一致する VoiceStudio のページはありません。"
   },
   "stories": {
+    "soundtrack": "サウンドトラック",
+    "backgroundMusic": "背景音楽",
+    "suggestEffects": "効果音を提案",
+    "noSoundCues": "効果音の手がかりが見つかりません。",
+    "addEffect": "効果音を追加",
+    "cueTime": "時間（秒）",
     "title": "ストーリーエディター",
     "subtitle": "キャラクターごとの音声を備えたマルチトラックオーディオブック",
     "cast": "キャスト",
@@ -2917,6 +2925,11 @@
     "match_duration": "元の長さに合わせる",
     "match_duration_hint": "結果をタイムストレッチ(ピッチ維持)して、ソースクリップの長さに近づけます。",
     "keep_delivery": "自分の話し方を保つ",
+    "output_device": "出力デバイス",
+    "virtual_mic_hint": "通話では、インストール済みの仮想ケーブルの出力をここで、入力を相手側のアプリで選択します。音声には遅延があり、フレーズが飛ぶことがあります。",
+    "output_routing_unavailable": "選択した音声デバイスを使用できません。",
+    "singing": "歌声変換（RVC）",
+    "singing_hint": "分離したボーカルを使用します。OMNIVOICE_RVC_MODEL の学習済み音声に変換します。",
     "mic_preview_hint": "ヘッドホンを使用してください。少し遅れて声が聞こえます。",
     "keep_delivery_hint": "声だけを変えます。タイミング、間、抑揚は録音のまま残ります。オフ：クリップを文字起こしして読み直します。",
     "keep_delivery_engine_required": "「自分の話し方を保つ」には CosyVoice 3 が必要です。",
@@ -4771,6 +4784,9 @@
     "res_original": "元のまま"
   },
   "music": {
+    "extend": "曲を延長",
+    "remix": "曲をリミックス",
+    "added_duration": "追加時間: {{seconds}} 秒",
     "strip": "歌詞と曲のすべてのメタデータを削除",
     "singer": "歌手",
     "personality": "性格",

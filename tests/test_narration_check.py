@@ -393,3 +393,61 @@ def test_missing_embedding_bundle_is_local_only(monkeypatch):
         assert checker.compare(voice, _speech(), 16000) is None
     get.assert_called_once()
     assert get.call_args.kwargs["local_files_only"] is True
+
+
+def test_speaker_mismatch_uses_later_windows_and_cast_conflict(monkeypatch):
+    import torch
+    from services.speech_quality import SpeakerCheck, assess
+
+    checker = SpeakerCheck(lambda _: "speaker-a.wav", peers=("speaker-b.wav",))
+    # Two orthogonal identities. The late passage also sounds like B despite
+    # exceeding the absolute A threshold, which must still count as a mismatch.
+    checker._target = Mock(side_effect=[torch.tensor([1., 0.]), torch.tensor([0., 1.])])
+    checker._encode = Mock(side_effect=[torch.tensor([1., 0.]), torch.tensor([.3, .954])])
+    audio = _speech().repeat(4)
+    result = assess(audio, 16000, 0, checker, "a")
+    assert result.similarity == pytest.approx(.3)
+    assert result.issues == ("voice",)
+    assert result.offset == 6
+
+
+def test_book_checks_reuse_stable_voice_anchors_across_chapters(monkeypatch, tmp_path):
+    import torch
+    from api.routers.audiobook import _render_chapter_cached
+    from services.audiobook import Chapter, Span
+    from services.narration_check import NarrationCheck
+    from services.speech_quality import SpeakerCheck
+
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "words")
+    monkeypatch.setattr(NarrationCheck, "_pitch_change", lambda *_: None)
+    monkeypatch.setattr("services.speech_quality._load_speaker", lambda: object())
+    good = torch.tensor([1., 0.])
+    wrong = torch.tensor([0., 1.])
+    encode = Mock(side_effect=[good, good, good, wrong, good])
+    monkeypatch.setattr(SpeakerCheck, "_encode", encode)
+    resolve = lambda _: {"ref_audio": None, "ref_text": None, "instruct": None, "seed": None}
+    context = {}
+    synth = Mock(return_value=_speech())
+    for index in range(4):
+        chapter = Chapter(title=str(index), spans=[Span(voice_id=None, text="words", pause_ms_after=0)])
+        _, _, _, stats = _render_chapter_cached(
+            chapter, synth, 16000, "eng", resolve, str(tmp_path), verification="retake",
+            chapter_index=index, review_context=context,
+        )
+        assert stats["verification"]["replaced"] == int(index == 3)
+    assert synth.call_args.kwargs == {"retake": True}
+    assert stats["verification"]["voice_checked"] == 1
+    assert stats["verification"]["flagged"] == 0
+
+
+def test_voice_warning_is_kept_without_recognition():
+    from services.narration_check import NarrationCheck
+
+    check = NarrationCheck(16000, retake=True, reference=lambda _: "ref.wav")
+    check._listen = Mock(side_effect=RuntimeError("not installed"))
+    check.speaker.compare = Mock(return_value=.02)
+    retry = Mock()
+    check.review("hello", _speech(), retry, start_s=5)
+    retry.assert_not_called()
+    assert check.report["skipped"] == check.report["voice_checked"] == 1
+    assert check.report["examples"] == [{"start_s": 5., "issues": ["voice"]}]

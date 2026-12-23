@@ -69,7 +69,7 @@ async def test_music_render(monkeypatch):
     request = AsyncMock()
     request.is_disconnected.return_value = False
     result = await music.generate(song, request)
-    assert calls == [[ace_music.REPO], song.model_dump(exclude={"direction", "credits", "parent"})]
+    assert calls == [[ace_music.REPO], song.model_dump(exclude={"direction", "credits", "parent", "operation", "source_track"})]
     assert result["audio_url"] == "/audio/test.wav"
 
 
@@ -155,3 +155,29 @@ def test_music_direction_and_limits():
     assert song.render_prompt == "Slow waltz\nage: 40, personality: shy"
     with pytest.raises(ValidationError):
         Song(prompt="x" * 4090, direction={"genre": "Classical"})
+
+
+
+def test_extension_keeps_original_prefix_and_crossfades():
+    import torch
+    from engines.ace_music import RATE, join_sections
+
+    original = torch.full((2, RATE), 0.2)
+    extension = torch.full((2, RATE), -0.2)
+    result = join_sections(original, extension)
+    assert result.shape == (2, RATE * 3 // 2)
+    assert torch.equal(result[:, : RATE // 2], original[:, : RATE // 2])
+    assert torch.equal(result[:, RATE:], extension[:, RATE // 2 :])
+    assert torch.allclose(result[:, RATE // 2], original[:, 0])
+    assert torch.allclose(result[:, RATE - 1], extension[:, 0])
+
+
+def test_music_derivation_requires_a_source_track():
+    from pydantic import ValidationError
+    from api.routers.music import Song
+
+    with pytest.raises(ValidationError):
+        Song(prompt="Jazz", operation="extend")
+    with pytest.raises(ValidationError):
+        Song(prompt="Jazz", source_track="track")
+    assert Song(prompt="Jazz", operation="remix", source_track="track").source_track == "track"

@@ -7,6 +7,10 @@ like a person running out of breath?"* Some of this is supported today
 exactly which is which, so you don't burn an evening on tags an engine
 ignores.
 
+## Technical abbreviations
+
+In the audio quality panel, **Spell common initialisms** reads terms such as GPU, API and CPU letter by letter, even within a sentence in another language. It is off by default (`spell_initialisms=true` on `/generate`). This uses a short case-sensitive list. Saved pronunciations and inline overrides take priority. Use `[[GPU|your preferred reading]]` for an engine that needs a different pronunciation.
+
 ## The short version
 
 | You want | Do this | Works on |
@@ -18,6 +22,7 @@ ignores.
 | An audible breath **on demand** | ⊕ Insert → `[breath]` | CosyVoice 3 only (opt-in) — see [Breaths](#breaths-specifically) |
 | Whispering | Style → `whisper` (the voice-design/style field) | Default engine |
 | Emotion ("scared, then excited", graded intensity) | **Voice Cloning → Emotion**: sliders or a description on IndexTTS2, a written delivery direction on CosyVoice 3 and VoxCPM2. Also Audiobook Production Overrides (IndexTTS2) and the `/generate` / `/ws/tts` APIs | Opt-in engines only |
+| Transfer a performance from another saved voice | **Voice Cloning → Emotion → Reference recording**. Choose a saved recording and set the strength. The main voice still supplies the speaker. The API takes its separate saved ID as `emo_profile_id` on `/generate`. | IndexTTS2 |
 | A change of emotion within a line | Use ⊕ Insert or type `[excited] We did it! [laughing] This is going to be so much fun!` | [Fish Audio Drama 3](#fish-audio-drama-3-opt-in) |
 | A different emotion per line in a book | `[emotion:quietly terrified]` in an Audiobook or Stories script (Audiobook toolbar or Stories line controls → **Emotion**); `[emotion:]` resets. See [Per-line emotion](#per-line-emotion-audiobook-and-stories) | IndexTTS2, CosyVoice 3, VoxCPM2 |
 | The same take again | Pin the seed / lock the profile | Default engine |

@@ -132,6 +132,8 @@ interface PreparedTake {
   voice: string | null;
   /** The saved voice's conditioning when requested; null for a clip, preset or design take. */
   voiceFingerprint: string | null;
+  blendFingerprint: string | null;
+  emotionFingerprint: string | null;
   /**
    * For a take that sends no transcript of its own: the saved transcript when
    * it was requested and a marker for user saves after that point.
@@ -514,6 +516,13 @@ function useGenerateController(): UseGenerateClone {
         // A preset-only engine renders its preset voice; sending the saved
         // voice or clip would be refused (it cannot clone).
         profileId,
+        ...(!design &&
+        engineId === 'qwen3-tts' &&
+        profileId &&
+        settings.blendProfileId &&
+        settings.blendProfileId !== profileId
+          ? { blendProfileId: settings.blendProfileId, blendWeight: settings.blendWeight }
+          : {}),
         refAudio,
         refText:
           design || presetOnly
@@ -533,13 +542,16 @@ function useGenerateController(): UseGenerateClone {
         ...(!design && activeTts?.supports_emotion
           ? settings.emotionMode === 'vector'
             ? { emoVector: [...settings.emotionVector] }
-            : settings.emotionMode === 'text' && settings.emotionText.trim()
-              ? { emoText: settings.emotionText.trim(), emoAlpha: settings.emotionAlpha }
-              : {}
+            : settings.emotionMode === 'audio' && settings.emotionProfileId
+              ? { emoProfileId: settings.emotionProfileId, emoAlpha: settings.emotionAlpha }
+              : settings.emotionMode === 'text' && settings.emotionText.trim()
+                ? { emoText: settings.emotionText.trim(), emoAlpha: settings.emotionAlpha }
+                : {}
           : {}),
         steps,
         ...(engineId ? { engine: engineId } : {}),
         ...(settings.verifySpeech ? { verifySpeech: true } : {}),
+        ...(settings.spellInitialisms ? { spellInitialisms: true } : {}),
         wavBits: settings.wavBits,
         effectPreset: settings.effectPreset,
         presetVoice,
@@ -563,7 +575,11 @@ function useGenerateController(): UseGenerateClone {
         steps,
         spokenText,
         direction,
-        settings: { ...settings, emotionVector: [...settings.emotionVector] },
+        settings: {
+          ...settings,
+          emotionVector: [...settings.emotionVector],
+          blendProfileId: input.blendProfileId ?? '',
+        },
         // The take renders on the pinned engine, so its speed sample belongs there.
         engine: engineId
           ? {
@@ -585,6 +601,12 @@ function useGenerateController(): UseGenerateClone {
           !design && profileId
             ? voiceFingerprint(profiles?.find((profile) => profile.id === profileId))
             : null,
+        emotionFingerprint: input.emoProfileId
+          ? voiceFingerprint(profiles?.find((profile) => profile.id === input.emoProfileId))
+          : null,
+        blendFingerprint: input.blendProfileId
+          ? voiceFingerprint(profiles?.find((profile) => profile.id === input.blendProfileId))
+          : null,
         // A manual transcript travels with the request, so only the stored one can drift.
         transcriptBaseline:
           !design && profileId && input.refText === undefined
@@ -617,8 +639,19 @@ function useGenerateController(): UseGenerateClone {
       recordActionBreadcrumb(`generate:${reportMode}:start`);
       setQueue((items) =>
         items.some((item) => item.id === take.id)
-          ? items.map((item) => item.id === take.id ? { ...item, status: 'running', error: undefined } : item)
-          : [...trimFinished(items), { id: take.id, label: take.label, voice: take.voice, mode: take.mode, status: 'running' }],
+          ? items.map((item) =>
+              item.id === take.id ? { ...item, status: 'running', error: undefined } : item,
+            )
+          : [
+              ...trimFinished(items),
+              {
+                id: take.id,
+                label: take.label,
+                voice: take.voice,
+                mode: take.mode,
+                status: 'running',
+              },
+            ],
       );
 
       activeRef.current = true;
@@ -663,6 +696,18 @@ function useGenerateController(): UseGenerateClone {
           )
             throw new QueuedVoiceChangedError(tr('generationQueue.voice_changed'));
         }
+        for (const [id, fingerprint] of [
+          [input.blendProfileId, take.blendFingerprint],
+          [input.emoProfileId, take.emotionFingerprint],
+        ] as const) {
+          if (!id) continue;
+          if (voiceChangePending(id)) await voiceChangesSettled(id, controller.signal);
+          const current = queryClient
+            .getQueryData<Profile[]>(queryKeys.profiles)
+            ?.find((profile) => profile.id === id);
+          if (!current || voiceFingerprint(current) !== fingerprint)
+            throw new QueuedVoiceChangedError(tr('generationQueue.voice_changed'));
+        }
         const result = await generateClone(input, {
           signal: controller.signal,
           onProgress: (pct) => onProgress(take.id, pct),
@@ -696,10 +741,11 @@ function useGenerateController(): UseGenerateClone {
             // The steps actually rendered, not "best quality" for whichever engine is active later.
             steps: take.steps,
             direction: take.direction,
-            ...('emoText' in input || 'emoVector' in input
+            ...('emoProfileId' in input || 'emoText' in input || 'emoVector' in input
               ? {}
               : {
                   emotionMode: DEFAULT_CLONE_SETTINGS.emotionMode,
+                  emotionProfileId: '',
                   emotionText: DEFAULT_CLONE_SETTINGS.emotionText,
                   emotionAlpha: DEFAULT_CLONE_SETTINGS.emotionAlpha,
                   emotionVector: [...DEFAULT_CLONE_SETTINGS.emotionVector],
@@ -833,18 +879,21 @@ function useGenerateController(): UseGenerateClone {
     setQueue((items) => items.filter((item) => item.id !== id || item.status !== 'queued'));
   }, []);
 
-  const retryFailed = useCallback((id: string) => {
-    const take = failedRef.current.get(id);
-    if (!take || !queue.some((item) => item.id === id && item.status === 'failed')) return;
-    if (pendingRef.current.length >= MAX_QUEUED) {
-      toast.warning(tr('generationQueue.full', { count: MAX_QUEUED }));
-      return;
-    }
-    failedRef.current.delete(id);
-    pendingRef.current.push(take);
-    patchQueueItem(id, { status: 'queued', error: undefined });
-    drain();
-  }, [drain, patchQueueItem, queue]);
+  const retryFailed = useCallback(
+    (id: string) => {
+      const take = failedRef.current.get(id);
+      if (!take || !queue.some((item) => item.id === id && item.status === 'failed')) return;
+      if (pendingRef.current.length >= MAX_QUEUED) {
+        toast.warning(tr('generationQueue.full', { count: MAX_QUEUED }));
+        return;
+      }
+      failedRef.current.delete(id);
+      pendingRef.current.push(take);
+      patchQueueItem(id, { status: 'queued', error: undefined });
+      drain();
+    },
+    [drain, patchQueueItem, queue],
+  );
 
   /** Remove finished, failed and cancelled entries from the list. */
   const clearFinished = useCallback(() => {
@@ -876,31 +925,31 @@ function useGenerateController(): UseGenerateClone {
 
   return useMemo(
     () => ({
-    generate: () => generate(),
-    generateDesign: generate,
-    cancel,
-    isGenerating,
-    progress,
-    stage,
-    modelStage,
-    modelProgress,
-    error,
-    errorTopic,
-    clearError,
-    // A take started while another renders joins the queue.
-    canGenerate: blocker === null,
-    canGenerateDesign: designBlocker === null && !isGenerating,
-    queue,
-    queuedCount: queue.filter((item) => item.status === 'queued').length,
-    removeQueued,
-    retryFailed,
-    clearFinished,
-    cancelAll,
-    designBlocker,
-    designBlockerFor,
-    cloneBlocker: blocker,
-    instructVocabulary,
-  }),
+      generate: () => generate(),
+      generateDesign: generate,
+      cancel,
+      isGenerating,
+      progress,
+      stage,
+      modelStage,
+      modelProgress,
+      error,
+      errorTopic,
+      clearError,
+      // A take started while another renders joins the queue.
+      canGenerate: blocker === null,
+      canGenerateDesign: designBlocker === null && !isGenerating,
+      queue,
+      queuedCount: queue.filter((item) => item.status === 'queued').length,
+      removeQueued,
+      retryFailed,
+      clearFinished,
+      cancelAll,
+      designBlocker,
+      designBlockerFor,
+      cloneBlocker: blocker,
+      instructVocabulary,
+    }),
     [
       generate,
       cancel,
@@ -923,7 +972,6 @@ function useGenerateController(): UseGenerateClone {
       instructVocabulary,
     ],
   );
-
 }
 
 const GenerationContext = createContext<UseGenerateClone | null>(null);

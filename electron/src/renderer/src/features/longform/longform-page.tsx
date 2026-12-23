@@ -12,6 +12,7 @@ import { importToText } from '@shared/utils/importStory';
 import { cueSheetFor } from './cue-sheet';
 import { saveLocalFile } from '@/lib/local-export';
 import { StoryEditor } from './story-editor';
+import { StorySoundtrack } from './story-soundtrack';
 import { StoryCast } from './story-cast';
 import { clearedScriptPatch, scriptSize } from './story-clear';
 import { ConfirmDialog } from '../clone/confirm-dialog';
@@ -492,6 +493,10 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 onBusy={setImporting}
                 onImportFile={(file) => void importFile(file)}
               />
+            )}
+            {draft.output && (
+              <StorySoundtrack key={draft.output} draft={draft} mode={mode} timeline={storyTiming}
+                disabled={locked} onBusy={setImporting} />
             )}
             <p className="px-1 text-xs text-muted-foreground tabular-nums">
               {t('audiobook.stats', {
