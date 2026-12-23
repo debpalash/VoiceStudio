@@ -187,12 +187,11 @@ test("root dev prepares the API before launch", (t) => {
   ]);
 });
 
-test("a failed API setup stops dev but not a desktop launch, which may use a saved remote", () => {
+test("a failed API setup stops dev but not a desktop launch", (t) => {
+  const opts = sourceFixture(t);
   const prepare = (requireApi, failing, signal = null) =>
     prepareDev({
-      env: {},
-      platform: "linux",
-      arch: "x64",
+      ...opts,
       requireApi,
       log() {},
       run: (_command, args) => ({ status: args.includes(failing) ? (signal ? null : 3) : 0, signal }),
@@ -201,6 +200,28 @@ test("a failed API setup stops dev but not a desktop launch, which may use a sav
   assert.equal(prepare(false, "setup:api"), 0);
   assert.equal(prepare(false, "install"), 3);
   assert.equal(prepare(false, "setup:api", "SIGINT"), 1); // Ctrl+C still stops
+});
+
+test("Windows source ZIP repairs a partial environment in its own folder (#4947)", (t) => {
+  const opts = sourceFixture(t);
+  const checkout = join(opts.home, "Téléchargements", "VoiceStudio-main", "VoiceStudio-main");
+  const scripts = join(checkout, ".venv", "Scripts");
+  mkdirSync(scripts, { recursive: true });
+  writeFileSync(join(scripts, "python.exe"), "");
+  const commands = [];
+  const status = prepareDev({
+    ...opts,
+    checkout,
+    platform: "win32",
+    bun: "bun.exe",
+    run(command, args, { cwd }) {
+      assert.equal(cwd, checkout);
+      commands.push([command, ...args]);
+      return { status: 0 };
+    },
+  });
+  assert.equal(status, 0);
+  assert.deepEqual(commands, [["bun.exe", "install"], ["bun.exe", "run", "setup:api"]]);
 });
 
 test("root dev leaves external-backend and Intel Mac launches usable", () => {
