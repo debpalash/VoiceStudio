@@ -74,8 +74,9 @@ The env var overrides the persisted UI choice.
   `openai/whisper-large-v3`, including the pinned-commit layout Model Catalogue
   leaves in the Hugging Face cache.
   If no recognizer is installed, supply a matching reference transcript or
-  explicitly install and select a speech-to-text model in Model Catalogue. The same applies
-  while speech to text is turned off in Settings > Models > Speech to text. A clip with a supplied transcript is limited
+  explicitly install and select a speech-to-text model in Model Catalogue. If speech
+  to text is turned off, turn it on in Settings > Models > Speech to text, or supply
+  the transcript. A clip with a supplied transcript is limited
   to 20 seconds so the two stay aligned; trim both to the same passage. Without
   a transcript, VoiceStudio can search up to 75 seconds in five contiguous,
   bounded transcription passes and selects the 15-second passage with the most

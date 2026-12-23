@@ -710,8 +710,25 @@ class OmniVoice(PreTrainedModel):
     # ASR support (optional, for auto-transcription)
     # -------------------------------------------------------------------
 
-    #: Set by the host app: may a clone without a transcript load a recognizer?
+    #: Set by the host app: may a clone without a transcript use a recognizer?
     reference_asr_allowed = None
+
+    def _ensure_reference_asr_allowed(self):
+        """Asked per clone, so it also covers a recognizer that is already loaded."""
+        allowed = self.reference_asr_allowed
+        if allowed is None or allowed():
+            return
+        self._release_implicit_asr()
+        raise _ReferenceAsrTurnedOff(
+            "Automatic reference transcription is off because speech to text is "
+            "turned off. Provide a matching reference transcript, or turn speech "
+            "to text on in Settings > Models > Speech to text, then try again."
+        )
+
+    def release_reference_asr(self):
+        """Free the attached recognizer once no clone is using it."""
+        with _reference_asr_lock(self):
+            self._release_implicit_asr()
 
     def load_asr_model(self, model_name: str = _DEFAULT_ASR_MODEL, revision=None):
         """Load a Whisper ASR model for reference audio transcription.
@@ -744,13 +761,6 @@ class OmniVoice(PreTrainedModel):
 
     def _load_cached_reference_asr(self):
         """Implicit cloning fallback may reuse local weights, never download them."""
-        allowed = self.reference_asr_allowed
-        if allowed is not None and not allowed():
-            raise _ReferenceAsrTurnedOff(
-                "Automatic reference transcription is off because speech to text is "
-                "turned off. Provide a matching reference transcript, or turn speech "
-                "to text on in Settings > Models > Speech to text, then try again."
-            )
         snapshot = _find_cached_reference_asr()
         if snapshot is None:
             raise _ReferenceAsrNotInstalled(
@@ -1093,6 +1103,8 @@ class OmniVoice(PreTrainedModel):
         # whether to release is decided from the state at entry, so the whole
         # load -> use -> release sequence runs under one per-model lock.
         with _reference_asr_lock(self):
+            if ref_text is None:
+                self._ensure_reference_asr_allowed()
             implicit_asr = getattr(self, "_asr_pipe", None) is None
             try:
                 return self._create_voice_clone_prompt(ref_audio, ref_text, preprocess_prompt)

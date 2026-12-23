@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { SpeechToTextOff } from '@/components/speech-to-text-off';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import type { useReferenceTranscript } from '@/hooks/use-reference-transcript';
 import { useReferenceAsrInstall } from '@/hooks/use-reference-asr-install';
@@ -281,6 +282,7 @@ export function OptionalDetails({
       refText ||
       transcription?.state === 'busy' ||
       transcription?.state === 'failed' ||
+      transcription?.state === 'off' ||
       transcription?.state === 'unavailable'
     )
       setOpen(true);
@@ -334,6 +336,9 @@ export function OptionalDetails({
                     : 'clone.transcript_hint',
               )}
             </p>
+            {transcription?.state === 'off' && (
+              <SpeechToTextOff onEnabled={transcription.retry} />
+            )}
             {transcription?.state === 'unavailable' && (
               <div className="space-y-1 text-xs text-muted-foreground">
                 <p>{t('asr_missing.message')}</p>

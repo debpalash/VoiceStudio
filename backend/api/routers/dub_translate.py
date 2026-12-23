@@ -1342,12 +1342,15 @@ def _measured_rates(req) -> dict[str, float]:
     their slot (Lip sync does that); the rest use the language table.
     """
     try:
+        from core.language_variants import split_target
         from services.duration_planner import calibrate_cps
         from services.omnivoice_runner import effective_engine_id
         from services.tts_backend import active_backend_id, get_backend_class
 
         job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
-        records = ((job or {}).get("seg_natural_durs_by_lang") or {}).get(req.target_lang) or {}
+        # Renders are recorded under the base language: the request may still name a dialect.
+        language = split_target(req.target_lang)[0]
+        records = ((job or {}).get("seg_natural_durs_by_lang") or {}).get(language) or {}
         if not records:
             return {}
         engine = effective_engine_id(active_backend_id())

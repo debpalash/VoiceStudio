@@ -285,7 +285,7 @@ def _construct_model(stdout, progress: dict):
     preload_asr = should_preload_tts_asr()
     # A clone without a transcript may load a recognizer: only while the
     # speech-to-text switch is on (#4959).
-    from services.asr_backend import asr_enabled
+    from services.asr_switch import asr_enabled
 
     OmniVoice.reference_asr_allowed = staticmethod(asr_enabled)
 

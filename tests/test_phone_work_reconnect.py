@@ -255,6 +255,34 @@ def test_a_translation_runs_again_after_any_settings_write(translation, change):
     assert translation.ask() == 2
 
 
+def test_changing_only_the_cinematic_skill_translates_again(translation):
+    from services import llm_skills
+
+    llm_skills.configure_skill("cinematic_translation", enabled=False)
+    try:
+        assert translation.ask() == 2
+    finally:
+        llm_skills.configure_skill("cinematic_translation", enabled=True)
+
+
+def test_speaking_rates_are_found_when_the_request_names_a_dialect(monkeypatch):
+    from api.routers import dub_translate as dt
+    from services import omnivoice_runner, tts_backend
+
+    monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "omnivoice")
+    monkeypatch.setattr(omnivoice_runner, "effective_engine_id", lambda engine: engine)
+    model = tts_backend.get_backend_class("omnivoice").configured_identity()
+    record = {"engine": "omnivoice", "model": model, "voice": None, "chars": 60, "dur": 4.0}
+    monkeypatch.setattr(dt, "_get_job", lambda _id: {
+        "seg_natural_durs_by_lang": {"pt": {str(n): record for n in range(8)}}})
+
+    def rates(lang):
+        return dt._measured_rates(dt.TranslateRequest(
+            segments=[{"id": "s0", "text": "Hello"}], target_lang=lang, job_id="job-1"))
+
+    assert rates("pt") and rates("pt-PT") == rates("pt")
+
+
 def test_a_setting_pulled_by_cloud_sync_counts_as_a_write():
     from core import change_hooks
 

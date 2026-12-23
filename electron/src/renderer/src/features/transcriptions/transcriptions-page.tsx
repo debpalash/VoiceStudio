@@ -671,7 +671,7 @@ export function TranscriptionsPage() {
                         )
                       : t('capture.no_speech')}
                   </span>
-                  {liveState.issue === 'off' && <EnableSpeechToTextButton />}
+                  {liveState.issue === 'off' && <EnableSpeechToTextButton onEnabled={live.enabled} />}
                   {liveState.issue === 'model' && <SetUpLink family="dictation" />}
                   {liveState.stage === 'error' && liveState.text && (
                     <Button

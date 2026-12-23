@@ -278,4 +278,6 @@ it('says speech to text is off instead of reporting a failed transcription', asy
   await live.start(vi.fn());
   Socket.instances[0].frame({ type: 'error', kind: 'asr_disabled', message: 'off' });
   expect(live.getSnapshot()).toMatchObject({ stage: 'error', issue: 'off' });
+  live.enabled();
+  expect(live.getSnapshot()).toMatchObject({ stage: 'idle', issue: undefined });
 });

@@ -91,8 +91,6 @@ def test_reference_transcription_uses_no_installed_fallback(tmp_path):
 
 
 def test_turning_off_frees_loaded_recognizers_and_keeps_the_selection(monkeypatch):
-    from services import model_manager
-
     unloaded = []
 
     class Loaded:
@@ -104,22 +102,16 @@ def test_turning_off_frees_loaded_recognizers_and_keeps_the_selection(monkeypatc
         def unload(self):
             unloaded.append(self.name)
 
-    class Tts:
-        _asr_pipe = object()
-
-    tts = Tts()
     prefs.set_("asr_backend", "faster-whisper")
     monkeypatch.setattr(asr_backend, "_capture_backend", Loaded("dictation"))
     monkeypatch.setattr(asr_backend, "_transcribe_backend", Loaded("warm"))
     monkeypatch.setattr(asr_backend, "_ISOLATED_INSTANCES", {"x": Loaded("isolated")})
-    monkeypatch.setattr(model_manager, "model", tts)
 
     asr_backend.set_asr_enabled(False)
 
     assert {"dictation", "isolated"} <= set(unloaded)
     assert asr_backend._capture_backend is None
     assert asr_backend._transcribe_backend is None
-    assert tts._asr_pipe is None
     assert asr_backend.active_backend_id() == "faster-whisper"
 
     asr_backend.set_asr_enabled(True)
@@ -127,12 +119,29 @@ def test_turning_off_frees_loaded_recognizers_and_keeps_the_selection(monkeypatc
     assert asr_backend.active_backend_id() == "faster-whisper"
 
 
-def test_a_live_dictation_session_is_not_cut_off(monkeypatch):
-    live = object()
+def test_a_live_dictation_session_finishes_and_then_frees_its_model(monkeypatch):
+    class Live:
+        def unload(self):
+            pass
+
+    live = Live()
     monkeypatch.setattr(asr_backend, "_capture_backend", live)
-    monkeypatch.setattr(asr_backend, "_capture_leases", 1)
+    with asr_backend.capture_lease():
+        asr_backend.set_asr_enabled(False)
+        assert asr_backend._capture_backend is live
+    assert asr_backend._capture_backend is None
+
+
+def test_the_omnivoice_helper_drops_its_preloaded_recognizer(monkeypatch):
+    from services import subprocess_backend
+
+    stopped = []
+    monkeypatch.setattr(subprocess_backend, "unload_sidecar", stopped.append)
     asr_backend.set_asr_enabled(False)
-    assert asr_backend._capture_backend is live
+    assert stopped == []  # it holds no recognizer unless told to preload one
+    monkeypatch.setenv("OMNIVOICE_PRELOAD_TTS_ASR", "1")
+    asr_backend.set_asr_enabled(False)
+    assert stopped == ["omnivoice-subprocess"]
 
 
 def test_startup_does_not_preload_a_recognizer_while_off(monkeypatch):
@@ -144,21 +153,75 @@ def test_startup_does_not_preload_a_recognizer_while_off(monkeypatch):
     assert not should_preload_tts_asr()
 
 
-def test_cloning_without_a_transcript_names_the_switch():
+@pytest.fixture()
+def clone_model():
+    """An OmniVoice whose recognizer is already loaded and counts its use."""
+    import threading
+
+    import torch
+    from omnivoice.models.omnivoice import OmniVoice
+
+    class Pipe:
+        def __init__(self):
+            self.started, self.release = threading.Event(), threading.Event()
+
+        def __call__(self, _audio):
+            self.started.set()
+            assert self.release.wait(30)
+            return {"text": "hello there"}
+
+    model = OmniVoice.__new__(OmniVoice)
+    torch.nn.Module.__init__(model)
+    model._asr_pipe = Pipe()
+    model.reference_asr_allowed = asr_backend.asr_enabled
+    # Stands in for the audio work: two passages, as a long clip has.
+    model._create_voice_clone_prompt = lambda *_a: [
+        model.transcribe((torch.zeros(1, 10), 16000)) for _ in range(2)]
+    return model
+
+
+def test_cloning_without_a_transcript_names_the_switch(clone_model):
     from pathlib import Path
 
     from core.failure import classify
-    from omnivoice.models.omnivoice import OmniVoice, _ReferenceAsrNotInstalled
+    from omnivoice.models.omnivoice import _ReferenceAsrTurnedOff
 
-    model = OmniVoice.__new__(OmniVoice)
-    object.__setattr__(model, "reference_asr_allowed", lambda: False)
-    with pytest.raises(_ReferenceAsrNotInstalled, match="turned off") as refused:
-        model._load_cached_reference_asr()
+    _off()
+    # Refused although a recognizer is loaded, and that recognizer is let go.
+    with pytest.raises(_ReferenceAsrTurnedOff, match="turned off") as refused:
+        clone_model.create_voice_clone_prompt("clip.wav")
+    assert clone_model._asr_pipe is None
     assert classify(str(refused.value)) == "REFERENCE_STT_MISSING"
     # The app tells "turned off" from "not installed" by this part of the sentence.
     app = Path(__file__).parents[1] / "electron/src/shared/utils/generationFailureMessage.ts"
     signature = app.read_text(encoding="utf-8").split("SPEECH_TO_TEXT_OFF = '")[1].split("'")[0]
     assert signature in str(refused.value).lower()
+
+
+def test_turning_off_lets_a_running_clone_finish_its_reference(clone_model, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from services import model_manager
+
+    monkeypatch.setattr(model_manager, "model", clone_model)
+    pipe = clone_model._asr_pipe
+    with ThreadPoolExecutor() as pool:
+        clone = pool.submit(clone_model.create_voice_clone_prompt, "clip.wav")
+        assert pipe.started.wait(30)
+        asr_backend.set_asr_enabled(False)
+        assert clone_model._asr_pipe is pipe
+        pipe.release.set()
+        assert clone.result(30) == ["hello there", "hello there"]
+    _wait_until(lambda: clone_model._asr_pipe is None)
+
+
+def _wait_until(done):
+    import time
+
+    limit = time.monotonic() + 30
+    while not done():
+        assert time.monotonic() < limit
+        time.sleep(0.01)
 
 
 def test_the_switch_over_http(client):

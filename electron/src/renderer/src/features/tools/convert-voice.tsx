@@ -3,7 +3,7 @@ import { createGenerationSession } from './generation-session';
 import { useConversion, setConversion } from './conversion-state';
 import { Link } from '@tanstack/react-router';
 import { MediaInput } from './media-input';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftRightIcon, MicIcon, SquareIcon } from 'lucide-react';
@@ -166,6 +166,15 @@ export function ConvertVoice() {
       finishSynthesis();
       convertSession.finish(controller);
     }
+  };
+  // Enabling takes a moment: a changed input clears `speechOff` meanwhile, and a
+  // refused run on the new input must not be retried with the old one.
+  const latest = useRef({ run, speechOff });
+  useEffect(() => {
+    latest.current = { run, speechOff };
+  });
+  const retryEnabled = () => {
+    if (latest.current.speechOff) void latest.current.run();
   };
   return (
     <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">
@@ -371,7 +380,7 @@ export function ConvertVoice() {
           onDismiss={() => patch({ error: '' })}
           action={
             speechOff ? (
-              <EnableSpeechToTextButton onEnabled={() => void run()} />
+              <EnableSpeechToTextButton onEnabled={retryEnabled} />
             ) : needsModel ? (
               <div className="flex shrink-0 items-center gap-2">
                 <Link

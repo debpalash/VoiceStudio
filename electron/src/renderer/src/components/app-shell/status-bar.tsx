@@ -291,10 +291,11 @@ export function StatusBar({
       state:
         enginesLoading && !data
           ? 'engineRuntime.loading'
+          : family === 'asr' && familyState?.enabled === false
+            ? 'engineSidebar.inactive'
           : !selected?.available
             ? 'modelSettings.unavailable'
-            : (family === 'llm' && selected.id === 'off') ||
-                (family === 'asr' && familyState?.enabled === false)
+            : family === 'llm' && selected.id === 'off'
               ? 'engineSidebar.inactive'
               : (family === 'tts' &&
                     (activities.synthesis > 0 || activities.longform > 0 || batchTtsActive)) ||

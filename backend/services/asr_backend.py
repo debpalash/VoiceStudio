@@ -38,6 +38,7 @@ import threading
 import time
 import weakref
 from urllib.parse import urlsplit
+from services.asr_switch import ASR_ENABLED_PREF, asr_enabled
 from core import import_probe
 from services.dictation_common import _sherpa_result
 from utils.containment import contain_system_exit
@@ -3964,18 +3965,9 @@ _ISOLATED_INSTANCES: dict[str, "ASRBackend"] = {}
 
 
 # ── Speech-to-text switch (#4959) ───────────────────────────────────────────
-#: Settings → Models → Speech to text. Absent means on.
-ASR_ENABLED_PREF = "asr_enabled"
 #: Machine-readable error id for "the user turned it off". Deliberately not
 #: ``asr_model_missing``: a client must offer to turn it on, not a download.
 ASR_DISABLED = "asr_disabled"
-
-
-def asr_enabled() -> bool:
-    """False only when the user turned speech to text off."""
-    from core import prefs
-
-    return prefs.get(ASR_ENABLED_PREF, True) is not False
 
 
 def asr_disabled_payload() -> dict | None:
@@ -4018,10 +4010,21 @@ def _release_all_asr() -> None:
             _unload_when_idle(backend)
         except Exception:  # noqa: BLE001 — the switch is saved either way
             logger.warning("could not unload an isolated recognizer", exc_info=True)
-    manager = sys.modules.get("services.model_manager")
-    model = getattr(manager, "model", None)
+    # OMNIVOICE_PRELOAD_TTS_ASR keeps a recognizer attached to the TTS model, in
+    # this process or in its helper process.
+    model = getattr(sys.modules.get("services.model_manager"), "model", None)
     if getattr(model, "_asr_pipe", None) is not None:
-        model._asr_pipe = None  # a running call holds its own reference
+        # Waits for a clone that is transcribing its reference right now.
+        threading.Thread(
+            target=model.release_reference_asr, name="asr-switch-release", daemon=True,
+        ).start()
+    if os.environ.get("OMNIVOICE_PRELOAD_TTS_ASR"):
+        from services.subprocess_backend import unload_sidecar
+
+        try:
+            unload_sidecar("omnivoice-subprocess")  # skipped while it is working
+        except Exception:  # noqa: BLE001 — the helper refuses to use it anyway
+            logger.warning("could not unload the OmniVoice helper", exc_info=True)
 
 
 def get_active_asr_backend(*, asr_pipe=None) -> ASRBackend:
@@ -4892,6 +4895,9 @@ def capture_lease():
         with _capture_backend_lock:
             _capture_leases = max(0, _capture_leases - 1)
         _touch_capture()
+        if not asr_enabled():
+            # Turned off while this session was live: free it now, not when idle.
+            release_idle_capture_backend(0.0)
 
 
 def release_idle_capture_backend(idle_s: float, *, now: float | None = None) -> bool:

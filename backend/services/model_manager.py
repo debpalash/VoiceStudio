@@ -2518,7 +2518,7 @@ def should_preload_tts_asr() -> bool:
     """
     if not _env_flag("OMNIVOICE_PRELOAD_TTS_ASR"):
         return False
-    from services.asr_backend import asr_enabled
+    from services.asr_switch import asr_enabled
 
     return asr_enabled()
 
@@ -3272,7 +3272,7 @@ def _load_model_sync():
 
         # A clone without a transcript may load a recognizer: only while the
         # speech-to-text switch is on (#4959).
-        from services.asr_backend import asr_enabled
+        from services.asr_switch import asr_enabled
 
         _model.reference_asr_allowed = asr_enabled
 
