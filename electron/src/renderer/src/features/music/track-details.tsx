@@ -343,7 +343,7 @@ export function TrackDetails({
             <MusicIcon />
             {t('music.make')}
           </Link>
-          {(track.duration_seconds ?? 600) < 599 && (
+          {(track.duration_seconds ?? 600) <= 599 && (
             <Link
               className={buttonVariants({ variant: 'outline' })}
               to="/music/create"

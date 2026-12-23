@@ -186,7 +186,10 @@ In Stories, **Suggest sound effects** uses the completed render's line timing
 and automatically finds common English prose sound cues, such as footsteps,
 doors, rain and thunder. Review and edit the proposed descriptions and cue
 times. You can also add your own effect descriptions in either workspace.
-Generating missing effects requires the optional MOSS-SoundEffect model.
+Generating effects requires the optional MOSS-SoundEffect model. Effects
+created for a soundtrack use temporary audio files and are saved in the mixed
+export. Selected library tracks are protected from automatic history retention
+while the export runs.
 The mixer exports a separate MP3 or M4B, preserving the original narration
 and its chapter metadata and the M4B cover art. Soundtrack exports support narration up to two hours
 within the desktop and browser save buffer limits.

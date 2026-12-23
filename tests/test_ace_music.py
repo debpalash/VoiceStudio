@@ -223,3 +223,42 @@ def test_worker_score_capture_is_optional(monkeypatch, tmp_path, bad_state):
         assert not score.exists()
     else:
         assert score.read_text(encoding="utf-8") == notation
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("disappear_during_render", [False, True])
+async def test_unreadable_extension_source_returns_fixed_422(monkeypatch, tmp_path, disappear_during_render):
+    from unittest.mock import AsyncMock
+
+    import numpy as np
+    import soundfile as sf
+    import torch
+    from fastapi import HTTPException
+    from api.routers import music
+    from engines import ace_music
+    from services import model_acceptance, watermark
+
+    source = tmp_path / "source.wav"
+    if disappear_during_render:
+        sf.write(source, np.zeros((48000, 2), dtype=np.float32), 48000)
+
+    def render(**_):
+        source.unlink()
+        return torch.zeros((2, 4800))
+
+    async def mark(audio, _rate, **_):
+        return audio
+
+    monkeypatch.setattr(model_acceptance, "ensure_accepted", lambda _: None)
+    monkeypatch.setattr(ace_music, "installed", lambda: True)
+    monkeypatch.setattr(music, "export_source", lambda _: (source, {}))
+    monkeypatch.setattr(ace_music, "render", render)
+    monkeypatch.setattr(watermark, "mark_synthetic_async", mark)
+    request = AsyncMock()
+    request.is_disconnected.return_value = False
+    with pytest.raises(HTTPException) as caught:
+        await music.generate(music.Song(
+            prompt="Jazz", operation="extend", source_track="track", duration=1,
+        ), request)
+    assert caught.value.status_code == 422
+    assert caught.value.detail == "Source track is no longer available or invalid."

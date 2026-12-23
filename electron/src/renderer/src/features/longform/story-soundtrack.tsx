@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 // @ts-expect-error Shared JSX component has no declaration file.
 import SearchableSelect from '@shared/components/SearchableSelect';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,11 @@ import { PipelineFailure } from '@/components/pipeline-failure';
 import { EngineInstall } from '@/features/settings/engine-install';
 import { trackTitle, type Track } from '@/features/music/music-profile';
 import { useHistory } from '@/hooks/use-history';
-import { apiFetch, describeError } from '@/lib/api/client';
-import { fetchSfxStatus, generateSfx, SFX_ENGINE_ID, sfxReasonKey } from '@/lib/api/sfx';
+import { ApiError, apiFetch, describeError } from '@/lib/api/client';
+import { fetchSfxStatus, SFX_ENGINE_ID, sfxErrorKey, sfxReasonKey } from '@/lib/api/sfx';
 import { saveLocalFile } from '@/lib/local-export';
-import { queryKeys } from '@/lib/query';
+import { acquireSynthesis } from '@/lib/synthesis-lock';
+import { beginAppActivity } from '@/lib/app-activity';
 import type { Draft, Mode } from './longform-session';
 import type { StoryTimeline } from './story-timeline-model';
 
@@ -22,7 +23,6 @@ export interface Cue {
   id: string;
   prompt: string;
   seconds: number;
-  trackId?: string;
 }
 
 // English prose cues are recognised locally, avoiding another model installation.
@@ -114,7 +114,6 @@ function SoundtrackEditor({
   onBusy: (busy: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const client = useQueryClient();
   const musicHistory = useHistory('music');
   const [music, setMusic] = useState('');
   const [gain, setGain] = useState(25);
@@ -132,7 +131,7 @@ function SoundtrackEditor({
     (track) => track.mode === 'music' && track.audio_path,
   ) as Track[];
   const blocked = disabled || busy;
-  const cannotGenerate = cues.some((cue) => !cue.trackId) && !status.data?.available;
+  const cannotGenerate = cues.length > 0 && !status.data?.available;
   const renderedSeconds = draft.outputChapters.reduce(
     (sum, chapter) =>
       sum + (chapter.duration_ms != null ? chapter.duration_ms / 1000 : (chapter.duration_s ?? 0)),
@@ -145,28 +144,20 @@ function SoundtrackEditor({
 
   const render = async () => {
     if (blocked || controller.current || cannotGenerate || tooLong) return;
+    const release = cues.length ? acquireSynthesis() : () => {};
+    if (!release) return setError(t('tts_errors.generation_in_progress'));
+    const finish = cues.length ? beginAppActivity('synthesis') : () => {};
     const current = new AbortController();
     controller.current = current;
     setError('');
     setBusy(true);
     onBusy(true);
     try {
-      const effects = [];
-      for (const cue of cues) {
-        current.signal.throwIfAborted();
-        let trackId = cue.trackId;
-        if (!trackId) {
-          const take = await generateSfx(
-            cue.prompt.trim(),
-            status.data!.default_seconds,
-            current.signal,
-          );
-          trackId = take.id;
-          updateCue(cue.id, { trackId });
-          void client.invalidateQueries({ queryKey: queryKeys.history });
-        }
-        effects.push({ track_id: trackId, seconds: cue.seconds });
-      }
+      const effects = cues.map((cue) => ({
+        prompt: cue.prompt.trim(),
+        duration: status.data?.default_seconds,
+        seconds: cue.seconds,
+      }));
       current.signal.throwIfAborted();
       const response = await apiFetch('/stories/soundtrack', {
         method: 'POST',
@@ -183,8 +174,23 @@ function SoundtrackEditor({
       current.signal.throwIfAborted();
       await saveLocalFile(blob, 'soundtrack.' + (draft.output.endsWith('.mp3') ? 'mp3' : 'm4b'));
     } catch (cause) {
-      if (!current.signal.aborted) setError(describeError(cause));
+      if (!current.signal.aborted) {
+        const detail = cause instanceof ApiError ? cause.payload?.detail : null;
+        const code =
+          detail && typeof detail === 'object' ? (detail as { code?: unknown }).code : null;
+        setError(
+          typeof code === 'string' && code.startsWith('sfx_')
+            ? t(sfxErrorKey(cause), {
+                min: status.data?.min_seconds,
+                max: status.data?.max_seconds,
+                max_chars: maxPrompt,
+              })
+            : describeError(cause),
+        );
+      }
     } finally {
+      finish();
+      release();
       controller.current = null;
       setBusy(false);
       onBusy(false);
@@ -272,9 +278,7 @@ function SoundtrackEditor({
               value={cue.prompt}
               maxLength={maxPrompt}
               disabled={blocked}
-              onChange={(event) =>
-                updateCue(cue.id, { prompt: event.target.value, trackId: undefined })
-              }
+              onChange={(event) => updateCue(cue.id, { prompt: event.target.value })}
             />
           </label>
           <label className="w-28 space-y-1">

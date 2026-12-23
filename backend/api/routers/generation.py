@@ -8,7 +8,7 @@ import asyncio
 import tempfile
 import contextlib
 import logging
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 import weakref
 
 from core.upload_copy import copy_upload
@@ -3427,6 +3427,27 @@ def _history_cap() -> int:
     return max(0, cap)
 
 
+# Long-form soundtrack exports temporarily protect their selected takes from
+# automatic retention. Reference counts support overlapping exports.
+_history_retention_lock = threading.Lock()
+_history_retention_holds: Counter[str] = Counter()
+
+
+@contextlib.contextmanager
+def reserve_history_takes(ids):
+    held = set(ids)
+    with _history_retention_lock:
+        _history_retention_holds.update(held)
+    try:
+        yield
+    finally:
+        with _history_retention_lock:
+            _history_retention_holds.subtract(held)
+            for track_id in held:
+                if _history_retention_holds[track_id] <= 0:
+                    del _history_retention_holds[track_id]
+
+
 def _prune_history_over_cap(*, keep_id: str | None = None) -> int:
     """Retention: keep the newest ``_history_cap()`` takes; delete the oldest
     UNstarred rows over the cap plus their WAVs (via the unreferenced guard).
@@ -3437,29 +3458,35 @@ def _prune_history_over_cap(*, keep_id: str | None = None) -> int:
     if cap <= 0:
         return 0  # 0 = unlimited
     doomed: list[str] = []
-    with db_conn() as conn:
-        total = conn.execute("SELECT COUNT(*) FROM generation_history").fetchone()[0]
-        excess = total - cap
-        if excess <= 0:
-            return 0
-        victims = conn.execute(
-            "SELECT id, audio_path FROM generation_history "
-            "WHERE COALESCE(starred, 0)=0 AND (? IS NULL OR id != ?) "
-            "ORDER BY created_at ASC LIMIT ?",
-            (keep_id, keep_id, excess),
-        ).fetchall()
-        if not victims:
-            return 0
-        victim_ids = [r["id"] for r in victims]
-        conn.executemany(
-            "DELETE FROM generation_history WHERE id=?", [(i,) for i in victim_ids]
-        )
-        for r in victims:
-            _remove_wav_if_unreferenced(
-                conn, r["audio_path"], exclude_ids=victim_ids, defer=doomed
+    with _history_retention_lock:
+        with db_conn() as conn:
+            total = conn.execute("SELECT COUNT(*) FROM generation_history").fetchone()[0]
+            excess = total - cap
+            if excess <= 0:
+                return 0
+            protected = list(_history_retention_holds)
+            if keep_id is not None:
+                protected.append(keep_id)
+            placeholders = ",".join("?" for _ in protected)
+            victims = conn.execute(
+                "SELECT id, audio_path FROM generation_history "
+                "WHERE COALESCE(starred, 0)=0 "
+                + (f"AND id NOT IN ({placeholders}) " if protected else "")
+                + "ORDER BY created_at ASC LIMIT ?",
+                (*protected, excess),
+            ).fetchall()
+            if not victims:
+                return 0
+            victim_ids = [r["id"] for r in victims]
+            conn.executemany(
+                "DELETE FROM generation_history WHERE id=?", [(i,) for i in victim_ids]
             )
-    # Files go only after the row deletion has committed.
-    _remove_deferred_wavs(doomed)
+            for r in victims:
+                _remove_wav_if_unreferenced(
+                    conn, r["audio_path"], exclude_ids=victim_ids, defer=doomed
+                )
+        # Files go only after the row deletion has committed.
+        _remove_deferred_wavs(doomed)
     logger.info("history retention: pruned %d takes over the %d cap", len(victims), cap)
     return len(victims)
 

@@ -215,3 +215,22 @@ def test_soundtrack_uses_fixed_export_names(monkeypatch, narration, filename, mi
     assert filename in response.headers["content-disposition"]
     assert outputs[0].name == filename
     assert not outputs[0].parent.exists()
+
+
+def test_soundtrack_validates_all_prompts_before_generating(monkeypatch):
+    from api.routers import sfx
+
+    async def generate(_):
+        pytest.fail("Started generation with an invalid pending cue")
+
+    monkeypatch.setattr(sfx, "render_sfx", generate)
+    client = TestClient(_app(), client=("127.0.0.1", 50000))
+    response = client.post("/stories/soundtrack", json={
+        "narration": "story_example.mp3",
+        "effects": [
+            {"prompt": "Rain", "seconds": 0},
+            {"prompt": "Thunder", "seconds": 1, "duration": 999},
+        ],
+    })
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "sfx_bad_duration"

@@ -167,7 +167,11 @@ def _memory_estimate(model: dict, hardware: dict) -> dict | None:
         if hardware["device"] == "rocm" and "faster-whisper" in engines:
             from core.windows_rocm.ct2 import hip_ct2_available
 
-            ct2_gpu = hip_ct2_available()
+            # The request owns a copy of this snapshot. Verify the DLL once
+            # across curation and row estimates, never across requests.
+            if "hip_ct2_available" not in hardware:
+                hardware["hip_ct2_available"] = hip_ct2_available()
+            ct2_gpu = hardware["hip_ct2_available"]
         if "pytorch-whisper" in engines and dedicated:
             from services.asr_backend import PyTorchWhisperBackend
 
@@ -661,7 +665,7 @@ def list_models():
     host_tags = set(platform_tags)
     from services.performance_budget import hardware_snapshot
 
-    hardware = hardware_snapshot()
+    hardware = dict(hardware_snapshot())
     curated_ids = _hardware_curated_models(host_tags, hardware)
     for m in map(model_for_host, KNOWN_MODELS):
         # Audio tools install their own runtime and platform-specific weights.
@@ -754,7 +758,7 @@ def recommendations():
     # Curated preset for this host, in catalog order (required entries lead).
     from services.performance_budget import hardware_snapshot
 
-    hardware = hardware_snapshot()
+    hardware = dict(hardware_snapshot())
     curated_ids = _hardware_curated_models(tags, hardware)
     curated = [m for m in KNOWN_MODELS if model_key(m) in curated_ids]
 

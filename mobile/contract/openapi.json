@@ -5417,6 +5417,28 @@
    },
    "SoundCue": {
     "properties": {
+     "duration": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "prompt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt"
+     },
      "seconds": {
       "maximum": 7200.0,
       "minimum": 0.0,
@@ -5424,14 +5446,20 @@
       "type": "number"
      },
      "track_id": {
-      "maxLength": 120,
-      "minLength": 1,
-      "title": "Track Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Track Id"
      }
     },
     "required": [
-     "track_id",
      "seconds"
     ],
     "title": "SoundCue",
@@ -11376,7 +11404,7 @@
   },
   "/api/sfx/generate": {
    "post": {
-    "description": "Generate one sound effect. Returns ``{id, audio_url, duration_s, gen_time_s, seed, engine}``.",
+    "description": "Generate one sound effect and save it to history.",
     "operationId": "sfx_generate_api_sfx_generate_post",
     "requestBody": {
      "content": {

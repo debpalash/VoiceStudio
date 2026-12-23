@@ -263,6 +263,7 @@ async def generate(song: Song, request: Request):
         run_on_gpu_pool_guarded,
     )
     from services.watermark import mark_synthetic_async
+    import soundfile as sf
 
     await asyncio.to_thread(ensure_accepted, [ace_music.REPO])
     if not await asyncio.to_thread(ace_music.installed):
@@ -280,8 +281,10 @@ async def generate(song: Song, request: Request):
             try:
                 await asyncio.to_thread(ace_music.check_source, path, song.duration)
                 source_path = path
-            except (ValueError, OSError) as exc:
+            except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
+            except (sf.SoundFileError, OSError) as exc:
+                raise HTTPException(422, "Source track is no longer available or invalid.") from exc
         else:
             notation = recipe.get("abc_score")
             if not isinstance(notation, str) or not notation.strip():
@@ -337,7 +340,7 @@ async def generate(song: Song, request: Request):
         try:
             source = await asyncio.to_thread(ace_music.read_source, source_path, song.duration)
             audio = await asyncio.to_thread(ace_music.join_sections, source, audio)
-        except (ValueError, OSError) as exc:
+        except (ValueError, OSError, sf.SoundFileError) as exc:
             raise HTTPException(422, "Source track is no longer available or invalid.") from exc
     _, meta = await _finalize_generation(
         audio,

@@ -159,3 +159,20 @@ def test_apple_silicon_does_not_count_unified_memory_as_vram(client):
 def test_unknown_hardware_preserves_curated_options(client):
     payload = _recommend(client, ["linux", "linux-x86_64", "cuda"], vram_gb=1.0, probe_ok=False)
     assert "Systran/faster-whisper-large-v3" in _ids(payload)
+
+
+def test_rocm_ct2_probe_is_shared_only_within_one_catalogue_request(client, monkeypatch):
+    from api.routers.setup import models
+
+    monkeypatch.setattr(models, "_cached", lambda key: None)
+    monkeypatch.setattr(models, "_set_cache", lambda key, value: None)
+    monkeypatch.setattr(models, "_current_platform_tags", lambda: ["win32", "win32-AMD64", "rocm"])
+    monkeypatch.setattr(models, "_model_supported", lambda model: True)
+    hardware = {"device": "rocm", "vram_gb": 12.0, "ram_gb": 32.0, "probe_ok": True}
+    with patch("services.performance_budget.hardware_snapshot", return_value=hardware), patch(
+        "core.windows_rocm.ct2.hip_ct2_available", return_value=False
+    ) as probe:
+        for count in (1, 2):
+            rows = client.get("/models").json()["models"]
+            assert len([row for row in rows if row["repo_id"].startswith("Systran/faster-whisper-")]) > 1
+            assert probe.call_count == count

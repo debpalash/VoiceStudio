@@ -14,7 +14,7 @@ import tempfile
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Request
 from api.dependencies import consumer_generation, require_consumer_credential, require_consumer_reads_admin_writes
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from core.upload_copy import copy_upload
 from services.ffmpeg_utils import find_ffmpeg, spawn_subprocess
@@ -99,8 +99,16 @@ _MAX_SOUNDTRACK_BYTES = 192 * 1024 * 1024
 
 
 class SoundCue(BaseModel):
-    track_id: str = Field(min_length=1, max_length=120)
+    track_id: str | None = Field(None, min_length=1, max_length=120)
+    prompt: str | None = None
+    duration: float | None = None
     seconds: float = Field(ge=0, le=_MAX_SOUNDTRACK_SECONDS)
+
+    @model_validator(mode="after")
+    def validate_source(self):
+        if (self.track_id is None) == (self.prompt is None):
+            raise ValueError("Choose an existing effect or describe a new one.")
+        return self
 
 
 class Soundtrack(BaseModel):
@@ -170,6 +178,8 @@ def soundtrack_sources(body: Soundtrack):
     if body.effects:
         with db_conn() as conn:
             for cue in body.effects:
+                if cue.track_id is None:
+                    continue
                 row = conn.execute(
                     "SELECT audio_path FROM generation_history WHERE id=? AND mode='sfx'", (cue.track_id,)
                 ).fetchone()
@@ -185,11 +195,34 @@ def soundtrack_sources(body: Soundtrack):
 @consumer_generation
 async def stories_soundtrack(body: Soundtrack, request: Request):
     """Export a dialogue-aware soundtrack without replacing the narration."""
+    from api.routers.generation import reserve_history_takes
+
+    ids = [cue.track_id for cue in body.effects if cue.track_id is not None]
+    if body.music:
+        ids.append(body.music)
+    with reserve_history_takes(ids):
+        return await _export_soundtrack(body, request)
+
+
+async def _export_soundtrack(body: Soundtrack, request: Request):
+    from api.routers.sfx import SfxRequest, render_sfx, validate_sfx_request
+    from services.generation_audio import save_generation_wav
     from services.ffmpeg_utils import probe_audio_duration, run_ffmpeg
     from starlette.background import BackgroundTask
 
     if not body.music and not body.effects:
         raise HTTPException(422, "Choose music or sound effects")
+    # Validate every requested effect before starting inference. Even the
+    # last cue must pass the same engine limits as standalone SFX generation.
+    pending: list[tuple[float, SfxRequest]] = []
+    for cue in body.effects:
+        if cue.prompt is None:
+            continue
+        sfx = SfxRequest(prompt=cue.prompt, **(
+            {"duration": cue.duration} if cue.duration is not None else {}
+        ))
+        validate_sfx_request(sfx)
+        pending.append((cue.seconds, sfx))
     ffmpeg = find_ffmpeg()
     if not ffmpeg:
         raise HTTPException(503, "FFmpeg is required for soundtrack mixing")
@@ -206,9 +239,22 @@ async def stories_soundtrack(body: Soundtrack, request: Request):
     else:
         filename, mime = "soundtrack.m4b", "audio/mp4"
     path = os.path.join(folder.name, filename)
-    job = asyncio.create_task(run_ffmpeg(soundtrack_command(
-        ffmpeg, narration, music, body.music_gain, effects, path,
-    )))
+
+    async def render():
+        # Contextual effects belong to this output, not the global history.
+        # This also lets books with many effects work at any history cap.
+        for index, (seconds, sfx) in enumerate(pending):
+            audio, rate, _, _, _ = await render_sfx(sfx)
+            effect_path = os.path.join(folder.name, f"cue_{index}.wav")
+            # A cue lasts at most 30 seconds. Complete the bounded write before
+            # allowing cancellation to remove the temporary export folder.
+            save_generation_wav(effect_path, audio, rate)
+            effects.append((effect_path, seconds))
+        return await run_ffmpeg(soundtrack_command(
+            ffmpeg, narration, music, body.music_gain, effects, path,
+        ))
+
+    job = asyncio.create_task(render())
     try:
         while not job.done():
             if await request.is_disconnected():
