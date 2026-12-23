@@ -59,7 +59,7 @@ import tempfile
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Iterable, NamedTuple, Optional
 
@@ -2052,6 +2052,19 @@ def uninstall(engine_id: str) -> dict:
 # ── Worker ─────────────────────────────────────────────────────────────────
 
 
+def _cosyvoice_only_needs_weights(spec: SidecarSpec) -> bool:
+    """Resume in place when the verified environment and all sources are intact."""
+    if spec.engine_id != "cosyvoice" or not spec.weights_repo_id:
+        return False
+    checkout = managed_checkout(spec)
+    return (
+        checkout.is_dir()
+        and not _weights_present(spec)
+        and _healthy(replace(spec, weights_repo_id=None))
+        and all(_extra_source_present(extra, checkout / extra.path) for extra in spec.extra_sources)
+    )
+
+
 def _cosyvoice_needs_separate_repair(spec: SidecarSpec) -> bool:
     """Keep the old Python until a replacement works, even if weights are missing."""
     if spec.engine_id != "cosyvoice":
@@ -2089,7 +2102,8 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             rocm_repair = job.get("_preserve_existing") or (
                 _healthy(spec, check_rocm=False) and _spec_rocm_torch_args(spec) is not None
             )
-            if rocm_repair or _cosyvoice_needs_separate_repair(spec):
+            weights_only = not rocm_repair and _cosyvoice_only_needs_weights(spec)
+            if not weights_only and (rocm_repair or _cosyvoice_needs_separate_repair(spec)):
                 require_rocm = rocm_repair or _spec_rocm_torch_args(spec) is not None
                 from core import prefs
                 from services.sidecar_generations import new_generation
@@ -2108,6 +2122,13 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             step = _job_step(job, step_id)
             step["state"] = "running"
             try:
+                if weights_only:
+                    if os.environ.get(spec.env_var) != expected_env:
+                        raise _StepError("The selected engine path changed during repair.",
+                                         "The newer selection was kept; retry only if needed.")
+                    if step_id in {"fetch_source", "create_venv", "install_deps", "verify"}:
+                        step.update(state="done", detail="Using the verified CosyVoice installation")
+                        continue
                 if step_id == "fetch_source" and stage is not None:
                     from services.sidecar_generations import copy_preserved_checkout
                     if os.environ.get(spec.env_var) != expected_env:

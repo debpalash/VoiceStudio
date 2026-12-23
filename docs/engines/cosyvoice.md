@@ -130,8 +130,9 @@ establish that every reported installation or speech-quality problem is fixed.
 The managed recipe includes gdown, wget and pyarrow, and builds pinned PyWORLD
 source that no longer needs `pkg_resources`. Its final check imports the dataset
 processor and Matcha utilities as well as AutoModel. If an older installation
-needs repair, choose **Install** to reuse the available weights. A repair that
-requires Python 3.11 builds a separate environment and installs the dependencies
+needs repair, choose **Install** to reuse the available weights. If only the
+weights are missing, the download resumes in the existing installation.
+A repair that requires Python 3.11 builds a separate environment and installs the dependencies
 again. Allow space for both copies. VoiceStudio switches only after the new
 installation passes its checks. A failed upgrade leaves the old environment
 in place.

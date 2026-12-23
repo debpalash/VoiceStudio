@@ -90,3 +90,43 @@ def test_partial_cosyvoice_upgrade_keeps_legacy_python(monkeypatch, tmp_path, uv
         assert job["state"] == "succeeded"
         assert si.managed_checkout(spec) == destinations[0]
         assert si._install_marker_valid(spec, destinations[0])
+
+
+def test_cosyvoice_resumes_only_missing_weights_in_place(monkeypatch, tmp_path):
+    """A retry reuses partial weights and keeps the tested Python 3.10 environment."""
+    from services import sidecar_install as si
+
+    spec = si.SPECS["cosyvoice"]
+    checkout = tmp_path / spec.checkout_dirname
+    monkeypatch.setenv(spec.env_var, str(checkout))
+    monkeypatch.setattr(si, "managed_root", lambda _: tmp_path)
+    python = si._venv_python(checkout / ".venv")
+    python.parent.mkdir(parents=True)
+    python.write_bytes(b"python3.10")
+    marker = checkout / si._INSTALL_COMPLETE_MARKER
+    marker.write_bytes(b"cosyvoice\nrocm-routing-v5\n")
+    monkeypatch.setattr(si, "_source_present", lambda *_: True)
+    monkeypatch.setattr(si, "_extra_source_present", lambda *_: True)
+    monkeypatch.setattr(si, "_weights_present", lambda *_: False)
+    monkeypatch.setattr(si, "_spec_rocm_torch_args", lambda _: None)
+    monkeypatch.setattr(si, "_existing_venv_compatible", lambda *_: False)
+    monkeypatch.setattr(si, "_step_preflight", lambda *_: None)
+    monkeypatch.setattr(si, "_step_persist", lambda *_: None)
+    for step in ("fetch_source", "create_venv", "install_deps", "verify"):
+        monkeypatch.setattr(si, "_step_" + step, lambda *_: pytest.fail("unexpected rebuild"))
+
+    def resume(target, _job):
+        partial = si.managed_checkout(target) / "partial"
+        if not partial.exists():
+            partial.write_bytes(b"partial weights")
+            raise si._StepError("interrupted", "retry")
+        assert partial.read_bytes() == b"partial weights"
+
+    monkeypatch.setattr(si, "_step_fetch_weights", resume)
+    for expected in ("failed", "succeeded"):
+        job = si._new_job(spec.engine_id)
+        si._run_install(spec, job)
+        assert job["state"] == expected
+    assert not (tmp_path / ".voicestudio-generations").exists()
+    assert marker.read_bytes() == b"cosyvoice\nrocm-routing-v5\n"
+    assert python.read_bytes() == b"python3.10"
