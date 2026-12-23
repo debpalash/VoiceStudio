@@ -1479,3 +1479,70 @@ def test_checked_native_batch_changed_first_reference_does_not_record_old_resume
     assert done['type'] == 'done'
     assert serial == [('first', paths['updated'])]
     assert recorded == ['b']
+
+
+@pytest.mark.parametrize("drains", [True, False])
+def test_verified_batch_timeout_waits_for_worker_before_serial_retry(render_dub, monkeypatch, drains):
+    from api.routers import dub_generate as dg
+    from services.narration_check import NarrationCheck
+
+    release = threading.Event()
+    finished = threading.Event()
+    started = threading.Event()
+    serial = []
+    batches = []
+    workers = []
+    guard = dg.run_on_gpu_pool_guarded
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate_batch(self, texts, **kwargs):
+            batches.append(texts)
+            started.set()
+            release.wait(timeout=5)
+            finished.set()
+            return [torch.zeros(1, 24000) for _ in texts]
+
+        def generate(self, text, **kwargs):
+            assert finished.is_set()
+            serial.append(text)
+            return torch.full((1, 24000), .1)
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    async def timeout_batch(fn, *, what, **kwargs):
+        if what != 'Dub generate batch':
+            return await guard(fn, what=what, **kwargs)
+        worker = threading.Thread(target=fn)
+        workers.append(worker)
+        worker.start()
+        assert await asyncio.to_thread(started.wait, 2)
+        if drains:
+            asyncio.get_running_loop().call_later(.02, release.set)
+        raise dg.GpuJobTimeoutError("batch execution deadline")
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 2)
+    monkeypatch.setattr(dg, 'run_on_gpu_pool_guarded', timeout_batch)
+    monkeypatch.setattr(dg, '_BATCH_DRAIN_SECONDS', 1.0 if drains else .02)
+    monkeypatch.setattr(NarrationCheck, '_listen', lambda *_: serial[-1])
+    lines = ['first', 'second', 'third']
+    try:
+        events = render_dub.run(segments=[dict(start=i, end=i+1, text=text) for i, text in enumerate(lines)],
+                                segment_ids=['a', 'b', 'c'], verify_speech=True)
+        assert batches == [lines[:2]]
+        if drains:
+            assert serial == lines
+            assert events[-1]['type'] == 'done'
+            assert events[-1]['verification']['checked'] == 3
+        else:
+            assert not serial
+            assert events[-1]['type'] == 'error'
+            assert not render_dub.job['dubbed_tracks']
+    finally:
+        release.set()
+        for worker in workers:
+            worker.join(timeout=2)

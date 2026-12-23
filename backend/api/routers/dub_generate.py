@@ -72,6 +72,7 @@ from services.dub_pipeline import (
 from omnivoice.utils.voice_design import heal_design_instruct
 
 logger = logging.getLogger("omnivoice.dub")
+_BATCH_DRAIN_SECONDS = 5.0
 
 # A fallback from a temporary conversion failure can be retried. This marker
 # cannot match a segment_fingerprint's hex digest.
@@ -2267,6 +2268,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
             async def _prefetch_native_batch(first_index: int) -> None:
                 """Render one bounded batch and retain only its small output window."""
+                nonlocal _native_batch_width
                 if _native_batch_width < 2:
                     return
                 batch: list[tuple[int, dict]] = []
@@ -2410,10 +2412,18 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         rendered.append(normalize_audio(mastered, target_dBFS=-2.0))
                     return rendered
 
+                finished = threading.Event()
+
+                def _tracked_batch():
+                    try:
+                        return _render_batch()
+                    finally:
+                        finished.set()
+
                 try:
                     batch_guard = _guard_for_refs(prepared["ref_audio"] for _, prepared in batch)
                     outputs = await batch_guard(
-                        _render_batch,
+                        _tracked_batch,
                         what="Dub generate batch",
                         timeout=batch_timeout_s(
                             [prepared["text"] for _, prepared in batch], backend
@@ -2425,7 +2435,21 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         # by one below, where the busy wait applies.
                         logger.info("Native dub batch deferred: engine busy")
                         return
-                    raise
+                    # Resetting the pool cannot stop a running engine thread.
+                    # Give it a bounded grace period before retrying verified
+                    # cues individually. Never compete with a wedged batch.
+                    if review is None:
+                        raise
+                    deadline = time.monotonic() + _BATCH_DRAIN_SECONDS
+                    while not finished.is_set():
+                        if task_manager.is_cancelled(task_id):
+                            return
+                        if time.monotonic() >= deadline:
+                            raise
+                        await asyncio.sleep(.05)
+                    _native_batch_width = 1
+                    logger.info("Verified dub batch timed out, continuing one cue at a time")
+                    return
                 except Exception as error:
                     _prepare_oom_retry(error)
                     logger.warning(
