@@ -1809,6 +1809,8 @@ def _cors_headers_for(request: Request) -> "dict[str, str]":
         return {
             "Access-Control-Allow-Origin": origin,
             "Access-Control-Allow-Credentials": "true",
+            # A 500 built outside CORSMiddleware still has to let the page read these.
+            "Access-Control-Expose-Headers": ", ".join([*CORS_EXPOSED_HEADERS, BACKEND_MARKER_HEADER]),
             "Vary": "Origin",
         }
     return {}
@@ -1935,9 +1937,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 from core.api_activity import track_error_response
 
 
-DIAGNOSTIC_HANDLED_HEADER = "X-OmniVoice-Failure-Handled"
-
-
 @app.exception_handler(StarletteHTTPException)
 async def diagnostic_http_exception_handler(request: Request, exc: StarletteHTTPException):
     """FastAPI's own answer, marked when the client must not report it again."""
@@ -1945,8 +1944,7 @@ async def diagnostic_http_exception_handler(request: Request, exc: StarletteHTTP
     from core import diagnostic_reports
 
     # Routes raise HTTPException inside ``except``, with or without ``from``.
-    if diagnostic_reports.report_settled(exc.__cause__ or exc.__context__):
-        response.headers[DIAGNOSTIC_HANDLED_HEADER] = "1"
+    response.headers.update(diagnostic_reports.handled_headers(exc.__cause__ or exc.__context__))
     return response
 
 
@@ -2055,8 +2053,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     # VoiceStudio-safe (a type, never user text) and is what tells a
     # RuntimeError from a KeyError. No substring of the message is copied.
     content["error_type"] = type(exc).__name__
-    if diagnostic_reports.report_settled(exc):
-        headers[DIAGNOSTIC_HANDLED_HEADER] = "1"
+    headers.update(diagnostic_reports.handled_headers(exc))
     return JSONResponse(
         content,
         status_code=500,

@@ -1267,6 +1267,19 @@ def report_settled(error):
     return False
 
 
+HANDLED_HEADER = 'X-OmniVoice-Failure-Handled'
+
+
+def handled_headers(error):
+    """Headers for any error response ``error`` caused, hand-built or not."""
+    return {HANDLED_HEADER: '1'} if report_settled(error) else {}
+
+
+def handled_fields(error):
+    """The same signal for an error frame of a stream."""
+    return {'diagnostic_handled': True} if report_settled(error) else {}
+
+
 def capture_failure(stage, *, error=None, error_code=None, engine_id=None, expected_epoch=_GRANT_UNSET):
     """Terminal owners pass a coarse fixed stage, never their raw context."""
     # HTTP validation/auth/licence refusals and explicit user cancellation are

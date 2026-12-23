@@ -2287,15 +2287,19 @@ async def dub_transcribe_stream(
             async for ping in _ping_while(audio_work):
                 yield ping
             audio_np, sr = audio_work.result()
-        except ASRTimeoutError:
+        except ASRTimeoutError as exc:
+            from core import diagnostic_reports
             from core.public_errors import stream_failure
-            yield _sse_event("error", stream_failure("transcription_timeout"))
+            yield _sse_event("error", {**stream_failure("transcription_timeout"),
+                                       **diagnostic_reports.handled_fields(exc)})
             yield _sse_event("done", {})
             return
-        except Exception:
+        except Exception as exc:
             # Terminal error → always emit `done` (see preflight note, #578).
+            from core import diagnostic_reports
             from core.public_errors import stream_failure
-            yield _sse_event("error", stream_failure("transcription_failed"))
+            yield _sse_event("error", {**stream_failure("transcription_failed"),
+                                       **diagnostic_reports.handled_fields(exc)})
             yield _sse_event("done", {})
             return
 
@@ -2326,6 +2330,7 @@ async def dub_transcribe_stream(
         next_seg_id = 0
         chunk_errors: list[str] = []
         chunk_error_codes: list[str] = []
+        chunk_handled: dict = {}
         # Speaker turns from an ASR backend that diarizes inline (FunASR cam++).
         # When present, _diarize() uses them and skips pyannote (Phase 2, #182).
         asr_speaker_turns: list[dict] = []
@@ -2419,7 +2424,9 @@ async def dub_transcribe_stream(
                     yield _sse_event("ping", {})
                 try:
                     part = task.result()
-                except ASRTimeoutError:
+                except ASRTimeoutError as exc:
+                    from core import diagnostic_reports
+                    chunk_handled.update(diagnostic_reports.handled_fields(exc))
                     # Python cannot kill an in-process native transcribe. Do
                     # not swap pools and retry over the still-running call:
                     # concurrent whisperx/CTranslate2 access caused the native
@@ -2541,7 +2548,7 @@ async def dub_transcribe_stream(
             payload = {"detail": detail, "retryable": True}
             if chunk_error_codes:
                 payload["code"] = chunk_error_codes[0]
-            yield _sse_event("error", payload)
+            yield _sse_event("error", {**payload, **chunk_handled})
             yield _sse_event("done", {})
             return
 
@@ -3127,7 +3134,9 @@ async def dub_transcribe_stream(
         except Exception as exc:  # noqa: BLE001 — last-resort stream finalizer
             logger.error("Transcription stream failed unexpectedly (class=%s)", type(exc).__name__)
             from core.public_errors import stream_failure, transcription_failure_code
-            yield _sse_event("error", stream_failure(transcription_failure_code(exc)))
+            from core import diagnostic_reports
+            yield _sse_event("error", {**stream_failure(transcription_failure_code(exc)),
+                                       **diagnostic_reports.handled_fields(exc)})
             yield _sse_event("done", {})
         finally:
             _release_transcription(job_id, _run_token)

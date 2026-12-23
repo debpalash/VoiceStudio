@@ -1166,7 +1166,12 @@ async def dub_translate(req: TranslateRequest):
             response="Translation failed; check the backend log for details.",
             traceback=True,
         )
-        return JSONResponse(status_code=500, content={"error": error})
+        from core import diagnostic_reports
+
+        return JSONResponse(
+            status_code=500, content={"error": error},
+            headers=diagnostic_reports.handled_headers(e),
+        )
 
 
 def _stamp_duration_plan(rows, req) -> None:

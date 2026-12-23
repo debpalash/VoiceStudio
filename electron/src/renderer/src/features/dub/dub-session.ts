@@ -1710,7 +1710,10 @@ function taskEvent(
         taskFailureKey(event),
         taskFailureCode(event),
       );
-    throw new Error(message);
+    // Request streams (transcription) say when the backend already reported it.
+    throw Object.assign(new Error(message), {
+      diagnosticHandled: event.diagnostic_handled === true,
+    });
   }
   return event.type === terminal;
 }

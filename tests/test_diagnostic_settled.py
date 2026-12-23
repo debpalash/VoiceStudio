@@ -204,3 +204,48 @@ def test_dub_stream_dispatcher_does_not_recount_expected_outcomes(
 
     asyncio.run(run())
     assert len(records(reporter)) == reported
+
+
+@pytest.mark.parametrize(
+    "cause,expected",
+    [(FileNotFoundError(), True), (ValueError(), True), (OSError(5, "io"), False), (PermissionError(), False)],
+)
+def test_reference_io_faults_stay_reportable(reporter, cause, expected):  # noqa: F811
+    from core import diagnostic_reports
+    from services.tts_backend import TTSInputError, reference_error
+
+    reporter.consent(True)
+    error = reference_error("x", cause)
+    assert isinstance(error, TTSInputError)
+    assert diagnostic_reports.capture_failure("engine", error=error) is not expected
+    assert len(records(reporter)) == (0 if expected else 1)
+
+
+def test_unhandled_500_lets_a_cross_origin_page_read_the_marker():
+    from types import SimpleNamespace
+
+    import main
+
+    origin = next(iter(main._allowed))
+    headers = main._cors_headers_for(SimpleNamespace(headers={"origin": origin}))
+    assert HEADER in headers["Access-Control-Expose-Headers"]
+
+
+def test_every_hand_built_5xx_in_an_except_block_carries_the_marker():
+    """Routes that answer for themselves bypass the app's error handlers."""
+    import ast
+    from pathlib import Path
+
+    routers = Path(__file__).resolve().parents[1] / "backend" / "api"
+    unmarked = []
+    for path in routers.rglob("*.py"):
+        for handler in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(handler, ast.ExceptHandler):
+                continue
+            for call in ast.walk(handler):
+                if not (isinstance(call, ast.Call) and getattr(call.func, "id", "") == "JSONResponse"):
+                    continue
+                kwargs = {k.arg: ast.unparse(k.value) for k in call.keywords}
+                if kwargs.get("status_code", "").startswith("5") and "handled_headers(" not in kwargs.get("headers", ""):
+                    unmarked.append(f"{path.name}:{call.lineno}")
+    assert unmarked == []
