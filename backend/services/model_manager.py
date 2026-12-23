@@ -1049,10 +1049,11 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
     finally:
         waiter.cancel()
 
-    if not done:
-        # Never picked up: cancel it out of the queue (a not-yet-started
-        # concurrent future cancels cleanly) and report saturation, NOT a
-        # too-heavy job.
+    # The worker can claim the job just as the queue timer expires, before
+    # the loop receives started.set(). Only successful cancellation proves
+    # it never ran. Otherwise keep watching this job under its execution
+    # budget instead of telling the caller it is safe to submit a duplicate.
+    if not done and concurrent_fut.cancel():
         _abandon()
         fut.add_done_callback(_swallow_abandoned)
         stats = gpu_pool_stats(ex)

@@ -69,7 +69,8 @@ def read_source(path: Path, extra_seconds: int):
         audio = wav.read(dtype="float32", always_2d=True)
     if not np.isfinite(audio).all():
         raise ValueError("Invalid samples in source track.")
-    return torch.from_numpy(audio.T.copy())
+    # Joining accepts a channel-first view and allocates its own output.
+    return torch.from_numpy(audio.T)
 
 
 def join_sections(source, section):
@@ -78,11 +79,15 @@ def join_sections(source, section):
 
     section = section[:, : max(0, 600 * RATE - source.shape[-1])]
     overlap = min(RATE // 2, source.shape[-1] // 2, section.shape[-1] // 2)
-    if not overlap:
-        return torch.cat((source, section), dim=-1)
-    fade = torch.linspace(0, 1, overlap, dtype=source.dtype, device=source.device)
-    transition = source[:, -overlap:] * (1 - fade) + section[:, :overlap] * fade
-    return torch.cat((source[:, :-overlap], transition, section[:, overlap:]), dim=-1)
+    if overlap:
+        fade = torch.linspace(0, 1, overlap, dtype=source.dtype, device=source.device)
+        transition = source[:, -overlap:] * (1 - fade) + section[:, :overlap] * fade
+        pieces = (source[:, :-overlap], transition, section[:, overlap:])
+    else:
+        pieces = (source, section)
+    # Store samples interleaved, as the WAV writer expects, while exposing the
+    # channel-first waveform shape used by generation.
+    return torch.cat([piece.T for piece in pieces], dim=0).T
 
 
 def render(**options):

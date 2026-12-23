@@ -3,6 +3,7 @@
 In-process native calls remain accounted for until they return; only sidecars
 can safely terminate early. A scope belongs to one job, never to a pool thread.
 """
+from concurrent.futures import Future
 from contextlib import contextmanager
 import subprocess
 import threading
@@ -18,6 +19,10 @@ class InferenceCancelled(RuntimeError):
 class InferenceCancellation:
     def __init__(self, *, deadline: float | None = None):
         self.cancelled = threading.Event()
+        # A cancelled broker waiter may exit before the native call it submitted.
+        self.pending_inference: list[Future] = []
+        # Verified dubs can retry missing rows after a partial broker batch.
+        self.batch_failures: dict[int, Exception] | None = None
         self.deadline = deadline
         self.delegate_ident: int | None = None
         self.last_patch: float | None = None

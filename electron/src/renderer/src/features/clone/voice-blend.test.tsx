@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { VoiceBlend } from './voice-blend';
@@ -7,6 +7,8 @@ import {
   cloneSettingsStore,
   DEFAULT_CLONE_SETTINGS,
   patchCloneSettings,
+  setCloneSetting,
+  useCloneSetting,
 } from '@/lib/store/clone-settings';
 
 const profiles = vi.hoisted(() => ({
@@ -16,9 +18,32 @@ const profiles = vi.hoisted(() => ({
   fetchStatus: 'idle',
   isPlaceholderData: false,
 }));
-vi.mock('@/hooks/use-profiles', () => ({ useProfiles: () => profiles }));
+const profileReads = vi.hoisted(() => vi.fn());
+const changes = vi.hoisted(() => ({ revision: 0, listeners: new Set<() => void>() }));
+vi.mock('@/hooks/use-profiles', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const subscribe = (notify: () => void) => {
+    changes.listeners.add(notify);
+    return () => changes.listeners.delete(notify);
+  };
+  return {
+    useProfiles: () => {
+      useSyncExternalStore(subscribe, () => changes.revision);
+      profileReads();
+      return profiles;
+    },
+  };
+});
+
+function notifyProfiles() {
+  act(() => {
+    changes.revision++;
+    changes.listeners.forEach((notify) => notify());
+  });
+}
 
 beforeEach(() => {
+  profileReads.mockClear();
   Object.assign(profiles, {
     isSuccess: true,
     isEnabled: true,
@@ -31,6 +56,35 @@ beforeEach(() => {
     { id: 'c', name: 'No clip', kind: 'design' },
   ];
   cloneSettingsStore.setState(() => ({ ...DEFAULT_CLONE_SETTINGS, selectedProfileId: 'a' }));
+});
+
+it('does not render the blend picker again on unrelated script keystrokes', () => {
+  function ScriptWorkspace() {
+    const text = useCloneSetting('text');
+    return (
+      <>
+        <textarea value={text} readOnly />
+        <VoiceBlend disabled={false} />
+      </>
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ScriptWorkspace />
+    </QueryClientProvider>,
+  );
+  expect(profileReads).toHaveBeenCalledTimes(1);
+  for (let i = 0; i < 20; i++) {
+    act(() => setCloneSetting('text', `Script ${i}`));
+  }
+  expect(profileReads).toHaveBeenCalledTimes(1);
+  const filter = vi.spyOn(profiles.data, 'filter');
+  act(() => setCloneSetting('blendProfileId', 'b'));
+  expect(screen.getByText(/Voice A · 50%/)).toBeInTheDocument();
+  act(() => setCloneSetting('blendWeight', 0.25));
+  expect(screen.getByText(/Voice B · 25%/)).toBeInTheDocument();
+  expect(filter).not.toHaveBeenCalled();
+  filter.mockRestore();
 });
 
 it('offers only a distinct saved voice with a recording and clears blending independently', async () => {
@@ -73,10 +127,10 @@ it('keeps Clear available while an unavailable secondary is being refreshed', ()
       <VoiceBlend disabled={false} />
     </QueryClientProvider>
   );
-  const view = render(component());
+  render(component());
   profiles.data = profiles.data.filter((profile) => profile.id !== 'b');
   profiles.fetchStatus = 'fetching';
-  view.rerender(component());
+  notifyProfiles();
   expect(cloneSettingsStore.state.blendProfileId).toBe('b');
   fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
   expect(cloneSettingsStore.state.blendProfileId).toBe('');
@@ -92,13 +146,13 @@ it('clears the selected blend automatically after a complete profile refresh con
       <VoiceBlend disabled={false} />
     </QueryClientProvider>
   );
-  const view = render(component());
+  render(component());
   profiles.data = profiles.data.filter((profile) => profile.id !== 'b');
   profiles.fetchStatus = 'fetching';
-  view.rerender(component());
+  notifyProfiles();
   expect(cloneSettingsStore.state.blendProfileId).toBe('b');
   profiles.fetchStatus = 'idle';
-  view.rerender(component());
+  notifyProfiles();
   expect(cloneSettingsStore.state.blendProfileId).toBe('');
   expect(cloneSettingsStore.state.selectedProfileId).toBe('a');
   expect(screen.queryByRole('button', { name: 'Blend voices' })).toBeNull();

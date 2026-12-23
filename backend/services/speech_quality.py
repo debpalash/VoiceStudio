@@ -1,6 +1,7 @@
 """Advisory scoring for bounded spoken passages. Never persist speaker vectors."""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import Callable
 
@@ -29,6 +30,14 @@ def _load_speaker():
     return Model.from_pretrained(path, map_location=torch.device("cpu")).eval()
 
 
+def _reference_revision(path):
+    try:
+        info = os.stat(path)
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    except OSError:
+        return None
+
+
 class SpeakerCheck:
     """One local encoder and reference per cast member, scoped to the render."""
 
@@ -37,8 +46,10 @@ class SpeakerCheck:
         self.reference = reference
         self.model = None
         self.targets = {}
+        self.target_files = {}
         self.peer_paths = peers
         self.peer_targets = {}
+        self.peer_files = {}
         self.conflict = False
         self.offset = 0.
         self.unavailable = False
@@ -53,7 +64,10 @@ class SpeakerCheck:
         checker.model = self.model
         checker.targets = {voice: target for voice, target in self.targets.items()
                            if (voice or "") not in invalidated}
+        checker.target_files = {voice: file for voice, file in self.target_files.items()
+                                if (voice or "") not in invalidated}
         checker.peer_targets = self.peer_targets.copy()
+        checker.peer_files = self.peer_files.copy()
         checker.unavailable = self.unavailable
         checker.unenrolled = {voice for voice in self.unenrolled if (voice or "") not in invalidated}
         checker.observations = {voice: values.copy() for voice, values in self.observations.items()
@@ -121,6 +135,23 @@ class SpeakerCheck:
             return self._encode(np.frombuffer(result.stdout, dtype="<f4"), sr)
         return self._encode(ref.mean(axis=1), sr)
 
+    def _refresh_target(self, key, path, revision, targets, files):
+        """Keep one vector per voice/path; discard it when its file changes."""
+        identity = (path, revision)
+        if files.get(key) == identity:
+            return
+        # Keep the path for retry, but do not mark an edited revision as
+        # enrolled before loading succeeds.
+        files[key] = (path, None)
+        targets[key] = None
+        if revision is not None:
+            target = self._target(path)
+            # A replacement during decoding must not enroll the old audio
+            # under the new file's revision. Retry on the next comparison.
+            if target is not None and _reference_revision(path) == revision:
+                files[key] = identity
+                targets[key] = target
+
     def _learn(self, voice, actual):
         """Enroll only three mutually similar, intelligible speech windows."""
         history = self.observations.setdefault(voice, [])
@@ -140,13 +171,18 @@ class SpeakerCheck:
         if self.unavailable or self.reference is None or audio.shape[-1] < 2 * rate:
             return None
         try:
+            revisions = {}
             if voice not in self.targets:
                 self.targets[voice] = None
                 path = self.reference(voice)
                 if path:
-                    self.targets[voice] = self._target(path)
+                    self.target_files[voice] = (path, None)
                 elif self.learn_without_reference:
                     self.unenrolled.add(voice)
+            if voice in self.target_files:
+                path, _ = self.target_files[voice]
+                revision = revisions[path] = _reference_revision(path)
+                self._refresh_target(voice, path, revision, self.targets, self.target_files)
             target = self.targets[voice]
             if target is None:
                 if not learn or voice not in self.unenrolled:
@@ -157,14 +193,14 @@ class SpeakerCheck:
             # resembles another enrolled cast member.
             for path in self.peer_paths:
                 _stop_if_abandoned()
-                if path not in self.peer_targets:
-                    self.peer_targets[path] = None
-                    try:
-                        self.peer_targets[path] = self._target(path)
-                    except (ChapterRenderCancelled, InferenceCancelled):
-                        raise
-                    except (OSError, RuntimeError, ValueError):
-                        continue
+                revision = _reference_revision(path)
+                revisions.setdefault(path, revision)
+                try:
+                    self._refresh_target(path, path, revision, self.peer_targets, self.peer_files)
+                except (ChapterRenderCancelled, InferenceCancelled):
+                    raise
+                except (OSError, RuntimeError, ValueError):
+                    continue
             lowest = None
             for start in range(0, audio.shape[-1], 6 * rate):
                 _stop_if_abandoned()
@@ -192,6 +228,12 @@ class SpeakerCheck:
                 if conflict and not self.conflict:
                     self.conflict = True
                     self.offset = start / rate
+            # Encoding several speech windows can take seconds. A score
+            # against a reference changed during that work cannot guide retakes.
+            if any(_reference_revision(path) != revision for path, revision in revisions.items()):
+                self.conflict = False
+                self.offset = 0.
+                return None
             return lowest
         except (ChapterRenderCancelled, InferenceCancelled):
             raise
@@ -200,6 +242,8 @@ class SpeakerCheck:
             # attempting to load an unavailable engine for every cast member.
             if self.model is None:
                 self.unavailable = True
+            self.conflict = False
+            self.offset = 0.
         return None
 
 

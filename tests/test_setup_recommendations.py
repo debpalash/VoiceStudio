@@ -167,7 +167,7 @@ def test_rocm_ct2_probe_is_shared_only_within_one_catalogue_request(client, monk
     monkeypatch.setattr(models, "_cached", lambda key: None)
     monkeypatch.setattr(models, "_set_cache", lambda key, value: None)
     monkeypatch.setattr(models, "_current_platform_tags", lambda: ["win32", "win32-AMD64", "rocm"])
-    monkeypatch.setattr(models, "_model_supported", lambda model: True)
+    monkeypatch.setattr(models, "_model_supported", lambda model, tags=None: True)
     hardware = {"device": "rocm", "vram_gb": 12.0, "ram_gb": 32.0, "probe_ok": True}
     with patch("services.performance_budget.hardware_snapshot", return_value=hardware), patch(
         "core.windows_rocm.ct2.hip_ct2_available", return_value=False
@@ -176,3 +176,54 @@ def test_rocm_ct2_probe_is_shared_only_within_one_catalogue_request(client, monk
             rows = client.get("/models").json()["models"]
             assert len([row for row in rows if row["repo_id"].startswith("Systran/faster-whisper-")]) > 1
             assert probe.call_count == count
+
+
+@pytest.mark.parametrize("endpoint", ["list_models", "recommendations"])
+def test_one_platform_probe_per_request(monkeypatch, endpoint):
+    from api.routers.setup import models
+
+    monkeypatch.setattr(models, "_cached", lambda key: None)
+    monkeypatch.setattr(models, "_set_cache", lambda key, value: None)
+    for tags in (["linux", "linux-x86_64", "cpu"], ["win32", "win32-AMD64", "cuda"]):
+        with patch.object(models, "_current_platform_tags", return_value=tags) as probe:
+            result = getattr(models, endpoint)()
+        probe.assert_called_once_with()
+        if endpoint == "list_models":
+            assert result["platform_tags"] == tags
+            gated = [m for m in result["models"] if m.get("platforms") == ["cuda"]]
+            assert gated and all(m["supported"] == ("cuda" in tags) for m in gated)
+        else:
+            assert result["device"]["label"].startswith("Windows" if "cuda" in tags else "Linux")
+
+
+def test_catalogue_disclosures_share_one_digest_per_refresh(monkeypatch, tmp_path):
+    import json
+
+    from api.routers.setup import models
+    from services import model_licenses as ml
+
+    monkeypatch.setattr(models, "_cached", lambda key: None)
+    monkeypatch.setattr(models, "_set_cache", lambda key, value: None)
+    registry = ml.load_registry()
+    original_digest = ml.digest
+    hashed = []
+
+    def count_digest(value):
+        if isinstance(value, dict) and "models" in value:
+            hashed.append(value["registry_version"])
+        return original_digest(value)
+
+    monkeypatch.setattr(ml, "digest", count_digest)
+    path = tmp_path / "registry.json"
+    monkeypatch.setattr(ml, "REGISTRY_PATH", path)
+    for version in ("first", "second"):
+        registry = {**registry, "registry_version": version}
+        path.write_text(json.dumps(registry), encoding="utf-8")
+        result = models.list_models()
+        fingerprints = {row["license_info"].get("registry_digest") for row in result["models"]}
+        assert fingerprints - {None} == {original_digest(registry)}
+    assert hashed == ["first", "second"]
+    path.write_text("{}", encoding="utf-8")
+    assert ml.safe_disclosure(registry["models"][0]["id"])["blockers"] == ["registry_invalid"]
+    path.unlink()
+    assert ml.safe_disclosure(registry["models"][0]["id"])["blockers"] == ["registry_invalid"]

@@ -1,7 +1,7 @@
 // @ts-expect-error shared JSX component has no declaration file
 import VoiceSelector from '@shared/components/VoiceSelector';
 import { XIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -10,16 +10,24 @@ import {
   cloneSettingsStore,
   patchCloneSettings,
   setCloneSetting,
-  useCloneSettings,
+  useCloneSetting,
 } from '@/lib/store/clone-settings';
 
-export function VoiceBlend({ disabled }: { disabled: boolean }) {
+export const VoiceBlend = memo(function VoiceBlend({ disabled }: { disabled: boolean }) {
   const { t } = useTranslation();
-  const { selectedProfileId, blendProfileId, blendWeight } = useCloneSettings();
+  const selectedProfileId = useCloneSetting('selectedProfileId');
+  const blendProfileId = useCloneSetting('blendProfileId');
+  const blendWeight = useCloneSetting('blendWeight');
   const profiles = useProfiles();
-  const primary = profiles.data?.find((p) => p.id === selectedProfileId);
-  const candidates = (profiles.data ?? []).filter(
-    (p) => p.id !== selectedProfileId && (p.ref_audio_path || (p.is_locked && p.locked_audio_path)),
+  const { primary, candidates } = useMemo(
+    () => ({
+      primary: profiles.data?.find((p) => p.id === selectedProfileId),
+      candidates: (profiles.data ?? []).filter(
+        (p) =>
+          p.id !== selectedProfileId && (p.ref_audio_path || (p.is_locked && p.locked_audio_path)),
+      ),
+    }),
+    [profiles.data, selectedProfileId],
   );
   const secondary = candidates.find((p) => p.id === blendProfileId);
   const percent = Math.round(blendWeight * 100);
@@ -103,4 +111,4 @@ export function VoiceBlend({ disabled }: { disabled: boolean }) {
       )}
     </div>
   );
-}
+});
