@@ -206,6 +206,10 @@ class SidecarSpec:
     weights_allow_patterns: tuple[str, ...] = ()
     # Exact files for a platform-specific selection, also checked offline on reuse.
     weights_manifest: tuple[tuple[str, int], ...] = ()
+    # Manifest of an earlier release that is still a valid installed engine.
+    # An install holding these files stays usable; a repair downloads the
+    # extra entries in weights_manifest without invalidating the old install.
+    weights_manifest_legacy: tuple[tuple[str, int], ...] = ()
     # Require the completion marker the import probe writes. Only IndexTTS,
     # installed before the marker existed, opts out.
     requires_install_marker: bool = True
@@ -815,6 +819,7 @@ SPECS: dict[str, SidecarSpec] = {
         rocm_torch="" if ace_music.MLX else "torch==2.14.0+rocm7.2",
         weights_repo_id=ace_music.REPO,
         weights_manifest=tuple(ace_music.WEIGHTS),
+        weights_manifest_legacy=tuple(ace_music.CORE_WEIGHTS) if not ace_music.MLX else (),
         weights_revision="24af681c6be59f85cca8213a898de2e0b854ea04",
         weights_config_names=("config.json",),
         weights_allow_patterns=("LICENSE", "LICENSE-APACHE-2.0.txt", "config.json",
@@ -1853,6 +1858,11 @@ def _healthy(spec: SidecarSpec, *, check_rocm: bool = True) -> bool:
         return False
     if spec.weights_repo_id and not _weights_present(spec):
         return False
+    # A legacy install stays valid (check_rocm=False asks "is it usable?"),
+    # but the full health check offers the repair that fetches manifest files
+    # added since, such as ACE Music's INT4 language model.
+    if check_rocm and spec.weights_manifest_legacy and not _weights_present(spec, complete=True):
+        return False
     # Weights left by an earlier run do not prove this run's dependencies
     # finished; only the marker the import probe writes does. IndexTTS
     # predates the marker and keeps its weights check, so no existing install
@@ -2143,7 +2153,10 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             weights_only = not rocm_repair and _cosyvoice_only_needs_weights(spec, job)
             job["_weights_only"] = weights_only
             if not weights_only and (rocm_repair or _cosyvoice_needs_separate_repair(spec)):
-                require_rocm = rocm_repair or _spec_rocm_torch_args(spec) is not None
+                # A staged repair can also be a legacy-weight upgrade on a
+                # host that does not use ROCm at all; only demand the ROCm
+                # torch when this host's installer actually asks for it.
+                require_rocm = _spec_rocm_torch_args(spec) is not None
                 from core import prefs
                 from services.sidecar_generations import new_generation
                 if prefs.is_env_shadowed(spec.env_var):
@@ -2910,10 +2923,16 @@ def _step_verify(spec: SidecarSpec, job: dict) -> None:
 _WEIGHTS_COMPLETE_MARKER = ".omnivoice_weights_complete"
 
 
-def _weights_present(spec: SidecarSpec) -> bool:
+def _weights_present(spec: SidecarSpec, *, complete: bool = False) -> bool:
     """True only for a COMPLETED weights download: the completion marker
     plus a sanity floor (the expected config + one ≥5 MB weight file — the same
-    truncated-download floor the model store uses)."""
+    truncated-download floor the model store uses).
+
+    With ``complete=True`` every entry of ``weights_manifest`` must be present.
+    Otherwise an install that still holds the earlier release's
+    ``weights_manifest_legacy`` counts as usable and only offers the repair
+    that fetches the new files.
+    """
     wdir = managed_checkout(spec) / spec.weights_subdir
     try:
         marker = (wdir / _WEIGHTS_COMPLETE_MARKER).read_text(encoding="utf-8").splitlines()
@@ -2923,9 +2942,13 @@ def _weights_present(spec: SidecarSpec) -> bool:
     actual = marker[:2] if len(marker) >= 2 else marker + [""]
     if actual != expected:
         return False
-    if spec.weights_manifest:
-        return not _missing_weight_files(wdir, spec.weights_manifest)
-    return _weights_floor_ok(wdir, config_names=spec.weights_config_names)
+    if not spec.weights_manifest:
+        return _weights_floor_ok(wdir, config_names=spec.weights_config_names)
+    if not _missing_weight_files(wdir, spec.weights_manifest):
+        return True
+    if not complete and spec.weights_manifest_legacy:
+        return not _missing_weight_files(wdir, spec.weights_manifest_legacy)
+    return False
 
 
 def _missing_weight_files(
@@ -2973,7 +2996,9 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         step["state"] = "skipped"
         step["detail"] = "engine has no bundled-weights requirement"
         return
-    if _weights_present(spec):
+    # A legacy install is usable, but a repair must still fetch the manifest
+    # entries added since (e.g. ACE Music's INT4 language model).
+    if _weights_present(spec, complete=True):
         step["state"] = "done"
         step["detail"] = "weights already present"
         _log(job, "Model weights already present — skipping download.")

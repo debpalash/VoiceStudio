@@ -15,7 +15,9 @@ REPO = "ACE-Music/ACE-Music-V1-Flash"
 MLX = sys.platform == "darwin" and platform.machine().lower() == "arm64"
 LM = "lm-mlx-4bit" if MLX else "lm"
 RATE = 48000
-WEIGHTS = [
+# The files a pre-INT4 install already holds; kept as a valid legacy
+# manifest so an existing engine stays usable until its repair/upgrade.
+CORE_WEIGHTS = [
     ("LICENSE", 14145),
     ("LICENSE-APACHE-2.0.txt", 11358),
     ("config.json", 1304),
@@ -37,6 +39,7 @@ WEIGHTS = [
     (f"{LM}/tokenizer.json", 26084173),
     (f"{LM}/tokenizer_config.json", 1167),
 ]
+WEIGHTS = list(CORE_WEIGHTS)
 if not MLX:
     # The published INT4 package the captured-graph language model loads
     # directly on a GPU. Without it that runtime packs the BF16 checkpoint as
