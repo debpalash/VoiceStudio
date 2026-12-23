@@ -86,6 +86,12 @@ async def export_persona(
                 omnivoice_version=APP_VERSION,
             ),
         )
+    except pb.PreviewWatermarkUnavailable:
+        raise HTTPException(
+            status_code=409,
+            detail="Preview-only export needs a working AudioSeal generator. "
+                   "Check that AudioSeal is installed and its model is cached, then retry.",
+        ) from None
     except pb.NoPreviewSource:
         raise HTTPException(
             status_code=503,

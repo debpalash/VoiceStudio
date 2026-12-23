@@ -319,3 +319,25 @@ def test_chapter_whose_mark_failed_is_marked_from_cache(monkeypatch, tmp_path, w
         assert (path, cached) == (first, True)
         assert level == pytest.approx(0.12, abs=0.002)
     assert len(synthesized) == 1
+
+
+@pytest.mark.asyncio
+async def test_detect_route_does_not_return_a_negative_for_an_unavailable_detector(monkeypatch):
+    from fastapi import HTTPException, UploadFile
+    from api.routers import watermark as route
+    from services import audio_io
+
+    monkeypatch.setattr(route, "_check_available", lambda: True)
+    monkeypatch.setattr(audio_io, "load_audio", lambda _: (torch.zeros(1, 8), 24000))
+    verdict = {"is_watermarked": False, "confidence": 0}
+    monkeypatch.setattr(route, "detect_watermark", lambda *_: verdict)
+
+    def clip():
+        return UploadFile(file=io.BytesIO(b"audio"), filename="clip.wav")
+
+    assert await route.detect_audio_watermark(clip()) == verdict
+    verdict["error"] = "private cache path"
+    with pytest.raises(HTTPException) as exc:
+        await route.detect_audio_watermark(clip())
+    assert exc.value.status_code == 503
+    assert "private cache path" not in exc.value.detail
