@@ -34,11 +34,11 @@ function LocalRecognizer({ remote }: { remote: boolean }) {
       {off && !remote ? (
         <SpeechToTextOff onEnabled={() => void readiness.refetch()} />
       ) : remote ||
-      readiness.isError ||
-      missing?.reason === 'manual_install' ||
-      missing?.reason === 'verification_failed' ||
-      !missing?.missing_repo_id ||
-      missing.missing_repo_id === 'unresolved-capture-fallback' ? (
+        readiness.isError ||
+        missing?.reason === 'manual_install' ||
+        missing?.reason === 'verification_failed' ||
+        !missing?.missing_repo_id ||
+        missing.missing_repo_id === 'unresolved-capture-fallback' ? (
         <SetUpLink family="asr" />
       ) : (
         <InstallSttButton

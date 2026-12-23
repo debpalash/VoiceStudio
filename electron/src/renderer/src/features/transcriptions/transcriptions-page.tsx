@@ -6,7 +6,11 @@ import { HistoryPreview, historyMatch } from './history-preview';
 import { TranscriptEditor } from './transcript-editor';
 import { TranscriptSegments } from './transcript-segments';
 import { LiveDictation } from './live-dictation';
-import { EnableSpeechToTextButton, SpeechToTextOff, useSpeechToTextOff } from '@/components/speech-to-text-off';
+import {
+  EnableSpeechToTextButton,
+  SpeechToTextOff,
+  useSpeechToTextOff,
+} from '@/components/speech-to-text-off';
 import { DictationSetup } from './dictation-setup';
 import {
   formatTranscriptExport,
@@ -893,7 +897,11 @@ export function TranscriptionsPage() {
             {player && selected?.id === player.id && (
               <div className="shrink-0 border-t border-border/50 p-4">
                 <p className="mb-2 truncate text-xs text-muted-foreground">{player.name}</p>
-                <WaveformPlayer key={player.url} src={player.url} source="transcription-reference" />
+                <WaveformPlayer
+                  key={player.url}
+                  src={player.url}
+                  source="transcription-reference"
+                />
               </div>
             )}
           </section>

@@ -96,10 +96,9 @@ it('starts only the recommended model after an explicit click', async () => {
     expect(screen.getByRole('status')).toHaveTextContent('Recommended ASR · modelInstall.queued'),
   );
   const requests = mock.api.mock.calls.map(([path]) => path);
-  expect(requests.filter((path) => ['/dictation/prefs', '/models/install'].includes(path))).toEqual([
-    '/dictation/prefs',
-    '/models/install',
-  ]);
+  expect(requests.filter((path) => ['/dictation/prefs', '/models/install'].includes(path))).toEqual(
+    ['/dictation/prefs', '/models/install'],
+  );
   expect(screen.getByRole('button', { name: 'common.cancel' })).toBeInTheDocument();
 });
 

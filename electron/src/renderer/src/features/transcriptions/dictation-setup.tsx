@@ -88,7 +88,8 @@ function DictationModelSetup({
     models.find((m) => m.installed) ??
     models.find((m) => m.recommended) ??
     models[0];
-  const pending = activating || importing || installing || Boolean(picked && primary?.id !== currentId);
+  const pending =
+    activating || importing || installing || Boolean(picked && primary?.id !== currentId);
   useEffect(() => {
     onPending?.(pending);
     return () => onPending?.(false);
@@ -240,10 +241,7 @@ function DictationModelSetup({
           />
         </div>
         {!installing && !importing && !(ready && primary.id === currentId && primary.installed) && (
-          <Button
-            disabled={activating || disabled}
-            onClick={() => void activate(primary)}
-          >
+          <Button disabled={activating || disabled} onClick={() => void activate(primary)}>
             {primary.installed ? <CheckIcon /> : <DownloadIcon />}
             {t(primary.installed ? 'asr_missing.use' : 'asr_missing.download', {
               label: primary.label,

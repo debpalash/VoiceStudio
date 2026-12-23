@@ -127,9 +127,7 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
   // The button names the torch the installer pins. On Windows that is CPU
   // even when this engine's badge still says AMD ROCm (#4827).
   const installDevice =
-    ctx.browsing &&
-    engine.install_device &&
-    !['unknown', 'network'].includes(engine.install_device)
+    ctx.browsing && engine.install_device && !['unknown', 'network'].includes(engine.install_device)
       ? engine.install_device
       : device;
   const reason = engine.routing_reason;
@@ -148,7 +146,12 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
   ) : licenseId ? (
     <EngineLicense id={licenseId} name={engine.display_name} />
   ) : engine.one_click_install ? (
-    <EngineInstall id={engine.id} device={installDevice} reason={reason} weights={combinedWeights} />
+    <EngineInstall
+      id={engine.id}
+      device={installDevice}
+      reason={reason}
+      weights={combinedWeights}
+    />
   ) : AUDIOCPP_TTS_ENGINES.has(engine.id) ? (
     <AudioCppRuntimeInstall device={device} reason={reason} weights={combinedWeights} />
   ) : null;
