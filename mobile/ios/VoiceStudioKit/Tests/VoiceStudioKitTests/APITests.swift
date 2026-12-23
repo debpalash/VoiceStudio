@@ -70,6 +70,7 @@ actor MemoryVault: CredentialVault {
     let body = String(decoding: request.httpBody!, as: UTF8.self)
     for field in ["text", "profile_id", "engine", "language", "stream"] { #expect(body.contains("name=\"\(field)\"")) }
     #expect(request.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)
+    #expect(request.timeoutInterval == 600) // longer than the session's 120 silent seconds
 }
 @Test func dubUploadProgressAndTicketShape() async throws {
     let host = MockHost()

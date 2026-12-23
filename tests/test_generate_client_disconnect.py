@@ -19,6 +19,8 @@ from core.client_disconnect import ClientGone, run_while_connected
 class _Request:
     """Only the part of a Starlette request the helper uses."""
 
+    headers = {}
+
     def __init__(self):
         self.messages = asyncio.Queue()
 
@@ -72,6 +74,8 @@ def test_a_failure_in_the_work_is_not_hidden():
 def test_a_broken_connection_reader_does_not_stop_the_work():
     async def scenario():
         class Broken:
+            headers = {}
+
             async def receive(self):
                 raise RuntimeError("cannot read")
 
@@ -140,7 +144,7 @@ def slow_engine(monkeypatch):
     return SlowEngine
 
 
-def _post_generate(engine, *, leave):
+def _post_generate(engine, *, leave, agent="python-requests/2"):
     """POST /generate through the whole app; optionally leave mid-render."""
     from main import app
 
@@ -168,6 +172,7 @@ def _post_generate(engine, *, leave):
             "path": "/generate", "raw_path": b"/generate", "query_string": b"",
             "root_path": "", "client": ("127.0.0.1", 50000), "server": ("127.0.0.1", 3900),
             "headers": [(b"host", b"127.0.0.1:3900"),
+                        (b"user-agent", agent.encode()),
                         (b"content-type", b"application/x-www-form-urlencoded"),
                         (b"content-length", str(len(body)).encode())],
         }, receive, send), 30)
@@ -205,4 +210,15 @@ def test_generate_is_unchanged_for_a_client_that_stays(slow_engine, saved_takes)
 
     assert sent[0]["status"] == 200
     assert sum(len(m.get("body", b"")) for m in sent[1:]) > 44
+    assert saved_takes == [True]
+
+
+@pytest.mark.parametrize("agent", [
+    "VoiceStudio/120 CFNetwork/3896.300.71 Darwin/27.3.0", "okhttp/5.1.0",
+])
+def test_a_phone_that_loses_its_connection_still_finds_the_take(slow_engine, saved_takes, agent):
+    slow_engine.total = 10
+    _post_generate(slow_engine, leave=True, agent=agent)
+
+    assert slow_engine.steps == slow_engine.total
     assert saved_takes == [True]

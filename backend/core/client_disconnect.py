@@ -14,6 +14,9 @@ from starlette.responses import Response
 
 T = TypeVar("T")
 
+# The HTTP stacks of the paired iPhone and Android apps.
+_PHONE_AGENTS = ("cfnetwork/", "okhttp/")
+
 
 class ClientGone(Exception):
     """The client disconnected before its work was done."""
@@ -24,6 +27,14 @@ class NoResponse(Response):
 
     async def __call__(self, scope, receive, send) -> None:
         return None
+
+
+def _is_phone(request: Request) -> bool:
+    """A phone drops its connection when it locks or switches app, and installed
+    iPhone apps also give up after two silent minutes. The user is still there
+    and finds the finished take in history."""
+    agent = request.headers.get("user-agent", "").lower()
+    return any(name in agent for name in _PHONE_AGENTS)
 
 
 async def _gone(request: Request) -> None:
@@ -37,9 +48,10 @@ async def run_while_connected(request: Request | None, work: Awaitable[T]) -> T:
     """Await ``work``; cancel it and raise :class:`ClientGone` on a disconnect.
 
     Work that finished is returned even if the client left at the same moment.
-    ``request`` is None for a direct, in-process call.
+    ``request`` is None for a direct, in-process call. Phones are exempt
+    (see :func:`_is_phone`): their work always runs to the end.
     """
-    if request is None:
+    if request is None or _is_phone(request):
         return await work
     task = asyncio.ensure_future(work)
     watcher = asyncio.ensure_future(_gone(request))

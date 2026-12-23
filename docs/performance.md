@@ -205,7 +205,8 @@ keeps the device.
 
 A `/generate` request is cancelled when its client disconnects, streamed or not.
 An unfinished take is not saved to history, so keep the connection open until
-the audio arrives.
+the audio arrives. The paired phone apps are the exception: a phone drops its
+connection when it locks, so its take is finished and saved to history.
 
 Audiobook and Stories chapters are the exception: an abandoned chapter does
 not start another chunk. It stops using the GPU once the chunk it is rendering
