@@ -270,7 +270,8 @@ def test_locked_weight_file_resumes(monkeypatch):
     import huggingface_hub
     # Load the real module before pretending to be Windows.
     import huggingface_hub._snapshot_download  # noqa: F401
-    from services import endpoint_race, hf_progress, hf_revisions  # noqa: F401
+    from services import endpoint_race, hf_auth, hf_revisions  # noqa: F401
+    from utils import hf_progress  # noqa: F401
 
     spec = dataclasses.replace(
         _spec(), weights_repo_id="Example/Weights", weights_manifest=(("w.bin", 1),),
