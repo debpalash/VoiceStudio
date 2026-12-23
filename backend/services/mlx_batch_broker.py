@@ -115,7 +115,10 @@ def wait_results(futures, what: str = "MLX request", poll: float = 0.25) -> list
         return out
     finally:
         for f in futures:
-            f.cancel()  # no-op once finished or running; drops a queued item
+            # Drop queued work. A running item outlives this waiter, so
+            # callers must account for it before retrying the same job.
+            if not f.cancel() and scope is not None and f.running():
+                scope.pending_inference.append(f)
 
 
 class BrokerQueueFull(Exception):

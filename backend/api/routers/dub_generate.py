@@ -1672,16 +1672,29 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         )
         _native_batch_width = native_batch_width(backend) if _has_native_batch else 1
 
-        def _batch_reference_revision(prepared: dict) -> tuple | None:
-            """Detect a replaced reference between batch generation and row review."""
-            path = prepared["ref_audio"]
-            if path:
-                try:
+        def _reference_revision(prepared: dict) -> tuple | None:
+            """Capture the file revisions used for synthesis or review."""
+            paths = [prepared["ref_audio"], prepared.get("review_reference"),
+                     *prepared.get("review_peers", ())]
+            revisions = []
+            try:
+                for path in dict.fromkeys(path for path in paths if path):
                     stat = os.stat(path)
-                    return stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
-                except OSError:
-                    return None
-            return ()
+                    revisions.append((path, stat.st_dev, stat.st_ino, stat.st_size,
+                                      stat.st_mtime_ns, stat.st_ctime_ns))
+            except OSError:
+                return None
+            return tuple(revisions)
+
+        def _stable_checkpoint_path(prepared: dict, revision: tuple | None):
+            # The digest is computed after synthesis; a replaced reference
+            # must not relabel the take. Check both sides of key computation.
+            if revision is None or revision != _reference_revision(prepared):
+                return False
+            path = checkpoints.path_for(prepared)
+            if path and revision == _reference_revision(prepared):
+                return path
+            return False
 
         def _segment_generation_args(index, segment) -> dict:
             """Resolve the per-row controls shared by serial and native batches."""
@@ -2134,17 +2147,27 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         return recovered
 
                 initial_audio = None
+                first_revision = None
                 if prefetched is not None:
                     first_audio, first_inputs = prefetched
-                    if first_inputs[1] is not None and first_inputs == (prepared, _batch_reference_revision(prepared)):
+                    first_prepared, first_revision = first_inputs
+                    if first_revision is not None and first_prepared == prepared:
                         initial_audio = first_audio
+                checkpoint_revision = None
 
                 def keep(audio):
                     # Checkpointed once marked, at the persist point below.
-                    _fresh_takes[str(effective_seg_id)] = (bool(will_mark()), checkpoints.path_for(prepared))
+                    _fresh_takes[str(effective_seg_id)] = (
+                        bool(will_mark()), _stable_checkpoint_path(prepared, checkpoint_revision),
+                    )
                     return audio
 
                 def synthesize(steps):
+                    nonlocal checkpoint_revision, initial_audio
+                    checkpoint_revision = _reference_revision(prepared)
+                    if initial_audio is not None and first_revision != checkpoint_revision:
+                        initial_audio = None
+
                     def generate(seed, *, corrected=False):
                         nonlocal initial_audio
                         if initial_audio is not None:
@@ -2364,10 +2387,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
                 def _render_batch() -> list[torch.Tensor]:
                     prepared_rows = [prepared for _, prepared in batch]
+                    revisions = [_reference_revision(prepared) for prepared in prepared_rows]
                     if review is not None:
                         batch_review_inputs.update(
-                            (index, (prepared, _batch_reference_revision(prepared)))
-                            for index, prepared in batch
+                            (index, (prepared, revision))
+                            for (index, prepared), revision in zip(batch, revisions)
                         )
                     outputs = backend.generate_batch(
                         [prepared["text"] for prepared in prepared_rows],
@@ -2393,8 +2417,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         # before DSP, watermarking and checkpoint publication.
                         return outputs
                     rendered = []
-                    for (row_index, _), output, prepared in zip(batch, outputs, prepared_rows):
-                        _fresh_takes[str(seg_order[row_index])] = (bool(will_mark()), checkpoints.path_for(prepared))
+                    for (row_index, prepared), output, revision in zip(batch, outputs, revisions):
+                        _fresh_takes[str(seg_order[row_index])] = (
+                            bool(will_mark()), _stable_checkpoint_path(prepared, revision),
+                        )
                         preset = prepared["effect_preset"]
                         if preset == "raw":
                             rendered.append(output)
@@ -2413,11 +2439,17 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     return rendered
 
                 finished = threading.Event()
+                pending_inference = []
 
                 def _tracked_batch():
+                    from services.inference_cancellation import current_cancellation
+
                     try:
                         return _render_batch()
                     finally:
+                        scope = current_cancellation()
+                        if scope is not None:
+                            pending_inference.extend(scope.pending_inference)
                         finished.set()
 
                 try:
@@ -2441,7 +2473,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     if review is None:
                         raise
                     deadline = time.monotonic() + _BATCH_DRAIN_SECONDS
-                    while not finished.is_set():
+                    while not finished.is_set() or any(not f.done() for f in pending_inference):
                         if task_manager.is_cancelled(task_id):
                             return
                         if time.monotonic() >= deadline:
