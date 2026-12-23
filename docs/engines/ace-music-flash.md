@@ -118,8 +118,8 @@ dependencies and temporary files.
 The size beside the model name covers weights only. A fresh installation
 checks for 18 GiB free on Apple Silicon or 28 GiB elsewhere, including
 5 GiB of headroom. On Linux with an AMD GPU the installer needs more room
-for the ROCm PyTorch wheel: about 54 GiB fresh, or about 44 GiB when
-repairing an existing install whose weights are kept. If space runs short,
+for the ROCm PyTorch wheel: about 54 GiB, also when repairing an existing
+install, which stays in place until its replacement works. If space runs short,
 the warning shows the additional space needed. Choose **Open Storage**, free
 space on the drive holding VoiceStudio’s data, then return to ACE Music and
 choose **Retry**.

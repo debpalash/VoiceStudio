@@ -486,19 +486,43 @@ def _should_unload_nllb() -> bool:
         return True
 
 
+def _translation_key(req: TranslateRequest) -> str:
+    """Name everything that decides a translation, so only an identical one is reused.
+
+    Beside the request: the detected source language, the language model chosen
+    in Settings, and the job's last cancel, after which it must run again.
+    """
+    import hashlib
+
+    from api.routers.dub_core import _ABORT_TIMES
+    from services import llm_providers, llm_skills
+
+    parts = [req.model_dump_json(), _resolve_source_lang(req), _ABORT_TIMES.get(req.job_id or "")]
+    parts += [os.environ.get(name) for name in (
+        "TRANSLATE_PROVIDER", "TRANSLATE_BASE_URL", "TRANSLATE_MODEL")]
+    try:
+        for skill in ("dub_translation", "slot_fitting"):
+            choice = llm_skills.resolve_skill(skill)
+            parts.append(choice.ready)
+            if choice.provider is not None:
+                parts += [choice.provider.id, llm_providers.resolve_model(choice.provider),
+                          llm_providers.resolve_base_url(choice.provider)]
+    except Exception:  # noqa: BLE001 — unreadable settings: translate, never reuse
+        logger.warning("Translation settings could not be read; not reusing a result")
+        parts.append(time.monotonic_ns())
+    return "dub-translate:" + hashlib.sha256(repr(parts).encode()).hexdigest()
+
+
 @router.post("/dub/translate")
 @consumer_generation
 async def dub_translate(req: TranslateRequest, request: Request = None):
     """Translate a dub's lines. A phone that lost its connection joins its
     running translation, or collects the result, by asking again."""
-    import hashlib
-
     from core import phone_work
 
     return await phone_work.run_once(
-        request, lambda: "dub-translate:" + hashlib.sha256(req.model_dump_json().encode()).hexdigest(),
+        request, lambda: _translation_key(req),
         lambda: _translate_dub(req),
-        # Short: a glossary or provider setting changed later must apply.
         keep_s=15 * 60,
         keep=lambda result: isinstance(result, dict) and not any(
             row.get("error") for row in result.get("translated") or ()),

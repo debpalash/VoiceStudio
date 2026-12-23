@@ -196,3 +196,44 @@ def test_a_repeated_phone_translation_runs_once_unless_a_line_failed(monkeypatch
         assert runs == ["es", "fr", "fr"]
 
     asyncio.run(scenario())
+
+
+def test_a_translation_is_not_reused_after_a_cancel_or_a_changed_setting(monkeypatch):
+    from api.routers import dub_core, dub_translate as dt
+    from services import llm_providers, llm_skills
+
+    model = ["small-model"]
+    monkeypatch.setattr(llm_skills, "resolve_skill", lambda _skill: SimpleNamespace(
+        ready=True, provider=SimpleNamespace(id="local")))
+    monkeypatch.setattr(llm_providers, "resolve_model", lambda _p: model[0])
+    monkeypatch.setattr(llm_providers, "resolve_base_url", lambda _p: "http://127.0.0.1:1/v1")
+    monkeypatch.setattr(dub_core, "_ABORT_TIMES", {})
+    runs = []
+
+    async def translate(req):
+        runs.append(model[0])
+        return {"translated": [{"id": "s0", "text": "Hola"}]}
+
+    monkeypatch.setattr(dt, "_translate_dub", translate)
+
+    async def scenario():
+        async def ask():
+            await dt.dub_translate(dt.TranslateRequest(
+                segments=[{"id": "s0", "text": "Hello"}], target_lang="es", job_id="job-1"), PHONE)
+
+        await ask()
+        await ask()
+        assert len(runs) == 1
+        model[0] = "better-model"
+        await ask()
+        assert runs == ["small-model", "better-model"]
+        dub_core._ABORT_TIMES["job-1"] = 12.5
+        await ask()
+        assert len(runs) == 3
+        # Settings that cannot be read never block the translation.
+        monkeypatch.setattr(llm_skills, "resolve_skill", lambda _skill: 1 / 0)
+        await ask()
+        await ask()
+        assert len(runs) == 5
+
+    asyncio.run(scenario())
