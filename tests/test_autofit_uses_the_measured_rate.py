@@ -25,11 +25,14 @@ def fit(monkeypatch):
     llm_skills = importlib.import_module("services.llm_skills")
     monkeypatch.setattr(llm_skills, "skill_backend", lambda _id, active: active())
 
-    def run(*, slot, spoken_seconds):
-        records = {str(i): {"chars": 50, "dur": spoken_seconds} for i in range(3)} if spoken_seconds else {}
+    monkeypatch.setattr(importlib.import_module("services.tts_backend"), "active_backend_id", lambda: "omnivoice")
+    monkeypatch.setattr(importlib.import_module("services.omnivoice_runner"), "effective_engine_id", lambda engine: engine)
+
+    def run(*, slot, spoken_seconds, voice="v1", engine="omnivoice"):
+        records = {str(i): {"chars": 50, "dur": spoken_seconds, "voice": "v1", "engine": engine} for i in range(3)} if spoken_seconds else {}
         monkeypatch.setattr(translate, "_get_job", lambda _id: {"seg_natural_durs_by_lang": {"en": records}})
         req = SimpleNamespace(job_id="job", target_lang="en",
-                              segments=[SimpleNamespace(id="1", slot_seconds=slot, text=LINE)])
+                              segments=[SimpleNamespace(id="1", slot_seconds=slot, text=LINE, profile_id=voice)])
         rows = [{"id": "1", "text": LINE}]
         translate._stamp_predicted_rate_ratio(rows, req)
         predicted = rows[0]["rate_ratio"]
@@ -58,3 +61,15 @@ def test_a_fast_voice_keeps_a_line_that_really_fits(fit):
     measured, text, prompts = fit(slot=3.0, spoken_seconds=2.9)
     assert measured == pytest.approx(2.9 / 3.0, abs=0.001)
     assert text == LINE and prompts == []
+
+
+@pytest.mark.parametrize("other", [{"voice": "v2"}, {"voice": None}, {"engine": "kittentts"}])
+def test_another_voice_or_engine_uses_the_language_average(fit, other):
+    average, _, _ = fit(slot=3.4, spoken_seconds=None)
+    expected, text, _ = fit(slot=3.4, spoken_seconds=6.0, **other)
+    assert expected == average and text == LINE
+
+
+def test_a_very_slow_voice_is_not_rounded_up():
+    speech_rate = importlib.import_module("services.speech_rate")
+    assert speech_rate.expected_duration("Wait", "en", 0.5) == 8.0

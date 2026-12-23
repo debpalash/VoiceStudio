@@ -2562,6 +2562,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     _natural_dur_records[str(seg_id)] = {
                         "chars": len(readable_texts[i].strip()),
                         "dur": round(generated_dur, 4),
+                        "voice": seg.profile_id or None,
+                        "engine": engine_id,
                     }
 
                 # Build the fingerprint now (cheap) but defer the disk write

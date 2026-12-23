@@ -2435,6 +2435,7 @@ export async function translateDub(
             start: segment.start,
             end: segment.end,
             slot_seconds: segment.end - segment.start,
+            profile_id: segment.profile_id || undefined,
           })),
         }),
       }).catch((error: unknown) => {

@@ -6854,6 +6854,17 @@
       "title": "Id",
       "type": "string"
      },
+     "profile_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile Id"
+     },
      "slot_seconds": {
       "anyOf": [
        {

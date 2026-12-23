@@ -42,3 +42,20 @@ def test_restore_reinstates_modules_and_package_bindings():
     assert db is db_at_collection
     assert "core._module_state_probe" not in sys.modules
     assert not hasattr(core, "_module_state_probe")
+
+
+def test_restore_forgets_engine_classes_from_dropped_modules():
+    tts_backend = importlib.import_module("services.tts_backend")
+    before = {name: module for name, module in backend_module_state.snapshot().items()
+              if not name.startswith("engines.audiocpp")}
+    dict.pop(tts_backend._REGISTRY, "audiocpp-dots", None)
+    original = {name: sys.modules.pop(name) for name in list(sys.modules) if name.startswith("engines.audiocpp")}
+    try:
+        old = tts_backend.get_backend_class("audiocpp-dots")
+        backend_module_state.restore(before)
+        audiocpp = importlib.import_module("engines.audiocpp")
+        assert audiocpp.AudioCPPDotsBackend is not old
+        assert tts_backend.get_backend_class("audiocpp-dots") is audiocpp.AudioCPPDotsBackend
+    finally:
+        dict.pop(tts_backend._REGISTRY, "audiocpp-dots", None)
+        backend_module_state.restore({**before, **original})

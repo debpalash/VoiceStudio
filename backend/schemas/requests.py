@@ -197,6 +197,9 @@ class TranslateSegment(BaseModel):
     # slot_seconds still get rate_ratio badges, just no plan verdicts.
     start: Optional[float] = None
     end: Optional[float] = None
+    # The voice that will speak this line, so Autofit only uses speaking rates
+    # measured from that voice.
+    profile_id: Optional[str] = None
 
 class TranslateRequest(BaseModel):
     segments: List[TranslateSegment]
