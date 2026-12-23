@@ -244,6 +244,13 @@ Unknown or unverifiable ASR selections are skipped for automatic reference
 transcription. An explicitly selected OpenAI-compatible ASR provider retains its
 opt-in behavior; it does not need local model weights. Default ASR remains local.
 
+On Windows, a TTS model load that fails because another program (usually
+antivirus) is holding a model file is retried twice, and one that runs out of
+memory is retried once after idle models are released. If PyTorch cannot load
+one of its Windows libraries (`TORCH_DLL_LOAD_FAILED`), install the latest
+[Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe),
+update the graphics driver, then restart VoiceStudio.
+
 Streaming and HTTP generation failures can identify these causes. Electron and
 web clients show the recovery guidance in the selected language; API clients
 receive a stable `docs_topic` and a safe fallback message, never private exception text.
