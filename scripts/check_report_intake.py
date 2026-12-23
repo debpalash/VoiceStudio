@@ -5,15 +5,25 @@ JSON 400 or 401. A website or an unconfigured proxy answers with a page or a
 405, and the apps would then hold every report until it expires unsent.
 
     python scripts/check_report_intake.py https://app.example.com
+
+With ``--config`` it reads the settings file inside a packaged app and also
+checks that its key still works. It sends one report dated 1970: a valid key
+gets it dropped as too old (202), a revoked key gets 401. Nothing is recorded
+either way, and the key is never printed.
+
+    python scripts/check_report_intake.py --config supermetry-app.generated.json
 """
 from __future__ import annotations
 
+import argparse
 import http.client
 import json
 import sys
+from pathlib import Path
 from urllib.parse import urlsplit
 
 PATH = "/api/public/v1/app-events"
+DEFAULT_HOST = "https://app.supermetry.com"
 
 
 def problem(status: int, content_type: str, body: bytes) -> str | None:
@@ -29,16 +39,35 @@ def problem(status: int, content_type: str, body: bytes) -> str | None:
     return None
 
 
-def check(host: str, timeout: float = 15) -> str | None:
+def key_problem(status: int, content_type: str, body: bytes) -> str | None:
+    """Why this answer means the key does not work, or None if it does."""
+    if status == 401:
+        return "rejected the key (401); it was revoked or replaced"
+    if status != 202 or "json" not in content_type.lower():
+        return f"answered {status} to a well-formed report"
+    return None
+
+
+def _expired_report(app_id: str) -> bytes:
+    event = {"id": "0" * 32, "ts": 1, "install_id": "install_" + "0" * 32, "runtime": "python",
+             "kind": "operation_failed", "level": "error", "handled": True, "release": "0.0.0-intake-check",
+             "platform": "other", "arch": "other", "tags": {}}
+    return json.dumps({"site": app_id, "events": [event]}).encode()
+
+
+def check(host: str, timeout: float = 15, *, app_id: str = "", key: str = "") -> str | None:
     url = urlsplit(host)
     if url.scheme not in ("http", "https") or not url.hostname:
         return "is not an http(s) address"
     kind = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     connection = kind(url.hostname, url.port, timeout=timeout)
     try:
-        connection.request("POST", PATH, b"{}", {"Content-Type": "application/json"})
+        body = _expired_report(app_id) if key else b"{}"
+        headers = {"Content-Type": "application/json"} | ({"X-Supermetry-Key": key} if key else {})
+        connection.request("POST", PATH, body, headers)
         reply = connection.getresponse()
-        return problem(reply.status, reply.getheader("Content-Type", ""), reply.read(65536))
+        judge = key_problem if key else problem
+        return judge(reply.status, reply.getheader("Content-Type", ""), reply.read(65536))
     except (OSError, http.client.HTTPException) as error:
         return f"could not be reached ({type(error).__name__})"
     finally:
@@ -46,14 +75,24 @@ def check(host: str, timeout: float = 15) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
-        print("usage: check_report_intake.py <host>", file=sys.stderr)
-        return 2
-    reason = check(argv[0])
+    parser = argparse.ArgumentParser(description="Check that failure reports can be delivered.")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("host", nargs="?", help="report host, such as https://app.example.com")
+    target.add_argument("--config", type=Path, help="supermetry-app.generated.json from a packaged app")
+    args = parser.parse_args(argv)
+    host, app_id, key = args.host, "", ""
+    if args.config:
+        config = json.loads(args.config.read_text(encoding="utf-8"))
+        host, app_id, key = (config.get(name) or "" for name in ("host", "app_id", "ingest_key"))
+        host = host or DEFAULT_HOST
+        if not app_id or not key:
+            print("This build has no report credentials.", file=sys.stderr)
+            return 1
+    reason = check(host, app_id=app_id, key=key)
     if reason:
-        print(f"{argv[0]} {reason}. Failure reports sent there are not delivered.", file=sys.stderr)
+        print(f"{host} {reason}. Failure reports sent there are not delivered.", file=sys.stderr)
         return 1
-    print(f"{argv[0]} answers as a report intake.")
+    print(f"{host} accepts this build's reports." if key else f"{host} answers as a report intake.")
     return 0
 
 

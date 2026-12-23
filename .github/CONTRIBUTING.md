@@ -773,9 +773,9 @@ test-only PR. Docker Hub overview edits still publish through the small
     runtime setup on a fresh install so setup stage and failure code can be counted
     (`backend/core/analytics.py`, allowlisted content-free metadata).
   - Automatic failure reports to Supermetry's app intake
-    (`https://app.supermetry.com/api/public/v1/app-events`, or the owner-configured
-    packaged destination `https://app.voicestudio.sh/api/public/v1/app-events`,
-    owner-set 2026-11-16) when build/runtime app
+    (`https://app.supermetry.com/api/public/v1/app-events`, owner-set 2026-12-23 for
+    new builds; versions 0.6.0 to 0.6.3-beta.1 use
+    `https://app.voicestudio.sh/api/public/v1/app-events`, owner-set 2026-11-16) when build/runtime app
     credentials are configured, otherwise the same existing public events endpoint,
     only after the separate **Automatic error reports** opt-in (owner-approved
     2026-11-14). Off by default, including for existing analytics users; metadata

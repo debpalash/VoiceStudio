@@ -83,7 +83,8 @@ stored reports. Release builds receive the app ID and ingest key only through
 GitHub Actions Secrets, never public repository variables; build commands must
 not print either value. The default host remains `https://app.supermetry.com` from
 `config/analytics.json`. A separately configured `SUPERMETRY_APP_HOST` selects
-an operator's instance. The owner-configured packaged destination is
+an operator's instance. New packaged builds use the default host (owner-set
+2026-12-23). Versions 0.6.0 to 0.6.3-beta.1 send to
 `https://app.voicestudio.sh/api/public/v1/app-events`, owner-set
 2026-11-16; any other production host needs owner approval.
 Release workflows read the repository secrets `SUPERMETRY_APP_ID` and
