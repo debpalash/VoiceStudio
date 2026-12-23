@@ -73,6 +73,11 @@ def read_source(path: Path, extra_seconds: int):
     return torch.from_numpy(audio.T)
 
 
+def extend_track(path: Path, extra_seconds: int, section):
+    """Decode and join in one worker so its future never owns the source tensor."""
+    return join_sections(read_source(path, extra_seconds), section)
+
+
 def join_sections(source, section):
     """Preserve the original track and smoothly crossfade into a new section."""
     import torch
