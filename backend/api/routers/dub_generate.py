@@ -2755,7 +2755,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     reported = diagnostic_reports.capture_failure("dub", error=e)
                 error_detail = stream_generation_failure(e)["detail"]
                 logger.exception("Dub generation failed for segment %s", seg_id)
-                error_frame = {'type': 'error', 'segment': i, 'segment_id': seg_id, 'error': error_detail}
+                error_frame = {'type': 'error', 'segment': i, 'segment_id': seg_id, 'error': error_detail,
+                               **diagnostic_reports.handled_fields(e)}
                 if licence is not None:
                     # Keep the expected refusal distinguishable after its
                     # exception has become a persisted task-stream frame.

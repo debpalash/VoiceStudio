@@ -1449,6 +1449,8 @@ class DubTaskEventError extends Error {
     readonly proof: TaskDiagnosticProof | null,
     readonly eventKey: string,
     readonly error_code: string,
+    /** The backend already reported this failure, or expected it. */
+    readonly diagnosticHandled: boolean,
   ) {
     super(message);
   }
@@ -1713,6 +1715,7 @@ function taskEvent(
         task.proof,
         taskFailureKey(event),
         taskFailureCode(event),
+        event.diagnostic_handled === true,
       );
     // Request streams (transcription) say when the backend already reported it.
     throw Object.assign(new Error(message), {
