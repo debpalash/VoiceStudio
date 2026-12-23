@@ -230,6 +230,34 @@ def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) 
     return _merge_unspeakable(chunks, max_chars)
 
 
+#: Upper sizes, in characters, of the first pieces of a streamed take. They grow
+#: so each piece plays long enough for the next, longer one to render.
+STREAM_LEAD_CHARS = (200, 400)
+
+
+def split_text_for_streaming(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) -> List[str]:
+    """``split_text_into_chunks``, but with short first pieces so sound starts early.
+
+    A lead piece only ever ends at a sentence end. Without one in reach the
+    text is split as usual, and later pieces keep their usual size.
+    """
+    rest = text.strip()
+    limit = _effective_max_chars(rest, max_chars)
+    lead: List[str] = []
+    for chars in STREAM_LEAD_CHARS if limit > 0 else ():
+        size = _effective_max_chars(rest, chars)
+        # A short remainder is not worth another join.
+        if size >= limit or len(rest) < 2 * size:
+            break
+        end = _find_last_sentence_end(_tag_probe_window(rest, size), limit=size)
+        # Very short pieces ("Yes.") render poorly and buy no time.
+        if end + 1 < size // 4:
+            continue
+        lead.append(rest[: end + 1].strip())
+        rest = rest[end + 1:].lstrip()
+    return lead + split_text_into_chunks(rest, max_chars)
+
+
 #: A character that can actually be voiced — any letter or digit, in any
 #: script. Punctuation, brackets, quotes and dashes are not speech on their own.
 _SPEAKABLE_RE = re.compile(r"[^\W_]", re.UNICODE)

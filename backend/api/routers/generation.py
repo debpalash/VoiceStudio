@@ -2779,7 +2779,8 @@ async def generate_speech(
     # begin after the first chunk. The final file is then assembled through
     # the SAME concat → effect-chain → watermark → save → history pipeline as
     # the classic path, so the on-disk take is identical to a non-streamed
-    # one. [pause]-marker inputs and single-chunk (short) texts keep their
+    # one that was split the same way (long streamed text starts with shorter
+    # pieces, see split_text_for_streaming). [pause]-marker inputs and single-chunk (short) texts keep their
     # unchanged single-shot pipeline and stream as one chunk (that pipeline
     # still splits each long [pause] span into sentence chunks). All prep above
     # (engine warm under the #1039 model-load budget, routing gate, profile /
@@ -2787,10 +2788,16 @@ async def generate_speech(
     # budget on generation only — and each chunk gets its own budget, so a
     # long script can't time out merely for being long.
     if stream:
-        from services.chunked_tts import split_text_into_chunks
+        from services.chunked_tts import split_text_for_streaming, split_text_into_chunks
 
         _segments, _has_pause, _ = _plan_generate(text, joins, effect_preset, duration)
-        _text_chunks = [] if _has_pause else split_text_into_chunks(text, max_chunk_chars)
+        # Short first pieces start playback sooner. Not for a voice that only its
+        # seed defines (more pieces, more drift) nor for a take that must fill an
+        # explicit duration, which only an unsplit text can.
+        _split = (split_text_for_streaming
+                  if duration is None and (ref_audio_path or preset_voice or blend_kwargs)
+                  else split_text_into_chunks)
+        _text_chunks = [] if _has_pause else _split(text, max_chunk_chars)
         # #1330 — see the non-streaming path: chunks the engine rendered to
         # nothing land here so the stream can say the take is missing text
         # instead of quietly handing back a short one.
