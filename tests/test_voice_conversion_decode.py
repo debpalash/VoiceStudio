@@ -35,6 +35,9 @@ async def test_decode_mono_applies_the_shared_upload_format_whitelist(monkeypatc
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("suffix", "codec"), [
     ("wav", None),
+    ("w64", "pcm_s16le"),
+    ("tta", "tta"),
+    ("voc", "pcm_u8"),
     ("mp3", "libmp3lame"),
     ("m4a", "aac"),
     ("flac", "flac"),
@@ -72,3 +75,30 @@ async def test_decode_mono_accepts_advertised_audio_formats(tmp_path, suffix, co
     assert result.shape == (rate // 5,)
     assert np.isfinite(result).all()
     assert np.max(np.abs(result)) > 0.01
+
+
+def test_upload_demuxers_cover_the_audio_picker():
+    """FFmpeg reports container names, which may differ from file suffixes."""
+    from core.media_types import AUDIO_EXTS
+    from services.ffmpeg_utils import UPLOAD_FORMATS
+
+    aliases = {
+        "wav": "wave rf64 bwf",
+        "mp3": "mp1 mp2 mpa",
+        "mov": "m4b m4r 3ga",
+        "aac": "adts",
+        "ogg": "oga spx opus",
+        "asf": "wma",
+        "aiff": "aif aifc",
+        "amr": "awb",
+        "matroska": "weba mka",
+        "eac3": "ec3",
+        "truehd": "thd",
+        "au": "snd",
+        "rm": "ra",
+        "iff": "dff",
+    }
+    formats = set(UPLOAD_FORMATS.split(","))
+    extensions = formats | {ext for fmt, names in aliases.items() if fmt in formats for ext in names.split()}
+    assert AUDIO_EXTS <= {"." + ext for ext in extensions}
+    assert not formats.intersection({"hls", "dash", "concat", "sdp", "webm_dash_manifest"})
