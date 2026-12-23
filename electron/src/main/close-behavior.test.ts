@@ -24,7 +24,7 @@ const base: WindowCloseContext = {
 const decide = (patch: Partial<WindowCloseContext>) => decideWindowClose({ ...base, ...patch });
 
 describe('decideWindowClose', () => {
-  it('keeps today\'s behaviour with the setting off', () => {
+  it("keeps today's behaviour with the setting off", () => {
     expect(decide({ platform: 'win32' })).toBe('quit');
     expect(decide({ platform: 'linux' })).toBe('quit');
     expect(decide({ platform: 'darwin' })).toBe('destroy');

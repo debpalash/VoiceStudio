@@ -3390,8 +3390,7 @@ export class BackendSupervisor extends EventEmitter<{
 
   /** This app is ending the engine on purpose: its next launch must not call that a crash. */
   endBackendRun(): void {
-    if (this.backendRun)
-      recordEndedRun(endedRunsFile(), this.backendRun, this.child, this.stage);
+    if (this.backendRun) recordEndedRun(endedRunsFile(), this.backendRun, this.child, this.stage);
   }
 
   private async killChild(deliberate = false): Promise<void> {

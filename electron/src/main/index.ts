@@ -400,14 +400,11 @@ ipcMain.handle('app:set-quit-guard-labels', (event, raw: unknown) => {
   quitGuardLabels = labels;
 });
 
-ipcMain.handle(
-  'app:is-fullscreen',
-  (event) => {
-    const owner = BrowserWindow.fromWebContents(event.sender);
-    assertTrustedMainFrame(event, owner);
-    return owner?.isFullScreen() ?? false;
-  },
-);
+ipcMain.handle('app:is-fullscreen', (event) => {
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  assertTrustedMainFrame(event, owner);
+  return owner?.isFullScreen() ?? false;
+});
 
 function createWindow(): BrowserWindow {
   const appUrl =

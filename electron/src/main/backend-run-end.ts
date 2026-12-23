@@ -7,7 +7,8 @@
  * slow. A synchronous file write survives both; `backend/core/run_end.py`
  * reads it. An engine that died by itself is never listed.
  */
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { renameSyncWithRetry } from './rename-retry';
 
 export const RUN_ID_ENV = 'OMNIVOICE_RUN_ID';
 export const ENDED_RUNS_ENV = 'OMNIVOICE_ENDED_RUNS';
@@ -38,7 +39,7 @@ export function recordEndedRun(
     const ids = (Array.isArray(ended) ? ended : []).filter((id) => id !== run.id);
     const temporary = `${file}.tmp`;
     writeFileSync(temporary, JSON.stringify([...ids, run.id].slice(-KEPT_RUNS)), { mode: 0o600 });
-    renameSync(temporary, file);
+    renameSyncWithRetry(temporary, file);
   } catch {
     // Best effort: ending the app must never fail on bookkeeping.
   }
