@@ -33,3 +33,16 @@ it.each([
     expect(result.current.memory).toBe(`performanceHardware.appVram ${text}`);
   },
 );
+
+it.each([
+  [2, 0, 'performanceHardware.appVram 2.0 GB'],
+  [4, 8, '4.0 / 8.0 GB'],
+])(
+  'labels memory (%s of %s) beside a measured percentage only when it is app-only',
+  (vram, total_vram, memory) => {
+    const { result } = renderHook(() =>
+      useGpuReading({ gpu_utilization: 37, vram, total_vram }),
+    );
+    expect(result.current).toEqual({ value: '37%', percent: 37, memory });
+  },
+);

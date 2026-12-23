@@ -77,6 +77,23 @@ _CHANGE_CASES = [
     ("English", "worth $5 million\ndollars today", "worth five million dollars today"),
     ("English", "a $5-dollar bill", "a $5-dollar bill"),
     ("English", "$5-10 million", "$5-10 million"),
+    # Pounds and euros are read like dollars, not as "£three point five zero".
+    ("English", "It costs £20.", "It costs twenty pounds."),
+    ("English", "a £3.50 coffee", "a three pounds, fifty pence coffee"),
+    ("English", "only £1.01 more", "only one pound, one penny more"),
+    ("English", "just £0.01 more", "just one penny more"),
+    ("English", "It costs €5", "It costs five euros"),
+    ("English", "only €1.00.", "only one euro."),
+    ("English", "€1.50 off", "one euro, fifty cents off"),
+    ("English", "a £5 million deal", "a five million pounds deal"),
+    ("English", "worth €2.50 billion euros", "worth two point five billion euros"),
+    ("English", "worth $5 million pounds", "worth five million dollars pounds"),
+    ("English", "£5-£10", "five pounds-ten pounds"),
+    ("English", "$5 million-€10 million", "five million dollars-ten million euros"),
+    ("English", "£5-$10", "five pounds-ten dollars"),
+    ("English", "€5 million-$10 million", "five million euros-ten million dollars"),
+    # A measurement after the price is not part of it.
+    ("English", "It costs $5 250ml", "It costs five dollars 250ml"),
     ("English", "rated 3.5 stars", "rated three point five stars"),
     # The written trailing zeros are spoken, not dropped by the float.
     ("English", "version 3.0 ships", "version three point zero ships"),
@@ -182,6 +199,7 @@ _CHANGE_CASES = [
     # Narrow and no-break spaces (what French keyboards and word processors
     # insert) collapse to a plain space, and the group stays whole.
     ("French", "soit 1\u202f234\u00a0567 euros", "soit 1 234 567 euros"),
+    ("English", "It costs £12\u00a0000", "It costs £12 000"),
     # English keeps reading separate numbers: "2 100" is not a group there.
     ("English", "room 2 100 meters away", "room two one hundred meters away"),
     ("Russian", "у меня 42 кота", "у меня сорок два кота"),
@@ -343,6 +361,26 @@ _UNCHANGED_CASES = [
     ("English", "worth 1 000 000 dollars"),
     ("English", "It costs $1,000."),            # a dollar amount with a separator
     ("English", "It costs $5.5."),              # one decimal digit: not cents
+    # A number is not split from the currency sign in front of it.
+    ("English", "It costs £1,000."),
+    ("English", "It costs £5.5."),
+    # Space-grouped amounts stay whole, like "10 000" does.
+    ("English", "It costs $1 000."),
+    ("English", "It costs £1 000."),
+    ("English", "It costs €12 345 000 now"),
+    ("English", "It costs €1 000.50."),
+    # Behind a currency sign that holds for any last group, not only "000".
+    ("English", "It costs $1 250."),
+    ("English", "It costs £1 234 567 now"),
+    ("English", "It costs €12 345.50 now"),
+    ("English", "a ₹250 fare"),
+    ("English", "a ₹1 250 fare"),
+    ("English", "a ₩12 000 345 fare"),
+    ("English", "a ₹1 250.50 fare"),
+    ("English", "a £5-note"),
+    ("Dutch", "Het kost €5."),
+    ("German", "nur €20 heute"),
+    ("Turkish", "sadece ₺50"),
     ("English", "pages 3-5 tonight"),           # range
     ("English", "agent 007 reporting"),         # leading-zero code
     ("English", "see 3.5.1 in the docs"),       # version string

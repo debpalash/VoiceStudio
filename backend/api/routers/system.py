@@ -3,10 +3,13 @@ import importlib.util
 import os
 import sys
 import platform
+import re
 import time
 import uuid
 import psutil
 import asyncio
+import functools
+import threading
 import logging
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Query, Request
 from pydantic import BaseModel
@@ -282,6 +285,56 @@ def _nvidia_live_stats() -> tuple[float, float, float] | None:
         return utilization, used_mib / 1024, total_mib / 1024
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return None
+
+
+@functools.lru_cache(maxsize=None)
+def _log_no_apple_gpu_reading(reason: str) -> None:
+    """Log each reason once; the live monitor polls every two seconds."""
+    logger.info("macOS GPU utilization unavailable: %s", reason)
+
+
+_apple_gpu_probe = threading.Lock()
+_apple_gpu_sample: tuple[float, float | None] | None = None
+
+
+def _apple_gpu_utilization() -> float | None:
+    global _apple_gpu_sample
+    # The monitor polls every two seconds. Share one reading across callers
+    # and allow the previous one for up to two ticks during a slow refresh.
+    if not _apple_gpu_probe.acquire(blocking=False):
+        sample = _apple_gpu_sample
+        return sample[1] if sample and time.monotonic() - sample[0] < 4 else None
+    try:
+        if _apple_gpu_sample is None or time.monotonic() - _apple_gpu_sample[0] >= 1:
+            value = _read_apple_gpu_utilization()
+            _apple_gpu_sample = (time.monotonic(), value)
+        return _apple_gpu_sample[1]
+    finally:
+        _apple_gpu_probe.release()
+
+
+def _read_apple_gpu_utilization() -> float | None:
+    """Return macOS's GPU% for the whole Mac, or None when it gives no reading."""
+    try:
+        result = subprocess.run(
+            ["/usr/sbin/ioreg", "-r", "-d", "1", "-w", "0", "-c", "IOAccelerator"],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=1.5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        _log_no_apple_gpu_reading(type(exc).__name__)
+        return None
+    if result.returncode != 0:
+        _log_no_apple_gpu_reading(f"ioreg exit code {result.returncode}")
+        return None
+    readings = re.findall(r'"Device Utilization %"=(\d+)', result.stdout or "")
+    if not readings:
+        _log_no_apple_gpu_reading("no utilization in ioreg output")
+        return None
+    return min(max(map(float, readings)), 100.0)
 
 
 def _ui_port() -> int | None:
@@ -912,7 +965,8 @@ def get_sys_info():
     if vram > 0.01:
         gpu_active = True
 
-    gpu_utilization = None
+    # System-wide, so it must not decide gpu_active (this app's own GPU use).
+    gpu_utilization = _apple_gpu_utilization() if _is_mac else None
     nvidia_stats = _nvidia_live_stats() if _is_cuda else None
     if nvidia_stats:
         gpu_utilization, vram, total_vram = nvidia_stats

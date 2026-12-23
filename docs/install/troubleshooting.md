@@ -844,7 +844,10 @@ the installed PyTorch build separately from the adapter detected by Vulkan
 for OmniVoice GGUF. **Active (PyTorch)** can show **CPU** while a GGUF
 self-test confirms speech generation on the GPU. **Usage unavailable** in
 the live monitor means VoiceStudio has no GPU utilization reading. The
-memory allocated by PyTorch excludes the separate GGUF process.
+memory allocated by PyTorch excludes the separate GGUF process. On Apple
+Silicon the percentage is the macOS reading for the whole Mac. **App VRAM**
+counts only PyTorch memory in VoiceStudio's main process, so it leaves out
+engines that run in their own process.
 
 **Voice cloning on Windows and Linux x64** can use a Radeon through Vulkan
 even with CPU-only PyTorch. In the desktop installer, set **Settings →
