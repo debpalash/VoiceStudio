@@ -332,3 +332,15 @@ def test_strict_slot_records_duration_before_assembly_fitting(patched_generate):
         timing_strategy="strict_slot",
     ))
     assert job["seg_natural_durs_by_lang"]["es"]["0"]["dur"] == 1.5
+
+
+def test_strict_slot_lengths_are_not_the_pace_of_the_voice(patched_generate):
+    """The engine was told how long to speak: chars per slot says nothing."""
+    from services.duration_planner import calibration_from_job
+
+    run, job = patched_generate
+    lines = [{"start": 2.0 * i, "end": 2.0 * i + 2, "text": f"2.0:hola {i}"} for i in range(4)]
+    run(_body(lines, timing_strategy="strict_slot"))
+    assert calibration_from_job(job, "es") is None
+    run(_body(lines, timing_strategy="concise"))
+    assert calibration_from_job(job, "es") is not None

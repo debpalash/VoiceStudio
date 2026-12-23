@@ -115,7 +115,8 @@ translation is produced:
   stressed audio time-stretch you get when a translation is too long for its
   slot. Fit is per-language pronunciation-speed aware.
   Once a voice has spoken at least three lines of this dub in that language,
-  its measured speed on the current engine decides the reading time. Until
+  its measured speed on the current engine decides the reading time. Lip sync
+  renders do not count, because they tell the voice how long to speak. Until
   then, and for other voices, an average for the language is used.
 
 Cinematic and Autofit **require an LLM** (below). If none is configured, they

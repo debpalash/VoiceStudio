@@ -1,1 +1,1 @@
-Autofit shortens or lengthens dubbed lines using how fast the voice really spoke in the last render, not an average for the language (#4944)
+Autofit uses how fast each voice really speaks when an earlier render without Lip sync measured it, not only an average for the language (#4944)

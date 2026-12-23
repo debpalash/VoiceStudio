@@ -1304,7 +1304,8 @@ def _measured_rates(req) -> dict[str, float]:
     """Segment id -> characters per second its own voice spoke in this dub.
 
     An earlier render recorded how long its lines really took. Only lines of the
-    same voice on the same engine count; the rest use the language table.
+    same voice on the same engine count, and only if they were not made to fill
+    their slot (Lip sync does that); the rest use the language table.
     """
     try:
         from services.duration_planner import calibrate_cps
@@ -1318,7 +1319,7 @@ def _measured_rates(req) -> dict[str, float]:
         engine = effective_engine_id(active_backend_id())
         samples: dict[str | None, list] = {}
         for record in records.values():
-            if record.get("engine") == engine:
+            if record.get("engine") == engine and not record.get("forced"):
                 samples.setdefault(record.get("voice"), []).append((record.get("chars", 0), record.get("dur", 0)))
         rates = {voice: calibrate_cps(taken) for voice, taken in samples.items()}
         voices = {str(s.id): getattr(s, "profile_id", None) or None for s in req.segments}

@@ -1,1 +1,1 @@
-Long text in a cloned or preset voice starts playing after a sentence or two instead of up to 800 characters; the same seed can sound slightly different (#4944)
+API: `/generate` with `stream=true` returns its first audio after a sentence or two of long text instead of up to 800 characters; the app's own Generate screen does not stream and is unchanged (#4944)

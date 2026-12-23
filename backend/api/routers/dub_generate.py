@@ -2564,6 +2564,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         "dur": round(generated_dur, 4),
                         "voice": seg.profile_id or None,
                         "engine": engine_id,
+                        # Told how long to speak, so this is not the voice's pace.
+                        **({"forced": True} if _dur_for_tts is not None else {}),
                     }
 
                 # Build the fingerprint now (cheap) but defer the disk write
