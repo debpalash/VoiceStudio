@@ -669,10 +669,10 @@ _AMOUNT_START = r"(?<![\w.,:/$%*+])(?<!(?<!\w)-)"
 _SCALE_END = r"(?!\w|-(?!R?[$£€]))"
 
 # One pattern for every sign, so both sides of a mixed range ("£5-$10") are
-# matched in the text as written. A space-grouped amount ("£1 000") is rejected
-# whole, like the integer rule does (see _EN_SPACE_GROUP_RE).
+# matched in the text as written. A space-grouped amount ("£1 250") is rejected
+# whole; _EN_SPACE_GROUP_RE keeps the later rules off its groups.
 _CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"[$£€](?!\d{1,3}(?: \d{3})* 000(?!\d))"
+    _AMOUNT_START + r"[$£€](?!\d{1,3}(?: \d{3})+(?!\d))"
     r"(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
     + r"(" + _SOFT_GAP + r"(?i:dollars|pounds|euros?)(?!\w))?)?"
@@ -743,9 +743,11 @@ _SPACE_GROUP_RE = re.compile(
 # is "000" ("10 000", "12 345 000", "12 000%") is kept whole there, with every
 # earlier 3-digit group included: a "000" group never starts a number of its
 # own, and the integer rule used to speak the leading group and leave the zeros
-# behind ("ten 000", or "345 000" split off "12 345 000").
+# behind ("ten 000", or "345 000" split off "12 345 000"). Right after a currency
+# sign the run is one price whatever its last group is ("£1 250", "€1 250.50").
 _EN_SPACE_GROUP_RE = re.compile(
     r"(?<![\w.,:/$%-])-?\d{1,3}(?: \d{3})*(?: 000)(?:\s?%)?(?![\w:/%-])(?![.,]\d)"
+    r"|(?<=[$£€])\d{1,3}(?: \d{3})+(?!\d)(?:\.\d+)?"
 )
 
 
@@ -953,9 +955,11 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         text = _PERCENT_RE.sub(lambda m: _safe(m, _percent), text)
 
     if lang in _DECIMAL_LANGS:
+        grouped_decimals = _grouped_spans(text, lang)
+
         def _decimal(m: re.Match) -> str:
             whole, fraction = m.group(1), m.group(2)
-            if _thousands_group(lang, fraction):
+            if _thousands_group(lang, fraction) or _in_span(m, grouped_decimals):
                 return m.group(0)
             return _spoken_decimal(whole, fraction)
 

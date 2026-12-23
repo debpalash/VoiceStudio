@@ -92,8 +92,6 @@ _CHANGE_CASES = [
     ("English", "$5 million-€10 million", "five million dollars-ten million euros"),
     ("English", "£5-$10", "five pounds-ten dollars"),
     ("English", "€5 million-$10 million", "five million euros-ten million dollars"),
-    # Only an amount grouped with "000" is one number; "$5 250" is two.
-    ("English", "£5 250 times", "five pounds two hundred and fifty times"),
     ("English", "rated 3.5 stars", "rated three point five stars"),
     # The written trailing zeros are spoken, not dropped by the float.
     ("English", "version 3.0 ships", "version three point zero ships"),
@@ -369,6 +367,10 @@ _UNCHANGED_CASES = [
     ("English", "It costs £1 000."),
     ("English", "It costs €12 345 000 now"),
     ("English", "It costs €1 000.50."),
+    # Behind a currency sign that holds for any last group, not only "000".
+    ("English", "It costs $1 250."),
+    ("English", "It costs £1 234 567 now"),
+    ("English", "It costs €12 345.50 now"),
     ("English", "a ₹250 fare"),
     ("English", "a £5-note"),
     ("Dutch", "Het kost €5."),
