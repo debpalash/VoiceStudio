@@ -3462,6 +3462,10 @@ class MLXAudioBackend(TTSBackend):
             "pl", "pt", "ru", "es", "sw", "sv", "tl", "th", "tr", "vi",
         ),
     }
+    # Output rate per curated model; anything else is resampled to 24 kHz.
+    # Declared before loading, because callers read it ahead of generate().
+    CURATED_SAMPLE_RATES: dict[str, int] = {"voxcpm2": 48000}
+    DEFAULT_OUTPUT_RATE = 24000
 
     # Kokoro preset voices (#3802). These are the 54 voice packs shipped by
     # hexgrad/Kokoro-82M (``voices/*.pt``), the default curated model above;
@@ -3506,12 +3510,17 @@ class MLXAudioBackend(TTSBackend):
     def __init__(self):
         self._generation_lock = threading.Lock()
         self._model = None
-        self._sr = 24000  # most mlx-audio engines emit 24 kHz mono
         # Env var > persisted UI choice (#981 — Model Catalogue curated-
         # model picker) > default. Mirrors active_backend_id()'s resolution
         # order exactly so power-users can still pin a model without the UI
         # silently undoing it.
         self._model_id = self.configured_identity()
+        # Fixed for the life of the instance: callers read the rate before the
+        # model loads and keep it for the whole job, so a local folder that
+        # changes in between must not move it (wrong speed and pitch).
+        output_key = self._curated_key()
+        self._sr = self.output_rate_for(output_key)
+        self._own_mastering = output_key == "voxcpm2"
 
     @classmethod
     def configured_identity(cls) -> str:
@@ -3561,9 +3570,18 @@ class MLXAudioBackend(TTSBackend):
                 "installs; not shipped on Linux/Windows/mac-Intel."
             )
 
+    @classmethod
+    def output_rate_for(cls, curated_key: Optional[str]) -> int:
+        return cls.CURATED_SAMPLE_RATES.get(curated_key or "", cls.DEFAULT_OUTPUT_RATE)
+
     @property
     def sample_rate(self) -> int:
         return self._sr
+
+    @property
+    def applies_own_mastering(self) -> bool:
+        """VoxCPM2's finished 48 kHz output bypasses apply_mastering()."""
+        return self.__dict__.get("_own_mastering", False)
 
     def model_identity(self) -> Optional[str]:
         return self._model_id
@@ -5179,7 +5197,14 @@ def get_backend_class(backend_id: str) -> type[TTSBackend]:
 def output_sample_rate(backend_id: str) -> Optional[int]:
     """Read a live rate or an adapter's declared default without loading a model."""
     try:
-        if _active_instance is not None and _active_instance_id == backend_id:
+        if backend_id == MLXAudioBackend.id and (
+            not isinstance(_active_instance, MLXAudioBackend)
+            or _built_for_other_model(MLXAudioBackend, _active_instance)
+        ):
+            # No live instance of the selected model: its declared rate needs none.
+            key = MLXAudioBackend.curated_key_for(MLXAudioBackend.configured_identity())
+            rate = MLXAudioBackend.output_rate_for(key)
+        elif _active_instance is not None and _active_instance_id == backend_id:
             rate = _active_instance.sample_rate
         else:
             rate = getattr(get_backend_class(backend_id), "_DEFAULT_SAMPLE_RATE", None)
