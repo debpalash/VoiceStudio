@@ -99,6 +99,9 @@ _cancelled: set[str] = set()
 # Bytes the segmented downloader has checkpointed per repo. An attempt that
 # raises this and then loses the network is not counted against the install.
 _kept_bytes: dict[str, int] = {}
+# The file each repo's segmented download is part-way through: its progress bar
+# goes when its partial does.
+_unfinished_file: dict[str, str] = {}
 
 # One worker per repo. Repeated clicks and feature-level recovery can converge
 # on the same install; starting a second snapshot_download against the same HF
@@ -401,6 +404,7 @@ def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) 
             raise RuntimeError("download target is outside the model cache") from exc
         os.makedirs(os.path.dirname(pointer), exist_ok=True)
         if not os.path.exists(blob_path):
+            _unfinished_file[repo_id] = rel
             try:
                 _asyncio.run(segmented_download(
                     meta.location or url, blob_path,
@@ -415,6 +419,7 @@ def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) 
                 # classified as one, or the install falls back to
                 # snapshot_download and downloads the whole model anyway.
                 raise _InstallCancelled() from exc
+            _unfinished_file.pop(repo_id, None)
         if not os.path.lexists(pointer):
             _create_cache_pointer(blob_path, pointer)
 
@@ -969,6 +974,7 @@ async def install_model(req: InstallModelRequest):
                     # install's last attempt — the accelerator can never
                     # compromise a correct install (see _segmented_retry_plan).
                     _snapshot_path = None
+                    _handed_over = False
                     if (
                         not _segmented_disabled
                         and not allow_patterns
@@ -1012,9 +1018,16 @@ async def install_model(req: InstallModelRequest):
                             )
                             if _retry:
                                 raise
-                            _snapshot_path = None
-                            _discard_segmented_leftovers(hub_repo)
+                            _handed_over = True
                     if _snapshot_path is None:
+                        if _handed_over or _segmented_disabled:
+                            # The plain path fetches those files whole: free the
+                            # space and take back the progress before it starts.
+                            _discard_segmented_leftovers(hub_repo)
+                            _dropped = _unfinished_file.pop(hub_repo, None)
+                            if _dropped is not None:
+                                download_aggregator.reset_bytes(
+                                    hub_repo, _dropped, 0, target=target or "local")
                         _snapshot_path = snapshot_download(**dl_kwargs)  # nosec B615 -- immutable revision_for pin
                     # snapshot_download can return an existing incomplete snapshot
                     # (e.g. after a metadata timeout), so verify before clearing.
@@ -1122,9 +1135,6 @@ async def install_model(req: InstallModelRequest):
                         _attempt -= 1
             # Stop heartbeat once download completes
             _resolving.set()
-            if _segmented_disabled:
-                # The plain path succeeded; partials it cannot read are dead weight.
-                _discard_segmented_leftovers(hub_repo)
             # Flush the overall bar to 100% with the true byte total (FDL-06):
             # under Xet the per-file byte bars don't surface completion, so the
             # aggregator can sit below 100% even though every file landed.

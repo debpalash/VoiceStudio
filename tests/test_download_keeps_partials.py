@@ -21,6 +21,7 @@ from types import SimpleNamespace
 os.environ.setdefault("OMNIVOICE_MODEL", "test")
 os.environ.setdefault("OMNIVOICE_DISABLE_FILE_LOG", "1")
 
+import huggingface_hub
 import pytest
 
 REPO = "k2-fsa/OmniVoice"
@@ -210,6 +211,24 @@ def test_progress_then_a_dead_connection_is_still_bounded(install, origin):
     # 3 good, 1 uncounted drop, then the 4 counted segmented attempts.
     assert len(origin.ranges) == 8
     assert install.plain == [REPO]
+
+
+def test_partials_and_their_progress_are_gone_before_the_plain_download(install, origin, monkeypatch):
+    from utils import download_aggregator
+
+    origin.script = lambda n: "ok" if n <= 3 else "hangup"
+    monkeypatch.setattr(download_aggregator, "clear", lambda *a, **k: None, raising=False)
+    fetch, seen = huggingface_hub.snapshot_download, []
+
+    def plain_download(**kwargs):
+        if not kwargs.get("dry_run"):
+            done = download_aggregator._get(REPO, "local").snapshot()["bytes_done"]
+            seen.append((_names(install.blobs), done))
+        return fetch(**kwargs)
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", plain_download)
+    assert "install_done" in install.run()
+    assert seen == [([], 0)]
 
 
 def test_cancel_stops_at_once_after_an_uncounted_drop(install, origin):

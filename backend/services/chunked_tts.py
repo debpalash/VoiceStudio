@@ -571,6 +571,27 @@ def retry_empty_take(take, again, *, voice_is_fixed: bool):
     return second if recovered else take
 
 
+def recovering_generate(generate, seed, *, voice_is_fixed: bool):
+    """``generate`` whose first take is retried when empty, for a caller that
+    reviews takes: the recovered audio is what gets reviewed. The retry is the
+    piece's only one, so a review that then asks for a retake gets ``None``.
+    """
+    state = {"calls": 0, "retried": False}
+
+    def attempt(wanted):
+        state["calls"] += 1
+        if state["calls"] > 1:
+            return None if state["retried"] else generate(wanted)
+
+        def again():
+            state["retried"] = True
+            return generate(next_seed(seed))
+
+        return retry_empty_take(generate(wanted), again, voice_is_fixed=voice_is_fixed)
+
+    return attempt
+
+
 def next_seed(seed):
     """The seed for a retake, or None when the take has none."""
     return None if seed is None else (int(seed) + 1) % (2 ** 31)

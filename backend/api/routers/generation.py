@@ -1558,10 +1558,12 @@ def _run_inference(
                 seed_engine_call(seed)
                 return _gen(chunk, length, pace)[0]
 
-            take = (_gen(chunk, length, pace)[0] if review is None else
-                    review.render(chunk, sr, ref_audio_path, used_seed, pace, generate))
-            return retry_empty_take(take, lambda: generate(next_seed(used_seed)),
-                                    voice_is_fixed=bool(ref_audio_path))
+            if review is None:
+                return retry_empty_take(_gen(chunk, length, pace)[0],
+                                        lambda: generate(next_seed(used_seed)),
+                                        voice_is_fixed=bool(ref_audio_path))
+            return review.render(chunk, sr, ref_audio_path, used_seed, pace, recovering_generate(
+                generate, used_seed, voice_is_fixed=bool(ref_audio_path)))
 
         # Inline [pause Nms] markers (issue #276), SSML-lite tags and the
         # opt-in paragraph gaps: split the text and stitch silence
@@ -1569,8 +1571,8 @@ def _run_inference(
         # joins takes the unchanged single-shot path below.
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
-            concatenate_audio_chunks, next_seed, retry_empty_take,
-            split_text_into_chunks,
+            concatenate_audio_chunks, next_seed, recovering_generate,
+            retry_empty_take, split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
@@ -1687,7 +1689,7 @@ def _run_backend_inference(
         # opt-in gaps work for every engine — the silence stitching is model-free.
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
-            concatenate_audio_chunks, next_seed, retry_empty_take,
+            concatenate_audio_chunks, recovering_generate,
             split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
@@ -1700,11 +1702,11 @@ def _run_backend_inference(
                 params = {**gen_kwargs, **seed_engine_call(seed, backend), "speed": pace}
                 return trace_call("synthesis", backend.generate, chunk, duration=length, **params)
 
-            take = (generate(used_seed) if review is None else
-                    review.render(chunk, sr, None if blend_kwargs else ref_audio_path, used_seed, pace, generate))
-            return retry_empty_take(
-                take, lambda: generate(next_seed(used_seed)),
-                voice_is_fixed=bool(ref_audio_path or preset_voice or blend_kwargs))
+            attempt = recovering_generate(
+                generate, used_seed, voice_is_fixed=bool(ref_audio_path or preset_voice or blend_kwargs))
+            if review is None:
+                return attempt(used_seed)
+            return review.render(chunk, sr, None if blend_kwargs else ref_audio_path, used_seed, pace, attempt)
 
         if has_pause:
             def _gen_span(span_text, chunk_index=None, speed_factor=None):

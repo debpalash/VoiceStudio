@@ -135,3 +135,29 @@ def test_a_cancelled_retry_is_not_a_short_take(when):
     with scope.activate(), pytest.raises(cancellation.InferenceCancelled):
         render()
     assert calls == ([] if when == "before" else [1])
+
+
+def test_recovered_audio_is_reviewed_and_not_retaken_again():
+    chunked = importlib.import_module("services.chunked_tts")
+    review = importlib.import_module("services.narration_check").GenerationReview.__new__(
+        importlib.import_module("services.narration_check").GenerationReview)
+    seeds, reviewed = [], []
+
+    def generate(seed):
+        seeds.append(seed)
+        return torch.zeros(1, 0) if len(seeds) == 1 else torch.ones(1, SR)
+
+    class _Check:
+        sample_rate = SR
+        speaker = importlib.import_module("types").SimpleNamespace(peer_paths=())
+
+        def review(self, expected, first, retry, **_kw):
+            reviewed.append(first.shape[-1])
+            assert retry() is None
+            return first
+
+    review.check = _Check()
+    review._expected = lambda text: text
+    attempt = chunked.recovering_generate(generate, 7, voice_is_fixed=True)
+    assert review.render(LOST, SR, "ref.wav", 7, 1.0, attempt).shape[-1] == SR
+    assert (seeds, reviewed) == ([7, 8], [SR])
