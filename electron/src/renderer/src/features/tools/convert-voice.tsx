@@ -168,13 +168,17 @@ export function ConvertVoice() {
     }
   };
   // Enabling takes a moment: a changed input clears `speechOff` meanwhile, and a
-  // refused run on the new input must not be retried with the old one.
-  const latest = useRef({ run, speechOff });
+  // refused run on the new input must not be retried with the old one. Leaving
+  // the page drops the retry too.
+  const latest = useRef<{ run: () => Promise<void>; speechOff: boolean } | null>(null);
   useEffect(() => {
     latest.current = { run, speechOff };
+    return () => {
+      latest.current = null;
+    };
   });
   const retryEnabled = () => {
-    if (latest.current.speechOff) void latest.current.run();
+    if (latest.current?.speechOff) void latest.current.run();
   };
   return (
     <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">

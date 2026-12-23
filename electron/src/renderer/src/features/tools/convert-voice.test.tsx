@@ -465,3 +465,25 @@ it('retries after speech to text is turned on, but not with a source replaced me
   expect(mock.convert.mock.calls[2][0].name).toBe('replacement.wav');
   enable.mockRestore();
 });
+
+it('does not convert when speech to text comes on after the page was left', async () => {
+  let enabled!: () => void;
+  const enable = vi.spyOn(speech, 'setSpeechToText').mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        enabled = () => resolve();
+      }),
+  );
+  mock.convert.mockRejectedValueOnce(
+    new ApiError(409, 'off', { detail: { error: 'asr_disabled' } }),
+  );
+  const { upload, unmount } = mount();
+  upload();
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+  fireEvent.click(screen.getByRole('button', { name: 'convert.convert' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'modelSettings.asr_enabled' }));
+  unmount();
+  await act(async () => enabled());
+  expect(mock.convert).toHaveBeenCalledTimes(1);
+  enable.mockRestore();
+});

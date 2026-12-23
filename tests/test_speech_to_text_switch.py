@@ -137,8 +137,10 @@ def test_the_omnivoice_helper_drops_its_preloaded_recognizer(monkeypatch):
 
     stopped = []
     monkeypatch.setattr(subprocess_backend, "unload_sidecar", stopped.append)
-    asr_backend.set_asr_enabled(False)
-    assert stopped == []  # it holds no recognizer unless told to preload one
+    for unset in ("", "0", "false"):  # it holds a recognizer only if told to
+        monkeypatch.setenv("OMNIVOICE_PRELOAD_TTS_ASR", unset)
+        asr_backend.set_asr_enabled(False)
+        assert stopped == []
     monkeypatch.setenv("OMNIVOICE_PRELOAD_TTS_ASR", "1")
     asr_backend.set_asr_enabled(False)
     assert stopped == ["omnivoice-subprocess"]

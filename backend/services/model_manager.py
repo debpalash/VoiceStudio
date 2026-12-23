@@ -2516,11 +2516,9 @@ def should_preload_tts_asr() -> bool:
     TTS and ASR together, which can leave the desktop waiting indefinitely at
     model startup. Recognition engines remain available through lazy loading.
     """
-    if not _env_flag("OMNIVOICE_PRELOAD_TTS_ASR"):
-        return False
-    from services.asr_switch import asr_enabled
+    from services.asr_switch import asr_enabled, tts_asr_preload_requested
 
-    return asr_enabled()
+    return tts_asr_preload_requested() and asr_enabled()
 
 
 def _is_incomplete_cache_error(exc: BaseException) -> bool:

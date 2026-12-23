@@ -38,7 +38,7 @@ import threading
 import time
 import weakref
 from urllib.parse import urlsplit
-from services.asr_switch import ASR_ENABLED_PREF, asr_enabled
+from services.asr_switch import ASR_ENABLED_PREF, asr_enabled, tts_asr_preload_requested
 from core import import_probe
 from services.dictation_common import _sherpa_result
 from utils.containment import contain_system_exit
@@ -4018,7 +4018,7 @@ def _release_all_asr() -> None:
         threading.Thread(
             target=model.release_reference_asr, name="asr-switch-release", daemon=True,
         ).start()
-    if os.environ.get("OMNIVOICE_PRELOAD_TTS_ASR"):
+    if tts_asr_preload_requested():
         from services.subprocess_backend import unload_sidecar
 
         try:
