@@ -1,5 +1,6 @@
 """Keep huggingface_hub 2 / Transformers 5.25+ defaults from changing behaviour."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -23,3 +24,5 @@ def test_cache_layout_is_chosen_before_anything_imports_the_hub():
     source = (ROOT / "backend/main.py").read_text(encoding="utf-8")
     default = source.index('setdefault("HF_HUB_DISABLE_SHARED_BLOBS"')
     assert source.index("_load_startup_env(_discovered_env") < default < source.index("\n_gate_hub_kernels()")
+    early = re.findall(r"^\s*(?:import|from)\s+(?:huggingface_hub|transformers)\b.*", source[:default], re.M)
+    assert not early, f"the Hub is imported before its cache layout is chosen: {early}"
