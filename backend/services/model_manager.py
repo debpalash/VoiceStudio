@@ -4385,6 +4385,23 @@ def free_vram():
     _release_mlx_cache()
 
 
+def bound_mlx_cache() -> None:
+    """Stop a loaded MLX model from hoarding freed memory between requests.
+
+    MLX keeps freed buffers for reuse, by default up to nearly all of the Mac's
+    memory, and every new text or audio length leaves buffers of another size.
+    Every MLX loader calls this first; the limit is process-wide and covers idle
+    buffers only, never what a request may allocate.
+    """
+    try:
+        import mlx.core as mx
+
+        # A quarter: smaller limits measured slower, because buffers are remade.
+        mx.set_cache_limit(int(mx.device_info()["memory_size"]) // 4)
+    except Exception:  # noqa: BLE001 — a memory saving must never stop a load
+        logger.debug("limiting the MLX buffer cache failed", exc_info=True)
+
+
 def _release_mlx_cache() -> None:
     """Return MLX's buffer cache to the system when MLX is in use (#4573).
 

@@ -176,7 +176,9 @@ class OmniVoiceMLXBackend(TTSBackend):
         if self._model is not None:
             return self._model
         from mlx_audio.tts.utils import load_model
+        from services.model_manager import bound_mlx_cache
 
+        bound_mlx_cache()
         target = self._model_id
         # Log a label, never the resolved path: the cache or a local snapshot
         # lives under the user's home directory.

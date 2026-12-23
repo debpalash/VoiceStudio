@@ -1924,6 +1924,9 @@ class MLXWhisperBackend(ASRBackend):
                    temperature: float | None = None,
                    task: str = "transcribe") -> dict:
         import mlx_whisper
+        from services.model_manager import bound_mlx_cache
+
+        bound_mlx_cache()
         logger.info(
             "MLX Whisper transcribing %s (model=%s, word_timestamps=%s)",
             audio_path, self._model_name, word_timestamps,
@@ -1972,6 +1975,9 @@ class MLXWhisperBackend(ASRBackend):
         try:
             from mlx_whisper.transcribe import ModelHolder
             import mlx.core as mx
+            from services.model_manager import bound_mlx_cache
+
+            bound_mlx_cache()
             # load_model populates the class-level singleton; after this call
             # the model is resident in unified memory.
             ModelHolder.get_model(_local_model_source(self._model_name), dtype=mx.float16)
@@ -2619,6 +2625,9 @@ class ParakeetMLXBackend(ASRBackend):
         if self._model is not None:
             return
         import parakeet_mlx
+        from services.model_manager import bound_mlx_cache
+
+        bound_mlx_cache()
         logger.info("parakeet-mlx loading %s", self._model_name)
         self._model = parakeet_mlx.from_pretrained(_local_model_source(self._model_name))
 
