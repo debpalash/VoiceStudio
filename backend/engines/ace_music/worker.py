@@ -53,6 +53,7 @@ def gpu_info():
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
+            errors="replace",
             timeout=120,
         )
     except (OSError, subprocess.SubprocessError):
