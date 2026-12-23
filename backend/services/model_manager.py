@@ -604,6 +604,8 @@ class GpuPoolBusyError(TimeoutError):
     and scripted clients can back off instead of hammering a busy backend.
     """
 
+    diagnostic_expected = True  # saturation, not a fault
+
     def __init__(self, message: str, *, retry_after: float = 30.0):
         super().__init__(message)
         self.retry_after = max(1, int(round(retry_after)))

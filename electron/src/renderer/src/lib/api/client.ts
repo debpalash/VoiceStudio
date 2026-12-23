@@ -59,6 +59,8 @@ export class ApiError extends Error {
   readonly detail: string;
   /** The parsed JSON error body when there was one. */
   readonly payload: ApiErrorPayload | null;
+  /** The backend needs no failure report from this client. */
+  diagnosticHandled = false;
 
   constructor(
     status: number,
@@ -153,6 +155,13 @@ function detailToString(detail: unknown): string {
 
 /** Build the ApiError for a non-2xx response: JSON `detail` when present, else the body text. */
 export async function errorFromResponse(res: Response): Promise<ApiError> {
+  const error = await buildError(res);
+  // Absent from older backends, so the client keeps reporting their failures.
+  if (res.headers?.get?.("x-omnivoice-failure-handled") === "1") error.diagnosticHandled = true;
+  return error;
+}
+
+async function buildError(res: Response): Promise<ApiError> {
   let text = "";
   try {
     text = await res.text();

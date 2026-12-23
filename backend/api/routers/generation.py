@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 import uuid
 import time
 import random
@@ -2795,6 +2796,10 @@ async def generate_speech(
                 if obj.get("type") == "error":
                     from core.api_activity import mark_error_current
                     mark_error_current()
+                    from core import diagnostic_reports
+                    # Called from the except branch whose failure it describes.
+                    if diagnostic_reports.report_settled(sys.exc_info()[1]):
+                        obj = {**obj, "diagnostic_handled": True}
                 return (json.dumps(obj, separators=(",", ":")) + "\n").encode("utf-8")
 
             try:

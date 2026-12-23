@@ -50,10 +50,12 @@ class _CapturedFailureEvent(str):
 
 def preserve_failure_identity(event, error, *, reported):
     """Never retain an exception or add control fields to the public event."""
-    if reported is not True or not isinstance(event, str):
+    expected = is_expected_outcome(error)
+    if (reported is not True and not expected) or not isinstance(event, str):
         return event
     try:
-        marker = BaseException.__getattribute__(error, '__dict__').get('_voicestudio_diagnostic_token')
+        marker = ((inherited_grant(), 0) if expected else
+                  BaseException.__getattribute__(error, '__dict__').get('_voicestudio_diagnostic_token'))
         if (isinstance(marker, tuple) and len(marker) == 2 and marker[0] == inherited_grant()
                 and isinstance(marker[0], str) and _HEX.fullmatch(marker[0])
                 and type(marker[1]) is int):
@@ -1236,18 +1238,55 @@ def capture_from_ui(body):
     return capture(_expected_epoch=expected, **fields)
 
 
+def is_expected_outcome(error):
+    """True for an error that tells the user what to do, not that something broke.
+
+    Exception classes opt in with ``diagnostic_expected = True``. The flag is
+    read from the type, never from message text, and causes are not searched:
+    a fault raised while handling an expected outcome is still a fault.
+    """
+    return getattr(type(error), 'diagnostic_expected', False) is True
+
+
+_SETTLED_KEY = '_voicestudio_diagnostic_settled'
+
+
+def report_settled(error):
+    """True when a client must not report the response ``error`` caused.
+
+    Either this process already queued its report or the error is an expected
+    outcome. Explicit causes are followed, so a wrapper raised ``from`` the
+    reported error counts too.
+    """
+    for _ in range(8):
+        if not isinstance(error, BaseException):
+            return False
+        if is_expected_outcome(error) or BaseException.__getattribute__(error, '__dict__').get(_SETTLED_KEY) is True:
+            return True
+        error = error.__cause__
+    return False
+
+
 def capture_failure(stage, *, error=None, error_code=None, engine_id=None, expected_epoch=_GRANT_UNSET):
     """Terminal owners pass a coarse fixed stage, never their raw context."""
     # HTTP validation/auth/licence refusals and explicit user cancellation are
     # expected outcomes. Do not classify by arbitrary exception messages.
     if error is not None:
+        if is_expected_outcome(error):
+            return False
         kinds = {(cls.__module__,cls.__name__) for cls in type(error).__mro__}
         if kinds & {('asyncio.exceptions','CancelledError'),('builtins','KeyboardInterrupt'),('builtins','SystemExit'),('services.model_manager','ModelLoadInterruptedByShutdown'),('services.model_acceptance','ModelLicenceNotAccepted')}:
             return False
         if ('starlette.exceptions','HTTPException') in kinds and getattr(error,'status_code',500) < 500:
             return False
     category = {'generation':'generation_failed','dub':'generation_failed','batch':'generation_failed','transcription':'generation_failed','translation':'operation_failed','model_load':'model_load_failed','engine':'engine_failed','install':'install_failed','download':'download_failed'}.get(stage,'operation_failed')
-    return capture(category,stage=stage,error=error,error_code=error_code,engine_id=engine_id,_expected_epoch=expected_epoch)
+    reported = capture(category,stage=stage,error=error,error_code=error_code,engine_id=engine_id,_expected_epoch=expected_epoch)
+    if reported and isinstance(error, BaseException):
+        try:
+            BaseException.__getattribute__(error, '__dict__')[_SETTLED_KEY] = True
+        except Exception:
+            pass  # Unmarked errors stay reportable by the client.
+    return reported
 
 
 def route_stage(route):

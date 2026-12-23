@@ -272,15 +272,23 @@ export class StreamingPreviewError extends Error {
   readonly terminal: boolean;
   /** Backend exception class name (never a message), or null when absent. */
   readonly errorClass: string | null;
+  /** The backend needs no failure report from this client. */
+  readonly diagnosticHandled: boolean;
   constructor(
     message: string,
-    options: { retryable?: boolean; terminal?: boolean; errorClass?: unknown } = {},
+    options: {
+      retryable?: boolean;
+      terminal?: boolean;
+      errorClass?: unknown;
+      diagnosticHandled?: unknown;
+    } = {},
   ) {
     super(message);
     this.name = 'StreamingPreviewError';
     this.retryable = options.retryable === true;
     this.terminal = options.terminal === true;
     this.errorClass = typeof options.errorClass === 'string' ? options.errorClass : null;
+    this.diagnosticHandled = options.diagnosticHandled === true;
   }
 }
 
@@ -306,6 +314,7 @@ interface StreamEvent {
   language?: string;
   docs_topic?: string;
   error_class?: unknown;
+  diagnostic_handled?: unknown;
   terminal?: boolean;
   retryable?: boolean;
   percent?: number;
@@ -367,6 +376,7 @@ export async function generateCloneStreaming(
           retryable: event.retryable,
           terminal,
           errorClass: event.error_class,
+          diagnosticHandled: event.diagnostic_handled,
         });
       }
     };

@@ -211,6 +211,8 @@ class TTSInputError(ValueError):
     /v1/audio/speech maps it to 400 explicitly (#1173 class — these used to
     surface as opaque 500s like "need at least one array to concatenate")."""
 
+    diagnostic_expected = True
+
 
 def _speech_rate(value) -> float:
     import math

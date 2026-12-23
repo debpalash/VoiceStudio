@@ -423,7 +423,9 @@ import threading
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -1933,6 +1935,21 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 from core.api_activity import track_error_response
 
 
+DIAGNOSTIC_HANDLED_HEADER = "X-OmniVoice-Failure-Handled"
+
+
+@app.exception_handler(StarletteHTTPException)
+async def diagnostic_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """FastAPI's own answer, marked when the client must not report it again."""
+    response = await http_exception_handler(request, exc)
+    from core import diagnostic_reports
+
+    # Routes raise HTTPException inside ``except``, with or without ``from``.
+    if diagnostic_reports.report_settled(exc.__cause__ or exc.__context__):
+        response.headers[DIAGNOSTIC_HANDLED_HEADER] = "1"
+    return response
+
+
 @app.exception_handler(Exception)
 @track_error_response
 async def global_exception_handler(request: Request, exc: Exception):
@@ -2038,6 +2055,8 @@ async def global_exception_handler(request: Request, exc: Exception):
     # VoiceStudio-safe (a type, never user text) and is what tells a
     # RuntimeError from a KeyError. No substring of the message is copied.
     content["error_type"] = type(exc).__name__
+    if diagnostic_reports.report_settled(exc):
+        headers[DIAGNOSTIC_HANDLED_HEADER] = "1"
     return JSONResponse(
         content,
         status_code=500,

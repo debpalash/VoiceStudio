@@ -68,6 +68,10 @@ and other failed operations. Normal cancellation, validation prompts, waiting
 for a network or scheduled retry, and an intentionally paused download are not
 failures. An internal generation deadline remains a reportable timeout, distinct
 from a user pressing Cancel. A no-progress observation does not cancel a valid running operation.
+Errors that tell you what to do, such as a reference clip that is too long or
+silent, a missing speech-to-text model or a required transcript, are not reported.
+When the backend has already queued a report for a failed request, it marks the
+response so the app does not report the same failure again.
 Reporting is best effort: an abruptly terminated or offline process cannot
 guarantee delivery; eligible crash summaries can be recovered on a later launch.
 
