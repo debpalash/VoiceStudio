@@ -716,6 +716,23 @@ def _memory_bound_accelerator(
     )
 
 
+def supervised_request_timeout_s(budget_s: float) -> float:
+    """Socket timeout for one request to a server under ``supervise_child``.
+
+    Inside a job, whoever owns it decides when the server is stuck and cancels,
+    which kills the server. The socket timeout is then only a ceiling: a fixed
+    *budget_s* would cut off a server that is still working. Without a job
+    nothing else ends the request, so *budget_s* stands.
+    """
+    from services.inference_cancellation import current_cancellation
+
+    if current_cancellation() is None:
+        return budget_s
+    return budget_s + max(
+        MODEL_LOAD_EXTRA_TIMEOUT_S, PROGRESS_EXTENSION_BUDGETS * budget_s,
+    )
+
+
 def generate_timeout_s(
     text: "str | None", *, engine: object = None, execution_device: "str | None" = None,
     min_vram_gb: float = 0.0, hardware_family: "str | None" = None,
