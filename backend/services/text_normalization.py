@@ -647,7 +647,7 @@ _TIME_RE = re.compile(r"(?<![\w:.,/$%*+-])([01]?\d|2[0-3]):([0-5]\d)(?![\w:/%*+-
 # EN-only ordinal, suffix verified in the callback ("2th" stays as-is).
 _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%*+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%*+-])(?![.,]\d)")
 
-# EN-only dollars: $N or $N.CC. "$1,000" and "$5.5" are blocked by the
+# EN-only dollars, pounds and euros: $N or $N.CC. "$1,000" and "$5.5" are blocked by the
 # lookahead; a period or comma that ends the sentence or clause is not, the
 # same guard the integer and decimal rules use ("It costs $5." is spoken).
 # A following scale word is captured so it is read before the unit
@@ -666,11 +666,24 @@ _SOFT_GAP = r"(?:[ \u00a0\u202f]?\n[ \u00a0\u202f]?(?=[a-z])|[ \u00a0\u202f])"
 # left alone instead of becoming "five dollars*three" (see the boundary note
 # above _TIME_RE).
 _AMOUNT_START = r"(?<![\w.,:/$%*+])(?<!(?<!\w)-)"
-_SCALE_END = r"(?!\w|-(?!R?\$))"
-_CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
-    r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
-    + r"(?:" + _SOFT_GAP + r"(?i:dollars)(?!\w))?)?"
+_SCALE_END = r"(?!\w|-(?!R?[$£€]))"
+
+
+def _currency_re(symbol: str, unit: str) -> re.Pattern:
+    return re.compile(
+        _AMOUNT_START + re.escape(symbol)
+        + r"(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
+        r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
+        + r"(?:" + _SOFT_GAP + rf"(?i:{unit})(?!\w))?)?"
+    )
+
+
+# (pattern, one unit, several units, one hundredth, several hundredths). The
+# repeated unit is matched per symbol, so "$5 million euros" keeps its "euros".
+_CURRENCIES = (
+    (_currency_re("$", "dollars"), "dollar", "dollars", "cent", "cents"),
+    (_currency_re("£", "pounds"), "pound", "pounds", "penny", "pence"),
+    (_currency_re("€", "euros?"), "euro", "euros", "cent", "cents"),
 )
 
 # Portuguese clock times: 14h30, 14h, 14:30. Rejects durations (14:30:00).
@@ -798,6 +811,10 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         whole = m.group(1).partition(".")[0]
         if _glued_to_mark(m) or (_leading_zero(whole) and not clock):
             return m.group(0)
+        # A number behind any currency sign no rule above has spoken ("€5" in
+        # Dutch, "₹250", "£5.5") stays an amount: "€vijf" is not readable.
+        if m.start() and unicodedata.category(m.string[m.start() - 1]) == "Sc":
+            return m.group(0)
         try:
             return render(m)
         except Exception:  # noqa: BLE001 — conservative: never mangle
@@ -826,28 +843,23 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
 
         text = _ORDINAL_RE.sub(lambda m: _safe(m, _ordinal), text)
 
-        def _currency(m: re.Match) -> str:
-            dollars = int(m.group(1))
+        def _currency(m: re.Match, one: str, many: str, cent: str, cents_word: str) -> str:
+            whole = int(m.group(1))
+            cents = int(m.group(2) or 0)
             if m.group(3):
                 # "$2.50 million" is "two point five million dollars".
-                cents = int(m.group(2) or 0)
-                amount = float(f"{dollars}.{m.group(2)}") if cents else dollars
-                return f"{num2words(amount, lang='en')} {m.group(3)} dollars"
-            unit = "dollar" if dollars == 1 else "dollars"
-            spoken = f"{num2words(dollars, lang='en')} {unit}"
-            if m.group(2) is None:
-                return spoken
-            cents = int(m.group(2))
+                amount = float(f"{whole}.{m.group(2)}") if cents else whole
+                return f"{num2words(amount, lang='en')} {m.group(3)} {many}"
+            spoken = f"{num2words(whole, lang='en')} {one if whole == 1 else many}"
             # "$0.50" is "fifty cents" and "$5.00" is "five dollars": the
             # zero part is not spoken ("zero dollars, fifty cents").
             if cents == 0:
                 return spoken
-            if dollars == 0:
-                return f"{num2words(cents, lang='en')} {'cent' if cents == 1 else 'cents'}"
-            amount = float(f"{m.group(1)}.{m.group(2)}")
-            return num2words(amount, lang="en", to="currency", currency="USD")
+            spoken_cents = f"{num2words(cents, lang='en')} {cent if cents == 1 else cents_word}"
+            return spoken_cents if whole == 0 else f"{spoken}, {spoken_cents}"
 
-        text = _CURRENCY_RE.sub(lambda m: _safe(m, _currency), text)
+        for pattern, *units in _CURRENCIES:
+            text = pattern.sub(lambda m: _safe(m, lambda hit: _currency(hit, *units)), text)
 
     elif lang == "pt":
         def _pt_time(m: re.Match) -> str:
