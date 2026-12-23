@@ -502,6 +502,11 @@ class OmniVoice(PreTrainedModel):
     _supports_flash_attn_2 = True
     config_class = OmniVoiceConfig
 
+    #: Called with no arguments after each completed decoding step, on the
+    #: thread running ``generate``. The host app sets it to tell a slow render
+    #: from a stuck one; it must be cheap and must not raise.
+    on_decode_step = None
+
     # ── Desktop-bundle safety overrides ─────────────────────────────────
     # transformers ≥4.52 calls `_can_set_experts_implementation()` and
     # `_can_set_attn_implementation()` during __init__, which open the
@@ -1888,6 +1893,8 @@ class OmniVoice(PreTrainedModel):
                 batch_input_ids[i : i + 1, :, c_len - t_len : c_len] = sample_tokens
                 batch_input_ids[B + i : B + i + 1, :, :t_len] = sample_tokens
 
+            _notify_decode_step(self)
+
         return [tokens[i, :, : task.target_lens[i]] for i in range(B)]
 
     def _predict_tokens_with_scoring(self, c_logits, u_logits, gen_config):
@@ -1919,6 +1926,13 @@ class OmniVoice(PreTrainedModel):
 # ---------------------------------------------------------------------------
 # Standalone helpers
 # ---------------------------------------------------------------------------
+
+
+def _notify_decode_step(model) -> None:
+    """Tell the host app one decoding step finished, if it asked to know."""
+    hook = getattr(model, "on_decode_step", None)
+    if hook is not None:
+        hook()
 
 
 def _get_packed_mask(document_ids):

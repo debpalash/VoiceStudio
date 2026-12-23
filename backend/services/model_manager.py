@@ -544,6 +544,11 @@ GENERATE_PROGRESS_GRACE_S = float(
 _MODEL_LOAD_ACTIVITY: dict = {}
 
 
+#: ``ident`` is the pool job a compile-thread render works for (see
+#: ``_run_on_compile_thread``); unset on every other thread.
+_progress_owner = threading.local()
+
+
 def report_model_load_activity() -> None:
     """Record that the CURRENT THREAD's job is making model-load progress.
 
@@ -569,8 +574,13 @@ def report_generate_progress() -> None:
 
     Carries a longer freshness window than the load heartbeat because chunks
     are coarse: see GENERATE_PROGRESS_GRACE_S.
+
+    OmniVoice also calls this after every decoding step (``on_decode_step``), so
+    one long chunk on a slow machine counts as working. On the compile thread
+    the progress belongs to the pool job waiting for it.
     """
-    _MODEL_LOAD_ACTIVITY[threading.get_ident()] = (
+    owner = getattr(_progress_owner, "ident", None) or threading.get_ident()
+    _MODEL_LOAD_ACTIVITY[owner] = (
         time.monotonic(), GENERATE_PROGRESS_GRACE_S,
     )
 
@@ -2417,7 +2427,15 @@ def _run_on_compile_thread(executor, fn, args, kwargs):
 
     cancellation = current_cancellation()
     me = threading.get_ident()
-    cf = executor.submit(fn, *args, **kwargs)
+
+    def _render_for_caller():
+        _progress_owner.ident = me
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _progress_owner.ident = None
+
+    cf = executor.submit(_render_for_caller)
     pause = _ExecutionClockPause()
     try:
         while True:
@@ -3049,6 +3067,7 @@ def _load_model_sync():
                 **load_options,
             )
             hub_kernels.bind(loaded)  # no-op without USE_HUB_KERNELS=1
+            loaded.on_decode_step = report_generate_progress
             return loaded
 
         def _reclaim_for_retry(exc: BaseException) -> None:

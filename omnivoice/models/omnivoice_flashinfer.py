@@ -47,6 +47,7 @@ from omnivoice.models.omnivoice import (
     OmniVoiceGenerationConfig,
     _get_time_steps,
     _gumbel_sample,
+    _notify_decode_step,
 )
 
 _WORKSPACE_SIZE = 128 * 1024 * 1024
@@ -449,6 +450,8 @@ def _generate_iterative_packed(
 
             packed_ids[0, :, c_off + c_len - t_len : c_off + c_len] = new_tokens
             packed_ids[0, :, u_off : u_off + t_len] = new_tokens
+
+        _notify_decode_step(self)
 
     return [tokens_flat[:, st : st + t_len] for (st, t_len) in flat_spans]
 
