@@ -50,8 +50,9 @@ copy, with the Hugging Face Hub offline, and never downloads.
 
 ## Use
 
-- **Voice cloning:** choose a voice or add a reference clip of 1 to 240
-  seconds. A transcript is optional. Use voices you have permission to clone.
+- **Voice cloning:** choose a voice or add a reference clip of up to 75
+  seconds, the app's limit (the model itself reads up to 240). A transcript is
+  optional. Use voices you have permission to clone.
 - **Voice description:** Voice Design text describes the voice or delivery.
 - **Seed:** the same seed, text and settings repeat a take.
 - **Speed:** the model has no speed control, so the audio is time-stretched

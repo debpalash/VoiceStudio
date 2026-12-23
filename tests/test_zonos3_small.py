@@ -43,7 +43,10 @@ def _host(monkeypatch, z, system="darwin", machine="arm64", total=64 * GIB, mac=
 def test_registered_lazily_opt_in_and_documented(z):
     from services import tts_backend as tb
 
-    assert tb._REGISTRY["zonos3-small"] is z.Zonos3SmallBackend
+    # By name: another test may have re-imported the engine package.
+    registered = tb._REGISTRY["zonos3-small"]
+    assert (registered.__module__, registered.__name__) == (
+        "engines.zonos3_small", "Zonos3SmallBackend")
     assert tb._ENGINE_DOCS["zonos3-small"] == "docs/engines/zonos3-small.md"
     assert (ROOT / tb._ENGINE_DOCS["zonos3-small"]).is_file()
     assert "zonos3-small" in tb._INSTALL_HINTS
@@ -123,7 +126,7 @@ def test_weights_runtime_and_licence_are_pinned(z):
 
     catalogue = yaml.safe_load((ROOT / "backend/config/models.yaml").read_text("utf-8"))
     (row,) = [m for m in catalogue["models"] if m["repo_id"] == REPO]
-    assert row["size_gb"] == 40.4 and row["min_ram_gb"] == 64
+    assert row["size_gb"] == 40.4 and row["min_ram_gb"] == 64 and row["min_macos"] == 14
     assert row["platforms"] == ["darwin-arm64"]
     assert row["required_files"] == list(z.limits.REQUIRED_FILES)
     assert "curated_on" not in row and not row.get("required")
@@ -160,6 +163,16 @@ def test_catalogue_row_is_not_offered_below_its_memory(monkeypatch):
         monkeypatch.setattr(psutil, "virtual_memory", lambda t=total: types.SimpleNamespace(total=t))
         assert models._model_supported(row) is expected
     assert models._model_supported({"platforms": ["darwin-arm64"]})
+
+
+@pytest.mark.parametrize("release, offered", [("13.3", False), ("14.0", True), ("26.1", True)])
+def test_catalogue_row_needs_the_macos_its_engine_needs(monkeypatch, release, offered):
+    from api.routers.setup import models
+
+    monkeypatch.setattr(models, "_current_platform_tags", lambda: ["darwin", "darwin-arm64"])
+    monkeypatch.setattr(models, "sys", types.SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(models._platform, "mac_ver", lambda: (release, ("", "", ""), ""))
+    assert models._model_supported({"platforms": ["darwin-arm64"], "min_macos": 14}) is offered
 
 
 def test_request_mapping(monkeypatch, z, tmp_path):

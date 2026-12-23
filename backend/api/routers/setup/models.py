@@ -118,6 +118,11 @@ def _model_supported(model: dict) -> bool:
     plats = model.get("platforms")
     if plats and not set(plats) & set(_current_platform_tags()):
         return False
+    min_macos = model.get("min_macos")
+    if min_macos and sys.platform == "darwin":
+        release = _platform.mac_ver()[0]
+        if release and int(release.split(".")[0]) < min_macos:
+            return False
     min_ram = model.get("min_ram_gb")
     if min_ram:
         import psutil

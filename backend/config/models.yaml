@@ -665,6 +665,7 @@ models:
     size_gb: 40.4
     platforms: [darwin-arm64]
     min_ram_gb: 64
+    min_macos: 14
     required_files:
       - "config.json"
       - "tokenizer.json"
