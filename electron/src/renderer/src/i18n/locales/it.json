@@ -1208,6 +1208,7 @@
     "data_move_error_rollback_incomplete": "Lo spostamento non è riuscito. I dati originali sono stati conservati, ma VoiceStudio non è riuscito a completare il ripristino. Controlla il motore e la destinazione prima di riprovare con una cartella vuota.",
     "data_move_error_target_not_empty": "Scegli una cartella vuota in modo che i file esistenti non possano essere sovrascritti.",
     "data_move_error_nested_path": "Scegli una cartella al di fuori della cartella di dati VoiceStudio corrente.",
+    "data_move_error_inside_app_folder": "Questa cartella si trova nella cartella dell'app, che gli aggiornamenti sostituiscono. Scegli un'altra posizione.",
     "data_move_error_insufficient_space": "Quel veicolo non ha abbastanza spazio libero per spostarsi.",
     "data_move_error_local_only": "I dati possono essere trasferiti solo per il motore locale.",
     "data_move_error_backend_not_managed": "Chiudere il backend iniziato separatamente, quindi lasciare VoiceStudio avviarlo prima di spostare i dati.",

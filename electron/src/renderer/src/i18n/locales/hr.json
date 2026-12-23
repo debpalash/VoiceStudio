@@ -1442,6 +1442,7 @@
     "data_move_error_rollback_incomplete": "Premještanje nije uspjelo. Vaši izvorni podaci su sačuvani, ali VoiceStudio oporavak nije mogao biti završen. Provjerite motor i odredište prije nego što pokušate ponovno s praznom mapom.",
     "data_move_error_target_not_empty": "Odaberite praznu mapu kako se postojeće datoteke ne bi mogle prepisati.",
     "data_move_error_nested_path": "Odaberite mapu izvan trenutne VoiceStudio podatkovne mape.",
+    "data_move_error_inside_app_folder": "Ova se mapa nalazi unutar mape same aplikacije, koju ažuriranja zamjenjuju. Odaberite drugo mjesto.",
     "data_move_error_insufficient_space": "Taj pogon nema dovoljno slobodnog prostora za premještanje.",
     "data_move_error_local_only": "Podaci se mogu premjestiti samo za lokalni motor.",
     "data_move_error_backend_not_managed": "Zatvorite zasebno pokrenuti backend, a zatim pustite VoiceStudio da ga pokrene prije premještanja podataka.",

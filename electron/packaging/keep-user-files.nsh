@@ -1,0 +1,204 @@
+; Updating or uninstalling deletes the whole install folder. People choose folders
+; inside it for voices, projects and models, and lost them all (#4962).
+;
+; Everything there that is not part of the app is moved to a folder beside it
+; before the deletion and straight back afterwards. Renames on one drive take no
+; time or space, whatever the size. If a file cannot be moved, nothing is deleted.
+;
+; An update runs the OLD version's uninstaller, so the new installer does this
+; around it (patches/app-builder-lib). Our own uninstaller does it for itself.
+!include LogicLib.nsh
+!include FileFunc.nsh
+
+!define KEEP_SUFFIX ".voicestudio-keep"
+
+Var keepFrom      ; folder about to be deleted
+Var keepAside     ; where its user files wait
+Var keepFailed    ; an entry that could not be moved, or ""
+Var keepName
+Var keepFind
+Var keepTry
+Var keepErrors    ; the caller's error flag, which uninstall results travel in
+
+; Sets $R9 to 1 when $keepName is one of the app's own files, else 0.
+!macro keepIsOurs
+  StrCpy $R9 0
+  ${If} $keepName == "locales"
+  ${OrIf} $keepName == "resources"
+  ${OrIf} $keepName == "vk_swiftshader_icd.json"
+  ${OrIf} $keepName == "LICENSE.electron.txt"
+  ${OrIf} $keepName == "LICENSES.chromium.html"
+    StrCpy $R9 1
+  ${ElseIfNot} ${FileExists} "$keepFrom\$keepName\*.*"
+    ${GetFileExt} "$keepName" $R8
+    ${If} $R8 == "exe"
+    ${OrIf} $R8 == "dll"
+    ${OrIf} $R8 == "pak"
+    ${OrIf} $R8 == "bin"
+    ${OrIf} $R8 == "dat"
+    ${OrIf} $R8 == "ico"
+      StrCpy $R9 1
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+; Moves $R7\$keepName to $R6. An antivirus scan can hold a file for a moment.
+!macro keepMove
+  StrCpy $keepTry 0
+  ${Do}
+    ClearErrors
+    Rename "$R7\$keepName" "$R6\$keepName"
+    ${IfNot} ${Errors}
+      ${ExitDo}
+    ${EndIf}
+    IntOp $keepTry $keepTry + 1
+    ${If} $keepTry >= 10
+      StrCpy $keepFailed "$R7\$keepName"
+      ${ExitDo}
+    ${EndIf}
+    Sleep 500
+  ${Loop}
+!macroend
+
+!macro keepFunctions UN
+  Function ${UN}keepUserFilesBack
+    StrCpy $keepErrors 0
+    ${If} ${Errors}
+      StrCpy $keepErrors 1
+    ${EndIf}
+    Push $R0
+    Push $R6
+    Push $R7
+    ${If} $keepFrom != ""
+      ; Also folders left by an update that was cut off, for example by a power cut.
+      StrCpy $R0 0
+      ${While} $R0 < 10
+        StrCpy $R7 "$keepFrom${KEEP_SUFFIX}$R0"
+        ${If} ${FileExists} "$R7\*.*"
+          CreateDirectory "$keepFrom"
+          StrCpy $R6 "$keepFrom"
+          FindFirst $keepFind $keepName "$R7\*.*"
+          ${DoWhile} $keepName != ""
+            ${If} $keepName != "."
+            ${AndIf} $keepName != ".."
+            ${AndIfNot} ${FileExists} "$keepFrom\$keepName"
+              !insertmacro keepMove
+            ${EndIf}
+            FindNext $keepFind $keepName
+          ${Loop}
+          FindClose $keepFind
+          ; Fails while something is left in it, which is what we want.
+          RMDir "$R7"
+          ${If} ${FileExists} "$R7\*.*"
+            MessageBox MB_OK|MB_ICONEXCLAMATION "Some of your files could not be moved back to $keepFrom. They are safe in $R7." /SD IDOK
+          ${EndIf}
+        ${EndIf}
+        IntOp $R0 $R0 + 1
+      ${EndWhile}
+    ${EndIf}
+    Pop $R7
+    Pop $R6
+    Pop $R0
+    ClearErrors
+    ${If} $keepErrors == 1
+      SetErrors
+    ${EndIf}
+  FunctionEnd
+
+  ; Empties $keepFrom of user files. $keepFailed names the entry that would not move.
+  Function ${UN}keepUserFilesAside
+    Push $R0
+    Push $R6
+    Push $R7
+    Push $R8
+    Push $R9
+    StrCpy $keepFailed ""
+    ${If} $keepFrom != ""
+    ${AndIf} ${FileExists} "$keepFrom\*.*"
+      StrCpy $R0 0
+      ${While} ${FileExists} "$keepFrom${KEEP_SUFFIX}$R0\*.*"
+        IntOp $R0 $R0 + 1
+      ${EndWhile}
+      StrCpy $keepAside "$keepFrom${KEEP_SUFFIX}$R0"
+      StrCpy $R7 "$keepFrom"
+      StrCpy $R6 "$keepAside"
+      FindFirst $keepFind $keepName "$keepFrom\*.*"
+      ${DoWhile} $keepName != ""
+        ${If} $keepName != "."
+        ${AndIf} $keepName != ".."
+          !insertmacro keepIsOurs
+          ${If} $R9 == 0
+            CreateDirectory "$keepAside"
+            !insertmacro keepMove
+            ${If} $keepFailed != ""
+              ${ExitDo}
+            ${EndIf}
+          ${EndIf}
+        ${EndIf}
+        FindNext $keepFind $keepName
+      ${Loop}
+      FindClose $keepFind
+    ${EndIf}
+    ClearErrors
+    Pop $R9
+    Pop $R8
+    Pop $R7
+    Pop $R6
+    Pop $R0
+  FunctionEnd
+!macroend
+
+!ifndef BUILD_UNINSTALLER
+  !insertmacro keepFunctions ""
+
+  !macro customBeforeUninstallOldVersion ROOT_KEY
+    !insertmacro readReg $keepFrom "${ROOT_KEY}" "${INSTALL_REGISTRY_KEY}" InstallLocation
+    Call keepUserFilesAside
+    ${If} $keepFailed != ""
+      Call keepUserFilesBack
+      MessageBox MB_OK|MB_ICONSTOP "VoiceStudio was not updated, so that your files stay safe. Setup could not move $keepFailed, which is stored in the app's folder. Close every program using it and run setup again." /SD IDOK
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  !macroend
+
+  !macro customAfterUninstallOldVersion
+    Call keepUserFilesBack
+  !macroend
+!else
+  !insertmacro keepFunctions "un."
+
+  !macro customRemoveFiles
+    StrCpy $keepFrom "$INSTDIR"
+    SetOutPath $TEMP
+    Call un.keepUserFilesAside
+    ${If} $keepFailed != ""
+      Call un.keepUserFilesBack
+      MessageBox MB_OK|MB_ICONSTOP "VoiceStudio was not removed, so that your files stay safe. $keepFailed is in use. Close every program using it and try again." /SD IDOK
+      Abort
+    ${EndIf}
+
+    ; From here to the RMDir: electron-builder's own steps (templates/nsis/uninstaller.nsh).
+    ${If} ${isUpdated}
+      CreateDirectory "$PLUGINSDIR\old-install"
+      Push ""
+      Call un.atomicRMDir
+      Pop $R0
+      ${If} $R0 != 0
+        DetailPrint "File is busy, aborting: $R0"
+        Push ""
+        Call un.restoreFiles
+        Pop $R0
+        Call un.keepUserFilesBack
+        Abort `Can't rename "$INSTDIR" to "$PLUGINSDIR\old-install".`
+      ${EndIf}
+    ${EndIf}
+    RMDir /r $INSTDIR
+
+    Call un.keepUserFilesBack
+    ${IfNot} ${isUpdated}
+    ${AndIf} ${FileExists} "$INSTDIR\*.*"
+      MessageBox MB_OK|MB_ICONINFORMATION "Your own files in $INSTDIR were kept." /SD IDOK
+    ${EndIf}
+  !macroend
+!endif

@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "The move failed. Your original data was kept, but VoiceStudio could not finish recovery. Check the engine and destination before trying again with an empty folder.",
     "data_move_error_target_not_empty": "Choose an empty folder so existing files cannot be overwritten.",
     "data_move_error_nested_path": "Choose a folder outside the current VoiceStudio data folder.",
+    "data_move_error_inside_app_folder": "This folder is inside the app's own folder, which updates replace. Choose a different place.",
     "data_move_error_insufficient_space": "That drive does not have enough free space for the move.",
     "data_move_error_local_only": "Data can be moved only for the local engine.",
     "data_move_error_backend_not_managed": "Close the separately started backend, then let VoiceStudio start it before moving data.",

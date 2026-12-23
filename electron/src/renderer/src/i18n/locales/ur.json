@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "ہجرت نامو ں. آپ کا اصل ڈیٹا محفوظ تھا لیکن VoiceStudio ریسرچ ختم نہیں ہو سکا. خالی فولڈر کے ساتھ دوبارہ کوشش کرنے سے پہلے انجن اور مقصد کو چکا لیں.",
     "data_move_error_target_not_empty": "خالی فولڈر منتخب کریں تاکہ موجود فائلیں اوپر لکھی نہ جا سکیں.",
     "data_move_error_nested_path": "حالی VoiceStudio ڈیٹا فولڈر کے باہر ایک فولڈر منتخب کریں.",
+    "data_move_error_inside_app_folder": "یہ فولڈر ایپ کے اپنے فولڈر کے اندر ہے، جسے اپ ڈیٹس بدل دیتی ہیں۔ کوئی اور جگہ منتخب کریں۔",
     "data_move_error_insufficient_space": "اس ڈرائیو میں منتقلی کے لئے کافی آزاد جگہ نہیں ہے.",
     "data_move_error_local_only": "ڈیٹا صرف مقامی انجن کے لئے منتقل کیا جاسکتا ہے.",
     "data_move_error_backend_not_managed": "الگ الگ شروع کی گئی باقائدہ بند کریں، پھر ڈیٹا منتقل کرنے سے پہلے اسے شروع کرنے کے لئے VoiceStudio چھوڑیں.",

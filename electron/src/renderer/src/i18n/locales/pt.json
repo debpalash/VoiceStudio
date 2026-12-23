@@ -1208,6 +1208,7 @@
     "data_move_error_rollback_incomplete": "A transferência falhou. Seus dados originais foram preservados, mas o VoiceStudio não conseguiu concluir a recuperação. Verifique o motor e o destino antes de tentar novamente com uma pasta vazia.",
     "data_move_error_target_not_empty": "Escolha uma pasta vazia para que os arquivos existentes não possam ser substituídos.",
     "data_move_error_nested_path": "Escolha uma pasta fora da pasta de dados do VoiceStudio atual.",
+    "data_move_error_inside_app_folder": "Esta pasta está dentro da pasta do aplicativo, que as atualizações substituem. Escolha outro lugar.",
     "data_move_error_insufficient_space": "Essa unidade não tem espaço livre suficiente para a mudança.",
     "data_move_error_local_only": "Os dados só podem ser transferidos para o motor local.",
     "data_move_error_backend_not_managed": "Feche o backend iniciado separadamente, e deixe o VoiceStudio iniciá-lo antes de mover os dados.",

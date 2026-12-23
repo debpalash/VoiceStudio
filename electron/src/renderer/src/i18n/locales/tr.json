@@ -1197,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "Taşıma başarısız oldu. Özgün verileriniz korundu, ancak VoiceStudio kurtarmayı tamamlayamadı. Boş bir klasörle yeniden denemeden önce motoru ve hedefi kontrol edin.",
     "data_move_error_target_not_empty": "Var olan dosyaların üstü yazılamaz olması için boş bir klasör seçin.",
     "data_move_error_nested_path": "VoiceStudio veri klasörünün dışındaki bir klasör seçin.",
+    "data_move_error_inside_app_folder": "Bu klasör, güncellemelerin değiştirdiği uygulama klasörünün içinde. Başka bir yer seçin.",
     "data_move_error_insufficient_space": "Bu sürücünün taşınmak için yeterli boş alanı yok.",
     "data_move_error_local_only": "Veriler sadece yerel motor için taşınabilir.",
     "data_move_error_backend_not_managed": "Ayrı başlatılmış arka uçunu kapatın, sonra VoiceStudio'nun verileri taşımadan önce başlatmasına izin verin.",

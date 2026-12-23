@@ -1197,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "การย้ายล้มเหลว ข้อมูลต้นฉบับของคุณยังคงอยู่ แต่ VoiceStudio ไม่สามารถกู้คืนให้เสร็จได้ ตรวจสอบเอนจินและปลายทางก่อนลองอีกครั้งโดยใช้โฟลเดอร์ว่าง",
     "data_move_error_target_not_empty": "เลือกแฟ้มว่างเพื่อไม่สามารถเขียนไฟล์ที่มีอยู่ได้",
     "data_move_error_nested_path": "เลือกโฟลเดอร์นอกโฟลเดอร์ข้อมูล VoiceStudio ปัจจุบัน",
+    "data_move_error_inside_app_folder": "โฟลเดอร์นี้อยู่ในโฟลเดอร์ของแอปเอง ซึ่งจะถูกแทนที่เมื่ออัปเดต โปรดเลือกที่อื่น",
     "data_move_error_insufficient_space": "แจกที่ไม่มีพื้นที่ว่างพอสําหรับการเคลื่อนไหว",
     "data_move_error_local_only": "ข้อมูลสามารถขนส่งได้เพียงสําหรับเครื่องจักรในพื้นที่",
     "data_move_error_backend_not_managed": "ปิด backend ที่เริ่มแยกกัน แล้วปล่อยให้ VoiceStudio เริ่มมัน ก่อนย้ายข้อมูล",

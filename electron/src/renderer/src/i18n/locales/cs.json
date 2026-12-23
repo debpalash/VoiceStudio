@@ -1453,6 +1453,7 @@
     "data_move_error_rollback_incomplete": "Přesun selhal. Vaše původní data byla zachována, ale VoiceStudio obnovení nebylo možné dokončit. Zkontrolujte motor a cíl před opakováním s prázdnou složkou.",
     "data_move_error_target_not_empty": "Vyberte prázdnou složku, aby existující soubory nebyly přepsány.",
     "data_move_error_nested_path": "Vyberte složku mimo aktuální VoiceStudio složku dat.",
+    "data_move_error_inside_app_folder": "Tato složka je uvnitř složky aplikace, kterou aktualizace nahrazují. Vyberte jiné místo.",
     "data_move_error_insufficient_space": "Tato jednotka nemá dostatek volného místa pro přesun.",
     "data_move_error_local_only": "Data lze přesouvat pouze pro lokální motor.",
     "data_move_error_backend_not_managed": "Zavřete samostatně spuštěný backend, pak jej před přesunutím dat nechte VoiceStudio spustit.",

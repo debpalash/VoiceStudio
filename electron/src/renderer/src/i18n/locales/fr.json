@@ -1208,6 +1208,7 @@
     "data_move_error_rollback_incomplete": "Le déplacement a échoué. Vos données d’origine ont été conservées, mais VoiceStudio n’a pas pu terminer la récupération. Vérifiez le moteur et la destination avant de réessayer avec un dossier vide.",
     "data_move_error_target_not_empty": "Choisissez un dossier vide afin que les fichiers existants ne puissent pas être écrasés.",
     "data_move_error_nested_path": "Choisissez un dossier en dehors du dossier de données VoiceStudio actuel.",
+    "data_move_error_inside_app_folder": "Ce dossier se trouve dans le dossier de l'application, que les mises à jour remplacent. Choisissez un autre emplacement.",
     "data_move_error_insufficient_space": "Ce disque n'a pas assez d'espace libre pour le déplacement.",
     "data_move_error_local_only": "Les données ne peuvent être déplacées que pour le moteur local.",
     "data_move_error_backend_not_managed": "Fermez le backend démarré séparément, puis laissez VoiceStudio le démarrer avant de déplacer les données.",

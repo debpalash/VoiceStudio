@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Siirto epäonnistui. Alkuperäinen tietosi säilytettiin, mutta VoiceStudio palautusta ei voitu lopettaa. Tarkista moottori ja kohde ennen kuin yrität uudelleen tyhjällä kansiolla.",
     "data_move_error_target_not_empty": "Valitse tyhjä kansio, jotta olemassa olevia tiedostoja ei voida korvata.",
     "data_move_error_nested_path": "Valitse kansio nykyisen VoiceStudio datakansion ulkopuolelta.",
+    "data_move_error_inside_app_folder": "Tämä kansio on sovelluksen omassa kansiossa, jonka päivitykset korvaavat. Valitse toinen paikka.",
     "data_move_error_insufficient_space": "Asemassa ei ole tarpeeksi vapaata tilaa siirtoa varten.",
     "data_move_error_local_only": "Tietoja voidaan siirtää vain paikallisen moottorin osalta.",
     "data_move_error_backend_not_managed": "Sulje erikseen käynnistetty taustaohjelma, ja anna sitten VoiceStudio käynnistää se ennen datan siirtämistä.",

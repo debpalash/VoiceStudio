@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+import { describeError } from '@/lib/api/client';
 import { useVisibleInterval } from '@/lib/visible-interval';
 import { SetupGate } from './setup-gate';
 import { SetupInstallMenu } from './setup-install-menu';
@@ -260,13 +262,19 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
     }
   };
 
+  const explainRefusedFolder = (error: unknown) => {
+    if (describeError(error).includes('inside_app_folder'))
+      toast.error(t('settings.data_move_error_inside_app_folder'));
+  };
+
   const chooseFolder = async () => {
     setChoosingLocation(true);
     try {
       const chosen = await getBridge()?.backend.chooseRuntimeLocation(t('firstrun.env_dir'));
       if (chosen) await getBridge()?.backend.restart();
-    } catch {
-      /* The failure screen stays and Retry remains available. */
+    } catch (error) {
+      // The failure screen stays and Retry remains available.
+      explainRefusedFolder(error);
     } finally {
       setChoosingLocation(false);
     }
@@ -299,8 +307,9 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
     setChoosingLocation(true);
     try {
       await getBridge()?.backend.chooseRuntimeLocation(t('firstrun.env_dir'));
-    } catch {
-      /* The setup screen remains retryable if IPC is interrupted. */
+    } catch (error) {
+      // The setup screen remains retryable if IPC is interrupted.
+      explainRefusedFolder(error);
     } finally {
       setChoosingLocation(false);
     }

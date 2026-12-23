@@ -1193,6 +1193,7 @@
     "data_move_error_rollback_incomplete": "이동하지 못했습니다. 원본 데이터는 보존되었지만 VoiceStudio가 복구를 완료하지 못했습니다. 빈 폴더로 다시 시도하기 전에 엔진과 대상을 확인하세요.",
     "data_move_error_target_not_empty": "기존 파일들을 덮어쓰지 않도록 빈 폴더를 선택하세요.",
     "data_move_error_nested_path": "현재 VoiceStudio 데이터 폴더 밖의 폴더를 선택하십시오.",
+    "data_move_error_inside_app_folder": "이 폴더는 업데이트할 때 교체되는 앱 폴더 안에 있습니다. 다른 위치를 선택하세요.",
     "data_move_error_insufficient_space": "이 드라이브는 이동할 충분한 공간이 없습니다.",
     "data_move_error_local_only": "데이터들은 로컬 엔진에서만 이동할 수 있습니다.",
     "data_move_error_backend_not_managed": "별도로 시작된 백엔드를 닫고 데이터를 이동하기 전에 VoiceStudio가 시작하도록하십시오.",

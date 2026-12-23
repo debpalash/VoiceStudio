@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "ਭੇਜਣਾ ਫੇਲ੍ਹ ਹੈ । ਤੁਹਾਡਾ ਅਸਲੀ ਡਾਟਾ ਰੱਖਿਆ ਗਿਆ ਹੈ, ਪਰ VoiceStudio ਮੁੜ- ਪ੍ਰਾਪਤ ਕਰਨਾ ਮੁਕੰਮਲ ਨਹੀਂ ਹੋ ਸਕਿਆ ਹੈ । ਖਾਲੀ ਫੋਲਡਰ ਨਾਲ ਮੁੜ ਕੋਸ਼ਿਸ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇੰਜਣ ਅਤੇ ਟਿਕਾਣਾ ਚੈੱਕ ਕਰੋ ।",
     "data_move_error_target_not_empty": "ਖਾਲੀ ਫੋਲਡਰ ਚੁਣੋ ਤਾਂ ਕਿ ਮੌਜੂਦਾ ਫਾਇਲਾਂ ਉੱਤੇ ਲਿਖਿਆ ਨਾ ਜਾ ਸਕੇ ।",
     "data_move_error_nested_path": "ਮੌਜੂਦਾ VoiceStudio ਡਾਟਾ ਫੋਲਡਰ ਤੋਂ ਬਾਹਰ ਇੱਕ ਫੋਲਡਰ ਚੁਣੋ ।",
+    "data_move_error_inside_app_folder": "ਇਹ ਫੋਲਡਰ ਐਪ ਦੇ ਆਪਣੇ ਫੋਲਡਰ ਦੇ ਅੰਦਰ ਹੈ, ਜਿਸ ਨੂੰ ਅੱਪਡੇਟ ਬਦਲ ਦਿੰਦੇ ਹਨ। ਕੋਈ ਹੋਰ ਥਾਂ ਚੁਣੋ।",
     "data_move_error_insufficient_space": "ਇਸ ਡਰਾਇਵ ਉੱਤੇ ਭੇਜਣ ਲਈ ਲੋੜੀਦੀ ਖਾਲੀ ਥਾਂ ਨਹੀਂ ਹੈ।",
     "data_move_error_local_only": "ਡਾਟਾ ਕੇਵਲ ਲੋਕਲ ਇੰਜਣ ਲਈ ਹੀ ਭੇਜਿਆ ਜਾ ਸਕਦਾ ਹੈ ।",
     "data_move_error_backend_not_managed": "ਵੱਖਰੇ ਤੌਰ ਉੱਤੇ ਸ਼ੁਰੂ ਕੀਤੀ ਬੈਕਐਂਡ ਨੂੰ ਬੰਦ ਕਰੋ, ਫਿਰ ਡਾਟਾ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ VoiceStudio ਨੂੰ ਸ਼ੁਰੂ ਕਰਨ ਦਿਓ ।",

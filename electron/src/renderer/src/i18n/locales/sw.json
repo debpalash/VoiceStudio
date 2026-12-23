@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "hoja kushindwa. data yako ya awali ilikuwa kuhifadhiwa, lakini VoiceStudio hakuweza kumaliza kurejesha. Angalia injini na marudio kabla ya kujaribu tena na folder tupu.",
     "data_move_error_target_not_empty": "Chagua folder tupu hivyo faili zilizopo haziwezi kuandikwa juu.",
     "data_move_error_nested_path": "Chagua folda nje ya sasa VoiceStudio data folder.",
+    "data_move_error_inside_app_folder": "Folda hii iko ndani ya folda ya programu yenyewe, ambayo masasisho huibadilisha. Chagua mahali pengine.",
     "data_move_error_insufficient_space": "Hiyo gari haina nafasi ya kutosha bure kwa ajili ya kusonga.",
     "data_move_error_local_only": "Data inaweza kuhamishwa tu kwa injini ya ndani.",
     "data_move_error_backend_not_managed": "Kufunga backend tofauti kuanza, kisha hebu VoiceStudio kuanza kabla ya kusonga data.",

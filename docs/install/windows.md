@@ -70,6 +70,12 @@ The uninstaller asks whether to also delete the downloaded runtime and models
 (default No; your voices and projects are always kept). See
 [Uninstalling](uninstall.md#windows-uninstaller-keep-or-delete-the-downloads).
 
+Updates and uninstalls remove only the app's own files. Anything else stored in the
+installation folder, such as an environment, voices or models, is kept. If one of those
+files is in use, setup stops without changing anything. Installers up to 0.6.3-beta.2 do
+not do this and delete the whole folder when used to **uninstall**; updating from them
+with a newer installer is safe.
+
 During an update, the installer closes processes running inside the selected
 installation folder. Processes in similarly named sibling folders and the
 installer itself are excluded. If an older installer leaves a running copy
@@ -135,11 +141,13 @@ drive (for example an external SSD):
 1. Run the installer and choose the external drive on its **Installation
    Folder** page.
 2. On the setup screen, press **Change…** beside **App environment** and pick
-   the drive. That one folder then holds the Python environment, uv's download
+   the drive. VoiceStudio creates its own folder there (`VoiceStudio`, or
+   `VoiceStudio Data` when the app itself is installed in `VoiceStudio`). That one folder then holds the Python environment, uv's download
    cache, managed Python, your data (`data`), the model cache (`models`) and
    scratch files (`tmp`), so nothing is staged on `C:`. The setup screen lists
    each effective location. Variables you set yourself (`OMNIVOICE_DATA_DIR`,
    `OMNIVOICE_CACHE_DIR`, `TEMP`) win over the folder.
+   A folder inside the installation folder is refused, because updates replace it.
 3. An existing installation is never moved. To relocate its data or model cache
    later, use **Settings > Storage**.
 

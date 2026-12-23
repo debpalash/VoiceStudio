@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Az áthelyezés sikertelen volt. Az eredeti adatok megmaradtak, de a VoiceStudio nem tudta befejezni a helyreállítást. Ellenőrizze a motort és a célt, mielőtt újra próbálkozna egy üres mappával.",
     "data_move_error_target_not_empty": "Válasszon egy üres mappát, hogy a meglévő fájlok ne íródjanak felül.",
     "data_move_error_nested_path": "Válasszon ki egy mappát az aktuális VoiceStudio adatmappában kívül.",
+    "data_move_error_inside_app_folder": "Ez a mappa az alkalmazás saját mappájában van, amelyet a frissítések lecserélnek. Válasszon másik helyet.",
     "data_move_error_insufficient_space": "A meghajtó nem rendelkezik elegendő szabad hellyel a mozgáshoz.",
     "data_move_error_local_only": "Az adatok csak a helyi motor számára mozgathatók.",
     "data_move_error_backend_not_managed": "Zárjuk be a külön indított backend-et, majd az adatok áthelyezése előtt hagyjuk VoiceStudio elindulni.",

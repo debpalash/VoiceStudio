@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Die skuif het gefaal. Jou oorspronklike data is gehou, maar VoiceStudio kon nie herstel voltooi nie. Bevestig die masjien en bestemming voordat jy weer probeer met 'n leë gids.",
     "data_move_error_target_not_empty": "Kies 'n leë gids sodat bestaande lêers nie oorskryf kan word nie.",
     "data_move_error_nested_path": "Kies 'n gids buite die huidige VoiceStudio data gids.",
+    "data_move_error_inside_app_folder": "Hierdie gids is binne die toepassing se eie gids, wat deur opdaterings vervang word. Kies 'n ander plek.",
     "data_move_error_insufficient_space": "Die aandrywer het nie genoeg vry spasie vir die skuif nie.",
     "data_move_error_local_only": "Data kan slegs vir die plaaslike masjien geskuif word.",
     "data_move_error_backend_not_managed": "Maak toe die aparte beginne agterkant, dan laat VoiceStudio begin dit voor skuif data.",

@@ -1241,6 +1241,7 @@
     "data_move_error_rollback_incomplete": "فشل النقل. تم الاحتفاظ ببياناتك الأصلية، لكن تعذّر على VoiceStudio إكمال الاستعادة. تحقق من المحرك والوجهة قبل المحاولة مجددًا باستخدام مجلد فارغ.",
     "data_move_error_target_not_empty": "اختر مجلد فارغ حتى لا يتم إعادة كتابة الملفات الموجودة.",
     "data_move_error_nested_path": "اختر مجلد خارج مجلد بيانات VoiceStudio الحالي.",
+    "data_move_error_inside_app_folder": "هذا المجلد داخل مجلد التطبيق نفسه، الذي تستبدله التحديثات. اختر مكانًا آخر.",
     "data_move_error_insufficient_space": "تلك القرصة لا تملك مساحة كافية للتحرك",
     "data_move_error_local_only": "يمكن نقل البيانات فقط للجهاز المحلي.",
     "data_move_error_backend_not_managed": "أغلق الخلفية التي بدأت بشكل منفصل، ثم دع VoiceStudio تشغيلها قبل نقل البيانات.",

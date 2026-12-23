@@ -26,3 +26,26 @@ diff --git a/templates/nsis/include/allowOnlyOneInstallerInstance.nsh b/template
 -    nsExec::Exec `"$PowerShellPath" -C "Get-CimInstance -ClassName Win32_Process | ? {$$_.Path -and $$_.Path.StartsWith('$INSTDIR', 'CurrentCultureIgnoreCase')} | % { Stop-Process -Id $$_.ProcessId $0 }"`
 +    nsExec::Exec `"$PowerShellPath" -NoProfile -NonInteractive -C "Get-CimInstance -ClassName Win32_Process | ? {$$_.ExecutablePath -and $$_.ProcessId -ne $pid -and $$_.ExecutablePath.StartsWith(($$env:ELECTRON_BUILDER_INSTALL_ROOT.TrimEnd([char]92) + [char]92), 'OrdinalIgnoreCase')} | % { Stop-Process -Id $$_.ProcessId $0 }"`
    ${else}
+diff --git a/templates/nsis/installSection.nsh b/templates/nsis/installSection.nsh
+--- a/templates/nsis/installSection.nsh
++++ b/templates/nsis/installSection.nsh
+@@ -51,7 +51,19 @@
+ 
++!ifmacrodef customBeforeUninstallOldVersion
++  !insertmacro customBeforeUninstallOldVersion SHELL_CONTEXT
++!endif
+ !insertmacro uninstallOldVersion SHELL_CONTEXT
++!ifmacrodef customAfterUninstallOldVersion
++  !insertmacro customAfterUninstallOldVersion
++!endif
+ !insertmacro handleUninstallResult SHELL_CONTEXT
+ 
+ ${if} $installMode == "all"
++  !ifmacrodef customBeforeUninstallOldVersion
++    !insertmacro customBeforeUninstallOldVersion HKEY_CURRENT_USER
++  !endif
+   !insertmacro uninstallOldVersion HKEY_CURRENT_USER
++  !ifmacrodef customAfterUninstallOldVersion
++    !insertmacro customAfterUninstallOldVersion
++  !endif
+   !insertmacro handleUninstallResult HKEY_CURRENT_USER

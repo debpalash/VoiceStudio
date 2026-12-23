@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -641,6 +642,25 @@ it('offers Choose another folder for a missing Python environment', async () => 
   fireEvent.click(screen.getByRole('button', { name: i18n.t('backend.choose_folder') }));
   await waitFor(() => expect(restart).toHaveBeenCalled());
   expect(chooseRuntimeLocation).toHaveBeenCalled();
+});
+
+it('explains why a folder inside the app folder is refused', async () => {
+  const toastError = vi.spyOn(toast, 'error').mockReturnValue('id');
+  const restart = vi.fn();
+  bridgeStub.current = {
+    backend: {
+      chooseRuntimeLocation: vi.fn().mockRejectedValue(new Error('inside_app_folder')),
+      restart,
+    },
+  };
+  backendStatus.message = 'The Python environment in C:\\VoiceStudio is missing or incomplete.';
+  renderGate('failed');
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('backend.choose_folder') }));
+  await waitFor(() =>
+    expect(toastError).toHaveBeenCalledWith(i18n.t('settings.data_move_error_inside_app_folder')),
+  );
+  expect(restart).not.toHaveBeenCalled();
+  toastError.mockRestore();
 });
 
 it('gives a source checkout Retry, not a folder picker it cannot use (#3480)', () => {

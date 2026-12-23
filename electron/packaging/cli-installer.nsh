@@ -1,3 +1,5 @@
+!include "${__FILEDIR__}/keep-user-files.nsh"
+
 ; Bound silent PATH helpers. A settings broadcast can wait on each open window.
 !macro customInstall
   StrCpy $0 "User"

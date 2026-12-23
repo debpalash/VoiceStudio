@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Ang paglipat ay nabigo. Ang iyong orihinal na data ay pinananatili, ngunit VoiceStudio ay hindi maaaring tapusin ang pagbawi. Tingnan ang engine at destinasyon bago subukan muli sa isang walang laman na folder.",
     "data_move_error_target_not_empty": "Pumili ng isang walang laman na folder kaya umiiral na mga file ay hindi maaaring i-overwrite.",
     "data_move_error_nested_path": "Pumili ng isang folder sa labas ng kasalukuyang VoiceStudio data folder.",
+    "data_move_error_inside_app_folder": "Nasa loob ng sariling folder ng app ang folder na ito, na pinapalitan ng mga update. Pumili ng ibang lugar.",
     "data_move_error_insufficient_space": "Na drive ay hindi magkaroon ng sapat na libreng espasyo para sa paglipat.",
     "data_move_error_local_only": "Data ay maaaring ilipat lamang para sa mga lokal na engine.",
     "data_move_error_backend_not_managed": "Isara ang hiwalay na nagsimula backend, pagkatapos ay hayaan VoiceStudio simulan ito bago lumipat data.",

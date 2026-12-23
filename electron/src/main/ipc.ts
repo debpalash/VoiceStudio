@@ -44,6 +44,7 @@ import {
   scanResetScopes,
   type ResetRoots,
 } from './reset-data';
+import { assertOutsideAppFolder } from './app-folder';
 import { inspectDataRelocation, relocateDataDirectory } from './data-relocation';
 import { createUninstallPlan, scanUninstallTargets, type UninstallRoots } from './uninstall-data';
 import { scheduleUninstallCleanup } from './uninstall-cleanup';
@@ -649,6 +650,7 @@ export function registerIpc(
       }),
     );
     if (picked.canceled || !picked.filePaths[0]) return null;
+    assertOutsideAppFolder(picked.filePaths[0]);
     retainSecurityScopedDirectory(picked);
     const plan = await inspectDataRelocation(source, picked.filePaths[0]);
     relocationSelection = {
@@ -831,6 +833,7 @@ export function registerIpc(
         }),
       );
       if (picked.canceled || !picked.filePaths[0]) return null;
+      assertOutsideAppFolder(picked.filePaths[0]);
       retainSecurityScopedDirectory(picked);
       selected = picked.filePaths[0];
     }

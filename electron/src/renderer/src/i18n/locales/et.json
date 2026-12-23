@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Teisaldamisel ebaõnnestus. Sinu algsed andmed jäid alles, kuid VoiceStudio taastamine ei saanud lõpule viia. Kontrolli mootorit ja sihtkohta enne, kui proovid uuesti tühja kaustaga.",
     "data_move_error_target_not_empty": "Valige tühi kaust, et olemasolevaid faile ei saaks üle kirjutada.",
     "data_move_error_nested_path": "Valige kaust väljaspool praegust VoiceStudio andmekausta.",
+    "data_move_error_inside_app_folder": "See kaust asub rakenduse enda kaustas, mille uuendused asendavad. Valige mõni muu koht.",
     "data_move_error_insufficient_space": "Sellel draivil ei ole liikumiseks piisavalt vaba ruumi.",
     "data_move_error_local_only": "Andmeid saab teisaldada ainult kohaliku mootori jaoks.",
     "data_move_error_backend_not_managed": "Sulgege eraldi käivitatud backend, seejärel laske VoiceStudio käivitada enne andmete teisaldamist.",

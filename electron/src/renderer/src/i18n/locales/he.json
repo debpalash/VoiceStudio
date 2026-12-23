@@ -1442,6 +1442,7 @@
     "data_move_error_rollback_incomplete": "הזזת הנתונים נכשלה. הנתונים המקוריים שלך נשמרו, אך VoiceStudio לא הצליחה לסיים את ההחזר. בדוק את המנוע והיעד לפני שתנסה שוב עם תיקיה ריקה.",
     "data_move_error_target_not_empty": "בחר תיקיה ריקה כדי שלא ניתן יהיה לכתוב על קבצים קיימים.",
     "data_move_error_nested_path": "בחר תיקיה מחוץ לתיקיית הנתונים הנוכחית VoiceStudio.",
+    "data_move_error_inside_app_folder": "התיקייה הזו נמצאת בתוך תיקיית היישום עצמו, שעדכונים מחליפים. בחרו מקום אחר.",
     "data_move_error_insufficient_space": "במחשב הזה אין מספיק מקום חופשי עבור העברתו.",
     "data_move_error_local_only": "נתונים יכולים להזיז רק עבור המנוע המקומי.",
     "data_move_error_backend_not_managed": "סגרו את ה-backend שהתחלתם בנפרד, ואז תנו ל-VoiceStudio להתחיל אותו לפני שהם מעבירים נתונים.",

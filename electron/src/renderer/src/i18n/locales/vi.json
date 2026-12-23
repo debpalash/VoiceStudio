@@ -1197,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "Di chuyển thất bại. Dữ liệu gốc của bạn đã được giữ lại, nhưng VoiceStudio chưa thể hoàn tất khôi phục. Hãy kiểm tra bộ máy và thư mục đích trước khi thử lại với một thư mục trống.",
     "data_move_error_target_not_empty": "Chọn một thư mục trống để các tệp hiện có không thể được ghi lại.",
     "data_move_error_nested_path": "Chọn một thư mục bên ngoài thư mục dữ liệu VoiceStudio hiện tại.",
+    "data_move_error_inside_app_folder": "Thư mục này nằm trong thư mục của chính ứng dụng, nơi sẽ bị thay thế khi cập nhật. Hãy chọn vị trí khác.",
     "data_move_error_insufficient_space": "Chiếc xe đó không có đủ không gian để di chuyển.",
     "data_move_error_local_only": "Dữ liệu chỉ có thể được chuyển cho động cơ địa phương.",
     "data_move_error_backend_not_managed": "Đóng phần sau khởi động riêng biệt, sau đó để VoiceStudio khởi động nó trước khi di chuyển dữ liệu.",

@@ -1,3 +1,4 @@
+import { assertOutsideAppFolder, isInAppFolder } from './app-folder';
 import { renameSyncWithRetry } from './rename-retry';
 import { localDataIdentity } from './local-data-identity';
 import { decideMissingRuntime, runtimeWasInstalled } from './runtime-repair';
@@ -534,9 +535,12 @@ function scopedRuntimeRoot(): string | null {
 
 function selectedRuntimeRoot(parent: string): string {
   const selected = resolve(parent);
-  return basename(selected).toLocaleLowerCase('en-US') === 'voicestudio'
-    ? selected
-    : join(selected, 'VoiceStudio');
+  if (basename(selected).toLocaleLowerCase('en-US') === 'voicestudio') return selected;
+  const root = join(selected, 'VoiceStudio');
+  // The app is often installed there: D: was chosen in the installer and again here.
+  return isInAppFolder(root) && !isInAppFolder(selected)
+    ? join(selected, 'VoiceStudio Data')
+    : root;
 }
 
 /** File-manager metadata a new folder can hold; it is not another installation's data. */
@@ -2403,6 +2407,7 @@ export class BackendSupervisor extends EventEmitter<{
       throw new Error('runtime_location_unavailable');
     const defaultRoot = defaultRuntimeRoot();
     const root = parent === null ? defaultRoot : selectedRuntimeRoot(parent);
+    if (parent !== null) assertOutsideAppFolder(root);
     const locationFile = join(app.getPath('userData'), RUNTIME_LOCATION_FILE);
     if (samePath(root, defaultRoot)) {
       rmSync(locationFile, { force: true });

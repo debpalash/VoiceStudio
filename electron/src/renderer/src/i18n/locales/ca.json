@@ -1442,6 +1442,7 @@
     "data_move_error_rollback_incomplete": "El moviment ha fallat. Les vostres dades originals s' han mantingut, però VoiceStudio no ha pogut acabar la recuperació. Comproveu el motor i el destí abans de tornar- ho a provar amb una carpeta buida.",
     "data_move_error_target_not_empty": "Escolliu una carpeta buida per tal que no es puguin sobreescriure els fitxers existents.",
     "data_move_error_nested_path": "Escolliu una carpeta fora de la carpeta de dades actual VoiceStudio.",
+    "data_move_error_inside_app_folder": "Aquesta carpeta és dins de la carpeta de l'aplicació, que les actualitzacions substitueixen. Trieu un altre lloc.",
     "data_move_error_insufficient_space": "Aquesta unitat no té prou espai lliure per a moure.",
     "data_move_error_local_only": "Les dades només es poden moure per al motor local.",
     "data_move_error_backend_not_managed": "Tanca el dorsal iniciat per separat, llavors deixa que VoiceStudio l' iniciï abans de moure les dades.",

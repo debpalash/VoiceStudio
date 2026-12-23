@@ -83,3 +83,15 @@ it('does not write after cancellation and uses an authorized empty path to reset
     body: JSON.stringify({ authorization: 'reset-token' }),
   });
 });
+
+it('explains why a folder inside the app folder is refused', async () => {
+  mock.authorize.mockRejectedValue(new Error('inside_app_folder'));
+  renderSettings();
+  await screen.findByText('C:\\models-old');
+  fireEvent.click(screen.getByRole('button', { name: 'settings.models_dir_choose' }));
+  expect(await screen.findByText('settings.data_move_error_inside_app_folder')).toBeVisible();
+  expect(mock.api).not.toHaveBeenCalledWith(
+    '/api/settings/storage/models-dir',
+    expect.objectContaining({ method: 'PUT' }),
+  );
+});

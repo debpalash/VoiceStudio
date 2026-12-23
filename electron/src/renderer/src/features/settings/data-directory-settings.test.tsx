@@ -77,8 +77,13 @@ it('shows the verified move plan and sends only its one-shot authorization', asy
 });
 
 it('turns unsafe destination errors into a clear localized message', async () => {
+  mock.choose.mockRejectedValueOnce(new Error('inside_app_folder'));
   mock.choose.mockRejectedValue(new Error('target_not_empty'));
   renderSettings();
+  fireEvent.click(await screen.findByRole('button', { name: 'settings.data_move_choose' }));
+  await waitFor(() =>
+    expect(mock.toastError).toHaveBeenCalledWith('settings.data_move_error_inside_app_folder'),
+  );
   fireEvent.click(await screen.findByRole('button', { name: 'settings.data_move_choose' }));
   await waitFor(() =>
     expect(mock.toastError).toHaveBeenCalledWith('settings.data_move_error_target_not_empty'),

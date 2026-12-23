@@ -1197,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "Das Verschieben ist fehlgeschlagen. Deine ursprünglichen Daten wurden behalten, aber VoiceStudio konnte die Wiederherstellung nicht abschließen. Prüfe die Engine und das Ziel, bevor du es mit einem leeren Ordner erneut versuchst.",
     "data_move_error_target_not_empty": "Wählen Sie einen leeren Ordner aus, damit vorhandene Dateien nicht überschrieben werden können.",
     "data_move_error_nested_path": "Wählen Sie einen Ordner außerhalb des aktuellen VoiceStudio-Datenorders aus.",
+    "data_move_error_inside_app_folder": "Dieser Ordner liegt im Ordner der App, der bei Updates ersetzt wird. Wählen Sie einen anderen Ort.",
     "data_move_error_insufficient_space": "Dieser Antrieb hat nicht genug Platz für den Umzug.",
     "data_move_error_local_only": "Daten können nur für die lokale Maschine verlegt werden.",
     "data_move_error_backend_not_managed": "Schließen Sie das separat gestartete Backend, lassen Sie VoiceStudio es dann starten, bevor Sie Daten bewegen.",

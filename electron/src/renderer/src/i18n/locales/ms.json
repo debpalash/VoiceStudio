@@ -1431,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Pergerakan gagal. Data asal anda disimpan, tetapi VoiceStudio tidak dapat selesai pemulihan. Semak enjin dan destinasi sebelum cuba lagi dengan folder kosong.",
     "data_move_error_target_not_empty": "Pilih folder kosong supaya fail sedia ada tidak dapat ditulis ganti.",
     "data_move_error_nested_path": "Pilih folder di luar folder data semasa VoiceStudio.",
+    "data_move_error_inside_app_folder": "Folder ini berada di dalam folder aplikasi, yang digantikan oleh kemas kini. Pilih tempat lain.",
     "data_move_error_insufficient_space": "Pemacu itu tidak mempunyai ruang bebas yang mencukupi untuk pergerakan.",
     "data_move_error_local_only": "Data hanya boleh dialihkan untuk enjin setempat.",
     "data_move_error_backend_not_managed": "Tutup bahagian belakang yang dimulakan secara berasingan, kemudian biarkan VoiceStudio memulakannya sebelum memindahkan data.",
