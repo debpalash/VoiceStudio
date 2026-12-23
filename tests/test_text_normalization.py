@@ -92,6 +92,8 @@ _CHANGE_CASES = [
     ("English", "$5 million-€10 million", "five million dollars-ten million euros"),
     ("English", "£5-$10", "five pounds-ten dollars"),
     ("English", "€5 million-$10 million", "five million euros-ten million dollars"),
+    # A measurement after the price is not part of it.
+    ("English", "It costs $5 250ml", "It costs five dollars 250ml"),
     ("English", "rated 3.5 stars", "rated three point five stars"),
     # The written trailing zeros are spoken, not dropped by the float.
     ("English", "version 3.0 ships", "version three point zero ships"),

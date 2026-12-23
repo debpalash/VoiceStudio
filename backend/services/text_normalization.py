@@ -672,7 +672,7 @@ _SCALE_END = r"(?!\w|-(?!R?[$£€]))"
 # matched in the text as written. A space-grouped amount ("£1 250") is rejected
 # whole; _EN_SPACE_GROUP_RE keeps the later rules off its groups.
 _CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"[$£€](?!\d{1,3}(?: \d{3})+(?!\d))"
+    _AMOUNT_START + r"[$£€](?!\d{1,3}(?: \d{3})+(?!\w))"
     r"(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
     + r"(" + _SOFT_GAP + r"(?i:dollars|pounds|euros?)(?!\w))?)?"
@@ -747,7 +747,7 @@ _SPACE_GROUP_RE = re.compile(
 # sign the run is one price whatever its last group is ("£1 250", "€1 250.50").
 _EN_SPACE_GROUP_RE = re.compile(
     r"(?<![\w.,:/$%-])-?\d{1,3}(?: \d{3})*(?: 000)(?:\s?%)?(?![\w:/%-])(?![.,]\d)"
-    r"|(?<=[$£€])\d{1,3}(?: \d{3})+(?!\d)(?:\.\d+)?"
+    r"|(?<=[$£€])\d{1,3}(?: \d{3})+(?!\w)(?:\.\d+)?"
 )
 
 
