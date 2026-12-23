@@ -2690,8 +2690,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         "voice": seg.profile_id or None,
                         "engine": engine_id,
                         "model": getattr(backend, "built_identity", lambda: None)(),
-                        # Told how long to speak, so this is not the voice's pace.
-                        **({"forced": True} if _dur_for_tts is not None else {}),
+                        # Not the normal pace of the saved voice: a length or
+                        # speed was asked for, or the source speaker was cloned.
+                        **({"forced": True} if _dur_for_tts is not None
+                           or (seg_speed or 1.0) != 1.0
+                           or req.voice_match == "source_slice" else {}),
                     }
 
                 # Build the fingerprint now (cheap) but defer the disk write

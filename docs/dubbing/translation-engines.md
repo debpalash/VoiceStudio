@@ -116,7 +116,8 @@ translation is produced:
   slot. Fit is per-language pronunciation-speed aware.
   Once a voice has spoken at least three lines of this dub in that language,
   its measured speed on the current engine and model decides the reading time. Lip sync
-  renders do not count, because they tell the voice how long to speak. Until
+  renders, lines with a changed speed and lines in the source speaker's own
+  voice do not count, because they do not show the normal pace of that voice. Until
   then, and for other voices, an average for the language is used.
 
 Cinematic and Autofit **require an LLM** (below). If none is configured, they
