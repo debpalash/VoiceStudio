@@ -4307,7 +4307,7 @@ requires-dist = [
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "pyannote-audio", specifier = ">=3.3.2,<4.0" },
     { name = "pydub" },
-    { name = "pypdf", specifier = ">=7.2.0" },
+    { name = "pypdf", specifier = ">=7.4.2" },
     { name = "python-multipart", specifier = ">=0.0.31" },
     { name = "pytorch-lightning", specifier = ">=2.6.6" },
     { name = "requests", marker = "extra == 'ui'" },

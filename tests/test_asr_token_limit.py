@@ -1,17 +1,21 @@
 """Speech after Whisper's per-chunk token limit is decoded again, not lost (#4873)."""
+import importlib
 import sys
 import types
 
 import pytest
 
-from services import asr_backend as ab
-
 SPEECH = " ".join(f"word{i}" for i in range(40))
 LOOP = "same " * 40
+UNSPACED_LOOP = "ကျေးဇူးပါ" * 12  # Burmese is written without spaces
 
 
 @pytest.fixture(autouse=True)
-def _forget_dense_languages(monkeypatch):
+def _current_module(monkeypatch):
+    """Resolve the module per test: another test may have re-imported it."""
+    global ab, _Batched
+    ab = importlib.import_module("services.asr_backend")
+    _Batched = ab._token_limit_watcher(_Decoder)
     monkeypatch.setattr(ab, "_dense_languages", set())
 
 
@@ -48,24 +52,21 @@ def _info(language):
 
 
 class _Sequential:
-    def __init__(self, error=None):
-        self.error, self.calls = error, 0
+    def __init__(self, error=None, text="sequential"):
+        self.error, self.text, self.calls = error, text, 0
 
     def transcribe(self, _audio, **kw):
         self.calls += 1
         assert kw["condition_on_previous_text"] is False and kw["vad_filter"] is True
         if self.error:
             raise self.error
-        return iter([_segment("sequential")]), _info(kw.get("language", "bn"))
+        return iter([_segment(self.text)] if self.text else []), _info(kw.get("language", "bn"))
 
 
-_Batched = ab._token_limit_watcher(_Decoder)
-
-
-def _faster_whisper(monkeypatch, pipe):
+def _faster_whisper(monkeypatch, pipe, sequential=None):
     monkeypatch.setenv("OMNIVOICE_ASR_BATCHED", "1")
     backend = ab.FasterWhisperBackend(model_name="small")
-    backend._model = backend._batched_for = _Sequential()
+    backend._model = backend._batched_for = sequential or _Sequential()
     backend._device, backend._batched_pipe = "cuda", pipe
     monkeypatch.setattr(backend, "_ensure_model", lambda: None)
     return backend
@@ -90,11 +91,25 @@ def test_a_dense_language_skips_the_batched_pass_next_time(monkeypatch):
     assert _heard(backend.transcribe("clip.wav", language="en")) == ["batched"]
 
 
-@pytest.mark.parametrize("tokens, text", [(60, SPEECH), (224, LOOP)])
+@pytest.mark.parametrize("tokens, text", [(60, SPEECH), (224, LOOP), (224, UNSPACED_LOOP)])
 def test_normal_speech_and_repetition_loops_stay_batched(monkeypatch, tokens, text):
     backend = _faster_whisper(monkeypatch, _Batched(tokens, text))
     assert _heard(backend.transcribe("clip.wav")) == ["batched"]
     assert backend._model.calls == 0 and ab._dense_languages == set()
+
+
+@pytest.mark.parametrize("sequential", [{"error": RuntimeError("out of memory")}, {"text": ""}])
+def test_faster_whisper_keeps_the_batched_text_without_a_replacement(monkeypatch, sequential):
+    backend = _faster_whisper(monkeypatch, _Batched(), _Sequential(**sequential))
+    assert _heard(backend.transcribe("clip.wav")) == ["batched"]
+    assert ab._dense_languages == set()
+
+
+def test_faster_whisper_still_reports_a_failure_with_no_text_to_keep(monkeypatch):
+    backend = _faster_whisper(monkeypatch, None, _Sequential(RuntimeError("out of memory")))
+    monkeypatch.setenv("OMNIVOICE_ASR_BATCHED", "0")
+    with pytest.raises(RuntimeError, match="out of memory"):
+        backend.transcribe("clip.wav")
 
 
 def test_an_earlier_cut_off_does_not_mark_the_next_file(monkeypatch):
@@ -133,10 +148,13 @@ def test_whisperx_decodes_a_cut_off_window_sequentially(monkeypatch):
     assert len(batched) == 1
 
 
-def test_whisperx_keeps_the_batched_text_when_the_second_pass_fails(monkeypatch):
-    backend, batched = _whisperx(monkeypatch, _Sequential(RuntimeError("out of memory")))
+@pytest.mark.parametrize("sequential", [{"error": RuntimeError("out of memory")}, {"text": ""}])
+def test_whisperx_keeps_the_batched_text_without_a_replacement(monkeypatch, sequential):
+    backend, batched = _whisperx(monkeypatch, _Sequential(**sequential))
     assert _heard(backend.transcribe("clip.wav", word_timestamps=False)) == [SPEECH]
+    assert ab._dense_languages == set()
     # Known dense, so batched is skipped first, then used as the fallback.
+    ab._dense_languages.add("bn")
     assert _heard(backend.transcribe("clip.wav", word_timestamps=False, language="bn")) == [SPEECH]
     assert len(batched) == 2
 
