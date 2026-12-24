@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 
-const mock = vi.hoisted(() => ({ decode: vi.fn(), fetch: vi.fn() }));
+const mock = vi.hoisted(() => ({ decode: vi.fn(), fetch: vi.fn(), wave: vi.fn() }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/lib/api/client', () => ({
   apiFetch: mock.fetch,
@@ -20,11 +20,14 @@ vi.mock('wavesurfer.js/dist/plugins/regions.esm.js', () => ({
 }));
 vi.mock('wavesurfer.js', () => ({
   default: {
-    create: () => ({
-      on: vi.fn(),
-      once: (_event: string, ready: () => void) => ready(),
-      destroy: vi.fn(),
-    }),
+    create: (options: { peaks: Float32Array[] }) => {
+      mock.wave(options);
+      return {
+        on: vi.fn(),
+        once: (_event: string, ready: () => void) => ready(),
+        destroy: vi.fn(),
+      };
+    },
   },
 }));
 import { TrimAudio } from './trim-audio';
@@ -78,6 +81,17 @@ it('cuts a local file to the cap without uploading it', async () => {
   const file = onSave.mock.calls[0][0] as File;
   expect(file.name).toBe('talk.wav');
   expect(file.size).toBe(44 + 75 * RATE * 2);
+});
+
+it('draws speech that is only on the second channel', async () => {
+  mock.decode.mockResolvedValue({
+    ...decoded(20),
+    numberOfChannels: 2,
+    getChannelData: (channel: number) => new Float32Array(20 * RATE).fill(channel),
+  });
+  open();
+  await vi.waitFor(() => expect(mock.wave).toHaveBeenCalledOnce());
+  expect(mock.wave.mock.calls[0][0].peaks[0][0]).toBe(0.5);
 });
 
 it('returns the original file when all of it is kept, and a cut otherwise', async () => {

@@ -102,7 +102,8 @@ export function TrimAudio({
         const regions = Regions.create();
         const wave = WaveSurfer.create({
           container: container.current,
-          peaks: [decoded.getChannelData(0)],
+          // The mix that is exported: channel 0 alone can be silent.
+          peaks: [sliceToMono(decoded, 0, decoded.duration)],
           duration: decoded.duration,
           height: 130,
           waveColor: getComputedStyle(container.current).color,

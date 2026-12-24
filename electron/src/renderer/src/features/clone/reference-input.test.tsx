@@ -163,6 +163,25 @@ it.each([
   expect(onAccept).not.toHaveBeenCalled();
 });
 
+it('uses a clip within the limit whole when it is too big to decode', async () => {
+  const onAccept = vi.fn();
+  const { container } = render(<ReferenceSourcePicker onAccept={onAccept} />);
+  const huge = clip('huge.wav');
+  Object.defineProperty(huge, 'size', { value: 1024 ** 3 + 1 });
+  fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [huge] } });
+  await act(async () => mock.probes.get('huge.wav')!(40));
+  expect(onAccept).toHaveBeenCalledExactlyOnceWith(huge, 40);
+  expect(mock.toastError).not.toHaveBeenCalled();
+});
+
+it('keeps the clip being trimmed when an earlier recording ends by itself', async () => {
+  const record = mockRecorder();
+  await pickLong(81.28, vi.fn());
+  await act(async () => record(clip('take.webm')));
+  expect(mock.probes.has('take.webm')).toBe(false);
+  expect(screen.getByTestId('trimmer').textContent).toBe('long.wav');
+});
+
 it('leaves the reference alone when trimming is cancelled', async () => {
   const onAccept = vi.fn();
   await pickLong(81.28, onAccept);

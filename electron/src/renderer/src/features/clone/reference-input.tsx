@@ -51,6 +51,8 @@ function useIngest(onAccept?: AcceptReference) {
   // Monotonic pick token: a slow probe for an earlier clip must never replace
   // (or toast over) a later one, whichever way either came in.
   const latestPick = useRef(0);
+  const trimmerOpen = useRef(false);
+  trimmerOpen.current = trimming !== null;
   // Leaving the picker (a clip was accepted, or the user cancelled) retires
   // every probe still running, so none can replace the choice afterwards.
   useEffect(() => {
@@ -96,10 +98,18 @@ function useIngest(onAccept?: AcceptReference) {
     const isCurrent = () => pick === latestPick.current && holdsReference();
     const seconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
     if (!isCurrent()) return;
+    const trimmable = seconds !== null && seconds <= MAX_TRIM_SOURCE_SECONDS;
     if (seconds === null || seconds <= CLONE_MAX_SECONDS) commit(file, seconds);
-    else if (seconds > MAX_TRIM_SOURCE_SECONDS || file.size > MAX_TRIM_SOURCE_BYTES)
-      refuse(seconds);
-    else setTrimming({ file, seconds, isCurrent });
+    else if (trimmable && file.size <= MAX_TRIM_SOURCE_BYTES)
+      setTrimming({ file, seconds, isCurrent });
+    // Too big to decode here, but short enough to use whole.
+    else if (seconds <= REF_HARD_MAX_SECONDS) commit(file, seconds);
+    else refuse(seconds);
+  };
+
+  // A take that ends by itself must not discard the clip being trimmed.
+  const ingestRecording: IngestFn = async (file) => {
+    if (!trimmerOpen.current) await ingest(file);
   };
 
   const cancel = () => {
@@ -131,7 +141,7 @@ function useIngest(onAccept?: AcceptReference) {
       </DialogContent>
     </Dialog>
   );
-  return { ingest, trimmer };
+  return { ingest, ingestRecording, trimmer };
 }
 
 /** How much of a clip longer than the 5–15 s recommendation the active engine uses. */
@@ -346,12 +356,12 @@ export function ReferenceSourcePicker({
   onAccept,
   compact = false,
 }: { onAccept?: AcceptReference; compact?: boolean } = {}) {
-  const { ingest, trimmer } = useIngest(onAccept);
+  const { ingest, ingestRecording, trimmer } = useIngest(onAccept);
   return (
     <div className="@container">
       <div className="grid gap-3 @md:grid-cols-2 [&>*]:min-w-0">
         <UploadZone compact={compact} ingestFile={ingest} />
-        <RecordZone compact={compact} ingestFile={ingest} />
+        <RecordZone compact={compact} ingestFile={ingestRecording} />
       </div>
       {trimmer}
     </div>
