@@ -217,6 +217,7 @@ it('keeps a card mounted while the menu opened from it has the focus', async () 
     }, [offset]);
     return (
       <div ref={ref}>
+        <button type="button">Elsewhere</button>
         <VirtualGrid
           aria-label="voices"
           threshold={12}
@@ -227,7 +228,7 @@ it('keeps a card mounted while the menu opened from it has the focus', async () 
           gap={0}
           estimateRowSize={100}
           renderCard={(id) => (
-            <Menu.Root>
+            <Menu.Root modal={false}>
               <Menu.Trigger>Actions {id}</Menu.Trigger>
               <Menu.Portal>
                 <Menu.Positioner>
@@ -251,4 +252,7 @@ it('keeps a card mounted while the menu opened from it has the focus', async () 
   await waitFor(() => expect(document.activeElement?.closest('[role="menu"]')).toBeTruthy());
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(screen.getByRole('menuitem', { name: 'Send voice 0' })).toBeTruthy();
+  // Moving on to something else lets the card go again.
+  screen.getByRole('button', { name: 'Elsewhere' }).focus();
+  await waitFor(() => expect(screen.queryByText('Actions 0')).toBeNull());
 });
