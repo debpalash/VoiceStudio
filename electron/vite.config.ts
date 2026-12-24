@@ -51,6 +51,7 @@ export default defineConfig({
           // Main-process code runs in Node, so its tests do too (no DOM to set up per file).
           name: 'main',
           environment: 'node',
+          setupFiles: ['./tests/vitest-wait-timeout.mjs'],
           pool: 'forks',
           include: ['src/main/**/*.test.{ts,tsx}'],
         },
@@ -65,7 +66,11 @@ export default defineConfig({
           // of this suite's CI time. Workers are recycled past the memory limit.
           pool: 'vmForks',
           vmMemoryLimit: '2GB',
-          setupFiles: ['./tests/vitest-web-streams.mjs', './tests/vitest-async-timeout.mjs'],
+          setupFiles: [
+            './tests/vitest-web-streams.mjs',
+            './tests/vitest-async-timeout.mjs',
+            './tests/vitest-wait-timeout.mjs',
+          ],
           include: [
             'src/renderer/**/*.test.{ts,tsx}',
             'src/shared/repair-request.test.ts',
