@@ -282,7 +282,10 @@ it('shares redraws between install log lines but shows any other change at once'
     const line = (i: number) => ({
       ...status.FALLBACK_BACKEND_STATUS,
       stage: 'installing' as const,
-      logTail: [`line ${i}`],
+      elapsedMs: i,
+      // Real installs stamp every line, and tools repeat lines word for word.
+      setupProgress: { completedDownloads: 0, activityUpdatedAt: i },
+      logTail: [i % 3 ? 'Preparing packages...' : `line ${i}`],
     });
     for (let i = 0; i < 4000; i += 1) push(line(i));
     expect(redraw.mock.calls.length).toBeLessThan(50);

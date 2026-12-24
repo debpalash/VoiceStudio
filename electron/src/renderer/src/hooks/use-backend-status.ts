@@ -85,12 +85,19 @@ function notifyListeners(): void {
   for (const listener of listeners) listener();
 }
 
-/** Everything but the log and the clock that moves with it is unchanged. */
+/**
+ * Whether only the log moved on, with the clock and progress counters that follow
+ * it. A line can repeat the last one, so its text cannot decide.
+ */
 function addsOnlyLogLines(before: BackendStatus, after: BackendStatus): boolean {
-  const rest = ({ logTail: _log, elapsedMs: _elapsed, ...others }: BackendStatus) =>
-    JSON.stringify(others);
+  const rest = ({
+    logTail: _log,
+    elapsedMs: _elapsed,
+    setupProgress: _progress,
+    ...others
+  }: BackendStatus) => JSON.stringify(others);
   return (
-    before.logTail.at(-1) !== after.logTail.at(-1) &&
+    after.logTail.length > 0 &&
     // A log that shrank or a clock that moved back belongs to a new run.
     after.logTail.length >= before.logTail.length &&
     after.elapsedMs >= before.elapsedMs &&
