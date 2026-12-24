@@ -494,6 +494,10 @@ class SubprocessBackend(TTSBackend):
             return None
         return seen[1] if isinstance(seen[1], dict) else {}
 
+    def model_folder(self) -> Optional[str]:
+        """The folder the next load will read, when known without loading."""
+        return None
+
     def _validate_generate_authorization(self) -> None:
         """Revalidate subclass-specific authorization after queueing.
 

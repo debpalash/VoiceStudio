@@ -107,6 +107,11 @@ class VoxCPM2SubprocessBackend(SubprocessBackend):
     def supported_languages(self) -> list[str]:
         return list(self.catalogue_language_codes)
 
+    def model_folder(self) -> "str | None":
+        from .main import _DEFAULT_CHECKPOINT, cached_checkpoint
+
+        return cached_checkpoint(os.environ.get("OMNIVOICE_VOXCPM_MODEL", _DEFAULT_CHECKPOINT))
+
     def generate(self, text: str, **kw) -> "torch.Tensor":
         # The same preparation and finishing as VoxCPM2Backend.generate: the
         # reference clip is trimmed and capped here (the model no longer does

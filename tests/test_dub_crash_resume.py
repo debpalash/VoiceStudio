@@ -811,3 +811,23 @@ def test_linked_folder_inside_a_checkpoint_is_not_proof(tmp_path):
     except OSError:
         pytest.skip("this system does not allow links")
     assert fingerprint_digest(tree_fingerprint(str(model))) is None
+
+
+@pytest.mark.parametrize("knows_folder", [True, False])
+def test_other_engines_in_their_own_process_resume_too(dub, monkeypatch, tmp_path, knows_folder):
+    """VoxCPM2 and Qwen3-TTS: any engine that proves its files and can name them."""
+    folder = tmp_path / "fixture-model"
+    seen = _isolate(dub, folder)
+    _, backend = asyncio.run(dub.dg._resolve_dub_execution())
+    backend.model_folder = lambda: str(folder) if knows_folder else None
+
+    async def resolve():
+        return "voxcpm2", backend
+
+    monkeypatch.setattr(dub.dg, "_resolve_dub_execution", resolve)
+    # The first line loads the model. Without a known folder it cannot be kept.
+    _crash_after(dub, 3)
+    seen.restart()
+    assert any(e["type"] == "done" for e in dub.run())
+    spoken = [g["text"] for g in dub.generated]
+    assert spoken == (["line 3"] if knows_folder else ["line 0", "line 3"])

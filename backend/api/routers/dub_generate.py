@@ -1543,10 +1543,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 is_omnivoice = engine_id in ("omnivoice", "omnivoice-subprocess")
                 isolated = getattr(backend, "runs_out_of_process", False)
                 if isolated:
-                    # OmniVoice on Apple GPUs runs in its own process, which
-                    # reports the files it loaded with every reply.
+                    # Engines in their own process (OmniVoice on Apple GPUs,
+                    # VoxCPM2, Qwen3-TTS) report the files they loaded with
+                    # every reply; one that reports nothing renders normally.
                     report = getattr(backend, "loaded_model_proof", None)
-                    if not is_omnivoice or not callable(report):
+                    if not callable(report):
                         return True, None, None
                     resident = report(_proof_before_render)
                     loaded_checkpoint = (resident or {}).get("folder")
@@ -1571,10 +1572,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         checkpoint = checkpoint_proof_folder(
                             checkpoint, omnivoice_pin_kwargs(checkpoint)) or checkpoint
                     else:
-                        resolve_folder = getattr(backend, "_resolved_model_dir", None)
+                        resolve_folder = getattr(
+                            backend, "model_folder" if isolated else "_resolved_model_dir", None)
                         checkpoint = resolve_folder() if callable(resolve_folder) else None
                         if not checkpoint:
-                            raise ValueError("CosyVoice weights directory unavailable")
+                            raise ValueError("model weights directory unavailable")
                     folder = checkpoint if os.path.isabs(checkpoint) or os.path.isdir(checkpoint) else None
                     if not folder:
                         # A mutable Hub repo name does not identify its loaded

@@ -10,6 +10,7 @@ engine runs from that venv in a sidecar.
 import importlib.util
 import io
 import json
+import sys
 import struct
 from pathlib import Path
 
@@ -330,3 +331,36 @@ def test_blending_rejects_oversized_reference_before_encoder(tmp_path):
     with pytest.raises(ValueError, match="1 and 75 seconds"):
         blended_speaker_prompt(encoder, str(ref), str(ref), .5, OrderedDict())
     encoder.model.create_voice_clone_prompt.assert_not_called()
+
+
+@pytest.mark.parametrize("changed_while_loading", [False, True])
+def test_the_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_while_loading):
+    """Finished dub lines are kept after a crash only when this proof matches."""
+    import types
+
+    import torch
+
+    from core.model_fingerprint import model_proof
+    from engines.qwen3_tts_cuda_subprocess import QwenCUDASubprocessBackend
+
+    spec = importlib.util.spec_from_file_location("qwen3_sidecar_proof", _MAIN)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    (tmp_path / "config.json").write_text("{}")
+
+    class FasterQwen3TTS:
+        @classmethod
+        def from_pretrained(cls, _path, **_kw):
+            if changed_while_loading:
+                (tmp_path / "config.json").write_text('{"replaced": true}')
+            encoder = types.SimpleNamespace(to=lambda **_: None)
+            return types.SimpleNamespace(model=types.SimpleNamespace(
+                model=types.SimpleNamespace(speaker_encoder=encoder, dtype=None)))
+
+    monkeypatch.setitem(sys.modules, "faster_qwen3_tts", types.SimpleNamespace(FasterQwen3TTS=FasterQwen3TTS))
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setenv("VOICESTUDIO_QWEN_CUDA_MODEL", str(tmp_path))
+    module._load_model(str(tmp_path), io.BytesIO())
+
+    assert module._LOADED_PROOF == ({} if changed_while_loading else model_proof(str(tmp_path)))
+    assert QwenCUDASubprocessBackend.model_folder(None) == str(tmp_path)
