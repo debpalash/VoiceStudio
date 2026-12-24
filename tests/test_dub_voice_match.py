@@ -1319,3 +1319,26 @@ def test_checked_dub_compares_words_instead_of_engine_markup(patched_generate, m
     report = next(event["verification"] for event in model.events if event["type"] == "done")
     assert report["flagged"] == 0
     assert report["quality"] == 100
+
+
+def test_the_halves_of_a_split_cue_use_the_voice_they_came_from(tmp_path):
+    """The editor names them <id>_a and <id>_b and saves them only after a render."""
+    import numpy as np
+    import soundfile as sf
+
+    from api.routers.dub_generate import _source_slice_for_window
+
+    audio, rate = tmp_path / "source.wav", 8000
+    sf.write(audio, np.r_[np.full(4 * rate, .1), np.full(8 * rate, .2)], rate)
+    job = {"audio_path": str(audio), "segments": [
+        {"id": "7", "speaker_id": "A", "start": 0.0, "end": 9.0},
+        {"id": "8", "speaker_id": "B", "start": 9.0, "end": 12.0},
+    ]}
+    for sid, start, end in (("7_a", 0.0, 4.0), ("7_b", 4.0, 8.0), ("7_b_a", 4.0, 8.0)):
+        half = _source_slice_for_window(job, sid, start, end, str(tmp_path))
+        assert half, sid
+        samples, _ = sf.read(half["ref_audio"])
+        assert np.allclose(samples, .1 if start == 0 else .2, atol=1e-4)
+    # Still never another speaker's audio, nor a cue that came from nowhere.
+    assert _source_slice_for_window(job, "7_b", 6.0, 11.0, str(tmp_path)) is None
+    assert _source_slice_for_window(job, "new_a", 4.0, 8.0, str(tmp_path)) is None

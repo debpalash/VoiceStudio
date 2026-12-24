@@ -79,10 +79,13 @@ with a newer installer is safe.
 During an update, the installer closes processes running inside the selected
 installation folder. Processes in similarly named sibling folders and the
 installer itself are excluded. If an older installer leaves a running copy
-open, exit that copy before retrying. If it keeps saying VoiceStudio
-cannot be closed when the app is stopped, run the installer from a different
-folder (for example Downloads) and retry; keep your existing runtime, model
-cache and data folders.
+open, exit that copy before retrying.
+
+If an installer up to 0.6.2 keeps saying VoiceStudio cannot be closed when the app is
+stopped, use 0.6.3 or newer instead. Older versions could not get past a very long file
+path in a runtime stored inside the installation folder, and showed this message for it.
+If it still appears, run the installer from a different folder (for example Downloads)
+and retry; keep your existing runtime, model cache and data folders.
 
 Installer process checks run PowerShell without user startup profiles or
 interactive prompts. This prevents a custom profile that waits for input or

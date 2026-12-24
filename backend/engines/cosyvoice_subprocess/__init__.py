@@ -38,6 +38,7 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
     """CosyVoice in a killable sidecar running the engine's own venv."""
 
     id = "cosyvoice"
+    honours_speed = False  # generate() never reads speed
     display_name = "CosyVoice 3 (9 langs, zero-shot, instruct, Apache-2.0)"
     # The sidecar speaks the same protocol as the in-process backend, whose
     # generate() reads language/ref/instruct only — no quality knobs (#3654).

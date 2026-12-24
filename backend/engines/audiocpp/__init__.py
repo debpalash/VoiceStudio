@@ -181,6 +181,7 @@ class AudioCPPBackend(TTSBackend):
     """Breeze-TTS-2 through a parent-managed ``audiocpp_server``."""
 
     id = ENGINE_ID
+    honours_speed = False  # generate() never reads speed
     display_name = (
         "audio.cpp · Breeze-TTS-2 (native GGUF, en+zh, clone+design; "
         "weights research/non-commercial)"

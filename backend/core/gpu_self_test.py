@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 
 from core.config import DATA_DIR
 from core.version import APP_VERSION
@@ -81,6 +82,9 @@ def _nothing_to_test(torch) -> bool:
     return bool(hip) and sys.platform == "win32"
 
 
+_NVIDIA_CARDS = Path("/proc/driver/nvidia/gpus")
+
+
 def _gpu_identity() -> str:
     """Which GPUs and driver, without touching the GPU in this process. Windows has no
     such cheap read, so a pass there lasts until the app or torch changes."""
@@ -94,6 +98,11 @@ def _gpu_identity() -> str:
     try:
         with open("/proc/driver/nvidia/version", encoding="ascii", errors="replace") as f:
             parts.append(f.readline().strip())
+        # The card itself: another one can work with the same driver.
+        for info in sorted(_NVIDIA_CARDS.glob("*/information")):
+            lines = info.read_text(encoding="utf-8", errors="replace").splitlines()
+            parts.extend(line.split(":", 1)[1].strip() for line in lines
+                         if line.startswith(("Model:", "GPU UUID:")))
     except OSError:
         logger.debug("no NVIDIA driver version to read")
     return ",".join(parts)

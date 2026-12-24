@@ -114,6 +114,24 @@ it('restarts the same clip when played again', () => {
 
 it('does not repeat the fallback title as a subtitle', () => {
   render(<NowPlayingDock />);
-  act(() => playInDock({ src: '/audio/a.wav', source: 'a', title: 'player.generated_audio', kind: 'audio' }));
+  act(() =>
+    playInDock({
+      src: '/audio/a.wav',
+      source: 'a',
+      title: 'player.generated_audio',
+      kind: 'audio',
+    }),
+  );
   expect(screen.getAllByText('player.generated_audio')).toHaveLength(1);
+});
+
+it('credits the music model while a song keeps playing on other pages', () => {
+  render(<NowPlayingDock />);
+  act(() => playInDock({ src: '/audio/a.wav', source: 'song', title: 'A', kind: 'music' }));
+  expect(screen.getByRole('link', { name: 'ACE Music' })).toHaveAttribute(
+    'href',
+    'https://acemusic.ai',
+  );
+  act(() => playInDock({ src: '/audio/b.wav', source: 'take', title: 'B', kind: 'clone' }));
+  expect(screen.queryByRole('link', { name: 'ACE Music' })).toBeNull();
 });

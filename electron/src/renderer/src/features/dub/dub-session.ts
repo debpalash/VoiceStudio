@@ -85,7 +85,7 @@ import {
 import { commitMoveResize } from '@shared/utils/timeline';
 import type { PasteTranslationRow } from '@shared/utils/pasteTranslations';
 import { getDubTranslationError } from './transcript-issues';
-import { translationTargetCode, translationTargetLabel } from '@/lib/translation-targets';
+import { TRANSLATION_TARGETS, translationTargetCode } from '@/lib/translation-targets';
 import type {
   DubAgentTranslationRequest,
   DubAgentTranslationResult,
@@ -862,9 +862,10 @@ const patchSegment = (
   }
   if (segment.merge_parts && fields.some((field) => MERGE_PART_FIELDS.has(field))) {
     next.merge_parts = undefined;
-    if (fields.some((field) => ATTRIBUTION_FIELD_NAMES.has(field)))
-      next.merge_parts_original = undefined;
   }
+  // Also after a text edit, which leaves only the original parts.
+  if (fields.some((field) => ATTRIBUTION_FIELD_NAMES.has(field)))
+    next.merge_parts_original = undefined;
   if (fields.some((field) => TRANSLATION_PLAN_INVALIDATING_FIELDS.has(field))) {
     delete next.plan;
     delete next.rate_ratio;
@@ -1187,13 +1188,34 @@ export function skipFailedDubTranslations(target: string) {
 
 /** Dub the transcript as it is: drop translations, keep the original words, and speak them in the source language when it is a known voice language (#3747). */
 export function keepDubSourceText(sourceLanguage?: string) {
-  const sourceCode = dubSourceLanguage(sourceLanguage, dubSession.state.sourceLang)?.toLowerCase();
-  const sourceLabel = translationTargetLabel(sourceCode);
+  const spoken = dubSourceLanguage(sourceLanguage, dubSession.state.sourceLang)?.toLowerCase();
+  // Codes such as cmn-Hans are not all lower case, and speech recognition says zh.
+  const code = /^zh\b/.test(spoken ?? '')
+    ? /hant|tw|hk|mo/.test(spoken!)
+      ? 'cmn-hant'
+      : 'cmn-hans'
+    : spoken;
+  const source = TRANSLATION_TARGETS.find((item) => item.code.toLowerCase() === code);
+  // Leaving narration brings the captions back, so it has to come before they change.
+  if (
+    source &&
+    source.label !== dubSession.state.target &&
+    dubSession.state.narration?.enabled &&
+    !setDubNarrationEnabled(false)
+  )
+    return;
+  // The original words are in the source language, whatever a line was set to.
+  const spokenHere = <T extends { target_lang?: string }>(line: T): T =>
+    source ? { ...line, target_lang: undefined } : line;
   const next = dubSession.state.segments.map((segment) => {
     const text = segment.text_original ?? segment.text;
+    const parts = segment.merge_parts_original?.map(spokenHere);
     return {
-      ...segment,
+      ...spokenHere(segment),
       text,
+      // A merged line can be split again: its parts hold words and languages too.
+      merge_parts: parts,
+      merge_parts_original: parts,
       translations: undefined,
       translate_error: undefined,
       translate_errors: undefined,
@@ -1204,7 +1226,9 @@ export function keepDubSourceText(sourceLanguage?: string) {
   });
   if (!next.length) return;
   commitSegmentEdit(next);
-  if (sourceLabel && sourceCode) setDubTarget(sourceLabel, sourceCode);
+  // Extra target languages would translate the restored words again.
+  patch({ multiTargets: [] });
+  if (source) setDubTarget(source.label, source.code);
 }
 
 export function restoreDubSegments() {

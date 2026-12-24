@@ -36,6 +36,7 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
     """MOSS-TTS-Nano in a killable sidecar running the engine's own venv."""
 
     id = "moss-tts-nano"
+    honours_speed = False  # generate() never reads speed
     display_name = "MOSS-TTS-Nano (20 langs, CPU realtime, 48 kHz)"
     supports_voice_design = False  # strictly reference-cloning
     catalogue_language_codes = MossTTSNanoBackend.catalogue_language_codes

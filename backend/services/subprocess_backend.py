@@ -254,6 +254,9 @@ def exclusive_engine(engine_id: str):
     from services import engine_removal
 
     with engine_removal.removing(engine_id):
+        if engine_removal.in_use(engine_id):
+            yield False
+            return
         held = []
         try:
             for backend in list(_LIVE_BACKENDS):

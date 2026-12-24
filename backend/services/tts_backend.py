@@ -2488,6 +2488,7 @@ class VoxCPM2Backend(TTSBackend):
     """
 
     id = "voxcpm2"
+    honours_speed = False  # generate() never reads speed
     display_name = "VoxCPM2 (30 langs, studio 48 kHz, voice design)"
     supports_voice_design = True
     # Controllable cloning: instruct becomes the "(control)text" prefix.
@@ -3967,6 +3968,7 @@ class CosyVoiceBackend(TTSBackend):
     """
 
     id = "cosyvoice"
+    honours_speed = False  # generate() never reads speed
     display_name = "CosyVoice 3 (9 langs, zero-shot, instruct, Apache-2.0)"
     # prepare_cosyvoice_reference keeps the first _COSYVOICE_REF_MAX_S.
     max_ref_seconds = _COSYVOICE_REF_MAX_S
