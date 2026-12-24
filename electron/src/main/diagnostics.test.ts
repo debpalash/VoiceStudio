@@ -427,7 +427,8 @@ describe('independent desktop diagnostic permission', () => {
     vi.useFakeTimers();
     reports.capture({ category: 'backend_crash' });
     const work = reports.flush();
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    // The queue is written to disk first, which can take over a second on a busy machine.
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1), { timeout: 5000 });
     await vi.advanceTimersByTimeAsync(0);
     await reports.setConsent(false);
     await work;
