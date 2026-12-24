@@ -691,4 +691,47 @@ def test_every_openai_client_for_a_configurable_server_avoids_the_proxy():
     for path in backend.rglob("*.py"):
         source = path.read_text(encoding="utf-8")
         for call in re.finditer(r"(?<![\w.])OpenAI\(\s*\w", source):
-            assert "direct_client_kwargs(" in source[call.start():call.start() + 420], path
+            assert re.search(r"direct_client_kwargs\(|avoids_proxy\(", source[call.start():call.start() + 420]), path
+
+
+@pytest.mark.parametrize("probe", ["lmstudio", "speech"])
+def test_connection_probes_keep_the_key_away_from_a_proxy(monkeypatch, probe):
+    from services import asr_backend, llm_providers
+
+    seen = {"server": [], "proxy": []}
+
+    def serve(name):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen[name].append(self.headers.get("Authorization"))
+                body = json.dumps({"data": [{"id": "m", "state": "loaded", "type": "llm"}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server
+
+    server, proxy = serve("server"), serve("proxy")
+    try:
+        for name in ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+            monkeypatch.setenv(name, f"http://127.0.0.1:{proxy.server_port}")
+        for name in ("NO_PROXY", "no_proxy"):
+            monkeypatch.delenv(name, raising=False)
+        url = f"http://127.0.0.1:{server.server_port}/v1"
+        if probe == "lmstudio":
+            assert llm_providers._probe_lmstudio_loaded_model(url, "secret") == "m"
+        else:
+            monkeypatch.setattr(asr_backend, "resolve_openai_compat_asr_base_url", lambda: url)
+            monkeypatch.setattr(asr_backend, "resolve_openai_compat_asr_api_key", lambda: "secret")
+            assert asr_backend.probe_openai_compat_server()["ok"]
+    finally:
+        for running in (server, proxy):
+            running.shutdown()
+            running.server_close()
+    assert seen == {"server": ["Bearer secret"], "proxy": []}

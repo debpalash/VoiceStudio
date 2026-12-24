@@ -382,7 +382,10 @@ def _probe_lmstudio_loaded_model(
         request = urllib.request.Request(
             f"{root}/api/v0/models", headers=headers, method="GET"
         )
-        opener = urllib.request.build_opener(_RejectRedirects())
+        from services.llm_transport import avoids_proxy
+
+        direct = [urllib.request.ProxyHandler({})] if avoids_proxy(base_url) else []
+        opener = urllib.request.build_opener(_RejectRedirects(), *direct)
         # The configured URL is validated above and redirects are disabled.
         with opener.open(request, timeout=_LMSTUDIO_PROBE_TIMEOUT_S) as response:  # nosec B310
             payload = json.load(response)

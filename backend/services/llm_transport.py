@@ -75,9 +75,9 @@ def _configure_sdk_http(litellm, model, kwargs):
         kwargs["client"] = HTTPHandler(client=client)
 
 
-def direct_client_kwargs(base_url: str | None) -> dict:
-    """OpenAI client options that keep plain HTTP to this computer or a LAN
-    address off any environment proxy, which would see the key and the text."""
+def avoids_proxy(base_url: str | None) -> bool:
+    """True for plain HTTP to this computer or a LAN address: an environment
+    proxy would see the key and the text."""
     from urllib.parse import urlsplit
 
     from services.llm_providers import is_private_ip_literal
@@ -86,8 +86,13 @@ def direct_client_kwargs(base_url: str | None) -> dict:
         url = urlsplit(base_url or "")
         host = url.hostname or ""
     except ValueError:
-        return {}
-    if url.scheme != "http" or not (host == "localhost" or is_private_ip_literal(host)):
+        return False
+    return url.scheme == "http" and (host == "localhost" or is_private_ip_literal(host))
+
+
+def direct_client_kwargs(base_url: str | None) -> dict:
+    """OpenAI client options for a server that ``avoids_proxy``."""
+    if not avoids_proxy(base_url):
         return {}
     import httpx
 

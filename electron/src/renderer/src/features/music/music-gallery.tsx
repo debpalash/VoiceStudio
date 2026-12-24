@@ -206,15 +206,6 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
           <StarIcon fill={favorites ? 'currentColor' : 'none'} />
           {t('gallery.favorites')}
         </Button>
-        {/* The model's licence asks for this link wherever its music is played. */}
-        <a
-          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-          href="https://acemusic.ai"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          ACE Music
-        </a>
         <label className="relative ms-auto min-w-0 flex-1 basis-24 @min-[40rem]:max-w-72">
           <SearchIcon className="pointer-events-none absolute start-2 top-2 size-4 text-muted-foreground" />
           <Input
@@ -362,6 +353,15 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
               </span>
             </span>
           </div>
+          {/* The model's licence asks for this link wherever its music is played. */}
+          <a
+            className="shrink-0 px-1 text-xs text-muted-foreground underline-offset-4 hover:underline"
+            href="https://acemusic.ai"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ACE Music
+          </a>
           <Button
             variant="ghost"
             size="icon"
