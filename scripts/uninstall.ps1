@@ -135,8 +135,8 @@ try {
         (Split-Path $root -Leaf) -eq 'VoiceStudio' -and
         $root.TrimEnd('\') -ne (Join-Path $electronUserData 'runtime') -and
         (Test-Path -LiteralPath (Join-Path $root 'project') -PathType Container)) {
-      if ($location.scoped -eq $true) {
-        $before = @($location.existing)
+      $before = @($location.existing | Where-Object { $_ })
+      if ($location.scoped -eq $true -or $before.Count) {
         $electronRuntime = @(@('project', '.uv-cache', '.python', '.tmp', 'tmp', '.wheel-prefetch') |
           Where-Object { $before -notcontains $_ } | ForEach-Object { Join-Path $root $_ })
         $keptRuntimeRoot = $root
@@ -207,8 +207,8 @@ if ($appTargets.Count -eq 0) {
 
 if ($keptRuntimeRoot) {
   Write-Host ''
-  Write-Host "Everything else in $keptRuntimeRoot is kept, including your voices, projects and models there."
-  Write-Host 'Delete that folder yourself if you no longer need them.'
+  Write-Host "Anything else in $keptRuntimeRoot is kept unless it is listed here."
+  Write-Host 'Delete that folder yourself if you no longer need the voices, projects and models in it.'
 }
 
 $modelsPresent = Test-Path -LiteralPath $modelsDir
