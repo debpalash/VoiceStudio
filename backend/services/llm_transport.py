@@ -7,6 +7,8 @@ from functools import lru_cache
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from types import SimpleNamespace
 
+from services.local_http import direct_client_kwargs
+
 
 class _NoCookies(DefaultCookiePolicy):
     def set_ok(self, cookie, request):
