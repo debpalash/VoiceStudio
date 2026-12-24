@@ -201,18 +201,26 @@ it('takes no upload while recording, so the take is never lost', async () => {
   );
 });
 
-it('retires an upload still being checked once capture runs, not while it starts', async () => {
-  const view = render(<ReferenceSourcePicker />);
-  fireEvent.change(view.container.querySelector('input[type="file"]')!, {
+it('cannot start recording while an upload is being checked', async () => {
+  const { container } = render(<ReferenceSourcePicker onAccept={vi.fn()} />);
+  const recordButton = () => screen.getByRole('button', { name: 'clone.record' });
+  expect(recordButton()).toBeEnabled();
+  fireEvent.change(container.querySelector('input[type="file"]')!, {
     target: { files: [clip('slow.wav')] },
   });
-  act(() => recordingBusyStore.setState(() => true));
-  expect(mock.release).not.toHaveBeenCalled();
-  mockRecorder(true);
-  view.rerender(<ReferenceSourcePicker compact />);
-  expect(mock.release).toHaveBeenCalledOnce();
-  await act(async () => mock.probes.get('slow.wav')!(81.28));
-  expect(screen.queryByTestId('trimmer')).toBeNull();
+  expect(recordButton()).toBeDisabled();
+  await act(async () => mock.probes.get('slow.wav')!(7200));
+  expect(recordButton()).toBeEnabled();
+});
+
+it('frees recording again when a saved voice replaced the upload being checked', async () => {
+  const { container } = render(<ReferenceSourcePicker />);
+  fireEvent.change(container.querySelector('input[type="file"]')!, {
+    target: { files: [clip('slow.wav')] },
+  });
+  mock.holdsReference = false;
+  await act(async () => mock.probes.get('slow.wav')!(5));
+  expect(screen.getByRole('button', { name: 'clone.record' })).toBeEnabled();
 });
 
 it('keeps a finished take when an unsupported file is dropped while it is checked', async () => {
@@ -308,7 +316,7 @@ it('shows the drop zone and the record button together, with no mode toggle', ()
   expect(view.queryByRole('tablist')).toBeNull();
 });
 
-function mockRecorder(isRecording = false) {
+function mockRecorder() {
   let finish: (file: File) => Promise<boolean> = async () => false;
   vi.mocked(useRecording).mockImplementation(((onDone: (file: File) => Promise<boolean>) => {
     finish = onDone;
@@ -316,7 +324,7 @@ function mockRecorder(isRecording = false) {
       level: 0,
       seconds: 0,
       isStarting: false,
-      isRecording,
+      isRecording: false,
       start: vi.fn(),
       stop: vi.fn(),
     };

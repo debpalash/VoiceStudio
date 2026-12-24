@@ -202,25 +202,30 @@ it.each([
 it('stays busy from stop until the take is delivered', async () => {
   getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
   let deliver!: () => void;
-  vi.mocked(startSupportedMediaRecorder).mockImplementation((_stream, callbacks) => ({
-    mimeType: 'audio/webm',
-    extension: 'webm',
-    recorder: {
-      state: 'recording',
-      stop: () => {
-        deliver = () => {
-          callbacks.onData(new Blob(['x'.repeat(2000)], { type: 'audio/webm' }));
-          callbacks.onStop();
-        };
-      },
-    } as unknown as MediaRecorder,
-  }));
+  // As in browsers: inactive at once, `stop` event later.
+  const recorder = { state: 'recording', stop: vi.fn() };
+  vi.mocked(startSupportedMediaRecorder).mockImplementation((_stream, callbacks) => {
+    recorder.stop.mockImplementation(() => {
+      recorder.state = 'inactive';
+      deliver = () => {
+        callbacks.onData(new Blob(['x'.repeat(2000)], { type: 'audio/webm' }));
+        callbacks.onStop();
+      };
+    });
+    return {
+      mimeType: 'audio/webm',
+      extension: 'webm',
+      recorder: recorder as unknown as MediaRecorder,
+    };
+  });
   const onRecorded = vi.fn();
   const { result } = renderHook(() => useRecording(onRecorded));
   await act(async () => {
     await result.current.start();
   });
   act(() => result.current.stop());
+  act(() => result.current.stop());
+  expect(recorder.stop).toHaveBeenCalledOnce();
   expect(recordingBusyStore.state).toBe(true);
   act(() => deliver());
   expect(onRecorded).toHaveBeenCalledOnce();
