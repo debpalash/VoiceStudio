@@ -498,6 +498,11 @@ class SubprocessBackend(TTSBackend):
         """The folder the next load will read, when known without loading."""
         return None
 
+    def default_reference(self) -> Optional[str]:
+        """The clip a line without a voice is spoken in, when it is a file
+        outside ``model_folder()``. Replacing it changes the voice."""
+        return None
+
     def _validate_generate_authorization(self) -> None:
         """Revalidate subclass-specific authorization after queueing.
 

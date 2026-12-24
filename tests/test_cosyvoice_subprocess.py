@@ -507,3 +507,5 @@ def test_the_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_wh
 
     assert _frames(out)[-1]["model_proof"] == ({} if changed_while_loading else model_proof(str(folder)))
     assert CosyVoiceSubprocessBackend.model_folder(CosyVoiceSubprocessBackend) == str(folder)
+    clip = checkout.joinpath(*sidecar._DEFAULT_PROMPT_CLIP)
+    assert CosyVoiceSubprocessBackend.default_reference(CosyVoiceSubprocessBackend) == str(clip)

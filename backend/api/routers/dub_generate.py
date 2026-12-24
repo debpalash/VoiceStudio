@@ -1603,12 +1603,17 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 logger.debug("model folder fingerprint skipped: %s", type(err).__name__)
                 return True, None, None
 
+        def _spoken_reference(prepared: dict) -> str | None:
+            """The clip that decides the voice, including an engine's own default."""
+            default = getattr(backend, "default_reference", None)
+            return prepared.get("ref_audio") or (default() if callable(default) else None)
+
         def _resume_key_for(prepared: dict) -> str | None:
             """Digest of everything that decides this segment's audio, or None."""
             has_folder, folder_fp, checkpoint = _model_folder_fingerprint()
             if has_folder and folder_fp is None:
                 return None
-            ref_audio = prepared.get("ref_audio")
+            ref_audio = _spoken_reference(prepared)
             ref_hash = dub_resume.hash_reference_file(ref_audio, _ref_hash_memo)
             if ref_audio and ref_hash is None:
                 return None
@@ -1698,7 +1703,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
         def _reference_revision(prepared: dict) -> tuple | None:
             """Capture the file revisions used for synthesis or review."""
-            paths = [prepared["ref_audio"], prepared.get("review_reference"),
+            paths = [_spoken_reference(prepared), prepared.get("review_reference"),
                      *prepared.get("review_peers", ())]
             revisions = []
             try:

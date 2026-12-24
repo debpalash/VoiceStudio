@@ -508,7 +508,7 @@ def test_environment_checkpoint_ignores_unused_saved_folder_changes(dub, monkeyp
 
 
 @pytest.mark.parametrize("kind", ["inprocess", "sidecar-override", "sidecar-managed"])
-@pytest.mark.parametrize("change", ["unchanged", "weights", "same-name-folder"])
+@pytest.mark.parametrize("change", ["unchanged", "weights", "same-name-folder", "default-voice"])
 def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, kind, change):
     from core.model_fingerprint import model_proof
     from services.tts_backend import CosyVoiceBackend
@@ -543,9 +543,20 @@ def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, k
             monkeypatch.setenv("OMNIVOICE_COSYVOICE_MODEL", str(folder))
         return folder
 
+    # Without a voice, the sidecar speaks in a clip kept outside the model folder.
+    sample = tmp_path / "checkout" / "asset" / "zero_shot_prompt.wav"
+    if kind == "sidecar-managed":
+        sample = tmp_path / "first" / "asset" / "zero_shot_prompt.wav"
+    else:
+        monkeypatch.setenv("OMNIVOICE_COSYVOICE_DIR", str(tmp_path / "checkout"))
+    sample.parent.mkdir(parents=True)
+    sample.write_bytes(b"sample voice")
+
     folder = select(tmp_path / "first")
     _crash_after(dub, 2)
-    if change == "weights":
+    if change == "default-voice":
+        sample.write_bytes(b"another voice")
+    elif change == "weights":
         (folder / "model.pt").write_bytes(b"replacement weights")
     elif change == "same-name-folder":
         previous = (folder / "model.pt").stat()
@@ -553,7 +564,8 @@ def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, k
         replacement.write_bytes(b"v2")
         os.utime(replacement, ns=(previous.st_atime_ns, previous.st_mtime_ns))
     dub.run()
-    assert len(dub.generated) == (2 if change == "unchanged" else 4)
+    reused = change == "unchanged" or (change == "default-voice" and kind == "inprocess")
+    assert len(dub.generated) == (2 if reused else 4)
 
 
 @pytest.mark.parametrize("kind", ["voxcpm2", "voxcpm2-sidecar", "display-name"])
