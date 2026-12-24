@@ -30,6 +30,7 @@ import logging
 import math
 import os
 import re
+import sys
 import contextlib
 import contextvars
 import functools
@@ -37,6 +38,7 @@ import threading
 import time
 import weakref
 from urllib.parse import urlsplit
+from services.asr_switch import ASR_ENABLED_PREF, asr_enabled, tts_asr_preload_requested
 from core import import_probe
 from services.dictation_common import _sherpa_result
 from utils.containment import contain_system_exit
@@ -808,72 +810,10 @@ class ASRBackend(ABC):
 
 
 def _harden_speechbrain_lazy_imports() -> None:
-    """Make speechbrain 1.x's lazy-import guard fire on Windows too (#630/#611/#647).
+    """Make speechbrain's lazy-import guard fire on Windows (core.speechbrain_compat)."""
+    from core.speechbrain_compat import install
 
-    speechbrain 1.x exposes optional integrations (``k2_fsa``, ``numba`` losses,
-    ``spacy``/``flair`` nlp) as ``LazyModule`` redirects living in ``sys.modules``.
-    Stray introspection — PyTorch's op-registration machinery, pickling, a
-    ``dir()``/``hasattr`` walk — touches one of these during ``whisperx.load_model``
-    (pyannote → speechbrain), which would *actually* import the optional package.
-    speechbrain guards against that by suppressing the import when the triggering
-    frame is the stdlib ``inspect`` module — but the check is
-    ``filename.endswith("/inspect.py")``, a hardcoded POSIX separator. On Windows
-    the frame filename uses backslashes (``...\\Lib\\inspect.py``), so the guard
-    misses, the redirect imports ``speechbrain.integrations.k2_fsa`` → ``import k2``
-    → k2 isn't installed → ``ImportError: Lazy import of LazyModule(...k2_fsa...)
-    failed``. That bubbles out of WhisperX and aborts transcription with zero
-    segments. WhisperX is the *default* ASR, so this is a Windows-only break of a
-    cross-platform-default feature (P0 parity).
-
-    Fix the whole class — every optional-integration redirect, not just k2 — by
-    re-implementing ``LazyModule.ensure_module`` with an ``os.sep``-agnostic
-    basename check. Idempotent and a no-op on macOS/Linux (basename match is a
-    strict superset of the old forward-slash check) and when speechbrain is
-    absent. A genuine access from real user code with k2 missing still raises
-    ImportError unchanged — only inspect-triggered spurious imports are
-    suppressed, on every platform.
-    """
-    try:
-        from speechbrain.utils import importutils as _iu
-    except Exception:  # speechbrain not installed / import side-effect — nothing to harden
-        return
-    if getattr(_iu.LazyModule, "_omnivoice_xplat_guard", False):
-        return
-    import importlib as _importlib
-    import inspect as _inspect
-    import sys as _sys
-    import warnings as _warnings
-
-    def ensure_module(self, stacklevel):
-        importer_frame = None
-        try:
-            importer_frame = _inspect.getframeinfo(_sys._getframe(stacklevel + 1))
-        except AttributeError:
-            _warnings.warn(
-                "Failed to inspect frame to check if we should ignore importing a "
-                "module lazily (VoiceStudio cross-platform guard)."
-            )
-        if importer_frame is not None:
-            # Normalise BOTH separators explicitly (not os.path.basename, which is
-            # host-dependent) so the guard is correct regardless of which os.path
-            # flavour is active. Upstream's `.endswith("/inspect.py")` matched only
-            # POSIX paths — that is the Windows-only bug (#630/#611/#647).
-            base = importer_frame.filename.replace("\\", "/").rsplit("/", 1)[-1]
-            if base == "inspect.py":
-                raise AttributeError()
-        if self.lazy_module is None:
-            try:
-                if self.package is None:
-                    self.lazy_module = _importlib.import_module(self.target)
-                else:
-                    self.lazy_module = _importlib.import_module(f".{self.target}", self.package)
-            except Exception as e:  # noqa: BLE001 — match upstream: wrap as ImportError
-                raise ImportError(f"Lazy import of {repr(self)} failed") from e
-        return self.lazy_module
-
-    _iu.LazyModule.ensure_module = ensure_module
-    _iu.LazyModule._omnivoice_xplat_guard = True
-    logger.debug("speechbrain LazyModule guard hardened for cross-platform inspect.py check")
+    install()
 
 
 #: wav2vec2 aligners, keyed by (language, device). Shared across backends: the
@@ -3962,7 +3902,71 @@ def active_backend_id() -> str:
 _ISOLATED_INSTANCES: dict[str, "ASRBackend"] = {}
 
 
+# ── Speech-to-text switch (#4959) ───────────────────────────────────────────
+#: Machine-readable error id for "the user turned it off". Deliberately not
+#: ``asr_model_missing``: a client must offer to turn it on, not a download.
+ASR_DISABLED = "asr_disabled"
+
+
+def asr_disabled_payload() -> dict | None:
+    """The typed refusal while speech to text is off, else None."""
+    if asr_enabled():
+        return None
+    payload = {
+        "error": ASR_DISABLED,
+        "missing_repo_id": None,
+        "reason": "disabled",
+        "recommended": None,
+    }
+    # Clients that do not know this id show the message, so it is always there.
+    return {**payload, "message": asr_model_missing_detail(payload)}
+
+
+def _ensure_asr_enabled() -> None:
+    """Every loader calls this, so no path can load a recognizer while off."""
+    disabled = asr_disabled_payload()
+    if disabled is not None:
+        raise ASRModelMissingError(disabled)
+
+
+def set_asr_enabled(enabled: bool) -> None:
+    """Persist the switch. Off also frees loaded recognizers; their files, and
+    the selected engine and model, stay as they are."""
+    from core import prefs
+
+    prefs.set_(ASR_ENABLED_PREF, bool(enabled))
+    if not enabled:
+        _release_all_asr()
+
+
+def _release_all_asr() -> None:
+    """Free every resident recognizer. One in use finishes first. Never raises."""
+    release_transcription_backend()
+    release_idle_capture_backend(0.0)
+    for backend in list(_ISOLATED_INSTANCES.values()):
+        try:
+            _unload_when_idle(backend)
+        except Exception:  # noqa: BLE001 — the switch is saved either way
+            logger.warning("could not unload an isolated recognizer", exc_info=True)
+    # OMNIVOICE_PRELOAD_TTS_ASR keeps a recognizer attached to the TTS model, in
+    # this process or in its helper process.
+    model = getattr(sys.modules.get("services.model_manager"), "model", None)
+    if getattr(model, "_asr_pipe", None) is not None:
+        # Waits for a clone that is transcribing its reference right now.
+        threading.Thread(
+            target=model.release_reference_asr, name="asr-switch-release", daemon=True,
+        ).start()
+    if tts_asr_preload_requested():
+        from services.subprocess_backend import unload_sidecar
+
+        try:
+            unload_sidecar("omnivoice-subprocess")  # skipped while it is working
+        except Exception:  # noqa: BLE001 — the helper refuses to use it anyway
+            logger.warning("could not unload the OmniVoice helper", exc_info=True)
+
+
 def get_active_asr_backend(*, asr_pipe=None) -> ASRBackend:
+    _ensure_asr_enabled()
     bid = active_backend_id()
     if bid == "pytorch-whisper":
         return PyTorchWhisperBackend(asr_pipe=asr_pipe)
@@ -4245,9 +4249,12 @@ def _load_warm_transcription_backend(*, require_installed: bool) -> ASRBackend:
     if require_installed and _local_only.get():
         backend._local_only_load = True
     with _transcribe_backend_lock:
+        # Kept even when turned off while it loaded: MLX and CTranslate2 weights
+        # outlive the instance, so something has to own it to unload it. The next
+        # idle sweep then does, without waiting for the idle timeout.
         _transcribe_backend = backend
         _transcribe_backend_key = _backend_identity(backend)
-        _transcribe_last_used = time.monotonic()
+        _transcribe_last_used = time.monotonic() if asr_enabled() else float("-inf")
     return backend
 
 
@@ -4357,6 +4364,8 @@ def _installed_reference_fallbacks(
 ) -> list[ASRBackend]:
     """Return the strongest compatible local fallbacks without changing prefs."""
     fallbacks: list[ASRBackend] = []
+    if not asr_enabled():
+        return fallbacks
     selected_repos = {
         _fw_repo(str(getattr(item, "_model_name", "")))
         for item in selected
@@ -4827,6 +4836,9 @@ def capture_lease():
         with _capture_backend_lock:
             _capture_leases = max(0, _capture_leases - 1)
         _touch_capture()
+        if not asr_enabled():
+            # Turned off while this session was live: free it now, not when idle.
+            release_idle_capture_backend(0.0)
 
 
 def release_idle_capture_backend(idle_s: float, *, now: float | None = None) -> bool:
@@ -4874,6 +4886,7 @@ def get_sherpa_dictation_backend(model_id: str) -> "SherpaDictationBackend":
     from services.model_acceptance import ensure_accepted
     from services.performance_profiles import requested_tier
 
+    _ensure_asr_enabled()
     # Checked on every handout, cached or not, so revocation applies (#2689).
     spec = _sd.get_spec(model_id)
     ensure_accepted([spec.repo_id] if spec is not None else [])
@@ -5069,6 +5082,7 @@ def get_capture_asr_backend(*, skip_sherpa: bool = False) -> ASRBackend:
 def _select_capture_asr_backend(*, skip_sherpa: bool) -> ASRBackend:
     global _capture_backend, _capture_backend_key
 
+    _ensure_asr_enabled()
     _touch_capture()  # any handout resets the idle clock (#1101 class)
     # Atomic resolve+build so the preload thread and a WS session (which may
     # call get_sherpa_dictation_backend concurrently) can't both build a model.
@@ -5788,7 +5802,13 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
     so a payload here would trap the user in an un-installable CTA loop; the
     previous auto-download behaviour is the honest fallback. Never raises —
     a broken preflight must degrade to the old behaviour, not block ASR.
+
+    While the user has speech to text turned off, every purpose gets the
+    ``asr_disabled`` payload instead (#4959).
     """
+    disabled = asr_disabled_payload()
+    if disabled is not None:
+        return disabled
     try:
         if require_installed and purpose != "dictation":
             bid = backend_id or active_backend_id()
@@ -5898,6 +5918,9 @@ def asr_model_missing_error(*, purpose: str = "transcribe",
 def asr_model_missing_detail(payload: dict) -> str:
     """Human-readable (English) fallback message for the typed payload —
     what legacy clients / logs see; the frontend renders its own i18n copy."""
+    if payload.get("error") == ASR_DISABLED:
+        return ("Speech to text is turned off. Turn it on in VoiceStudio on your computer: "
+                "Settings > Models > Speech to text.")
     if payload.get("reason") == "manual_install":
         if payload.get("missing_repo_id") in _OPTIONAL_LOCAL_ASR:
             return f"Configure local {payload['missing_repo_id']} weights in speech recognition setup."

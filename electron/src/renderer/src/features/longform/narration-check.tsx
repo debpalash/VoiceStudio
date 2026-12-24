@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PlayIcon, RotateCcwIcon, ShieldCheckIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SetUpLink } from '@/components/engine-notice';
+import { SpeechToTextOff, useSpeechToTextOff } from '@/components/speech-to-text-off';
 import { InstallSttButton } from '@/components/install-stt-button';
 import { formatClock } from '@/components/media-clock';
 import { Switch } from '@/components/ui/switch';
@@ -25,16 +26,19 @@ function LocalRecognizer({ remote }: { remote: boolean }) {
     refetchInterval: (query) => (query.state.data?.ready === false ? 15000 : false),
   });
   const missing = readiness.data?.missing;
+  const off = useSpeechToTextOff();
   if (!remote && readiness.data?.ready !== false && !readiness.isError) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       {t('engineSidebar.localShort')} · {t('sidebarTools.asr')}
-      {remote ||
-      readiness.isError ||
-      missing?.reason === 'manual_install' ||
-      missing?.reason === 'verification_failed' ||
-      !missing?.missing_repo_id ||
-      missing.missing_repo_id === 'unresolved-capture-fallback' ? (
+      {off && !remote ? (
+        <SpeechToTextOff onEnabled={() => void readiness.refetch()} />
+      ) : remote ||
+        readiness.isError ||
+        missing?.reason === 'manual_install' ||
+        missing?.reason === 'verification_failed' ||
+        !missing?.missing_repo_id ||
+        missing.missing_repo_id === 'unresolved-capture-fallback' ? (
         <SetUpLink family="asr" />
       ) : (
         <InstallSttButton

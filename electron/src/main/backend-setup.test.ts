@@ -721,9 +721,9 @@ it('shows a stalled download with its source host once in-flight bytes stop grow
   // The card and the setup log read this snapshot. Cache growth has to move
   // the byte count; a piped uv wheel never prints a received/total line (#4836).
   expect(supervisor.status.setupProgress?.downloadedBytes).toBeGreaterThan(0);
-  expect(
-    supervisor.status.logTail.some((line) => line.startsWith('Download progress: 0 KB')),
-  ).toBe(false);
+  expect(supervisor.status.logTail.some((line) => line.startsWith('Download progress: 0 KB'))).toBe(
+    false,
+  );
   expect(supervisor.status.setupProgress?.stalled).toBeUndefined();
 
   await vi.advanceTimersByTimeAsync(48_000);
@@ -1970,5 +1970,34 @@ it('keeps the active download region when its settings cannot be saved', async (
     expect(JSON.parse(readFileSync(file, 'utf8')).region).toBe('china');
   } finally {
     await supervisor.shutdown();
+  }
+});
+
+it('never puts the environment in the folder an update replaces (#4962)', async () => {
+  const { app } = await import('electron');
+  const { join, resolve } = await import('node:path');
+  const drive = resolve('/external');
+  const getPath = vi
+    .spyOn(app, 'getPath')
+    .mockImplementation((name) =>
+      name === 'exe' ? join(drive, 'VoiceStudio', 'VoiceStudio.exe') : '/private/voicestudio',
+    );
+  try {
+    vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+    vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('no backend');
+      }),
+    );
+    const supervisor = new BackendSupervisor();
+    await supervisor.start();
+    for (const inside of ['VoiceStudio', join('VoiceStudio', 'Environment')])
+      expect(() => supervisor.setRuntimeLocation(join(drive, inside))).toThrow('inside_app_folder');
+    // The guide says to pick the drive the app is on.
+    expect(supervisor.setRuntimeLocation(drive).path).toBe(join(drive, 'VoiceStudio Data'));
+  } finally {
+    getPath.mockRestore();
   }
 });

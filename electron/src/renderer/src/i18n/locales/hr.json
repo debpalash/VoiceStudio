@@ -944,7 +944,8 @@
     "failed": "Nisam mogao promijeniti motor. Pokušajte ponovno.",
     "empty": "Još nema motora ili modela za ovu obitelj.",
     "modelsInstalled": "{{installed}} od {{count}} instalirano",
-    "dictation_enabled": "Omogući diktiranje"
+    "dictation_enabled": "Omogući diktiranje",
+    "asr_enabled": "Omogući govor u tekst"
   },
   "modelMaintenance": {
     "freeSpace": "Oslobodite još {{size}} za instalaciju.",
@@ -1441,6 +1442,7 @@
     "data_move_error_rollback_incomplete": "Premještanje nije uspjelo. Vaši izvorni podaci su sačuvani, ali VoiceStudio oporavak nije mogao biti završen. Provjerite motor i odredište prije nego što pokušate ponovno s praznom mapom.",
     "data_move_error_target_not_empty": "Odaberite praznu mapu kako se postojeće datoteke ne bi mogle prepisati.",
     "data_move_error_nested_path": "Odaberite mapu izvan trenutne VoiceStudio podatkovne mape.",
+    "data_move_error_inside_app_folder": "Ova se mapa nalazi unutar mape same aplikacije, koju ažuriranja zamjenjuju. Odaberite drugo mjesto.",
     "data_move_error_insufficient_space": "Taj pogon nema dovoljno slobodnog prostora za premještanje.",
     "data_move_error_local_only": "Podaci se mogu premjestiti samo za lokalni motor.",
     "data_move_error_backend_not_managed": "Zatvorite zasebno pokrenuti backend, a zatim pustite VoiceStudio da ga pokrene prije premještanja podataka.",
@@ -2843,6 +2845,7 @@
     "free_space": "{{free}} GiB slobodno na ovom pogonu; barem {{needed}} GiB potrebno za vrijeme izvođenja"
   },
   "asr_missing": {
+    "off": "Pretvaranje govora u tekst je isključeno.",
     "add_file": "Dodaj datoteku modela…",
     "message": "Nema instaliran model govora u tekst – ova značajka zahtijeva jedan za transkripciju zvuka.",
     "download": "Preuzimanje {{label}}",

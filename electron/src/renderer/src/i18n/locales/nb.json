@@ -937,7 +937,8 @@
     "failed": "Kunne ikke endre motor. Prøv igjen.",
     "empty": "Ingen motorer eller modeller for denne familien ennå.",
     "modelsInstalled": "{{installed}} av {{count}} installert",
-    "dictation_enabled": "Slå på diktering"
+    "dictation_enabled": "Slå på diktering",
+    "asr_enabled": "Slå på tale til tekst"
   },
   "modelMaintenance": {
     "freeSpace": "Frigjør ytterligere {{size}} for å installere.",
@@ -1430,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Flyttingen mislyktes. De opprinnelige dataene ble bevart, men VoiceStudio kunne ikke fullføre gjenopprettingen. Sjekk motoren og målet før du prøver igjen med en tom mappe.",
     "data_move_error_target_not_empty": "Velg en tom mappe slik at eksisterende filer ikke kan overskrives.",
     "data_move_error_nested_path": "Velg en mappe utenfor den gjeldende VoiceStudio datamappen.",
+    "data_move_error_inside_app_folder": "Denne mappen ligger i appens egen mappe, som oppdateringer erstatter. Velg et annet sted.",
     "data_move_error_insufficient_space": "Denne stasjonen har ikke nok ledig plass for flytting.",
     "data_move_error_local_only": "Data kan flyttes bare for den lokale motoren.",
     "data_move_error_backend_not_managed": "Lukk den separat startet backend, og la VoiceStudio starte den før du flytter data.",
@@ -2823,6 +2825,7 @@
     "free_space": "{{free}} GiB ledig på denne stasjonen; minst {{needed}} GiB nødvendig for kjøretid"
   },
   "asr_missing": {
+    "off": "Tale til tekst er slått av.",
     "add_file": "Legg til modellfil…",
     "message": "Ingen tale-til-tekst-modell er installert – denne funksjonen trenger en for å transkribere lyd.",
     "download": "Last ned {{label}}",

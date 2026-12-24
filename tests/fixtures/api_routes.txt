@@ -316,6 +316,7 @@ POST /elevenlabs/v1/text-to-speech/{voice_id}/with-timestamps
 POST /elevenlabs/v1/voice-changer/{voice_id}
 POST /elevenlabs/v1/voice-changer/{voice_id}/stream
 POST /elevenlabs/v1/voices/add
+POST /engines/asr/enabled
 POST /engines/audiocpp/runtime/install
 POST /engines/diarisation/select
 POST /engines/omnivoice-gguf/gpu-offer

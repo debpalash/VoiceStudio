@@ -937,7 +937,8 @@
     "failed": "Could not change the engine. Try again.",
     "empty": "No engines or models for this family yet.",
     "modelsInstalled": "{{installed}} of {{count}} installed",
-    "dictation_enabled": "Enable dictation"
+    "dictation_enabled": "Enable dictation",
+    "asr_enabled": "Enable speech to text"
   },
   "modelMaintenance": {
     "freeSpace": "Free up another {{size}} to install.",
@@ -1430,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "The move failed. Your original data was kept, but VoiceStudio could not finish recovery. Check the engine and destination before trying again with an empty folder.",
     "data_move_error_target_not_empty": "Choose an empty folder so existing files cannot be overwritten.",
     "data_move_error_nested_path": "Choose a folder outside the current VoiceStudio data folder.",
+    "data_move_error_inside_app_folder": "This folder is inside the app's own folder, which updates replace. Choose a different place.",
     "data_move_error_insufficient_space": "That drive does not have enough free space for the move.",
     "data_move_error_local_only": "Data can be moved only for the local engine.",
     "data_move_error_backend_not_managed": "Close the separately started backend, then let VoiceStudio start it before moving data.",
@@ -2823,6 +2825,7 @@
     "free_space": "{{free}} GiB free on this drive; at least {{needed}} GiB needed for the runtime"
   },
   "asr_missing": {
+    "off": "Speech to text is turned off.",
     "add_file": "Add model file…",
     "message": "No speech-to-text model is installed — this feature needs one to transcribe audio.",
     "download": "Download {{label}}",

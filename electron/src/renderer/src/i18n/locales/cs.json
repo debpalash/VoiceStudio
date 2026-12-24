@@ -951,7 +951,8 @@
     "failed": "Nepodařilo se změnit motor. Zkuste to znovu.",
     "empty": "Pro tuto rodinu zatím nejsou žádné motory ani modely.",
     "modelsInstalled": "{{installed}} z {{count}} instalovaných",
-    "dictation_enabled": "Povolení diktování"
+    "dictation_enabled": "Povolení diktování",
+    "asr_enabled": "Zapnout převod řeči na text"
   },
   "modelMaintenance": {
     "freeSpace": "Pro instalaci uvolněte dalších {{size}}.",
@@ -1452,6 +1453,7 @@
     "data_move_error_rollback_incomplete": "Přesun selhal. Vaše původní data byla zachována, ale VoiceStudio obnovení nebylo možné dokončit. Zkontrolujte motor a cíl před opakováním s prázdnou složkou.",
     "data_move_error_target_not_empty": "Vyberte prázdnou složku, aby existující soubory nebyly přepsány.",
     "data_move_error_nested_path": "Vyberte složku mimo aktuální VoiceStudio složku dat.",
+    "data_move_error_inside_app_folder": "Tato složka je uvnitř složky aplikace, kterou aktualizace nahrazují. Vyberte jiné místo.",
     "data_move_error_insufficient_space": "Tato jednotka nemá dostatek volného místa pro přesun.",
     "data_move_error_local_only": "Data lze přesouvat pouze pro lokální motor.",
     "data_move_error_backend_not_managed": "Zavřete samostatně spuštěný backend, pak jej před přesunutím dat nechte VoiceStudio spustit.",
@@ -2863,6 +2865,7 @@
     "free_space": "{{free}} GiB volné místo na tomto disku; alespoň {{needed}} GiB potřebné pro runtime"
   },
   "asr_missing": {
+    "off": "Převod řeči na text je vypnutý.",
     "add_file": "Přidat soubor modelu…",
     "message": "Není nainstalován žádný model převodu řeči na text – tato funkce ho potřebuje k přepisu zvuku.",
     "download": "Stáhnout {{label}}",

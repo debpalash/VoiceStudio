@@ -937,7 +937,8 @@
     "failed": "Mootorit ei õnnestunud vahetada. Proovige uuesti.",
     "empty": "Selle perekonna jaoks veel mootoreid ega mudeleid pole.",
     "modelsInstalled": "{{installed}} of {{count}} paigaldatud",
-    "dictation_enabled": "Dikteerimise lubamine"
+    "dictation_enabled": "Dikteerimise lubamine",
+    "asr_enabled": "Luba kõne tekstiks"
   },
   "modelMaintenance": {
     "freeSpace": "Vabasta installimiseks veel {{size}}.",
@@ -1430,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Teisaldamisel ebaõnnestus. Sinu algsed andmed jäid alles, kuid VoiceStudio taastamine ei saanud lõpule viia. Kontrolli mootorit ja sihtkohta enne, kui proovid uuesti tühja kaustaga.",
     "data_move_error_target_not_empty": "Valige tühi kaust, et olemasolevaid faile ei saaks üle kirjutada.",
     "data_move_error_nested_path": "Valige kaust väljaspool praegust VoiceStudio andmekausta.",
+    "data_move_error_inside_app_folder": "See kaust asub rakenduse enda kaustas, mille uuendused asendavad. Valige mõni muu koht.",
     "data_move_error_insufficient_space": "Sellel draivil ei ole liikumiseks piisavalt vaba ruumi.",
     "data_move_error_local_only": "Andmeid saab teisaldada ainult kohaliku mootori jaoks.",
     "data_move_error_backend_not_managed": "Sulgege eraldi käivitatud backend, seejärel laske VoiceStudio käivitada enne andmete teisaldamist.",
@@ -2823,6 +2825,7 @@
     "free_space": "{{free}} GiB sellel kettal vaba; käitusaja jaoks on vaja vähemalt {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "Kõne tekstiks teisendamine on välja lülitatud.",
     "add_file": "Lisa mudelifail…",
     "message": "Kõne tekstiks teisendamise mudel pole installitud – see funktsioon vajab heli transkriptsiooniks kõne tekstiks muutmise mudelit.",
     "download": "Laadi {{label}} alla",

@@ -937,7 +937,8 @@
     "failed": "Non se puido cambiar o motor. Téntao de novo.",
     "empty": "Aínda non hai motores nin modelos para esta familia.",
     "modelsInstalled": "{{installed}} de {{count}} instalados",
-    "dictation_enabled": "Activa o ditado"
+    "dictation_enabled": "Activa o ditado",
+    "asr_enabled": "Activar a voz a texto"
   },
   "modelMaintenance": {
     "freeSpace": "Libera {{size}} máis para completar a instalación.",
@@ -1430,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "Fallou o traslado. Conserváronse os datos orixinais, pero VoiceStudio non puido completar a recuperación. Revisa o motor e o destino antes de tentalo de novo cun cartafol baleiro.",
     "data_move_error_target_not_empty": "Escolla un cartafol baleiro para que non se poidan sobrescribir os ficheiros existentes.",
     "data_move_error_nested_path": "Escolla un cartafol fóra do cartafol de datos de VoiceStudio actual.",
+    "data_move_error_inside_app_folder": "Este cartafol está dentro do cartafol da aplicación, que as actualizacións substitúen. Escolla outro lugar.",
     "data_move_error_insufficient_space": "Esa unidade non ten espazo libre suficiente para o movemento.",
     "data_move_error_local_only": "Os datos só se poden mover para o motor local.",
     "data_move_error_backend_not_managed": "Pecha o backend iniciado por separado e, a continuación, deixa que VoiceStudio o inicie antes de mover datos.",
@@ -2823,6 +2825,7 @@
     "free_space": "{{free}} GiB libres nesta unidade; o contorno de execución precisa polo menos {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "A conversión de voz a texto está desactivada.",
     "add_file": "Engadir ficheiro de modelo…",
     "message": "Non hai instalado ningún modelo de voz a texto; esta función necesita un para transcribir o audio.",
     "download": "Descargar {{label}}",

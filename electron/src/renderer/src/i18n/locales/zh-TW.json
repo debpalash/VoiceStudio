@@ -486,7 +486,8 @@
     "failed": "無法更換引擎，請重試。",
     "empty": "此類別尚無引擎或模型。",
     "modelsInstalled": "已安裝 {{installed}}/{{count}}",
-    "dictation_enabled": "啟用聽寫"
+    "dictation_enabled": "啟用聽寫",
+    "asr_enabled": "啟用語音轉文字"
   },
   "modelMaintenance": {
     "freeSpace": "請再騰出 {{size}} 空間以完成安裝。",
@@ -1196,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "移動失敗。原始資料已保留，但 VoiceStudio 未能完成復原。請先檢查引擎與目的地，再使用空資料夾重試。",
     "data_move_error_target_not_empty": "選擇一个空格文件,以便無法重写现有文件.",
     "data_move_error_nested_path": "選擇当前的VoiceStudio資料文件之外的文件.",
+    "data_move_error_inside_app_folder": "此資料夾位於應用程式本身的資料夾內，更新時會被取代。請選擇其他位置。",
     "data_move_error_insufficient_space": "这辆车没有足够的空间来移動.",
     "data_move_error_local_only": "只有本地引擎才能移動資料.",
     "data_move_error_backend_not_managed": "关闭单独啟動后端,然后让VoiceStudio在移動資料之前啟動它.",
@@ -2722,6 +2724,7 @@
     "free_space": "此磁碟可用空間 {{free}} GiB；執行環境至少需要 {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "語音轉文字已關閉。",
     "add_file": "新增模型檔案…",
     "message": "尚未安裝語音轉文字模型 — 此功能需要一個模型來轉錄音訊。",
     "download": "下載 {{label}}",

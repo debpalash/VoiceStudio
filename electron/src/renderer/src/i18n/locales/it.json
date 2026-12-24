@@ -492,7 +492,8 @@
     "failed": "Impossibile cambiare motore. Riprova.",
     "empty": "Nessun motore o modello per questa categoria al momento.",
     "modelsInstalled": "{{installed}} di {{count}} installati",
-    "dictation_enabled": "Attiva dettatura"
+    "dictation_enabled": "Attiva dettatura",
+    "asr_enabled": "Attiva da voce a testo"
   },
   "modelMaintenance": {
     "freeSpace": "Libera altri {{size}} per completare l’installazione.",
@@ -1207,6 +1208,7 @@
     "data_move_error_rollback_incomplete": "Lo spostamento non è riuscito. I dati originali sono stati conservati, ma VoiceStudio non è riuscito a completare il ripristino. Controlla il motore e la destinazione prima di riprovare con una cartella vuota.",
     "data_move_error_target_not_empty": "Scegli una cartella vuota in modo che i file esistenti non possano essere sovrascritti.",
     "data_move_error_nested_path": "Scegli una cartella al di fuori della cartella di dati VoiceStudio corrente.",
+    "data_move_error_inside_app_folder": "Questa cartella si trova nella cartella dell'app, che gli aggiornamenti sostituiscono. Scegli un'altra posizione.",
     "data_move_error_insufficient_space": "Quel veicolo non ha abbastanza spazio libero per spostarsi.",
     "data_move_error_local_only": "I dati possono essere trasferiti solo per il motore locale.",
     "data_move_error_backend_not_managed": "Chiudere il backend iniziato separatamente, quindi lasciare VoiceStudio avviarlo prima di spostare i dati.",
@@ -2742,6 +2744,7 @@
     "free_space": "{{free}} GiB liberi su questa unità; l’ambiente di esecuzione richiede almeno {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "La conversione da voce a testo è disattivata.",
     "add_file": "Aggiungi file modello…",
     "message": "Nessun modello di riconoscimento vocale è installato — questa funzione ne richiede uno per trascrivere l'audio.",
     "download": "Scarica {{label}}",

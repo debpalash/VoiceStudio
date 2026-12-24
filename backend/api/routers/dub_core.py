@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 import posixpath
 import re
@@ -82,6 +84,8 @@ _TRANSCRIBE_RUNS: dict[str, object] = {}
 # When /dub/abort last stopped each job (monotonic). A request clears only a
 # stop older than itself; one that lands while it starts up still applies.
 _ABORT_TIMES: dict[str, float] = {}
+# How often each job was stopped. Unlike the time above, never cleared by a retry.
+_ABORT_COUNTS: dict[str, int] = {}
 
 
 def _preload_pytorch_tts_asr() -> bool:
@@ -942,6 +946,7 @@ def dub_abort(job_id: str):
         # Time first: a claim on the event loop that sees the flag must also
         # see when it was set, or it would clear a Stop newer than itself.
         _ABORT_TIMES[job_id] = time.monotonic()
+        _ABORT_COUNTS[job_id] = _ABORT_COUNTS.get(job_id, 0) + 1
         job["aborted"] = True
     try:
         _kill_job_procs(job_id)
@@ -2164,6 +2169,7 @@ async def dub_transcribe_stream(
                     from services.asr_backend import (
                         ASRModelMissingError,
                         active_backend_id,
+                        asr_enabled,
                         asr_model_missing_detail,
                         asr_model_missing_error,
                         load_active_asr_backend,
@@ -2178,7 +2184,7 @@ async def dub_transcribe_stream(
                     # active backend still loads its own weights, so the preflight
                     # must run for them even when the pipe is present.
                     _missing = None
-                    _skip_preflight = (
+                    _skip_preflight = asr_enabled() and (
                         getattr(_model, "_asr_pipe", None) is not None
                         and active_backend_id() == "pytorch-whisper"
                     )
@@ -3207,9 +3213,50 @@ async def dub_transcribe_stream(
     )
 
 
+def _speech_choice() -> str:
+    """The chosen speech-to-text engine, model and options. Another choice is a new
+    transcription; unrelated settings must not restart a long one."""
+    from core import prefs
+
+    from services import asr_backend, performance_profiles
+
+    env = {key: value for key, value in os.environ.items() if "ASR_" in key}
+    chosen = json.dumps([
+        prefs.with_prefix("asr_"), env,
+        asr_backend.resolve_openai_compat_asr_base_url(),
+        asr_backend.resolve_openai_compat_asr_model(),
+        performance_profiles.chosen_tier("asr"),
+    ], sort_keys=True, default=str)
+    return hashlib.sha256(chosen.encode()).hexdigest()
+
+
 @router.post("/dub/transcribe/{job_id}")
-async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
-    """Legacy synchronous transcribe (kept for the headless CLI).
+async def dub_transcribe(
+    job_id: str, num_speakers: Optional[int] = None, request: Request = None,
+):
+    """Synchronous transcribe, for the headless CLI and the phone apps.
+
+    A phone that lost its connection joins its running pass, or collects the
+    finished transcript, by asking again (core/phone_work.py).
+    """
+    from core import phone_work
+
+    run_token = object()
+
+    def _wanted() -> bool:
+        job = _get_job(job_id) or {}
+        return not job.get("aborted") and _TRANSCRIBE_RUNS.get(job_id, run_token) is run_token
+
+    return await phone_work.run_once(
+        request, lambda: f"dub-transcribe:{job_id}:{num_speakers}:{_speech_choice()}",
+        lambda: _transcribe_job(job_id, num_speakers, run_token),
+        keep_s=6 * 3600, joinable=_wanted,
+        fresh=lambda result: (_get_job(job_id) or {}).get("segments") == result["segments"],
+    )
+
+
+async def _transcribe_job(job_id: str, num_speakers: Optional[int], run_token: object):
+    """Transcribe the whole job in one pass and store the result on it.
 
     `num_speakers` mirrors the SSE endpoint's query param (same 1–20 clamp):
     an exact speaker count forwarded to pyannote, or cycled by the silence-gap
@@ -3232,7 +3279,6 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
     start_rev = segments_revision(job)
     # Claimed before the preflight awaits below, so a cancel that lands while
     # models load is kept, and released on every exit.
-    run_token = object()
     stopped = _claim_transcription(job_id, job, run_token, started)
     try:
         # Committed with the segments. This pass cuts no voice references, and the
@@ -3259,10 +3305,11 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
         # backend (its sole consumer), so it only skips the preflight there.
         from services.asr_backend import (
             active_backend_id,
+            asr_enabled,
             asr_model_missing_detail,
             asr_model_missing_error,
         )
-        if not (getattr(_model, "_asr_pipe", None) is not None
+        if not (asr_enabled() and getattr(_model, "_asr_pipe", None) is not None
                 and active_backend_id() == "pytorch-whisper"):
             missing = await asyncio.to_thread(asr_model_missing_error)
             if missing is not None:

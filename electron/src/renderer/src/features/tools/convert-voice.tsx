@@ -3,7 +3,7 @@ import { createGenerationSession } from './generation-session';
 import { useConversion, setConversion } from './conversion-state';
 import { Link } from '@tanstack/react-router';
 import { MediaInput } from './media-input';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftRightIcon, MicIcon, SquareIcon } from 'lucide-react';
@@ -21,6 +21,8 @@ import { useEngines } from '@/hooks/use-engines';
 import { useProfiles } from '@/hooks/use-profiles';
 import { useRecording } from '@/hooks/use-recording';
 import { ApiError, apiPath, describeError } from '@/lib/api/client';
+import { ASR_DISABLED } from '@/lib/speech-to-text';
+import { EnableSpeechToTextButton } from '@/components/speech-to-text-off';
 import {
   convertSinging,
   convertSpeech,
@@ -35,7 +37,7 @@ import { revokeObjectUrl } from '@/lib/audio/object-url';
 const VIDEO_PATTERN = /\.(mp4|mov|m4v|mkv)$/i;
 const isVideoFile = (file: File | null) => !!file && VIDEO_PATTERN.test(file.name);
 
-export const convertSession = createGenerationSession({ needsModel: false });
+export const convertSession = createGenerationSession({ needsModel: false, speechOff: false });
 
 export function ConvertVoice() {
   const { t } = useTranslation();
@@ -85,7 +87,7 @@ export function ConvertVoice() {
   const setLanguage = (value: string) => setConversion('language', value);
   const setResult = (value: ConvertResult | null) => setConversion('result', value);
   const [sourceUrl, setSourceUrl] = useState('');
-  const { needsModel, error, request } = convertSession.useSession();
+  const { needsModel, speechOff, error, request } = convertSession.useSession();
   const [monitoring, setMonitoring] = useState(false);
   const busy = !!request || monitoring;
   const patch = convertSession.patch;
@@ -93,7 +95,7 @@ export function ConvertVoice() {
     convertSession.request?.abort();
     patch({ request: null, error: '' });
     setResult(null);
-    patch({ needsModel: false });
+    patch({ needsModel: false, speechOff: false });
   };
   const ingest = (next: File) => {
     if (
@@ -138,7 +140,7 @@ export function ConvertVoice() {
     const finishTranscription =
       singing || keepDelivery ? () => {} : beginAppActivity('transcription');
     const finishSynthesis = beginAppActivity('synthesis');
-    patch({ needsModel: false });
+    patch({ needsModel: false, speechOff: false });
     setResult(null);
     try {
       const converted = singing
@@ -154,6 +156,7 @@ export function ConvertVoice() {
         const code =
           detail && typeof detail === 'object' && 'error' in detail ? detail.error : null;
         patch({
+          speechOff: code === ASR_DISABLED,
           needsModel: code === 'asr_model_missing' || code === 'voice_conversion_engine_missing',
         });
         patch({ error: describeError(e) });
@@ -163,6 +166,19 @@ export function ConvertVoice() {
       finishSynthesis();
       convertSession.finish(controller);
     }
+  };
+  // Enabling takes a moment: a changed input clears `speechOff` meanwhile, and a
+  // refused run on the new input must not be retried with the old one. Leaving
+  // the page drops the retry too.
+  const latest = useRef<{ run: () => Promise<void>; speechOff: boolean } | null>(null);
+  useEffect(() => {
+    latest.current = { run, speechOff };
+    return () => {
+      latest.current = null;
+    };
+  });
+  const retryEnabled = () => {
+    if (latest.current?.speechOff) void latest.current.run();
   };
   return (
     <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">
@@ -367,7 +383,9 @@ export function ConvertVoice() {
           fallback={error}
           onDismiss={() => patch({ error: '' })}
           action={
-            needsModel ? (
+            speechOff ? (
+              <EnableSpeechToTextButton onEnabled={retryEnabled} />
+            ) : needsModel ? (
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   to="/settings/models/$family"

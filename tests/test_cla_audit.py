@@ -1,6 +1,8 @@
 """Unit tests for scripts/cla_audit.py (who has code at HEAD but no CLA)."""
 from __future__ import annotations
 
+import argparse
+import os
 import collections
 import importlib.util
 import json
@@ -173,7 +175,8 @@ def test_head_file_inventory_excludes_gitlinks_and_uncommitted_files(tmp_path, m
     git("init", "-q")
     git("config", "user.name", "Audit Test")
     git("config", "user.email", "audit@example.com")
-    unusual = "tab\tand\nnewline.py"
+    # Names Git quotes in plain listings; Windows forbids control characters.
+    unusual = "caf\u00e9 \u00fcber.py" if os.name == "nt" else "tab\tand\nnewline.py"
     (tmp_path / unusual).write_text("retained source\n")
     (tmp_path / "sample.wav").write_bytes(b"audio")
     git("add", ".")
@@ -187,3 +190,22 @@ def test_head_file_inventory_excludes_gitlinks_and_uncommitted_files(tmp_path, m
     monkeypatch.setattr(audit, "REPO", tmp_path)
     assert audit.tracked_text_files() == [unusual]
     assert sum(audit.blame(unusual).values()) == 1
+
+
+def test_the_report_prints_on_a_console_that_lacks_a_character(monkeypatch):
+    """Windows consoles often use cp1252, which has no Greek letters."""
+    import io
+
+    written = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(written, encoding="cp1252"))
+    monkeypatch.setattr(sys, "argv", ["cla_audit"])
+
+    def stop_after_a_name():
+        print("\u03bb@example.com")
+        raise SystemExit
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", lambda _self: stop_after_a_name())
+    with pytest.raises(SystemExit):
+        audit.main()
+    sys.stdout.flush()
+    assert written.getvalue().strip() == b"\\u03bb@example.com"

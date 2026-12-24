@@ -123,12 +123,16 @@ def _family_payload(family: str, module):
             backend["capabilities"] = tts_engine_capabilities(backend)
             backend.pop("catalogue_language_codes", None)
             backend.pop("supports_instruct", None)
-    return {
+    payload = {
         "active": active,
         "active_model": model,
         "env_override": bool(os.environ.get(f"OMNIVOICE_{family.upper()}_BACKEND")),
         "backends": backends,
     }
+    if family == "asr":
+        # The user's switch (#4959); the selection above is kept while it is off.
+        payload["enabled"] = asr_backend.asr_enabled()
+    return payload
 
 def _is_hf_repo_id(value: str) -> bool:
     """Validate the route's ``owner/repo`` contract in bounded time."""
@@ -187,6 +191,18 @@ def engine_disk_usage(engine_id: str):
 @router.get("/engines/asr")
 def list_asr_backends():
     return _family_payload("asr", asr_backend)
+
+
+class AsrEnabledRequest(BaseModel):
+    enabled: bool
+
+
+@router.post("/engines/asr/enabled", dependencies=[Depends(require_admin)])
+def set_asr_enabled(req: AsrEnabledRequest):
+    """Turn speech to text on or off. Off frees loaded recognizers and refuses
+    new work with ``asr_disabled``; model files and the selection are kept."""
+    asr_backend.set_asr_enabled(req.enabled)
+    return {"enabled": asr_backend.asr_enabled()}
 
 
 @router.get("/engines/llm")

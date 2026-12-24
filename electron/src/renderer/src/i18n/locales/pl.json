@@ -498,7 +498,8 @@
     "failed": "Nie można zmienić silnika. Spróbuj ponownie.",
     "empty": "Brak jeszcze silników i modeli w tej kategorii.",
     "modelsInstalled": "Zainstalowano {{installed}} z {{count}}",
-    "dictation_enabled": "Włącz dyktowanie"
+    "dictation_enabled": "Włącz dyktowanie",
+    "asr_enabled": "Włącz zamianę mowy na tekst"
   },
   "modelMaintenance": {
     "freeSpace": "Zwolnij jeszcze {{size}} na potrzeby instalacji.",
@@ -1218,6 +1219,7 @@
     "data_move_error_rollback_incomplete": "Przenoszenie nie powiodło się. Oryginalne dane zachowano, ale VoiceStudio nie zdołało zakończyć przywracania. Sprawdź silnik i miejsce docelowe, zanim spróbujesz ponownie z pustym folderem.",
     "data_move_error_target_not_empty": "Wybierz pusty folder, aby nie można było przepisać istniejących plików.",
     "data_move_error_nested_path": "Wybierz folder poza bieżącym folderem danych VoiceStudio.",
+    "data_move_error_inside_app_folder": "Ten folder znajduje się w folderze samej aplikacji, który aktualizacje zastępują. Wybierz inne miejsce.",
     "data_move_error_insufficient_space": "Ten napęd nie ma wystarczająco dużo wolnego miejsca do przemieszczania się.",
     "data_move_error_local_only": "Dane można przenosić tylko dla lokalnego silnika.",
     "data_move_error_backend_not_managed": "Zamknij oddzielnie uruchomiony backend, a następnie pozwól VoiceStudio uruchomić go przed przenoszeniem danych.",
@@ -2762,6 +2764,7 @@
     "free_space": "{{free}} GiB wolnego miejsca na tym dysku; środowisko uruchomieniowe wymaga co najmniej {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "Zamiana mowy na tekst jest wyłączona.",
     "add_file": "Dodaj plik modelu…",
     "message": "Nie zainstalowano modelu zamiany mowy na tekst — ta funkcja wymaga go do transkrypcji dźwięku.",
     "download": "Pobierz {{label}}",

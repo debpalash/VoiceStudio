@@ -165,6 +165,19 @@
     "title": "ArgosPackRequest",
     "type": "object"
    },
+   "AsrEnabledRequest": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "enabled"
+    ],
+    "title": "AsrEnabledRequest",
+    "type": "object"
+   },
    "AttestationBody": {
     "properties": {
      "basis": {
@@ -16515,7 +16528,7 @@
   },
   "/dub/transcribe/{job_id}": {
    "post": {
-    "description": "Legacy synchronous transcribe (kept for the headless CLI).\n\n`num_speakers` mirrors the SSE endpoint's query param (same 1\u201320 clamp):\nan exact speaker count forwarded to pyannote, or cycled by the silence-gap\nheuristic when pyannote is unavailable. None \u2192 auto-detect.",
+    "description": "Synchronous transcribe, for the headless CLI and the phone apps.\n\nA phone that lost its connection joins its running pass, or collects the\nfinished transcript, by asking again (core/phone_work.py).",
     "operationId": "dub_transcribe_dub_transcribe__job_id__post",
     "parameters": [
      {
@@ -16569,6 +16582,7 @@
   },
   "/dub/translate": {
    "post": {
+    "description": "Translate a dub's lines. A phone that lost its connection joins its\nrunning translation, or collects the result, by asking again.",
     "operationId": "dub_translate_dub_translate_post",
     "requestBody": {
      "content": {
@@ -18770,6 +18784,43 @@
      }
     },
     "summary": "List Asr Backends"
+   }
+  },
+  "/engines/asr/enabled": {
+   "post": {
+    "description": "Turn speech to text on or off. Off frees loaded recognizers and refuses\nnew work with ``asr_disabled``; model files and the selection are kept.",
+    "operationId": "set_asr_enabled_engines_asr_enabled_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AsrEnabledRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Asr Enabled"
    }
   },
   "/engines/audiocpp/runtime/install": {

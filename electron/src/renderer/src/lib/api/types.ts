@@ -124,6 +124,8 @@ export interface EngineFamilyState {
   backends: EngineBackend[];
   active: string | null;
   env_override?: string | null;
+  /** Speech to text only: false while the user has it turned off. */
+  enabled?: boolean;
 }
 
 export interface EnginesResponse {

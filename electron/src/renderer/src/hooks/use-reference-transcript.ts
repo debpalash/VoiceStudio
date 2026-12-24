@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiJson, ApiError } from '@/lib/api/client';
+import { ASR_DISABLED } from '@/lib/speech-to-text';
 import { cloneSettingsStore, setCloneSetting } from '@/lib/store/clone-settings';
 import { beginAppActivity } from '@/lib/app-activity';
 
@@ -27,7 +28,9 @@ export function useReferenceTranscript(
   file: File | null,
   { skip = false, identity = file }: { skip?: boolean; identity?: File | null } = {},
 ) {
-  const [state, setState] = useState<'idle' | 'busy' | 'ready' | 'unavailable' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'busy' | 'ready' | 'unavailable' | 'off' | 'failed'>(
+    'idle',
+  );
   const [attempt, setAttempt] = useState(0);
   // The model the backend offers when none is installed (hardware-aware).
   const [recommended, setRecommended] = useState<RecommendedAsrModel | null>(null);
@@ -88,7 +91,12 @@ export function useReferenceTranscript(
               ? { repo_id: offer.repo_id, label: offer.label, size_gb: Number(offer.size_gb) || 0 }
               : null,
           );
-          setState(missing ? 'unavailable' : 'failed');
+          const off =
+            detail &&
+            typeof detail === 'object' &&
+            'error' in detail &&
+            detail.error === ASR_DISABLED;
+          setState(off ? 'off' : missing ? 'unavailable' : 'failed');
         }
       } finally {
         finishActivity();

@@ -944,7 +944,8 @@
     "failed": "Nu am putut schimba motorul. Încearcă din nou.",
     "empty": "Nu există încă motoare sau modele pentru această familie.",
     "modelsInstalled": "{{installed}} din {{count}} instalate",
-    "dictation_enabled": "Activarea funcției dictare"
+    "dictation_enabled": "Activarea funcției dictare",
+    "asr_enabled": "Activează vorbirea în text"
   },
   "modelMaintenance": {
     "freeSpace": "Eliberează încă {{size}} pentru instalare.",
@@ -1441,6 +1442,7 @@
     "data_move_error_rollback_incomplete": "Mutarea a eșuat. Datele originale au fost păstrate, dar VoiceStudio recuperarea nu a putut fi finalizată. Verificați motorul și destinația înainte de a încerca din nou cu un folder gol.",
     "data_move_error_target_not_empty": "Alegeți un folder gol, astfel încât fișierele existente să nu poată fi suprascrise.",
     "data_move_error_nested_path": "Alegeţi un folder în afara folderului curent de date VoiceStudio.",
+    "data_move_error_inside_app_folder": "Acest folder se află în folderul aplicației, pe care actualizările îl înlocuiesc. Alegeți alt loc.",
     "data_move_error_insufficient_space": "Această unitate nu are suficient spațiu liber pentru mutare.",
     "data_move_error_local_only": "Datele pot fi mutate numai pentru motorul local.",
     "data_move_error_backend_not_managed": "Închideți backend-ul pornit separat, apoi lăsați VoiceStudio să pornească înainte de a muta datele.",
@@ -2843,6 +2845,7 @@
     "free_space": "{{free}} GiB liber pe această unitate; cel puțin {{needed}} GiB necesar pentru timpul de execuție"
   },
   "asr_missing": {
+    "off": "Conversia vorbirii în text este dezactivată.",
     "add_file": "Adaugă fișier de model…",
     "message": "Nu este instalat niciun model de vorbire în text — această caracteristică are nevoie de unul pentru a transcrie audio.",
     "download": "Descarcă {{label}}",

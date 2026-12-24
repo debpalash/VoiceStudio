@@ -1250,6 +1250,8 @@ def _reference_asr_identity() -> str:
     try:
         from services import asr_backend as ab
 
+        if not ab.asr_enabled():
+            return "none"
         parts = []
         if ab.asr_model_missing_error() is None:
             backend = ab.active_backend_id()
@@ -2043,6 +2045,9 @@ class OmniVoiceBackend(TTSBackend):
     @classmethod
     def is_available(cls) -> tuple[bool, str]:
         try:
+            from core.speechbrain_compat import install as harden_speechbrain
+
+            harden_speechbrain()
             import omnivoice.models.omnivoice  # noqa: F401
             return True, "ready"
         except Exception as e:

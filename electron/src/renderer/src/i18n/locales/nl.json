@@ -486,7 +486,8 @@
     "failed": "De engine kon niet worden gewijzigd. Probeer opnieuw.",
     "empty": "Nog geen engines of modellen voor deze categorie.",
     "modelsInstalled": "{{installed}} van {{count}} geïnstalleerd",
-    "dictation_enabled": "Dicteren inschakelen"
+    "dictation_enabled": "Dicteren inschakelen",
+    "asr_enabled": "Spraak naar tekst inschakelen"
   },
   "modelMaintenance": {
     "freeSpace": "Maak nog {{size}} vrij voor de installatie.",
@@ -1196,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "Het verplaatsen is mislukt. Je oorspronkelijke gegevens zijn behouden, maar VoiceStudio kon het herstel niet voltooien. Controleer de engine en de bestemming voordat je het opnieuw probeert met een lege map.",
     "data_move_error_target_not_empty": "Kies een lege map zodat bestaande bestanden niet kunnen worden overschreven.",
     "data_move_error_nested_path": "Kies een map buiten de huidige VoiceStudio-datamap.",
+    "data_move_error_inside_app_folder": "Deze map staat in de map van de app zelf, die bij updates wordt vervangen. Kies een andere plek.",
     "data_move_error_insufficient_space": "Die schijf heeft niet genoeg ruimte om te verhuizen.",
     "data_move_error_local_only": "Gegevens kunnen alleen worden verplaatst voor de lokale motor.",
     "data_move_error_backend_not_managed": "Sluit de aparte start backend, laat VoiceStudio het dan starten voordat je gegevens verplaatst.",
@@ -2722,6 +2724,7 @@
     "free_space": "{{free}} GiB vrij op deze schijf; minstens {{needed}} GiB nodig voor de runtime"
   },
   "asr_missing": {
+    "off": "Spraak naar tekst is uitgeschakeld.",
     "add_file": "Modelbestand toevoegen…",
     "message": "Er is geen spraak-naar-tekstmodel geïnstalleerd — deze functie heeft er een nodig om audio te transcriberen.",
     "download": "{{label}} downloaden",

@@ -42,7 +42,12 @@ export function ModelsDirectorySettings() {
       client.setQueryData(queryKey, next);
       await client.invalidateQueries({ queryKey });
     } catch (cause) {
-      setError(describeError(cause));
+      const detail = describeError(cause);
+      setError(
+        detail.includes('inside_app_folder')
+          ? t('settings.data_move_error_inside_app_folder')
+          : detail,
+      );
     } finally {
       setBusy(false);
     }

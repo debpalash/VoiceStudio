@@ -353,10 +353,10 @@ def classified_request_detail(message: str) -> dict[str, str] | None:
     class qualifies, so a class added to the taxonomy needs no route change.
     Values are VoiceStudio-owned constants only — never ``message`` itself.
     """
-    from core.failure import classify, public_hint_for_topic
+    from core.failure import classify, public_hint_for_failure
 
     topic = classify(message)
-    hint = public_hint_for_topic(topic) if topic else ""
+    hint = public_hint_for_failure(topic, message) if topic else ""
     if not hint:
         return None
     return {"docs_topic": topic, "message": hint, "hint": hint}
@@ -393,13 +393,13 @@ def public_exception_response(error: BaseException, *, fallback: str) -> dict[st
     identifies them. ``classify`` still accepts a plain string, so this is the
     only behavior that changes.
     """
-    from core.failure import _CONTEXT_FREE_HINT_CLASSES, classify, public_hint_for_topic
+    from core.failure import _CONTEXT_FREE_HINT_CLASSES, classify, public_hint_for_failure
 
     try:
         topic = classify(error)
         if topic and topic not in _CONTEXT_FREE_HINT_CLASSES and topic != "HF_MIRROR_UNREACHABLE":
             topic = ""
-        hint = public_hint_for_topic(topic) if topic else ""
+        hint = public_hint_for_failure(topic, error) if topic else ""
     except Exception:
         topic = ""
         hint = ""

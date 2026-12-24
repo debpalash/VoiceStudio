@@ -88,13 +88,18 @@ def test_unrelated_errno_2_failures_keep_their_own_class():
 # ── and it is prevented in the first place ───────────────────────────────
 
 
+# Any other name is published through the shared shim directory instead, where
+# these empty files would then pass for ffmpeg in every later test.
+EXE = ".exe" if os.name == "nt" else ""
+
+
 def test_the_resolved_binaries_are_published_on_PATH(monkeypatch, tmp_path):
     """The half that stops the failure happening: a dependency that shells out
     by bare name must find what `find_ffprobe()` already resolved."""
     bin_dir = tmp_path / "media"
     bin_dir.mkdir()
-    ffmpeg = bin_dir / "ffmpeg"
-    ffprobe = bin_dir / "ffprobe"
+    ffmpeg = bin_dir / f"ffmpeg{EXE}"
+    ffprobe = bin_dir / f"ffprobe{EXE}"
     ffmpeg.write_text("")
     ffprobe.write_text("")
 
@@ -116,8 +121,8 @@ def test_publishing_is_idempotent(monkeypatch, tmp_path):
     without bound."""
     bin_dir = tmp_path / "media"
     bin_dir.mkdir()
-    (bin_dir / "ffmpeg").write_text("")
-    monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: str(bin_dir / "ffmpeg"))
+    (bin_dir / f"ffmpeg{EXE}").write_text("")
+    monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: str(bin_dir / f"ffmpeg{EXE}"))
     monkeypatch.setattr(ffmpeg_utils, "find_ffprobe", lambda: None)
     monkeypatch.setenv("PATH", "/usr/bin")
 
@@ -133,10 +138,10 @@ def test_separate_directories_are_both_added(monkeypatch, tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     a.mkdir()
     b.mkdir()
-    (a / "ffmpeg").write_text("")
-    (b / "ffprobe").write_text("")
-    monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: str(a / "ffmpeg"))
-    monkeypatch.setattr(ffmpeg_utils, "find_ffprobe", lambda: str(b / "ffprobe"))
+    (a / f"ffmpeg{EXE}").write_text("")
+    (b / f"ffprobe{EXE}").write_text("")
+    monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: str(a / f"ffmpeg{EXE}"))
+    monkeypatch.setattr(ffmpeg_utils, "find_ffprobe", lambda: str(b / f"ffprobe{EXE}"))
     monkeypatch.setenv("PATH", "/usr/bin")
 
     assert sorted(ffmpeg_utils.ensure_media_tools_on_path()) == sorted([str(a), str(b)])
@@ -189,8 +194,8 @@ def test_the_published_paths_are_not_logged(monkeypatch, tmp_path, caplog):
 
     bin_dir = tmp_path / "Users" / "alice" / "media"
     bin_dir.mkdir(parents=True)
-    (bin_dir / "ffmpeg").write_text("")
-    monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: str(bin_dir / "ffmpeg"))
+    (bin_dir / f"ffmpeg{EXE}").write_text("")
+    monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: str(bin_dir / f"ffmpeg{EXE}"))
     monkeypatch.setattr(ffmpeg_utils, "find_ffprobe", lambda: None)
     monkeypatch.setenv("PATH", "/usr/bin")
 

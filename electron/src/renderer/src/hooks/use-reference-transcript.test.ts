@@ -169,3 +169,9 @@ it('withdraws automatic text after remount when the original needs trimming', as
   renderHook(() => useReferenceTranscript(file, { skip: true }));
   expect(cloneSettingsStore.state.refText).toBe('');
 });
+
+it('keeps speech to text turned off apart from a missing model', async () => {
+  api.mockRejectedValueOnce(new ApiError(409, 'off', { detail: { error: 'asr_disabled' } }));
+  const { result } = renderHook(() => useReferenceTranscript(file));
+  await waitFor(() => expect(result.current.state).toBe('off'));
+});

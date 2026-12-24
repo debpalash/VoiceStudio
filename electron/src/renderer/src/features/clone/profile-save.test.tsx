@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -110,4 +111,15 @@ it('offers a one-click install of the recommended speech-to-text model', () => {
   expect(mock.start).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'referenceAsr.install' }));
   expect(mock.start).toHaveBeenCalledOnce();
+});
+
+it('says speech to text is turned off instead of offering a model', () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <OptionalDetails transcription={{ state: 'off', recommended: null, retry: vi.fn() }} />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText('asr_missing.off')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'modelSettings.asr_enabled' })).toBeInTheDocument();
+  expect(screen.queryByText('asr_missing.message')).toBeNull();
 });

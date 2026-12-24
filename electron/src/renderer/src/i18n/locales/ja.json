@@ -486,7 +486,8 @@
     "failed": "エンジンを変更できませんでした。再試行してください。",
     "empty": "このカテゴリのエンジンやモデルはまだありません。",
     "modelsInstalled": "{{count}} 個中 {{installed}} 個をインストール済み",
-    "dictation_enabled": "音声入力を有効にする"
+    "dictation_enabled": "音声入力を有効にする",
+    "asr_enabled": "音声の文字起こしを有効にする"
   },
   "modelMaintenance": {
     "freeSpace": "インストールするには、あと {{size}} の空き容量が必要です。",
@@ -1196,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "移動に失敗しました。元のデータは保持されていますが、VoiceStudio は復旧を完了できませんでした。空のフォルダーで再試行する前に、エンジンと移動先を確認してください。",
     "data_move_error_target_not_empty": "既存のファイルが書き換えられないように,空のフォルダを選択します.",
     "data_move_error_nested_path": "現在の VoiceStudio データフォルダの外のフォルダを選択します.",
+    "data_move_error_inside_app_folder": "このフォルダはアプリ自体のフォルダ内にあり、更新時に置き換えられます。別の場所を選択してください。",
     "data_move_error_insufficient_space": "そのドライブには移動する空間の余地がない.",
     "data_move_error_local_only": "データを移動するのは,局部エンジンのみです.",
     "data_move_error_backend_not_managed": "データを移動する前に,別々に起動したバックエンドを閉じて VoiceStudio を起動させてください.",
@@ -2722,6 +2724,7 @@
     "free_space": "このドライブの空き容量は {{free}} GiB です。実行環境には最低 {{needed}} GiB 必要です"
   },
   "asr_missing": {
+    "off": "音声の文字起こしはオフになっています。",
     "add_file": "モデルファイルを追加…",
     "message": "音声認識モデルがインストールされていません — この機能で文字起こしを行うにはモデルが必要です。",
     "download": "{{label}} をダウンロード",

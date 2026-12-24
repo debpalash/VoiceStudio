@@ -7,7 +7,7 @@ import logging
 import threading
 import types
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
 from fastapi.responses import JSONResponse
 
@@ -486,9 +486,43 @@ def _should_unload_nllb() -> bool:
         return True
 
 
+def _translation_key(req: TranslateRequest) -> str:
+    """Name what decides a translation, so only an identical one is reused.
+
+    Any settings write, stop of the job or newly measured speaking rate makes
+    the next request run again. That is broader than needed on purpose: listing
+    the settings that matter would go stale with the next one added.
+    """
+    import hashlib
+
+    from api.routers.dub_core import _ABORT_COUNTS
+    from core import change_hooks
+
+    environment = sorted(kv for kv in os.environ.items() if kv[0].startswith("TRANSLATE_"))
+    parts = (
+        req.model_dump_json(), _resolve_source_lang(req), change_hooks.revision(), environment,
+        _ABORT_COUNTS.get(req.job_id or "", 0), sorted(_measured_rates(req).items()),
+    )
+    return "dub-translate:" + hashlib.sha256(repr(parts).encode()).hexdigest()
+
+
 @router.post("/dub/translate")
 @consumer_generation
-async def dub_translate(req: TranslateRequest):
+async def dub_translate(req: TranslateRequest, request: Request = None):
+    """Translate a dub's lines. A phone that lost its connection joins its
+    running translation, or collects the result, by asking again."""
+    from core import phone_work
+
+    return await phone_work.run_once(
+        request, lambda: _translation_key(req),
+        lambda: _translate_dub(req),
+        keep_s=15 * 60,
+        keep=lambda result: isinstance(result, dict) and not any(
+            row.get("error") for row in result.get("translated") or ()),
+    )
+
+
+async def _translate_dub(req: TranslateRequest):
     from core import diagnostic_reports
     diagnostic_epoch = diagnostic_reports.inherited_grant()
 
@@ -1308,12 +1342,15 @@ def _measured_rates(req) -> dict[str, float]:
     their slot (Lip sync does that); the rest use the language table.
     """
     try:
+        from core.language_variants import split_target
         from services.duration_planner import calibrate_cps
         from services.omnivoice_runner import effective_engine_id
         from services.tts_backend import active_backend_id, get_backend_class
 
         job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
-        records = ((job or {}).get("seg_natural_durs_by_lang") or {}).get(req.target_lang) or {}
+        # Renders are recorded under the base language: the request may still name a dialect.
+        language = split_target(req.target_lang)[0]
+        records = ((job or {}).get("seg_natural_durs_by_lang") or {}).get(language) or {}
         if not records:
             return {}
         engine = effective_engine_id(active_backend_id())

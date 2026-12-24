@@ -937,7 +937,8 @@
     "failed": "Hawezi kubadili injini. Kujaribu tena.",
     "empty": "Hakuna injini au mifano kwa familia hii bado.",
     "modelsInstalled": "{{installed}} ya {{count}} imewekwa",
-    "dictation_enabled": "Kuwezesha kuandika"
+    "dictation_enabled": "Kuwezesha kuandika",
+    "asr_enabled": "Washa kubadilisha sauti kuwa maandishi"
   },
   "modelMaintenance": {
     "freeSpace": "Ongeza nafasi ya {{size}} ili usakinishe.",
@@ -1430,6 +1431,7 @@
     "data_move_error_rollback_incomplete": "hoja kushindwa. data yako ya awali ilikuwa kuhifadhiwa, lakini VoiceStudio hakuweza kumaliza kurejesha. Angalia injini na marudio kabla ya kujaribu tena na folder tupu.",
     "data_move_error_target_not_empty": "Chagua folder tupu hivyo faili zilizopo haziwezi kuandikwa juu.",
     "data_move_error_nested_path": "Chagua folda nje ya sasa VoiceStudio data folder.",
+    "data_move_error_inside_app_folder": "Folda hii iko ndani ya folda ya programu yenyewe, ambayo masasisho huibadilisha. Chagua mahali pengine.",
     "data_move_error_insufficient_space": "Hiyo gari haina nafasi ya kutosha bure kwa ajili ya kusonga.",
     "data_move_error_local_only": "Data inaweza kuhamishwa tu kwa injini ya ndani.",
     "data_move_error_backend_not_managed": "Kufunga backend tofauti kuanza, kisha hebu VoiceStudio kuanza kabla ya kusonga data.",
@@ -2823,6 +2825,7 @@
     "free_space": "{{free}} GiB bure juu ya gari hili; angalau {{needed}} GiB inahitajika kwa ajili ya runtime"
   },
   "asr_missing": {
+    "off": "Kubadilisha sauti kuwa maandishi kumezimwa.",
     "add_file": "Ongeza faili ya modeli…",
     "message": "Hakuna mfano wa mazungumzo-kwa-maandishi umewekwa - kipengele hiki kinahitaji moja kwa kuandika sauti.",
     "download": "Kujifunza {{label}}",

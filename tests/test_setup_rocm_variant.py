@@ -135,6 +135,8 @@ def test_launcher_never_resyncs(variant):
         "console.log(JSON.stringify({run: m.uvRunArgs(process.env), base: m.uvicornArgs({})}));"
     )
     env = {"PATH": os.environ["PATH"]}
+    if "SYSTEMROOT" in os.environ:  # Node aborts at startup without it on Windows
+        env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
     if variant is not None:
         env["OMNIVOICE_TORCH_VARIANT"] = variant
     res = subprocess.run(["node", "--input-type=module", "-e", code], cwd=REPO, env=env,

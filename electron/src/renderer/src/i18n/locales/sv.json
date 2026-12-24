@@ -486,7 +486,8 @@
     "failed": "Kunde inte byta motor. Försök igen.",
     "empty": "Inga motorer eller modeller för den här kategorin ännu.",
     "modelsInstalled": "{{installed}} av {{count}} installerade",
-    "dictation_enabled": "Aktivera diktering"
+    "dictation_enabled": "Aktivera diktering",
+    "asr_enabled": "Aktivera tal till text"
   },
   "modelMaintenance": {
     "freeSpace": "Frigör ytterligare {{size}} för installationen.",
@@ -1196,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "Flytten misslyckades. Dina ursprungliga data har sparats, men VoiceStudio kunde inte slutföra återställningen. Kontrollera motorn och målplatsen innan du försöker igen med en tom mapp.",
     "data_move_error_target_not_empty": "Välj en tom mapp så att befintliga filer inte kan skrivas över.",
     "data_move_error_nested_path": "Välj en mapp utanför den aktuella VoiceStudio-datafilen.",
+    "data_move_error_inside_app_folder": "Den här mappen ligger i appens egen mapp, som uppdateringar ersätter. Välj en annan plats.",
     "data_move_error_insufficient_space": "Den där bilen har inte tillräckligt med utrymme för att flytta.",
     "data_move_error_local_only": "Data kan endast flyttas för den lokala motorn.",
     "data_move_error_backend_not_managed": "Stäng separat startat backend, låt VoiceStudio sedan starta det innan du flyttar data.",
@@ -2722,6 +2724,7 @@
     "free_space": "{{free}} GiB ledigt på den här enheten; körmiljön behöver minst {{needed}} GiB"
   },
   "asr_missing": {
+    "off": "Tal till text är avstängt.",
     "add_file": "Lägg till modellfil…",
     "message": "Ingen tal-till-text-modell är installerad — den här funktionen behöver en för att transkribera ljud.",
     "download": "Ladda ner {{label}}",

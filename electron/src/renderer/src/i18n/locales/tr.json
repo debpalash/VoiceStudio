@@ -486,7 +486,8 @@
     "failed": "Motor değiştirilemedi. Tekrar deneyin.",
     "empty": "Bu kategori için henüz motor veya model yok.",
     "modelsInstalled": "{{count}} modelden {{installed}} tanesi yüklü",
-    "dictation_enabled": "Dikteyi etkinleştir"
+    "dictation_enabled": "Dikteyi etkinleştir",
+    "asr_enabled": "Sesten metne özelliğini etkinleştir"
   },
   "modelMaintenance": {
     "freeSpace": "Kurulum için {{size}} daha yer açın.",
@@ -1196,6 +1197,7 @@
     "data_move_error_rollback_incomplete": "Taşıma başarısız oldu. Özgün verileriniz korundu, ancak VoiceStudio kurtarmayı tamamlayamadı. Boş bir klasörle yeniden denemeden önce motoru ve hedefi kontrol edin.",
     "data_move_error_target_not_empty": "Var olan dosyaların üstü yazılamaz olması için boş bir klasör seçin.",
     "data_move_error_nested_path": "VoiceStudio veri klasörünün dışındaki bir klasör seçin.",
+    "data_move_error_inside_app_folder": "Bu klasör, güncellemelerin değiştirdiği uygulama klasörünün içinde. Başka bir yer seçin.",
     "data_move_error_insufficient_space": "Bu sürücünün taşınmak için yeterli boş alanı yok.",
     "data_move_error_local_only": "Veriler sadece yerel motor için taşınabilir.",
     "data_move_error_backend_not_managed": "Ayrı başlatılmış arka uçunu kapatın, sonra VoiceStudio'nun verileri taşımadan önce başlatmasına izin verin.",
@@ -2722,6 +2724,7 @@
     "free_space": "Bu sürücüde {{free}} GiB boş alan var; çalışma ortamı için en az {{needed}} GiB gerekli"
   },
   "asr_missing": {
+    "off": "Sesten metne özelliği kapalı.",
     "add_file": "Model dosyası ekle…",
     "message": "Yüklü bir konuşmadan metne modeli yok — bu özellik sesi yazıya dökmek için bir model gerektirir.",
     "download": "{{label}} indir",

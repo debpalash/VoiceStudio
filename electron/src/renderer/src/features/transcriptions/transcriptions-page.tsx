@@ -6,6 +6,11 @@ import { HistoryPreview, historyMatch } from './history-preview';
 import { TranscriptEditor } from './transcript-editor';
 import { TranscriptSegments } from './transcript-segments';
 import { LiveDictation } from './live-dictation';
+import {
+  EnableSpeechToTextButton,
+  SpeechToTextOff,
+  useSpeechToTextOff,
+} from '@/components/speech-to-text-off';
 import { DictationSetup } from './dictation-setup';
 import {
   formatTranscriptExport,
@@ -129,6 +134,7 @@ export function TranscriptionsPage() {
     refetchInterval: (query) =>
       mode === 'accurate' && query.state.data?.ready === false ? 15_000 : false,
   });
+  const speechToTextOff = useSpeechToTextOff();
   const fileReadiness = mode === 'accurate' ? accurateReadiness : dictationReadiness;
   const selectedModel = useMemo(() => {
     if (mode === 'fast') return dictation.data?.model?.label;
@@ -515,7 +521,18 @@ export function TranscriptionsPage() {
                     </>
                   )}
                 </div>
+                {mode === 'accurate' && speechToTextOff && (
+                  <div className="flex justify-center px-6 py-3">
+                    <SpeechToTextOff
+                      onEnabled={() => {
+                        live.enabled();
+                        void accurateReadiness.refetch();
+                      }}
+                    />
+                  </div>
+                )}
                 {mode === 'accurate' &&
+                  !speechToTextOff &&
                   !accurateReadiness.data?.ready &&
                   !accurateReadiness.isPending && (
                     <div className="border-b border-border/50 px-6 py-3">
@@ -651,12 +668,17 @@ export function TranscriptionsPage() {
                   <span>
                     {liveState.stage === 'error'
                       ? t(
-                          liveState.issue === 'model'
-                            ? 'transcriptions.missing_model'
-                            : 'transcriptions.failed',
+                          liveState.issue === 'off'
+                            ? 'asr_missing.off'
+                            : liveState.issue === 'model'
+                              ? 'transcriptions.missing_model'
+                              : 'transcriptions.failed',
                         )
                       : t('capture.no_speech')}
                   </span>
+                  {liveState.issue === 'off' && (
+                    <EnableSpeechToTextButton onEnabled={live.enabled} />
+                  )}
                   {liveState.issue === 'model' && <SetUpLink family="dictation" />}
                   {liveState.stage === 'error' && liveState.text && (
                     <Button
@@ -882,7 +904,11 @@ export function TranscriptionsPage() {
             {player && selected?.id === player.id && (
               <div className="shrink-0 border-t border-border/50 p-4">
                 <p className="mb-2 truncate text-xs text-muted-foreground">{player.name}</p>
-                <WaveformPlayer key={player.url} src={player.url} source="transcription-reference" />
+                <WaveformPlayer
+                  key={player.url}
+                  src={player.url}
+                  source="transcription-reference"
+                />
               </div>
             )}
           </section>

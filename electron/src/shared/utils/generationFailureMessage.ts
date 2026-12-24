@@ -23,6 +23,8 @@ export function generationFailureMessage(
   }
   // Voice conversion uses the error field for its structured failures.
   switch ((value as { error?: unknown }).error) {
+    case 'asr_disabled':
+      return translate('asr_missing.off');
     case 'singing_rvc_busy':
       return translate('modelSettings.localModelBusy');
     case 'singing_conversion_timeout':
@@ -39,5 +41,18 @@ export function generationFailureMessage(
   }
   // Every diagnosed class has a catalog message (failureCatalog.ts).
   const topic = (value as { docs_topic?: unknown }).docs_topic;
+  // The same class covers "no model installed" and "turned off by the user";
+  // only the backend's own sentence tells them apart.
+  if (topic === 'REFERENCE_STT_MISSING' && saysSpeechToTextIsOff(value))
+    return translate('asr_missing.off');
   return isFailureTopic(topic) ? translate(FAILURE_CATALOG[topic].messageKey) : undefined;
+}
+
+/** Part of `_ReferenceAsrTurnedOff`'s sentence (omnivoice/models/omnivoice.py). */
+const SPEECH_TO_TEXT_OFF = 'because speech to text is turned off';
+
+function saysSpeechToTextIsOff(value: object): boolean {
+  return Object.values(value).some(
+    (part) => typeof part === 'string' && part.toLowerCase().includes(SPEECH_TO_TEXT_OFF),
+  );
 }
