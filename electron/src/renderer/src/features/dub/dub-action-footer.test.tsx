@@ -54,10 +54,7 @@ it.each([
 
 it.each([
   [{ batchTranslationBlock: 'set up a translator' }, 'set up a translator'],
-  [
-    { batchTranslationsReady: false, textReady: false, text: ' ' },
-    'disabledReason.text_required',
-  ],
+  [{ batchTranslationsReady: false, textReady: false, text: ' ' }, 'disabledReason.text_required'],
 ])('says why several languages cannot be generated: %o', (props, reason) => {
   const { batch, changed } = show(props);
   expect(batch).toBeDisabled();
