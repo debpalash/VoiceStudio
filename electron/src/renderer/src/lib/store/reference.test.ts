@@ -10,6 +10,7 @@ import {
   selectReferenceVariant,
   clearReference,
   referenceStore,
+  reserveReference,
   selectCloneProfile,
   setReferenceFile,
 } from './reference';
@@ -35,6 +36,35 @@ afterEach(() => {
 });
 
 describe('setReferenceFile', () => {
+  it('commits an already probed clip synchronously', () => {
+    const f = file();
+    void setReferenceFile(f, 12);
+    expect(referenceStore.state).toMatchObject({ file: f, durationSeconds: 12 });
+    expect(referenceStore.state.pending).toBeUndefined();
+    expect(probeAudioDuration).not.toHaveBeenCalled();
+  });
+
+  it('ends a reservation when a saved voice is chosen or another clip is picked', async () => {
+    const first = reserveReference();
+    expect(first()).toBe(true);
+    const second = reserveReference();
+    expect([first(), second()]).toEqual([false, true]);
+    selectCloneProfile({ id: 'p1' } as Parameters<typeof selectCloneProfile>[0]);
+    expect(second()).toBe(false);
+  });
+
+  it('retires an in-flight probe without leaving the reference pending', async () => {
+    let finish!: (seconds: number) => void;
+    probeAudioDuration.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const older = setReferenceFile(file('older.wav'));
+    expect(referenceStore.state.pending).toBe(true);
+    reserveReference();
+    expect(referenceStore.state.pending).toBeUndefined();
+    finish(5);
+    await older;
+    expect(referenceStore.state.file).toBeNull();
+  });
+
   it('accepts a short clip and deselects the saved voice', async () => {
     setCloneSetting('selectedProfileId', 'p1');
     setCloneSetting('language', 'French');

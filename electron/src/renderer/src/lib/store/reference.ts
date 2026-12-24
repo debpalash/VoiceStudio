@@ -50,6 +50,18 @@ export function clearReference(): void {
   replaceState(EMPTY);
 }
 
+/**
+ * Claim the reference for a clip still being checked or trimmed. The returned
+ * check turns false once any later pick, clear or saved voice takes over.
+ */
+export function reserveReference(): () => boolean {
+  const pick = ++latestPick;
+  // The superseded operation no longer owns the flag it would have cleared.
+  if (referenceStore.state.pending)
+    referenceStore.setState(({ pending: _pending, ...state }) => state);
+  return () => pick === latestPick;
+}
+
 /** Reference identity is independent of the script's output language. */
 export function selectCloneProfile(
   profile: Pick<Profile, 'id' | 'ref_text' | 'instruct' | 'language'>,
@@ -69,8 +81,13 @@ export function selectCloneProfile(
  * stops there); clips over CLONE_MAX_SECONDS are accepted with `tooLong`, and
  * the engine keeps as much of them as it can use (#2281). Picking a file
  * deselects any saved voice — exactly one of the two feeds `/generate`.
+ * Pass `knownSeconds` for a clip already probed: it is then committed
+ * synchronously, so no later pick can slip in between.
  */
-export async function setReferenceFile(file: File | null): Promise<SetReferenceResult> {
+export async function setReferenceFile(
+  file: File | null,
+  knownSeconds?: number | null,
+): Promise<SetReferenceResult> {
   const pick = ++latestPick;
   if (!file) {
     replaceState(EMPTY);
@@ -79,7 +96,10 @@ export async function setReferenceFile(file: File | null): Promise<SetReferenceR
   referenceStore.setState((state) => ({ ...state, pending: true }));
   let durationSeconds: number | null;
   try {
-    durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
+    durationSeconds =
+      knownSeconds === undefined
+        ? await probeAudioDuration(file, REF_HARD_MAX_SECONDS)
+        : knownSeconds;
   } finally {
     if (pick === latestPick) referenceStore.setState(({ pending: _pending, ...state }) => state);
   }

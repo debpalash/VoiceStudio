@@ -6,6 +6,7 @@ const mock = vi.hoisted(() => ({
   probes: new Map<string, (seconds: number) => void>(),
   toastWarning: vi.fn(),
   toastError: vi.fn(),
+  holdsReference: true,
   trim: null as null | {
     src: File;
     maxSeconds: number;
@@ -28,7 +29,10 @@ vi.mock('@/lib/audio/probe', () => ({
   probeAudioDuration: (file: File) =>
     new Promise<number>((resolve) => mock.probes.set(file.name, resolve)),
 }));
-vi.mock('@/lib/store/reference', () => ({ setReferenceFile: vi.fn() }));
+vi.mock('@/lib/store/reference', () => ({
+  setReferenceFile: vi.fn(),
+  reserveReference: () => () => mock.holdsReference,
+}));
 vi.mock('@/hooks/use-recording', () => ({ useRecording: vi.fn() }));
 vi.mock('@/components/recording-inputs', () => ({
   RecordingInputs: () => <div>recording inputs</div>,
@@ -44,6 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   mock.trim = null;
+  mock.holdsReference = true;
   mock.probes.clear();
   vi.clearAllMocks();
 });
@@ -102,7 +107,33 @@ it('hands the trimmed clip to the composer when there is no onAccept', async () 
   await act(async () => mock.probes.get('cut.wav')!(12));
   expect(setReferenceFile).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ name: 'cut.wav' }),
+    12,
   );
+});
+
+it('commits a composer clip with its probed length, so no second probe can reorder picks', async () => {
+  const { container } = render(<ReferenceSourcePicker />);
+  const input = container.querySelector('input[type="file"]')!;
+  fireEvent.change(input, { target: { files: [clip('first.wav')] } });
+  fireEvent.change(input, { target: { files: [clip('second.wav')] } });
+  await act(async () => mock.probes.get('first.wav')!(5));
+  expect(setReferenceFile).not.toHaveBeenCalled();
+  await act(async () => mock.probes.get('second.wav')!(6));
+  expect(setReferenceFile).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'second.wav' }),
+    6,
+  );
+});
+
+it('drops a clip when a saved voice was chosen while it was being checked', async () => {
+  const { container } = render(<ReferenceSourcePicker />);
+  fireEvent.change(container.querySelector('input[type="file"]')!, {
+    target: { files: [clip('slow.wav')] },
+  });
+  mock.holdsReference = false;
+  await act(async () => mock.probes.get('slow.wav')!(40));
+  expect(setReferenceFile).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('trimmer')).toBeNull();
 });
 
 it('trims a clip over the recommended length but lets it be kept whole', async () => {

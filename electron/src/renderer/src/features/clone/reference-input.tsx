@@ -10,7 +10,7 @@ import { useEngines } from '@/hooks/use-engines';
 import { CLONE_MAX_SECONDS, REF_HARD_MAX_SECONDS } from '@/lib/api/generate';
 import { probeAudioDuration } from '@/lib/audio/probe';
 import { referenceUsageNote } from '@/lib/reference-usage';
-import { setReferenceFile } from '@/lib/store/reference';
+import { reserveReference, setReferenceFile } from '@/lib/store/reference';
 import { cn } from '@/lib/utils';
 
 const ACCEPT = 'audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac,.webm';
@@ -33,6 +33,8 @@ const FULL_RATE_SOURCE_SECONDS = 600;
 interface PendingTrim {
   file: File;
   seconds: number;
+  /** False once a later pick or a saved voice replaced this one. */
+  isCurrent: () => boolean;
 }
 
 /**
@@ -56,9 +58,14 @@ function useIngest(onAccept?: AcceptReference) {
     };
   }, []);
 
-  const accept = async (file: File, pick: number) => {
+  const commit = (file: File, seconds: number | null) => {
+    if (onAccept) onAccept(file, seconds);
+    else void setReferenceFile(file, seconds);
+  };
+
+  const accept = async (file: File, isCurrent: () => boolean) => {
     const durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
-    if (pick !== latestPick.current) return;
+    if (!isCurrent()) return;
     if (durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS) {
       toast.error(
         t('tts_errors.too_long', {
@@ -69,8 +76,7 @@ function useIngest(onAccept?: AcceptReference) {
       return;
     }
     setTrimming(null);
-    if (onAccept) onAccept(file, durationSeconds);
-    else await setReferenceFile(file);
+    commit(file, durationSeconds);
   };
 
   const ingest: IngestFn = async (file) => {
@@ -81,11 +87,12 @@ function useIngest(onAccept?: AcceptReference) {
       toast.error(t('clone.unsupported_audio'));
       return;
     }
+    const holdsReference = onAccept ? () => true : reserveReference();
+    const isCurrent = () => pick === latestPick.current && holdsReference();
     const seconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
-    if (pick !== latestPick.current) return;
-    if (seconds !== null && seconds > CLONE_MAX_SECONDS) setTrimming({ file, seconds });
-    else if (onAccept) onAccept(file, seconds);
-    else await setReferenceFile(file);
+    if (!isCurrent()) return;
+    if (seconds !== null && seconds > CLONE_MAX_SECONDS) setTrimming({ file, seconds, isCurrent });
+    else commit(file, seconds);
   };
 
   const cancel = () => {
@@ -109,9 +116,9 @@ function useIngest(onAccept?: AcceptReference) {
           keepWhole={keepWhole}
           // A clip the engine can take whole stays usable if it cannot be drawn.
           onUnreadable={
-            keepWhole ? () => void accept(trimming.file, latestPick.current) : undefined
+            keepWhole ? () => void accept(trimming.file, trimming.isCurrent) : undefined
           }
-          onSave={(file) => void accept(file, latestPick.current)}
+          onSave={(file) => void accept(file, trimming.isCurrent)}
           onCancel={cancel}
         />
       </DialogContent>
