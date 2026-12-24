@@ -146,7 +146,8 @@ All tabs work without pairing once on-device models are installed (see M2); the 
      it joins the run in progress or returns its finished result. A finished
      transcript is kept for at most 6 hours and a translation for at most 15
      minutes. It goes sooner when the computer app restarts, the settings behind
-     it change, the transcript is edited or 32 newer results are waiting. A
+     it change or 32 newer results are waiting. Editing the transcript drops the
+     kept transcript, and a translation request with other text is a new one. A
      translation in which a line failed is not kept. After that the same request
      starts new work, and a new transcription replaces the job's lines, so repeat
      it only when no answer arrived.
