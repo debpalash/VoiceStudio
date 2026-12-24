@@ -125,10 +125,24 @@ class RuleDurationEstimator:
             (0x1DBF, "latin"),  # Phonetic Extensions Supplement
             (0x1DFF, "default"),  # Combining Diacritical Marks Supplement
             (0x1EFF, "latin"),  # Latin Extended Additional (Vietnamese)
+            (0x1FFF, "greek"),  # Greek Extended (polytonic)
+            (0x2BFF, "default"),  # General Punctuation ... Misc Symbols and Arrows
+            (0x2C5F, "default"),  # Glagolitic
+            (0x2C7F, "latin"),  # Latin Extended-C
+            (0x2CFF, "greek"),  # Coptic
+            (0x2D2F, "georgian"),  # Georgian Supplement
+            (0x2D7F, "default"),  # Tifinagh
+            (0x2DDF, "ethiopic"),  # Ethiopic Extended
+            (0x2DFF, "cyrillic"),  # Cyrillic Extended-A
+            (0x2E7F, "default"),  # Supplemental Punctuation
+            (0x2FFF, "cjk"),  # CJK Radicals, Kangxi Radicals, Ideographic Description
+            (0x303F, "cjk"),  # CJK Symbols and Punctuation
             (0x309F, "kana"),  # Hiragana
             (0x30FF, "kana"),  # Katakana
             (0x312F, "cjk"),  # Bopomofo (Pinyin)
             (0x318F, "hangul"),  # Hangul Compatibility Jamo
+            (0x31EF, "cjk"),  # Kanbun, Bopomofo Extended, CJK Strokes
+            (0x31FF, "kana"),  # Katakana Phonetic Extensions
             (0x9FFF, "cjk"),  # CJK Unified Ideographs (Main)
             (0xA4CF, "yi"),  # Yi Syllables
             (0xA4FF, "default"),  # Lisu
@@ -154,6 +168,7 @@ class RuleDurationEstimator:
             (0xABBF, "default"),  # Cherokee Supplement
             (0xABFF, "indic"),  # Meetei Mayek
             (0xD7AF, "hangul"),  # Hangul Syllables
+            (0xD7FF, "hangul"),  # Hangul Jamo Extended-B
             (0xFAFF, "cjk"),  # CJK Compatibility
             (0xFDFF, "arabic"),  # Arabic Presentation Forms-A
             (0xFE6F, "default"),  # Variation Selectors
