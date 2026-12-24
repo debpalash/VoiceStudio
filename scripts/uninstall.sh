@@ -98,23 +98,54 @@ USER_ENV_DIR="$HOME/.config/omnivoice"
 
 # A custom runtime location the Electron app created (and therefore owns) is
 # recorded in runtime-location.json. Only an owned, absolute folder named
-# VoiceStudio that holds the app's project is removed — the same rule the
+# VoiceStudio that holds the app's project is considered — the same rule the
 # in-app uninstall applies; a reused Tauri environment is recorded unowned and
 # kept. The file must be exactly the object the app writes
-# ({"root": "...", "owned": true}); anything else is ignored, so a damaged or
+# ({"root": "...", "owned": true, "scoped": ..., "existing": [...]}); anything else is ignored, so a damaged or
 # hand-edited file can never point the deletion at another folder.
+#
+# A location chosen during setup ("scoped") also holds the user's data and models,
+# and may hold files that were there before ("existing"). There, only the folders the
+# app made for its runtime are removed (RUNTIME_ENTRIES in electron/src/main/backend.ts).
+ELECTRON_RUNTIME=""
+runtime_targets=()
+kept_runtime_root=""
 electron_owned_runtime() {
-  local file="$electron_user_data/runtime-location.json" content root
+  local file="$electron_user_data/runtime-location.json" content root scoped existing name
+  local s='[[:space:]]*'
   [ -f "$file" ] || return 0
   content=$(tr -d '\r\n' < "$file")
-  root=$(printf '%s' "$content" | sed -n 's/^[[:space:]]*{[[:space:]]*"root"[[:space:]]*:[[:space:]]*"\([^"\\]*\)"[[:space:]]*,[[:space:]]*"owned"[[:space:]]*:[[:space:]]*true[[:space:]]*}[[:space:]]*$/\1/p')
+  local record="^$s{$s\"root\"$s:$s\"\([^\"\\\\]*\)\"$s,$s\"owned\"$s:${s}true"
+  local names="\[\([a-z.\", -]*\)\]"
+  root=$(printf '%s' "$content" | sed -n "s/$record$s}$s\$/\1/p")
+  if [ -z "$root" ]; then
+    for scoped in true false; do
+      root=$(printf '%s' "$content" | sed -n "s/$record$s,$s\"scoped\"$s:$s$scoped$s}$s\$/\1/p")
+      existing=""
+      if [ -z "$root" ]; then
+        root=$(printf '%s' "$content" | sed -n "s/$record$s,$s\"scoped\"$s:$s$scoped$s,$s\"existing\"$s:$s$names$s}$s\$/\1/p")
+        existing=$(printf '%s' "$content" | sed -n "s/$record$s,$s\"scoped\"$s:$s$scoped$s,$s\"existing\"$s:$s$names$s}$s\$/\2/p")
+      fi
+      [ -n "$root" ] && break
+    done
+  else
+    scoped=false
+  fi
   case "$root" in /*) ;; *) return 0 ;; esac
   [ "$root" = "$electron_user_data/runtime" ] && return 0
   [ "$(basename "$root" | tr '[:upper:]' '[:lower:]')" = "voicestudio" ] || return 0
   [ -d "$root/project" ] || return 0
-  printf '%s\n' "$root"
+  ELECTRON_RUNTIME="$root"
+  if [ "$scoped" = false ] && [ -z "${existing:-}" ]; then
+    runtime_targets=("$root")
+    return 0
+  fi
+  kept_runtime_root="$root"
+  for name in project .uv-cache .python .tmp tmp .wheel-prefetch; do
+    case "$existing" in *"\"$name\""*) ;; *) runtime_targets+=("$root/$name") ;; esac
+  done
 }
-ELECTRON_RUNTIME="$(electron_owned_runtime)"
+electron_owned_runtime
 
 # ── Collect existing targets ────────────────────────────────────────────────
 app_targets=()
@@ -143,7 +174,7 @@ fi
 
 [ -e "$DATA_DIR" ] && app_targets+=("$DATA_DIR")
 [ -e "$electron_user_data" ] && app_targets+=("$electron_user_data")
-[ -n "$ELECTRON_RUNTIME" ] && [ -e "$ELECTRON_RUNTIME" ] && app_targets+=("$ELECTRON_RUNTIME")
+for d in "${runtime_targets[@]:-}"; do [ -n "$d" ] && [ -e "$d" ] && app_targets+=("$d"); done
 for d in "${legacy_config[@]}"; do [ -e "$d" ] && app_targets+=("$d"); done
 [ -e "$USER_ENV_DIR" ] && app_targets+=("$USER_ENV_DIR")
 for d in "${logs_extra[@]:-}"; do [ -n "$d" ] && [ -e "$d" ] && app_targets+=("$d"); done
@@ -158,6 +189,12 @@ if [ "${#app_targets[@]}" -eq 0 ]; then
 else
   echo "App data, managed Python env, config, and logs:"
   for t in "${app_targets[@]}"; do printf "  %-6s %s\n" "$(human_size "$t")" "$t"; done
+fi
+
+if [ -n "$kept_runtime_root" ]; then
+  echo
+  echo "Anything else in $kept_runtime_root is kept unless it is listed here."
+  echo "Delete that folder yourself if you no longer need the voices, projects and models in it."
 fi
 
 models_present=0
