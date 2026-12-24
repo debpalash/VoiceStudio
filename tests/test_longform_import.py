@@ -101,6 +101,15 @@ def test_plaintext_keeps_wrapped_prose_that_starts_with_a_keyword():
 def test_plaintext_promotes_numbered_and_capitalised_headings(heading):
     assert chapterize_plaintext(f"{heading}\nbody") == f"# {heading}\nbody"
 
+def test_plaintext_promotes_every_ordinal_up_to_twentieth():
+    ordinals = (
+        "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth"
+        " fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth last"
+    ).split()
+    src = "\n".join(f"Book the {o.title()}\nbody" for o in ordinals)
+    assert chapterize_plaintext(src).count("# Book the ") == len(ordinals)
+    assert chapterize_plaintext("chapter xc\nbody\nchapter ci\nbody").count("# chapter") == 2
+
 
 def test_plaintext_promotes_prologue_and_part():
     out = chapterize_plaintext("Prologue\nhi\n\nPart One\nthere")

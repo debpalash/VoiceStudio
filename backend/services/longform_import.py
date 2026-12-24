@@ -37,7 +37,8 @@ _CHAPTER_TITLE_MAX = 60
 _CH_NUMBER_RE = re.compile(
     r"(?:the[ \t]+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
     r"|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty"
-    r"|first|second|third|fourth|fifth|last|[ivxl]+)"
+    r"|first|second|third|(?:four|fif|six|seven|eigh|nin|ten|eleven|twelf)th"
+    r"|(?:thir|four|fif|six|seven|eigh|nine)teenth|twentieth|last|[ivxlc]+)"
     r"(?=$|[ \t]*[-:.,(\u2013\u2014])",
     re.IGNORECASE,
 )
