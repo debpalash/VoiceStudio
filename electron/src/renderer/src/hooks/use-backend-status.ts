@@ -85,16 +85,23 @@ function notifyListeners(): void {
   for (const listener of listeners) listener();
 }
 
+/** Everything but the log and the clock that moves with it is unchanged. */
+function addsOnlyLogLines(before: BackendStatus, after: BackendStatus): boolean {
+  const rest = ({ logTail: _log, elapsedMs: _elapsed, ...others }: BackendStatus) =>
+    JSON.stringify(others);
+  return before.logTail.at(-1) !== after.logTail.at(-1) && rest(before) === rest(after);
+}
+
 function publish(status: BackendStatus): void {
-  const changed = status.stage !== current.stage || status.message !== current.message;
+  const logOnly = addsOnlyLogLines(current, status);
   revision++;
   current = status;
   noteBackendStage(status.stage);
   if (nativeBackend) onlineManager.setOnline(backendRequestsAvailable());
-  // A new stage or message shows at once; log and progress updates share a redraw,
-  // which always reads the newest status.
+  // Any other change shows at once; log lines share a redraw, which always reads
+  // the newest status.
   const wait = lastNotified + LOG_REDRAW_MS - performance.now();
-  if (changed || wait <= 0) notifyListeners();
+  if (!logOnly || wait <= 0) notifyListeners();
   else pendingNotify ??= setTimeout(notifyListeners, wait);
 }
 

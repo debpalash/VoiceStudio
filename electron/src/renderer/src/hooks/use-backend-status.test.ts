@@ -263,7 +263,7 @@ it('keeps remote startup offline but allows switching to a local backend', async
   }
 });
 
-it('shares redraws between install log lines but shows a new stage at once', async () => {
+it('shares redraws between install log lines but shows any other change at once', async () => {
   vi.useFakeTimers();
   try {
     let push!: (status: unknown) => void;
@@ -291,16 +291,17 @@ it('shares redraws between install log lines but shows a new stage at once', asy
     redraw.mockImplementation(() => seen.push(status.getBackendStatusSnapshot().logTail[0]));
     await vi.advanceTimersByTimeAsync(100);
     expect(seen).toEqual(['line 3999']);
-    // A stage or message change does not wait, and leaves no late redraw behind.
+    // A new stage, message or server does not wait, and leaves no late redraw behind.
     push(line(4000));
     redraw.mockClear();
     push({ ...line(4001), stage: 'crashed' });
     push({ ...line(4001), stage: 'crashed', message: 'Setup failed' });
-    expect(redraw).toHaveBeenCalledTimes(2);
+    push({ ...line(4002), stage: 'crashed', message: 'Setup failed', baseUrl: 'http://other' });
+    expect(redraw).toHaveBeenCalledTimes(3);
     await vi.advanceTimersByTimeAsync(500);
-    expect(redraw).toHaveBeenCalledTimes(2);
-    push(line(4002));
+    expect(redraw).toHaveBeenCalledTimes(3);
     push(line(4003));
+    push(line(4004));
     redraw.mockClear();
     stop();
     await vi.advanceTimersByTimeAsync(500);
