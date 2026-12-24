@@ -647,7 +647,8 @@ _TIME_RE = re.compile(r"(?<![\w:.,/$%*+-])([01]?\d|2[0-3]):([0-5]\d)(?![\w:/%*+-
 # EN-only ordinal, suffix verified in the callback ("2th" stays as-is).
 _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%*+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%*+-])(?![.,]\d)")
 
-# EN-only dollars, pounds and euros: $N or $N.CC. "$1,000" and "$5.5" are blocked by the
+# EN-only dollars, pounds and euros: $N or $N.CC (any decimals before a scale
+# word: "$1.5 million"). "$1,000" and a bare "$5.5" are blocked by the
 # lookahead; a period or comma that ends the sentence or clause is not, the
 # same guard the integer and decimal rules use ("It costs $5." is spoken).
 # A following scale word is captured so it is read before the unit
@@ -667,14 +668,23 @@ _SOFT_GAP = r"(?:[ \u00a0\u202f]?\n[ \u00a0\u202f]?(?=[a-z])|[ \u00a0\u202f])"
 # above _TIME_RE).
 _AMOUNT_START = r"(?<![\w.,:/$%*+])(?<!(?<!\w)-)"
 _SCALE_END = r"(?!\w|-(?!R?[$£€]))"
+_EN_SCALE = r"(?i:thousand|million|billion|trillion)"
+_PT_SCALE = r"(?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões))"
+
+
+def _price_fraction(scale: str) -> str:
+    """Digits after a price's decimal mark: two are cents, and any other count
+    is only read before a scale word ("$1.5 million", never "$1.5")."""
+    return r"(\d{2}|\d{1,6}(?=" + _SOFT_GAP + scale + _SCALE_END + "))"
+
 
 # One pattern for every sign, so both sides of a mixed range ("£5-$10") are
 # matched in the text as written. A space-grouped amount ("£1 250") is rejected
 # whole; _EN_SPACE_GROUP_RE keeps the later rules off its groups.
 _CURRENCY_RE = re.compile(
     _AMOUNT_START + r"[$£€](?!\d{1,3}(?: \d{3})+(?!\w))"
-    r"(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
-    r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
+    r"(\d{1,6})(?:\." + _price_fraction(_EN_SCALE) + r")?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
+    r"(?:" + _SOFT_GAP + r"(" + _EN_SCALE + r")" + _SCALE_END
     + r"(" + _SOFT_GAP + r"(?i:dollars|pounds|euros?)(?!\w))?)?"
 )
 # sign -> one unit, several units, one hundredth, several hundredths
@@ -694,8 +704,9 @@ _PT_TIME_RE = re.compile(
 # A grouped amount glued to `*` is rejected whole, so no shorter part of it matches.
 _BRL_CURRENCY_RE = re.compile(
     _AMOUNT_START + r"R\$\s*(?!\d{1,3}(?:[.\u00a0\u202f ]\d{3})+(?:,\d+)?\*)"
-    r"(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
-    r"(?:" + _SOFT_GAP + r"((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))" + _SCALE_END
+    r"(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:," + _price_fraction(_PT_SCALE) + r")?"
+    r"(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
+    r"(?:" + _SOFT_GAP + r"(" + _PT_SCALE + r")" + _SCALE_END
     + r"(?:" + _SOFT_GAP + r"(?:(?i:de)" + _SOFT_GAP + r")?(?i:reais)(?!\w))?)?"
 )
 
