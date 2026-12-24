@@ -680,7 +680,7 @@ def _price_fraction(scale: str) -> str:
 
 # One pattern for every sign, so both sides of a mixed range ("£5-$10") are
 # matched in the text as written. A space-grouped amount ("£1 250") is rejected
-# whole; _EN_SPACE_GROUP_RE keeps the later rules off its groups.
+# whole; _grouped_spans keeps the later rules off its groups.
 _CURRENCY_RE = re.compile(
     _AMOUNT_START + r"[$£€](?!\d{1,3}(?: \d{3})+(?!\w))"
     r"(\d{1,6})(?:\." + _price_fraction(_EN_SCALE) + r")?(?![\w:/%*+])(?!-(?!R?[$£€]))(?![.,]\d)"
@@ -756,18 +756,30 @@ _SPACE_GROUP_RE = re.compile(
 # own, and the integer rule used to speak the leading group and leave the zeros
 # behind ("ten 000", or "345 000" split off "12 345 000"). Right after a currency
 # sign the run is one price whatever its last group is ("£1 250", "€1 250.50").
-_EN_SPACE_GROUP_RE = re.compile(
-    r"(?<![\w.,:/$%-])-?\d{1,3}(?: \d{3})*(?: 000)(?:\s?%)?(?![\w:/%-])(?![.,]\d)"
-)
+# Matched in two steps: one pattern would rescan the rest of a long run from
+# each of its groups, which is quadratic when the run has no "000".
+_EN_SPACE_RUN_RE = re.compile(r"(?<![\w.,:/$%-])(-?\d{1,3})(?: \d{3})+")
+_EN_SPACE_GROUP_END_RE = re.compile(r" 000(?:\s?%)?(?![\w:/%-])(?![.,]\d)")
 # Check the Unicode category in Python so unsupported currency signs follow
 # the same rule here as in _safe. Keep this scan independent of the 000 rule
 # which can otherwise consume only the prefix of a price like ₹12 000 345.
 _EN_GROUPED_PRICE_RE = re.compile(r"[^\w\s]\d{1,3}(?: \d{3})+(?!\w)(?:\.\d+)?")
 
 
+def _en_space_group_spans(text: str) -> list[tuple[int, int]]:
+    spans = []
+    for run in _EN_SPACE_RUN_RE.finditer(text):
+        # Every group after the first is a space and three digits.
+        for start in range(run.end() - 4, run.end(1) - 1, -4):
+            if end := _EN_SPACE_GROUP_END_RE.match(text, start):
+                spans.append((run.start(), end.end()))
+                break
+    return spans
+
+
 def _grouped_spans(text: str, lang: str) -> list[tuple[int, int]]:
     if lang == "en":
-        spans = [g.span() for g in _EN_SPACE_GROUP_RE.finditer(text)]
+        spans = _en_space_group_spans(text)
         spans.extend((g.start() + 1, g.end()) for g in _EN_GROUPED_PRICE_RE.finditer(text)
                      if unicodedata.category(text[g.start()]) == "Sc")
         return spans
