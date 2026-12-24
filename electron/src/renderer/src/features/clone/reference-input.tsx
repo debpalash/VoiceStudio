@@ -55,7 +55,7 @@ interface PendingTrim {
 function useIngest(onAccept?: AcceptReference) {
   const { t } = useTranslation();
   const [trimming, setTrimming] = useState<PendingTrim | null>(null);
-  const [accepting, setAccepting] = useState(false);
+  const [accepting, setAccepting] = useState<PendingTrim | null>(null);
   const recording = useStore(recordingBusyStore);
   // Monotonic pick token: a slow probe for an earlier clip must never replace
   // (or toast over) a later one, whichever way either came in.
@@ -70,11 +70,6 @@ function useIngest(onAccept?: AcceptReference) {
   // Leaving the picker (a clip was accepted, or the user cancelled) retires
   // every probe still running, so none can replace the choice afterwards.
   useEffect(() => retire, [retire]);
-  // Recording is the newer choice: an upload still being checked must not open
-  // the trimmer over it. Uploading is off until the take is in.
-  useEffect(() => {
-    if (recording) retire();
-  }, [recording, retire]);
 
   const refuse = (seconds: number) =>
     toast.error(
@@ -89,12 +84,13 @@ function useIngest(onAccept?: AcceptReference) {
     else void setReferenceFile(file, seconds);
   };
 
-  const accept = async (file: File, isCurrent: () => boolean) => {
-    if (accepting) return;
-    setAccepting(true);
+  // One cut per trimmer session; a session left behind never blocks the next.
+  const accept = async (file: File, session: PendingTrim) => {
+    if (accepting === session) return;
+    setAccepting(session);
     try {
       const durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
-      if (!isCurrent()) return;
+      if (!session.isCurrent()) return;
       if (durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS) {
         refuse(durationSeconds);
         return;
@@ -102,18 +98,19 @@ function useIngest(onAccept?: AcceptReference) {
       setTrimming(null);
       commit(file, durationSeconds);
     } finally {
-      setAccepting(false);
+      setAccepting((current) => (current === session ? null : current));
     }
   };
 
   const ingest: IngestFn = async (file) => {
     if (!file) return false;
-    retire();
-    const pick = latestPick.current;
+    // A file that cannot be used must not retire one that can.
     if (!isAudioFile(file)) {
       toast.error(t('clone.unsupported_audio'));
       return false;
     }
+    retire();
+    const pick = latestPick.current;
     const claim = onAccept ? null : reserveReference();
     reservation.current = claim;
     const isCurrent = () => pick === latestPick.current && (claim?.isCurrent() ?? true);
@@ -149,21 +146,19 @@ function useIngest(onAccept?: AcceptReference) {
         <TrimAudio
           src={trimming.file}
           name={trimming.file.name.replace(/\.[^.]+$/, '')}
-          busy={accepting}
+          busy={accepting === trimming}
           maxSeconds={REF_HARD_MAX_SECONDS}
           sampleRate={trimming.seconds <= FULL_RATE_SOURCE_SECONDS ? 48000 : 24000}
           keepWhole={keepWhole}
           // A clip the engine can take whole stays usable if it cannot be drawn.
-          onUnreadable={
-            keepWhole ? () => void accept(trimming.file, trimming.isCurrent) : undefined
-          }
-          onSave={(file) => void accept(file, trimming.isCurrent)}
+          onUnreadable={keepWhole ? () => void accept(trimming.file, trimming) : undefined}
+          onSave={(file) => void accept(file, trimming)}
           onCancel={retire}
         />
       </DialogContent>
     </Dialog>
   );
-  return { ingest, recording, trimmer };
+  return { ingest, retire, recording, trimmer };
 }
 
 /** How much of a clip longer than the 5–15 s recommendation the active engine uses. */
@@ -259,9 +254,22 @@ function UploadZone({
   );
 }
 
-function RecordZone({ ingestFile, compact }: { ingestFile: IngestFn; compact: boolean }) {
+function RecordZone({
+  ingestFile,
+  onCapture,
+  compact,
+}: {
+  ingestFile: IngestFn;
+  onCapture: () => void;
+  compact: boolean;
+}) {
   const { t } = useTranslation();
   const rec = useRecording(ingestFile, true, REF_HARD_MAX_SECONDS);
+  // Capture is the newer choice, once it really runs: a denied microphone must
+  // not cost the user an upload still being checked.
+  useEffect(() => {
+    if (rec.isRecording) onCapture();
+  }, [rec.isRecording, onCapture]);
   const hasSignal = rec.level >= LEVEL_THRESHOLD;
   const compactControl =
     'inline-flex min-h-9 items-center gap-3 rounded-xl pe-3 text-base font-semibold';
@@ -389,12 +397,12 @@ export function ReferenceSourcePicker({
   onAccept,
   compact = false,
 }: { onAccept?: AcceptReference; compact?: boolean } = {}) {
-  const { ingest, recording, trimmer } = useIngest(onAccept);
+  const { ingest, retire, recording, trimmer } = useIngest(onAccept);
   return (
     <div className="@container">
       <div className="grid gap-3 @md:grid-cols-2 [&>*]:min-w-0">
         <UploadZone compact={compact} ingestFile={ingest} disabled={recording} />
-        <RecordZone compact={compact} ingestFile={ingest} />
+        <RecordZone compact={compact} ingestFile={ingest} onCapture={retire} />
       </div>
       {trimmer}
     </div>

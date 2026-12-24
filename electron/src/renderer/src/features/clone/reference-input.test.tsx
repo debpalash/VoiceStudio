@@ -201,15 +201,49 @@ it('takes no upload while recording, so the take is never lost', async () => {
   );
 });
 
-it('retires an upload still being checked when recording starts', async () => {
-  const { container } = render(<ReferenceSourcePicker />);
-  fireEvent.change(container.querySelector('input[type="file"]')!, {
+it('retires an upload still being checked once capture runs, not while it starts', async () => {
+  const view = render(<ReferenceSourcePicker />);
+  fireEvent.change(view.container.querySelector('input[type="file"]')!, {
     target: { files: [clip('slow.wav')] },
   });
   act(() => recordingBusyStore.setState(() => true));
+  expect(mock.release).not.toHaveBeenCalled();
+  mockRecorder(true);
+  view.rerender(<ReferenceSourcePicker compact />);
   expect(mock.release).toHaveBeenCalledOnce();
   await act(async () => mock.probes.get('slow.wav')!(81.28));
   expect(screen.queryByTestId('trimmer')).toBeNull();
+});
+
+it('keeps a finished take when an unsupported file is dropped while it is checked', async () => {
+  const record = mockRecorder();
+  const onAccept = vi.fn();
+  const view = render(<ReferenceSourcePicker onAccept={onAccept} />);
+  record(clip('take.webm'));
+  fireEvent.drop(view.getByRole('button', { name: 'clone.drop_audio' }), {
+    dataTransfer: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
+  });
+  expect(mock.toastError).toHaveBeenCalledWith('clone.unsupported_audio');
+  await act(async () => mock.probes.get('take.webm')!(6));
+  expect(onAccept).toHaveBeenCalledOnce();
+});
+
+it('does not let a dismissed cut block the next clip', async () => {
+  const onAccept = vi.fn();
+  await pickLong(81.28, onAccept);
+  await act(async () => mock.trim!.onSave(clip('cut.wav')));
+  act(() => mock.trim!.onCancel());
+  fireEvent.drop(screen.getByRole('button', { name: 'clone.drop_audio' }), {
+    dataTransfer: { files: [clip('next.wav')] },
+  });
+  await act(async () => mock.probes.get('next.wav')!(40));
+  expect(mock.trim!.busy).toBe(false);
+  await act(async () => mock.trim!.onUnreadable!());
+  await act(async () => mock.probes.get('next.wav')!(40));
+  expect(onAccept).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'next.wav' }),
+    40,
+  );
 });
 
 it('accepts one cut while it is being checked', async () => {
@@ -274,7 +308,7 @@ it('shows the drop zone and the record button together, with no mode toggle', ()
   expect(view.queryByRole('tablist')).toBeNull();
 });
 
-function mockRecorder() {
+function mockRecorder(isRecording = false) {
   let finish: (file: File) => Promise<boolean> = async () => false;
   vi.mocked(useRecording).mockImplementation(((onDone: (file: File) => Promise<boolean>) => {
     finish = onDone;
@@ -282,7 +316,7 @@ function mockRecorder() {
       level: 0,
       seconds: 0,
       isStarting: false,
-      isRecording: false,
+      isRecording,
       start: vi.fn(),
       stop: vi.fn(),
     };

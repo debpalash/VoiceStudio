@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { useRecording } from './use-recording';
 import { toast } from 'sonner';
+import { recordingBusyStore } from '@/lib/store/reference';
 import {
   acquireSystemAudioStream,
   describeSystemAudioError,
@@ -196,4 +197,32 @@ it.each([
   });
   await act(async () => result.current.stop());
   expect(toast.success).toHaveBeenCalledTimes(toasts);
+});
+
+it('stays busy from stop until the take is delivered', async () => {
+  getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+  let deliver!: () => void;
+  vi.mocked(startSupportedMediaRecorder).mockImplementation((_stream, callbacks) => ({
+    mimeType: 'audio/webm',
+    extension: 'webm',
+    recorder: {
+      state: 'recording',
+      stop: () => {
+        deliver = () => {
+          callbacks.onData(new Blob(['x'.repeat(2000)], { type: 'audio/webm' }));
+          callbacks.onStop();
+        };
+      },
+    } as unknown as MediaRecorder,
+  }));
+  const onRecorded = vi.fn();
+  const { result } = renderHook(() => useRecording(onRecorded));
+  await act(async () => {
+    await result.current.start();
+  });
+  act(() => result.current.stop());
+  expect(recordingBusyStore.state).toBe(true);
+  act(() => deliver());
+  expect(onRecorded).toHaveBeenCalledOnce();
+  expect(recordingBusyStore.state).toBe(false);
 });

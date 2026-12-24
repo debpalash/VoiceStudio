@@ -296,12 +296,15 @@ export function useRecording(
   const stop = useCallback(() => {
     const recorder = recorderRef.current;
     if (recorder && recorder.state !== 'inactive') {
-      recorder.stop(); // onstop → finishRecording
-    } else {
-      recorderRef.current = null;
-      clearTimer();
-      releaseStream();
+      // onstop → finishRecording, which ends the busy state once the take is
+      // delivered: nothing else can be picked in between.
+      recorder.stop();
+      stopLevelMonitor();
+      return;
     }
+    recorderRef.current = null;
+    clearTimer();
+    releaseStream();
     stopLevelMonitor();
     setIsRecording(false);
   }, [clearTimer, releaseStream, stopLevelMonitor]);
