@@ -16,8 +16,8 @@ SAMPLES = pathlib.Path(__file__).resolve().parent.parent / "backend/assets/sampl
 SR = 16000
 
 
-def _voice(level_db: float) -> np.ndarray:
-    audio, rate = sf.read(SAMPLES / "en_conversational.wav", dtype="float32")
+def _voice(level_db: float, name: str = "en_conversational") -> np.ndarray:
+    audio, rate = sf.read(SAMPLES / f"{name}.wav", dtype="float32")
     audio = audio if audio.ndim == 1 else audio.mean(axis=1)
     audio = np.interp(np.arange(int(len(audio) * SR / rate)) * rate / SR, np.arange(len(audio)), audio)
     return audio / np.sqrt(np.mean(audio ** 2)) * 10 ** (level_db / 20)
@@ -53,6 +53,26 @@ def test_noise_is_not_speech(capture, level):
 def test_without_the_detector_the_floor_decides_as_before(capture, monkeypatch):
     monkeypatch.setitem(sys.modules, "faster_whisper.vad", None)
     assert capture._quiet_speech_end(_pcm(_voice(-44)), SR) is None
+
+
+@pytest.mark.parametrize("level", [-33, -36, -38, -40, -42, -44])
+@pytest.mark.parametrize("name", ["en_conversational", "en_technical", "fr_reservation"])
+def test_a_soft_voice_is_not_cut_mid_sentence(capture, name, level):
+    """Speech near the floor dips under it between words; that is not its end."""
+    gate = int(capture.SHERPA_OFFLINE_SILENCE_S * SR) * 2
+    voice = _pcm(_voice(level, name) + _noise(-60, 8)[:len(_voice(level, name))])
+    cut = [end / SR / 2 for end in range(gate + SR, len(voice), SR // 10 * 2)
+           if capture._utterance_state(voice[:end], SR, gate) == "finished"]
+    assert not cut
+    ended = voice + _pcm(_noise(-60, 1))
+    assert capture._utterance_state(ended, SR, gate) == "finished"
+
+
+def test_a_loud_voice_ends_without_asking_the_detector(capture, monkeypatch):
+    monkeypatch.setattr(capture, "_quiet_speech_end", lambda *a: pytest.fail("asked"))
+    gate = int(capture.SHERPA_OFFLINE_SILENCE_S * SR) * 2
+    pcm = _pcm(np.concatenate([_voice(-20), np.zeros(SR)]))
+    assert capture._utterance_state(pcm, SR, gate) == "finished"
 
 
 @pytest.mark.parametrize("sound,typed", [("voice", True), ("noise", False)])

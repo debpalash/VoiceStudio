@@ -658,6 +658,9 @@ SHERPA_OFFLINE_PARTIAL_S = float(os.environ.get("OMNIVOICE_SHERPA_OFFLINE_PARTIA
 # after the user stops speaking instead of only at EOF.
 SHERPA_OFFLINE_SILENCE_S = float(os.environ.get("OMNIVOICE_SHERPA_OFFLINE_SILENCE", "0.6"))
 SHERPA_OFFLINE_RMS_FLOOR = float(os.environ.get("OMNIVOICE_SHERPA_OFFLINE_RMS", "0.01"))
+# Up to this many times the floor (10 dB above it) a voice is soft enough that its
+# own pauses between words can fall below the floor.
+SHERPA_SOFT_VOICE_RATIO = 10 ** (10 / 20)
 
 
 #: Seconds of audio retained for silent-model recovery. Recovery only needs
@@ -765,6 +768,25 @@ def _quiet_speech_end(pcm: bytes, sample_rate: int) -> "float | None":
     except Exception as e:  # noqa: BLE001 — a missing detector must not stop dictation
         logger.debug("quiet speech check unavailable: %s", e)
         return None
+
+
+def _utterance_state(pcm: bytes, sample_rate: int, gate_bytes: int) -> str:
+    """What the live window holds: ``talking``, ``finished`` or ``silence``.
+
+    The volume floor settles clearly loud and clearly silent audio alone. A voice
+    near the floor dips under it between words, so there the speech detector says
+    whether the sentence really ended; cutting on volume split words and numbers.
+    """
+    floor = SHERPA_OFFLINE_RMS_FLOOR
+    if len(pcm) <= gate_bytes or _pcm16_rms(pcm[-gate_bytes:]) >= floor:
+        return "talking"
+    before = _pcm16_rms(pcm[:-gate_bytes])
+    if before >= SHERPA_SOFT_VOICE_RATIO * floor:
+        return "finished"
+    speech_end = _quiet_speech_end(pcm, sample_rate)
+    if speech_end is None:
+        return "finished" if before >= floor else "silence"
+    return "finished" if speech_end * sample_rate * 2 <= len(pcm) - gate_bytes else "talking"
 
 
 def _pcm16_rms(pcm: bytes) -> float:
@@ -1191,21 +1213,15 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
             if not running or len(buf) < 2000:
                 continue
             snapshot = bytes(buf)
-            if len(snapshot) > sil_bytes and \
-                    _pcm16_rms(snapshot[-sil_bytes:]) < SHERPA_OFFLINE_RMS_FLOOR:
-                if _pcm16_rms(snapshot[:-sil_bytes]) >= SHERPA_OFFLINE_RMS_FLOOR:
-                    await _commit(snapshot)
-                    continue
-                speech_end = await asyncio.to_thread(_quiet_speech_end, snapshot, pcm_sr)
-                if speech_end is None:
-                    # Pure silence — drop it (keep the gate window for
-                    # continuity) so a long pause can't grow the buffer.
-                    del buf[:len(snapshot) - sil_bytes]
-                    continue
-                if speech_end * pcm_sr * 2 <= len(snapshot) - sil_bytes:
-                    await _commit(snapshot)
-                    continue
-                # Still talking, only quietly: show a partial like any other.
+            state = await asyncio.to_thread(_utterance_state, snapshot, pcm_sr, sil_bytes)
+            if state == "finished":
+                await _commit(snapshot)
+                continue
+            if state == "silence":
+                # Drop it (keep the gate window for continuity) so a long pause
+                # can't grow the buffer.
+                del buf[:len(snapshot) - sil_bytes]
+                continue
             try:
                 text = await asyncio.to_thread(_decode_window, snapshot)
             except Exception as e:
