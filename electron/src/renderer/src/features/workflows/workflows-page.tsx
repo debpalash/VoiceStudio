@@ -38,6 +38,7 @@ import {
 import './workflows.css';
 import { useProfiles } from '@/hooks/use-profiles';
 import { useWorkflowLibrary } from './use-workflow-library';
+import { settledPositions, syncCanvasNodes } from './workflow-canvas-sync';
 import { WorkflowDeleteDialog } from './workflow-delete-dialog';
 import { WorkflowInspector } from './workflow-inspector';
 import { WorkflowRunner } from './workflow-runner';
@@ -88,7 +89,10 @@ function WorkflowCanvas({
       })),
     [document.steps, selectedId, t, profiles.data],
   );
-  useEffect(() => setNodes(mappedNodes), [mappedNodes, setNodes]);
+  useEffect(
+    () => setNodes((current) => syncCanvasNodes(current, mappedNodes)),
+    [mappedNodes, setNodes],
+  );
 
   const edges = useMemo<Edge[]>(
     () =>
@@ -327,13 +331,7 @@ function WorkflowCanvas({
                 select(picked.id);
                 setFocusToken((token) => token + 1);
               }
-              const positions = new Map(
-                changes.flatMap((change) =>
-                  change.type === 'position' && change.position
-                    ? [[change.id, change.position] as const]
-                    : [],
-                ),
-              );
+              const positions = settledPositions(changes);
               if (positions.size)
                 updateDocument((current) => ({
                   ...current,
