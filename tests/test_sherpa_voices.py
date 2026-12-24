@@ -3,8 +3,10 @@
 No model is downloaded: ONNX files here are only a metadata header, and
 ``sherpa_onnx`` is a recorder.
 """
+import importlib.metadata
 import json
 import pathlib
+import subprocess
 import sys
 import threading
 import types
@@ -282,12 +284,23 @@ def test_config_argument_names_match_the_installed_package(tmp_path, monkeypatch
     engine = Sherpa()
     engine.generate("hi")
     engine.generate("hi", voice="vits")
-    monkeypatch.delitem(sys.modules, "sherpa_onnx")
-    real = pytest.importorskip("sherpa_onnx")
+    try:
+        importlib.metadata.version("sherpa-onnx")
+    except importlib.metadata.PackageNotFoundError:
+        pytest.skip("sherpa-onnx is not installed")
 
+    # In its own process: the native library registers its types once per process, so
+    # importing it again after another test did fails.
     kokoro_config, vits_config = sherpa.loaded
-    real.OfflineTtsKokoroModelConfig(**vars(kokoro_config))
-    real.OfflineTtsVitsModelConfig(**vars(vits_config))
+    code = (
+        "import json, sys, sherpa_onnx as real\n"
+        "kokoro, vits = json.loads(sys.argv[1])\n"
+        "real.OfflineTtsKokoroModelConfig(**kokoro)\n"
+        "real.OfflineTtsVitsModelConfig(**vits)\n"
+    )
+    configs = json.dumps([vars(kokoro_config), vars(vits_config)])
+    done = subprocess.run([sys.executable, "-c", code, configs], capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
 
 
 def test_openai_speech_refuses_an_unknown_voice(tmp_path, monkeypatch, sherpa):

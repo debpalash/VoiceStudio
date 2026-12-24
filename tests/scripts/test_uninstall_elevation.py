@@ -165,4 +165,4 @@ def test_a_location_chosen_in_setup_keeps_everything_but_the_runtime(tmp_path, s
         return
     left = {entry.name for entry in root.iterdir()}
     assert left == {"data", "models", "My recordings", *existing}
-    assert f"Everything else in {root} is kept" in result.stdout
+    assert f"Anything else in {root} is kept" in result.stdout

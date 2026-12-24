@@ -116,8 +116,8 @@ even if you only want to reclaim disk space and keep the app installed. A
 runtime you moved to a custom folder is removed only if the app created it
 there; an existing environment it merely reused is left alone. In a folder you chose
 during first-run setup, only the runtime is removed. Your voices, projects, models and
-any other files there are kept, and on Windows the script names the folder so you can
-delete it yourself.
+any other files there are kept, and the script names the folder so you can delete it
+yourself.
 
 ## What VoiceStudio writes, and where
 

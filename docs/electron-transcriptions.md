@@ -22,8 +22,8 @@ dictation, dubbing transcription, voice conversion that re-speaks the recording,
 and automatic reference transcripts do not run. Narration review skips the word
 check and still checks the sound. Direct voice conversion (**Keep my delivery**)
 needs no transcript and still works. Saving a voice still works, with an empty
-transcript. Unless that clip was transcribed before, OmniVoice needs one to speak with
-it: type what the clip says (clips up to 20 seconds), or turn speech to text back on
+transcript. OmniVoice needs one to speak with it, unless a transcript of that clip is
+still saved: type what the clip says (clips up to 20 seconds), or turn speech to text back on
 with a model installed. Requests to transcribe answer `409` with
 `asr_disabled`; the live dubbing stream and the dictation socket send the same code
 as an error event.
