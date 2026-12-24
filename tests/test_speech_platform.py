@@ -152,6 +152,36 @@ def test_capabilities_describe_each_tts_engine_dialect_and_matrix():
     assert "pt" in qwen["languages"]
 
 
+#: Engines whose own code uses ``speed``, natively or as a tempo change afterwards.
+_SPEED_ENGINES = {
+    "omnivoice", "omnivoice-subprocess", "omnivoice-mlx", "caramel-2", "kittentts",
+    "mlx-audio", "gpt-sovits", "sherpa-onnx", "indextts2", "supertonic3", "ming-tts",
+    "zonos3-small", "cosyvoice-gguf",
+}
+
+
+def test_only_engines_that_use_speed_offer_the_speed_tags():
+    """An engine that drops ``speed`` would speak ``[slow]`` at normal speed.
+
+    A new engine belongs in ``_SPEED_ENGINES`` only if its ``generate`` reads
+    ``speed``; otherwise it sets ``honours_speed = False``.
+    """
+    from api.routers.speech_platform import tts_engine_capabilities
+    from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend
+    from engines.moss_tts_nano_subprocess import MossTTSNanoSubprocessBackend
+    from engines.voxcpm2_subprocess import VoxCPM2SubprocessBackend
+
+    engines = tts_engine_capabilities()
+    assert {"voxcpm2", "cosyvoice", "audiocpp", "pockettts"} <= set(engines)
+    offered = {bid for bid, item in engines.items() if "slow" in item.inline_tags.markup}
+    # Plugins and engines a host cannot import are not part of this list.
+    assert offered == _SPEED_ENGINES & set(engines)
+    for item in (engines[bid] for bid in set(engines) - offered):
+        assert not {"slow", "fast", "emphasis"} & {*item.inline_tags.markup, *item.inline_tags.semantics}
+    for isolated in (CosyVoiceSubprocessBackend, MossTTSNanoSubprocessBackend, VoxCPM2SubprocessBackend):
+        assert isolated.honours_speed is False
+
+
 def test_capability_matrix_never_constructs_an_engine(monkeypatch):
     """Discovery must not run an engine's constructor (sidecars register exit
     handlers and some probe hardware there)."""

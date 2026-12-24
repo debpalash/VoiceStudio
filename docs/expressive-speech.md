@@ -17,7 +17,7 @@ In the audio quality panel, **Spell common initialisms** reads terms such as GPU
 |---|---|---|
 | A pause | Type `[pause]`, `[pause 500ms]`, or `[pause 1.5s]` in the text | Every engine |
 | A pause between paragraphs | **Voice controls → Silence between paragraphs** (or `paragraph_gap_ms` on `/generate` and MCP `generate_speech`). See [Paragraph gaps](#paragraph-gaps) | Every engine |
-| A slower, faster or emphasized phrase | `[slow]…[/slow]`, `[fast]…[/fast]`, `[emphasis]…[/emphasis]`, `[spell]…[/spell]` in the text | Every engine |
+| A slower, faster or emphasized phrase | `[slow]…[/slow]`, `[fast]…[/fast]`, `[emphasis]…[/emphasis]`, `[spell]…[/spell]` in the text | `[spell]`: every engine. The others need an engine with a speed control, [listed here](#engines-without-a-speed-control) |
 | Laughter or a sigh | ⊕ Insert → `[laughter]` / `[sigh]` | Default engine (VoiceStudio), CosyVoice 3 (`[laughter]`) |
 | An audible breath **on demand** | ⊕ Insert → `[breath]` | CosyVoice 3 only (opt-in) — see [Breaths](#breaths-specifically) |
 | Whispering | Style → `whisper` (the voice-design/style field) | Default engine |
@@ -468,3 +468,11 @@ promised date — when each lands, this page gets updated in the same PR.
 
 Omitted API join options keep legacy hard joins (zero gaps, no edge trim).
 Clients enable seamless joins by sending their chosen gaps and trim explicitly.
+
+## Engines without a speed control
+
+`[slow]`, `[fast]`, `[emphasis]` and the speed setting have no effect on
+VoxCPM2, CosyVoice (PyTorch), audio.cpp (all models), PocketTTS, dots.tts,
+Confucius4-TTS, MOSS-TTS-Nano, MOSS-TTS 1.5 and OmniVoice GGUF: the line is
+spoken at normal speed. Qwen3-TTS on CUDA refuses them. `GET
+/v1/audio/capabilities` leaves the three tags out for all of these engines.

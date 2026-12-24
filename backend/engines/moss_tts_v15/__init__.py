@@ -84,6 +84,7 @@ class MossTTSV15Backend(SubprocessBackend):
     """
 
     id = "moss-tts-v15"
+    honours_speed = False  # generate() never reads speed
     display_name = (
         "MOSS-TTS-v1.5 (8B, 31 langs, zero-shot clone, Apache-2.0)"
     )
