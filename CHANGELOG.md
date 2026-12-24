@@ -12,7 +12,7 @@ Windows updates and uninstalls no longer delete voices, projects and models stor
 
 **Highlights**
 
-- Windows updates and uninstalls keep every file in the install folder that is not part of the app
+- Windows updates and uninstalls keep your files in the install folder, except any placed in the app's own `resources` and `locales` folders
 - Dictation types quiet speech instead of dropping it, and transcripts no longer lose speech in Bengali and similar scripts
 - Long narration retries missing sentences, slow computers are no longer cut off mid-generation, and cancelling stops OmniVoice right away
 - Windows recovers from locked files during setup, engine installs and model loading, and model downloads resume on an unstable connection
@@ -117,7 +117,7 @@ Windows updates and uninstalls no longer delete voices, projects and models stor
 
 **Highlights**
 
-- Windows updates and uninstalls keep every file in the install folder that is not part of the app
+- Windows updates and uninstalls keep your files in the install folder, except any placed in the app's own `resources` and `locales` folders
 - Dictation types quiet speech instead of dropping it, and transcripts no longer lose speech in Bengali and similar scripts
 - Long narration retries missing sentences, slow computers are no longer cut off mid-generation, and cancelling stops OmniVoice right away
 - Windows recovers from locked files during setup, engine installs and model loading, and model downloads resume on an unstable connection
