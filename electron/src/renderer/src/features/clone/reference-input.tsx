@@ -2,13 +2,15 @@ import { LoaderCircleIcon, MicIcon, SquareIcon, UploadCloudIcon } from 'lucide-r
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { TrimAudio } from '@/features/gallery/trim-audio';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { RecordingInputs } from '@/components/recording-inputs';
 import { useRecording } from '@/hooks/use-recording';
 import { useEngines } from '@/hooks/use-engines';
 import { CLONE_MAX_SECONDS, REF_HARD_MAX_SECONDS } from '@/lib/api/generate';
 import { probeAudioDuration } from '@/lib/audio/probe';
 import { referenceUsageNote } from '@/lib/reference-usage';
-import { setReferenceFile, type SetReferenceResult } from '@/lib/store/reference';
+import { setReferenceFile } from '@/lib/store/reference';
 import { cn } from '@/lib/utils';
 
 const ACCEPT = 'audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac,.webm';
@@ -24,52 +26,98 @@ type IngestFn = (file: File | null) => Promise<void>;
 /** Receives an accepted clip instead of the composer's shared reference. */
 export type AcceptReference = (file: File, durationSeconds: number | null) => void;
 
-async function checkClip(file: File): Promise<SetReferenceResult> {
-  const durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
-  return {
-    ok: !(durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS),
-    durationSeconds,
-    tooLong: durationSeconds !== null && durationSeconds > CLONE_MAX_SECONDS,
-  };
+// Decoding is whole-file: full quality up to ten minutes, then a rate that
+// keeps an hour-long source within memory.
+const FULL_RATE_SOURCE_SECONDS = 600;
+
+interface PendingTrim {
+  file: File;
+  seconds: number;
 }
 
 /**
- * Validate + load a reference clip, surfacing the length checks as toasts.
+ * The one way in for a reference clip, uploaded, dropped or recorded. A clip
+ * over the recommended length opens the trimmer instead of being refused.
  * Without `onAccept` the clip becomes the composer's reference; with it (the
- * saved-profile editor) the same checks run and the clip is handed back.
+ * saved-profile editor) the clip is handed back.
  */
-type PickToken = { current: number };
-
-function useIngest(onAccept?: AcceptReference, sharedPick?: PickToken): IngestFn {
+function useIngest(onAccept?: AcceptReference) {
   const { t } = useTranslation();
+  const [trimming, setTrimming] = useState<PendingTrim | null>(null);
   // Monotonic pick token: a slow probe for an earlier clip must never replace
-  // (or toast over) a later one. Zones shown together share one token, so an
-  // upload probe cannot land after a newer recording.
-  const ownPick = useRef(0);
-  const latestPick = sharedPick ?? ownPick;
-  return async (file) => {
+  // (or toast over) a later one, whichever way either came in.
+  const latestPick = useRef(0);
+  // Leaving the picker (a clip was accepted, or the user cancelled) retires
+  // every probe still running, so none can replace the choice afterwards.
+  useEffect(() => {
+    const token = latestPick;
+    return () => {
+      token.current += 1;
+    };
+  }, []);
+
+  const accept = async (file: File, pick: number) => {
+    const durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
+    if (pick !== latestPick.current) return;
+    if (durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS) {
+      toast.error(
+        t('tts_errors.too_long', {
+          duration: Number(durationSeconds.toFixed(6)),
+          max: REF_HARD_MAX_SECONDS,
+        }),
+      );
+      return;
+    }
+    setTrimming(null);
+    if (onAccept) onAccept(file, durationSeconds);
+    else await setReferenceFile(file);
+  };
+
+  const ingest: IngestFn = async (file) => {
     if (!file) return;
     const pick = ++latestPick.current;
+    setTrimming(null);
     if (!isAudioFile(file)) {
       toast.error(t('clone.unsupported_audio'));
       return;
     }
-    const result: SetReferenceResult = onAccept
-      ? await checkClip(file)
-      : await setReferenceFile(file);
+    const seconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
     if (pick !== latestPick.current) return;
-    if (onAccept && result.ok) onAccept(file, result.durationSeconds);
-    // An accepted long clip gets ReferenceUsageNote beside it instead: how
-    // much of it the active engine really uses (#2281).
-    if (!result.ok && result.durationSeconds !== null) {
-      toast.error(
-        t('tts_errors.too_long', {
-          duration: Number(result.durationSeconds.toFixed(6)),
-          max: REF_HARD_MAX_SECONDS,
-        }),
-      );
-    }
+    if (seconds !== null && seconds > CLONE_MAX_SECONDS) setTrimming({ file, seconds });
+    else if (onAccept) onAccept(file, seconds);
+    else await setReferenceFile(file);
   };
+
+  const cancel = () => {
+    latestPick.current += 1;
+    setTrimming(null);
+  };
+  const keepWhole = trimming !== null && trimming.seconds <= REF_HARD_MAX_SECONDS;
+  const trimmer = trimming && (
+    <Dialog open onOpenChange={(open) => !open && cancel()}>
+      <DialogContent
+        showCloseButton={false}
+        aria-label={t('trimmer.title')}
+        className="flex max-h-[85vh] flex-col p-0 pt-4 sm:max-w-3xl"
+      >
+        <TrimAudio
+          src={trimming.file}
+          name={trimming.file.name.replace(/\.[^.]+$/, '')}
+          busy={false}
+          maxSeconds={REF_HARD_MAX_SECONDS}
+          sampleRate={trimming.seconds <= FULL_RATE_SOURCE_SECONDS ? 48000 : 24000}
+          keepWhole={keepWhole}
+          // A clip the engine can take whole stays usable if it cannot be drawn.
+          onUnreadable={
+            keepWhole ? () => void accept(trimming.file, latestPick.current) : undefined
+          }
+          onSave={(file) => void accept(file, latestPick.current)}
+          onCancel={cancel}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+  return { ingest, trimmer };
 }
 
 /** How much of a clip longer than the 5–15 s recommendation the active engine uses. */
@@ -89,13 +137,8 @@ export function ReferenceUsageNote({ durationSeconds }: { durationSeconds: numbe
   );
 }
 
-export function UploadZone({
-  onAccept,
-  pickToken,
-  compact = false,
-}: { onAccept?: AcceptReference; pickToken?: PickToken; compact?: boolean } = {}) {
+function UploadZone({ ingestFile, compact }: { ingestFile: IngestFn; compact: boolean }) {
   const { t } = useTranslation();
-  const ingestFile = useIngest(onAccept, pickToken);
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const id = useId();
@@ -159,13 +202,8 @@ export function UploadZone({
   );
 }
 
-export function RecordZone({
-  onAccept,
-  pickToken,
-  compact = false,
-}: { onAccept?: AcceptReference; pickToken?: PickToken; compact?: boolean } = {}) {
+function RecordZone({ ingestFile, compact }: { ingestFile: IngestFn; compact: boolean }) {
   const { t } = useTranslation();
-  const ingestFile = useIngest(onAccept, pickToken);
   const rec = useRecording((file) => void ingestFile(file), true, REF_HARD_MAX_SECONDS);
   const hasSignal = rec.level >= LEVEL_THRESHOLD;
   const compactControl =
@@ -294,21 +332,14 @@ export function ReferenceSourcePicker({
   onAccept,
   compact = false,
 }: { onAccept?: AcceptReference; compact?: boolean } = {}) {
-  const pickToken = useRef(0);
-  // Leaving the picker (a clip was accepted, or the user cancelled) retires
-  // every probe still running, so none can replace the choice afterwards.
-  useEffect(() => {
-    const token = pickToken;
-    return () => {
-      token.current += 1;
-    };
-  }, []);
+  const { ingest, trimmer } = useIngest(onAccept);
   return (
     <div className="@container">
       <div className="grid gap-3 @md:grid-cols-2 [&>*]:min-w-0">
-        <UploadZone compact={compact} onAccept={onAccept} pickToken={pickToken} />
-        <RecordZone compact={compact} onAccept={onAccept} pickToken={pickToken} />
+        <UploadZone compact={compact} ingestFile={ingest} />
+        <RecordZone compact={compact} ingestFile={ingest} />
       </div>
+      {trimmer}
     </div>
   );
 }

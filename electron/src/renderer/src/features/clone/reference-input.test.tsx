@@ -1,11 +1,25 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({
   t: vi.fn((key: string) => key),
   probes: new Map<string, (seconds: number) => void>(),
   toastWarning: vi.fn(),
   toastError: vi.fn(),
+  trim: null as null | {
+    src: File;
+    maxSeconds: number;
+    keepWhole: boolean;
+    onUnreadable?: () => void;
+    onSave: (file: File) => void;
+    onCancel: () => void;
+  },
+}));
+vi.mock('@/features/gallery/trim-audio', () => ({
+  TrimAudio: (props: NonNullable<typeof mock.trim>) => {
+    mock.trim = props;
+    return <div data-testid="trimmer">{props.src.name}</div>;
+  },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mock.t }) }));
 vi.mock('sonner', () => ({ toast: { error: mock.toastError, warning: mock.toastWarning } }));
@@ -19,11 +33,17 @@ vi.mock('@/hooks/use-recording', () => ({ useRecording: vi.fn() }));
 vi.mock('@/components/recording-inputs', () => ({
   RecordingInputs: () => <div>recording inputs</div>,
 }));
-import { ReferenceSourcePicker, UploadZone } from './reference-input';
+import { setReferenceFile } from '@/lib/store/reference';
+import { ReferenceSourcePicker } from './reference-input';
 import { useRecording } from '@/hooks/use-recording';
+
+beforeEach(() => {
+  mockRecorder();
+});
 
 afterEach(() => {
   cleanup();
+  mock.trim = null;
   mock.probes.clear();
   vi.clearAllMocks();
 });
@@ -32,7 +52,7 @@ const clip = (name: string) => new File(['audio'], name, { type: 'audio/wav' });
 
 it('keeps the latest pick when an earlier clip finishes probing last', async () => {
   const onAccept = vi.fn();
-  const { container } = render(<UploadZone onAccept={onAccept} />);
+  const { container } = render(<ReferenceSourcePicker onAccept={onAccept} />);
   const input = container.querySelector('input[type="file"]')!;
 
   fireEvent.change(input, { target: { files: [clip('first.wav')] } });
@@ -49,26 +69,68 @@ it('keeps the latest pick when an earlier clip finishes probing last', async () 
   expect(mock.toastWarning).not.toHaveBeenCalled();
 });
 
-it('shows the fractional duration when a dropped clip is just over the limit', async () => {
-  const onAccept = vi.fn();
-  const view = render(<UploadZone onAccept={onAccept} />);
-  fireEvent.drop(view.getByRole('button'), { dataTransfer: { files: [clip('cut.mp3')] } });
-  mock.probes.get('cut.mp3')!(75.000001);
+async function pickLong(seconds: number, onAccept?: (file: File, s: number | null) => void) {
+  const view = render(<ReferenceSourcePicker onAccept={onAccept} />);
+  fireEvent.drop(view.getByRole('button', { name: 'clone.drop_audio' }), {
+    dataTransfer: { files: [clip('long.wav')] },
+  });
+  await act(async () => mock.probes.get('long.wav')!(seconds));
+  expect(screen.getByTestId('trimmer').textContent).toBe('long.wav');
+}
 
-  await vi.waitFor(() => expect(mock.toastError).toHaveBeenCalledWith('tts_errors.too_long'));
-  expect(mock.t).toHaveBeenCalledWith('tts_errors.too_long', { duration: 75.000001, max: 75 });
+it('opens the trimmer instead of refusing a clip over the hard limit', async () => {
+  const onAccept = vi.fn();
+  await pickLong(81.28, onAccept);
+  expect(mock.toastError).not.toHaveBeenCalled();
+  expect(onAccept).not.toHaveBeenCalled();
+  expect(mock.trim).toMatchObject({ maxSeconds: 75, keepWhole: false });
+  expect(mock.trim!.onUnreadable).toBeUndefined();
+
+  await act(async () => mock.trim!.onSave(clip('cut.wav')));
+  await act(async () => mock.probes.get('cut.wav')!(12));
+  expect(onAccept).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'cut.wav' }),
+    12,
+  );
+  expect(screen.queryByTestId('trimmer')).toBeNull();
+});
+
+it('hands the trimmed clip to the composer when there is no onAccept', async () => {
+  await pickLong(81.28);
+  expect(setReferenceFile).not.toHaveBeenCalled();
+  await act(async () => mock.trim!.onSave(clip('cut.wav')));
+  await act(async () => mock.probes.get('cut.wav')!(12));
+  expect(setReferenceFile).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'cut.wav' }),
+  );
+});
+
+it('trims a clip over the recommended length but lets it be kept whole', async () => {
+  const onAccept = vi.fn();
+  await pickLong(40, onAccept);
+  expect(mock.trim).toMatchObject({ keepWhole: true });
+  await act(async () => mock.trim!.onUnreadable!());
+  await act(async () => mock.probes.get('long.wav')!(40));
+  expect(onAccept).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'long.wav' }),
+    40,
+  );
+});
+
+it('leaves the reference alone when trimming is cancelled', async () => {
+  const onAccept = vi.fn();
+  await pickLong(81.28, onAccept);
+  act(() => mock.trim!.onCancel());
+  expect(screen.queryByTestId('trimmer')).toBeNull();
   expect(onAccept).not.toHaveBeenCalled();
 });
 
-it('shows no trim toast for an accepted long clip; the usage note covers it', async () => {
-  const onAccept = vi.fn();
-  const { container } = render(<UploadZone onAccept={onAccept} />);
-  fireEvent.change(container.querySelector('input[type="file"]')!, {
-    target: { files: [clip('long.wav')] },
-  });
-  mock.probes.get('long.wav')!(40);
-  await vi.waitFor(() => expect(onAccept).toHaveBeenCalledOnce());
-  expect(mock.toastWarning).not.toHaveBeenCalled();
+it('opens the trimmer for a recording that ran past the limit', async () => {
+  const record = mockRecorder();
+  render(<ReferenceSourcePicker />);
+  record(clip('take.webm'));
+  await act(async () => mock.probes.get('take.webm')!(75.02));
+  expect(screen.getByTestId('trimmer').textContent).toBe('take.webm');
   expect(mock.toastError).not.toHaveBeenCalled();
 });
 

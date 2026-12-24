@@ -17,10 +17,16 @@ import { WaveformPlayer } from '@/components/waveform-player';
 import { apiFetch, describeError } from '@/lib/api/client';
 import { decodeToMonoLowRate, sliceToMono, encodeWav } from '@shared/utils/audioTrim';
 import { revokeObjectUrl } from '@/lib/audio/object-url';
+import { cn } from '@/lib/utils';
 
 const MAX_TRIM_SECONDS = 60;
 
-export function trimmedAudio(buffer: AudioBuffer, start: number, end: number): Blob {
+export function trimmedAudio(
+  buffer: AudioBuffer,
+  start: number,
+  end: number,
+  maxSeconds = MAX_TRIM_SECONDS,
+): Blob {
   if (
     !Number.isFinite(start) ||
     !Number.isFinite(end) ||
@@ -28,25 +34,40 @@ export function trimmedAudio(buffer: AudioBuffer, start: number, end: number): B
     end > buffer.duration ||
     // Subtracting decimal timestamps can round an exact 20 ms span down.
     end - start < 0.02 - Number.EPSILON * Math.max(1, end) ||
-    end - start > MAX_TRIM_SECONDS + 0.001
+    end - start > maxSeconds + 0.001
   )
     throw new Error('Invalid trim range');
-  return new Blob([encodeWav(sliceToMono(buffer, start, end), buffer.sampleRate)], {
-    type: 'audio/wav',
-  });
+  // The tolerance above must not leak samples past a cap the caller re-checks.
+  const samples = sliceToMono(buffer, start, end).subarray(
+    0,
+    Math.floor(maxSeconds * buffer.sampleRate),
+  );
+  return new Blob([encodeWav(samples, buffer.sampleRate)], { type: 'audio/wav' });
 }
 export function TrimAudio({
   src,
   name,
   busy,
   saveError,
+  maxSeconds = MAX_TRIM_SECONDS,
+  sampleRate,
+  keepWhole = false,
+  onUnreadable,
   onSave,
   onCancel,
 }: {
-  src: string;
+  /** A backend path, or a local file that has not been uploaded. */
+  src: string | File;
   name: string;
   busy: boolean;
   saveError?: string;
+  maxSeconds?: number;
+  /** Decode (and export) rate; defaults to the low-memory gallery rate. */
+  sampleRate?: number;
+  /** Hand a local file back untouched when all of it is selected. */
+  keepWhole?: boolean;
+  /** Replaces the load error when the caller can go on without trimming. */
+  onUnreadable?(): void;
   onSave(file: File): void;
   onCancel(): void;
 }) {
@@ -62,13 +83,18 @@ export function TrimAudio({
   const [error, setError] = useState('');
   const [loop, setLoop] = useState(true);
   const zoom = useRef(0);
+  const unreadable = useRef(onUnreadable);
+  unreadable.current = onUnreadable;
   useEffect(() => {
     const controller = new AbortController();
     let disposed = false;
     void (async () => {
       try {
-        const response = await apiFetch(src, { signal: controller.signal });
-        const decoded = await decodeToMonoLowRate(await response.blob());
+        const source =
+          typeof src === 'string'
+            ? await (await apiFetch(src, { signal: controller.signal })).blob()
+            : src;
+        const decoded = await decodeToMonoLowRate(source, sampleRate);
         if (disposed || !container.current) return;
         if (!Number.isFinite(decoded.duration) || decoded.duration < 0.02)
           throw new Error('Audio too short');
@@ -88,13 +114,13 @@ export function TrimAudio({
         wave.on('error', (error) => {
           if (!disposed) setError(describeError(error));
         });
-        const initial = { start: 0, end: Math.min(MAX_TRIM_SECONDS, decoded.duration) };
+        const initial = { start: 0, end: Math.min(maxSeconds, decoded.duration) };
         wave.once('ready', () => {
           if (disposed) return;
           region.current = regions.addRegion({
             ...initial,
             minLength: 0.02,
-            maxLength: MAX_TRIM_SECONDS,
+            maxLength: maxSeconds,
             drag: true,
             resize: true,
             color: 'color-mix(in srgb, var(--primary) 20%, transparent)',
@@ -106,7 +132,9 @@ export function TrimAudio({
           setRange(initial);
         });
       } catch (error) {
-        if (!disposed) setError(describeError(error));
+        if (disposed) return;
+        if (unreadable.current) unreadable.current();
+        else setError(describeError(error));
       }
     })();
     return () => {
@@ -116,18 +144,18 @@ export function TrimAudio({
       waveform.current = null;
       buffer.current = null;
     };
-  }, [src]);
+  }, [src, maxSeconds, sampleRate]);
   useEffect(() => {
     if (!buffer.current || !duration) return;
     try {
-      const blob = trimmedAudio(buffer.current, range.start, range.end);
+      const blob = trimmedAudio(buffer.current, range.start, range.end, maxSeconds);
       const url = URL.createObjectURL(blob);
       setPreview({ blob, url });
       return () => revokeObjectUrl(url);
     } catch {
       setPreview(null);
     }
-  }, [range, duration]);
+  }, [range, duration, maxSeconds]);
   useEffect(() => {
     region.current?.setOptions({ drag: !busy, resize: !busy });
   }, [busy, duration]);
@@ -137,9 +165,9 @@ export function TrimAudio({
       key === 'start'
         ? { start: Math.max(0, Math.min(value, range.end - 0.02)), end: range.end }
         : { start: range.start, end: Math.min(duration, Math.max(value, range.start + 0.02)) };
-    if (next.end - next.start > MAX_TRIM_SECONDS) {
-      if (key === 'start') next.end = next.start + MAX_TRIM_SECONDS;
-      else next.start = next.end - MAX_TRIM_SECONDS;
+    if (next.end - next.start > maxSeconds) {
+      if (key === 'start') next.end = next.start + maxSeconds;
+      else next.start = next.end - maxSeconds;
     }
     region.current?.setOptions(next);
     setRange(next);
@@ -150,8 +178,10 @@ export function TrimAudio({
     waveform.current?.zoom(zoom.current);
   };
   const save = () => {
-    if (preview && !busy && !error)
-      onSave(new File([preview.blob], name + '.wav', { type: 'audio/wav' }));
+    if (!preview || busy || error) return;
+    const whole = range.start <= 0.001 && range.end >= duration - 0.001;
+    if (keepWhole && whole && typeof src !== 'string') onSave(src);
+    else onSave(new File([preview.blob], name + '.wav', { type: 'audio/wav' }));
   };
   return (
     <section
@@ -177,7 +207,13 @@ export function TrimAudio({
       tabIndex={-1}
       className="studio-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6"
     >
-      <div className="mx-auto max-w-5xl space-y-4 studio-panel p-4">
+      <div
+        className={cn(
+          'mx-auto max-w-5xl space-y-4',
+          // A local file is trimmed in a dialog, which already is the panel.
+          typeof src === 'string' && 'studio-panel p-4',
+        )}
+      >
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -280,8 +316,8 @@ export function TrimAudio({
                 </label>
               ))}
               <span className="pb-2 text-xs tabular-nums text-muted-foreground">
-                {t('trimmer.length_label')}: {(range.end - range.start).toFixed(2)} /{' '}
-                {MAX_TRIM_SECONDS} {t('trimmer.unit_seconds')}
+                {t('trimmer.length_label')}: {(range.end - range.start).toFixed(2)} / {maxSeconds}{' '}
+                {t('trimmer.unit_seconds')}
               </span>
             </div>
             {preview && (
