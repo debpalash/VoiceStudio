@@ -774,3 +774,22 @@ def test_read_source_shares_decoded_samples_without_copying(monkeypatch, tmp_pat
     assert source.shape == (2, 4800)
     np.testing.assert_array_equal(source.numpy(), decoded[0].T)
     assert source.data_ptr() == decoded[0].ctypes.data
+
+
+def test_the_engine_cannot_be_deleted_while_it_makes_a_song(monkeypatch):
+    from engines import ace_music
+    from services import engine_removal
+    from services.subprocess_backend import exclusive_engine
+
+    def working(**options):
+        with exclusive_engine(ace_music.ENGINE) as free:
+            assert free is False, "a delete must wait for the song"
+        return "song"
+
+    monkeypatch.setattr(ace_music, "_render", working)
+    assert ace_music.render(prompt="x") == "song"
+    with exclusive_engine(ace_music.ENGINE) as free:
+        assert free is True
+        with pytest.raises(RuntimeError, match="being deleted"):
+            ace_music.render(prompt="x")
+    assert not engine_removal.in_use(ace_music.ENGINE)

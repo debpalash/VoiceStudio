@@ -1,6 +1,7 @@
 import { translationActivity } from './translation-activity';
 import { ingestDubUrl, isDubUrl } from './dub-session';
 import { DUB_DRAFT_KEY, restoreDubDraft } from './dub-draft';
+import { TRANSLATION_TARGETS } from '@/lib/translation-targets';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import { ApiError, apiJson } from '@/lib/api/client';
@@ -2498,6 +2499,25 @@ it('keeps the original transcript and source language when translation is skippe
   expect(segment.translate_error).toBeUndefined();
   expect(segment.translation_skipped).toBe(true);
   expect(dubSession.state.target).toBe('English');
+});
+
+it('keeping the original Chinese words speaks Chinese only, in every line', () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    recovery: null,
+    target: 'Spanish',
+    multiTargets: [{ lang: 'French', code: 'fr' }],
+    segments: [
+      { id: 'a', start: 0, end: 1, text: 'Hola', text_original: '你好', target_lang: 'Spanish' },
+    ] as never,
+  }));
+  keepDubSourceText('cmn-Hans');
+  const chinese = TRANSLATION_TARGETS.find((item) => item.code === 'cmn-Hans');
+  expect(dubSession.state.target).toBe(chinese!.label);
+  expect(dubSession.state.multiTargets).toEqual([]);
+  expect(dubSession.state.segments[0].target_lang).toBeUndefined();
 });
 
 it('says which speakers fell back to the default voice after transcription (#3419)', async () => {

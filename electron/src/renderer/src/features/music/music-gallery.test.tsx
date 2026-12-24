@@ -65,6 +65,11 @@ it('shows only local music and loads one selected track at a time', async () => 
   render(<MusicGallery />);
   expect(history).toHaveBeenCalledWith('music');
   expect(screen.queryByText('Speech')).toBeNull();
+  // Required by the model's licence on the screen where its music plays.
+  expect(screen.getByRole('link', { name: 'ACE Music' })).toHaveAttribute(
+    'href',
+    'https://acemusic.ai',
+  );
   expect(screen.getByTestId('player')).toHaveAttribute('src', '/audio/a.wav');
   fireEvent.click(screen.getByRole('button', { name: /Disco/ }));
   expect(screen.getByTestId('player')).toHaveAttribute('src', '/audio/b.wav');

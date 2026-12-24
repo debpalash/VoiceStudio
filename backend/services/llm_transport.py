@@ -75,6 +75,26 @@ def _configure_sdk_http(litellm, model, kwargs):
         kwargs["client"] = HTTPHandler(client=client)
 
 
+def direct_client_kwargs(base_url: str | None) -> dict:
+    """OpenAI client options that keep plain HTTP to this computer or a LAN
+    address off any environment proxy, which would see the key and the text."""
+    from urllib.parse import urlsplit
+
+    from services.llm_providers import is_private_ip_literal
+
+    try:
+        url = urlsplit(base_url or "")
+        host = url.hostname or ""
+    except ValueError:
+        return {}
+    if url.scheme != "http" or not (host == "localhost" or is_private_ip_literal(host)):
+        return {}
+    import httpx
+
+    # The SDK applies its own timeouts; it also follows redirects by default.
+    return {"http_client": httpx.Client(trust_env=False, follow_redirects=True)}
+
+
 def create_client(provider):
     from services import llm_providers as registry
     error = registry.credential_transport_error(provider)
@@ -82,8 +102,9 @@ def create_client(provider):
         raise ValueError(error)
     if provider.transport == "openai":
         from openai import OpenAI
-        return OpenAI(api_key=registry.resolve_api_key(provider),
-                      base_url=registry.resolve_base_url(provider), max_retries=0)
+        base_url = registry.resolve_base_url(provider)
+        return OpenAI(api_key=registry.resolve_api_key(provider), base_url=base_url,
+                      max_retries=0, **direct_client_kwargs(base_url))
     if provider.transport == "cli":
         from services.llm_cli import completion
         create = lambda **kwargs: completion(provider, **kwargs)

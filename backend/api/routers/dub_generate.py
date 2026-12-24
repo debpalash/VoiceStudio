@@ -576,6 +576,16 @@ def _own_source_slice(job: dict, segment_id: str | None) -> dict | None:
     return None
 
 
+def _saved_cue(rows: list, sid) -> dict | None:
+    """The saved cue ``sid`` came from. The editor names the halves of a split
+    cue ``<id>_a`` and ``<id>_b`` and saves them only after a render."""
+    by_id = {str(row.get("id")): row for row in rows if isinstance(row, dict)}
+    sid = str(sid)
+    while sid not in by_id and sid[-2:] in ("_a", "_b"):
+        sid = sid[:-2]
+    return by_id.get(sid)
+
+
 def _source_slice_for_window(job, sid, start, end, stage_dir):
     """Match a clipped source window, re-cropping safely when the cue was edited."""
     import math
@@ -595,7 +605,7 @@ def _source_slice_for_window(job, sid, start, end, stage_dir):
     # timeline resize can leave their saved paths intact. Recut only from
     # source media that the existing job has already admitted.
     rows = job.get("segments") or []
-    row = next((row for row in rows if str(row.get("id")) == str(sid)), None)
+    row = _saved_cue(rows, sid)
     if row is None:
         return None
     source_path = job.get("vocals_path") or job.get("audio_path")

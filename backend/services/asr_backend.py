@@ -3368,6 +3368,7 @@ class OpenAICompatASRBackend(ASRBackend):
 
     def _client(self):
         from openai import DefaultHttpxClient, OpenAI
+        from services.llm_transport import direct_client_kwargs
         api_key = resolve_openai_compat_asr_api_key() or "not-needed"
         # max_retries=0: mirrors llm_skills.resolve_skill_client — a
         # rate-limited/slow server retrying inside the SDK would blow past
@@ -3377,7 +3378,9 @@ class OpenAICompatASRBackend(ASRBackend):
             base_url=self._base_url,
             api_key=api_key,
             max_retries=0,
-            http_client=DefaultHttpxClient(follow_redirects=False),
+            # Recordings for a server on this computer or LAN skip any proxy.
+            http_client=DefaultHttpxClient(
+                follow_redirects=False, trust_env=not direct_client_kwargs(self._base_url)),
         )
 
     def supports_translation(self) -> bool:

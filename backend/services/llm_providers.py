@@ -430,10 +430,13 @@ def discover_model(p: Provider) -> Optional[str]:
     try:
         from openai import OpenAI
 
+        from services.llm_transport import direct_client_kwargs
+
         client = OpenAI(
             api_key=resolve_api_key(p) or "local",
             base_url=base_url,
             max_retries=0,
+            **direct_client_kwargs(base_url),
         )
         listed = client.models.list(timeout=5)
         records = getattr(listed, "data", listed)

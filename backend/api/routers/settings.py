@@ -1006,7 +1006,9 @@ def _local_models(base_url: str, api_key: str):
     """
     try:
         from openai import OpenAI
-        client = OpenAI(api_key=api_key, base_url=base_url, max_retries=0)
+        from services.llm_transport import direct_client_kwargs
+        client = OpenAI(api_key=api_key, base_url=base_url, max_retries=0,
+                        **direct_client_kwargs(base_url))
         return sorted(m.id for m in client.models.list(timeout=5))
     except Exception:  # noqa: BLE001
         return None
@@ -1035,9 +1037,11 @@ def list_llm_provider_models(provider_id: str):
         return {"ok": False, "kind": "config", "models": []}
     try:
         from openai import OpenAI
+        from services.llm_transport import direct_client_kwargs
         # max_retries=0: interactive probe — fail fast, don't burn ~34s on the
         # SDK's default retry ladder when the key/URL is wrong (matches /test).
-        client = OpenAI(api_key=api_key, base_url=base_url, max_retries=0)
+        client = OpenAI(api_key=api_key, base_url=base_url, max_retries=0,
+                        **direct_client_kwargs(base_url))
         ids = sorted(m.id for m in client.models.list(timeout=10))
         # Cap so a huge catalog can't bloat the datalist; flag the cap so the UI
         # can say "first 200 shown" rather than implying it's the full list.

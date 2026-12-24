@@ -659,3 +659,36 @@ def test_plain_http_opt_in_ignored_for_sdk_providers(lp):
     lp.save_key("anthropic", "fixture-secret")
     lp.save_overrides("anthropic", base_url="http://192.168.1.20/v1", model="m", allow_plain_http=True)
     assert "HTTPS" in lp.credential_transport_error(lp.get_provider("anthropic"))
+
+
+@pytest.mark.parametrize("url, direct", [
+    ("http://192.168.1.20:1234/v1", True),
+    ("http://10.0.0.5/v1", True),
+    ("http://localhost:11434/v1", True),
+    ("http://[::1]:11434/v1", True),
+    ("http://llm.example.com/v1", False),
+    ("https://api.openai.com/v1", False),
+])
+def test_plain_http_to_a_private_address_never_goes_through_a_proxy(monkeypatch, url, direct):
+    """The proxy would see the API key and the text in clear."""
+    import httpx
+    from openai import OpenAI
+    from services.llm_transport import direct_client_kwargs
+
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
+        monkeypatch.setenv(name, "http://proxy.invalid:8080")
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    client = OpenAI(api_key="secret", base_url=url, **direct_client_kwargs(url))._client
+    assert (client._transport_for_url(httpx.URL(url)) is client._transport) is direct
+
+
+def test_every_openai_client_for_a_configurable_server_avoids_the_proxy():
+    import re
+    from pathlib import Path
+
+    backend = Path(__file__).resolve().parents[1] / "backend"
+    for path in backend.rglob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        for call in re.finditer(r"(?<![\w.])OpenAI\(\s*\w", source):
+            assert "direct_client_kwargs(" in source[call.start():call.start() + 420], path

@@ -1068,3 +1068,21 @@ def test_no_hf_token_in_module_source(app_modules):
         src = pathlib.Path(app_modules.bootstrap.__file__).parent.joinpath(name).read_text(encoding="utf-8")
         assert "HF_TOKEN" not in src
         assert "Authorization" not in src
+
+
+def test_materialize_follows_a_model_that_was_deleted_and_downloaded_again(
+    tmp_path, app_modules, symlink_or_skip,
+):
+    bootstrap = app_modules.bootstrap
+    blob = tmp_path / "content-addressed-blob"
+    blob.write_bytes(b"GGUF first download")
+    snapshot = tmp_path / "sortformer.gguf"
+    symlink_or_skip(snapshot, blob)
+    bootstrap._materialize_gguf_cache_path(snapshot)
+
+    blob.unlink()  # the hidden hard link stays behind
+    blob.write_bytes(b"GGUF second download")
+    again = bootstrap._materialize_gguf_cache_path(snapshot)
+
+    assert os.path.samefile(again, blob)
+    assert again.read_bytes() == b"GGUF second download"

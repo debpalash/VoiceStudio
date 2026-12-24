@@ -765,7 +765,9 @@ def _materialize_gguf_cache_path(model_file: Path, revision: str = HF_MODEL_REVI
                     and os.path.samefile(resolved, alias)
                 ):
                     return alias
-                if attempt == 0 and alias.is_symlink():
+                # Only this function writes that name, so another file there is
+                # left over from a model that was deleted and downloaded again.
+                if attempt == 0 and (alias.is_symlink() or alias.is_file()):
                     alias.unlink()
                     continue
                 raise RuntimeError(

@@ -85,7 +85,7 @@ import {
 import { commitMoveResize } from '@shared/utils/timeline';
 import type { PasteTranslationRow } from '@shared/utils/pasteTranslations';
 import { getDubTranslationError } from './transcript-issues';
-import { translationTargetCode, translationTargetLabel } from '@/lib/translation-targets';
+import { TRANSLATION_TARGETS, translationTargetCode } from '@/lib/translation-targets';
 import type {
   DubAgentTranslationRequest,
   DubAgentTranslationResult,
@@ -1187,8 +1187,9 @@ export function skipFailedDubTranslations(target: string) {
 
 /** Dub the transcript as it is: drop translations, keep the original words, and speak them in the source language when it is a known voice language (#3747). */
 export function keepDubSourceText(sourceLanguage?: string) {
-  const sourceCode = dubSourceLanguage(sourceLanguage, dubSession.state.sourceLang)?.toLowerCase();
-  const sourceLabel = translationTargetLabel(sourceCode);
+  const spoken = dubSourceLanguage(sourceLanguage, dubSession.state.sourceLang)?.toLowerCase();
+  // Codes such as cmn-Hans are not all lower case.
+  const source = TRANSLATION_TARGETS.find((item) => item.code.toLowerCase() === spoken);
   const next = dubSession.state.segments.map((segment) => {
     const text = segment.text_original ?? segment.text;
     return {
@@ -1199,12 +1200,16 @@ export function keepDubSourceText(sourceLanguage?: string) {
       translate_errors: undefined,
       translate_degraded: undefined,
       agent_generated_lang: undefined,
+      // The original words are in the source language, whatever this line was set to.
+      target_lang: undefined,
       translation_skipped: true,
     };
   });
   if (!next.length) return;
   commitSegmentEdit(next);
-  if (sourceLabel && sourceCode) setDubTarget(sourceLabel, sourceCode);
+  // Extra target languages would translate the restored words again.
+  patch({ multiTargets: [] });
+  if (source) setDubTarget(source.label, source.code);
 }
 
 export function restoreDubSegments() {
