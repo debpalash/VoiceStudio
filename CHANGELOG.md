@@ -8,24 +8,30 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
-Dictation now picks up quiet speech, long narration recovers more missing sentences, and interrupted downloads can resume. Voice cloning, conversion, music and narration also gain new ways to check the result by ear.
+Windows updates and uninstalls no longer delete voices, projects and models stored inside the app's install folder. If your data is there, skip 0.6.2 and older versions and update straight to this one. Dictation also picks up quiet speech, long narration recovers more missing sentences, and interrupted downloads can resume.
 
 **Highlights**
 
-- Long narration retries missing sentences when it can keep the same voice, and MLX engines on Apple Silicon release unused memory
+- Windows updates and uninstalls keep every file in the install folder that is not part of the app
 - Dictation types quiet speech instead of dropping it, and transcripts no longer lose speech in Bengali and similar scripts
+- Long narration retries missing sentences, slow computers are no longer cut off mid-generation, and cancelling stops OmniVoice right away
 - Windows recovers from locked files during setup, engine installs and model loading, and model downloads resume on an unstable connection
 - Review and blend voices, convert singing, extend or remix music, and split a song into four parts
-- Optional ZONOS3-Small engine for Apple Silicon Macs with 64 GB of memory
 
 ### Changed
 
+- A `/generate` request now stops when its client disconnects, instead of holding the device to finish audio nobody receives; that unfinished take is no longer saved to history, except for the phone apps (#4957)
+- Preview-only voice exports now stop with an error when the preview cannot be watermarked, and the watermark check reports an error instead of "not found" when it cannot run (#4951)
+- New CosyVoice installs use Transformers 5.27 and Python 3.11, clearing a security advisory; existing installs keep working without a reinstall (#4949)
 - API: `/generate` with `stream=true` returns its first audio after a sentence or two of long text instead of up to 800 characters; the app's own Generate screen does not stream and is unchanged (#4944)
 - Updated the model libraries (Transformers 5.27, Hugging Face Hub 2) to clear a security advisory; downloaded models are reused (#4936)
 - The optional demo page (`omnivoice-demo`) no longer installs orjson, which has unpatched memory-safety flaws (#4929)
 
 ### Added
 
+- Settings → Models → Speech to text has an on/off switch: off frees its memory and keeps your downloaded models and selected engine (#4959) — thanks @Chu4hel!
+- MCP generate_music tool creates ACE Music songs and instrumentals from a description and optional lyrics (#4958) — thanks @zamonary1!
+- The live monitor shows GPU usage on Apple Silicon Macs instead of "Usage unavailable" (#4948) — thanks @goldleon!
 - ZONOS3-Small, an optional speech, voice cloning and voice description engine for Apple Silicon Macs with 64 GB of memory (#4935)
 - Review speech, blend voices, route live audio and convert singing with local RVC. Extend or remix music, mix soundtracks and get model suggestions based on your computer’s memory (#4933)
 - Compare cleaned clone samples, preview converted speech, split four stems and review narration pitch and expression (#4922)
@@ -39,6 +45,24 @@ Dictation now picks up quiet speech, long narration recovers more missing senten
 
 ### Fixed
 
+- Text with a long run of three-digit numbers no longer freezes the backend while it is prepared for speech (#4971) — thanks @Roshan-w!
+- Prices such as "$1.5 million", "£2.3 billion" and "R$ 1,5 milhão" are spoken in full; only amounts with no decimals or exactly two were before (#4970) — thanks @Roshan-w!
+- Importing a text or PDF book no longer turns a wrapped sentence starting with "part" or "book" into a chapter heading that is never read aloud (#4967) — thanks @eyverop!
+- Workflow steps no longer blink while a step is dragged or edited (#4966) — thanks @AleksaMCode!
+- The uninstall scripts keep your voices, projects, models and other files in a storage folder chosen during setup, remove only the runtime there, and name the folder they keep (#4962)
+- Setup and Settings refuse a storage folder inside the app's own folder, and picking the drive the app is on now uses a separate folder in VoiceStudio Data (#4962)
+- Updating or uninstalling on Windows no longer deletes voices, projects and models stored inside the app's install folder (#4962) — thanks @love2cad!
+- OmniVoice no longer shows as "not available" on Windows when another audio library loads first (#4961)
+- Phone apps: when the connection to your computer drops while a dub is being transcribed or translated, reconnecting picks up that work instead of starting it again (#4960)
+- The Local panel shows Speech to text as Inactive when no speech model is installed, instead of Available (#4959) — thanks @Chu4hel!
+- ACE Music runs on 8 GB AMD GPUs: the Linux ROCm installer takes the ROCm PyTorch wheel, the INT4 language model is downloaded, and small cards enable upstream low-VRAM mode (#4958) — thanks @zamonary1!
+- iPhone: generating, or transcribing and translating a dub, on your paired computer no longer fails with a timeout after two minutes (#4957)
+- Cancelling a generation, or running out of time, now stops OmniVoice within one step instead of letting it finish the text in the background (#4956)
+- Speech on slow computers is no longer stopped at the time limit while a long passage is still being generated with OmniVoice (#4955)
+- English speech reads pound and euro amounts in full ("£3.50" is "three pounds, fifty pence"), and other currency signs are no longer split from their number (#4952) — thanks @Roshan-w!
+- Watermarking and detection now use only cached AudioSeal models in offline mode (#4951)
+- Setup that fails its last check after installing CPU or Linux AMD PyTorch no longer downloads PyTorch again on the next try (#4949)
+- `bun run desktop` and `bun run desktop-prod` now set up the Python environment first, as `bun run dev` does, so a fresh source checkout no longer opens to an incomplete environment (#4947)
 - Music extensions release the source recording from memory before saving the joined track. (#4946)
 - Verified dubs can batch first takes, music extensions use less memory, and the model catalogue opens faster. (#4945)
 - An interrupted PyTorch download on CPU, AMD ROCm and older NVIDIA setups resumes instead of starting over (#4944)
@@ -69,6 +93,7 @@ Dictation now picks up quiet speech, long narration recovers more missing senten
 
 ### CI
 
+- Setup tests no longer mistake a busy build machine for a slow download mirror (#4954)
 - The release check for failure reports refuses unencrypted hosts and malformed keys (#4944)
 - A release check now confirms that failure reports can be delivered, and new builds send them to the working address (#4943)
 - The backend test suite runs in parallel, with leaks between tests fixed (#4938)
@@ -76,11 +101,116 @@ Dictation now picks up quiet speech, long narration recovers more missing senten
 
 ### Contributors
 
-- @debpalash and @nikhilxbuild
+- @debpalash, @Roshan-w, @zamonary1, @eyverop, @goldleon, @nikhilxbuild and @AleksaMCode
 
 ### Bug reports
 
-- @sauravk58 (#4820), @ratulkhandok21-tech (#4873), @ridloabelian (#4918) and @piaoxixi408-ui (#4926)
+- @sauravk58 (#4820), @ratulkhandok21-tech (#4873), @ridloabelian (#4918), @piaoxixi408-ui (#4926), @jee1 (#4940, #4941), @2yangyue (#4947), @Chu4hel (#4959) and @love2cad (#4962)
+
+### Questions that improved the docs
+
+- @gearlam (#4866) and @nklowns (#4928)
+
+## [0.6.3-beta.3] — 2026-12-24
+
+Windows updates and uninstalls no longer delete voices, projects and models stored inside the app's install folder. If your data is there, skip 0.6.2 and older versions and update straight to this one. Dictation also picks up quiet speech, long narration recovers more missing sentences, and interrupted downloads can resume.
+
+**Highlights**
+
+- Windows updates and uninstalls keep every file in the install folder that is not part of the app
+- Dictation types quiet speech instead of dropping it, and transcripts no longer lose speech in Bengali and similar scripts
+- Long narration retries missing sentences, slow computers are no longer cut off mid-generation, and cancelling stops OmniVoice right away
+- Windows recovers from locked files during setup, engine installs and model loading, and model downloads resume on an unstable connection
+- Review and blend voices, convert singing, extend or remix music, and split a song into four parts
+
+### Changed
+
+- A `/generate` request now stops when its client disconnects, instead of holding the device to finish audio nobody receives; that unfinished take is no longer saved to history, except for the phone apps (#4957)
+- Preview-only voice exports now stop with an error when the preview cannot be watermarked, and the watermark check reports an error instead of "not found" when it cannot run (#4951)
+- New CosyVoice installs use Transformers 5.27 and Python 3.11, clearing a security advisory; existing installs keep working without a reinstall (#4949)
+- API: `/generate` with `stream=true` returns its first audio after a sentence or two of long text instead of up to 800 characters; the app's own Generate screen does not stream and is unchanged (#4944)
+- Updated the model libraries (Transformers 5.27, Hugging Face Hub 2) to clear a security advisory; downloaded models are reused (#4936)
+- The optional demo page (`omnivoice-demo`) no longer installs orjson, which has unpatched memory-safety flaws (#4929)
+
+### Added
+
+- Settings → Models → Speech to text has an on/off switch: off frees its memory and keeps your downloaded models and selected engine (#4959) — thanks @Chu4hel!
+- MCP generate_music tool creates ACE Music songs and instrumentals from a description and optional lyrics (#4958) — thanks @zamonary1!
+- The live monitor shows GPU usage on Apple Silicon Macs instead of "Usage unavailable" (#4948) — thanks @goldleon!
+- ZONOS3-Small, an optional speech, voice cloning and voice description engine for Apple Silicon Macs with 64 GB of memory (#4935)
+- Review speech, blend voices, route live audio and convert singing with local RVC. Extend or remix music, mix soundtracks and get model suggestions based on your computer’s memory (#4933)
+- Compare cleaned clone samples, preview converted speech, split four stems and review narration pitch and expression (#4922)
+
+### Docs
+
+- Speech speed claims can be checked with a repeatable first-audio benchmark, `scripts/bench/first_audio.py` (#4944)
+- Who counts as this computer behind a reverse proxy, and how a local helper can reach administrator routes without the API key (#4928) — thanks @nklowns!
+- How to download models by hand, or copy them from another computer (#4866) — thanks @gearlam!
+- Why a word from the reference clip can turn up in generated speech, and how to fix the voice (#4820) — thanks @sauravk58!
+
+### Fixed
+
+- Text with a long run of three-digit numbers no longer freezes the backend while it is prepared for speech (#4971) — thanks @Roshan-w!
+- Prices such as "$1.5 million", "£2.3 billion" and "R$ 1,5 milhão" are spoken in full; only amounts with no decimals or exactly two were before (#4970) — thanks @Roshan-w!
+- Importing a text or PDF book no longer turns a wrapped sentence starting with "part" or "book" into a chapter heading that is never read aloud (#4967) — thanks @eyverop!
+- Workflow steps no longer blink while a step is dragged or edited (#4966) — thanks @AleksaMCode!
+- The uninstall scripts keep your voices, projects, models and other files in a storage folder chosen during setup, remove only the runtime there, and name the folder they keep (#4962)
+- Setup and Settings refuse a storage folder inside the app's own folder, and picking the drive the app is on now uses a separate folder in VoiceStudio Data (#4962)
+- Updating or uninstalling on Windows no longer deletes voices, projects and models stored inside the app's install folder (#4962) — thanks @love2cad!
+- OmniVoice no longer shows as "not available" on Windows when another audio library loads first (#4961)
+- Phone apps: when the connection to your computer drops while a dub is being transcribed or translated, reconnecting picks up that work instead of starting it again (#4960)
+- The Local panel shows Speech to text as Inactive when no speech model is installed, instead of Available (#4959) — thanks @Chu4hel!
+- ACE Music runs on 8 GB AMD GPUs: the Linux ROCm installer takes the ROCm PyTorch wheel, the INT4 language model is downloaded, and small cards enable upstream low-VRAM mode (#4958) — thanks @zamonary1!
+- iPhone: generating, or transcribing and translating a dub, on your paired computer no longer fails with a timeout after two minutes (#4957)
+- Cancelling a generation, or running out of time, now stops OmniVoice within one step instead of letting it finish the text in the background (#4956)
+- Speech on slow computers is no longer stopped at the time limit while a long passage is still being generated with OmniVoice (#4955)
+- English speech reads pound and euro amounts in full ("£3.50" is "three pounds, fifty pence"), and other currency signs are no longer split from their number (#4952) — thanks @Roshan-w!
+- Watermarking and detection now use only cached AudioSeal models in offline mode (#4951)
+- Setup that fails its last check after installing CPU or Linux AMD PyTorch no longer downloads PyTorch again on the next try (#4949)
+- `bun run desktop` and `bun run desktop-prod` now set up the Python environment first, as `bun run dev` does, so a fresh source checkout no longer opens to an incomplete environment (#4947)
+- Music extensions release the source recording from memory before saving the joined track. (#4946)
+- Verified dubs can batch first takes, music extensions use less memory, and the model catalogue opens faster. (#4945)
+- An interrupted PyTorch download on CPU, AMD ROCm and older NVIDIA setups resumes instead of starting over (#4944)
+- Long narration retries a sentence that returned no audio unless changing the seed would change the speaker (#4944)
+- Dictation types quiet speech instead of dropping it as silence (#4944)
+- Parakeet through NeMo reports sentence and word times again (#4944)
+- Opted-in failure reports count a failed dub once instead of twice (#4944)
+- A model download on an unstable connection keeps resuming while it makes progress, instead of starting over (#4944)
+- CosyVoice GGUF and audio.cpp no longer give up on a slow chunk while their server is still working, and a cancelled or abandoned render now stops that server instead of leaving it holding the device (#4944)
+- Autofit uses how fast each voice really speaks when an earlier render without Lip sync measured it, not only an average for the language (#4944)
+- Optional engine installs now say when a package is unavailable or altered instead of blaming the network (#4944)
+- Signing out of or restarting Windows with VoiceStudio open is no longer recorded as an engine crash (#4943)
+- Optional engine installs recover from half-made environments and brief network or file-lock errors, and a failed repair that changed nothing no longer disables a working engine (#4943)
+- Windows: a TTS model load that hits a briefly locked file or runs out of memory is retried, and a PyTorch library that will not load now says how to fix it (#4943)
+- VoxCPM2 on Apple Silicon (MLX) keeps its full 48 kHz quality instead of being reduced to 24 kHz (#4941) — thanks @jee1!
+- Apple Silicon: MLX voice and transcription models no longer hold on to more and more memory between uses (#4940) — thanks @jee1!
+- A stuck generation no longer waits up to 5 extra minutes because of a progress mark left by earlier work (#4938)
+- Automatic error reports no longer count everyday input problems as crashes, send one failure twice, or flood when a process fails in a loop (#4934)
+- Windows setup now says how to check PATH when it cannot confirm the change, and warns if the uninstaller leaves an entry behind (#4932)
+- Importing a PDF into Audiobook keeps words apart that used to run together, and the PDF reader includes the latest fixes for files crafted to use up memory (#4930)
+- Windows setup stops waiting if the optional command-line PATH helper stalls (#4932)
+- Windows setup keeps going when antivirus is still holding files from an earlier attempt, instead of stopping with "ENOTEMPTY: directory not empty" (#4926)
+- Audiobook imports stop reading oversized or booby-trapped EPUB files before they can fill memory (#4923) — thanks @nikhilxbuild!
+- Gallery and demo downloads keep working if the shared network connection was closed early (#4918) — thanks @ridloabelian!
+- The setup screen shows the actual error when an install stops for a reason it does not recognise, not only "The local engine could not start" (#4902)
+- Transcription no longer drops speech in Bengali and other scripts that fill Whisper's text limit; those files are decoded again without the cut (#4873) — thanks @ratulkhandok21-tech!
+- Bengali numbers, years, prices and phone numbers are spoken as words instead of coming out garbled (#4873) — thanks @ratulkhandok21-tech!
+
+### CI
+
+- Setup tests no longer mistake a busy build machine for a slow download mirror (#4954)
+- The release check for failure reports refuses unencrypted hosts and malformed keys (#4944)
+- A release check now confirms that failure reports can be delivered, and new builds send them to the working address (#4943)
+- The backend test suite runs in parallel, with leaks between tests fixed (#4938)
+- The Homebrew update no longer fails at random when the build machine has used up GitHub's anonymous request limit (#4925)
+
+### Contributors
+
+- @debpalash, @Roshan-w, @zamonary1, @eyverop, @goldleon, @nikhilxbuild and @AleksaMCode
+
+### Bug reports
+
+- @sauravk58 (#4820), @ratulkhandok21-tech (#4873), @ridloabelian (#4918), @piaoxixi408-ui (#4926), @jee1 (#4940, #4941), @2yangyue (#4947), @Chu4hel (#4959) and @love2cad (#4962)
 
 ### Questions that improved the docs
 
