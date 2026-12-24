@@ -143,6 +143,9 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
 
         return list(QwenCUDABackend.languages)
 
+    def model_folder(self) -> "str | None":
+        return local_model_dir()
+
     def generate(self, text: str, **kw) -> "torch.Tensor":
         from services.tts_backend import TTSInputError
 
