@@ -172,3 +172,28 @@ it('keeps the microphone where system audio is unavailable (#4707)', async () =>
   expect(acquireSystemAudioStream).not.toHaveBeenCalled();
   expect(getUserMedia).toHaveBeenCalled();
 });
+
+it.each([
+  ['nothing', undefined, 1],
+  ['accepted', Promise.resolve(true), 1],
+  ['not loaded', Promise.resolve(false), 0],
+])('announces a take only once it is loaded (%s)', async (_name, outcome, toasts) => {
+  getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+  vi.mocked(startSupportedMediaRecorder).mockImplementation((_stream, callbacks) => ({
+    mimeType: 'audio/webm',
+    extension: 'webm',
+    recorder: {
+      state: 'recording',
+      stop: () => {
+        callbacks.onData(new Blob(['x'.repeat(2000)], { type: 'audio/webm' }));
+        callbacks.onStop();
+      },
+    } as unknown as MediaRecorder,
+  }));
+  const { result } = renderHook(() => useRecording(() => outcome));
+  await act(async () => {
+    await result.current.start();
+  });
+  await act(async () => result.current.stop());
+  expect(toast.success).toHaveBeenCalledTimes(toasts);
+});

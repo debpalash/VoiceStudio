@@ -54,7 +54,8 @@ export interface UseRecording {
  * resampled here (#4728).
  */
 export function useRecording(
-  onRecorded: (file: File) => void,
+  /** May resolve false when the take was not loaded (yet): no success toast then. */
+  onRecorded: (file: File) => void | Promise<boolean>,
   trackReference = true,
   /**
    * Stop by itself at this length. A clone reference over the hard cap was
@@ -181,8 +182,14 @@ export function useRecording(
         toast.error(tr('recording.too_short'));
         return;
       }
-      onRecordedRef.current(new File([blob], `recording.${extension}`, { type: blob.type }));
-      toast.success(tr('recording.loaded'));
+      const loaded = onRecordedRef.current(
+        new File([blob], `recording.${extension}`, { type: blob.type }),
+      );
+      const announce = (accepted = true) => {
+        if (accepted) toast.success(tr('recording.loaded'));
+      };
+      if (loaded) void loaded.then(announce);
+      else announce();
     },
     [clearTimer, stopLevelMonitor, releaseStream],
   );

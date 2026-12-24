@@ -27,7 +27,8 @@ function isAudioFile(file: File): boolean {
   return file.type.startsWith('audio/') || AUDIO_EXT.test(file.name);
 }
 
-type IngestFn = (file: File | null) => Promise<void>;
+/** Resolves true once the clip is in use; false when refused, superseded or being trimmed. */
+type IngestFn = (file: File | null) => Promise<boolean>;
 
 /** Receives an accepted clip instead of the composer's shared reference. */
 export type AcceptReference = (file: File, durationSeconds: number | null) => void;
@@ -106,28 +107,35 @@ function useIngest(onAccept?: AcceptReference) {
   };
 
   const ingest: IngestFn = async (file) => {
-    if (!file) return;
+    if (!file) return false;
     retire();
     const pick = latestPick.current;
     if (!isAudioFile(file)) {
       toast.error(t('clone.unsupported_audio'));
-      return;
+      return false;
     }
     const claim = onAccept ? null : reserveReference();
     reservation.current = claim;
     const isCurrent = () => pick === latestPick.current && (claim?.isCurrent() ?? true);
     const seconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
-    if (!isCurrent()) return;
-    const trimmable = seconds !== null && seconds <= MAX_TRIM_SOURCE_SECONDS;
-    if (seconds === null || seconds <= CLONE_MAX_SECONDS) commit(file, seconds);
-    else if (trimmable && file.size <= MAX_TRIM_SOURCE_BYTES)
+    if (!isCurrent()) return false;
+    if (
+      seconds !== null &&
+      seconds > CLONE_MAX_SECONDS &&
+      seconds <= MAX_TRIM_SOURCE_SECONDS &&
+      file.size <= MAX_TRIM_SOURCE_BYTES
+    ) {
       setTrimming({ file, seconds, isCurrent });
-    // Too big to decode here, but short enough to use whole.
-    else if (seconds <= REF_HARD_MAX_SECONDS) commit(file, seconds);
-    else {
-      retire();
-      refuse(seconds);
+      return false;
     }
+    // Short enough to use whole, even when too big to decode here.
+    if (seconds === null || seconds <= REF_HARD_MAX_SECONDS) {
+      commit(file, seconds);
+      return true;
+    }
+    retire();
+    refuse(seconds);
+    return false;
   };
 
   const keepWhole = trimming !== null && trimming.seconds <= REF_HARD_MAX_SECONDS;
@@ -253,7 +261,7 @@ function UploadZone({
 
 function RecordZone({ ingestFile, compact }: { ingestFile: IngestFn; compact: boolean }) {
   const { t } = useTranslation();
-  const rec = useRecording((file) => void ingestFile(file), true, REF_HARD_MAX_SECONDS);
+  const rec = useRecording(ingestFile, true, REF_HARD_MAX_SECONDS);
   const hasSignal = rec.level >= LEVEL_THRESHOLD;
   const compactControl =
     'inline-flex min-h-9 items-center gap-3 rounded-xl pe-3 text-base font-semibold';

@@ -192,8 +192,9 @@ it('takes no upload while recording, so the take is never lost', async () => {
   });
   expect(mock.probes.has('upload.wav')).toBe(false);
   act(() => recordingBusyStore.setState(() => false));
-  record(clip('take.webm'));
+  const loaded = record(clip('take.webm'));
   await act(async () => mock.probes.get('take.webm')!(6));
+  await expect(loaded).resolves.toBe(true);
   expect(onAccept).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ name: 'take.webm' }),
     6,
@@ -251,8 +252,9 @@ it('leaves the reference alone when trimming is cancelled', async () => {
 it('opens the trimmer for a recording that ran past the limit', async () => {
   const record = mockRecorder();
   render(<ReferenceSourcePicker />);
-  record(clip('take.webm'));
+  const loaded = record(clip('take.webm'));
   await act(async () => mock.probes.get('take.webm')!(75.02));
+  await expect(loaded).resolves.toBe(false);
   expect(screen.getByTestId('trimmer').textContent).toBe('take.webm');
   expect(mock.toastError).not.toHaveBeenCalled();
 });
@@ -273,8 +275,8 @@ it('shows the drop zone and the record button together, with no mode toggle', ()
 });
 
 function mockRecorder() {
-  let finish: (file: File) => void = () => {};
-  vi.mocked(useRecording).mockImplementation(((onDone: (file: File) => void) => {
+  let finish: (file: File) => Promise<boolean> = async () => false;
+  vi.mocked(useRecording).mockImplementation(((onDone: (file: File) => Promise<boolean>) => {
     finish = onDone;
     return {
       level: 0,
