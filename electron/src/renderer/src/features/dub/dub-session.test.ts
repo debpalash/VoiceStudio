@@ -2590,9 +2590,9 @@ it('keeping the original words leaves narration before changing the captions', (
   }));
   keepDubSourceText('en');
   expect(dubSession.state.narration?.enabled).toBe(false);
-  expect(
-    dubSession.state.segments.map((line) => [line.id, line.text, line.target_lang]),
-  ).toEqual([['a', 'Hello', undefined]]);
+  expect(dubSession.state.segments.map((line) => [line.id, line.text, line.target_lang])).toEqual([
+    ['a', 'Hello', undefined],
+  ]);
   dubSession.setState((current) => ({ ...current, narration: undefined }));
 });
 

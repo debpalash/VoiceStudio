@@ -114,7 +114,14 @@ it('restarts the same clip when played again', () => {
 
 it('does not repeat the fallback title as a subtitle', () => {
   render(<NowPlayingDock />);
-  act(() => playInDock({ src: '/audio/a.wav', source: 'a', title: 'player.generated_audio', kind: 'audio' }));
+  act(() =>
+    playInDock({
+      src: '/audio/a.wav',
+      source: 'a',
+      title: 'player.generated_audio',
+      kind: 'audio',
+    }),
+  );
   expect(screen.getAllByText('player.generated_audio')).toHaveLength(1);
 });
 
