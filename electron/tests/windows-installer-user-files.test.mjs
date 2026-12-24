@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { filesUnknownToInstaller } from './installer-own-files.mjs';
 
 const windows = process.platform === 'win32';
 const electron = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,17 +67,20 @@ async function buildInstaller(scratch, version, protectedFiles) {
   return join(scratch, 'out', `setup-${version}.exe`);
 }
 
+test('a file the installer does not know is reported', () => {
+  const entries = ['VoiceStudio.exe', 'Resources', 'icudtl.dat', 'new-in-electron.dll', 'ggml-base.bin'];
+  assert.deepEqual(filesUnknownToInstaller(entries, 'VoiceStudio'), ['new-in-electron.dll', 'ggml-base.bin']);
+});
+
 test('the installer knows every file of the packaged Electron', {
   skip: !windows || !existsSync(join(electron, 'node_modules', 'electron', 'dist', 'electron.exe')),
 }, () => {
-  const script = readFileSync(join(electron, 'packaging', 'keep-user-files.nsh'), 'utf8');
-  const known = new Set([...script.matchAll(/insertmacro keepOwn "([^"]+)"/g)].map((match) => match[1]));
   // electron-builder renames the first two and leaves out the third.
-  const packaged = { 'electron.exe': '${PRODUCT_FILENAME}.exe', LICENSE: 'LICENSE.electron.txt', version: null };
-  const missing = readdirSync(join(electron, 'node_modules', 'electron', 'dist'))
+  const packaged = { 'electron.exe': `${name}.exe`, LICENSE: 'LICENSE.electron.txt', version: null };
+  const entries = readdirSync(join(electron, 'node_modules', 'electron', 'dist'))
     .map((entry) => (entry in packaged ? packaged[entry] : entry))
-    .filter((entry) => entry && !known.has(entry));
-  assert.deepEqual(missing, [], 'add these to keepIsOurs, or updates leave old copies behind');
+    .filter(Boolean);
+  assert.deepEqual(filesUnknownToInstaller(entries, name), [], 'add these to keepIsOurs, or updates leave old copies behind');
 });
 
 const run = (exe, ...args) =>
