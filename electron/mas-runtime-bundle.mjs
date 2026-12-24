@@ -100,6 +100,15 @@ export function verifyMediaInventory(root) {
       throw new Error(`Bundled media bytes changed: ${name}`);
     }
   }
+  // store/mac-app-store-eula.md promises these notices inside the app.
+  const text = (name) =>
+    existsSync(join(root, name)) ? readFileSync(join(root, name), 'utf8') : '';
+  if (
+    !text('GPL-3.0.txt').includes('GNU GENERAL PUBLIC LICENSE') ||
+    !text('NOTICE.txt').includes(provenance.archive.sha256)
+  ) {
+    throw new Error('Bundled media licence notice is missing');
+  }
   return provenance;
 }
 

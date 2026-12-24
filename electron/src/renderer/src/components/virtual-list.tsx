@@ -352,6 +352,14 @@ export function VirtualGrid<T>({
           if (item && index >= 0 && index < items.length) setFocusedKey(getKey(items[index] as T));
         }}
         onBlurCapture={(event) => {
+          // A card's open menu is drawn outside the list but belongs to the card:
+          // unmounting the card would close the menu under the user.
+          const target = event.target as HTMLElement;
+          if (
+            !event.currentTarget.contains(target) ||
+            target.closest('[data-grid-item]')?.querySelector('[aria-expanded="true"]')
+          )
+            return;
           if (!event.currentTarget.contains(event.relatedTarget as Node | null))
             setFocusedKey(null);
         }}
