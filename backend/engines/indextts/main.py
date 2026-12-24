@@ -204,6 +204,8 @@ def _recv(stream):
 # for every subsequent request in this sidecar's lifetime.
 _model = None
 _model_version = None
+#: Identity of the files the loaded model came from; {} when unproven.
+_LOADED_PROOF: dict = {}
 
 
 #: Child-process bf16 probe budget: one torch import plus one GEMM. The
@@ -397,6 +399,54 @@ def _model_init_kwargs(
     return kwargs
 
 
+def _model_proof(folder: str) -> dict:
+    """Which model files are on disk now, or {} when that cannot be proven.
+
+    Uses the app's own fingerprint code, a standard-library file loaded by path:
+    this process runs in the engine's environment and imports nothing from the app.
+    """
+    try:
+        from importlib.util import module_from_spec, spec_from_file_location  # noqa: PLC0415
+
+        backend = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        spec = spec_from_file_location(
+            "_voicestudio_model_fingerprint", os.path.join(backend, "core", "model_fingerprint.py"))
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.model_proof(folder)
+    except Exception:  # noqa: BLE001 - optional proof; speech works without it
+        return {}
+
+
+#: Config entries upstream joins to the model folder; an absolute one escapes it.
+_CFG_FILE_KEYS = (
+    "gpt_checkpoint", "s2mel_checkpoint", "w2v_stat", "emo_matrix", "spk_matrix", "qwen_emo_path",
+)
+#: Helper models IndexTTS 2.5 keeps in its own folder. An older checkout reads
+#: them from the shared download cache instead, which the folder cannot prove.
+_HELPER_MODELS = ("w2v-bert-2.0", "campplus_cn_common.bin", "bigvgan")
+
+
+def _checkpoint_proof(cfg_path: str, model_dir: str, version: "str | None") -> dict:
+    """Proof of every file the load reads, or {} when one may lie elsewhere."""
+    if version != "2.5" or not all(
+        os.path.exists(os.path.join(model_dir, "hf_cache", name)) for name in _HELPER_MODELS
+    ):
+        return {}
+    try:
+        from omegaconf import OmegaConf
+
+        config = OmegaConf.load(cfg_path)
+        root = os.path.abspath(model_dir)
+        for key in _CFG_FILE_KEYS:
+            value = config.get(key)
+            if value and os.path.commonpath((root, os.path.abspath(os.path.join(root, value)))) != root:
+                return {}
+    except Exception:  # an unreadable config proves nothing; the load reports it
+        return {}
+    return _model_proof(model_dir)
+
+
 def _load_model(stdout) -> object:
     """Cold-construct IndexTTS2 from OMNIVOICE_INDEXTTS_DIR/checkpoints/.
 
@@ -406,7 +456,7 @@ def _load_model(stdout) -> object:
     in-flight synthesize op and continues the dispatch loop (the next
     request retries the load).
     """
-    global _model, _model_version
+    global _model, _model_version, _LOADED_PROOF
     if _model is not None:
         return _model
 
@@ -433,7 +483,11 @@ def _load_model(stdout) -> object:
     )
     with _heartbeat(stdout, "loading_model"):
         with _local_checkpoint_config(model_kw["cfg_path"], model_kw["model_dir"]) as cfg_path:
+            before = _checkpoint_proof(cfg_path, model_kw["model_dir"], _model_version)
             _model = IndexTTS2(**{**model_kw, "cfg_path": cfg_path})
+            # Files that changed while they were being read prove nothing.
+            after = _checkpoint_proof(cfg_path, model_kw["model_dir"], _model_version)
+            _LOADED_PROOF = before if before == after else {}
 
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 100})
     return _model
@@ -534,6 +588,7 @@ def _handle_synthesize(msg: dict, stdout) -> None:
         "audio_pcm_b64": pcm_b64,
         "sample_rate": sr,
         "n_samples": n_samples,
+        "model_proof": _LOADED_PROOF,
     })
 
 

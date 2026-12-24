@@ -508,8 +508,9 @@ def test_environment_checkpoint_ignores_unused_saved_folder_changes(dub, monkeyp
 
 
 @pytest.mark.parametrize("kind", ["inprocess", "sidecar-override", "sidecar-managed"])
-@pytest.mark.parametrize("change", ["unchanged", "weights", "same-name-folder"])
+@pytest.mark.parametrize("change", ["unchanged", "weights", "same-name-folder", "default-voice"])
 def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, kind, change):
+    from core.model_fingerprint import model_proof
     from services.tts_backend import CosyVoiceBackend
     from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend, MANAGED_MODEL_SUBDIR
 
@@ -519,6 +520,8 @@ def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, k
         dub.generated.append(kwargs)
         if dub.state["fail_on_call"] == len(dub.generated):
             raise RuntimeError("engine crashed")
+        if kind != "inprocess":  # every sidecar reply names the files it loaded
+            backend.last_model_proof = (None, model_proof(backend.model_folder()))
         return torch.ones(1, 24000) * 0.1
 
     backend.generate = generate
@@ -540,9 +543,20 @@ def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, k
             monkeypatch.setenv("OMNIVOICE_COSYVOICE_MODEL", str(folder))
         return folder
 
+    # Without a voice, the sidecar speaks in a clip kept outside the model folder.
+    sample = tmp_path / "checkout" / "asset" / "zero_shot_prompt.wav"
+    if kind == "sidecar-managed":
+        sample = tmp_path / "first" / "asset" / "zero_shot_prompt.wav"
+    else:
+        monkeypatch.setenv("OMNIVOICE_COSYVOICE_DIR", str(tmp_path / "checkout"))
+    sample.parent.mkdir(parents=True)
+    sample.write_bytes(b"sample voice")
+
     folder = select(tmp_path / "first")
     _crash_after(dub, 2)
-    if change == "weights":
+    if change == "default-voice":
+        sample.write_bytes(b"another voice")
+    elif change == "weights":
         (folder / "model.pt").write_bytes(b"replacement weights")
     elif change == "same-name-folder":
         previous = (folder / "model.pt").stat()
@@ -550,7 +564,8 @@ def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, k
         replacement.write_bytes(b"v2")
         os.utime(replacement, ns=(previous.st_atime_ns, previous.st_mtime_ns))
     dub.run()
-    assert len(dub.generated) == (2 if change == "unchanged" and kind == "inprocess" else 4)
+    reused = change == "unchanged" or (change == "default-voice" and kind == "inprocess")
+    assert len(dub.generated) == (2 if reused else 4)
 
 
 @pytest.mark.parametrize("kind", ["voxcpm2", "voxcpm2-sidecar", "display-name"])
@@ -831,3 +846,18 @@ def test_other_engines_in_their_own_process_resume_too(dub, monkeypatch, tmp_pat
     assert any(e["type"] == "done" for e in dub.run())
     spoken = [g["text"] for g in dub.generated]
     assert spoken == (["line 3"] if knows_folder else ["line 0", "line 3"])
+
+
+def test_a_replaced_clip_is_hashed_again_even_with_the_same_size_and_time(tmp_path):
+    from services.dub_resume import hash_reference_file
+
+    clip = tmp_path / "voice.wav"
+    clip.write_bytes(b"first voice")
+    before, memo = clip.stat(), {}
+    first = hash_reference_file(str(clip), memo)
+    replacement = tmp_path / "new.wav"
+    replacement.write_bytes(b"other voice")
+    os.replace(replacement, clip)
+    os.utime(clip, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert clip.stat().st_size == before.st_size
+    assert hash_reference_file(str(clip), memo) != first

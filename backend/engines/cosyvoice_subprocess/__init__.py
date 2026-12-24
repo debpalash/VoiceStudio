@@ -138,6 +138,13 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
             os.environ[VENV_ENV_VAR], *MANAGED_MODEL_SUBDIR.split("/")
         )
 
+    def default_reference(self) -> str:
+        # The sidecar's _DEFAULT_PROMPT_CLIP, in the checkout's own assets.
+        return os.path.join(os.environ[VENV_ENV_VAR], "asset", "zero_shot_prompt.wav")
+
+    def model_folder(self) -> str:
+        return self._resolved_model_dir()
+
     def model_identity(self) -> str:
         # v1/v2/v3 share the one "cosyvoice" id; the folder name tells them
         # apart, as it does for the in-process engine.

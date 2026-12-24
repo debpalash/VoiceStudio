@@ -1,5 +1,6 @@
 import { translationActivity } from './translation-activity';
 import { ingestDubUrl, isDubUrl } from './dub-session';
+import { DUB_DRAFT_KEY, restoreDubDraft } from './dub-draft';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import { ApiError, apiJson } from '@/lib/api/client';
@@ -1903,6 +1904,96 @@ it('keeps a saved file path in memory, never in the draft', () => {
   expect(draft).toContain('job-path');
   expect(draft).not.toContain('/Users/someone');
 });
+
+it.each([false, true])(
+  'asks for exactly the same dub after a crash, so finished lines are reused (reload: %s)',
+  async (reload) => {
+    // The backend reuses a finished line only when every setting for it is
+    // identical, and only for a whole dub, never for chosen lines.
+    const prior = dubSession.state;
+    const bodies: unknown[] = [];
+    try {
+      dubSession.setState((current) => ({
+        ...current,
+        jobId: 'crashed-job',
+        taskId: null,
+        phase: 'editing',
+        recovery: null,
+        error: null,
+        quality: 'fast',
+        target: 'Spanish',
+        timingStrategy: 'smart_fit',
+        fitOptions: {
+          audio_rate_cap: 1.3,
+          min_audio_rate: 0.9,
+          max_audio_only_rate: 1.1,
+          video_slow_cap: 1.5,
+          gap_guard_s: 0.1,
+          allow_video_retime: false,
+        },
+        voiceMatch: 'consistent',
+        verifySpeech: true,
+        steps: 12,
+        guidance: 2.5,
+        speed: 1.1,
+        instruct: 'warm',
+        segments: [
+          {
+            id: 'a',
+            start: 0,
+            end: 1.25,
+            text: 'Hola',
+            text_original: 'Hello',
+            translations: { es: 'Hola' },
+            speaker_id: 'Speaker 1',
+            profile_id: 'auto:Speaker 1',
+            speed: 1.05,
+            gain: 0.8,
+            direction: 'calm',
+          },
+          { id: 'b', start: 1.25, end: 2, text: 'Adiós ', text_original: 'Bye' },
+        ] as never,
+      }));
+      vi.mocked(apiJson)
+        .mockReset()
+        .mockImplementation(async (url, init) => {
+          if (String(url).startsWith('/dub/generate/')) {
+            bodies.push(JSON.parse(String(init?.body)));
+            return { task_id: 'crashed-task' };
+          }
+          return { id: 'crashed-task', status: 'failed', error: 'Interrupted by a restart.' };
+        });
+      vi.mocked(consumeTaskStream).mockImplementation(async (_id, onEvent) => {
+        (onEvent as (event: unknown) => void)({
+          type: 'progress',
+          current: 1,
+          total: 2,
+          text: 'Hola',
+        });
+        throw new IncompleteTaskStreamError();
+      });
+
+      await generateDub('Spanish', 'es');
+      expect(dubSession.state.recovery).toBe('generating');
+      if (reload) {
+        flushDubDraft();
+        const restored = restoreDubDraft(localStorage.getItem(DUB_DRAFT_KEY), prior);
+        dubSession.setState(() => restored);
+      }
+      await resumeDub();
+      expect(dubSession.state).toMatchObject({ recovery: null, phase: 'editing' });
+      await generateDub('Spanish', 'es');
+
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).toEqual(bodies[0]);
+      expect(bodies[1]).toMatchObject({ regen_only: null, preview: false });
+    } finally {
+      dubSession.setState(() => prior);
+      vi.mocked(consumeTaskStream).mockReset();
+      vi.mocked(apiJson).mockReset();
+    }
+  },
+);
 
 it('does not recreate a cleared draft from a pending write or pagehide', async () => {
   localStorage.setItem('voicestudio.dub.session.v1', 'old');
