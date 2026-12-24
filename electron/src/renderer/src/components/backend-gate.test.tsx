@@ -1308,7 +1308,8 @@ it('starts runtime setup from the footer without granting reporting consent', as
     },
   };
   renderGate('setup_required');
-  expect(await screen.findByRole('switch', { name: i18n.t('diagnostics.title') })).toBeChecked();
+  for (const name of [i18n.t('diagnostics.title'), i18n.t('setup.usage_stats')])
+    expect(await screen.findByRole('switch', { name })).not.toBeChecked();
   fireEvent.click(screen.getByRole('button', { name: i18n.t('modelMaintenance.install') }));
   expect(setupRuntime).not.toHaveBeenCalled();
   fireEvent.click(await screen.findByRole('menuitem', { name: i18n.t('backend.setup_required') }));

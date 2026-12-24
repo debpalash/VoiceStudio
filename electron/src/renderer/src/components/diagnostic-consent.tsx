@@ -17,9 +17,7 @@ function choose(enabled: boolean): void {
   void setDiagnosticConsent(enabled).catch(() => {});
 }
 
-export function DiagnosticConsent({
-  askUnanswered = false,
-}: { askUnanswered?: boolean } = {}) {
+export function DiagnosticConsent({ askUnanswered = false }: { askUnanswered?: boolean } = {}) {
   const { t } = useTranslation();
   const { status, loading, saving, error } = useDiagnostics();
   if (!status && error)
