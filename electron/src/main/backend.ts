@@ -1,5 +1,6 @@
 import { assertOutsideAppFolder, isInAppFolder } from './app-folder';
 import { renameSyncWithRetry } from './rename-retry';
+import { replaceFileSync } from './replace-file-sync';
 import { localDataIdentity } from './local-data-identity';
 import { decideMissingRuntime, runtimeWasInstalled } from './runtime-repair';
 import { windowsRocmInstalled, windowsRocmRequested } from './runtime-windows-rocm';
@@ -498,11 +499,11 @@ function writeRuntimeLocation(
 ): void {
   const locationFile = join(app.getPath('userData'), RUNTIME_LOCATION_FILE);
   mkdirSync(dirname(locationFile), { recursive: true });
-  writeFileSync(
-    locationFile,
-    JSON.stringify({ root: resolve(root), owned, scoped, existing }),
-    'utf8',
-  );
+  // An unreadable record means "default folder", so a cut-off save would forget the
+  // chosen drive and set up again from scratch.
+  replaceFileSync(locationFile, JSON.stringify({ root: resolve(root), owned, scoped, existing }), {
+    mode: 0o644,
+  });
 }
 
 function sameStoredRoot(root: string): RuntimeLocationConfig | null {
