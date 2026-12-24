@@ -1975,7 +1975,7 @@ it('keeps the active download region when its settings cannot be saved', async (
 
 it('never puts the environment in the folder an update replaces (#4962)', async () => {
   const { app } = await import('electron');
-  const { join, resolve } = await import('node:path');
+  const { basename, join, resolve } = await import('node:path');
   const drive = resolve('/external');
   const getPath = vi
     .spyOn(app, 'getPath')
@@ -1996,7 +1996,10 @@ it('never puts the environment in the folder an update replaces (#4962)', async 
     for (const inside of ['VoiceStudio', join('VoiceStudio', 'Environment')])
       expect(() => supervisor.setRuntimeLocation(join(drive, inside))).toThrow('inside_app_folder');
     // The guide says to pick the drive the app is on.
-    expect(supervisor.setRuntimeLocation(drive).path).toBe(join(drive, 'VoiceStudio Data'));
+    const chosen = join(drive, 'VoiceStudio Data', 'VoiceStudio');
+    expect(supervisor.setRuntimeLocation(drive).path).toBe(chosen);
+    // Uninstall and reset recognise the app's folder by this name.
+    expect(basename(chosen)).toBe('VoiceStudio');
   } finally {
     getPath.mockRestore();
   }

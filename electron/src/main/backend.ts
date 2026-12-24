@@ -538,8 +538,9 @@ function selectedRuntimeRoot(parent: string): string {
   if (basename(selected).toLocaleLowerCase('en-US') === 'voicestudio') return selected;
   const root = join(selected, 'VoiceStudio');
   // The app is often installed there: D: was chosen in the installer and again here.
+  // The last part stays VoiceStudio, the name every cleanup path recognises as ours.
   return isInAppFolder(root) && !isInAppFolder(selected)
-    ? join(selected, 'VoiceStudio Data')
+    ? join(selected, 'VoiceStudio Data', 'VoiceStudio')
     : root;
 }
 
