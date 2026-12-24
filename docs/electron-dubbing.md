@@ -78,8 +78,11 @@ controls open in the row. A narrow window opens a panel with the cue text and
 time. The voice menu supports search and keyboard selection inside that panel.
 Escape closes the panel and returns keyboard focus to its cue.
 
-The generation plan shows which takes need recording. With a verified local
-OmniVoice checkpoint, editing one line can reuse the other saved takes. After
+The generation plan shows which takes need recording. With OmniVoice, whether
+downloaded by the app or chosen from a local folder, editing one line can reuse
+the other saved takes on macOS, Windows and Linux, and a dub that was interrupted
+keeps its finished lines. If the model files cannot be verified or have changed,
+every line is spoken again. After
 changing the project's **Speed** or **Style**, **Regenerate changed** includes
 cues that inherit that setting. Changing **Steps** or **CFG** queues the spoken
 lines for new takes. Older takes recorded without an effective speed refresh
