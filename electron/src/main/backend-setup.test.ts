@@ -61,13 +61,6 @@ vi.mock('node:fs', async (importOriginal) => {
       String(args[0]).endsWith('runtime-location.json') && mocks.runtimeConfig
         ? JSON.stringify(mocks.runtimeConfig)
         : original.readFileSync(...args),
-    writeFileSync: (...args: Parameters<typeof original.writeFileSync>) => {
-      if (String(args[0]).endsWith('runtime-location.json')) {
-        mocks.runtimeConfig = JSON.parse(String(args[1]));
-        return;
-      }
-      return original.writeFileSync(...args);
-    },
     mkdirSync: (...args: Parameters<typeof original.mkdirSync>) =>
       String(args[0]).includes('private') ? undefined : original.mkdirSync(...args),
     existsSync: (path: Parameters<typeof original.existsSync>[0]) =>
@@ -88,6 +81,11 @@ vi.mock('node:fs', async (importOriginal) => {
     }) as typeof original.readdirSync,
   };
 });
+vi.mock('./replace-file-sync', () => ({
+  replaceFileSync: (_path: string, data: string) => {
+    mocks.runtimeConfig = JSON.parse(data);
+  },
+}));
 vi.mock('node:fs/promises', () => ({ rm: mocks.rm }));
 vi.mock('./runtime-project', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./runtime-project')>()),

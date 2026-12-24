@@ -1,8 +1,9 @@
 import { app } from 'electron';
-import { existsSync, readFileSync, statSync, writeFileSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs';
 import { dirname, isAbsolute, resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomBytes } from 'node:crypto';
+import { replaceFileSync } from './replace-file-sync';
 import { runRuntimeProbe } from './runtime-probe';
 import { RUNTIME_IMPORT_PROBE, lastImportAttempted } from './runtime-import-probe';
 import { readPythonSelection, PYTHON_SELECTION_FILE } from '../../scripts/backend-selection.mjs';
@@ -83,7 +84,7 @@ export function loadPythonRuntimeSelection(): PythonRuntimeSelection | null {
 export function savePythonRuntimeSelection(pythonPath: string): PythonRuntimeSelection {
   const normalized = resolve(pythonPath);
   mkdirSync(dirname(selectionFile()), { recursive: true });
-  writeFileSync(selectionFile(), JSON.stringify({ pythonPath: normalized }, null, 2), 'utf8');
+  replaceFileSync(selectionFile(), JSON.stringify({ pythonPath: normalized }, null, 2), { mode: 0o644 });
   return { pythonPath: normalized };
 }
 
