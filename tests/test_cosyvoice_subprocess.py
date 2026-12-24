@@ -481,3 +481,29 @@ def test_the_sidecar_class_sends_a_convert_op(monkeypatch):
     # The in-process scaffold and every other engine keep re-speaking.
     assert CosyVoiceBackend.supports_voice_conversion is False
     assert TTSBackend.supports_voice_conversion is False
+
+
+@pytest.mark.parametrize("changed_while_loading", [False, True])
+def test_the_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_while_loading):
+    """Finished dub lines are kept after a crash only when this proof matches."""
+    from core.model_fingerprint import model_proof
+    from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend
+
+    sidecar, checkout = _load_sidecar(monkeypatch, tmp_path, [])
+    folder = checkout / "pretrained_models" / "Fun-CosyVoice3-0.5B"
+    weights = folder / "llm.pt"
+    weights.write_bytes(b"weights")
+    cli = sys.modules["cosyvoice.cli.cosyvoice"]
+    real_load = cli.AutoModel
+
+    def load(**kwargs):
+        if changed_while_loading:
+            weights.write_bytes(b"replaced during the load")
+        return real_load(**kwargs)
+
+    monkeypatch.setattr(cli, "AutoModel", load)
+    out = io.BytesIO()
+    sidecar._handle_synthesize({"text": "hello"}, out)
+
+    assert _frames(out)[-1]["model_proof"] == ({} if changed_while_loading else model_proof(str(folder)))
+    assert CosyVoiceSubprocessBackend.model_folder(CosyVoiceSubprocessBackend) == str(folder)

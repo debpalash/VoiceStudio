@@ -47,6 +47,8 @@ _LANG_TAGS = {
 }
 
 _MODEL = None
+#: Identity of the files the loaded model came from; {} when unproven.
+_LOADED_PROOF: dict = {}
 
 # -- wire protocol -----------------------------------------------------------
 
@@ -207,8 +209,27 @@ def _repair_qwen_cache(model):
     encoder.forward_one_step = forward_one_step
 
 
+def _model_proof(folder: str) -> dict:
+    """Which model files are on disk now, or {} when that cannot be proven.
+
+    Uses the app's own fingerprint code, a standard-library file loaded by path:
+    this process runs in the engine's environment and imports nothing from the app.
+    """
+    try:
+        from importlib.util import module_from_spec, spec_from_file_location  # noqa: PLC0415
+
+        backend = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        spec = spec_from_file_location(
+            "_voicestudio_model_fingerprint", os.path.join(backend, "core", "model_fingerprint.py"))
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.model_proof(folder)
+    except Exception:  # noqa: BLE001 - optional proof; speech works without it
+        return {}
+
+
 def _load_model(stdout):
-    global _MODEL
+    global _MODEL, _LOADED_PROOF
     if _MODEL is not None:
         return _MODEL
     checkout = _checkout()
@@ -229,8 +250,11 @@ def _load_model(stdout):
 
         import torch  # noqa: PLC0415
 
+        before = _model_proof(model_dir)
         with _qwen_full_precision_load():
             model = AutoModel(model_dir=model_dir)
+        # Files that changed while they were being read prove nothing.
+        _LOADED_PROOF = before if before == _model_proof(model_dir) else {}
         _repair_qwen_cache(model)
         if not torch.cuda.is_available():
             # Upstream's Qwen weights may load as bf16 even though its CPU
@@ -334,6 +358,7 @@ def _handle_synthesize(msg: dict, stdout) -> None:
         "audio_pcm_b64": pcm_b64,
         "sample_rate": COSYVOICE_SAMPLE_RATE,
         "n_samples": n_samples,
+        "model_proof": _LOADED_PROOF,
     })
 
 
@@ -370,6 +395,7 @@ def _handle_convert(msg: dict, stdout) -> None:
         "audio_pcm_b64": pcm_b64,
         "sample_rate": COSYVOICE_SAMPLE_RATE,
         "n_samples": n_samples,
+        "model_proof": _LOADED_PROOF,
     })
 
 

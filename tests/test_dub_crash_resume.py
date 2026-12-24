@@ -510,6 +510,7 @@ def test_environment_checkpoint_ignores_unused_saved_folder_changes(dub, monkeyp
 @pytest.mark.parametrize("kind", ["inprocess", "sidecar-override", "sidecar-managed"])
 @pytest.mark.parametrize("change", ["unchanged", "weights", "same-name-folder"])
 def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, kind, change):
+    from core.model_fingerprint import model_proof
     from services.tts_backend import CosyVoiceBackend
     from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend, MANAGED_MODEL_SUBDIR
 
@@ -519,6 +520,8 @@ def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, k
         dub.generated.append(kwargs)
         if dub.state["fail_on_call"] == len(dub.generated):
             raise RuntimeError("engine crashed")
+        if kind != "inprocess":  # every sidecar reply names the files it loaded
+            backend.last_model_proof = (None, model_proof(backend.model_folder()))
         return torch.ones(1, 24000) * 0.1
 
     backend.generate = generate
@@ -550,7 +553,7 @@ def test_cosyvoice_actual_weights_change_rerenders(dub, monkeypatch, tmp_path, k
         replacement.write_bytes(b"v2")
         os.utime(replacement, ns=(previous.st_atime_ns, previous.st_mtime_ns))
     dub.run()
-    assert len(dub.generated) == (2 if change == "unchanged" and kind == "inprocess" else 4)
+    assert len(dub.generated) == (2 if change == "unchanged" else 4)
 
 
 @pytest.mark.parametrize("kind", ["voxcpm2", "voxcpm2-sidecar", "display-name"])

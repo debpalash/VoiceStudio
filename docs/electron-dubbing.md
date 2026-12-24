@@ -81,8 +81,8 @@ Escape closes the panel and returns keyboard focus to its cue.
 The generation plan shows which takes need recording. With OmniVoice, whether
 downloaded by the app or chosen from a local folder, editing one line can reuse
 the other saved takes on macOS, Windows and Linux, and a dub that was interrupted
-keeps its finished lines. VoxCPM2 and Qwen3-TTS do the same once installed from
-Model Catalogue. If the model files cannot be verified or have changed,
+keeps its finished lines. VoxCPM2, Qwen3-TTS and CosyVoice do the same once installed
+from Model Catalogue. If the model files cannot be verified or have changed,
 every line is spoken again. After
 changing the project's **Speed** or **Style**, **Regenerate changed** includes
 cues that inherit that setting. Changing **Steps** or **CFG** queues the spoken
