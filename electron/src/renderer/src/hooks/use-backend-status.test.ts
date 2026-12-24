@@ -262,3 +262,54 @@ it('keeps remote startup offline but allows switching to a local backend', async
     native.stop();
   }
 });
+
+it('shares redraws between install log lines but shows any other change at once', async () => {
+  vi.useFakeTimers();
+  try {
+    let push!: (status: unknown) => void;
+    vi.stubGlobal('voicestudio', {
+      backend: {
+        onStatus: (callback: typeof push) => {
+          push = callback;
+          return () => {};
+        },
+        getStatus: () => new Promise(() => {}),
+      },
+    });
+    const status = await import('./use-backend-status');
+    const redraw = vi.fn();
+    const stop = status.subscribeBackendStatus(redraw);
+    const line = (i: number) => ({
+      ...status.FALLBACK_BACKEND_STATUS,
+      stage: 'installing' as const,
+      elapsedMs: i,
+      // Real installs stamp every line, and tools repeat lines word for word.
+      setupProgress: { completedDownloads: 0, activityUpdatedAt: i },
+      logTail: [i % 3 ? 'Preparing packages...' : `line ${i}`],
+    });
+    for (let i = 0; i < 4000; i += 1) push(line(i));
+    expect(redraw.mock.calls.length).toBeLessThan(50);
+    // The last line is never left behind, even when nothing follows it.
+    const seen: string[] = [];
+    redraw.mockImplementation(() => seen.push(status.getBackendStatusSnapshot().logTail[0]));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(seen).toEqual(['line 3999']);
+    // A new stage, message or server does not wait, and leaves no late redraw behind.
+    push(line(4000));
+    redraw.mockClear();
+    push({ ...line(4001), stage: 'crashed' });
+    push({ ...line(4001), stage: 'crashed', message: 'Setup failed' });
+    push({ ...line(4002), stage: 'crashed', message: 'Setup failed', baseUrl: 'http://other' });
+    expect(redraw).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(redraw).toHaveBeenCalledTimes(3);
+    push(line(4003));
+    push(line(4004));
+    redraw.mockClear();
+    stop();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(redraw).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});

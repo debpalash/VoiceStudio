@@ -458,6 +458,8 @@ test('runtime install status bursts keep the renderer and lifecycle usable', asy
         const status = {
           ...initial,
           elapsedMs: 80_000 + i * 7,
+          // Real installs stamp every log line.
+          setupProgress: { completedDownloads: 0, activityUpdatedAt: Date.now() + i },
           setupPhase: i % 73 === 0 ? 'downloading_uv' : 'installing_deps',
           logTail: Array.from({ length: 30 }, (_, j) => `Fixture ${i}-${j}`),
         };
