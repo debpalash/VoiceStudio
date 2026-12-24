@@ -72,12 +72,30 @@ let revision = 0;
 const listeners = new Set<() => void>();
 let bridgeUnsubscribe: (() => void) | null = null;
 
+// An install can log hundreds of lines a second, and each one arrives as a full
+// status. Redrawing for every line left the screen up to half a minute behind.
+const LOG_REDRAW_MS = 100;
+let lastNotified = Number.NEGATIVE_INFINITY;
+let pendingNotify: ReturnType<typeof setTimeout> | null = null;
+
+function notifyListeners(): void {
+  if (pendingNotify !== null) clearTimeout(pendingNotify);
+  pendingNotify = null;
+  lastNotified = performance.now();
+  for (const listener of listeners) listener();
+}
+
 function publish(status: BackendStatus): void {
+  const changed = status.stage !== current.stage || status.message !== current.message;
   revision++;
   current = status;
   noteBackendStage(status.stage);
   if (nativeBackend) onlineManager.setOnline(backendRequestsAvailable());
-  for (const listener of listeners) listener();
+  // A new stage or message shows at once; log and progress updates share a redraw,
+  // which always reads the newest status.
+  const wait = lastNotified + LOG_REDRAW_MS - performance.now();
+  if (changed || wait <= 0) notifyListeners();
+  else pendingNotify ??= setTimeout(notifyListeners, wait);
 }
 
 export function getBackendStatusSnapshot(): BackendStatus {
@@ -105,6 +123,8 @@ export function subscribeBackendStatus(listener: () => void): () => void {
     if (listeners.size === 0 && bridgeUnsubscribe) {
       bridgeUnsubscribe();
       bridgeUnsubscribe = null;
+      if (pendingNotify !== null) clearTimeout(pendingNotify);
+      pendingNotify = null;
       revision++;
     }
   };
