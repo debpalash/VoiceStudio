@@ -21,6 +21,9 @@ Var keepName
 Var keepFind
 Var keepTry
 Var keepLeft      ; 1 when some files could not be moved back
+; 1 in an uninstaller run by an update: setup holds the current files aside at that
+; moment, and putting an older leftover back would take their place.
+Var keepOwnOnly
 Var keepErrors    ; the caller's error flag, which uninstall results travel in
 
 ; Sets $R9 to 1 when $keepName is one of the app's own files, else 0. Everything
@@ -116,18 +119,20 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
         StrCpy $R7 "$keepAside"
         Call ${UN}keepRestoreFolder
       ${EndIf}
-      ; Then folders left by an update that was cut off, for example by a power cut.
-      StrCpy $R0 0
-      ${While} $R0 < 10
-        StrCpy $R7 "$keepFrom${KEEP_SUFFIX}$R0"
-        ${If} $R7 != $keepAside
-          Call ${UN}keepRestoreFolder
+      ${If} $keepOwnOnly != 1
+        ; Then folders left by an update that was cut off, for example by a power cut.
+        StrCpy $R0 0
+        ${While} $R0 < 10
+          StrCpy $R7 "$keepFrom${KEEP_SUFFIX}$R0"
+          ${If} $R7 != $keepAside
+            Call ${UN}keepRestoreFolder
+          ${EndIf}
+          IntOp $R0 $R0 + 1
+        ${EndWhile}
+        ${If} $keepLeft == 0
+        ${AndIf} ${FileExists} "$keepFrom\*.*"
+          DeleteRegKey SHELL_CONTEXT "${KEEP_RECORD}"
         ${EndIf}
-        IntOp $R0 $R0 + 1
-      ${EndWhile}
-      ${If} $keepLeft == 0
-      ${AndIf} ${FileExists} "$keepFrom\*.*"
-        DeleteRegKey SHELL_CONTEXT "${KEEP_RECORD}"
       ${EndIf}
     ${EndIf}
     StrCpy $keepAside ""
@@ -189,6 +194,7 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
   !insertmacro keepFunctions ""
 
   !macro customBeforeUninstallOldVersion ROOT_KEY
+    StrCpy $keepOwnOnly 0
     ; First finish an update that was cut off, wherever this one installs to.
     ReadRegStr $keepFrom SHELL_CONTEXT "${KEEP_RECORD}" "Folder"
     Call keepUserFilesBack
@@ -210,6 +216,9 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
 
   !macro customRemoveFiles
     StrCpy $keepFrom "$INSTDIR"
+    ${If} ${isUpdated}
+      StrCpy $keepOwnOnly 1
+    ${EndIf}
     SetOutPath $TEMP
     Call un.keepUserFilesAside
     ${If} $keepFailed != ""
