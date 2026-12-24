@@ -3278,12 +3278,15 @@ def probe_openai_compat_server(
 
     import httpx
 
+    from services.local_http import avoids_proxy
+
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     t0 = perf_counter()
     try:
         with httpx.Client(
             timeout=httpx.Timeout(timeout_s, connect=min(5.0, timeout_s)),
             follow_redirects=False,
+            trust_env=not avoids_proxy(base),
         ) as client:
             resp = client.get(f"{base}/models", headers=headers)
     except httpx.TimeoutException as exc:
@@ -3368,6 +3371,7 @@ class OpenAICompatASRBackend(ASRBackend):
 
     def _client(self):
         from openai import DefaultHttpxClient, OpenAI
+        from services.local_http import avoids_proxy
         api_key = resolve_openai_compat_asr_api_key() or "not-needed"
         # max_retries=0: mirrors llm_skills.resolve_skill_client — a
         # rate-limited/slow server retrying inside the SDK would blow past
@@ -3377,7 +3381,9 @@ class OpenAICompatASRBackend(ASRBackend):
             base_url=self._base_url,
             api_key=api_key,
             max_retries=0,
-            http_client=DefaultHttpxClient(follow_redirects=False),
+            # Recordings for a server on this computer or LAN skip any proxy.
+            http_client=DefaultHttpxClient(
+                follow_redirects=False, trust_env=not avoids_proxy(self._base_url)),
         )
 
     def supports_translation(self) -> bool:

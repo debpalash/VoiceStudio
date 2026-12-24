@@ -120,6 +120,14 @@ def join_sections(source, section):
 
 
 def render(**options):
+    from services import engine_removal
+
+    # The worker is not a SubprocessBackend, so a delete cannot see it otherwise.
+    with engine_removal.using(ENGINE):
+        return _render(**options)
+
+
+def _render(**options):
     import numpy as np
     import soundfile as sf
     import torch

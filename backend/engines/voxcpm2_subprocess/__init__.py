@@ -43,6 +43,7 @@ class VoxCPM2SubprocessBackend(SubprocessBackend):
     supports_generation_seed = True
 
     id = "voxcpm2"
+    honours_speed = False  # generate() never reads speed
     display_name = "VoxCPM2 (30 langs, studio 48 kHz, voice design)"
     supports_voice_design = True
     catalogue_language_codes = VoxCPM2Backend.catalogue_language_codes

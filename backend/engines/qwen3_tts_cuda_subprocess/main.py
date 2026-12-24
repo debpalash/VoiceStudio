@@ -261,7 +261,8 @@ def _handle_synthesize(msg: dict, stdout) -> None:
                 if rate != SAMPLE_RATE:
                     raise RuntimeError(f"Unexpected Qwen sample rate {rate}")
                 if len(audio):
-                    parts.append(np.asarray(audio, dtype=np.float32).reshape(-1))
+                    # A copy: the runtime may reuse its buffer for the next chunk.
+                    parts.append(np.array(audio, dtype=np.float32).reshape(-1))
     if not parts:
         raise RuntimeError("Qwen3-TTS Base produced no audio.")
     audio_format = msg.get("audio_format", "s16le")

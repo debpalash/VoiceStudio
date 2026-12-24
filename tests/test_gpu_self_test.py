@@ -306,3 +306,20 @@ def test_startup_starts_the_test_before_the_gpu_is_used():
         and node.func.id == "apply_rocm_override_before_init"
     ]
     assert overrides and min(overrides) < min(calls)
+
+
+def test_a_replacement_nvidia_card_is_tested_again(monkeypatch, tmp_path):
+    from core import gpu_self_test
+
+    card = tmp_path / "0000:01:00.0"
+    card.mkdir()
+    monkeypatch.setattr(gpu_self_test, "_NVIDIA_CARDS", tmp_path)
+    real_open = open
+    monkeypatch.setattr("builtins.open", lambda path, *a, **kw: real_open(
+        tmp_path / "version" if path == "/proc/driver/nvidia/version" else path, *a, **kw))
+    (tmp_path / "version").write_text("NVRM version: 570.1\n")
+    seen = set()
+    for model, uuid in (("RTX 3060", "GPU-1"), ("RTX 5090", "GPU-2"), ("RTX 5090", "GPU-3")):
+        (card / "information").write_text(f"Model: \t\t {model}\nIRQ:   \t\t 129\nGPU UUID: \t {uuid}\n")
+        seen.add(gpu_self_test._gpu_identity())
+    assert len(seen) == 3
