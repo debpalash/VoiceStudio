@@ -8,6 +8,8 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.6.3] — 2026-12-24
+
 Windows updates and uninstalls no longer delete voices, projects and models stored inside the app's install folder. If your data is there, skip 0.6.2 and older versions and update straight to this one. Dictation also picks up quiet speech, long narration recovers more missing sentences, and interrupted downloads can resume.
 
 **Highlights**
