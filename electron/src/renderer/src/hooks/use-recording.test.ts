@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { useRecording } from './use-recording';
 import { toast } from 'sonner';
+import { recordingBusyStore } from '@/lib/store/reference';
 import {
   acquireSystemAudioStream,
   describeSystemAudioError,
@@ -171,4 +172,62 @@ it('keeps the microphone where system audio is unavailable (#4707)', async () =>
   });
   expect(acquireSystemAudioStream).not.toHaveBeenCalled();
   expect(getUserMedia).toHaveBeenCalled();
+});
+
+it.each([
+  ['nothing', undefined, 1],
+  ['accepted', Promise.resolve(true), 1],
+  ['not loaded', Promise.resolve(false), 0],
+])('announces a take only once it is loaded (%s)', async (_name, outcome, toasts) => {
+  getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+  vi.mocked(startSupportedMediaRecorder).mockImplementation((_stream, callbacks) => ({
+    mimeType: 'audio/webm',
+    extension: 'webm',
+    recorder: {
+      state: 'recording',
+      stop: () => {
+        callbacks.onData(new Blob(['x'.repeat(2000)], { type: 'audio/webm' }));
+        callbacks.onStop();
+      },
+    } as unknown as MediaRecorder,
+  }));
+  const { result } = renderHook(() => useRecording(() => outcome));
+  await act(async () => {
+    await result.current.start();
+  });
+  await act(async () => result.current.stop());
+  expect(toast.success).toHaveBeenCalledTimes(toasts);
+});
+
+it('stays busy from stop until the take is delivered', async () => {
+  getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+  let deliver!: () => void;
+  // As in browsers: inactive at once, `stop` event later.
+  const recorder = { state: 'recording', stop: vi.fn() };
+  vi.mocked(startSupportedMediaRecorder).mockImplementation((_stream, callbacks) => {
+    recorder.stop.mockImplementation(() => {
+      recorder.state = 'inactive';
+      deliver = () => {
+        callbacks.onData(new Blob(['x'.repeat(2000)], { type: 'audio/webm' }));
+        callbacks.onStop();
+      };
+    });
+    return {
+      mimeType: 'audio/webm',
+      extension: 'webm',
+      recorder: recorder as unknown as MediaRecorder,
+    };
+  });
+  const onRecorded = vi.fn();
+  const { result } = renderHook(() => useRecording(onRecorded));
+  await act(async () => {
+    await result.current.start();
+  });
+  act(() => result.current.stop());
+  act(() => result.current.stop());
+  expect(recorder.stop).toHaveBeenCalledOnce();
+  expect(recordingBusyStore.state).toBe(true);
+  act(() => deliver());
+  expect(onRecorded).toHaveBeenCalledOnce();
+  expect(recordingBusyStore.state).toBe(false);
 });
