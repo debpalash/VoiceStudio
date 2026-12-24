@@ -1289,6 +1289,25 @@ def test_model_proof_belongs_to_the_process_that_spoke(monkeypatch, stub_sidecar
         backend.shutdown()
 
 
+def test_model_proof_is_recorded_before_the_next_request_can_start(monkeypatch, stub_sidecar):
+    """Outside the lock, a delayed older reply could replace a newer proof."""
+    held = []
+
+    class Watched(OmniVoiceSubprocessBackend):
+        def __setattr__(self, name, value):
+            if name == "last_model_proof" and value is not None:
+                held.append(self._lock.locked())
+            super().__setattr__(name, value)
+
+    _use_stub(monkeypatch, stub_sidecar)
+    backend = Watched()
+    try:
+        backend.generate("PROOF please")
+        assert held == [True]
+    finally:
+        backend.shutdown()
+
+
 @pytest.mark.parametrize("changed_while_loading", [False, True])
 def test_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_while_loading):
     import contextlib

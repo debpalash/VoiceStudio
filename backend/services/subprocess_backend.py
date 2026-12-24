@@ -1098,6 +1098,9 @@ class SubprocessBackend(TTSBackend):
                             and self._retry_changed_download_endpoint(proc, reply)):
                         continue
                     break
+                if reply.get("op") == "audio":
+                    # Under the lock, so replies record their proof in order.
+                    self.last_model_proof = (proc, reply.get("model_proof"))
             if reply.get("op") == "error":
                 from core.scrub import scrub_text
 
@@ -1118,7 +1121,6 @@ class SubprocessBackend(TTSBackend):
                 raise RuntimeError(
                     f"{self.id} sidecar returned unexpected op: {reply.get('op')!r}"
                 )
-            self.last_model_proof = (proc, reply.get("model_proof"))
             pcm_b64 = reply.get("audio_pcm_b64", "")
             pcm = base64.b64decode(pcm_b64)
             audio_format = reply.get("audio_format", "s16le")
