@@ -136,7 +136,9 @@ class RuleDurationEstimator:
             (0x2DFF, "cyrillic"),  # Cyrillic Extended-A
             (0x2E7F, "default"),  # Supplemental Punctuation
             (0x2FFF, "cjk"),  # CJK Radicals, Kangxi Radicals, Ideographic Description
-            (0x303F, "cjk"),  # CJK Symbols and Punctuation
+            (0x3030, "cjk"),  # CJK Symbols and Punctuation
+            (0x3035, "kana"),  # Vertical kana repeat marks
+            (0x303F, "cjk"),  # CJK Symbols and Punctuation (rest)
             (0x309F, "kana"),  # Hiragana
             (0x30FF, "kana"),  # Katakana
             (0x312F, "cjk"),  # Bopomofo (Pinyin)

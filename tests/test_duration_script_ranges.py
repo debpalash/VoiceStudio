@@ -34,6 +34,9 @@ def _estimator():
         ("\u2d30", "default"),  # Tifinagh letter ya
         ("\u2d80", "ethiopic"),  # Ethiopic Extended: syllable loa
         ("\u3005", "cjk"),  # ideographic iteration mark
+        ("\u3031", "kana"),  # vertical kana repeat mark
+        ("\u3035", "kana"),  # vertical kana repeat mark, lower half
+        ("\u303b", "cjk"),  # vertical ideographic iteration mark
         ("\u31f0", "kana"),  # Katakana Phonetic Extensions: small ku
         ("\ud7b0", "hangul"),  # Hangul Jamo Extended-B
     ],
@@ -44,15 +47,14 @@ def test_letter_weighs_as_its_script(char, script):
 
 
 def test_no_non_kana_letter_weighs_as_kana():
-    """Whole class: every letter that isn't Hiragana/Katakana stays off the kana weight."""
+    """Whole class: every letter that isn't kana stays off the kana weight."""
     est = _estimator()
     wrong = [
         f"U+{cp:04X}"
         for cp in range(0x0080, 0xFFF0)
         if unicodedata.category(chr(cp)).startswith("L")
-        and not any(
-            k in unicodedata.name(chr(cp), "") for k in ("HIRAGANA", "KATAKANA")
-        )
+        # "KANA" covers Katakana and the vertical kana repeat marks.
+        and not any(k in unicodedata.name(chr(cp), "") for k in ("HIRAGANA", "KANA"))
         and est._get_char_weight(chr(cp)) == est.weights["kana"]
     ]
     assert wrong == []
