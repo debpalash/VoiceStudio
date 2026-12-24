@@ -718,3 +718,70 @@ def test_unhashable_later_reference_does_not_fail_after_recovery(dub, monkeypatc
     assert any(event["type"] == "done" for event in events)
     assert [row["text"] for row in dub.generated] == ["line 2", "line 3"]
     assert dub.generated[0]["ref_audio"] == str(reference)
+
+
+def _isolate(dub, folder):
+    """OmniVoice as it runs on Apple GPUs: in its own process, naming its files."""
+    from core.model_fingerprint import fingerprint_digest, tree_fingerprint
+
+    _, backend = asyncio.run(dub.dg._resolve_dub_execution())
+    inner = backend.generate
+    seen = SimpleNamespace(proof=None, answer=lambda: {
+        "folder": os.path.realpath(folder),
+        "digest": fingerprint_digest(tree_fingerprint(os.path.realpath(folder))),
+    })
+
+    def generate(**kwargs):
+        audio = inner(**kwargs)
+        seen.proof = seen.answer()
+        return audio
+
+    backend.runs_out_of_process = True
+    backend.generate = generate
+    backend.loaded_model_proof = lambda: seen.proof
+    return seen
+
+
+def test_isolated_engine_resumes_after_a_restart(dub, tmp_path):
+    seen = _isolate(dub, tmp_path / "fixture-model")
+    _crash_after(dub, 2)
+    seen.proof = None  # the app restarted, so nothing has spoken yet
+    assert any(e["type"] == "done" for e in dub.run())
+    assert [g["text"] for g in dub.generated] == ["line 2", "line 3"]
+
+
+def test_isolated_engine_without_proof_never_records_reusable_speech(dub, tmp_path):
+    seen = _isolate(dub, tmp_path / "fixture-model")
+    seen.answer = dict
+    _crash_after(dub, 2)
+    assert not list(dub.journal.glob("*.json"))
+    seen.proof = None
+    # Speech from an unproven process must not be mixed with recovered speech.
+    dub.run()
+    assert len(dub.generated) == 4
+
+
+def test_isolated_engine_with_other_weights_never_publishes_a_mix(dub, tmp_path):
+    seen = _isolate(dub, tmp_path / "fixture-model")
+    _crash_after(dub, 2)
+    seen.proof = None
+    seen.answer = lambda: {"folder": os.path.realpath(tmp_path / "fixture-model"), "digest": "other"}
+    events = dub.run()
+    assert not any(e["type"] == "done" for e in events)
+    assert not list(dub.path.glob("seg_en_*.wav"))
+
+
+def test_pinned_download_resumes_before_the_model_is_loaded(dub, monkeypatch, tmp_path):
+    from services import omnivoice_checkpoint
+
+    snapshot = _fixture_checkpoint(tmp_path / "snapshot")
+    (snapshot / "model.safetensors").write_bytes(b"downloaded weights")
+    monkeypatch.setenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice")
+    monkeypatch.setattr(omnivoice_checkpoint, "omnivoice_pin_kwargs", lambda _: {"revision": "a" * 40})
+    monkeypatch.setattr(
+        omnivoice_checkpoint, "checkpoint_proof_folder",
+        lambda _repo, pin: str(snapshot) if pin.get("revision") == "a" * 40 else None,
+    )
+    _crash_after(dub, 2)
+    dub.run()
+    assert [g["text"] for g in dub.generated] == ["line 2", "line 3"]

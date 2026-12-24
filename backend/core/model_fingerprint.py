@@ -1,6 +1,8 @@
 """Bounded local artifact snapshots shared by model loading and recovery."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 
 
@@ -25,3 +27,10 @@ def tree_fingerprint(path: str | None, *, max_entries: int = 5000) -> tuple:
     except OSError:
         return (path, object())
     return (path, tuple(sorted(files)))
+
+
+def fingerprint_digest(fingerprint: tuple) -> str | None:
+    """Digest of a readable tree, comparable across processes; None if unreadable."""
+    if len(fingerprint) < 2 or not isinstance(fingerprint[1], tuple):
+        return None
+    return hashlib.sha256(json.dumps(fingerprint).encode()).hexdigest()

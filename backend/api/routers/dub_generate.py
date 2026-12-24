@@ -1537,22 +1537,38 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             model can first load while this render is synthesizing a segment.
             """
             try:
-                from core.model_fingerprint import tree_fingerprint
+                from core.model_fingerprint import fingerprint_digest, tree_fingerprint
 
-                if engine_id not in ("omnivoice", "cosyvoice") or getattr(backend, "runs_out_of_process", False):
+                is_omnivoice = engine_id in ("omnivoice", "omnivoice-subprocess")
+                isolated = getattr(backend, "runs_out_of_process", False)
+                if isolated:
+                    # OmniVoice on Apple GPUs runs in its own process, which
+                    # reports the files it loaded with every reply.
+                    report = getattr(backend, "loaded_model_proof", None)
+                    if not is_omnivoice or not callable(report):
+                        return True, None, None
+                    resident = report()
+                    loaded_checkpoint = (resident or {}).get("folder")
+                elif is_omnivoice or engine_id == "cosyvoice":
+                    resident = getattr(backend, "_model", None)
+                    loaded_checkpoint = (getattr(resident, "_voicestudio_proof_folder", None)
+                                         or getattr(resident, "_voicestudio_checkpoint", None))
+                else:
                     return True, None, None
-                resident = getattr(backend, "_model", None)
-                loaded_checkpoint = (getattr(resident, "_voicestudio_proof_folder", None)
-                                     or getattr(resident, "_voicestudio_checkpoint", None))
                 if resident is not None and not loaded_checkpoint:
                     return True, None, None
                 if not _model_fp_memo:
                     if loaded_checkpoint:
                         checkpoint = loaded_checkpoint
-                    elif engine_id == "omnivoice":
+                    elif is_omnivoice:
                         from services.model_manager import resolve_omnivoice_checkpoint
+                        from services.omnivoice_checkpoint import checkpoint_proof_folder, omnivoice_pin_kwargs
 
+                        # Nothing is loaded yet, as after a restart: the pinned
+                        # download names the exact files the next load will use.
                         checkpoint = resolve_omnivoice_checkpoint()
+                        checkpoint = checkpoint_proof_folder(
+                            checkpoint, omnivoice_pin_kwargs(checkpoint)) or checkpoint
                     else:
                         resolve_folder = getattr(backend, "_resolved_model_dir", None)
                         checkpoint = resolve_folder() if callable(resolve_folder) else None
@@ -1564,7 +1580,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         # snapshot or tokenizer files across backend restarts.
                         return True, None, None
                     checkpoint = os.path.realpath(folder)
-                    if engine_id == "omnivoice" and not os.path.isdir(os.path.join(checkpoint, "audio_tokenizer")):
+                    if is_omnivoice and not os.path.isdir(os.path.join(checkpoint, "audio_tokenizer")):
                         return True, None, None
                     fp = tree_fingerprint(checkpoint)
                     files = fp[1] if len(fp) > 1 else None
@@ -1573,9 +1589,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     _model_fp_memo.append(result)
                 if resident is not None:
                     checkpoint, fp = _model_load_proof[0]
-                    if os.path.realpath(loaded_checkpoint) != checkpoint or (
-                        getattr(resident, "_voicestudio_weights_fingerprint", None) != fp
-                    ):
+                    proven = (
+                        resident.get("digest") == fingerprint_digest(fp) if isolated
+                        else getattr(resident, "_voicestudio_weights_fingerprint", None) == fp
+                    )
+                    if os.path.realpath(loaded_checkpoint) != checkpoint or not proven:
                         return True, None, None
                 return _model_fp_memo[0]
             except Exception as err:  # noqa: BLE001
