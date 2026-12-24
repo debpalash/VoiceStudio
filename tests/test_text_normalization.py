@@ -188,6 +188,9 @@ _CHANGE_CASES = [
     ("Portuguese", "R$ 2,3 bilhões de reais", "dois vírgula três bilhões de reais"),
     ("Portuguese", "R$ 1,5 mil", "um vírgula cinco mil reais"),
     ("Portuguese", "custa R$ 1,5", "custa R$ 1,5"),
+    # Exact even where a float would round the last digit.
+    ("Portuguese", "R$ 300.000.000,000003 mil",
+     "trezentos milhões vírgula zero zero zero zero zero três mil reais"),
     ("Portuguese", "ganhou R$ 3 bilhões", "ganhou três bilhões de reais"),
     ("Portuguese", "ganhou R$ 1.500 milhões", "ganhou mil e quinhentos milhões de reais"),
     ("Portuguese", "custa R$ 2 mil", "custa dois mil reais"),

@@ -837,6 +837,14 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         except Exception:  # noqa: BLE001 — conservative: never mangle
             return m.group(0)
 
+    def _scaled_amount(whole: int, fraction: Optional[str]) -> str:
+        spoken = num2words(whole, lang=lang)
+        if not int(fraction or 0):
+            return spoken
+        # num2words goes through a float, which misreads a long fraction after
+        # a large whole part, so the fraction is read on its own ("zero point five").
+        return f"{spoken} {num2words(float(f'0.{fraction}'), lang=lang).partition(' ')[2]}"
+
     if lang == "en":
         def _time(m: re.Match) -> str:
             h, mm = int(m.group(1)), int(m.group(2))
@@ -866,12 +874,12 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
             cents = int(m.group(2) or 0)
             if m.group(3):
                 # "$2.50 million" is "two point five million dollars".
-                amount = float(f"{whole}.{m.group(2)}") if cents else whole
+                amount = _scaled_amount(whole, m.group(2))
                 # Drop a repeated unit, but only this sign's own.
                 extra = m.group(4) or ""
                 if extra.strip().lower().startswith(one):
                     extra = ""
-                return f"{num2words(amount, lang='en')} {m.group(3)} {many}{extra}"
+                return f"{amount} {m.group(3)} {many}{extra}"
             spoken = f"{num2words(whole, lang='en')} {one if whole == 1 else many}"
             # "$0.50" is "fifty cents" and "$5.00" is "five dollars": the
             # zero part is not spoken ("zero dollars, fifty cents").
@@ -907,13 +915,12 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
                 return m.group(0)
             reais = int(raw_whole)
             if m.group(3):
-                cents = int(m.group(2) or 0)
-                amount = float(f"{reais}.{m.group(2)}") if cents else reais
+                amount = _scaled_amount(reais, m.group(2))
                 if m.group(3).lower() == "mil":
                     # "R$ 1 mil" is "mil reais", not "um mil reais".
-                    lead = "" if amount == 1 else f"{num2words(amount, lang='pt')} "
+                    lead = "" if amount == "um" else f"{amount} "
                     return f"{lead}{m.group(3)} reais"
-                return f"{num2words(amount, lang='pt')} {m.group(3)} de reais"
+                return f"{amount} {m.group(3)} de reais"
             if reais == 1:
                 unit = "real"
             elif reais >= 1_000_000 and reais % 1_000_000 == 0:
