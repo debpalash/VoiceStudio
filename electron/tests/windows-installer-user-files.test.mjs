@@ -141,7 +141,8 @@ test('an update and an uninstall keep the files a user stored in the install fol
     writeFileSync(deep, 'code');
     // Exactly what setup runs, without moving the user's folders aside first.
     const alone = run(uninstaller, '/S', '/KEEP_APP_DATA', '/currentuser', '--updated', `_?=${folder}`);
-    assert.notEqual(alone, 0, 'the test must reproduce the refusal');
+    // null would mean it timed out or never started, which proves nothing.
+    assert.ok(alone > 0, `the test must reproduce the refusal, got ${alone}`);
     assert.equal(appVersion(), '1.0.0');
     assert.equal(install(update, '--updated'), 0);
     assert.equal(appVersion(), '1.1.0');
