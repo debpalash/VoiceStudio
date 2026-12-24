@@ -1544,7 +1544,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 isolated = getattr(backend, "runs_out_of_process", False)
                 if isolated:
                     # Engines in their own process (OmniVoice on Apple GPUs,
-                    # VoxCPM2, Qwen3-TTS, CosyVoice) report the files they loaded with
+                    # VoxCPM2, Qwen3-TTS, CosyVoice, IndexTTS) report the files they loaded with
                     # every reply; one that reports nothing renders normally.
                     report = getattr(backend, "loaded_model_proof", None)
                     if not callable(report):
