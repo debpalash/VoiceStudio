@@ -2544,7 +2544,14 @@ it('keeping the original words also clears the parts of a merged line', () => {
 });
 
 it('keeping the original words leaves narration before changing the captions', () => {
-  const caption = { id: 'a', start: 0, end: 3, text: 'Hola', text_original: 'Hello' };
+  const caption = {
+    id: 'a',
+    start: 0,
+    end: 3,
+    text: 'Hola',
+    text_original: 'Hello',
+    target_lang: 'French',
+  };
   dubSession.setState((current) => ({
     ...current,
     jobId: 'job',
@@ -2562,7 +2569,9 @@ it('keeping the original words leaves narration before changing the captions', (
   }));
   keepDubSourceText('en');
   expect(dubSession.state.narration?.enabled).toBe(false);
-  expect(dubSession.state.segments.map((line) => [line.id, line.text])).toEqual([['a', 'Hello']]);
+  expect(
+    dubSession.state.segments.map((line) => [line.id, line.text, line.target_lang]),
+  ).toEqual([['a', 'Hello', undefined]]);
   dubSession.setState((current) => ({ ...current, narration: undefined }));
 });
 
