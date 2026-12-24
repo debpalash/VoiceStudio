@@ -126,14 +126,15 @@ def hash_reference_file(path: Optional[str], memo: Optional[dict] = None) -> Opt
     """Content hash of a voice reference clip (``None`` when absent/unreadable).
 
     A reference path alone does not identify the audio: a profile can be
-    re-recorded in place. Memoised by (path, size, mtime) so a clip shared by
+    re-recorded in place. Memoised by file identity and times so a clip shared by
     many segments is read once per render.
     """
     if not path:
         return None
     try:
         stat = os.stat(path)
-        memo_key = (path, stat.st_size, stat.st_mtime_ns)
+        # A same-size copy with a restored mtime is still another file.
+        memo_key = (path, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
         if memo is not None and memo_key in memo:
             return memo[memo_key]
         digest = _sha256_file(path)

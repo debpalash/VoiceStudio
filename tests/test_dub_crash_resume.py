@@ -846,3 +846,18 @@ def test_other_engines_in_their_own_process_resume_too(dub, monkeypatch, tmp_pat
     assert any(e["type"] == "done" for e in dub.run())
     spoken = [g["text"] for g in dub.generated]
     assert spoken == (["line 3"] if knows_folder else ["line 0", "line 3"])
+
+
+def test_a_replaced_clip_is_hashed_again_even_with_the_same_size_and_time(tmp_path):
+    from services.dub_resume import hash_reference_file
+
+    clip = tmp_path / "voice.wav"
+    clip.write_bytes(b"first voice")
+    before, memo = clip.stat(), {}
+    first = hash_reference_file(str(clip), memo)
+    replacement = tmp_path / "new.wav"
+    replacement.write_bytes(b"other voice")
+    os.replace(replacement, clip)
+    os.utime(clip, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert clip.stat().st_size == before.st_size
+    assert hash_reference_file(str(clip), memo) != first

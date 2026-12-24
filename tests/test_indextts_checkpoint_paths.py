@@ -130,7 +130,7 @@ def test_foreign_path_cwd_literal_does_not_hide_fallback(sidecar, monkeypatch, t
 
 
 @pytest.mark.parametrize("case", [
-    "complete", "changed-during-load", "no-helper-models", "file-elsewhere", "version-2",
+    "complete", "official-config", "changed-during-load", "no-helper-models", "file-elsewhere", "version-2",
 ])
 def test_the_engine_vouches_only_for_files_in_its_own_folder(sidecar, monkeypatch, tmp_path, case):
     """Finished dub lines are kept after a crash only when this proof matches."""
@@ -141,7 +141,9 @@ def test_the_engine_vouches_only_for_files_in_its_own_folder(sidecar, monkeypatc
     elsewhere.write_bytes(b"gpt")
     folder = write_config(
         tmp_path,
-        gpt_checkpoint=str(elsewhere) if case == "file-elsewhere" else "gpt.pth",
+        # The published config names the authors' own training path; the load
+        # repairs it to the local file, which is what must be vouched for.
+        gpt_checkpoint={"file-elsewhere": str(elsewhere), "official-config": "/cubefs/x/gpt.pth"}.get(case, "gpt.pth"),
         qwen_emo_path="qwen/",
     ).parent
     (folder / "gpt.pth").write_bytes(b"gpt")
@@ -162,7 +164,8 @@ def test_the_engine_vouches_only_for_files_in_its_own_folder(sidecar, monkeypatc
     monkeypatch.setattr(sidecar, "_send", lambda stream, frame: frames.append(frame))
     sidecar._handle_synthesize({"text": "hello", "ref_audio": "voice.wav"}, None)
 
-    expected = model_proof(str(folder)) if case == "complete" else {}
+    provable = case in ("complete", "official-config")
+    expected = model_proof(str(folder)) if provable else {}
     assert frames[-1]["model_proof"] == expected
-    assert bool(expected) == (case == "complete")
+    assert bool(expected) == provable
     assert IndexTTS2Backend.model_folder(IndexTTS2Backend) == str(folder)
