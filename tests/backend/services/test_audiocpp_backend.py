@@ -1070,13 +1070,16 @@ def test_no_hf_token_in_module_source(app_modules):
         assert "Authorization" not in src
 
 
+@pytest.mark.parametrize("stem", ["sortformer", "s" * 210])
 def test_materialize_follows_a_model_that_was_deleted_and_downloaded_again(
-    tmp_path, app_modules, symlink_or_skip,
+    tmp_path, app_modules, symlink_or_skip, stem,
 ):
+    if len(stem) > 100 and os.name == "nt":
+        pytest.skip("the whole Windows path would be too long")
     bootstrap = app_modules.bootstrap
     blob = tmp_path / "content-addressed-blob"
     blob.write_bytes(b"GGUF first download")
-    snapshot = tmp_path / "sortformer.gguf"
+    snapshot = tmp_path / f"{stem}.gguf"
     symlink_or_skip(snapshot, blob)
     bootstrap._materialize_gguf_cache_path(snapshot)
 

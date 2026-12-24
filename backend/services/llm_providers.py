@@ -30,6 +30,8 @@ from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import urlsplit
 
+from services.local_http import avoids_proxy, direct_client_kwargs, is_private_ip_literal
+
 logger = logging.getLogger("omnivoice.llm_providers")
 
 # Settings-store row names (non-secret overrides live in the plaintext table;
@@ -382,8 +384,6 @@ def _probe_lmstudio_loaded_model(
         request = urllib.request.Request(
             f"{root}/api/v0/models", headers=headers, method="GET"
         )
-        from services.llm_transport import avoids_proxy
-
         direct = [urllib.request.ProxyHandler({})] if avoids_proxy(base_url) else []
         opener = urllib.request.build_opener(_RejectRedirects(), *direct)
         # The configured URL is validated above and redirects are disabled.
@@ -433,7 +433,6 @@ def discover_model(p: Provider) -> Optional[str]:
     try:
         from openai import OpenAI
 
-        from services.llm_transport import direct_client_kwargs
 
         client = OpenAI(
             api_key=resolve_api_key(p) or "local",
@@ -546,25 +545,6 @@ def plain_http_lan_allowed(p: Provider) -> bool:
     """
     from services import settings_store
     return p.transport == "openai" and settings_store.get_text(_PLAIN_HTTP_KEY + p.id) == "1"
-
-
-def is_private_ip_literal(host: str) -> bool:
-    """True only for a private, loopback or link-local IP *literal*.
-
-    DNS names are never accepted: a name can resolve to a public address (or be
-    re-pointed after the check), so the opt-in requires the user to type the
-    LAN address itself. IPv4-mapped IPv6 is judged by its IPv4 address.
-    """
-    from ipaddress import IPv6Address, ip_address
-    try:
-        ip = ip_address(host.strip("[]"))
-    except ValueError:
-        return False
-    if isinstance(ip, IPv6Address) and ip.ipv4_mapped is not None:
-        ip = ip.ipv4_mapped
-    if ip.is_unspecified or ip.is_multicast:
-        return False
-    return ip.is_loopback or ip.is_link_local or ip.is_private
 
 
 def _plaintext_url_carries_credentials(base_url: str, *, allow_private_lan: bool) -> bool:

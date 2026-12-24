@@ -3278,7 +3278,7 @@ def probe_openai_compat_server(
 
     import httpx
 
-    from services.llm_transport import avoids_proxy
+    from services.local_http import avoids_proxy
 
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     t0 = perf_counter()
@@ -3371,7 +3371,7 @@ class OpenAICompatASRBackend(ASRBackend):
 
     def _client(self):
         from openai import DefaultHttpxClient, OpenAI
-        from services.llm_transport import avoids_proxy
+        from services.local_http import avoids_proxy
         api_key = resolve_openai_compat_asr_api_key() or "not-needed"
         # max_retries=0: mirrors llm_skills.resolve_skill_client — a
         # rate-limited/slow server retrying inside the SDK would blow past

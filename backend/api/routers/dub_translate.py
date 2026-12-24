@@ -796,7 +796,7 @@ async def _translate_dub(req: TranslateRequest):
                 from openai import OpenAI
                 # max_retries=0: a 429 + long Retry-After must not let one segment's
                 # SDK call sleep+retry and blow the overall translate wall time.
-                from services.llm_transport import direct_client_kwargs
+                from services.local_http import direct_client_kwargs
                 legacy_url = os.environ.get("TRANSLATE_BASE_URL")
                 client = OpenAI(base_url=legacy_url, api_key=api_key or "local", max_retries=0,
                                 **direct_client_kwargs(legacy_url))

@@ -770,7 +770,7 @@ def _materialize_gguf_cache_path(model_file: Path, revision: str = HF_MODEL_REVI
                 # left over from a model that was deleted and downloaded again.
                 if attempt == 0 and (alias.is_symlink() or alias.is_file()):
                     # Replaced in one step: another load may use the name meanwhile.
-                    fresh = alias.with_name(f"{alias.name}.{uuid.uuid4().hex}")
+                    fresh = alias.with_name(f".{uuid.uuid4().hex}.tmp")
                     os.link(resolved, fresh)
                     try:
                         os.replace(fresh, alias)

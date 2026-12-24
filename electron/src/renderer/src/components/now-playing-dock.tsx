@@ -55,6 +55,17 @@ export function NowPlayingDock() {
           <p className="truncate text-xs leading-4 text-muted-foreground">{label}</p>
         )}
       </div>
+      {/* The music model's licence asks for this link wherever its music is played. */}
+      {clip.kind === 'music' && (
+        <a
+          className="shrink-0 text-xs text-muted-foreground underline-offset-4 hover:underline"
+          href="https://acemusic.ai"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ACE Music
+        </a>
+      )}
       <LazyBoundary
         key={clip.nonce}
         fallback={

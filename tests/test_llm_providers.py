@@ -673,7 +673,7 @@ def test_plain_http_to_a_private_address_never_goes_through_a_proxy(monkeypatch,
     """The proxy would see the API key and the text in clear."""
     import httpx
     from openai import OpenAI
-    from services.llm_transport import direct_client_kwargs
+    from services.local_http import direct_client_kwargs
 
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
         monkeypatch.setenv(name, "http://proxy.invalid:8080")
@@ -681,6 +681,9 @@ def test_plain_http_to_a_private_address_never_goes_through_a_proxy(monkeypatch,
         monkeypatch.delenv(name, raising=False)
     client = OpenAI(api_key="secret", base_url=url, **direct_client_kwargs(url))._client
     assert (client._transport_for_url(httpx.URL(url)) is client._transport) is direct
+    # A redirect to HTTPS still uses the user's proxy and certificates.
+    assert client._transport_for_url(httpx.URL("https://api.example.com")) is not client._transport
+    assert client.trust_env
 
 
 def test_every_openai_client_for_a_configurable_server_avoids_the_proxy():

@@ -862,9 +862,10 @@ const patchSegment = (
   }
   if (segment.merge_parts && fields.some((field) => MERGE_PART_FIELDS.has(field))) {
     next.merge_parts = undefined;
-    if (fields.some((field) => ATTRIBUTION_FIELD_NAMES.has(field)))
-      next.merge_parts_original = undefined;
   }
+  // Also after a text edit, which leaves only the original parts.
+  if (fields.some((field) => ATTRIBUTION_FIELD_NAMES.has(field)))
+    next.merge_parts_original = undefined;
   if (fields.some((field) => TRANSLATION_PLAN_INVALIDATING_FIELDS.has(field))) {
     delete next.plan;
     delete next.rate_ratio;

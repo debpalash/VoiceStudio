@@ -75,31 +75,6 @@ def _configure_sdk_http(litellm, model, kwargs):
         kwargs["client"] = HTTPHandler(client=client)
 
 
-def avoids_proxy(base_url: str | None) -> bool:
-    """True for plain HTTP to this computer or a LAN address: an environment
-    proxy would see the key and the text."""
-    from urllib.parse import urlsplit
-
-    from services.llm_providers import is_private_ip_literal
-
-    try:
-        url = urlsplit(base_url or "")
-        host = url.hostname or ""
-    except ValueError:
-        return False
-    return url.scheme == "http" and (host == "localhost" or is_private_ip_literal(host))
-
-
-def direct_client_kwargs(base_url: str | None) -> dict:
-    """OpenAI client options for a server that ``avoids_proxy``."""
-    if not avoids_proxy(base_url):
-        return {}
-    import httpx
-
-    # The SDK applies its own timeouts; it also follows redirects by default.
-    return {"http_client": httpx.Client(trust_env=False, follow_redirects=True)}
-
-
 def create_client(provider):
     from services import llm_providers as registry
     error = registry.credential_transport_error(provider)

@@ -2543,6 +2543,27 @@ it('keeping the original words also clears the parts of a merged line', () => {
   ]);
 });
 
+it('keeping the original words keeps a voice chosen after merging and editing', () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    recovery: null,
+    target: 'Spanish',
+    segments: [
+      { id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello', profile_id: 'v1' },
+      { id: 'b', start: 1, end: 2, text: 'Adios', text_original: 'Goodbye', profile_id: 'v2' },
+    ] as never,
+  }));
+  mergeDubSegment('a');
+  const { id } = dubSession.state.segments[0];
+  editDubSegment(id, { text: 'Hola y adios' });
+  editDubSegment(id, { profile_id: 'chosen' });
+  keepDubSourceText('en');
+  splitDubSegment(id, 6);
+  expect(dubSession.state.segments.map((line) => line.profile_id)).toEqual(['chosen', 'chosen']);
+});
+
 it('keeping the original words leaves narration before changing the captions', () => {
   const caption = {
     id: 'a',
