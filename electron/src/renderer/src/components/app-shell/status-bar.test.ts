@@ -103,4 +103,6 @@ it('shows dictation as inactive unless it can run', () => {
   const row = { pending: false, failed: false, ready: true, working: false, loaded: true };
   expect(dictationState(row)).toBe('engineRuntime.ready');
   expect(dictationState({ ...row, ready: false })).toBe('engineSidebar.inactive');
+  // A failure shows at once, also while the other request is still running.
+  expect(dictationState({ ...row, pending: true, failed: true })).toBe('modelSettings.unavailable');
 });

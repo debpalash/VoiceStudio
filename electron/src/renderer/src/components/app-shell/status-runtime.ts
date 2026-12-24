@@ -61,8 +61,8 @@ export function dictationState(row: {
   working: boolean;
   loaded: boolean;
 }) {
-  if (row.pending) return 'engineRuntime.loading';
   if (row.failed) return 'modelSettings.unavailable';
+  if (row.pending) return 'engineRuntime.loading';
   if (!row.ready) return 'engineSidebar.inactive';
   if (row.working) return 'engineRuntime.working';
   return row.loaded ? 'engineRuntime.ready' : 'engineRuntime.idle';

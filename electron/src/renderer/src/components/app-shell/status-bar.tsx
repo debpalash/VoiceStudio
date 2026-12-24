@@ -483,7 +483,8 @@ export function StatusBar({
         loadedCapture?.checkpoint === dictation.data?.model_id ? loadedCapture?.device : undefined,
       state: dictationState({
         pending: dictation.isPending || (enginesLoading && !data),
-        failed: dictation.isError || (enginesError && !data),
+        // Without a current answer it is unknown whether speech to text is on.
+        failed: dictation.isError || enginesError,
         ready: Boolean(
           dictation.data?.enabled &&
           dictation.data.available &&

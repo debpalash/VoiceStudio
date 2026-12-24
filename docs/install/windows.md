@@ -142,7 +142,7 @@ drive (for example an external SSD):
    Folder** page.
 2. On the setup screen, press **Change…** beside **App environment** and pick
    the drive. VoiceStudio creates its own folder there (`VoiceStudio`, or
-   `VoiceStudio Data` when the app itself is installed in `VoiceStudio`). That one folder then holds the Python environment, uv's download
+   `VoiceStudio Data\VoiceStudio` when the app itself is installed in `VoiceStudio`). That one folder then holds the Python environment, uv's download
    cache, managed Python, your data (`data`), the model cache (`models`) and
    scratch files (`tmp`), so nothing is staged on `C:`. The setup screen lists
    each effective location. Variables you set yourself (`OMNIVOICE_DATA_DIR`,

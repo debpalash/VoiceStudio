@@ -47,7 +47,10 @@ export function useEngines(): UseEnginesResult {
     staleTime: ENGINES_STALE_MS,
     enabled: isBackendReachable(status.stage),
     refetchInterval: (query) =>
-      activeTtsReady(query.state.data) ? false : ENGINES_POLL_WHILE_UNREADY_MS,
+      // A failed refresh leaves the last answer in place, so it must keep asking.
+      query.state.status !== 'error' && activeTtsReady(query.state.data)
+        ? false
+        : ENGINES_POLL_WHILE_UNREADY_MS,
   });
   return {
     data: query.data,
