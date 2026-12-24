@@ -471,8 +471,10 @@ Clients enable seamless joins by sending their chosen gaps and trim explicitly.
 
 ## Engines without a speed control
 
-`[slow]`, `[fast]`, `[emphasis]` and the speed setting have no effect on
+`[slow]`, `[fast]`, `[emphasis]` and the speed setting do not change the pace of
 VoxCPM2, CosyVoice (PyTorch), audio.cpp (all models), PocketTTS, dots.tts,
 Confucius4-TTS, MOSS-TTS-Nano, MOSS-TTS 1.5 and OmniVoice GGUF: the line is
-spoken at normal speed. Qwen3-TTS on CUDA refuses them. `GET
+spoken at normal speed. A tag still splits the text into separate parts, so a
+requested `duration` for the whole take is dropped. Qwen3-TTS on CUDA refuses
+them. `GET
 /v1/audio/capabilities` leaves the three tags out for all of these engines.
