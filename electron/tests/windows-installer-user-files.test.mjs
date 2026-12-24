@@ -130,6 +130,29 @@ test('an update and an uninstall keep the files a user stored in the install fol
     assert.deepEqual(beside(), []);
   });
 
+  await t.test('a deeply nested file in the runtime does not stop an update (#3566)', () => {
+    // The old uninstaller moves every file on its own, and Windows refuses it a path
+    // over 260 characters; setup could only say that VoiceStudio cannot be closed.
+    rmSync(folder, { recursive: true, force: true });
+    assert.equal(install(old), 0);
+    const deep = join(folder, 'runtime', ...Array.from({ length: 8 }, () => 'n'.repeat(30)), 'module.py');
+    assert.ok(deep.length > 260);
+    mkdirSync(dirname(deep), { recursive: true });
+    writeFileSync(deep, 'code');
+    // Exactly what setup runs, without moving the user's folders aside first.
+    const alone = run(uninstaller, '/S', '/KEEP_APP_DATA', '/currentuser', '--updated', `_?=${folder}`);
+    assert.notEqual(alone, 0, 'the test must reproduce the refusal');
+    assert.equal(appVersion(), '1.0.0');
+    assert.equal(install(update, '--updated'), 0);
+    assert.equal(appVersion(), '1.1.0');
+    assert.equal(readFileSync(deep, 'utf8'), 'code');
+    assert.deepEqual(beside(), []);
+    rmSync(join(folder, 'runtime'), { recursive: true });
+    mkdirSync(dirname(mine), { recursive: true });
+    writeFileSync(mine, 'my voice');
+    writeFileSync(join(folder, 'notes.txt'), 'note');
+  });
+
   await t.test('a file in use stops the update and leaves everything in place', async () => {
     // cmd.exe runs from System32, so setup does not close it; its working folder locks Environment.
     const holder = spawn('cmd.exe', ['/d', '/c', 'ping -n 90 127.0.0.1 >nul'], {
