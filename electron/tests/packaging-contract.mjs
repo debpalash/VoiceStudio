@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import './locale-encoding.mjs';
 import config from '../electron-builder.config.mjs';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { filesUnknownToInstaller } from './installer-own-files.mjs';
 import { verifyLinuxLibraries } from '../native-linux-libraries.mjs';
 import {
   MAS_CLI_ENTITLEMENTS,
@@ -307,6 +308,15 @@ if (DISTRIBUTION_TARGET === 'mac-app-store') {
     );
     verifyMediaInventory(resolve(artifactResources, 'media-tools'));
   }
+}
+// #4962: updates keep every file the installer does not know, for the user. An app file
+// missing from its list would survive each update as an old copy.
+if (artifactRequested && process.platform === 'win32') {
+  assert.deepEqual(
+    filesUnknownToInstaller(readdirSync(artifactRoot), PRODUCT_NAME),
+    [],
+    'Add these app files to keepIsOurs in packaging/keep-user-files.nsh',
+  );
 }
 if (artifactRequested && bundledUvSource) {
   assert(existsSync(resolve(artifactResources, bundledUvSource.to)), 'Packaged uv executable');
