@@ -685,6 +685,21 @@ def test_long_runs_and_many_controls_stay_fast(raw):
     assert time.perf_counter() - start < 10
 
 
+def test_long_run_of_three_digit_numbers_stays_fast():
+    """A run of 3-digit groups without "000" was rescanned from each group, so
+    this text took over 20 s. The 10 s bound only trips on quadratic blowup."""
+    import time
+    raw = "123 " * 25000
+    start = time.perf_counter()
+    assert normalize_text(raw, "English").split(" one ")[0] == "one hundred and twenty-three"
+    assert time.perf_counter() - start < 10
+
+
+def test_space_group_ends_at_the_last_000_of_a_longer_run():
+    assert normalize_text("123 456 000 123 456", "English") == (
+        "123 456 000 one hundred and twenty-three four hundred and fifty-six")
+
+
 # ── Toggle: default ON + env override ────────────────────────────────────────
 
 def test_enabled_by_default(monkeypatch):
