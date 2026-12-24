@@ -26,9 +26,11 @@ type IngestFn = (file: File | null) => Promise<void>;
 /** Receives an accepted clip instead of the composer's shared reference. */
 export type AcceptReference = (file: File, durationSeconds: number | null) => void;
 
-// Decoding is whole-file: full quality up to ten minutes, then a rate that
-// keeps an hour-long source within memory.
+// The trimmer decodes the whole file in the renderer: full quality up to ten
+// minutes, a lower rate up to an hour, and nothing that could exhaust memory.
 const FULL_RATE_SOURCE_SECONDS = 600;
+const MAX_TRIM_SOURCE_SECONDS = 3600;
+const MAX_TRIM_SOURCE_BYTES = 1024 ** 3;
 
 interface PendingTrim {
   file: File;
@@ -58,6 +60,14 @@ function useIngest(onAccept?: AcceptReference) {
     };
   }, []);
 
+  const refuse = (seconds: number) =>
+    toast.error(
+      t('tts_errors.too_long', {
+        duration: Number(seconds.toFixed(6)),
+        max: REF_HARD_MAX_SECONDS,
+      }),
+    );
+
   const commit = (file: File, seconds: number | null) => {
     if (onAccept) onAccept(file, seconds);
     else void setReferenceFile(file, seconds);
@@ -67,12 +77,7 @@ function useIngest(onAccept?: AcceptReference) {
     const durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
     if (!isCurrent()) return;
     if (durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS) {
-      toast.error(
-        t('tts_errors.too_long', {
-          duration: Number(durationSeconds.toFixed(6)),
-          max: REF_HARD_MAX_SECONDS,
-        }),
-      );
+      refuse(durationSeconds);
       return;
     }
     setTrimming(null);
@@ -91,8 +96,10 @@ function useIngest(onAccept?: AcceptReference) {
     const isCurrent = () => pick === latestPick.current && holdsReference();
     const seconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
     if (!isCurrent()) return;
-    if (seconds !== null && seconds > CLONE_MAX_SECONDS) setTrimming({ file, seconds, isCurrent });
-    else commit(file, seconds);
+    if (seconds === null || seconds <= CLONE_MAX_SECONDS) commit(file, seconds);
+    else if (seconds > MAX_TRIM_SOURCE_SECONDS || file.size > MAX_TRIM_SOURCE_BYTES)
+      refuse(seconds);
+    else setTrimming({ file, seconds, isCurrent });
   };
 
   const cancel = () => {

@@ -148,6 +148,21 @@ it('trims a clip over the recommended length but lets it be kept whole', async (
   );
 });
 
+it.each([
+  ['longer than an hour', 3601, 10],
+  ['over 1 GiB', 600, 1024 ** 3 + 1],
+])('refuses a source %s instead of decoding it in the renderer', async (_name, seconds, size) => {
+  const onAccept = vi.fn();
+  const { container } = render(<ReferenceSourcePicker onAccept={onAccept} />);
+  const huge = clip('huge.wav');
+  Object.defineProperty(huge, 'size', { value: size });
+  fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [huge] } });
+  await act(async () => mock.probes.get('huge.wav')!(seconds));
+  expect(mock.toastError).toHaveBeenCalledWith('tts_errors.too_long');
+  expect(screen.queryByTestId('trimmer')).toBeNull();
+  expect(onAccept).not.toHaveBeenCalled();
+});
+
 it('leaves the reference alone when trimming is cancelled', async () => {
   const onAccept = vi.fn();
   await pickLong(81.28, onAccept);
