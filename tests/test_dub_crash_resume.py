@@ -723,29 +723,36 @@ def test_unhashable_later_reference_does_not_fail_after_recovery(dub, monkeypatc
 def _isolate(dub, folder):
     """OmniVoice as it runs on Apple GPUs: in its own process, naming its files."""
     from core.model_fingerprint import fingerprint_digest, tree_fingerprint
+    from services.subprocess_backend import SubprocessBackend
 
     _, backend = asyncio.run(dub.dg._resolve_dub_execution())
     inner = backend.generate
-    seen = SimpleNamespace(proof=None, answer=lambda: {
+    seen = SimpleNamespace(quits=False, answer=lambda: {
         "folder": os.path.realpath(folder),
         "digest": fingerprint_digest(tree_fingerprint(os.path.realpath(folder))),
     })
 
     def generate(**kwargs):
         audio = inner(**kwargs)
-        seen.proof = seen.answer()
+        backend._proc = SimpleNamespace(poll=lambda: 0 if seen.quits else None)
+        backend.last_model_proof = (backend._proc, seen.answer())
         return audio
+
+    def restart():
+        backend._proc = backend.last_model_proof = None
 
     backend.runs_out_of_process = True
     backend.generate = generate
-    backend.loaded_model_proof = lambda: seen.proof
+    backend.loaded_model_proof = lambda since=None: SubprocessBackend.loaded_model_proof(backend, since)
+    seen.restart = restart
+    restart()
     return seen
 
 
 def test_isolated_engine_resumes_after_a_restart(dub, tmp_path):
     seen = _isolate(dub, tmp_path / "fixture-model")
     _crash_after(dub, 2)
-    seen.proof = None  # the app restarted, so nothing has spoken yet
+    seen.restart()
     assert any(e["type"] == "done" for e in dub.run())
     assert [g["text"] for g in dub.generated] == ["line 2", "line 3"]
 
@@ -755,16 +762,18 @@ def test_isolated_engine_without_proof_never_records_reusable_speech(dub, tmp_pa
     seen.answer = dict
     _crash_after(dub, 2)
     assert not list(dub.journal.glob("*.json"))
-    seen.proof = None
+    seen.restart()
     # Speech from an unproven process must not be mixed with recovered speech.
     dub.run()
     assert len(dub.generated) == 4
 
 
-def test_isolated_engine_with_other_weights_never_publishes_a_mix(dub, tmp_path):
+@pytest.mark.parametrize("quits_after_speaking", [False, True])
+def test_isolated_engine_with_other_weights_never_publishes_a_mix(dub, tmp_path, quits_after_speaking):
     seen = _isolate(dub, tmp_path / "fixture-model")
     _crash_after(dub, 2)
-    seen.proof = None
+    seen.restart()
+    seen.quits = quits_after_speaking
     seen.answer = lambda: {"folder": os.path.realpath(tmp_path / "fixture-model"), "digest": "other"}
     events = dub.run()
     assert not any(e["type"] == "done" for e in events)
@@ -785,3 +794,20 @@ def test_pinned_download_resumes_before_the_model_is_loaded(dub, monkeypatch, tm
     _crash_after(dub, 2)
     dub.run()
     assert [g["text"] for g in dub.generated] == ["line 2", "line 3"]
+
+
+def test_linked_folder_inside_a_checkpoint_is_not_proof(tmp_path):
+    """Files behind a linked folder would change without changing the proof."""
+    from core.model_fingerprint import fingerprint_digest, tree_fingerprint
+
+    real = tmp_path / "elsewhere"
+    real.mkdir()
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "model.safetensors").write_bytes(b"weights")
+    assert fingerprint_digest(tree_fingerprint(str(model)))
+    try:
+        (model / "audio_tokenizer").symlink_to(real, target_is_directory=True)
+    except OSError:
+        pytest.skip("this system does not allow links")
+    assert fingerprint_digest(tree_fingerprint(str(model))) is None

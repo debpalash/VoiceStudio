@@ -20,6 +20,10 @@ def tree_fingerprint(path: str | None, *, max_entries: int = 5000) -> tuple:
             visited += 1 + len(dirs) + len(names)
             if visited > max_entries:
                 return (path, object())
+            if any(os.path.islink(os.path.join(root, name)) for name in dirs):
+                # os.walk does not enter a linked folder, so its files would
+                # change unseen. Linked files are fine: stat follows them.
+                return (path, object())
             for name in names:
                 full = os.path.join(root, name)
                 info = os.stat(full)

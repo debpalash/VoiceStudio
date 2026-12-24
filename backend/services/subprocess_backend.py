@@ -460,7 +460,7 @@ class SubprocessBackend(TTSBackend):
         self._stderr_tail: collections.deque = collections.deque(maxlen=_STDERR_TAIL_LINES)
         self._last_recv_timed_out = False
         # (process, proof) from the last audio reply: which model files made it.
-        self._model_proof: Optional[tuple] = None
+        self.last_model_proof: Optional[tuple] = None
         # Monotonic timestamp of the last sidecar activity, for the idle reaper
         # (parity Action 13). Registered in the weak live-backend set so the
         # reaper can find this instance's sidecar.
@@ -479,14 +479,18 @@ class SubprocessBackend(TTSBackend):
         """Mark the sidecar as just-used so the idle reaper leaves it alone."""
         self._last_used = time.monotonic()
 
-    def loaded_model_proof(self) -> Optional[dict]:
-        """Files behind the running sidecar's speech: ``{"folder", "digest"}``.
+    def loaded_model_proof(self, since: Optional[tuple] = None) -> Optional[dict]:
+        """Files behind the sidecar's latest speech: ``{"folder", "digest"}``.
 
-        None while the current sidecar has not spoken yet; ``{}`` when it has
-        but cannot prove which files it loaded.
+        ``{}`` when it spoke but cannot prove which files it loaded. ``since``
+        is ``last_model_proof`` from before the caller's own work: speech made
+        after it keeps its proof even if that sidecar has quit. Older proof
+        counts only while its sidecar still runs; otherwise None (not loaded).
         """
-        seen = self._model_proof
-        if seen is None or seen[0] is not self._proc or seen[0] is None or seen[0].poll() is not None:
+        seen = self.last_model_proof
+        if seen is None:
+            return None
+        if seen is since and (seen[0] is not self._proc or seen[0] is None or seen[0].poll() is not None):
             return None
         return seen[1] if isinstance(seen[1], dict) else {}
 
@@ -1114,7 +1118,7 @@ class SubprocessBackend(TTSBackend):
                 raise RuntimeError(
                     f"{self.id} sidecar returned unexpected op: {reply.get('op')!r}"
                 )
-            self._model_proof = (proc, reply.get("model_proof"))
+            self.last_model_proof = (proc, reply.get("model_proof"))
             pcm_b64 = reply.get("audio_pcm_b64", "")
             pcm = base64.b64decode(pcm_b64)
             audio_format = reply.get("audio_format", "s16le")

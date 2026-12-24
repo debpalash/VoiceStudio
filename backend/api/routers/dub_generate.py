@@ -1527,6 +1527,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
         _model_fp_memo: list = []
         _model_load_proof: list = []
+        _proof_before_render = getattr(backend, "last_model_proof", None)
 
         def _model_folder_fingerprint():
             """Checkpoint/file proof for engines with immutable load metadata.
@@ -1547,7 +1548,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     report = getattr(backend, "loaded_model_proof", None)
                     if not is_omnivoice or not callable(report):
                         return True, None, None
-                    resident = report()
+                    resident = report(_proof_before_render)
                     loaded_checkpoint = (resident or {}).get("folder")
                 elif is_omnivoice or engine_id == "cosyvoice":
                     resident = getattr(backend, "_model", None)

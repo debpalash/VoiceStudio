@@ -1278,9 +1278,13 @@ def test_model_proof_belongs_to_the_process_that_spoke(monkeypatch, stub_sidecar
         assert backend.loaded_model_proof() == {"folder": "/m", "digest": "d"}
         backend.generate("no proof in this reply")
         assert backend.loaded_model_proof() == {}
+        earlier = backend.last_model_proof
         backend.generate("PROOF again")
         backend.shutdown()
-        assert backend.loaded_model_proof() is None
+        # Speech made since then keeps its proof; older speech says nothing
+        # about what the next process will load.
+        assert backend.loaded_model_proof(earlier) == {"folder": "/m", "digest": "d"}
+        assert backend.loaded_model_proof(backend.last_model_proof) is None
     finally:
         backend.shutdown()
 
