@@ -10,6 +10,7 @@ import {
   selectReferenceVariant,
   clearReference,
   referenceStore,
+  reserveReference,
   selectCloneProfile,
   setReferenceFile,
 } from './reference';
@@ -35,6 +36,43 @@ afterEach(() => {
 });
 
 describe('setReferenceFile', () => {
+  it('commits an already probed clip synchronously', () => {
+    const f = file();
+    void setReferenceFile(f, 12);
+    expect(referenceStore.state).toMatchObject({ file: f, durationSeconds: 12 });
+    expect(referenceStore.state.pending).toBeUndefined();
+    expect(probeAudioDuration).not.toHaveBeenCalled();
+  });
+
+  it('ends a reservation when a saved voice is chosen or another clip is picked', () => {
+    const first = reserveReference();
+    expect(first.isCurrent()).toBe(true);
+    const second = reserveReference();
+    expect([first.isCurrent(), second.isCurrent()]).toEqual([false, true]);
+    first.release();
+    expect(referenceStore.state.pending).toBe(true);
+    selectCloneProfile({ id: 'p1' } as Parameters<typeof selectCloneProfile>[0]);
+    expect(second.isCurrent()).toBe(false);
+    expect(referenceStore.state.pending).toBeUndefined();
+  });
+
+  it('stays pending from the reservation until the clip is committed or released', async () => {
+    let finish!: (seconds: number) => void;
+    probeAudioDuration.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const older = setReferenceFile(file('older.wav'));
+    const claim = reserveReference();
+    finish(5);
+    await older;
+    expect(referenceStore.state).toMatchObject({ file: null, pending: true });
+    claim.release();
+    expect(referenceStore.state.pending).toBeUndefined();
+    reserveReference();
+    const chosen = file('chosen.wav');
+    void setReferenceFile(chosen, 6);
+    expect(referenceStore.state.file).toBe(chosen);
+    expect(referenceStore.state.pending).toBeUndefined();
+  });
+
   it('accepts a short clip and deselects the saved voice', async () => {
     setCloneSetting('selectedProfileId', 'p1');
     setCloneSetting('language', 'French');

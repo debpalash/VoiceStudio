@@ -54,7 +54,8 @@ export interface UseRecording {
  * resampled here (#4728).
  */
 export function useRecording(
-  onRecorded: (file: File) => void,
+  /** May resolve false when the take was not loaded (yet): no success toast then. */
+  onRecorded: (file: File) => void | Promise<boolean>,
   trackReference = true,
   /**
    * Stop by itself at this length. A clone reference over the hard cap was
@@ -181,8 +182,14 @@ export function useRecording(
         toast.error(tr('recording.too_short'));
         return;
       }
-      onRecordedRef.current(new File([blob], `recording.${extension}`, { type: blob.type }));
-      toast.success(tr('recording.loaded'));
+      const loaded = onRecordedRef.current(
+        new File([blob], `recording.${extension}`, { type: blob.type }),
+      );
+      const announce = (accepted = true) => {
+        if (accepted) toast.success(tr('recording.loaded'));
+      };
+      if (loaded) void loaded.then(announce);
+      else announce();
     },
     [clearTimer, stopLevelMonitor, releaseStream],
   );
@@ -288,13 +295,16 @@ export function useRecording(
 
   const stop = useCallback(() => {
     const recorder = recorderRef.current;
-    if (recorder && recorder.state !== 'inactive') {
-      recorder.stop(); // onstop → finishRecording
-    } else {
-      recorderRef.current = null;
-      clearTimer();
-      releaseStream();
+    if (recorder) {
+      // onstop → finishRecording, which ends the busy state once the take is
+      // delivered: nothing else can be picked in between.
+      // A repeated stop finds it inactive and keeps waiting.
+      if (recorder.state !== 'inactive') recorder.stop();
+      stopLevelMonitor();
+      return;
     }
+    clearTimer();
+    releaseStream();
     stopLevelMonitor();
     setIsRecording(false);
   }, [clearTimer, releaseStream, stopLevelMonitor]);
