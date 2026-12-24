@@ -681,8 +681,9 @@ def test_plain_http_to_a_private_address_never_goes_through_a_proxy(monkeypatch,
         monkeypatch.delenv(name, raising=False)
     client = OpenAI(api_key="secret", base_url=url, **direct_client_kwargs(url))._client
     assert (client._transport_for_url(httpx.URL(url)) is client._transport) is direct
-    # A redirect to HTTPS still uses the user's proxy and certificates.
-    assert client._transport_for_url(httpx.URL("https://api.example.com")) is not client._transport
+    # A redirect elsewhere still uses the user's proxy and certificates.
+    for elsewhere in ("https://api.example.com", "http://api.example.com"):
+        assert client._transport_for_url(httpx.URL(elsewhere)) is not client._transport
     assert client.trust_env
 
 

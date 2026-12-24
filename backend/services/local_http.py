@@ -40,7 +40,8 @@ def direct_client_kwargs(base_url: str | None) -> dict:
         return {}
     import httpx
 
-    # Only plain HTTP goes direct, so a redirect to HTTPS keeps the user's
+    # Only this server goes direct, so a redirect elsewhere keeps the user's
     # certificates and proxy. The SDK follows redirects by default and applies
     # its own timeouts.
-    return {"http_client": httpx.Client(mounts={"http://": None}, follow_redirects=True)}
+    server = "http://" + urlsplit(base_url).netloc.rpartition("@")[2]
+    return {"http_client": httpx.Client(mounts={server: None}, follow_redirects=True)}
