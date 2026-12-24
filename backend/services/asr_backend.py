@@ -4249,11 +4249,12 @@ def _load_warm_transcription_backend(*, require_installed: bool) -> ASRBackend:
     if require_installed and _local_only.get():
         backend._local_only_load = True
     with _transcribe_backend_lock:
-        # Turned off while it loaded: this request finishes, then nothing holds it.
-        if asr_enabled():
-            _transcribe_backend = backend
-            _transcribe_backend_key = _backend_identity(backend)
-            _transcribe_last_used = time.monotonic()
+        # Kept even when turned off while it loaded: MLX and CTranslate2 weights
+        # outlive the instance, so something has to own it to unload it. The next
+        # idle sweep then does, without waiting for the idle timeout.
+        _transcribe_backend = backend
+        _transcribe_backend_key = _backend_identity(backend)
+        _transcribe_last_used = time.monotonic() if asr_enabled() else float("-inf")
     return backend
 
 

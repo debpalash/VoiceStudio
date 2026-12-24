@@ -309,8 +309,9 @@ def test_saving_a_profile_leaves_the_tts_model_alone(monkeypatch):
     assert asyncio.run(profiles._auto_transcribe_reference("clip.wav")) == ""
 
 
-def test_turning_off_during_a_cold_load_keeps_nothing_in_memory(monkeypatch):
-    backend = SimpleNamespace(id="whisper", _model_name="m")
+def test_turning_off_during_a_cold_load_frees_it_at_the_next_sweep(monkeypatch):
+    unloaded = []
+    backend = SimpleNamespace(id="whisper", _model_name="m", unload=lambda: unloaded.append(1))
     monkeypatch.setattr(asr_backend, "get_active_asr_backend", lambda: backend)
 
     def load(**_kwargs):
@@ -319,7 +320,9 @@ def test_turning_off_during_a_cold_load_keeps_nothing_in_memory(monkeypatch):
 
     monkeypatch.setattr(asr_backend, "load_active_asr_backend", load)
     assert asr_backend._load_warm_transcription_backend(require_installed=False) is backend
-    assert asr_backend.warm_transcription_backend() is None
+    # Its weights can outlive the instance (MLX, CTranslate2), so it must be unloaded.
+    assert asr_backend.release_transcription_backend(600.0)
+    assert unloaded and asr_backend.warm_transcription_backend() is None
 
 
 def test_the_public_error_says_off_not_install_a_model(clone_model):

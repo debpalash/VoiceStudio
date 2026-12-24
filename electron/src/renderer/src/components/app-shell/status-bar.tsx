@@ -482,8 +482,8 @@ export function StatusBar({
       runtime:
         loadedCapture?.checkpoint === dictation.data?.model_id ? loadedCapture?.device : undefined,
       state: dictationState({
-        pending: dictation.isPending,
-        failed: dictation.isError,
+        pending: dictation.isPending || (enginesLoading && !data),
+        failed: dictation.isError || (enginesError && !data),
         ready: Boolean(
           dictation.data?.enabled &&
           dictation.data.available &&

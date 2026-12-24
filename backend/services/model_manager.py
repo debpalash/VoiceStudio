@@ -3274,7 +3274,7 @@ def _load_model_sync():
 
         _model.reference_asr_allowed = asr_enabled
 
-        if preload_asr:
+        if preload_asr and asr_enabled():  # it may have been turned off meanwhile
             # Keep ASR outside `from_pretrained`: if its separate HF cache is
             # corrupt, it must never be mistaken for the TTS checkpoint and
             # trigger a second multi-GB TTS load/re-download (CodeRabbit).

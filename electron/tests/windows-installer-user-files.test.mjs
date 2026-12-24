@@ -7,7 +7,7 @@ import {
   copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -165,16 +165,27 @@ test('an update and an uninstall keep the files a user stored in the install fol
   });
 
   await t.test('a retry finds them after the old version is already gone', () => {
-    // As a power cut leaves it: files aside, app and its registry entry removed.
-    const left = `${folder}.voicestudio-keep0`;
+    // As a power cut leaves it: files aside, app and its registry entry removed. One
+    // folder holds an older leftover too, and another folder is also unfinished.
+    const older = `${folder}.voicestudio-keep0`;
+    const left = `${folder}.voicestudio-keep1`;
+    const other = join(scratch, 'Other');
+    mkdirSync(join(older, 'Environment'), { recursive: true });
+    mkdirSync(`${other}.voicestudio-keep0`);
+    writeFileSync(join(`${other}.voicestudio-keep0`, 'take.wav'), 'take');
     run(uninstaller, '/S', `_?=${folder}`);
     rmSync(uninstaller, { force: true });
     renameSync(folder, left);
-    assert.equal(spawnSync('reg', ['add', record, '/v', 'Folder', '/d', folder, '/f']).status, 0);
+    for (const pending of [folder, other])
+      assert.equal(spawnSync('reg', ['add', record, '/v', pending, '/d', '1', '/f']).status, 0);
     assert.equal(install(next), 0);
     assert.equal(readFileSync(mine, 'utf8'), 'my voice');
     assert.equal(appVersion(), '1.2.0');
-    assert.deepEqual(beside(), []);
+    assert.equal(readFileSync(join(other, 'take.wav'), 'utf8'), 'take');
+    assert.deepEqual(beside(), [`${basename(folder)}.voicestudio-keep0`], 'the older copy waits');
+    rmSync(older, { recursive: true });
+    assert.equal(install(next, '--updated'), 0);
+    assert.equal(readFileSync(mine, 'utf8'), 'my voice');
     assert.notEqual(spawnSync('reg', ['query', record]).status, 0, 'nothing is left to recover');
   });
 

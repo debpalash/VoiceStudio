@@ -10,8 +10,10 @@
 !include LogicLib.nsh
 
 !define KEEP_SUFFIX ".voicestudio-keep"
-; Names the install folder while its files are aside. The old uninstaller removes the
-; app's own entry, so without this a retry after a cut-off update could not find them.
+!define KEEP_MAX 99
+; One value per folder whose files are aside, named after that folder. The old
+; uninstaller removes the app's own entry, so without this a retry after a cut-off
+; update could not find them.
 !define KEEP_RECORD "Software\${APP_GUID}-kept-files"
 
 Var keepFrom      ; folder about to be deleted
@@ -114,24 +116,27 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
     Push $R7
     StrCpy $keepLeft 0
     ${If} $keepFrom != ""
-      ; This run's files first: an older leftover must not take their place.
-      ${If} $keepAside != ""
-        StrCpy $R7 "$keepAside"
-        Call ${UN}keepRestoreFolder
-      ${EndIf}
-      ${If} $keepOwnOnly != 1
-        ; Then folders left by an update that was cut off, for example by a power cut.
-        StrCpy $R0 0
-        ${While} $R0 < 10
+      ${If} $keepOwnOnly == 1
+        ${If} $keepAside != ""
+          StrCpy $R7 "$keepAside"
+          Call ${UN}keepRestoreFolder
+        ${EndIf}
+      ${Else}
+        ; Newest first, so that a leftover of an update that was cut off, for example
+        ; by a power cut, never takes the place of newer files.
+        StrCpy $R0 ${KEEP_MAX}
+        ${While} $R0 >= 0
           StrCpy $R7 "$keepFrom${KEEP_SUFFIX}$R0"
-          ${If} $R7 != $keepAside
-            Call ${UN}keepRestoreFolder
-          ${EndIf}
-          IntOp $R0 $R0 + 1
+          Call ${UN}keepRestoreFolder
+          IntOp $R0 $R0 - 1
         ${EndWhile}
         ${If} $keepLeft == 0
         ${AndIf} ${FileExists} "$keepFrom\*.*"
-          DeleteRegKey SHELL_CONTEXT "${KEEP_RECORD}"
+          DeleteRegValue SHELL_CONTEXT "${KEEP_RECORD}" "$keepFrom"
+          EnumRegValue $R6 SHELL_CONTEXT "${KEEP_RECORD}" 0
+          ${If} $R6 == ""
+            DeleteRegKey SHELL_CONTEXT "${KEEP_RECORD}"
+          ${EndIf}
         ${EndIf}
       ${EndIf}
     ${EndIf}
@@ -156,10 +161,15 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
     StrCpy $keepAside ""
     ${If} $keepFrom != ""
     ${AndIf} ${FileExists} "$keepFrom\*.*"
-      StrCpy $R0 0
-      ${While} ${FileExists} "$keepFrom${KEEP_SUFFIX}$R0\*.*"
-        IntOp $R0 $R0 + 1
+      ; One above the highest in use: the number tells which is newest.
+      StrCpy $R0 ${KEEP_MAX}
+      ${While} $R0 >= 0
+        ${If} ${FileExists} "$keepFrom${KEEP_SUFFIX}$R0\*.*"
+          ${ExitWhile}
+        ${EndIf}
+        IntOp $R0 $R0 - 1
       ${EndWhile}
+      IntOp $R0 $R0 + 1
       StrCpy $keepAside "$keepFrom${KEEP_SUFFIX}$R0"
       StrCpy $R7 "$keepFrom"
       StrCpy $R6 "$keepAside"
@@ -170,8 +180,16 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
           !insertmacro keepIsOurs
           ${If} $R9 == 0
             CreateDirectory "$keepAside"
-            WriteRegStr SHELL_CONTEXT "${KEEP_RECORD}" "Folder" "$keepFrom"
-            !insertmacro keepMove
+            ; Nothing moves without a record to find it by, or past the last number.
+            ClearErrors
+            WriteRegStr SHELL_CONTEXT "${KEEP_RECORD}" "$keepFrom" "1"
+            ${If} ${Errors}
+            ${OrIf} $R0 > ${KEEP_MAX}
+              StrCpy $keepFailed "$keepFrom\$keepName"
+              RMDir "$keepAside"
+            ${Else}
+              !insertmacro keepMove
+            ${EndIf}
             ${If} $keepFailed != ""
               ${ExitDo}
             ${EndIf}
@@ -193,11 +211,34 @@ Var keepErrors    ; the caller's error flag, which uninstall results travel in
 !ifndef BUILD_UNINSTALLER
   !insertmacro keepFunctions ""
 
+  Function keepFinishOthers
+    Push $R1
+    Push $R2
+    StrCpy $R1 0
+    ${Do}
+      ClearErrors
+      EnumRegValue $keepFrom SHELL_CONTEXT "${KEEP_RECORD}" $R1
+      ${If} ${Errors}
+      ${OrIf} $keepFrom == ""
+        ${ExitDo}
+      ${EndIf}
+      ClearErrors
+      Call keepUserFilesBack
+      ; A finished one is removed, which moves the next one into its place.
+      ReadRegStr $R2 SHELL_CONTEXT "${KEEP_RECORD}" "$keepFrom"
+      ${If} $R2 != ""
+        IntOp $R1 $R1 + 1
+      ${EndIf}
+    ${Loop}
+    ClearErrors
+    Pop $R2
+    Pop $R1
+  FunctionEnd
+
   !macro customBeforeUninstallOldVersion ROOT_KEY
     StrCpy $keepOwnOnly 0
     ; First finish an update that was cut off, wherever this one installs to.
-    ReadRegStr $keepFrom SHELL_CONTEXT "${KEEP_RECORD}" "Folder"
-    Call keepUserFilesBack
+    Call keepFinishOthers
     !insertmacro readReg $keepFrom "${ROOT_KEY}" "${INSTALL_REGISTRY_KEY}" InstallLocation
     Call keepUserFilesAside
     ${If} $keepFailed != ""
