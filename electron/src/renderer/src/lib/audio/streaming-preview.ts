@@ -117,6 +117,9 @@ export function createStreamingPreview(
       const previous = nodes.at(-1);
       previous?.gain.gain.setValueAtTime(1, start);
       previous?.gain.gain.linearRampToValueAtTime(0, start + fade);
+      // Silent until the fade begins: rounding can put `start` just past the first
+      // sample, which would otherwise click at full volume.
+      gain.gain.value = 0;
       gain.gain.setValueAtTime(0, start);
       gain.gain.linearRampToValueAtTime(1, start + fade);
     }
