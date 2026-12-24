@@ -31,7 +31,10 @@ it('recovers by itself after a failed refresh', async () => {
   expect(result.current.activeTtsReady).toBe(true);
 
   server.down = true;
-  await act(() => client.refetchQueries({ queryKey: queryKeys.engines }));
+  await act(async () => {
+    await client.refetchQueries({ queryKey: queryKeys.engines });
+    await vi.advanceTimersByTimeAsync(10);
+  });
   expect(result.current.isError).toBe(true);
 
   server.down = false;
