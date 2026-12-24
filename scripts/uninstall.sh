@@ -101,8 +101,9 @@ USER_ENV_DIR="$HOME/.config/omnivoice"
 # VoiceStudio that holds the app's project is considered — the same rule the
 # in-app uninstall applies; a reused Tauri environment is recorded unowned and
 # kept. The file must be exactly the object the app writes
-# ({"root": "...", "owned": true, "scoped": ..., "existing": [...]}); anything else is ignored, so a damaged or
-# hand-edited file can never point the deletion at another folder.
+# ({"root": "...", "owned": true, "scoped": ..., "existing": [...]}); anything else
+# is ignored, so a damaged or hand-edited file can never point the deletion at
+# another folder.
 #
 # A location chosen during setup ("scoped") also holds the user's data and models,
 # and may hold files that were there before ("existing"). There, only the folders the
@@ -116,27 +117,29 @@ electron_owned_runtime() {
   [ -f "$file" ] || return 0
   content=$(tr -d '\r\n' < "$file")
   local record="^$s{$s\"root\"$s:$s\"\([^\"\\\\]*\)\"$s,$s\"owned\"$s:${s}true"
-  local names="\[\([a-z.\", -]*\)\]"
+  # Only complete lists of names: a damaged one must not look like "nothing was there".
+  local item="\"[a-z.-]\{1,\}\"" tail
+  local list="$s,$s\"existing\"$s:$s\[$s\(\($item$s,$s\)*$item\)$s\]"
   root=$(printf '%s' "$content" | sed -n "s/$record$s}$s\$/\1/p")
+  scoped=false
+  existing=""
   if [ -z "$root" ]; then
     for scoped in true false; do
-      root=$(printf '%s' "$content" | sed -n "s/$record$s,$s\"scoped\"$s:$s$scoped$s}$s\$/\1/p")
-      existing=""
-      if [ -z "$root" ]; then
-        root=$(printf '%s' "$content" | sed -n "s/$record$s,$s\"scoped\"$s:$s$scoped$s,$s\"existing\"$s:$s$names$s}$s\$/\1/p")
-        existing=$(printf '%s' "$content" | sed -n "s/$record$s,$s\"scoped\"$s:$s$scoped$s,$s\"existing\"$s:$s$names$s}$s\$/\2/p")
-      fi
-      [ -n "$root" ] && break
+      for tail in "" "$s,$s\"existing\"$s:$s\[$s\]" "$list"; do
+        root=$(printf '%s' "$content" | sed -n "s/$record$s,$s\"scoped\"$s:$s$scoped$tail$s}$s\$/\1/p")
+        [ -n "$root" ] || continue
+        [ "$tail" = "$list" ] &&
+          existing=$(printf '%s' "$content" | sed -n "s/$record$s,$s\"scoped\"$s:$s$scoped$tail$s}$s\$/\2/p")
+        break 2
+      done
     done
-  else
-    scoped=false
   fi
   case "$root" in /*) ;; *) return 0 ;; esac
   [ "$root" = "$electron_user_data/runtime" ] && return 0
   [ "$(basename "$root" | tr '[:upper:]' '[:lower:]')" = "voicestudio" ] || return 0
   [ -d "$root/project" ] || return 0
   ELECTRON_RUNTIME="$root"
-  if [ "$scoped" = false ] && [ -z "${existing:-}" ]; then
+  if [ "$scoped" = false ] && [ -z "$existing" ]; then
     runtime_targets=("$root")
     return 0
   fi
