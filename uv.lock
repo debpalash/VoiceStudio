@@ -4243,7 +4243,7 @@ wheels = [
 
 [[package]]
 name = "omnivoice"
-version = "0.6.3b2"
+version = "0.6.3b3"
 source = { editable = "." }
 dependencies = [
     { name = "accelerate" },
