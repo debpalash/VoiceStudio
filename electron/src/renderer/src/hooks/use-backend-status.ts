@@ -91,7 +91,8 @@ function addsOnlyLogLines(before: BackendStatus, after: BackendStatus): boolean 
     JSON.stringify(others);
   return (
     before.logTail.at(-1) !== after.logTail.at(-1) &&
-    // A clock that moved back belongs to a new run.
+    // A log that shrank or a clock that moved back belongs to a new run.
+    after.logTail.length >= before.logTail.length &&
     after.elapsedMs >= before.elapsedMs &&
     rest(before) === rest(after)
   );
