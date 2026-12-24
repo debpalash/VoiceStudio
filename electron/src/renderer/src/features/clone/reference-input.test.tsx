@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Store } from '@tanstack/react-store';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({
@@ -7,10 +8,12 @@ const mock = vi.hoisted(() => ({
   toastWarning: vi.fn(),
   toastError: vi.fn(),
   holdsReference: true,
+  release: vi.fn(),
   trim: null as null | {
     src: File;
     maxSeconds: number;
     keepWhole: boolean;
+    busy: boolean;
     onUnreadable?: () => void;
     onSave: (file: File) => void;
     onCancel: () => void;
@@ -31,13 +34,14 @@ vi.mock('@/lib/audio/probe', () => ({
 }));
 vi.mock('@/lib/store/reference', () => ({
   setReferenceFile: vi.fn(),
-  reserveReference: () => () => mock.holdsReference,
+  reserveReference: () => ({ isCurrent: () => mock.holdsReference, release: mock.release }),
+  recordingBusyStore: new Store(false),
 }));
 vi.mock('@/hooks/use-recording', () => ({ useRecording: vi.fn() }));
 vi.mock('@/components/recording-inputs', () => ({
   RecordingInputs: () => <div>recording inputs</div>,
 }));
-import { setReferenceFile } from '@/lib/store/reference';
+import { recordingBusyStore, setReferenceFile } from '@/lib/store/reference';
 import { ReferenceSourcePicker } from './reference-input';
 import { useRecording } from '@/hooks/use-recording';
 
@@ -49,6 +53,7 @@ afterEach(() => {
   cleanup();
   mock.trim = null;
   mock.holdsReference = true;
+  recordingBusyStore.setState(() => false);
   mock.probes.clear();
   vi.clearAllMocks();
 });
@@ -174,12 +179,65 @@ it('uses a clip within the limit whole when it is too big to decode', async () =
   expect(mock.toastError).not.toHaveBeenCalled();
 });
 
-it('keeps the clip being trimmed when an earlier recording ends by itself', async () => {
+it('takes no upload while recording, so the take is never lost', async () => {
   const record = mockRecorder();
-  await pickLong(81.28, vi.fn());
-  await act(async () => record(clip('take.webm')));
-  expect(mock.probes.has('take.webm')).toBe(false);
-  expect(screen.getByTestId('trimmer').textContent).toBe('long.wav');
+  const onAccept = vi.fn();
+  recordingBusyStore.setState(() => true);
+  const { container, getByRole } = render(<ReferenceSourcePicker onAccept={onAccept} />);
+  fireEvent.drop(getByRole('button', { name: 'clone.drop_audio' }), {
+    dataTransfer: { files: [clip('upload.wav')] },
+  });
+  fireEvent.change(container.querySelector('input[type="file"]')!, {
+    target: { files: [clip('upload.wav')] },
+  });
+  expect(mock.probes.has('upload.wav')).toBe(false);
+  act(() => recordingBusyStore.setState(() => false));
+  record(clip('take.webm'));
+  await act(async () => mock.probes.get('take.webm')!(6));
+  expect(onAccept).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'take.webm' }),
+    6,
+  );
+});
+
+it('retires an upload still being checked when recording starts', async () => {
+  const { container } = render(<ReferenceSourcePicker />);
+  fireEvent.change(container.querySelector('input[type="file"]')!, {
+    target: { files: [clip('slow.wav')] },
+  });
+  act(() => recordingBusyStore.setState(() => true));
+  expect(mock.release).toHaveBeenCalledOnce();
+  await act(async () => mock.probes.get('slow.wav')!(81.28));
+  expect(screen.queryByTestId('trimmer')).toBeNull();
+});
+
+it('accepts one cut while it is being checked', async () => {
+  const onAccept = vi.fn();
+  await pickLong(81.28, onAccept);
+  await act(async () => mock.trim!.onSave(clip('one.wav')));
+  expect(mock.trim!.busy).toBe(true);
+  await act(async () => mock.trim!.onSave(clip('two.wav')));
+  expect(mock.probes.has('two.wav')).toBe(false);
+  await act(async () => mock.probes.get('one.wav')!(12));
+  expect(onAccept).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'one.wav' }),
+    12,
+  );
+});
+
+it('releases the reference when trimming is cancelled or the source is refused', async () => {
+  await pickLong(81.28);
+  expect(mock.release).not.toHaveBeenCalled();
+  act(() => mock.trim!.onCancel());
+  expect(mock.release).toHaveBeenCalledOnce();
+  cleanup();
+  mock.release.mockClear();
+  const { container } = render(<ReferenceSourcePicker />);
+  fireEvent.change(container.querySelector('input[type="file"]')!, {
+    target: { files: [clip('hours.wav')] },
+  });
+  await act(async () => mock.probes.get('hours.wav')!(7200));
+  expect(mock.release).toHaveBeenCalledOnce();
 });
 
 it('leaves the reference alone when trimming is cancelled', async () => {

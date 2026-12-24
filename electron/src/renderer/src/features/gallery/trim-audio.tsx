@@ -21,6 +21,28 @@ import { cn } from '@/lib/utils';
 
 const MAX_TRIM_SECONDS = 60;
 
+const PEAKS_PER_SECOND = 500;
+
+/** Loudest sample of the exported mono mix per bucket; no full-length copy. */
+export function mixedPeaks(buffer: AudioBuffer): Float32Array {
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) =>
+    buffer.getChannelData(index),
+  );
+  const length = channels[0].length;
+  const peaks = new Float32Array(
+    Math.max(1, Math.min(length, Math.ceil(buffer.duration * PEAKS_PER_SECOND))),
+  );
+  for (let bucket = 0; bucket < peaks.length; bucket++) {
+    const end = Math.floor(((bucket + 1) * length) / peaks.length);
+    for (let i = Math.floor((bucket * length) / peaks.length); i < end; i++) {
+      let mixed = 0;
+      for (const channel of channels) mixed += channel[i];
+      peaks[bucket] = Math.max(peaks[bucket], Math.abs(mixed / channels.length));
+    }
+  }
+  return peaks;
+}
+
 export function trimmedAudio(
   buffer: AudioBuffer,
   start: number,
@@ -103,7 +125,7 @@ export function TrimAudio({
         const wave = WaveSurfer.create({
           container: container.current,
           // The mix that is exported: channel 0 alone can be silent.
-          peaks: [sliceToMono(decoded, 0, decoded.duration)],
+          peaks: [mixedPeaks(decoded)],
           duration: decoded.duration,
           height: 130,
           waveColor: getComputedStyle(container.current).color,

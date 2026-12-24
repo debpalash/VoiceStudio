@@ -1,5 +1,6 @@
 import { LoaderCircleIcon, MicIcon, SquareIcon, UploadCloudIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
+import { useStore } from '@tanstack/react-store';
+import { useCallback, useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TrimAudio } from '@/features/gallery/trim-audio';
@@ -10,7 +11,12 @@ import { useEngines } from '@/hooks/use-engines';
 import { CLONE_MAX_SECONDS, REF_HARD_MAX_SECONDS } from '@/lib/api/generate';
 import { probeAudioDuration } from '@/lib/audio/probe';
 import { referenceUsageNote } from '@/lib/reference-usage';
-import { reserveReference, setReferenceFile } from '@/lib/store/reference';
+import {
+  recordingBusyStore,
+  reserveReference,
+  setReferenceFile,
+  type ReferenceReservation,
+} from '@/lib/store/reference';
 import { cn } from '@/lib/utils';
 
 const ACCEPT = 'audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac,.webm';
@@ -48,19 +54,26 @@ interface PendingTrim {
 function useIngest(onAccept?: AcceptReference) {
   const { t } = useTranslation();
   const [trimming, setTrimming] = useState<PendingTrim | null>(null);
+  const [accepting, setAccepting] = useState(false);
+  const recording = useStore(recordingBusyStore);
   // Monotonic pick token: a slow probe for an earlier clip must never replace
   // (or toast over) a later one, whichever way either came in.
   const latestPick = useRef(0);
-  const trimmerOpen = useRef(false);
-  trimmerOpen.current = trimming !== null;
+  const reservation = useRef<ReferenceReservation | null>(null);
+  const retire = useCallback(() => {
+    latestPick.current += 1;
+    reservation.current?.release();
+    reservation.current = null;
+    setTrimming(null);
+  }, []);
   // Leaving the picker (a clip was accepted, or the user cancelled) retires
   // every probe still running, so none can replace the choice afterwards.
+  useEffect(() => retire, [retire]);
+  // Recording is the newer choice: an upload still being checked must not open
+  // the trimmer over it. Uploading is off until the take is in.
   useEffect(() => {
-    const token = latestPick;
-    return () => {
-      token.current += 1;
-    };
-  }, []);
+    if (recording) retire();
+  }, [recording, retire]);
 
   const refuse = (seconds: number) =>
     toast.error(
@@ -76,26 +89,33 @@ function useIngest(onAccept?: AcceptReference) {
   };
 
   const accept = async (file: File, isCurrent: () => boolean) => {
-    const durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
-    if (!isCurrent()) return;
-    if (durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS) {
-      refuse(durationSeconds);
-      return;
+    if (accepting) return;
+    setAccepting(true);
+    try {
+      const durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
+      if (!isCurrent()) return;
+      if (durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS) {
+        refuse(durationSeconds);
+        return;
+      }
+      setTrimming(null);
+      commit(file, durationSeconds);
+    } finally {
+      setAccepting(false);
     }
-    setTrimming(null);
-    commit(file, durationSeconds);
   };
 
   const ingest: IngestFn = async (file) => {
     if (!file) return;
-    const pick = ++latestPick.current;
-    setTrimming(null);
+    retire();
+    const pick = latestPick.current;
     if (!isAudioFile(file)) {
       toast.error(t('clone.unsupported_audio'));
       return;
     }
-    const holdsReference = onAccept ? () => true : reserveReference();
-    const isCurrent = () => pick === latestPick.current && holdsReference();
+    const claim = onAccept ? null : reserveReference();
+    reservation.current = claim;
+    const isCurrent = () => pick === latestPick.current && (claim?.isCurrent() ?? true);
     const seconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
     if (!isCurrent()) return;
     const trimmable = seconds !== null && seconds <= MAX_TRIM_SOURCE_SECONDS;
@@ -104,21 +124,15 @@ function useIngest(onAccept?: AcceptReference) {
       setTrimming({ file, seconds, isCurrent });
     // Too big to decode here, but short enough to use whole.
     else if (seconds <= REF_HARD_MAX_SECONDS) commit(file, seconds);
-    else refuse(seconds);
+    else {
+      retire();
+      refuse(seconds);
+    }
   };
 
-  // A take that ends by itself must not discard the clip being trimmed.
-  const ingestRecording: IngestFn = async (file) => {
-    if (!trimmerOpen.current) await ingest(file);
-  };
-
-  const cancel = () => {
-    latestPick.current += 1;
-    setTrimming(null);
-  };
   const keepWhole = trimming !== null && trimming.seconds <= REF_HARD_MAX_SECONDS;
   const trimmer = trimming && (
-    <Dialog open onOpenChange={(open) => !open && cancel()}>
+    <Dialog open onOpenChange={(open) => !open && retire()}>
       <DialogContent
         showCloseButton={false}
         aria-label={t('trimmer.title')}
@@ -127,7 +141,7 @@ function useIngest(onAccept?: AcceptReference) {
         <TrimAudio
           src={trimming.file}
           name={trimming.file.name.replace(/\.[^.]+$/, '')}
-          busy={false}
+          busy={accepting}
           maxSeconds={REF_HARD_MAX_SECONDS}
           sampleRate={trimming.seconds <= FULL_RATE_SOURCE_SECONDS ? 48000 : 24000}
           keepWhole={keepWhole}
@@ -136,12 +150,12 @@ function useIngest(onAccept?: AcceptReference) {
             keepWhole ? () => void accept(trimming.file, trimming.isCurrent) : undefined
           }
           onSave={(file) => void accept(file, trimming.isCurrent)}
-          onCancel={cancel}
+          onCancel={retire}
         />
       </DialogContent>
     </Dialog>
   );
-  return { ingest, ingestRecording, trimmer };
+  return { ingest, recording, trimmer };
 }
 
 /** How much of a clip longer than the 5–15 s recommendation the active engine uses. */
@@ -161,7 +175,15 @@ export function ReferenceUsageNote({ durationSeconds }: { durationSeconds: numbe
   );
 }
 
-function UploadZone({ ingestFile, compact }: { ingestFile: IngestFn; compact: boolean }) {
+function UploadZone({
+  ingestFile,
+  compact,
+  disabled,
+}: {
+  ingestFile: IngestFn;
+  compact: boolean;
+  disabled: boolean;
+}) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -170,7 +192,7 @@ function UploadZone({ ingestFile, compact }: { ingestFile: IngestFn; compact: bo
   const onDrop = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setDragging(false);
-    void ingestFile(event.dataTransfer.files[0] ?? null);
+    if (!disabled) void ingestFile(event.dataTransfer.files[0] ?? null);
   };
 
   return (
@@ -181,7 +203,7 @@ function UploadZone({ ingestFile, compact }: { ingestFile: IngestFn; compact: bo
         accept={ACCEPT}
         hidden
         onChange={(event) => {
-          void ingestFile(event.target.files?.[0] ?? null);
+          if (!disabled) void ingestFile(event.target.files?.[0] ?? null);
           event.target.value = '';
         }}
       />
@@ -189,13 +211,16 @@ function UploadZone({ ingestFile, compact }: { ingestFile: IngestFn; compact: bo
         type="button"
         aria-describedby={compact ? id : undefined}
         aria-label={compact ? t('clone.upload_audio') : undefined}
-        onClick={() => inputRef.current?.click()}
+        // Not `disabled`: the zone must still swallow a dropped file.
+        aria-disabled={disabled || undefined}
+        onClick={() => !disabled && inputRef.current?.click()}
         className={cn(
           'flex w-full cursor-pointer rounded-2xl border border-border/70 outline-none transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring',
           compact
             ? 'items-start gap-3 border-primary/30 bg-primary/5 p-4 text-start hover:bg-primary/10'
             : 'min-h-36 flex-col items-center justify-center gap-2 border-dashed bg-muted/30 px-4 py-6 text-center',
-          dragging && 'border-primary bg-primary/10',
+          dragging && !disabled && 'border-primary bg-primary/10',
+          disabled && 'cursor-not-allowed opacity-50',
         )}
         onDragOver={(event) => {
           event.preventDefault();
@@ -356,12 +381,12 @@ export function ReferenceSourcePicker({
   onAccept,
   compact = false,
 }: { onAccept?: AcceptReference; compact?: boolean } = {}) {
-  const { ingest, ingestRecording, trimmer } = useIngest(onAccept);
+  const { ingest, recording, trimmer } = useIngest(onAccept);
   return (
     <div className="@container">
       <div className="grid gap-3 @md:grid-cols-2 [&>*]:min-w-0">
-        <UploadZone compact={compact} ingestFile={ingest} />
-        <RecordZone compact={compact} ingestFile={ingestRecording} />
+        <UploadZone compact={compact} ingestFile={ingest} disabled={recording} />
+        <RecordZone compact={compact} ingestFile={ingest} />
       </div>
       {trimmer}
     </div>

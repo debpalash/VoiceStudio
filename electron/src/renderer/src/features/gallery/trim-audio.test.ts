@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { trimmedAudio } from './trim-audio';
+import { mixedPeaks, trimmedAudio } from './trim-audio';
 const buffer = {
   sampleRate: 100,
   duration: 2,
@@ -37,4 +37,16 @@ it('never exports past the cap, even inside the drag tolerance', () => {
   const blob = trimmedAudio(long as unknown as AudioBuffer, 0, 2.0009, 2);
   expect(blob.size).toBe(44 + 200 * 2);
   expect(() => trimmedAudio(long as unknown as AudioBuffer, 0, 2.5, 2)).toThrow('Invalid trim');
+});
+it('draws bounded peaks of the mono mix', () => {
+  const left = new Float32Array(48000 * 2);
+  const right = new Float32Array(48000 * 2);
+  right[50000] = -0.8;
+  const peaks = mixedPeaks({
+    duration: 2,
+    numberOfChannels: 2,
+    getChannelData: (channel: number) => (channel ? right : left),
+  } as unknown as AudioBuffer);
+  expect(peaks.length).toBe(1000);
+  expect(peaks[Math.floor(50000 / 96)]).toBeCloseTo(0.4);
 });

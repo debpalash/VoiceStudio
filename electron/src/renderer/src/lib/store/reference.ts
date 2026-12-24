@@ -50,16 +50,29 @@ export function clearReference(): void {
   replaceState(EMPTY);
 }
 
+export interface ReferenceReservation {
+  /** False once any later pick, clear or saved voice took over. */
+  isCurrent(): boolean;
+  /** Give the claim up without choosing a clip. */
+  release(): void;
+}
+
 /**
- * Claim the reference for a clip still being checked or trimmed. The returned
- * check turns false once any later pick, clear or saved voice takes over.
+ * Claim the reference for a clip still being checked or trimmed. It counts as
+ * pending until committed or released, so nothing generates with the old voice.
  */
-export function reserveReference(): () => boolean {
+export function reserveReference(): ReferenceReservation {
   const pick = ++latestPick;
-  // The superseded operation no longer owns the flag it would have cleared.
-  if (referenceStore.state.pending)
-    referenceStore.setState(({ pending: _pending, ...state }) => state);
-  return () => pick === latestPick;
+  referenceStore.setState((state) => ({ ...state, pending: true }));
+  const isCurrent = () => pick === latestPick;
+  return {
+    isCurrent,
+    release() {
+      if (!isCurrent()) return;
+      latestPick += 1;
+      referenceStore.setState(({ pending: _pending, ...state }) => state);
+    },
+  };
 }
 
 /** Reference identity is independent of the script's output language. */

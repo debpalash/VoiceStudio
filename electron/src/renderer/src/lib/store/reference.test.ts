@@ -44,25 +44,33 @@ describe('setReferenceFile', () => {
     expect(probeAudioDuration).not.toHaveBeenCalled();
   });
 
-  it('ends a reservation when a saved voice is chosen or another clip is picked', async () => {
+  it('ends a reservation when a saved voice is chosen or another clip is picked', () => {
     const first = reserveReference();
-    expect(first()).toBe(true);
+    expect(first.isCurrent()).toBe(true);
     const second = reserveReference();
-    expect([first(), second()]).toEqual([false, true]);
+    expect([first.isCurrent(), second.isCurrent()]).toEqual([false, true]);
+    first.release();
+    expect(referenceStore.state.pending).toBe(true);
     selectCloneProfile({ id: 'p1' } as Parameters<typeof selectCloneProfile>[0]);
-    expect(second()).toBe(false);
+    expect(second.isCurrent()).toBe(false);
+    expect(referenceStore.state.pending).toBeUndefined();
   });
 
-  it('retires an in-flight probe without leaving the reference pending', async () => {
+  it('stays pending from the reservation until the clip is committed or released', async () => {
     let finish!: (seconds: number) => void;
     probeAudioDuration.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const older = setReferenceFile(file('older.wav'));
-    expect(referenceStore.state.pending).toBe(true);
-    reserveReference();
-    expect(referenceStore.state.pending).toBeUndefined();
+    const claim = reserveReference();
     finish(5);
     await older;
-    expect(referenceStore.state.file).toBeNull();
+    expect(referenceStore.state).toMatchObject({ file: null, pending: true });
+    claim.release();
+    expect(referenceStore.state.pending).toBeUndefined();
+    reserveReference();
+    const chosen = file('chosen.wav');
+    void setReferenceFile(chosen, 6);
+    expect(referenceStore.state.file).toBe(chosen);
+    expect(referenceStore.state.pending).toBeUndefined();
   });
 
   it('accepts a short clip and deselects the saved voice', async () => {
