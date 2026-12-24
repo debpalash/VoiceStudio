@@ -601,10 +601,10 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                   : 'divide-y divide-border/50 overflow-hidden rounded-xl border border-border/50 bg-card/20 empty:hidden'
               }
             >
-              <DiagnosticConsent preselectUnanswered={welcome} />
+              <DiagnosticConsent askUnanswered={welcome} />
               {setup && (
                 <SetupAnalyticsConsent
-                  preselectUnanswered={welcome}
+                  askUnanswered={welcome}
                   analyticsDisabled={status.analyticsDisabled}
                 />
               )}

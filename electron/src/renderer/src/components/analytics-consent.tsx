@@ -147,10 +147,10 @@ export function confirmSetupAnalytics(analyticsDisabled?: boolean) {
 
 export function SetupAnalyticsConsent({
   analyticsDisabled,
-  preselectUnanswered = false,
+  askUnanswered = false,
 }: {
   analyticsDisabled?: boolean;
-  preselectUnanswered?: boolean;
+  askUnanswered?: boolean;
 }) {
   const { t } = useTranslation();
   const [choice, setChoice] = useState(readSetupAnalytics);
@@ -172,9 +172,9 @@ export function SetupAnalyticsConsent({
       title={t('setup.usage_stats')}
       summary={t('setup.analytics_summary')}
       details={t('consent.body') + ' ' + t('consent.setup_note')}
-      checked={choice?.enabled ?? preselectUnanswered}
+      checked={choice?.enabled ?? false}
       declineLabel={t('consent.no')}
-      confirmLabel={preselectUnanswered && !choice ? t('consent.yes') : undefined}
+      confirmLabel={askUnanswered && !choice ? t('consent.yes') : undefined}
       onChange={choose}
     />
   );

@@ -92,10 +92,10 @@ it('defaults off and remembers a changed choice independently of analytics', asy
   localStorage.clear();
 });
 
-it('preselects only an unanswered welcome choice and requires a separate grant', async () => {
-  const view = render(<DiagnosticConsent preselectUnanswered />);
+it('shows an unanswered welcome choice as off and requires a separate grant', async () => {
+  const view = render(<DiagnosticConsent askUnanswered />);
   const toggle = await screen.findByRole('switch');
-  expect(toggle).toBeChecked();
+  expect(toggle).not.toBeChecked();
   expect(mock.save).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'diagnostics.keep_off' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'diagnostics.allow' }));
@@ -106,7 +106,7 @@ it('preselects only an unanswered welcome choice and requires a separate grant',
   fireEvent.click(toggle);
   await waitFor(() => expect(mock.save).toHaveBeenCalledWith(false));
   view.unmount();
-  render(<DiagnosticConsent preselectUnanswered />);
+  render(<DiagnosticConsent askUnanswered />);
   expect(await screen.findByRole('switch')).not.toBeChecked();
 });
 
