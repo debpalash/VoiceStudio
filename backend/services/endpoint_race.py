@@ -179,6 +179,40 @@ def probe_endpoint(endpoint: str, timeout: float = PROBE_TIMEOUT_S) -> ProbeResu
     )
 
 
+def hub_unreachable(endpoint: Optional[str], timeout: float = 3.0) -> bool:
+    """Whether the hub's address cannot even be looked up: no internet.
+
+    One name lookup and no connection. Anything unclear (a slow answer, a proxy,
+    which looks names up itself) counts as reachable. Never raises.
+    """
+    import socket
+    import threading
+
+    try:
+        if any(urllib.request.getproxies().get(kind) for kind in ("https", "http", "all")):
+            return False
+        host = urlsplit(endpoint or CANONICAL_ENDPOINT).hostname
+        if not host:
+            return False
+    except Exception:  # noqa: BLE001 -- unreadable settings: let the engine decide
+        return False
+    failed: list[bool] = []
+
+    def look_up() -> None:
+        try:
+            socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        except socket.gaierror:
+            failed.append(True)
+        except Exception:  # noqa: BLE001 -- not an answer about the network
+            return
+
+    # A lookup has no timeout of its own.
+    thread = threading.Thread(target=look_up, name="hub-lookup", daemon=True)
+    thread.start()
+    thread.join(timeout)
+    return bool(failed)
+
+
 def throughput_probe(endpoint: str, timeout: float = PROBE_TIMEOUT_S) -> Optional[float]:
     """Bytes/second over a small ranged GET of a stable public file, or None.
 

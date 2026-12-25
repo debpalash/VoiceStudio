@@ -636,6 +636,10 @@ class SubprocessBackend(TTSBackend):
     #: Variables only the parent may set for the child (e.g. an acceptance
     #: signal): an inherited value from the user's shell is dropped first.
     parent_owned_env: tuple[str, ...] = ()
+    #: The engine's own loader asks the hub about files it already has. With no
+    #: internet each question is retried for about 20 seconds, minutes in all, so
+    #: it is then started in the hub's offline mode, which goes to the files.
+    asks_hub_when_loading = False
 
     def _apply_engine_env(self, env: dict) -> None:
         for key in self.parent_owned_env:
@@ -688,6 +692,16 @@ class SubprocessBackend(TTSBackend):
         if endpoint:
             env["HF_ENDPOINT"] = endpoint
         self._apply_engine_env(env)
+        spawn_offline = (
+            self.asks_hub_when_loading
+            and not getattr(self, "_retry_with_hub", False)
+            and "HF_HUB_OFFLINE" not in env
+            and endpoint_race.hub_unreachable(env.get("HF_ENDPOINT"))
+        )
+        self._retry_with_hub = False
+        if spawn_offline:
+            logger.info("[%s] no internet: loading from the files on this computer", self.id)
+            env["HF_HUB_OFFLINE"] = "1"
         if not env_allows_token(env):
             env.pop("HF_TOKEN", None)
             env.pop("YOUR_HF_TOKEN", None)
@@ -734,6 +748,7 @@ class SubprocessBackend(TTSBackend):
         try:
             self._proc = spawn_owned(sidecar_command(python_path, script_path), **kwargs)
             self._spawn_hf_endpoint = env.get("HF_ENDPOINT") or endpoint_race.CANONICAL_ENDPOINT
+            self._offline_proc = self._proc if spawn_offline else None
         except OSError as exc:
             raise InvalidBinaryError(
                 python_path,
@@ -1030,6 +1045,19 @@ class SubprocessBackend(TTSBackend):
         self._reap_unusable_process(proc)
         return True
 
+    def _retry_without_offline_mode(self, proc) -> bool:
+        """Retire a child we started in offline mode after it failed.
+
+        It may lack a file, or the internet may be back; the replacement asks the
+        hub as usual and reports its own error. Caller holds _lock.
+        """
+        if proc is None or getattr(self, "_offline_proc", None) is not proc:
+            return False
+        self._reap_unusable_process(proc)
+        self._offline_proc = None
+        self._retry_with_hub = True
+        return True
+
     def _free_idle_gpu_models(self) -> None:
         try:
             from services.model_manager import free_idle_gpu_models_for
@@ -1092,7 +1120,8 @@ class SubprocessBackend(TTSBackend):
                     slot_future.cancel()
                 raise TimeoutError("timed out waiting for a free GPU worker")
             with self._lock:
-                for endpoint_attempt in range(2):
+                offline_retried = endpoint_retried = False
+                while True:
                     self._validate_generate_authorization()
                     self._spawn()
                     # getattr keeps lightweight protocol-loop test doubles valid;
@@ -1152,8 +1181,14 @@ class SubprocessBackend(TTSBackend):
                         )
                         self._reap_unusable_process(proc)
                         raise RuntimeError(reason)
-                    if (endpoint_attempt == 0 and reply.get("op") == "error"
-                            and self._retry_changed_download_endpoint(proc, reply)):
+                    # Each remedy once: the internet may be back, but only by a mirror.
+                    if reply.get("op") == "error" and not offline_retried \
+                            and self._retry_without_offline_mode(proc):
+                        offline_retried = True
+                        continue
+                    if reply.get("op") == "error" and not endpoint_retried \
+                            and self._retry_changed_download_endpoint(proc, reply):
+                        endpoint_retried = True
                         continue
                     break
                 if reply.get("op") == "audio":
