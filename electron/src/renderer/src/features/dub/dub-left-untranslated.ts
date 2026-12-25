@@ -34,9 +34,7 @@ export function leftUntranslated(
     // Mostly lower-case, so a name kept as it is does not count.
     const plain = run.filter((word) => /^\p{Ll}/u.test(word)).length;
     return (
-      run.length === RUN &&
-      plain >= 3 &&
-      original.includes(` ${run.join(' ').toLowerCase()} `)
+      run.length === RUN && plain >= 3 && original.includes(` ${run.join(' ').toLowerCase()} `)
     );
   });
 }

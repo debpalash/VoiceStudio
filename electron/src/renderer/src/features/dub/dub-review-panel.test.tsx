@@ -67,8 +67,16 @@ it('lists a line the translator copied instead of translating', () => {
   const lists = reviewItems(
     session([
       translated('copied', source, copied),
-      translated('good', source, 'Buenas noches. Los científicos han confirmado que la señal se repite.'),
-      translated('title', 'I read The Lord of the Rings twice.', 'Leí The Lord of the Rings dos veces.'),
+      translated(
+        'good',
+        source,
+        'Buenas noches. Los científicos han confirmado que la señal se repite.',
+      ),
+      translated(
+        'title',
+        'I read The Lord of the Rings twice.',
+        'Leí The Lord of the Rings dos veces.',
+      ),
     ]),
     'es',
     {},
