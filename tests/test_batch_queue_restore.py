@@ -212,6 +212,14 @@ async def test_a_retry_that_cannot_be_saved_keeps_the_previous_outcome(batch, tm
     assert batch._jobs["job"]["status"] == "failed"
 
 
+async def test_a_record_is_never_saved_cut_short(batch, tmp_path, monkeypatch):
+    write = batch.os.write
+    # What the system call may do when the disk is nearly full.
+    monkeypatch.setattr(batch.os, "write", lambda fd, data: write(fd, data[: len(data) // 2]))
+    _queued(batch, tmp_path, "job", created_at=1)
+    assert await _restart(batch, monkeypatch) == 1
+
+
 async def test_a_crash_while_retrying_resumes_the_retry(batch, tmp_path, monkeypatch):
     job = _finish(batch, tmp_path, "job", status="failed", outputs={}, error="stopped")
     batch._save_record({**job, "status": "queued", "attempts": 3})  # stopped before the old result went

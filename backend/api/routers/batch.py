@@ -139,11 +139,12 @@ def _write_record(path: str, record: dict) -> bool:
         # A fresh, exclusively created temporary file: never a name that an
         # existing file or link could already hold.
         fd, tmp = tempfile.mkstemp(prefix=".record-", suffix=".tmp", dir=folder)
-        try:
-            os.write(fd, json.dumps(record).encode("utf-8"))
-            flush_fd(fd)
-        finally:
-            os.close(fd)
+        # A file object, not os.write: that may store only part on a full disk and
+        # still return normally.
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(json.dumps(record).encode("utf-8"))
+            handle.flush()
+            flush_fd(handle.fileno())
         os.replace(tmp, path)
         tmp = None
         flush_dir(folder)
