@@ -16,7 +16,10 @@ HIDDEN = "(line hidden: it repeats your text)"
 _KEY_RE = re.compile(r"(^|_)(text|instruct|prompt|lyrics|caption)$")
 _NOT_LETTERS = re.compile(r"[\W_]+")
 _WORD = re.compile(r"[^\W_]+")
-_SENTENCE_END = re.compile(r"[.!?;:,\n\u3002\uff01\uff1f\uff1b\uff0c\u3001]+")
+# Not the marks inside a number: "1,234", "3.5", "10:30".
+_SENTENCE_END = re.compile(
+    r"(?:(?<!\d)[.,:]|[.,:](?!\d)|[!?;\n\u3002\uff01\uff1f\uff1b\uff0c\u3001])+"
+)
 # Long enough that ordinary log wording rarely matches. A Chinese, Japanese or
 # Korean character carries about a word's meaning, so fewer are needed.
 _RUN = 12

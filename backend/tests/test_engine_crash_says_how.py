@@ -68,4 +68,6 @@ def test_only_this_systems_bus_error_counts_as_a_crash():
 
     meanings = subprocess_backend._EXIT_MEANINGS
     assert meanings[-signal.SIGBUS] == subprocess_backend._CRASHED
-    assert -signal.SIGUSR1 not in meanings
+    # 7, 10 and 30 are the bus error on one system and something else on another.
+    others = {-7, -10, -30} - {-signal.SIGBUS}
+    assert not others & meanings.keys()

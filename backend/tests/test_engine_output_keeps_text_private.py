@@ -68,6 +68,9 @@ def test_a_short_sentence_with_its_number_spelled_out_is_hidden(line):
     ("No. Yes.", "No. Yes."),
     ("call 1234 5678 now", "call one thousand two hundred thirty-four five thousand six hundred seventy-eight now"),
     ("1 a 2 a 3 a 4 a 5 go home", "one a two a three a four a five go home"),
+    ("I have 1,234 cats.", "I have one thousand two hundred thirty-four cats"),
+    ("It costs 3.50 today", "it costs three point five zero today"),
+    ("Meet me at 10:30, please", "meet me at half past ten"),
     ("Flight 7 leaves at 9", "synthesis: flight seven leaves at nine"),
 ])
 def test_text_broken_up_by_numbers_or_full_stops_is_hidden(text, line):
