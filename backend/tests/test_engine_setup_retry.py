@@ -62,3 +62,15 @@ def test_a_folder_made_by_this_process_counts_as_ours(tmp_path):
     assert espeak_data._windows_owned_by_me(made) is True
     # Belongs to TrustedInstaller or SYSTEM, never to the person running this.
     assert espeak_data._windows_owned_by_me(Path("C:/Windows/System32/ntdll.dll")) is False
+
+
+def test_the_speech_data_copy_is_made_once_and_reused(tmp_path):
+    """With the real owner checks of this system, including an elevated Windows run."""
+    from utils import espeak_data
+
+    source = tmp_path / "espeak-ng-data"
+    source.mkdir()
+    (source / "phontab").write_bytes(b"x")
+    first = espeak_data._cached_copy(source, tmp_path / "cache")
+    assert first is not None
+    assert espeak_data._cached_copy(source, tmp_path / "cache") == first

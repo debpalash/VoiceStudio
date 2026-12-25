@@ -220,9 +220,9 @@ def test_kittentts_load_checks_espeak_before_constructing(monkeypatch):
     assert constructed == []
 
 
-@pytest.mark.parametrize(("owned", "reused"), [(False, False), (True, True), (None, True)])
+@pytest.mark.parametrize(("owned", "reused"), [(False, False), (True, True), (None, False)])
 def test_windows_cache_needs_this_users_ownership(tmp_path, monkeypatch, owned, reused):
-    """A cache directory another Windows user owns is skipped; unknown falls back to the content check."""
+    """A cache directory another Windows user owns is skipped, and so is one whose owner is hidden."""
     ed = _ed()
     source = Path(_fake_loader(tmp_path).get_data_path())
     root = tmp_path / "programdata"

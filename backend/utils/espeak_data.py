@@ -214,11 +214,12 @@ def _private_dir(path: Path) -> bool:
     ``%PUBLIC%``), where another local user could pre-create the predictable
     cache directory. POSIX checks the owner and group/other write bits;
     Windows checks the owner (its inherited ACLs let other users add files
-    but not change ours), falling back to the content check in
-    ``_cached_copy`` when the owner cannot be read.
+    but not change ours). An owner that cannot be read counts as someone
+    else's, since another user can hide it; the per-user temp folder is the
+    last cache root, so a copy can still be made there.
     """
     if sys.platform == "win32":
-        return path.is_dir() and _windows_owned_by_me(path) is not False
+        return path.is_dir() and _windows_owned_by_me(path) is True
     try:
         st = path.lstat()
     except OSError:
