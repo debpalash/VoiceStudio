@@ -22,7 +22,7 @@ def test_the_stand_in_passes_on_to_the_next_one(conftest, monkeypatch):
     tree = ast.parse((REPO / conftest).read_text(encoding="utf-8"))
     [cls] = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "_LicenceDefaultFinder"]
     scope = {"importlib": importlib, "sys": sys, "_LICENCE_STUB": {"active": False}}
-    exec(compile(ast.Module([cls], []), conftest, "exec"), scope)
+    exec(compile(ast.Module([cls], []), conftest, "exec"), scope)  # nosec B102 - our own conftest
     asked = []
 
     class OtherFolder(importlib.abc.MetaPathFinder):

@@ -19,7 +19,12 @@ VARIABLES = (
 def _windows_defaults_node():
     tree = ast.parse((ROOT / "backend/main.py").read_text(encoding="utf-8"))
     for node in tree.body:
-        if isinstance(node, ast.If) and ast.unparse(node.test) == "sys.platform == 'win32'":
+        # main.py has several Windows-only blocks; pick this one by what it sets.
+        if (
+            isinstance(node, ast.If)
+            and ast.unparse(node.test) == "sys.platform == 'win32'"
+            and VARIABLES[0] in ast.unparse(node)
+        ):
             return node
     raise AssertionError("Windows compile-default block is missing")
 
