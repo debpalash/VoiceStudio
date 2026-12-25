@@ -53,7 +53,8 @@ function unspacedLeft(source: string, translated: string, to: string): boolean {
     const chars = Array.from(part);
     return chars.some((_, start) => {
       let end = start;
-      while (end < chars.length && original.includes(chars.slice(start, end + 1).join(''))) end += 1;
+      while (end < chars.length && original.includes(chars.slice(start, end + 1).join('')))
+        end += 1;
       const shared = chars.slice(start, end).join('');
       return lengthOf(shared) >= UNSPACED_RUN && !KATAKANA.test(shared);
     });
