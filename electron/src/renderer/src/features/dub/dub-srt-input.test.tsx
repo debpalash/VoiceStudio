@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { DubSourcePanel } from './dub-source-panel';
 import { dubSession } from './dub-session';
 import { dubInputSelection } from './dub-input-selection';
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: {language: 'en'} }) }));
+const app = vi.hoisted(() => ({ language: 'en' }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: app }) }));
 vi.mock('@/features/clone/language-picker', () => ({ LanguagePicker: () => null }));
 vi.mock('./dub-url-form', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./dub-url-form')>()),
@@ -80,6 +81,20 @@ it('stages video and target SRT, explains skipped work, then imports without req
   expect(dubInputSelection.state.media).toBe(media);
   expect(dubInputSelection.state.captions).toBe(srt);
 });
+it('names both languages of the summary in the language of the app', () => {
+  app.language = 'de';
+  try {
+    const { container } = setup();
+    pick(container, 'media');
+    pick(container, 'translated');
+    toSummary();
+    expect(screen.getByText('Spanisch')).toBeTruthy();
+    expect(screen.getByText('Englisch')).toBeTruthy();
+  } finally {
+    app.language = 'en';
+  }
+});
+
 it('requires a spoken language before preparing an original SRT', () => {
   const { container, onFile, onSubtitles } = setup(false, null);
   pick(container, 'media');

@@ -177,11 +177,11 @@ export function DubSourcePanel({
       )}
       <div>
         <dt className="text-muted-foreground">{t('dub.source_language')}</dt>
-        <dd>{sourceName}</dd>
+        <dd>{languageName(sourceName)}</dd>
       </div>
       <div>
         <dt className="text-muted-foreground">{t('dub.target_language')}</dt>
-        <dd>{session.target}</dd>
+        <dd>{languageName(session.target)}</dd>
       </div>
       <div>
         <dt className="text-muted-foreground">{t('nav.transcribe')}</dt>
@@ -445,8 +445,8 @@ export function DubSourcePanel({
             </div>
           )}
           <DubSourceFacts
-            spoken={sourceName}
-            subtitles={importedName || t('dub.num_speakers_auto')}
+            spoken={languageName(sourceName)}
+            subtitles={importedName ? languageName(importedName) : t('dub.num_speakers_auto')}
             keepsBackground={session.separateBackground !== false && !session.subtitleOnly}
           />
           {session.subtitleImport && (
