@@ -113,6 +113,16 @@ it.each([
   expect(reviewItems(session([row]), 'es', {}).untranslated).toEqual([]);
 });
 
+it.each([
+  ['de', 'Bitte schicken Sie die Unterlagen bis Donnerstag an unser Büro in Hamburg.'],
+  ['de', 'Der Hund und die Katze schlafen.'],
+  ['en', 'I bought 2 cars, 3 bikes.'],
+])('lists a copied %s line that is half capitals or numbers: %s', (from, text) => {
+  const row = line('a', 0, { text, text_original: text, translations: { es: text } });
+  const lists = reviewItems(session([row], { sourceLang: from } as Partial<DubSession>), 'es', {});
+  expect(lists.untranslated).toHaveLength(1);
+});
+
 it('finds a copied stretch that starts inside a shorter match', () => {
   const text = 'The train is coming very soon.';
   const row = line('a', 0, {
