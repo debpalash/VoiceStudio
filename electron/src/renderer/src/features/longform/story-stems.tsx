@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { DownloadIcon, LayersIcon } from 'lucide-react';
+import { DisabledReason } from '@/components/disabled-reason';
 import { Button } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { apiFetch, describeError } from '@/lib/api/client';
 import { renderStoryStems } from './story-preview';
-import { storyVoicesReady } from './story-inputs';
+import { storyHasSpeech, storyVoicesReady } from './story-inputs';
 import { saveLocalFile } from '@/lib/local-export';
 import type { Draft } from './longform-session';
 import { revokeObjectUrl } from '@/lib/audio/object-url';
@@ -44,6 +45,7 @@ export function StoryStems({
     draft.globalSpeed,
     draft.format,
   ]);
+  const voicesReady = storyVoicesReady(draft, profiles);
   const render = async () => {
     if (disabled || controller.current) return;
     const current = new AbortController();
@@ -121,15 +123,26 @@ export function StoryStems({
     <details className="space-y-3 border-t border-border/40 pt-3">
       <summary className="cursor-pointer text-sm font-medium">{t('stories.stems')}</summary>
       <div className="flex items-center gap-3">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={disabled || !storyVoicesReady(draft, profiles)}
-          onClick={() => void render()}
+        <DisabledReason
+          reason={
+            voicesReady
+              ? null
+              : t(storyHasSpeech(draft) ? 'audiobook.blocked.voice' : 'audiobook.blocked.no_lines')
+          }
         >
-          <LayersIcon />
-          {t('stories.stems')}
-        </Button>
+          {(describedBy) => (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={disabled || !voicesReady}
+              aria-describedby={describedBy}
+              onClick={() => void render()}
+            >
+              <LayersIcon />
+              {t('stories.stems')}
+            </Button>
+          )}
+        </DisabledReason>
         {busy && (
           <>
             <span role="status" className="text-xs text-muted-foreground">
