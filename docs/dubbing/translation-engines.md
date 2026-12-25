@@ -274,6 +274,11 @@ panels instead so neither editor becomes unusably small.
   from-source checkout.
 - **Installed it but still "needs install"** — restart the backend so Python
   picks up the newly-installed module.
+- **Argos without internet** — installing a language pack also fetches the small
+  sentence splitter it needs, from GitHub and Hugging Face. After that, Argos
+  translates from files on your computer and contacts nothing. If the splitter
+  could not be fetched, VoiceStudio tries once more when you next translate, waits
+  20 seconds at most, and otherwise splits the text by its own rules.
 - **"Offline translation with 'argos' is unavailable: its CTranslate2 backend failed to start"** — Argos
   runs on CTranslate2, and older CTranslate2 builds (4.4.0 and below) ask the
   Linux kernel for an executable stack, which hardened kernels refuse.
