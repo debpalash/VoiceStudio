@@ -741,10 +741,11 @@ _DATE_MONTH_RE = {
     for code, months in _DATE_MONTHS.items()
 }
 # French, Italian and Portuguese count the days of a month with cardinals, except
-# the first: "le 1 mai" is "le premier mai", "il 1 maggio" is "il primo maggio" and
-# "1 de maio" is "primeiro de maio". A range may share the month ("du 1 au 3 mai"). Only on one line, so a heading's number
-# is not joined to the next line ("Chapitre 1\nMars ..."). An elided article
-# ("l'1 maggio") goes with "uno", so it is left to the integer rule.
+# the first: "le 1 mai" is "le premier mai", "il 1 maggio" is "il primo maggio"
+# and "1 de maio" is "primeiro de maio". A range may share the month ("du 1 au 3
+# mai"). Only on one line, so a heading's number is not joined to the next line
+# ("Chapitre 1\nMars ..."). An elided article ("l'1 maggio") goes with "uno", so it
+# is left to the integer rule.
 _FIRST_OF_MONTH_RE = {
     code: re.compile(
         r"(?<![\w.,:/$%*+-])(?<!\w['\u2019])(1)" + mark + r"(?=[^\S\n]+"
