@@ -417,7 +417,8 @@ export function BatchPage() {
                   {t('batch.' + (value === 'done' ? 'completed' : value))}
                   {tab === value && jobs.data && (
                     <span className="rounded-md bg-background/60 px-1.5 text-xs tabular-nums">
-                      {jobs.data.length}{jobs.data.length === jobLimit && '+'}
+                      {jobs.data.length}
+                      {jobs.data.length === jobLimit && '+'}
                     </span>
                   )}
                 </Button>
@@ -459,7 +460,9 @@ export function BatchPage() {
               </h2>
               {tab === 'active' && (
                 <>
-                  <p className="mt-2 max-w-sm text-balance text-sm leading-relaxed text-muted-foreground">{t('batch.empty_hint')}</p>
+                  <p className="mt-2 max-w-sm text-balance text-sm leading-relaxed text-muted-foreground">
+                    {t('batch.empty_hint')}
+                  </p>
                   <Button className="mt-5" onClick={() => input.current?.click()}>
                     <UploadIcon />
                     {t('batch.add_videos')}
@@ -530,7 +533,9 @@ export function BatchJobCard({
           <FilmIcon className="size-4" />
         </span>
         <div className="min-w-0 flex-1 basis-36">
-          <h2 title={job.filename} className="truncate text-sm font-medium">{job.filename}</h2>
+          <h2 title={job.filename} className="truncate text-sm font-medium">
+            {job.filename}
+          </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className={`inline-flex items-center gap-1.5 ${appearance.className}`}>
               <StatusIcon

@@ -6,7 +6,15 @@ import { Button } from '@/components/ui/button';
 import { dubInputSelection, setDubInputSelection } from './dub-input-selection';
 
 /** Original and translated SRT inputs, each with its own labelled field (#4718). */
-export function DubSubtitleFields({ canPair, locked, target }: { canPair: boolean; locked: boolean; target: string }) {
+export function DubSubtitleFields({
+  canPair,
+  locked,
+  target,
+}: {
+  canPair: boolean;
+  locked: boolean;
+  target: string;
+}) {
   const hintId = useId();
   const { t } = useTranslation();
   const languageName = useLanguageName();

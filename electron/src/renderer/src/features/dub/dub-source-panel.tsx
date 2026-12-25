@@ -1,6 +1,7 @@
 import { useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { toast } from 'sonner';
 import { CheckIcon, ChevronRightIcon, LinkIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
@@ -60,6 +61,7 @@ export function DubSourcePanel({
   onRemove,
 }: DubSourcePanelProps) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const paneTitle = usePaneTitle();
   const selected = useStore(dubInputSelection, (state) => state);
   const { media, captions, submitting, separateBackground, subtitlesInTarget, narrationWanted } =
@@ -193,7 +195,7 @@ export function DubSourcePanel({
               ? 'dub.srt_target_hint'
               : 'dub.srt_source_hint',
             {
-              language: session.target,
+              language: languageName(session.target),
             },
           )}
         </dd>

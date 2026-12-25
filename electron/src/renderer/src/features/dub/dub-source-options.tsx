@@ -18,7 +18,14 @@ interface Props {
   subtitleFields: ReactNode;
 }
 
-export function DubSourceOptions({ session, selected, locked, sourceName, speakersRow, subtitleFields }: Props) {
+export function DubSourceOptions({
+  session,
+  selected,
+  locked,
+  sourceName,
+  speakersRow,
+  subtitleFields,
+}: Props) {
   const { t } = useTranslation();
   const languageName = useLanguageName();
   const { media, captions, step, separateBackground, narrationWanted } = selected;

@@ -300,7 +300,9 @@ export function GlossaryPanel({
         >
           <Input
             aria-label={t('glossary.source')}
-            placeholder={t('glossary.source_placeholder', { lang: languageName(sourceLang || 'auto') })}
+            placeholder={t('glossary.source_placeholder', {
+              lang: languageName(sourceLang || 'auto'),
+            })}
             value={draft.source}
             disabled={disabled}
             onChange={(event) => setDraft({ ...draft, source: event.target.value })}

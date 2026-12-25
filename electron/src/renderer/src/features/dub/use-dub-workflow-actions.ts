@@ -1,3 +1,4 @@
+import { useLanguageName } from '@/lib/use-language-name';
 import { argosInstall } from '@/lib/install-activity';
 import type { Dispatch, SetStateAction, RefObject } from 'react';
 import type { TFunction } from 'i18next';
@@ -104,6 +105,7 @@ export function useDubWorkflowActions({
   mainScroll,
   sidebarCollapsed,
 }: DubWorkflowActionsInput) {
+  const languageName = useLanguageName();
   const translateTargets = async (forceAgent = false) => {
     const agentMode = forceAgent || session.quality === 'agent';
     if (agentMode && selectedTranslationAgent && code) {
@@ -115,7 +117,8 @@ export function useDubWorkflowActions({
             : [target]
           : await translateDubBatchWithAgent(batchTargets, selectedTranslationAgent.id, outcome);
       if (!outcome.completed) return;
-      if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
+      if (skipped.length)
+        toast.error(t('dub.multi_lang_skipped', { langs: skipped.map(languageName).join(', ') }));
       else
         toast.success(
           t('dub.agent_translation_complete', {
@@ -132,7 +135,8 @@ export function useDubWorkflowActions({
       return;
     }
     const skipped = await translateDubBatch(batchTargets, provider.id);
-    if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
+    if (skipped.length)
+      toast.error(t('dub.multi_lang_skipped', { langs: skipped.map(languageName).join(', ') }));
   };
   const installArgosLanguagePacks = async () => {
     if (!missingArgosPacks.length || argosInstall.state) return;
@@ -171,7 +175,8 @@ export function useDubWorkflowActions({
       return;
     }
     const skipped = await generateDubBatch(batchTargets, provider?.id);
-    if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
+    if (skipped.length)
+      toast.error(t('dub.multi_lang_skipped', { langs: skipped.map(languageName).join(', ') }));
   };
 
   const generateTargets = (regenOnly?: string[]) => {
