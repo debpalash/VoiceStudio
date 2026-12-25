@@ -12,7 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "mobile" / "ios" / "VoiceStudio"
 HELPERS = APP / "App" / "Presentation.swift"
-BARE = re.compile(r"\.(sheet|fullScreenCover|popover)\s*\(")
+# Without the dot too: a View extension can call ``sheet(...)`` on itself.
+BARE = re.compile(r"(?<![\w])(sheet|fullScreenCover|popover)\s*\(")
 
 
 def test_no_bare_presentations_in_the_app():

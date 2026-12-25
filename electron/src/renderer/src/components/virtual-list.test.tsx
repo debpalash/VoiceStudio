@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Menu } from '@base-ui/react/menu';
 import { useLayoutEffect, useRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { VirtualGrid, VirtualList, gridColumns } from './virtual-list';
@@ -200,4 +201,58 @@ it('lets a pinned grid change its visible rows during layout without a nested fl
   await screen.findByText('Integration 20');
   expect(screen.getByText('Integration 0')).toBeTruthy();
   expect(errors.mock.calls.flat().join(' ')).not.toContain('flushSync');
+});
+
+it('keeps a card mounted while the menu opened from it has the focus', async () => {
+  mockSizes();
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(10000);
+  function Grid({ offset }: { offset: number }) {
+    const ref = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+      if (!offset || !ref.current) return;
+      const list = ref.current.querySelector<HTMLElement>('[role="list"]')!;
+      vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -offset, 300, 10000));
+      ref.current.scrollTop = offset;
+      ref.current.dispatchEvent(new Event('scroll'));
+    }, [offset]);
+    return (
+      <div ref={ref}>
+        <button type="button">Elsewhere</button>
+        <VirtualGrid
+          aria-label="voices"
+          threshold={12}
+          items={Array.from({ length: 100 }, (_, id) => id)}
+          scrollRef={ref}
+          getKey={(id) => id}
+          columnCount={1}
+          gap={0}
+          estimateRowSize={100}
+          renderCard={(id) => (
+            <Menu.Root modal={false}>
+              <Menu.Trigger>Actions {id}</Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Positioner>
+                  <Menu.Popup>
+                    <Menu.Item>Send voice {id}</Menu.Item>
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
+          )}
+        />
+      </div>
+    );
+  }
+  const { rerender } = render(<Grid offset={0} />);
+  const trigger = await screen.findByRole('button', { name: 'Actions 0' });
+  trigger.focus();
+  rerender(<Grid offset={2000} />);
+  await screen.findByRole('button', { name: 'Actions 20' });
+  fireEvent.click(trigger);
+  await waitFor(() => expect(document.activeElement?.closest('[role="menu"]')).toBeTruthy());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.getByRole('menuitem', { name: 'Send voice 0' })).toBeTruthy();
+  // Moving on to something else lets the card go again.
+  screen.getByRole('button', { name: 'Elsewhere' }).focus();
+  await waitFor(() => expect(screen.queryByText('Actions 0')).toBeNull());
 });

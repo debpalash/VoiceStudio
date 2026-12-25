@@ -34,8 +34,10 @@ def test_ci_runs_the_same_checks_as_lint_py():
     commands = _python_job_commands()
     assert re.search(r"uv run --no-sync ruff check\b", commands)
     assert re.search(r"uv run --no-sync ty check --exit-zero-on-warning\b", commands)
-    script = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]["lint:py"]
-    assert "ruff check" in script and "ty check --exit-zero-on-warning" in script
+    script = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
+    # Syncing would swap a contributor's CPU or ROCm PyTorch for the default CUDA one.
+    assert script["lint:py"] == "uv run --no-sync ruff check && uv run --no-sync ty check --exit-zero-on-warning"
+    assert script["fix:py"] == "uv run --no-sync ruff check --fix"
 
 
 def test_ty_backlog_only_warns_and_never_ignores():
