@@ -126,7 +126,12 @@ def _record_path(job_id: str, suffix: str = _RECORD_SUFFIX) -> Optional[str]:
     return resolved
 
 
-def _write_record(path: str, record: dict) -> None:
+# Saving, ending and retrying a job each touch two files; a cancel can arrive
+# from another thread in between.
+_record_lock = threading.RLock()
+
+
+def _write_record(path: str, record: dict) -> bool:
     folder = os.path.dirname(path)
     tmp = None
     try:
@@ -142,8 +147,10 @@ def _write_record(path: str, record: dict) -> None:
         os.replace(tmp, path)
         tmp = None
         flush_dir(folder)
+        return True
     except (OSError, TypeError, ValueError):  # a full disk, or a value JSON cannot hold
         logger.warning("Could not save the batch queue record for %s", log_safe(record.get("id")), exc_info=True)
+        return False
     finally:
         if tmp is not None:
             try:
@@ -172,21 +179,39 @@ def _end_record(job: dict) -> None:
     """Swap the queue record of a job that ended for one that keeps its result.
 
     Best-effort, like the queue record. Written first: between the two steps
-    both exist, and an ended record always wins over running the job again.
+    both exist, and the ended record of the same attempt wins over running it again.
     """
     job_id = job.get("id", "")
     path = _record_path(job_id, _ENDED_SUFFIX)
-    if path is not None:
-        record = {key: job.get(key) for key in _ENDED_FIELDS}
-        # Names only, like the queue record: no home path, and a moved data
-        # folder still finds them.
-        record["video_path"] = os.path.basename(job.get("video_path") or "")
-        record["error"] = scrub_text(job["error"]) if job.get("error") else None
-        record["outputs"] = {
-            lang: os.path.basename(output) for lang, output in (job.get("outputs") or {}).items()
-        }
-        _write_record(path, record)
-    _discard_record(job_id)
+    if path is None:
+        return
+    record = {key: job.get(key) for key in _ENDED_FIELDS}
+    # Names only, like the queue record: no home path, and a moved data folder
+    # still finds them. Error and warning text can quote paths.
+    record["video_path"] = os.path.basename(job.get("video_path") or "")
+    record["error"] = scrub_text(job["error"]) if job.get("error") else None
+    record["warnings"] = [scrub_text(str(text)) for text in job.get("warnings") or []]
+    record["outputs"] = {
+        lang: os.path.basename(output) for lang, output in (job.get("outputs") or {}).items()
+    }
+    with _record_lock:
+        if not _write_record(path, record) and job.get("status") == "done":
+            # Renaming needs no space on a full disk. See _usable_ended.
+            queued = _record_path(job_id)
+            try:
+                if queued is not None:
+                    os.replace(queued, path)
+            except OSError:
+                logger.warning("Could not keep the batch result for %s", log_safe(job_id), exc_info=True)
+        _discard_record(job_id)
+
+
+def _requeue_record(job: dict) -> None:
+    """Save a retried job as unfinished, unless it was cancelled meanwhile."""
+    with _record_lock:
+        _save_record(job)
+        if job.get("status") not in _TERMINAL:
+            _discard_ended(job.get("id", ""))
 
 
 def _discard_ended(job_id: str) -> None:
@@ -244,7 +269,10 @@ def _load_records(suffix: str = _RECORD_SUFFIX) -> list[dict]:
                 record = json.load(handle)
         except (OSError, ValueError):
             record = None
-        record = (_usable_ended if ended else _usable_record)(record, job_id, root)
+        try:
+            record = (_usable_ended if ended else _usable_record)(record, job_id, root)
+        except (TypeError, ValueError):  # a value of the wrong kind, or a name no path can hold
+            record = None
         if record is None:
             (_discard_ended if ended else _discard_record)(job_id)
             continue
@@ -255,9 +283,15 @@ def _load_records(suffix: str = _RECORD_SUFFIX) -> list[dict]:
 
 def _usable_ended(record, job_id: str, root: str) -> Optional[dict]:
     """The ended job to list again, or None when nothing of it is left to use."""
-    if not isinstance(record, dict) or record.get("status") not in _TERMINAL:
+    if not isinstance(record, dict):
         return None
     outputs = record.pop("outputs", None)
+    if "status" not in record and isinstance(record.get("langs"), list):
+        # The queue record of a finished job, renamed because the disk was full.
+        record["status"] = "done"
+        outputs = {lang: f"output_{lang}.mp4" for lang in record["langs"]}
+    if record.get("status") not in _TERMINAL:
+        return None
     folder = os.path.join(root, job_id)
     found = {}
     if isinstance(outputs, dict) and not os.path.islink(folder):
@@ -321,11 +355,20 @@ async def restore_interrupted_jobs() -> int:
 
     Jobs that had ended are listed again as they were, without running.
     """
-    for job in await asyncio.to_thread(_load_records, _ENDED_SUFFIX):
-        if job["id"] not in _jobs:
-            _jobs[job["id"]] = job
-            await asyncio.to_thread(_discard_record, job["id"])
+    ended = await asyncio.to_thread(_load_records, _ENDED_SUFFIX)
     records = await asyncio.to_thread(_load_records)
+    # Both exist when the backend stopped between the two steps of ending a job
+    # or of retrying it. Only a retry has a later attempt than the ended record.
+    attempts = {record["id"]: record.get("attempts", 1) for record in records}
+    for job in ended:
+        job_id = job["id"]
+        if job_id in _jobs:
+            continue
+        if attempts.get(job_id, 0) > job.get("attempts", 1):
+            await asyncio.to_thread(_discard_ended, job_id)
+            continue
+        _jobs[job_id] = job
+        await asyncio.to_thread(_discard_record, job_id)
     restored = 0
     for record in records:
         job_id = record["id"]
@@ -1379,8 +1422,7 @@ async def _admit_retry(job_id: str, job: dict):
         "progress": None,
         "attempts": int(job.get("attempts", 1)) + 1,
     })
-    await asyncio.to_thread(_save_record, job)
-    await asyncio.to_thread(_discard_ended, job_id)
+    await asyncio.to_thread(_requeue_record, job)
     _ensure_queue()
     await _queue.put(job_id)
     return {"job_id": job_id, "status": "queued", "queue_position": _queue.qsize()}

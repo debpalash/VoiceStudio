@@ -129,7 +129,8 @@ async def test_a_retried_job_is_unfinished_again(batch, tmp_path, monkeypatch):
 async def test_an_ended_record_holds_no_home_path_or_transcript_and_survives_a_move(
     batch, tmp_path, monkeypatch,
 ):
-    _finish(batch, tmp_path, "job", error="Could not read /Users/someone/film.mp4")
+    _finish(batch, tmp_path, "job", error="Could not read /Users/someone/film.mp4",
+            warnings=["Segment 1 failed: /Users/someone/voice.wav"])
     text = (tmp_path / "batch" / "job.ended.json").read_text(encoding="utf-8")
     assert str(tmp_path) not in text and "someone" not in text and "private words" not in text
 
@@ -153,20 +154,60 @@ async def test_a_result_is_kept_without_its_upload_and_dropped_without_its_files
 
 @pytest.mark.parametrize("change", [
     {"status": "running"}, {"outputs": {"es": "../../secret.mp4"}}, {"outputs": ["x"]},
-    {"id": "other"}, {"langs": []}, {"created_at": "now"},
+    {"id": "other"}, {"langs": []}, {"created_at": "now"}, {"status": []}, {"status": {}},
+    {"video_path": "job\0.mp4"},
 ])
 async def test_an_edited_ended_record_is_never_trusted(change, batch, tmp_path, monkeypatch):
     _finish(batch, tmp_path, "job")
     (tmp_path / "secret.mp4").write_bytes(b"secret")
     path = tmp_path / "batch" / "job.ended.json"
     path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **change}), encoding="utf-8")
-    await _restart(batch, monkeypatch)
-    assert batch._jobs == {}
+    _finish(batch, tmp_path, "good")
+    _queued(batch, tmp_path, "waiting", created_at=2)
+    assert await _restart(batch, monkeypatch) == 1
+    assert set(batch._jobs) == {"good", "waiting"}  # one bad record never blocks the rest
 
 
-async def test_a_result_json_cannot_hold_does_not_stop_the_queue(batch, tmp_path):
+async def test_a_finished_video_is_kept_when_the_disk_is_full(batch, tmp_path, monkeypatch):
     job = _queued(batch, tmp_path, "job", created_at=1)
-    batch._end_record({**job, "status": "failed", "warnings": [object()]})
+    folder = tmp_path / "batch" / "job"
+    folder.mkdir()
+    for lang in job["langs"]:
+        (folder / f"output_{lang}.mp4").write_bytes(b"dub")
+    job.update(status="done", outputs={lang: str(folder / f"output_{lang}.mp4") for lang in job["langs"]})
+    with monkeypatch.context() as full:
+        full.setattr(batch.tempfile, "mkstemp", lambda **_: (_ for _ in ()).throw(OSError(28, "No space left")))
+        batch._end_record(job)
+
+    assert await _restart(batch, monkeypatch) == 0
+    assert batch._jobs["job"]["status"] == "done"
+    assert batch._jobs["job"]["outputs"] == job["outputs"]
+
+
+async def test_a_retry_cancelled_while_it_is_being_saved_is_still_listed(batch, tmp_path, monkeypatch):
+    job = _finish(batch, tmp_path, "job", status="failed", outputs={}, error="stopped")
+    job.update(status="queued", attempts=3)
+    write = batch._write_record
+
+    def cancelled_during_the_write(path, record):
+        monkeypatch.setattr(batch, "_write_record", write)
+        batch.cancel_batch_job("job")
+        return write(path, record)
+
+    monkeypatch.setattr(batch, "_write_record", cancelled_during_the_write)
+    batch._requeue_record(job)
+
+    assert await _restart(batch, monkeypatch) == 0
+    assert batch._jobs["job"]["status"] == "cancelled"
+
+
+async def test_a_crash_while_retrying_resumes_the_retry(batch, tmp_path, monkeypatch):
+    job = _finish(batch, tmp_path, "job", status="failed", outputs={}, error="stopped")
+    batch._save_record({**job, "status": "queued", "attempts": 3})  # stopped before the old result went
+
+    assert await _restart(batch, monkeypatch) == 1
+    assert batch._jobs["job"]["status"] == "queued"
+    assert not (tmp_path / "batch" / "job.ended.json").exists()
 
 
 async def test_shutdown_keeps_the_running_job_for_the_next_start(batch, tmp_path, monkeypatch):
