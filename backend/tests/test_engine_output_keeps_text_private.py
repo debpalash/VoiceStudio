@@ -62,6 +62,15 @@ def test_a_short_sentence_with_its_number_spelled_out_is_hidden(line):
     assert _known(text="I have 3 cats.").hide(line) == HIDDEN
 
 
+@pytest.mark.parametrize("text,line", [
+    ("I have 123 cats.", "[chunk 1] I have one hundred twenty-three cats"),
+    ("I have 3 cats, 2 dogs and 14 red hens.", "I have three cats"),
+    ("No. Yes.", "No. Yes."),
+])
+def test_text_broken_up_by_numbers_or_full_stops_is_hidden(text, line):
+    assert _known(text=text).hide(line) == HIDDEN
+
+
 def test_a_one_word_text_is_hidden_when_the_engine_prints_it():
     spoken = _known(text="No.")
     assert spoken.hide("synthesis text No.") == HIDDEN
@@ -99,6 +108,14 @@ def test_a_long_text_does_not_slow_engine_output():
     assert time.perf_counter() - started < 2
 
 
+@pytest.mark.parametrize("text", ["1 2 3 4 5 go home", "1 a 2 a 3 a 4 a 5 go home"])
+def test_a_text_full_of_numbers_does_not_slow_engine_output(text):
+    spoken = _known(text=text)
+    started = time.perf_counter()
+    assert spoken.hide("a step " * 2_000 + "done") != HIDDEN
+    assert time.perf_counter() - started < 0.5
+
+
 class _Engine(SubprocessBackend):
     id = "_private"
     display_name = "Private (test)"
@@ -125,6 +142,17 @@ class _Engine(SubprocessBackend):
 
 
 _Engine.__abstractmethods__ = frozenset()
+
+
+def test_scrubbing_a_path_does_not_let_the_text_around_it_through(caplog):
+    engine = _Engine()
+    text = "HIV /home/example/x"
+    engine._spoken_text.remember({"text": text})
+    tail = collections.deque()
+    with caplog.at_level("INFO"):
+        engine._drain_stderr(SimpleNamespace(stderr=io.BytesIO(text.encode())), tail)
+    assert list(tail) == [HIDDEN]
+    assert "HIV" not in caplog.text
 
 
 def test_an_engine_request_protects_the_log_and_the_error_text(caplog):

@@ -20,6 +20,8 @@ _SENTENCE_END = re.compile(r"[.!?;:,\n\u3002\uff01\uff1f\uff1b\uff0c\u3001]+")
 _RUN = 12
 _WIDE_RUN = 4
 _MIN_SHORT_LETTERS = 6
+_NUMBER = r"\S+(?:\s+\S+){0,5}?"
+_MAX_NUMBERS = 2
 # How the engines we install introduce the text itself. Certain, so no
 # comparison is needed however little of the text there is.
 _LABEL_RE = re.compile(
@@ -47,28 +49,41 @@ def _runs(text: str) -> set[str]:
     return runs
 
 
-def _short_sentence(words: list[str]) -> re.Pattern | None:
-    """Find a short sentence inside a line, with its numbers perhaps spelled out.
+def _sentence_pattern(words: list[str]) -> re.Pattern | None:
+    """Find a sentence inside a line, with its numbers perhaps spelled out.
 
     None when it is too ordinary ("No.") to tell from an engine's own wording.
     """
-    fixed = [w for w in words if not any(ch.isdigit() for ch in w)]
-    if len(words) < 2 or len(_letters("".join(fixed))) < _MIN_SHORT_LETTERS:
+    parts, letters, numbers = [], 0, 0
+    for word in words:
+        if any(ch.isdigit() for ch in word):
+            # Neighbouring numbers share one gap, and a few gaps are enough:
+            # each one multiplies the work on a line that does not match.
+            if parts and parts[-1] == _NUMBER:
+                continue
+            if numbers == _MAX_NUMBERS:
+                break
+            parts.append(_NUMBER)
+            numbers += 1
+        else:
+            parts.append(re.escape(word))
+            letters += len(_letters(word))
+    if len(words) < 2 or letters < _MIN_SHORT_LETTERS:
         return None
-    number = r"\S+(?:\s+\S+){0,5}?"
-    return re.compile(
-        r"(?<!\w)" + r"\s+".join(re.escape(w) if w in fixed else number for w in words) + r"(?!\w)"
-    )
+    return re.compile(r"(?<!\w)" + r"\s+".join(parts) + r"(?!\w)")
 
 
 def _short_sentences(text: str) -> dict[str, re.Pattern | None]:
-    """Whole sentences too short to contain a run ("See you soon.")."""
+    """Sentences the runs can miss: short ones, and those broken up by numbers."""
     found = {}
+    whole = _letters(text)
+    if 0 < len(whole) < _RUN:
+        found[whole] = None  # "No. Yes." printed as one line
     for part in _SENTENCE_END.split(text):
         words = part.casefold().split()
         letters = _letters("".join(words))
-        if 0 < len(letters) < _RUN:
-            found[letters] = _short_sentence(words)
+        if 0 < len(letters) < _RUN or any(ch.isdigit() for ch in letters):
+            found[letters] = _sentence_pattern(words)
     return found
 
 

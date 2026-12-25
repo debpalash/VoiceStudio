@@ -1360,7 +1360,8 @@ class SubprocessBackend(TTSBackend):
                     line = raw.decode("utf-8", errors="replace").rstrip()
                 except Exception:
                     line = repr(raw)
-                line = spoken.hide(scrub_text(line))
+                # Compare before scrubbing, which rewrites paths inside the text.
+                line = scrub_text(spoken.hide(line))
                 if line:
                     logger.info("[%s] %s", self.id, line)
                     if tail is not None:
