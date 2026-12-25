@@ -205,7 +205,7 @@ _CHANGE_CASES = [
     ("Portuguese", "ganhou R$ 5 milhões de\nreais", "ganhou cinco milhões de reais"),
     ("Portuguese", "ganhou R$ 5 milhões de\r\nreais", "ganhou cinco milhões de reais"),
     ("English", "worth $5\r\nmillion\r\ndollars today", "worth five million dollars today"),
-    ("English", "Ticket: $5\r\nMillion Dollar Baby", "Ticket: five dollars \nMillion Dollar Baby"),
+    ("English", "Ticket: $5\r\nMillion Dollar Baby", "Ticket: five dollars\nMillion Dollar Baby"),
     ("Portuguese", "R$ 5-10 milhões", "R$ 5-10 milhões"),
     ("pt-BR", "reunião às 14h30", "reunião às catorze e trinta"),
     ("pt-PT", "O orçamento ficou em R$ 1.250,00", "O orçamento ficou em mil duzentos e cinquenta reais"),
@@ -753,6 +753,12 @@ def test_first_of_the_month_is_an_ordinal(language, raw, expected):
     once = normalize_text(raw, language)
     assert once == expected
     assert normalize_text(once, language) == once
+
+
+@pytest.mark.parametrize("line_break", ["\n", "\r\n", "\r", "\x0b", "\x0c", "\x85", "\u2028", "\u2029"])
+def test_every_line_break_separates_a_heading_from_the_next_line(line_break):
+    raw = f"Chapitre 1{line_break}Mars approche"
+    assert normalize_text(raw, "French") == "Chapitre un\nMars approche"
 
 
 def test_enabled_by_default(monkeypatch):

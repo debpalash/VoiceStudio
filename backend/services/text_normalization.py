@@ -1171,12 +1171,18 @@ def _vietnamese_numbers(text: str) -> str:
 
 # ── Public API ───────────────────────────────────────────────────────────────
 
+# Every way pasted text can end a line, as "\n".
+_LINE_BREAK_RE = re.compile("\r\n|[\r\x0b\x0c\x85\u2028\u2029]")
+
+
 def normalize_text(text: str, language: Optional[str] = None) -> str:
     """Pure, idempotent normalization pass (no pref gate — see
     :func:`normalize_for_tts` for the gated entry point pipelines call)."""
     if not text:
         return text or ""
-    out = _safety_filters(text)
+    # Before the filters: they delete some of these and fold others to a space,
+    # which joins a heading's number to the next line.
+    out = _safety_filters(_LINE_BREAK_RE.sub("\n", text))
     out = _strip_markdown_emphasis(out)
     # Runs outside the num2words gate: ko/ja/zh keep their digits but still
     # need the tilde spoken.
