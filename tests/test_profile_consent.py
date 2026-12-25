@@ -344,3 +344,20 @@ def test_voice_audio_is_never_served_as_a_page(app_client):
     assert r.headers["content-type"].startswith("audio/wav")
     assert "content-disposition" not in r.headers
     assert r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_oversized_consent_recording_is_rejected(app_client, monkeypatch):
+    """The consent upload must be size-bounded like reference audio in the
+    same router; before this it was read into memory with no cap."""
+    from api.routers import profiles as profiles_router
+
+    client, _ = app_client
+    pid = _create_profile(client)
+    monkeypatch.setattr(profiles_router, "_MAX_CONSENT_AUDIO_BYTES", len(_FAKE_AUDIO))
+    r = client.post(
+        f"/profiles/{pid}/consent",
+        data={"consent_text": _CONSENT_TEXT},
+        files={"consent_audio": ("c.wav", _FAKE_AUDIO + b"x", "audio/wav")},
+    )
+    assert r.status_code == 413, r.text
+    assert client.get(f"/profiles/{pid}").json()["verified_own_voice"] == 0

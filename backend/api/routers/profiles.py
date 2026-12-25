@@ -1369,6 +1369,11 @@ def _voices_path(filename: str) -> Optional[str]:
     return path
 
 
+# A consent statement is a few seconds of speech; reuse the reference-audio
+# bound from this router so the recording is never read into memory unbounded.
+_MAX_CONSENT_AUDIO_BYTES = _MAX_REF_AUDIO_BYTES
+
+
 @router.post("/profiles/{profile_id}/consent")
 async def record_consent(
     profile_id: str,
@@ -1377,7 +1382,12 @@ async def record_consent(
 ):
     if not consent_text.strip():
         raise HTTPException(status_code=422, detail="consent_text must not be empty")
-    data = await consent_audio.read()
+    data = await consent_audio.read(_MAX_CONSENT_AUDIO_BYTES + 1)
+    if len(data) > _MAX_CONSENT_AUDIO_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="That consent recording is too large. Record the statement again and try again.",
+        )
     if len(data) < _MIN_CONSENT_AUDIO_BYTES:
         raise HTTPException(status_code=422, detail="consent recording is too short")
 
