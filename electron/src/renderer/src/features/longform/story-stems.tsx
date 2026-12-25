@@ -127,7 +127,9 @@ export function StoryStems({
       <div className="flex items-center gap-3">
         <DisabledReason
           reason={
-            voicesReady ? null : t(hasLines ? 'audiobook.blocked.voice' : 'audiobook.blocked.no_lines')
+            voicesReady
+              ? null
+              : t(hasLines ? 'audiobook.blocked.voice' : 'audiobook.blocked.no_lines')
           }
         >
           {(describedBy) => (
