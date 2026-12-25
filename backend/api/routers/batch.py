@@ -85,6 +85,9 @@ _jobs: dict = {}                   # job_id → status dict
 
 _RECORD_SUFFIX = ".queued.json"
 _ENDED_SUFFIX = ".ended.json"
+# Speech lost at the end of a line that is worth reporting. In real dubs the last
+# word was still heard whole with 0.2 s missing, and lost with 0.8 s.
+_CUT_SPEECH_S = 0.3
 # Settings needed to run a job again; progress and results are rebuilt.
 _RECORD_FIELDS = (
     "id", "filename", "video_path", "langs", "voice_id", "preserve_bg",
@@ -336,7 +339,7 @@ def _flag_line(job: dict, kind: str, segment: int, total: int, lang: str, detail
 def _is_flagged_line(line) -> bool:
     return (
         isinstance(line, dict)
-        and line.get("kind") in ("silent", "untranslated")
+        and line.get("kind") in ("silent", "untranslated", "cut")
         and _is_number(line.get("segment"))
         and _is_number(line.get("total"))
         and isinstance(line.get("lang"), str)
@@ -895,7 +898,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
             total_segments=len(translated_segments),
         )
 
-        from services.audio_dsp import apply_mastering, normalize_audio
+        from services.audio_dsp import apply_mastering, normalize_audio, speech_end_sample
         from services.audio_io import atomic_save_wav
         import torch
 
@@ -1094,6 +1097,11 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                         audio_tensor, (0, target_samples_seg - current_samples)
                     )
                 elif current_samples > target_samples_seg:
+                    lost_s = (speech_end_sample(audio_tensor) - target_samples_seg) / sr
+                    if lost_s >= _CUT_SPEECH_S:
+                        _flag_line(job, "cut", i + 1, total_segs, target_lang,
+                                   f"is longer than its place in the video: the last {lost_s:.1f} s "
+                                   "of speech were cut off")
                     audio_tensor = audio_tensor[..., :target_samples_seg]
 
                 # Crossfade

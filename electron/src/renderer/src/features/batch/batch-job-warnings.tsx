@@ -2,7 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { BatchJob } from '@shared/api/batch-types';
 
-/** A finished job that is not whole: each line left silent or not translated. */
+const LINE_TEXT = {
+  silent: 'batch.status_failed',
+  untranslated: 'dub.review_untranslated',
+  cut: 'dub.issue_timing',
+} as const;
+
+/** A finished job that is not whole: each line left silent, not translated or cut short. */
 export function BatchJobWarnings({ job }: { job: BatchJob }) {
   const { t } = useTranslation();
   const details = job.warnings ?? [];
@@ -19,10 +25,7 @@ export function BatchJobWarnings({ job }: { job: BatchJob }) {
           ? lines.map((line, index) => (
               <li key={index}>
                 {t('batch.seg', { current: line.segment, total: line.total })} ·{' '}
-                {line.lang.toUpperCase()} ·{' '}
-                {t(
-                  line.kind === 'untranslated' ? 'dub.review_untranslated' : 'batch.status_failed',
-                )}
+                {line.lang.toUpperCase()} · {t(LINE_TEXT[line.kind] ?? 'dub.issue_warning')}
               </li>
             ))
           : details.map((detail, index) => (
