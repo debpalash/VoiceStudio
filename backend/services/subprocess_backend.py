@@ -1120,7 +1120,8 @@ class SubprocessBackend(TTSBackend):
                     slot_future.cancel()
                 raise TimeoutError("timed out waiting for a free GPU worker")
             with self._lock:
-                for endpoint_attempt in range(2):
+                offline_retried = endpoint_retried = False
+                while True:
                     self._validate_generate_authorization()
                     self._spawn()
                     # getattr keeps lightweight protocol-loop test doubles valid;
@@ -1180,9 +1181,14 @@ class SubprocessBackend(TTSBackend):
                         )
                         self._reap_unusable_process(proc)
                         raise RuntimeError(reason)
-                    if (endpoint_attempt == 0 and reply.get("op") == "error"
-                            and (self._retry_without_offline_mode(proc)
-                                 or self._retry_changed_download_endpoint(proc, reply))):
+                    # Each remedy once: the internet may be back, but only by a mirror.
+                    if reply.get("op") == "error" and not offline_retried \
+                            and self._retry_without_offline_mode(proc):
+                        offline_retried = True
+                        continue
+                    if reply.get("op") == "error" and not endpoint_retried \
+                            and self._retry_changed_download_endpoint(proc, reply):
+                        endpoint_retried = True
                         continue
                     break
                 if reply.get("op") == "audio":

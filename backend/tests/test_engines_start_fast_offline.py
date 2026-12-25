@@ -86,6 +86,22 @@ def test_the_retry_is_for_that_start_only(engine, monkeypatch):
     assert engine.generate("hello").shape[-1] == 10
 
 
+def test_a_working_mirror_is_still_tried_after_the_offline_start(engine, monkeypatch):
+    _internet(monkeypatch, working=False)
+    asked = []
+
+    def switch(self, proc, reply):
+        asked.append(reply["message"])
+        self._reap_unusable_process(proc)
+        self._retry_with_hub = True
+        return True
+
+    monkeypatch.setattr(type(engine), "_retry_changed_download_endpoint", switch)
+    with pytest.raises(RuntimeError, match="the real reason"):
+        engine.generate("always fails")
+    assert asked == ["the real reason"]  # after the offline start failed, and only once
+
+
 def test_an_engine_that_does_not_ask_the_hub_causes_no_lookup(engine, monkeypatch):
     looked_up = _internet(monkeypatch, working=False)
     type(engine).asks_hub_when_loading = False
