@@ -116,8 +116,15 @@ def test_native_batch_forwards_the_voice_seed_to_seed_capable_engines(
     assert not job.get("warnings"), job.get("warnings")
 
 
+@pytest.fixture
+def translate_module():
+    """Loaded before ``batch_env`` fakes ``subprocess.run``; modules it imports
+    would otherwise keep what the fake answered, for every later test."""
+    return importlib.import_module("api.routers.dub_translate")
+
+
 @pytest.mark.usefixtures("asr_model_installed")
-def test_a_line_the_translator_copied_is_reported(batch_env, fake_engine, monkeypatch):
+def test_a_line_the_translator_copied_is_reported(translate_module, batch_env, fake_engine, monkeypatch):
     """The video looked complete while one line was spoken in the original language."""
     batch, make_job = batch_env
     monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "fake-norm-route")
@@ -134,7 +141,7 @@ def test_a_line_the_translator_copied_is_reported(batch_env, fake_engine, monkey
         ]}
 
     monkeypatch.setattr("services.asr_backend.run_transcribe_guarded", transcript)
-    monkeypatch.setattr("api.routers.dub_translate.dub_translate", translate)
+    monkeypatch.setattr(translate_module, "dub_translate", translate)
     job = make_job("copied-line")
     job["langs"] = ["es"]
     asyncio.run(batch._run_batch_pipeline(job["id"], job))
