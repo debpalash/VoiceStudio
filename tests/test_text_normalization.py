@@ -731,7 +731,12 @@ def test_space_group_ends_at_the_last_000_of_a_longer_run():
     ("Italian", "il 1° Maggio", "il primo Maggio"),
     ("Italian", "1º gennaio", "primo gennaio"),
     ("Italian", "dal 1 al 31 maggio", "dal primo al trentuno maggio"),
+    ("Portuguese", "em 1 de maio", "em primeiro de maio"),
+    ("Portuguese (Brazil)", "1º de janeiro", "primeiro de janeiro"),
+    ("Portuguese", "de 1 a 5 de maio", "de primeiro a cinco de maio"),
     # The other days, and a 1 that is not a day, stay cardinal.
+    ("Portuguese", "2 de maio", "dois de maio"),
+    ("Portuguese", "1 de cada", "um de cada"),
     ("French", "le 11 mai", "le onze mai"),
     ("French", "le 21 mai", "le vingt et un mai"),
     ("French", "1 maison", "un maison"),
