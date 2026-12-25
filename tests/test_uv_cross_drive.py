@@ -402,10 +402,14 @@ def _uv_runs(tree):
 def test_every_bootstrap_uv_call_gets_the_isolated_env(path):
     """_uv_env() carrying UV_NO_CONFIG is not enough on its own: a uv call that
     passed os.environ, or nothing, would bring the app's pins back."""
-    runs = _uv_runs(ast.parse(path.read_text(encoding="utf-8")))
-    assert len(runs) >= 2, (
-        f"{path}: expected uv venv and uv pip install, found {len(runs)}; "
-        "the scan no longer matches this file"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    runs = _uv_runs(tree)
+    commands = {node.lineno for node in ast.walk(tree)
+                if isinstance(node, ast.Call) and _runs_a_command(node.func)}
+    assert commands, f"{path}: found no command at all; the scan no longer matches this file"
+    # Every command here starts uv, so one the scan does not recognise is unchecked.
+    assert {call.lineno for call, _env in runs} == commands, (
+        f"{path}: the scan does not recognise every command in this file"
     )
     for call, env in runs:
         assert (isinstance(env, ast.Call) and isinstance(env.func, ast.Name)
