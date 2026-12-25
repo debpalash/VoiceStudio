@@ -248,6 +248,12 @@ def edge_silence_samples(audio_tensor: torch.Tensor) -> tuple[int, int]:
     return span[0], audio_tensor.shape[-1] - 1 - span[1]
 
 
+def speech_end_sample(audio_tensor: torch.Tensor) -> int:
+    """Where speech ends, by the same floor as the trims. 0 when there is none."""
+    span = _voiced_span(audio_tensor) if audio_tensor.numel() else None
+    return 0 if span is None else span[1] + 1
+
+
 def trim_trailing_silence(
     audio_tensor: torch.Tensor,
     sample_rate: int,

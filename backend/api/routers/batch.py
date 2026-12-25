@@ -897,7 +897,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
             total_segments=len(translated_segments),
         )
 
-        from services.audio_dsp import apply_mastering, edge_silence_samples, normalize_audio
+        from services.audio_dsp import apply_mastering, normalize_audio, speech_end_sample
         from services.audio_io import atomic_save_wav
         import torch
 
@@ -1096,8 +1096,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                         audio_tensor, (0, target_samples_seg - current_samples)
                     )
                 elif current_samples > target_samples_seg:
-                    lost_s = (current_samples - edge_silence_samples(audio_tensor)[1]
-                              - target_samples_seg) / sr
+                    lost_s = (speech_end_sample(audio_tensor) - target_samples_seg) / sr
                     if lost_s >= _CUT_SPEECH_S:
                         _flag_line(job, "cut", i + 1, total_segs, target_lang,
                                    f"is longer than its place in the video: the last {lost_s:.1f} s "
