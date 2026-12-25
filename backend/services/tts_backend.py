@@ -2433,8 +2433,14 @@ def _prepare_voxcpm_ref(
         st = os.stat(abspath)
         cache_key = (abspath, st.st_mtime_ns, st.st_size, max_s)
         cached = _VOXCPM_REF_PREP_CACHE.get(cache_key)
-        if cached is not None and (cached == abspath or os.path.exists(cached)):
+        if cached == abspath:
             return cached
+        if cached is not None:
+            with contextlib.suppress(OSError):  # gone: prepare it again below
+                # Keep it recent, or another VoiceStudio starting now could
+                # take it for a leftover (services.temp_voice_copies).
+                os.utime(cached)
+                return cached
 
         try:
             audio, sr = sf.read(abspath, dtype="float32", always_2d=True)  # (n, ch)

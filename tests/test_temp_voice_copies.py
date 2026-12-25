@@ -117,6 +117,24 @@ def test_a_later_start_removes_only_our_old_leftovers(temp_folder):
     assert all(path.exists() for path in kept)
 
 
+def test_the_sweep_keeps_a_copy_another_run_is_still_using(tmp_path, temp_folder, monkeypatch):
+    import services.tts_backend as tts
+    from services.temp_voice_copies import sweep_leftover_voice_copies
+
+    monkeypatch.setattr(tts, "_VOXCPM_REF_PREP_CACHE", {})
+    clip = _wav(tmp_path / "long.wav", 45)
+    copy = tts._prepare_voxcpm_ref(clip)
+    two_days_ago = time.time() - 48 * 3600
+    os.utime(copy, (two_days_ago, two_days_ago))
+
+    assert tts._prepare_voxcpm_ref(clip) == copy  # reused, so in use again
+    assert sweep_leftover_voice_copies() == 0
+    assert Path(copy).exists()
+
+    os.remove(copy)
+    assert Path(tts._prepare_voxcpm_ref(clip)).exists()  # a lost copy is made again
+
+
 def test_the_sweep_does_not_follow_a_linked_folder(tmp_path, temp_folder):
     from services.temp_voice_copies import sweep_leftover_voice_copies
 
