@@ -91,3 +91,44 @@ it('shows the reason for the last action only', async () => {
   fireEvent.click(latest);
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('subtitles changed'));
 });
+
+it('keeps a running action locked while the other one starts', async () => {
+  const takes = { revision: 9, selected: null, takes: ['new'], times: { new: 20 } };
+  const never = new Promise(() => {});
+  request.mockImplementation((_path, init) =>
+    init?.method === 'PUT' ? never : Promise.resolve(takes),
+  );
+  saveExport.mockReturnValue(never);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DubClipTakes job="project" cue="a" language="fr" close={() => {}} />
+    </QueryClientProvider>,
+  );
+  const latest = await screen.findByRole('button', { name: 'dub.clip_latest' });
+  const save = screen.getByRole('button', { name: /clone.download/ });
+  fireEvent.click(latest);
+  await waitFor(() => expect(latest).toBeDisabled());
+  fireEvent.click(save);
+  await waitFor(() => expect(save).toBeDisabled());
+  expect(latest).toBeDisabled();
+});
+
+it('keeps a running save locked while a take is chosen', async () => {
+  const takes = { revision: 9, selected: null, takes: ['new'], times: { new: 20 } };
+  request.mockResolvedValue(takes);
+  saveExport.mockReturnValue(new Promise(() => {}));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DubClipTakes job="project" cue="a" language="fr" close={() => {}} />
+    </QueryClientProvider>,
+  );
+  const latest = await screen.findByRole('button', { name: 'dub.clip_latest' });
+  const save = screen.getByRole('button', { name: /clone.download/ });
+  fireEvent.click(save);
+  await waitFor(() => expect(save).toBeDisabled());
+  const before = request.mock.calls.length;
+  fireEvent.click(latest);
+  await waitFor(() => expect(request.mock.calls.length).toBeGreaterThan(before));
+  await waitFor(() => expect(latest).toBeEnabled());
+  expect(save).toBeDisabled();
+});

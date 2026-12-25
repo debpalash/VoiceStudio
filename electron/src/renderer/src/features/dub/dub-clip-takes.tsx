@@ -31,6 +31,8 @@ export function DubClipTakes({
   const queryKey = ['dub-clip-takes', job, language, cue];
   const path = '/dub/clip-takes/' + [job, language, cue].map(encodeURIComponent).join('/');
   const [playing, setPlaying] = useState<string>();
+  // The last action's failure. Resetting a mutation would also forget that it is still running.
+  const [failure, setFailure] = useState<unknown>();
   const list = useQuery({
     queryKey,
     queryFn: ({ signal }) => apiJson<ClipTakes>(path, { signal }),
@@ -43,15 +45,19 @@ export function DubClipTakes({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ revision: list.data?.revision, take }),
       }),
+    onMutate: () => setFailure(undefined),
     onSuccess: (state) => client.setQueryData(queryKey, state),
-    onError: () => {
+    onError: (reason) => {
+      setFailure(reason);
       void list.refetch();
     },
   });
   const save = useMutation({
     mutationFn: (take: string) => saveExport(apiPath(path + '/' + take), `${cue}_${language}.wav`),
+    onMutate: () => setFailure(undefined),
+    onError: setFailure,
   });
-  const error = choose.error || save.error || list.error;
+  const error = failure || list.error;
   return (
     <Dialog
       open
@@ -84,10 +90,7 @@ export function DubClipTakes({
                     className="min-w-0 flex-1 justify-start"
                     aria-pressed={active}
                     disabled={choose.isPending}
-                    onClick={() => {
-                      save.reset();
-                      choose.mutate(take);
-                    }}
+                    onClick={() => choose.mutate(take)}
                   >
                     <CheckIcon aria-hidden="true" className={active ? '' : 'invisible'} />
                     {label}
@@ -109,10 +112,7 @@ export function DubClipTakes({
                       aria-label={t('clone.download') + ' · ' + label}
                       title={t('clone.download')}
                       disabled={save.isPending}
-                      onClick={() => {
-                        choose.reset();
-                        save.mutate(take);
-                      }}
+                      onClick={() => save.mutate(take)}
                     >
                       <DownloadIcon />
                     </Button>
