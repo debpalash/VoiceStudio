@@ -276,6 +276,11 @@ the download again immediately.
   [docs/setup/huggingface-token.md](setup/huggingface-token.md)) and retry.
 - **Very slow / stalling** — try a mirror (above), or a wired connection.
   High-performance mode only helps if RAM and bandwidth are plentiful.
+- **"An error happened while trying to locate the file on the Hub"** — read the
+  **Cause** at the end of the message. It names what stopped the download, for
+  example HTTP 403 (a VPN, proxy, firewall or wrong token), HTTP 429 (too many
+  requests; wait or add a token), a proxy that needs a sign-in, or antivirus
+  scanning the secure connection.
 - **"download finished but no model weights were found"** — the download was
   interrupted and left a partial snapshot. Delete the model in
   the engine's **Weights** list in **Model Catalogue** and install it again.

@@ -3091,8 +3091,10 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
                     _log(job, "A downloaded model file was in use; resuming once …")
                     time.sleep(_RETRY_DELAY_S)
                     continue
+                from core.failure import hub_failure_cause
+
                 raise _StepError(
-                    f"Model weight download failed: {_redact(exc)}",
+                    f"Model weight download failed: {_redact(exc)} {hub_failure_cause(exc)}".rstrip(),
                     "Re-run the install — the download resumes where it stopped. "
                     "Check Settings → Network (HF endpoint / proxy) if it keeps failing.",
                 ) from exc
