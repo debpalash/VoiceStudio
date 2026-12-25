@@ -776,13 +776,23 @@ _ORDINAL_NOUNS = {
 _ORDINAL_MARK_RE = {
     code: re.compile(
         r"(?<![\w.,:/$%*+-])(\d{1,2})(?:\.?(ª)|\.º" + (r"|\.?(er)" if code == "es" else "")
-        + r"|[º°](?=[^\S\n]+(?:" + nouns + r")(?!\w)))"
-        r"(?:(?=-feira(?!\w))|(?![\w:/%*+-])(?![.,]\d))",
+        + r"|[º°](?=[^\S\n]+(?i:" + nouns + r")(?!\w)))"
+        r"(?:(?=-(?i:feira)(?!\w))|(?![\w:/%*+-])(?![.,]\d))",
     )
     for code, nouns in _ORDINAL_NOUNS.items()
 }
-# Spanish drops the last vowel before a masculine noun ("primer lugar").
-_ES_SHORT_ORDINAL_RE = re.compile(r"[^\S\n]+(?:" + _ORDINAL_NOUNS["es"] + r")(?!\w)")
+# Spanish drops the last vowel before a masculine noun ("primer lugar") but not
+# before other words ("el primero de mayo", "quedó primero ayer"). This list only
+# picks the form, so it also holds nouns that could follow degrees.
+_ES_SHORT_ORDINAL_RE = re.compile(
+    r"[^\S\n]+(?:" + _ORDINAL_NOUNS["es"] + r"|acto|álbum|aniversario|apartado|artículo|asalto"
+    r"|bloque|caso|ciclo|concurso|congreso|curso|día|disco|domingo|ejemplo|ejercicio|encuentro"
+    r"|episodio|equipo|examen|festival|gol|grado|grupo|hijo|intento|jueves|juego|libro|lunes|martes"
+    r"|mes|miércoles|minuto|ministro|módulo|mundo|nivel|número|párrafo|partido|paso|período|periodo"
+    r"|plano|plato|proyecto|punto|sábado|sector|set|tema|tercio|tiempo|tomo|torneo|tramo"
+    r"|turno|viaje|viernes|volumen)(?!\w)",
+    re.IGNORECASE,
+)
 # "3ª" is also short for the weekday "terça", unlike the other days, whose short
 # form is the plain ordinal ("de 2ª a 6ª"), so on its own it is left as written
 # and it is only "terceira" before one of these nouns.
