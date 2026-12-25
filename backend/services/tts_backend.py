@@ -2995,7 +2995,9 @@ class KittenTTSBackend(TTSBackend):
         if self._model is not None:
             return
         from kittentts import KittenTTS
+        from core.spoken_text import silence_prints
         from utils.espeak_data import ensure_espeak_data_path
+        silence_prints(getattr(KittenTTS, "generate", None))  # prints the whole text
         # #3367: espeak-ng exit(1)s the process when it cannot open its data
         # directory; resolve a path it accepts (or raise) before phonemizer
         # initializes it inside the constructor below.
