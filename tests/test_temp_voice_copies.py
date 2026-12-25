@@ -77,6 +77,28 @@ def test_prepared_clips_are_deleted_when_the_app_closes(tmp_path):
     assert Path(clip).exists()
 
 
+def test_quitting_the_desktop_app_deletes_prepared_clips(tmp_path, temp_folder, monkeypatch):
+    """Windows kills the backend right after this call, so exit handlers never run."""
+    import main
+    import services.tts_backend as tts
+    from core import diagnostic_reports, run_sentinel
+
+    monkeypatch.setattr("api.dependencies.check_admin", lambda _request: None)
+    monkeypatch.setattr(diagnostic_reports, "prepare_shutdown", lambda: None)
+    monkeypatch.setattr(run_sentinel, "clear_sentinel", lambda: True)
+    monkeypatch.setattr(tts, "_VOXCPM_REF_PREP_CACHE", {})
+    clip = _wav(tmp_path / "long.wav", 45)
+    copy = Path(tts._prepare_voxcpm_ref(clip))
+    assert copy.parent == temp_folder and copy.exists()
+
+    assert main.prepare_deliberate_shutdown_during_startup(None) == {"prepared": True}
+    assert not copy.exists()
+    assert Path(clip).exists()
+
+    monkeypatch.setattr(tts, "delete_prepared_refs", lambda: 1 / 0)
+    assert main.prepare_deliberate_shutdown_during_startup(None) == {"prepared": True}
+
+
 def test_a_later_start_removes_only_our_old_leftovers(temp_folder):
     from services.temp_voice_copies import sweep_leftover_voice_copies
 

@@ -2338,15 +2338,19 @@ def _remember_prepared_ref(cache_key: tuple, prepared: str) -> None:
             pass  # still open on Windows: a later start removes it
 
 
-def _delete_prepared_refs() -> None:
-    """Delete the copies of people's voices this process made, at its exit."""
+def delete_prepared_refs() -> None:
+    """Delete the copies of people's voices this process made.
+
+    Runs at exit and when the desktop app says it is about to quit, because on
+    Windows it then kills this process and exit handlers never run.
+    """
     for key, value in list(_VOXCPM_REF_PREP_CACHE.items()):
         if value != key[0]:  # never the caller's own clip
             with contextlib.suppress(OSError):
                 os.remove(value)
 
 
-atexit.register(_delete_prepared_refs)
+atexit.register(delete_prepared_refs)
 
 
 def prepare_voxcpm_reference(kw: dict) -> None:

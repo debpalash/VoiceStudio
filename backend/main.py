@@ -1790,7 +1790,17 @@ def prepare_deliberate_shutdown_during_startup(request: Request):
 
     check_admin(request)
     diagnostic_reports.prepare_shutdown()
-    return {"prepared": run_sentinel.clear_sentinel()}
+    prepared = run_sentinel.clear_sentinel()
+    # Not imported here: a quit during startup must not wait for the ML stack,
+    # and nothing was copied if it never loaded.
+    tts = sys.modules.get("services.tts_backend")
+    delete_copies = getattr(tts, "delete_prepared_refs", None)  # None while importing
+    if delete_copies is not None:
+        try:
+            delete_copies()
+        except Exception:
+            logger.warning("Temporary voice copies were not removed at quit", exc_info=True)
+    return {"prepared": prepared}
 
 
 @app.get("/docs", include_in_schema=False)
