@@ -2,11 +2,18 @@
 
 Lengths are from 155 real takes on Windows and Linux.
 """
+import sys
+import textwrap
+import threading
+import time
+from pathlib import Path
+
 import pytest
 import torch
 
 import engines.moss_tts_nano_subprocess as nano
-from services.inference_cancellation import InferenceCancelled
+from services import model_manager
+from services.inference_cancellation import InferenceCancellation, InferenceCancelled
 from services.subprocess_backend import SubprocessBackend
 
 SHORT = "Good evening to all of you."
@@ -71,3 +78,70 @@ def test_a_cancelled_second_take_is_cancelled(speak):
 def test_a_slow_first_take_leaves_no_time_for_another(speak, monkeypatch):
     monkeypatch.setattr(nano, "_RETRY_WITHIN_S", -1.0)
     assert speak(SHORT, 11.5) == (11.5, 1)
+
+
+def test_a_short_time_limit_leaves_no_time_for_another(speak, monkeypatch):
+    monkeypatch.setattr(model_manager, "generate_timeout_s", lambda *_a, **_k: 12.0)
+    assert speak(SHORT, 11.5) == (11.5, 1)
+
+
+# Answers the first request with 11.5 s of sound, then goes silent for good.
+_STUCK_ON_THE_SECOND = textwrap.dedent('''
+    import base64, json, struct, sys, time
+    def send(m):
+        raw = json.dumps(m).encode()
+        sys.stdout.buffer.write(struct.pack("!I", len(raw)) + raw)
+        sys.stdout.buffer.flush()
+    def read():
+        return json.loads(sys.stdin.buffer.read(struct.unpack("!I", sys.stdin.buffer.read(4))[0]))
+    send({"op": "ready", "sample_rate": 48000})
+    while read().get("op") != "synthesize":
+        pass
+    n = int(11.5 * 48000)
+    send({"op": "audio", "audio_pcm_b64": base64.b64encode(bytes(2 * n)).decode(),
+          "sample_rate": 48000, "n_samples": n})
+    read()
+    open(sys.argv[0] + ".second", "w").close()
+    time.sleep(3600)
+''')
+
+
+@pytest.fixture
+def stuck(tmp_path):
+    script = tmp_path / "stuck_child.py"
+    script.write_text(_STUCK_ON_THE_SECOND)
+
+    class Stuck(nano.MossTTSNanoSubprocessBackend):
+        venv_python = classmethod(lambda cls: Path(sys.executable))
+        sidecar_script = classmethod(lambda cls: script)
+
+    engine = Stuck()
+    yield engine, Path(f"{script}.second")
+    engine.shutdown()
+
+
+def test_a_stuck_second_take_is_stopped_and_the_first_kept(stuck, monkeypatch):
+    engine, second = stuck
+    monkeypatch.setattr(nano, "_RETRY_NEEDS_S", 1.0)
+    monkeypatch.setattr(engine, "_second_take_limit", lambda *_a: 1.5)
+    started = time.monotonic()
+    audio = engine.generate(SHORT, language="en")
+    assert audio.shape[-1] == int(11.5 * 48_000)
+    assert second.exists() and time.monotonic() - started < 60
+    assert engine.recv_timeout_s == 900.0
+
+
+def test_cancelling_a_running_second_take_returns_no_sound(stuck):
+    engine, second = stuck
+    scope = InferenceCancellation()
+
+    def cancel():
+        until = time.monotonic() + 30
+        while not second.exists() and time.monotonic() < until:
+            time.sleep(0.02)
+        scope.cancel()
+
+    threading.Thread(target=cancel, daemon=True).start()
+    with scope.activate(), pytest.raises(InferenceCancelled):
+        engine.generate(SHORT, language="en")
+    assert second.exists()

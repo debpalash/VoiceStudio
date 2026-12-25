@@ -47,7 +47,8 @@ See [downloading-models.md](../downloading-models.md).
   segment).
 - When a take is far too long or too short for its text, which the model
   sometimes does, the line is spoken once more and the better take is kept.
-  This needs the one-click install.
+  This needs the one-click install, and is skipped when the first take took
+  more than a minute.
 - Runs on CPU, CUDA, or a supported Linux ROCm stack.
 
 ## Upstream is unpinned

@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -29,8 +30,13 @@ logger = logging.getLogger("omnivoice.moss_tts_nano")
 
 VENV_ENV_VAR = "OMNIVOICE_MOSS_TTS_NANO_DIR"
 
-# A second take must fit in what is left of the request's time.
+# A second take starts only this soon after the request, and is stopped after as
+# long again, so that a stuck one cannot cost the caller the first take.
 _RETRY_WITHIN_S = 60.0
+# Not worth starting with less time than this left.
+_RETRY_NEEDS_S = 10.0
+# The limit of the second take running on this thread, if one is.
+_retry = threading.local()
 
 
 def _spoken_seconds(text: str) -> tuple[float, float]:
@@ -102,23 +108,38 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
         started = time.monotonic()
         first = super().generate(text, **kw)
         seconds = first.shape[-1] / self.sample_rate
-        if not _wrong_length(text, seconds) or time.monotonic() - started > _RETRY_WITHIN_S:
+        if not _wrong_length(text, seconds):
+            return first
+        spent = time.monotonic() - started
+        limit = self._second_take_limit(text, spent)
+        if spent > _RETRY_WITHIN_S or limit < _RETRY_NEEDS_S:
             return first
         raise_if_cancelled()
         logger.warning("MOSS-TTS-Nano spoke %.1f s for %d characters; trying once more", seconds, len(text))
         try:
+            _retry.limit_s = limit
             second = super().generate(text, **kw)
         except InferenceCancelled:
             raise
         except Exception as exc:  # noqa: BLE001 - the first take is still speech
+            # Cancelling stops the engine, which reads as an ordinary failure.
+            raise_if_cancelled()
             logger.warning("The second take failed (%s); keeping the first", type(exc).__name__)
             return first
+        finally:
+            _retry.limit_s = None
         expected = max(0.1, sum(_spoken_seconds(text)) / 2)
 
         def off(take) -> float:
             return abs(math.log(max(take.shape[-1] / self.sample_rate, 0.01) / expected))
 
         return second if off(second) < off(first) else first
+
+    def _second_take_limit(self, text: str, spent: float) -> float:
+        """Seconds a second take may use, leaving time to return the first."""
+        from services.model_manager import generate_timeout_s
+
+        return min(_RETRY_WITHIN_S, generate_timeout_s(text, engine=self) - spent - 5.0)
 
     @classmethod
     def sidecar_script(cls) -> Path:
@@ -131,6 +152,9 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
 
     @property
     def recv_timeout_s(self) -> float:
+        limit = getattr(_retry, "limit_s", None)
+        if limit is not None:
+            return limit
         # A cold load downloads the model and its audio tokenizer; the sidecar
         # heartbeats progress frames meanwhile, and each re-arms this deadline.
         try:
