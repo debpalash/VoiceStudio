@@ -403,3 +403,24 @@ def test_stale_import_cannot_overwrite_newer_cues(tmp_path, monkeypatch):
         asyncio.run(dub_core.dub_import_srt("newer", _srt((0, 4000, "Older"))))
     assert exc.value.status_code == 409
     assert job["segments"][0]["text"] == "newer"
+
+
+def test_import_srt_rejects_oversized_upload_without_touching_job(monkeypatch):
+    """The single-file import must enforce the same 2 MB cap as the paired
+    and validate routes (_read_subtitle_upload); before this it read the
+    whole upload into memory with no bound."""
+    from api.routers import dub_core
+
+    monkeypatch.setattr(dub_core, "_MAX_SUBTITLE_PASTE_CHARS", 64)
+    job_id = "srt-oversized"
+    job = {"duration": 6.0, "segments": [{"id": 0, "start": 0.0, "end": 2.0, "text": "old"}]}
+    dub_core._dub_jobs[job_id] = job
+    upload = UploadFile(filename="big.srt", file=io.BytesIO(b"x" * 65))
+    try:
+        with pytest.raises(HTTPException) as excinfo:
+            asyncio.run(dub_core.dub_import_srt(job_id, upload))
+    finally:
+        dub_core._dub_jobs.pop(job_id, None)
+
+    assert excinfo.value.status_code == 413
+    assert job["segments"][0]["text"] == "old"
