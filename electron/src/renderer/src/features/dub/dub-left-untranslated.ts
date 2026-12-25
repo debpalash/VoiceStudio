@@ -18,9 +18,7 @@ const capital = (word: string) => /^[\p{Lu}\p{Lt}]/u.test(word);
 /** A kept name or title: mostly capitals, or short with a capital at both ends. */
 function readsAsTitle(shared: string[]): boolean {
   if (shared.filter((word) => !capital(word) && /^\p{L}/u.test(word)).length < 3) return true;
-  return (
-    shared.length <= LONGEST_TITLE && capital(shared[0]) && capital(shared[shared.length - 1])
-  );
+  return shared.length <= LONGEST_TITLE && capital(shared[0]) && capital(shared[shared.length - 1]);
 }
 
 /**
@@ -44,7 +42,12 @@ export function leftUntranslated(
     let end = start;
     while (
       end < result.length &&
-      original.includes(` ${result.slice(start, end + 1).join(' ').toLowerCase()} `)
+      original.includes(
+        ` ${result
+          .slice(start, end + 1)
+          .join(' ')
+          .toLowerCase()} `,
+      )
     )
       end += 1;
     const shared = result.slice(start, end);
