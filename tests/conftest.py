@@ -59,7 +59,8 @@ if not os.environ.get("OMNIVOICE_ENV_FILE"):
 # one left in the developer's real cache makes the app treat a finished model as
 # an interrupted download. Set before anything imports huggingface_hub, which
 # reads it once.
-os.environ.pop("OMNIVOICE_CACHE_DIR", None)  # main.py would put it back over HF_HUB_CACHE
+# main.py copies this over HF_HUB_CACHE. Empty rather than unset, so a project .env cannot fill it.
+os.environ["OMNIVOICE_CACHE_DIR"] = ""
 os.environ["HF_HUB_CACHE"] = os.path.join(os.environ["OMNIVOICE_DATA_DIR"], "hf-hub")
 # The TTS checkpoint sentinel, suite-wide. Individual modules used to opt in
 # (`OMNIVOICE_MODEL=test`), but any module that boots the real app lifespan
