@@ -775,9 +775,9 @@ _ORDINAL_NOUNS = {
 }
 _ORDINAL_MARK_RE = {
     code: re.compile(
-        r"(?<![\w.,:/$%*+-])(\d{1,2})(?:\.?(ª)|\.º" + (r"|\.?(er)" if code == "es" else "")
+        r"(?<![\w.,:/$%*+–-])(\d{1,2})(?:\.?(ª)|\.º" + (r"|\.?(er)" if code == "es" else "")
         + r"|[º°](?=[^\S\n]+(?i:" + nouns + r")(?!\w)))"
-        r"(?:(?=-(?i:feira)(?!\w))|(?![\w:/%*+-])(?![.,]\d))",
+        r"(?:(?=-(?i:feira)(?!\w))|(?![\w:/%*+–-])(?![.,]\d))",
     )
     for code, nouns in _ORDINAL_NOUNS.items()
 }
