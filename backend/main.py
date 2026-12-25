@@ -1222,6 +1222,13 @@ async def _phase_b(app: FastAPI) -> None:
         sweep_retired_voice_files()
     except Exception:
         logger.exception("Startup retired-voice sweep failed (non-fatal).")
+    try:
+        from services.temp_voice_copies import sweep_leftover_voice_copies
+
+        if leftovers := sweep_leftover_voice_copies():
+            logger.info("Startup: removed %d leftover temporary voice file(s).", leftovers)
+    except Exception:
+        logger.exception("Startup temporary-voice sweep failed (non-fatal).")
     # #2279: note the voices root in the longform cache before anything can
     # move the data dir, so legacy-keyed chapters stay findable after a move.
     from services.longform_render import record_startup_voices_root
