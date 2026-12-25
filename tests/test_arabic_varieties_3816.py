@@ -8,6 +8,7 @@ sidecar request must agree: a variety is spoken as the declared ``ar``.
 from __future__ import annotations
 
 import pytest
+import torch
 
 
 @pytest.fixture
@@ -70,7 +71,12 @@ def test_sidecar_receives_the_declared_code_not_the_variety_name(monkeypatch):
 
     sent = []
     backend = object.__new__(MossTTSNanoSubprocessBackend)
-    monkeypatch.setattr(backend, "_exchange", lambda msg, **_kw: sent.append(msg), raising=False)
+
+    def exchange(msg, **_kw):
+        sent.append(msg)
+        return torch.zeros(1, 24_000)
+
+    monkeypatch.setattr(backend, "_exchange", exchange, raising=False)
     backend.generate("marhaban", language="Standard Arabic")
     backend.generate("hello", language="Auto")
     assert [msg["language"] for msg in sent] == ["ar", "Auto"]

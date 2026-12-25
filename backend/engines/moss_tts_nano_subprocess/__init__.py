@@ -15,14 +15,45 @@ resolves to this class once that venv exists, and to the in-process
 """
 from __future__ import annotations
 
+import logging
 import math
 import os
+import time
 from pathlib import Path
 
+from services.inference_cancellation import InferenceCancelled, raise_if_cancelled
 from services.subprocess_backend import SubprocessBackend
 from services.tts_backend import MossTTSNanoBackend
 
+logger = logging.getLogger("omnivoice.moss_tts_nano")
+
 VENV_ENV_VAR = "OMNIVOICE_MOSS_TTS_NANO_DIR"
+
+# A second take must fit in what is left of the request's time.
+_RETRY_WITHIN_S = 60.0
+
+
+def _spoken_seconds(text: str) -> tuple[float, float]:
+    """Least and most seconds the text should take at a normal pace.
+
+    A digit may be read as a short or a long word, so the two differ.
+    """
+    dense = sum("\u3040" <= ch <= "\u30ff" or "\u3400" <= ch <= "\u9fff"
+                or "\uac00" <= ch <= "\ud7a3" for ch in text)
+    digits = sum(ch.isdigit() for ch in text)
+    base = dense / 4.5 + (len(text) - dense - digits) / 14.0
+    return base + digits / 14.0, base + digits * 6 / 14.0
+
+
+def _wrong_length(text: str, seconds: float) -> bool:
+    """Whether the model surely rambled on or stopped early.
+
+    In 155 takes of five sentences the good ones stayed below 1.5 times the
+    normal pace plus 3.5 s; the takes that rambled ran for 6.6 to 11.5 s on a
+    sentence of 2 s, and one that stopped early kept 0.27 of its length.
+    """
+    least, most = _spoken_seconds(text)
+    return seconds > 1.5 * most + 3.5 or (least > 4.0 and seconds < 0.4 * least)
 
 
 def own_venv_python() -> "Path | None":
@@ -65,6 +96,29 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
                 "Model Catalogue."
             )
         return py
+
+    def generate(self, text: str, **kw):
+        """One take, and one more when its length shows the first went wrong."""
+        started = time.monotonic()
+        first = super().generate(text, **kw)
+        seconds = first.shape[-1] / self.sample_rate
+        if not _wrong_length(text, seconds) or time.monotonic() - started > _RETRY_WITHIN_S:
+            return first
+        raise_if_cancelled()
+        logger.warning("MOSS-TTS-Nano spoke %.1f s for %d characters; trying once more", seconds, len(text))
+        try:
+            second = super().generate(text, **kw)
+        except InferenceCancelled:
+            raise
+        except Exception as exc:  # noqa: BLE001 - the first take is still speech
+            logger.warning("The second take failed (%s); keeping the first", type(exc).__name__)
+            return first
+        expected = max(0.1, sum(_spoken_seconds(text)) / 2)
+
+        def off(take) -> float:
+            return abs(math.log(max(take.shape[-1] / self.sample_rate, 0.01) / expected))
+
+        return second if off(second) < off(first) else first
 
     @classmethod
     def sidecar_script(cls) -> Path:

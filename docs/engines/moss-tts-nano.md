@@ -45,6 +45,9 @@ See [downloading-models.md](../downloading-models.md).
 - The model emits 48 kHz stereo; VoiceStudio downmixes to mono, matching the
   rest of the pipeline (the dub mixer treats TTS output as mono per
   segment).
+- When a take is far too long or too short for its text, which the model
+  sometimes does, the line is spoken once more and the better take is kept.
+  This needs the one-click install.
 - Runs on CPU, CUDA, or a supported Linux ROCm stack.
 
 ## Upstream is unpinned
