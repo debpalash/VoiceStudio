@@ -1023,6 +1023,9 @@ async def _translate_dub(req: TranslateRequest):
                 logger.debug("CTranslate2 repair before Argos failed: %s", exc)
             try:
                 import argostranslate.translate  # noqa: F401
+                from services import argos_sentences
+
+                argos_sentences.install()
             except Exception:  # noqa: BLE001
                 friendly = (
                     f"Offline translation with '{provider}' is unavailable: its "
@@ -1086,6 +1089,8 @@ async def _translate_dub(req: TranslateRequest):
                         if not argos_cancelled.is_set():
                             from core import diagnostic_reports
                             diagnostic_reports.capture_failure("translation", error=e)
+                        # The type only: the message can quote the text.
+                        logger.warning("Argos could not translate a line (%s)", type(e).__name__)
                         results.append({"id": seg.id, "text": seg.text, "error": str(e)})
                 return results
 

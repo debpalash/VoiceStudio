@@ -35,6 +35,7 @@ def own_venv_python() -> "Path | None":
 class MossTTSNanoSubprocessBackend(SubprocessBackend):
     """MOSS-TTS-Nano in a killable sidecar running the engine's own venv."""
 
+    asks_hub_when_loading = True
     id = "moss-tts-nano"
     honours_speed = False  # generate() never reads speed
     display_name = "MOSS-TTS-Nano (20 langs, CPU realtime, 48 kHz)"

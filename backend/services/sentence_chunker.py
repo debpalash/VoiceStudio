@@ -1,9 +1,10 @@
 """Sentence chunker for streaming TTS (Wave 1.4 — /ws/tts polish).
 
 Adapted from Patter (https://github.com/PatterAI/Patter), MIT License,
-Copyright (c) 2026 Patter Contributors. Ported behavior-identical (the
-golden parity scenarios ship as fixtures in tests/test_sentence_chunker.py);
-only this header differs.
+Copyright (c) 2026 Patter Contributors. The golden parity scenarios ship as
+fixtures in tests/test_sentence_chunker.py. Beyond upstream, periods inside
+names ("report.pdf") do not end a sentence, and closing marks ("?!", quotes,
+brackets) stay with the sentence they end.
 
 Accumulates streaming text (LLM tokens or a whole request) and yields
 complete sentences. Regex-based marker replacement handles abbreviations,
@@ -188,6 +189,16 @@ _TERMINATOR_REGEX_CLASS = "".join(
     for c in sorted(set(_SENTENCE_TERMINATORS + _UNAMBIGUOUS_NON_LATIN_TERMINATORS))
 )
 
+# Marks that close together with the sentence: ASCII and curly quotes, brackets,
+# and the CJK closers. The left curly quote and the guillemets close a sentence in
+# some languages (German, French) and open one in others, so they only count
+# before a space or the end of the text.
+_SENTENCE_CLOSERS = "\"')]}\u2019\u201d\u300b\u300d\u300f\u3011\uff09"
+_SENTENCE_END_RE = re.compile(
+    rf"[{_TERMINATOR_REGEX_CLASS}]+"
+    rf"(?:[{re.escape(_SENTENCE_CLOSERS)}]|[\u201c\u00ab\u00bb](?=\s|$))*"
+)
+
 # "Soft" punctuation marks that terminate a clause but not a full sentence.
 # These are candidates for the optional aggressive first-clause flush only.
 # Includes em-dash (U+2014) and en-dash (U+2013); excludes ":" (often used
@@ -274,9 +285,13 @@ def _split_sentences(
     text = re.sub(r" " + suffixes + r"[.]", rf" \1{prd}", text)
     text = re.sub(r" " + alphabets + r"[.]", rf" \1{prd}", text)
 
-    # Mark sentence-ending punctuation (Latin + CJK + non-Latin scripts).
-    text = re.sub(rf"([{_TERMINATOR_REGEX_CLASS}])([\"\u201d])", rf"\1\2{stop}", text)
-    text = re.sub(rf"([{_TERMINATOR_REGEX_CLASS}])(?![\"\u201d])", rf"\1{stop}", text)
+    # A period right before a lowercase letter or a digit is inside a name
+    # ("report.pdf", "www.example.dev", "1.2.3"), not at the end of a sentence.
+    text = re.sub(r"[.](?=[a-z0-9])", prd, text)
+
+    # Mark sentence-ending punctuation (Latin + CJK + non-Latin scripts), after
+    # the whole run ("?!") and the quotes or brackets that close with it.
+    text = _SENTENCE_END_RE.sub(lambda m: m.group(0) + stop, text)
 
     # Restore periods
     text = text.replace(prd, ".")
@@ -392,8 +407,11 @@ class SentenceChunker:
             if sent_text.strip():
                 result.append(sent_text.strip())
 
-        # Keep the last (potentially incomplete) sentence in the buffer
+        # Keep the last (potentially incomplete) sentence in the buffer,
+        # and the space it ends in, or the next token is glued to its last word.
         last_text = sentences[-1][0] if sentences else ""
+        if last_text and self._buffer[-1].isspace():
+            last_text += " "
         self._buffer = last_text
 
         if result:

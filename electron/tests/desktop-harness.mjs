@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { DEFAULT_FIXTURES, startHealthBackend } from './fake-health-backend.mjs';
-import { forceAndWaitForExit } from './desktop-harness-exit.mjs';
+import { closeAndRelease, forceAndWaitForExit } from './desktop-harness-exit.mjs';
 import { isAllowedRequest, STAR_COUNT_STUB, STAR_COUNT_URL } from './local-first.mjs';
 
 const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -279,7 +279,9 @@ export async function withApp(t, options, body) {
     throw error;
   } finally {
     breadcrumb(t.name, 'closing app');
-    for (const started of live) await started.app.close().catch(() => {});
+    for (const started of live) {
+      await closeAndRelease(started.app, started.child);
+    }
     breadcrumb(t.name, 'closing backend');
     await backend?.close();
     breadcrumb(t.name, 'removing profile');

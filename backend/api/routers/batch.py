@@ -40,6 +40,7 @@ from core.path_security import UnsafePath, contained_join, portable_filename, re
 from core.durable_io import flush_dir, flush_fd
 from core.file_cleanup import FileCleanupError, unlink_if_present
 from services.inference_cancellation import InferenceCancelled
+from services.left_untranslated import left_untranslated
 from services.dub_batching import (
     BATCH_WIDTH_ENV,
     batch_timeout_s as _batch_timeout_s,
@@ -93,7 +94,7 @@ _RECORD_FIELDS = (
 # and progress are not kept.
 _ENDED_FIELDS = _RECORD_FIELDS + (
     "status", "started_at", "finished_at", "error", "docs_topic", "duration",
-    "source_lang", "warnings", "setup_required",
+    "source_lang", "warnings", "flagged_lines", "setup_required",
 )
 # Server-generated ids (uuid4 prefix). Anything else in the folder is not ours.
 _JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -139,11 +140,12 @@ def _write_record(path: str, record: dict) -> bool:
         # A fresh, exclusively created temporary file: never a name that an
         # existing file or link could already hold.
         fd, tmp = tempfile.mkstemp(prefix=".record-", suffix=".tmp", dir=folder)
-        try:
-            os.write(fd, json.dumps(record).encode("utf-8"))
-            flush_fd(fd)
-        finally:
-            os.close(fd)
+        # A file object, not os.write: that may store only part on a full disk and
+        # still return normally.
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(json.dumps(record).encode("utf-8"))
+            handle.flush()
+            flush_fd(handle.fileno())
         os.replace(tmp, path)
         tmp = None
         flush_dir(folder)
@@ -315,10 +317,30 @@ def _usable_ended(record, job_id: str, root: str) -> Optional[dict]:
         if job.get(key) is not None and not _is_number(job[key]):
             job[key] = None
     for key, kind in (("error", str), ("docs_topic", str), ("source_lang", str),
-                      ("warnings", list), ("setup_required", dict)):
+                      ("warnings", list), ("flagged_lines", list), ("setup_required", dict)):
         if not isinstance(job.get(key), kind):
             job.pop(key, None)
+    if "flagged_lines" in job:
+        job["flagged_lines"] = [line for line in job["flagged_lines"] if _is_flagged_line(line)]
     return {**job, "error": job.get("error"), "outputs": found, "progress": None}
+
+
+def _flag_line(job: dict, kind: str, segment: int, total: int, lang: str, detail: str) -> None:
+    """Report one line of a finished track: as fields, which the app puts into
+    the user's language, and as a sentence for the API and "More info"."""
+    job.setdefault("flagged_lines", []).append(
+        {"kind": kind, "segment": segment, "total": total, "lang": lang})
+    job.setdefault("warnings", []).append(f"Segment {segment} of the {lang} track {detail}")
+
+
+def _is_flagged_line(line) -> bool:
+    return (
+        isinstance(line, dict)
+        and line.get("kind") in ("silent", "untranslated")
+        and _is_number(line.get("segment"))
+        and _is_number(line.get("total"))
+        and isinstance(line.get("lang"), str)
+    )
 
 
 def _is_number(value) -> bool:
@@ -855,6 +877,11 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                 {**segment, "text": rows[str(segment["id"])]["text"]}
                 for segment in segments
             ]
+            for i, (segment, spoken) in enumerate(zip(segments, translated_segments)):
+                if left_untranslated(segment.get("text") or "", spoken["text"] or "",
+                                     source_lang, target_lang):
+                    _flag_line(job, "untranslated", i + 1, len(segments), target_lang,
+                               "may not be translated: it still contains the original words")
 
         if job["status"] == "cancelled":
             return
@@ -1036,10 +1063,8 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                     # no longer INVISIBLE — the job carries a warning the UI /
                     # API consumer can see instead of shipping a
                     # finished-looking track with unexplained silence.
-                    job.setdefault("warnings", []).append(
-                        f"Segment {i + 1} of the {lang} track failed to "
-                        f"synthesize and was left silent: {e}"
-                    )
+                    _flag_line(job, "silent", i + 1, total_segs, lang,
+                               f"failed to synthesize and was left silent: {e}")
                     return torch.zeros(1, int(dur * sr))
 
             try:
@@ -1102,10 +1127,8 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                 ) from e
             except Exception as e:
                 logger.warning("Batch TTS seg %d failed: %s", i, e)
-                job.setdefault("warnings", []).append(
-                    f"Segment {i + 1} of the {target_lang} track failed and was "
-                    f"left silent: {e}"
-                )
+                _flag_line(job, "silent", i + 1, total_segs, target_lang,
+                           f"failed and was left silent: {e}")
 
 
         # ── 3c. Save dubbed audio track ───────────────────────────────
@@ -1413,6 +1436,7 @@ async def _admit_retry(job_id: str, job: dict):
         "source_lang",
         "outputs",
         "warnings",
+        "flagged_lines",
         "setup_required",
         "retry_ready",
         "docs_topic",

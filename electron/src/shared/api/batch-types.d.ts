@@ -10,8 +10,10 @@ export interface BatchJob {
   started_at?: number;
   finished_at?: number;
   error?: string;
-  /** Lines left silent in a job that still finished, one sentence each. */
+  /** Lines left silent or untranslated in a job that still finished, one sentence each. */
   warnings?: string[];
+  /** The same lines as fields, to be worded in the app's language. */
+  flagged_lines?: { kind: 'silent' | 'untranslated'; segment: number; total: number; lang: string }[];
   /** Failure class from the backend taxonomy (e.g. NO_AUDIO_TRACK), for a localized message. */
   docs_topic?: string | null;
   attempts?: number;

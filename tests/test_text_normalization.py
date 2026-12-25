@@ -755,6 +755,70 @@ def test_first_of_the_month_is_an_ordinal(language, raw, expected):
     assert normalize_text(once, language) == once
 
 
+@pytest.mark.parametrize("language,raw,expected", [
+    # A period before the mark used to be left behind ("uno.º lugar").
+    ("Spanish", "quedó en 1.º lugar", "quedó en primer lugar"),
+    ("Spanish", "1.º, 2.º y 3.º.", "primero, segundo y tercero."),
+    ("Spanish", "la 2.ª vez", "la segunda vez"),
+    ("Spanish", "la 21ª edición", "la vigésima primera edición"),
+    ("Spanish", "el 1.er piso y el 3er año", "el primer piso y el tercer año"),
+    ("Spanish", "en 1.º Lugar y 1º LUGAR", "en primer Lugar y primer LUGAR"),
+    ("Spanish", "el 1.º libro y el 23.º día", "el primer libro y el vigésimo tercer día"),
+    ("Spanish", "el 2.º libro", "el segundo libro"),
+    ("Spanish", "el 1.º de mayo", "el primero de mayo"),
+    ("Spanish", "quedó 1.º ayer", "quedó primero ayer"),
+    ("Spanish", "el 1.º que llega", "el primero que llega"),
+    ("Spanish", "11.º, 12.ª y 42.º", "undécimo, duodécima y cuadragésimo segundo"),
+    ("Portuguese", "em 1º lugar", "em primeiro lugar"),
+    ("Portuguese", "o 4.º andar", "o quarto andar"),
+    ("Portuguese", "a 22ª vez", "a vigésima segunda vez"),
+    ("Portuguese", "1.º de maio", "primeiro de maio"),
+    ("Portuguese", "de 2ª a 6ª", "de segunda a sexta"),
+    ("Italian", "in 1ª classe", "in prima classe"),
+    ("Italian", "la 23.ª volta", "la ventitreesima volta"),
+    ("Italian", "al 1° posto", "al primo posto"),
+    # "3ª" is a weekday or an ordinal in Portuguese.
+    ("Portuguese", "a 3ª vez", "a terceira vez"),
+    ("Portuguese", "na 3ª-feira", "na terça-feira"),
+    ("Portuguese", "na 3ª feira", "na terça feira"),
+    ("Portuguese", "na 3ª-FEIRA e na 5ª-Feira", "na terça-FEIRA e na quinta-Feira"),
+    ("Portuguese", "em 1º Lugar", "em primeiro Lugar"),
+    ("Italian", "al 1° Posto", "al primo Posto"),
+    ("Portuguese", "toda 3ª.", "toda 3ª."),
+    ("Portuguese", "na 3ª que vem", "na 3ª que vem"),
+    ("Portuguese", "na 3ª passada", "na 3ª passada"),
+    # "º" and "°" without a period may be degrees.
+    ("Spanish", "a 30º a la sombra", "a 30º a la sombra"),
+    ("Portuguese", "faz 20º C", "faz 20º C"),
+    ("Italian", "gira di 90º", "gira di 90º"),
+    # Forms with no vetted word keep the whole token, not "cien.º".
+    ("Spanish", "el 100.º", "el 100.º"),
+    ("Spanish", "el 2.er", "el 2.er"),
+    ("Spanish", "05.º", "05.º"),
+    ("Spanish", "-1.º", "-1.º"),
+    ("Spanish", "1.º,2.º", "1.º,2.º"),
+    ("Spanish", "del 1.º-2.º", "del 1.º-2.º"),
+    ("Spanish", "del 1.º–2.º", "del 1.º–2.º"),
+    ("Spanish", "del 1.º– 2.º", "del 1.º– 2.º"),
+    ("Spanish", "del 1.º -2.º", "del 1.º -2.º"),
+    ("Spanish", "1.º–2° lugar", "1.º–2° lugar"),
+    ("Portuguese", "da 1ª- 2ª", "da 1ª- 2ª"),
+    ("Italian", "2.º–1º maggio", "2.º–1º maggio"),
+    ("Italian", "2.º–1 maggio", "2.º–1 maggio"),
+    ("Portuguese", "2.º-1 de maio", "2.º-1 de maio"),
+    # A wrapped line continues the sentence; a capital starts a new one.
+    ("Spanish", "el 1.º\npiso", "el primer\npiso"),
+    ("Spanish", "quedó 1.º\nPiso dos", "quedó primero\nPiso dos"),
+    ("Spanish", "del 1.º – 2.º", "del primero – segundo"),
+    ("Spanish", "quedó 1.º - 2.ª vez", "quedó primero - segunda vez"),
+    ("Spanish", "[voice:1.º] 1.º", "[voice:1.º] primero"),
+])
+def test_marked_ordinals(language, raw, expected):
+    once = normalize_text(raw, language)
+    assert once == expected
+    assert normalize_text(once, language) == once
+
+
 @pytest.mark.parametrize("line_break", ["\n", "\r\n", "\r", "\x0b", "\x0c", "\x85", "\u2028", "\u2029"])
 def test_every_line_break_separates_a_heading_from_the_next_line(line_break):
     raw = f"Chapitre 1{line_break}Mars approche"

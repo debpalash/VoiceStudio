@@ -1,0 +1,13 @@
+[
+  { "name": "translated", "source": "We will meet at the station tomorrow morning.", "translated": "Nos veremos en la estaci\u00f3n ma\u00f1ana por la ma\u00f1ana.", "from": "en", "to": "es", "left": false },
+  { "name": "copied whole", "source": "We will meet at the station tomorrow morning.", "translated": "We will meet at the station tomorrow morning.", "from": "en", "to": "es", "left": true },
+  { "name": "half copied, other case and marks", "source": "Hello. We will meet at the station, tomorrow.", "translated": "Hola. we will meet at the station tomorrow", "from": "en", "to": "es", "left": true },
+  { "name": "four words are not enough", "source": "He said see you later alligator to me.", "translated": "Me dijo see you later alligator.", "from": "en", "to": "es", "left": false },
+  { "name": "a kept title", "source": "I read The Lord of the Rings Return King twice.", "translated": "Le\u00ed The Lord Of The Rings Return King dos veces.", "from": "en", "to": "es", "left": false },
+  { "name": "numbers", "source": "Call 555 0100 22 33 44 now.", "translated": "Llama al 555 0100 22 33 44 ahora.", "from": "en", "to": "es", "left": false },
+  { "name": "a copied sentence after a kept title", "source": "The Lord Of The Rings is great and we all like it.", "translated": "The Lord Of The Rings es genial and we all like it", "from": "en", "to": "es", "left": true },
+  { "name": "near languages", "source": "Dobro jutro svima koji nas danas gledaju.", "translated": "Dobro jutro svima koji nas danas gledaju.", "from": "hr", "to": "sr-RS", "left": false },
+  { "name": "unknown source language", "source": "We will meet at the station tomorrow.", "translated": "We will meet at the station tomorrow.", "from": null, "to": "es", "left": true },
+  { "name": "accents and apostrophes", "source": "Aujourd\u2019hui l\u2019\u00e9t\u00e9 est d\u00e9j\u00e0 tr\u00e8s chaud ici.", "translated": "aujourd\u2019hui l\u2019\u00e9t\u00e9 est d\u00e9j\u00e0 tr\u00e8s chaud", "from": "fr", "to": "en", "left": true },
+  { "name": "empty", "source": "", "translated": "", "from": "en", "to": "es", "left": false }
+]

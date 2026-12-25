@@ -138,6 +138,7 @@ class IndexTTS2Backend(SubprocessBackend):
     above the upstream 100M-MAU or RMB 1B annual-revenue thresholds.
     """
 
+    asks_hub_when_loading = True
     id = "indextts2"
     display_name = "IndexTTS 2.5 (multilingual emotion-controlled cloning)"
     supports_voice_design = False  # requires ref audio for timbre
