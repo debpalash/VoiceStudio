@@ -1,6 +1,7 @@
 import atexit
 import importlib.abc
 import importlib.machinery
+import logging
 import os
 import shutil
 import sys
@@ -48,7 +49,9 @@ if not os.environ.get("OMNIVOICE_DATA_DIR") or _inherited_auto_dir:
     os.environ[_AUTO_DATA_DIR] = os.environ["OMNIVOICE_DATA_DIR"]
     os.environ[_AUTO_DATA_PID] = str(os.getpid())
     # Made here, so removed here: each run used to leave its folder behind.
+    # The log file closes first: Windows cannot delete one that is still open.
     atexit.register(shutil.rmtree, os.environ["OMNIVOICE_DATA_DIR"], ignore_errors=True)
+    atexit.register(logging.shutdown)  # runs before the line above
 # Same story for the durable per-user env file (~/.config/omnivoice/env):
 # `main.py` loads it with override=True at import, so a TestClient importing
 # the app mid-suite would inject the developer's real TRANSLATE_* / key vars
