@@ -66,6 +66,7 @@ from typing import Callable, Iterable, NamedTuple, Optional
 from core.config import DATA_DIR, get_engines_dir
 from core.contained_subprocess import OwnedPopen, WindowsJobPopen, spawn_owned
 from engines import ace_music
+from engines._pth_ascii import make_pth_files_ascii
 
 logger = logging.getLogger("omnivoice.sidecar_install")
 
@@ -2574,6 +2575,10 @@ def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
     # ``uv venv`` refuses any existing folder, so a leftover from an interrupted
     # install has to go first or every later attempt fails the same way.
     if os.path.lexists(venv_dir):
+        # An install from a folder with non-English characters could leave a
+        # Python that cannot start; repair it instead of failing the check below.
+        if venv_dir.resolve() == checkout.resolve() / ".venv":  # not a user's linked one
+            make_pth_files_ascii(venv_dir)
         broken = _venv_broken(venv_dir)
         if not broken and _existing_venv_compatible(spec, py):
             step["state"] = "done"
@@ -2722,6 +2727,7 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
                 "long-path support (the LongPathsEnabled setting) and re-run."
             )
         raise _StepError(f"uv pip install failed (exit {rc}).", hint)
+    make_pth_files_ascii(checkout / ".venv")
     _job_step(job, "install_deps")["detail"] = "dependencies installed"
 
 
