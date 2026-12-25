@@ -305,7 +305,7 @@ def _sync_job_segments(job: dict, req: DubRequest) -> None:
     if req.timing_strategy == "narration":
         captions = req.model_copy(update={"segments": req.caption_segments, "segment_ids": req.caption_segment_ids, "timing_strategy": "concise"})
         _sync_job_segments(job, captions)
-        originals = {str(row.get("id")): row for row in job.get("segments", [])}
+        originals = {str(row.get("id")): row for row in (job.get("segments") or [])}
         blocks = []
         for index, segment in enumerate(req.segments):
             row = segment.model_dump()
