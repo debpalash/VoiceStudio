@@ -1,4 +1,4 @@
-import { CheckIcon, PlayIcon } from 'lucide-react';
+import { CheckIcon, DownloadIcon, PlayIcon } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { apiJson, apiPath, describeError } from '@/lib/api/client';
+import { saveExport } from '@/lib/export-history';
 
 type ClipTakes = {
   revision: number;
@@ -47,7 +48,11 @@ export function DubClipTakes({
       void list.refetch();
     },
   });
-  const error = choose.error || list.error;
+  const save = useMutation({
+    mutationFn: (take: string) =>
+      saveExport(apiPath(path + '/' + take), `${cue}_${language}.wav`),
+  });
+  const error = choose.error || save.error || list.error;
   return (
     <Dialog
       open
@@ -93,6 +98,18 @@ export function DubClipTakes({
                       onClick={() => setPlaying(take)}
                     >
                       <PlayIcon />
+                    </Button>
+                  )}
+                  {take && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t('clone.download') + ' · ' + label}
+                      title={t('clone.download')}
+                      disabled={save.isPending}
+                      onClick={() => save.mutate(take)}
+                    >
+                      <DownloadIcon />
                     </Button>
                   )}
                 </div>

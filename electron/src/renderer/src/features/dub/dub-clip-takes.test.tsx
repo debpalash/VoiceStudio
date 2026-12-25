@@ -4,6 +4,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { DubClipTakes } from './dub-clip-takes';
 
 const request = vi.hoisted(() => vi.fn());
+const saveExport = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/export-history', () => ({ saveExport }));
 vi.mock('@/lib/api/client', () => ({
   apiJson: request,
   apiPath: (path: string) => path,
@@ -43,4 +45,28 @@ it('auditions a previous take, pins it for ZIP, and restores following the publi
   const latest = screen.getByRole('button', { name: 'dub.clip_latest' });
   fireEvent.click(latest);
   await waitFor(() => expect(latest).toHaveAttribute('aria-pressed', 'true'));
+});
+
+it('saves one take of one line, and says why when it cannot', async () => {
+  request.mockResolvedValue({
+    revision: 9,
+    selected: null,
+    takes: ['new', 'old'],
+    times: { new: 20, old: 10 },
+  });
+  saveExport.mockResolvedValueOnce({ canceled: false }).mockRejectedValueOnce('disk full');
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DubClipTakes job="project" cue="a" language="fr" close={() => {}} />
+    </QueryClientProvider>,
+  );
+  const [, older] = await screen.findAllByRole('button', { name: /clone.download/ });
+  fireEvent.click(older);
+  await waitFor(() =>
+    expect(saveExport).toHaveBeenCalledWith('/dub/clip-takes/project/fr/a/old', 'a_fr.wav'),
+  );
+  await waitFor(() => expect(older).toBeEnabled());
+  expect(screen.queryByRole('alert')).toBeNull();
+  fireEvent.click(older);
+  expect(await screen.findByRole('alert')).toHaveTextContent('disk full');
 });
