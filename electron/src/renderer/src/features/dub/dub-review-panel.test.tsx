@@ -99,6 +99,12 @@ it.each([
   expect(lists.untranslated).toHaveLength(1);
 });
 
+it('does not take a copied sentence that ends in a name for a title', () => {
+  const text = 'We are flying to London.';
+  const row = line('a', 0, { text, text_original: text, translations: { es: text } });
+  expect(reviewItems(session([row]), 'es', {}).untranslated).toHaveLength(1);
+});
+
 it('finds a copied stretch that starts inside a shorter match', () => {
   const text = 'The train is coming very soon.';
   const row = line('a', 0, {

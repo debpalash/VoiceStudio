@@ -9,17 +9,12 @@ const NEAR_TWINS = [
 ];
 
 const RUN = 5;
-const LONGEST_TITLE = 10;
 const base = (code: string) => code.toLowerCase().split(/[-_]/)[0];
 const words = (text: string) => text.match(/[\p{L}\p{M}\p{N}'’]+/gu) ?? [];
 
-const capital = (word: string) => /^[\p{Lu}\p{Lt}]/u.test(word);
-
-/** A kept name or title: mostly capitals, or short with a capital at both ends. */
-function readsAsTitle(shared: string[]): boolean {
-  if (shared.filter((word) => !capital(word) && /^\p{L}/u.test(word)).length < 3) return true;
-  return shared.length <= LONGEST_TITLE && capital(shared[0]) && capital(shared[shared.length - 1]);
-}
+/** A kept name or title: at least half its words start with a capital. */
+const readsAsTitle = (shared: string[]) =>
+  shared.filter((word) => /^[\p{Lu}\p{Lt}]/u.test(word)).length * 2 >= shared.length;
 
 /**
  * True when a "translation" still carries a stretch of the source.
