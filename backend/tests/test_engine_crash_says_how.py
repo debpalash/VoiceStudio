@@ -1,5 +1,6 @@
 """When an engine's process dies mid-request, the error says how it ended."""
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -37,7 +38,7 @@ def test_the_error_says_how_the_engine_ended(how, expected, tmp_path, monkeypatc
         display_name = "Dying (test)"
         sample_rate = 24000
         supported_languages = ["en"]
-        venv_python = classmethod(lambda cls: sys.executable)
+        venv_python = classmethod(lambda cls: Path(sys.executable))
         sidecar_script = classmethod(lambda cls: script)
         is_available = classmethod(lambda cls: (True, "ready"))
 
