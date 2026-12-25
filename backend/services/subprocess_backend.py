@@ -46,6 +46,7 @@ import json
 import logging
 import math
 import os
+import signal
 import struct
 import subprocess
 import sys
@@ -112,8 +113,7 @@ _EXIT_MEANINGS = {
     -9: _KILLED,  # SIGKILL
     137: _KILLED,  # the same, reported by a container or shell
     -11: _CRASHED,  # SIGSEGV
-    -7: _CRASHED,  # SIGBUS on Linux
-    -10: _CRASHED,  # SIGBUS on macOS
+    -getattr(signal, "SIGBUS", 7): _CRASHED,  # numbered differently per system
     -6: _CRASHED,  # SIGABRT
     -4: _UNSUPPORTED,  # SIGILL
     0xC0000005: _CRASHED,  # access violation

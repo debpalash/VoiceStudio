@@ -60,3 +60,12 @@ def test_a_process_still_closing_down_is_reported_without_a_code():
             return None
 
     assert SubprocessBackend._exit_code(SimpleNamespace(_proc=Closing())) is None
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no signals")
+def test_only_this_systems_bus_error_counts_as_a_crash():
+    import signal
+
+    meanings = subprocess_backend._EXIT_MEANINGS
+    assert meanings[-signal.SIGBUS] == subprocess_backend._CRASHED
+    assert -signal.SIGUSR1 not in meanings

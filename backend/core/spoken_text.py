@@ -9,19 +9,19 @@ from __future__ import annotations
 
 import collections
 import re
+from itertools import chain
 
 HIDDEN = "(line hidden: it repeats your text)"
 
 _KEY_RE = re.compile(r"(^|_)(text|instruct|prompt|lyrics|caption)$")
 _NOT_LETTERS = re.compile(r"[\W_]+")
+_WORD = re.compile(r"[^\W_]+")
 _SENTENCE_END = re.compile(r"[.!?;:,\n\u3002\uff01\uff1f\uff1b\uff0c\u3001]+")
 # Long enough that ordinary log wording rarely matches. A Chinese, Japanese or
 # Korean character carries about a word's meaning, so fewer are needed.
 _RUN = 12
 _WIDE_RUN = 4
 _MIN_SHORT_LETTERS = 6
-_NUMBER = r"\S+(?:\s+\S+){0,5}?"
-_MAX_NUMBERS = 2
 # How the engines we install introduce the text itself. Certain, so no
 # comparison is needed however little of the text there is.
 _LABEL_RE = re.compile(
@@ -49,41 +49,70 @@ def _runs(text: str) -> set[str]:
     return runs
 
 
-def _sentence_pattern(words: list[str]) -> re.Pattern | None:
-    """Find a sentence inside a line, with its numbers perhaps spelled out.
+class _Sentence:
+    """A sentence to look for in a line, with its numbers perhaps spelled out.
 
-    None when it is too ordinary ("No.") to tell from an engine's own wording.
+    Kept as blocks of ordinary words. Between two blocks stood a number, which
+    may have become many words. Checked in one pass over the line per block.
     """
-    parts, letters, numbers = [], 0, 0
-    for word in words:
-        if any(ch.isdigit() for ch in word):
-            # Neighbouring numbers share one gap, and a few gaps are enough:
-            # each one multiplies the work on a line that does not match.
-            if parts and parts[-1] == _NUMBER:
+
+    def __init__(self, words: list[str]) -> None:
+        self.blocks: list[list[str]] = [[]]
+        self.gaps: list[int] = []  # most words the number before block i + 1 can take
+        leading = 0
+        for word in words:
+            digits = sum(ch.isdigit() for ch in word)
+            if not digits:
+                self.blocks[-1].append(word)
                 continue
-            if numbers == _MAX_NUMBERS:
-                break
-            parts.append(_NUMBER)
-            numbers += 1
-        else:
-            parts.append(re.escape(word))
-            letters += len(_letters(word))
-    if len(words) < 2 or letters < _MIN_SHORT_LETTERS:
-        return None
-    return re.compile(r"(?<!\w)" + r"\s+".join(parts) + r"(?!\w)")
+            room = 2 + 3 * digits  # "seventy seven thousand" for 77000
+            if self.blocks[-1]:
+                self.blocks.append([])
+                self.gaps.append(room)
+            elif self.gaps:
+                self.gaps[-1] += room
+            else:
+                leading = 1
+        if not self.blocks[-1] and self.gaps:
+            self.blocks.pop()
+            self.gaps.pop()
+        self.first = leading
+        self.needed = {word for block in self.blocks for word in block}
+        # Too ordinary ("No.") to tell from an engine's own wording.
+        self.ordinary = len(words) < 2 or sum(map(len, chain(*self.blocks))) < _MIN_SHORT_LETTERS
+
+    def is_in(self, line: list[str], line_words: set[str]) -> bool:
+        if self.ordinary or not self.needed <= line_words:
+            return False
+        ends: list[int] = []
+        for number, block in enumerate(self.blocks):
+            size = len(block)
+            found, last, waiting = [], -1, iter(ends)
+            upcoming = next(waiting, None)
+            for at in range(self.first if number == 0 else 0, len(line) - size + 1):
+                # The nearest earlier end leaves the smallest gap.
+                while upcoming is not None and upcoming < at:
+                    last, upcoming = upcoming, next(waiting, None)
+                if number and (last < 0 or at - last > self.gaps[number - 1]):
+                    continue
+                if line[at:at + size] == block:
+                    found.append(at + size)
+            if not found:
+                return False
+            ends = found
+        return True
 
 
-def _short_sentences(text: str) -> dict[str, re.Pattern | None]:
+def _sentences(text: str) -> dict[str, _Sentence]:
     """Sentences the runs can miss: short ones, and those broken up by numbers."""
     found = {}
-    whole = _letters(text)
-    if 0 < len(whole) < _RUN:
-        found[whole] = None  # "No. Yes." printed as one line
     for part in _SENTENCE_END.split(text):
-        words = part.casefold().split()
-        letters = _letters("".join(words))
+        letters = _letters(part)
         if 0 < len(letters) < _RUN or any(ch.isdigit() for ch in letters):
-            found[letters] = _sentence_pattern(words)
+            found[letters] = _Sentence(_WORD.findall(part.casefold()))
+    whole = _letters(text)
+    if 0 < len(whole) < _RUN:  # "No. Yes." printed as one line
+        found.setdefault(whole, _Sentence(_WORD.findall(text.casefold())))
     return found
 
 
@@ -110,7 +139,7 @@ class SpokenText:
         if texts:
             self._requests.append((
                 frozenset().union(*map(_runs, texts)),
-                {k: v for text in texts for k, v in _short_sentences(text).items()},
+                {k: v for text in texts for k, v in _sentences(text).items()},
             ))
 
     def hide(self, line: str) -> str:
@@ -122,11 +151,12 @@ class SpokenText:
             return HIDDEN
         runs = _runs(line)
         letters = _letters(line)
-        folded = line.casefold()
+        words = _WORD.findall(line.casefold())
+        line_words = set(words)
         fault = _FAULT_RE.search(line)
         for known_runs, sentences in requests:
             if not runs.isdisjoint(known_runs) or letters in sentences:
                 return HIDDEN
-            if not fault and any(p.search(folded) for p in sentences.values() if p):
+            if not fault and any(s.is_in(words, line_words) for s in sentences.values()):
                 return HIDDEN
         return line

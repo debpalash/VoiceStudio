@@ -66,6 +66,9 @@ def test_a_short_sentence_with_its_number_spelled_out_is_hidden(line):
     ("I have 123 cats.", "[chunk 1] I have one hundred twenty-three cats"),
     ("I have 3 cats, 2 dogs and 14 red hens.", "I have three cats"),
     ("No. Yes.", "No. Yes."),
+    ("call 1234 5678 now", "call one thousand two hundred thirty-four five thousand six hundred seventy-eight now"),
+    ("1 a 2 a 3 a 4 a 5 go home", "one a two a three a four a five go home"),
+    ("Flight 7 leaves at 9", "synthesis: flight seven leaves at nine"),
 ])
 def test_text_broken_up_by_numbers_or_full_stops_is_hidden(text, line):
     assert _known(text=text).hide(line) == HIDDEN
@@ -83,6 +86,7 @@ def test_a_one_word_text_is_hidden_when_the_engine_prints_it():
     ("No such file.", "FileNotFoundError: [Errno 2] No such file or directory: 'model.bin'"),
     ("Out of memory!", "torch.OutOfMemoryError: CUDA out of memory."),
     ("3 of 4", "loaded 2 of 9 shards"),
+    ("Loading 3 cats", "loading weights for the model, then the tokenizer and all of its cats"),
 ])
 def test_everyday_words_do_not_hide_a_fault(text, line):
     assert _known(text=text).hide(line) == line
@@ -101,7 +105,7 @@ def test_a_restarted_engine_starts_with_nothing_to_hide():
 
 
 def test_a_long_text_does_not_slow_engine_output():
-    spoken = _known(text=" ".join(f"word{i}" for i in range(20_000)) + ". See you soon." * 200)
+    spoken = _known(text=" ".join(f"word{i}" for i in range(20_000)) + ". Room 5 is ready." * 200 + " See you soon." * 200)
     started = time.perf_counter()
     for i in range(2_000):
         spoken.hide(f"step {i} of 2000 finished in 0.25 seconds")
