@@ -1,6 +1,8 @@
 """KittenTTS and WhisperX print the user's words; the desktop saves our output."""
+import builtins
 import threading
-from types import SimpleNamespace
+from pathlib import Path
+from types import FunctionType, SimpleNamespace
 
 import numpy as np
 import pytest
@@ -23,7 +25,8 @@ def test_kittentts_does_not_print_the_text(monkeypatch, capsys):
     assert "private" not in capsys.readouterr().out
 
 
-def test_whisperx_does_not_print_words_it_cannot_align(monkeypatch, capsys):
+@pytest.mark.parametrize("path", ["after another engine", "WhisperX itself"])
+def test_whisperx_does_not_print_words_it_cannot_align(path, monkeypatch, capsys):
     pytest.importorskip("whisperx")
     torch = pytest.importorskip("torch")
     from services import asr_backend
@@ -32,7 +35,6 @@ def test_whisperx_does_not_print_words_it_cannot_align(monkeypatch, capsys):
     said = []
     monkeypatch.setitem(vars(alignment), "print", lambda *a, **k: said.append(a))
     aligner = (torch.nn.Identity(), {"language": "en", "dictionary": {"a": 0}, "type": "huggingface"})
-    monkeypatch.setattr(asr_backend, "load_align_model", lambda *a, **k: aligner)
     # Starts after the audio ends, so WhisperX cannot align it and says so.
     line = {"start": 5.0, "end": 6.0, "text": "a private sentence"}
     audio = np.zeros(16000, dtype=np.float32)
@@ -40,19 +42,42 @@ def test_whisperx_does_not_print_words_it_cannot_align(monkeypatch, capsys):
     alignment.align([line], *aligner, audio, "cpu")
     assert "private" in str(said), "WhisperX no longer prints this; pick another case"
     said.clear()
-    assert asr_backend.forced_align([line], audio, "en", device="cpu")[0]["text"] == line["text"]
+    if path == "after another engine":
+        monkeypatch.setattr(asr_backend, "load_align_model", lambda *a, **k: aligner)
+        kept = asr_backend.forced_align([line], audio, "en", device="cpu")
+    else:
+        engine = asr_backend.WhisperXBackend()
+        engine._device = "cpu"
+        monkeypatch.setattr(engine, "_ensure_asr", lambda *a, **k: None)
+        monkeypatch.setattr(engine, "_get_align", lambda language: aligner)
+        engine._asr = SimpleNamespace(
+            transcribe=lambda *a, **k: {"language": "en", "segments": [dict(line)]})
+        monkeypatch.setattr(asr_backend, "_decode_audio_16k_mono", lambda *a, **k: audio)
+        kept = engine.transcribe("speech.wav")["segments"]
+    assert kept[0]["text"] == line["text"]
     assert not said
+
+
+def test_nothing_goes_around_the_quiet_aligner():
+    from services import asr_backend
+
+    source = Path(asr_backend.__file__).read_text(encoding="utf-8")
+    assert source.count("whisperx.align(") == 1
 
 
 def test_only_the_library_goes_quiet(capsys):
     from core.spoken_text import silence_prints
 
-    scope: dict = {}
-    exec("def speak(text):\n    print(text)\n", scope)
-    silence_prints(scope["speak"])
+    def written_elsewhere(text):
+        print(text)
+
+    speak = FunctionType(written_elsewhere.__code__, {"__builtins__": builtins})
+    speak("before")
+    assert capsys.readouterr().out == "before\n"
+    silence_prints(speak)
     silence_prints(None)
     other = threading.Thread(target=print, args=("still here",))
     other.start()
-    scope["speak"]("my private sentence")
+    speak("my private sentence")
     other.join()
     assert capsys.readouterr().out.strip() == "still here"

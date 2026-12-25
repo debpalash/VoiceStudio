@@ -910,6 +910,21 @@ def release_align_models() -> bool:
     return released
 
 
+def _whisperx_align(*args, **kwargs) -> dict:
+    """The only way to WhisperX's aligner: it prints the words of each line it
+    cannot align, and the desktop app saves what we print."""
+    import whisperx
+
+    from core.spoken_text import silence_prints
+
+    # ``whisperx.align`` is only a wrapper; the printing module is behind it.
+    with contextlib.suppress(ImportError):
+        from whisperx.alignment import align
+
+        silence_prints(align)
+    return whisperx.align(*args, **kwargs)
+
+
 def forced_align(segments: list, audio, language_code: str, device: str | None = None) -> list:
     """Snap word boundaries to the audio with wav2vec2 forced alignment.
 
@@ -954,17 +969,7 @@ def forced_align(segments: list, audio, language_code: str, device: str | None =
             if pipeline_error(dev):
                 return segments
             prepare_audio_imports()
-            import whisperx
-
-            from core.spoken_text import silence_prints
-
-            # Prints the words of each line it cannot align. ``whisperx.align``
-            # is only a wrapper, so go to the module that does the printing.
-            with contextlib.suppress(ImportError):
-                from whisperx.alignment import align as align_words
-
-                silence_prints(align_words)
-            result = whisperx.align(
+            result = _whisperx_align(
                 segments, model_a, metadata, audio, dev, return_char_alignments=False,
             )
             return result.get("segments", segments)
@@ -1418,7 +1423,6 @@ class WhisperXBackend(ASRBackend):
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, task: str = "transcribe") -> dict:
         self._ensure_asr()
-        import whisperx  # used for whisperx.align() below
         logger.info("whisperx transcribing %s (word_timestamps=%s)", audio_path, word_timestamps)
         # Decode via VoiceStudio's validated ffmpeg, NOT whisperx.load_audio's bare
         # "ffmpeg" PATH lookup which yields [WinError 193] -> "no segments" on
@@ -1453,7 +1457,7 @@ class WhisperXBackend(ASRBackend):
             if align is not None:
                 model_a, metadata = align
                 try:
-                    result = whisperx.align(
+                    result = _whisperx_align(
                         result["segments"], model_a, metadata, audio,
                         self._device, return_char_alignments=False,
                     )
