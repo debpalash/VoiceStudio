@@ -31,7 +31,7 @@ const session = (segments: DubSegment[], extra: Partial<DubSession> = {}) =>
   ({
     jobId: 'job',
     segments,
-    sourceLanguage: 'English',
+    sourceLanguage: '',
     sourceLang: 'en',
     target: 'es',
     ...extra,
@@ -73,6 +73,11 @@ it('lists a line the translator copied instead of translating', () => {
         'Buenas noches. Los científicos han confirmado que la señal se repite.',
       ),
       translated(
+        'long title',
+        'I read The Lion, the Witch and the Wardrobe.',
+        'Leí The Lion, the Witch and the Wardrobe.',
+      ),
+      translated(
         'title',
         'I read The Lord of the Rings twice.',
         'Leí The Lord of the Rings dos veces.',
@@ -97,7 +102,8 @@ it.each([
 it('does not doubt languages that really share phrases', () => {
   const same = 'on je danas došao kući rano';
   const row = line('a', 0, { text: same, text_original: same, translations: { sr: same } });
-  const croatian = { sourceLanguage: 'Croatian', sourceLang: 'hr' } as Partial<DubSession>;
+  // Chosen by hand after a subtitle import, so nothing was detected.
+  const croatian = { sourceLanguage: 'hr', sourceLang: '' } as Partial<DubSession>;
   expect(reviewItems(session([row], croatian), 'sr', {}).untranslated).toEqual([]);
 });
 

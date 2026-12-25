@@ -18,6 +18,7 @@ import { dubSegmentIssues } from './dub-issue-state';
 import { leftUntranslated } from './dub-left-untranslated';
 import { dubReview, isReviewed, reviewScope } from './dub-review';
 import { DubPanelHeader } from './dub-panel-header';
+import { dubSourceLanguage } from './source-language';
 
 export type ReviewFilter = 'issues' | 'untranslated' | 'unchecked';
 const FILTERS: ReviewFilter[] = ['issues', 'untranslated', 'unchecked'];
@@ -65,7 +66,7 @@ export function reviewItems(
         leftUntranslated(
           segment.text_original ?? '',
           segment.translations?.[code] ?? segment.text,
-          session.sourceLang,
+          dubSourceLanguage(session.sourceLanguage, session.sourceLang),
           code,
         ))
     )
