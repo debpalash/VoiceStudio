@@ -382,6 +382,7 @@ from core.logging_filter import (  # noqa: E402
     install_access_log_filter,
     install_asyncio_transport_filter,
     install_redaction_filter,
+    install_user_text_filter,
 )
 # Request URLs reach the crash log and the runtime log, and the query string can
 # carry a credential (`?api_key=`, `?pin=`, `?ws_ticket=`). One scrubber owns that
@@ -391,6 +392,7 @@ from core.scrub import scrub_text  # noqa: E402
 install_redaction_filter()
 install_access_log_filter()
 install_asyncio_transport_filter()
+install_user_text_filter()
 
 # Anonymous Hub requests can produce noisy advisory messages during startup.
 logging.getLogger("huggingface_hub.utils._http").setLevel(logging.ERROR)
