@@ -101,10 +101,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
       : t('stories.clearConfirm', { count: resetEntryCount });
   const set = (value: Parameters<typeof editLongform>[1]) => editLongform(mode, value);
   const history = useStoryHistory(draft, set, mode === 'stories' && !locked);
-  const usable =
-    mode === 'audiobook'
-      ? draft.script.trim().length > 0
-      : storyHasSpeech(draft);
+  const usable = mode === 'audiobook' ? draft.script.trim().length > 0 : storyHasSpeech(draft);
   const castReady = names.every(
     (name) =>
       !castVoice(draft.voiceCast, name) ||
@@ -495,8 +492,14 @@ export function LongformPage({ mode }: { mode: Mode }) {
               />
             )}
             {draft.output && (
-              <StorySoundtrack key={draft.output} draft={draft} mode={mode} timeline={storyTiming}
-                disabled={locked} onBusy={setImporting} />
+              <StorySoundtrack
+                key={draft.output}
+                draft={draft}
+                mode={mode}
+                timeline={storyTiming}
+                disabled={locked}
+                onBusy={setImporting}
+              />
             )}
             <p className="px-1 text-xs text-muted-foreground tabular-nums">
               {t('audiobook.stats', {
