@@ -164,12 +164,18 @@ def _split(sentencizer, text: str) -> list[str]:
 
 
 def install() -> None:
-    """Make Argos split sentences this way. Safe to call before every translation."""
-    from argostranslate import sbd
+    """Make Argos split sentences this way. Safe to call before every translation.
 
-    splitter = getattr(sbd, "StanzaSentencizer", None)
-    if splitter is not None and hasattr(splitter, "lazy_pipeline"):
-        splitter.split_sentences = _split
+    Never raises: a package laid out differently keeps its own way.
+    """
+    try:
+        from argostranslate import sbd
+
+        splitter = getattr(sbd, "StanzaSentencizer", None)
+        if splitter is not None and hasattr(splitter, "lazy_pipeline"):
+            splitter.split_sentences = _split
+    except Exception as exc:  # noqa: BLE001 - an improvement must not stop a translation
+        logger.warning("Argos keeps its own sentence splitter (%s)", type(exc).__name__)
 
 
 def prepare_pack(package) -> None:

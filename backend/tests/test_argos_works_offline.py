@@ -211,6 +211,13 @@ def test_installing_a_pack_prepares_it(argos, monkeypatch):
     translation_engines._prepare_argos_packs({("en", "es")})
 
 
+def test_an_argos_without_that_splitter_still_translates(monkeypatch, caplog):
+    monkeypatch.setitem(sys.modules, "argostranslate", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "argostranslate.sbd", None)
+    argos_sentences.install()
+    assert "keeps its own sentence splitter" in caplog.text
+
+
 def test_it_fits_the_argos_we_ship():
     sbd = pytest.importorskip("argostranslate.sbd")
     argos_sentences.install()
