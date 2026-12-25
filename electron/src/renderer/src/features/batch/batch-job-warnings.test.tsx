@@ -48,14 +48,16 @@ it('words each line in the language of the app', () => {
     flagged_lines: [
       { kind: 'silent', segment: 3, total: 9, lang: 'es' },
       { kind: 'untranslated', segment: 4, total: 9, lang: 'es' },
+      { kind: 'cut', segment: 5, total: 9, lang: 'es' },
     ],
   });
-  expect(screen.getByText(/dub\.review_issues/)).toHaveTextContent('2');
-  const [silent, copied] = screen.getAllByRole('listitem', { hidden: true });
+  expect(screen.getByText(/dub\.review_issues/)).toHaveTextContent('3');
+  const [silent, copied, cut] = screen.getAllByRole('listitem', { hidden: true });
   expect(silent).toHaveTextContent('batch.seg {"current":3,"total":9} · ES · batch.status_failed');
   expect(copied).toHaveTextContent(
     'batch.seg {"current":4,"total":9} · ES · dub.review_untranslated',
   );
+  expect(cut).toHaveTextContent('batch.seg {"current":5,"total":9} · ES · dub.issue_timing');
 });
 
 it('adds nothing to a video that is whole, or from an older backend', () => {

@@ -13,7 +13,8 @@ Add to Queue stays at the bottom of the pane while the file list scrolls.
 Active, Completed and Failed views poll backend jobs. Progress shows backend stages
 and percentages. Active jobs can be cancelled; finished records require an inline
 confirmation before deletion. A finished video with lines the engine could not speak,
-or that still contain the original words after translation, is marked Needs attention
+that still contain the original words after translation, or whose speech is longer
+than their place in the video and is cut off there, is marked Needs attention
 and lists them. Completed language outputs use the native save dialog.
 Reloading the renderer reads existing jobs and never re-enqueues them. Jobs that
 have not finished survive a quit, crash or update restart: each keeps a small
