@@ -85,8 +85,9 @@ _jobs: dict = {}                   # job_id → status dict
 
 _RECORD_SUFFIX = ".queued.json"
 _ENDED_SUFFIX = ".ended.json"
-# Speech lost at the end of a line that is worth reporting; less is a fading sound.
-_CUT_SPEECH_S = 0.15
+# Speech lost at the end of a line that is worth reporting. In real dubs the last
+# word was still heard whole with 0.2 s missing, and lost with 0.8 s.
+_CUT_SPEECH_S = 0.3
 # Settings needed to run a job again; progress and results are rebuilt.
 _RECORD_FIELDS = (
     "id", "filename", "video_path", "langs", "voice_id", "preserve_bg",

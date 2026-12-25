@@ -152,7 +152,7 @@ def test_a_line_the_translator_copied_is_reported(translate_module, batch_env, f
 
 
 @pytest.mark.usefixtures("asr_model_installed")
-@pytest.mark.parametrize("speech_s, flagged", [(1.6, ["cut"]), (0.8, []), (1.05, []), (0, [])])
+@pytest.mark.parametrize("speech_s, flagged", [(1.6, ["cut"]), (0.8, []), (1.2, []), (0, [])])
 def test_speech_cut_off_at_the_end_of_its_place_is_reported(
     batch_env, fake_engine, monkeypatch, speech_s, flagged,
 ):
