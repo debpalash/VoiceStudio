@@ -153,3 +153,14 @@ def venv_can_import(
         )
         return "no"
     return "yes"
+
+
+def uv_venv_argv(uv: str, venv_dir: Path, *args: str) -> list[str]:
+    """The ``uv venv`` command for an engine that sets itself up on first use.
+
+    ``uv venv`` refuses any existing folder, so one interrupted download made
+    every later attempt fail with "already exists". Keep what is there: the
+    install that follows completes it, and a good environment that failed one
+    probe (a virus scan, say) is not downloaded again.
+    """
+    return [uv, "venv", "--allow-existing", *args, str(venv_dir)]

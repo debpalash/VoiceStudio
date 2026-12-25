@@ -134,7 +134,11 @@ def _tree_digest(root: Path) -> str | None:
 
 
 def _windows_owned_by_me(path: Path) -> bool | None:
-    """Whether the current user owns ``path`` (Windows); ``None`` if unknown."""
+    """Whether ``path`` is the current user's (Windows); ``None`` if unknown.
+
+    The Administrators group counts too: Windows makes it the owner of what an
+    app run as administrator creates, and no ordinary user can assign it.
+    """
     try:
         import ctypes.wintypes
 
@@ -161,6 +165,8 @@ def _windows_owned_by_me(path: Path) -> bool | None:
         advapi32.GetTokenInformation.restype = wintypes.BOOL
         advapi32.EqualSid.argtypes = [LPVOID, LPVOID]
         advapi32.EqualSid.restype = wintypes.BOOL
+        advapi32.IsWellKnownSid.argtypes = [LPVOID, ctypes.c_int]
+        advapi32.IsWellKnownSid.restype = wintypes.BOOL
         kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         kernel32.CloseHandle.restype = wintypes.BOOL
         kernel32.LocalFree.argtypes = [LPVOID]
@@ -173,6 +179,8 @@ def _windows_owned_by_me(path: Path) -> bool | None:
         ) != 0:
             return None
         try:
+            if advapi32.IsWellKnownSid(owner, 26):  # WinBuiltinAdministratorsSid
+                return True
             token = wintypes.HANDLE()
             # TOKEN_QUERY = 0x0008
             if not advapi32.OpenProcessToken(

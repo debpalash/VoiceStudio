@@ -308,6 +308,7 @@ def test_startup_starts_the_test_before_the_gpu_is_used():
     assert overrides and min(overrides) < min(calls)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="reads /proc, and a card folder name has colons")
 def test_a_replacement_nvidia_card_is_tested_again(monkeypatch, tmp_path):
     from core import gpu_self_test
 
