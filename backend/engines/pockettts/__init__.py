@@ -64,6 +64,7 @@ if TYPE_CHECKING:
 class PocketTTSBackend(SubprocessBackend):
     """Kyutai PocketTTS in a killable, CPU-only sidecar process."""
 
+    asks_hub_when_loading = True
     id = "pockettts"
     honours_speed = False  # generate() never reads speed
     requires_hf_auth = True
