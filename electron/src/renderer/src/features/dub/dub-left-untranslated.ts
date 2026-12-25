@@ -51,9 +51,10 @@ export function leftUntranslated(
     )
       end += 1;
     const shared = result.slice(start, end);
-    if (shared.length >= RUN && !readsAsTitle(shared)) return true;
+    if (shared.length < RUN) continue;
+    if (!readsAsTitle(shared)) return true;
     // Judge a shared stretch as a whole, never its middle.
-    start = Math.max(start, end - 1);
+    start = end - 1;
   }
   return false;
 }

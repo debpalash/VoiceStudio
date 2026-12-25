@@ -99,6 +99,16 @@ it.each([
   expect(lists.untranslated).toHaveLength(1);
 });
 
+it('finds a copied stretch that starts inside a shorter match', () => {
+  const text = 'The train is coming very soon.';
+  const row = line('a', 0, {
+    text,
+    text_original: 'I missed the train. Another train is coming very soon.',
+    translations: { es: text },
+  });
+  expect(reviewItems(session([row]), 'es', {}).untranslated).toHaveLength(1);
+});
+
 it('does not doubt languages that really share phrases', () => {
   const same = 'on je danas došao kući rano';
   const row = line('a', 0, { text: same, text_original: same, translations: { sr: same } });
