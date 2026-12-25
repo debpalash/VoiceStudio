@@ -46,6 +46,7 @@ import json
 import logging
 import math
 import os
+import signal
 import struct
 import subprocess
 import sys
@@ -59,6 +60,7 @@ import numpy as np
 import torch
 
 from core.contained_subprocess import spawn_owned
+from core.spoken_text import SpokenText
 from services.tts_backend import TTSBackend
 
 logger = logging.getLogger("omnivoice.subprocess_backend")
@@ -102,6 +104,26 @@ SPAWN_READY_TIMEOUT_S = 30.0
 # How much of a sidecar's stderr a failed ready handshake quotes (#2026).
 _STDERR_TAIL_LINES = 12
 _STDERR_TAIL_CHARS = 800
+
+# How a process that printed nothing about its end was stopped.
+_KILLED = "the system stopped it, usually because memory ran out"
+_CRASHED = "it crashed in its own native code"
+_UNSUPPORTED = "it uses instructions this processor does not have"
+_EXIT_MEANINGS = {
+    -9: _KILLED,  # SIGKILL
+    137: _KILLED,  # the same, reported by a container or shell
+    -11: _CRASHED,  # SIGSEGV
+    -getattr(signal, "SIGBUS", 7): _CRASHED,  # numbered differently per system
+    -6: _CRASHED,  # SIGABRT
+    -4: _UNSUPPORTED,  # SIGILL
+    0xC0000005: _CRASHED,  # access violation
+    0xC0000409: _CRASHED,  # fail-fast
+    0xC00000FD: _CRASHED,  # stack overflow
+    0xC0000374: _CRASHED,  # heap corruption
+    0xC000001D: _UNSUPPORTED,  # illegal instruction
+    0xC0000017: _KILLED,  # no memory
+    0xC000012D: _KILLED,  # commitment limit
+}
 
 # Silence budget for ping/health-check reads (header only, best effort). It
 # bounds a hung sidecar in health_check(), so it has to stay short; generate()
@@ -474,6 +496,7 @@ class SubprocessBackend(TTSBackend):
         # receive hit its deadline, so a failed ready handshake can say
         # which way it failed (#2026).
         self._stderr_tail: collections.deque = collections.deque(maxlen=_STDERR_TAIL_LINES)
+        self._spoken_text = SpokenText()
         self._last_recv_timed_out = False
         # (process, proof) from the last audio reply: which model files made it.
         self.last_model_proof: Optional[tuple] = None
@@ -726,9 +749,11 @@ class SubprocessBackend(TTSBackend):
         # process's drain that is still finishing writes to its own buffer,
         # never into the one this start-up failure will quote.
         self._stderr_tail = collections.deque(maxlen=_STDERR_TAIL_LINES)
+        # A new process never saw the old one's requests.
+        self._spoken_text = SpokenText()
         self._stderr_thread = threading.Thread(
             target=self._drain_stderr, daemon=True,
-            args=(self._proc, self._stderr_tail),
+            args=(self._proc, self._stderr_tail, self._spoken_text),
             name=f"{self.id}-stderr-drain",
         )
         self._stderr_thread.start()
@@ -772,13 +797,7 @@ class SubprocessBackend(TTSBackend):
                 f"no ready frame within {self.spawn_ready_timeout_s:g}s, so it was stopped"
             )
         else:
-            code = None
-            proc = self._proc
-            if proc is not None:
-                try:
-                    code = proc.wait(timeout=2)
-                except Exception:
-                    code = proc.poll()
+            code = self._exit_code()
             reason = (
                 f"it exited with code {code} before signalling ready"
                 if code is not None
@@ -825,10 +844,24 @@ class SubprocessBackend(TTSBackend):
             )
         else:
             head = f"{self.id} sidecar closed pipe mid-generate"
+            code = self._exit_code()
+            if code is not None:
+                meaning = _EXIT_MEANINGS.get(code)
+                head += f" (exit code {code}{f': {meaning}' if meaning else ''})"
         stderr_tail = self._stderr_tail_text()
         if stderr_tail:
             head += f". Last stderr: {stderr_tail}"
         return head
+
+    def _exit_code(self) -> Optional[int]:
+        """How the sidecar ended, or None while it is still closing down."""
+        proc = self._proc
+        if proc is None:
+            return None
+        try:
+            return proc.wait(timeout=2)
+        except Exception:
+            return proc.poll()
 
     def _stderr_tail_text(self) -> str:
         """The sidecar's last stderr lines, scrubbed for a user-visible error."""
@@ -1175,6 +1208,8 @@ class SubprocessBackend(TTSBackend):
         body = json.dumps(msg, separators=(",", ":")).encode("utf-8")
         if len(body) > MAX_FRAME_BYTES:
             raise IOError(f"outbound frame too large: {len(body)}")
+        # Before the engine can print anything about it.
+        self._spoken_text.remember(msg)
         try:
             self._proc.stdin.write(struct.pack("!I", len(body)))
             self._proc.stdin.write(body)
@@ -1332,17 +1367,20 @@ class SubprocessBackend(TTSBackend):
         self,
         proc: Optional[subprocess.Popen] = None,
         tail: Optional[collections.deque] = None,
+        spoken: Optional[SpokenText] = None,
     ) -> None:
         """Pump sidecar stderr lines into the parent logger.
 
-        Scrub home paths and secrets before either logging or buffering, then
-        prefix each line with `[<engine_id>]`.
+        Scrub home paths, secrets and the user's own text before either logging
+        or buffering, then prefix each line with `[<engine_id>]`.
         """
         from core.scrub import scrub_text
         # Bound at spawn: a drain thread that starts late must still read
         # its own process, never a replacement published since (#2026).
         if proc is None:
             proc = self._proc
+        if spoken is None:
+            spoken = self._spoken_text
         if proc is None or proc.stderr is None:
             return
         try:
@@ -1351,7 +1389,8 @@ class SubprocessBackend(TTSBackend):
                     line = raw.decode("utf-8", errors="replace").rstrip()
                 except Exception:
                     line = repr(raw)
-                line = scrub_text(line)
+                # Compare before scrubbing, which rewrites paths inside the text.
+                line = scrub_text(spoken.hide(line))
                 if line:
                     logger.info("[%s] %s", self.id, line)
                     if tail is not None:
