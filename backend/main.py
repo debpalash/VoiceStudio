@@ -61,6 +61,13 @@ from core.win_accept_guard import install as _install_accept_guard  # noqa: E402
 
 _install_accept_guard()
 
+# Windows: Argos translation and other in-app users of SentencePiece could not
+# open their vocabulary from a folder with a non-English letter in its path.
+if sys.platform == "win32":
+    from engines._sentencepiece_paths import install as _install_sentencepiece_paths  # noqa: E402
+
+    _install_sentencepiece_paths()
+
 # #564: also make the project's OWN `omnivoice` package importable from source
 # when the venv's editable install is missing/broken (interrupted/offline
 # `uv sync`, antivirus-quarantined `_editable_impl_omnivoice.pth`, …). Without

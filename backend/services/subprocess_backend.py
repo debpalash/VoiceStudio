@@ -414,6 +414,19 @@ def bootstrap_python_hint(bootstrap) -> Optional[Path]:
     return Path(resolved) if resolved is not None else None
 
 
+def sidecar_command(python_path: str, script_path: str) -> list[str]:
+    """How an engine's own Python is started.
+
+    On Windows through a small launcher, without which engines that use
+    SentencePiece cannot read their vocabulary from a non-English folder.
+    """
+    if sys.platform != "win32":
+        return [python_path, script_path]
+    from engines import _sentencepiece_paths
+
+    return [python_path, str(Path(_sentencepiece_paths.__file__).resolve()), script_path]
+
+
 class SubprocessBackend(TTSBackend):
     """Long-lived sidecar-process TTS backend. Subclasses provide
     ``venv_python()`` and ``sidecar_script()``; the base class owns
@@ -696,7 +709,7 @@ class SubprocessBackend(TTSBackend):
             self.id, Path(python_path).name, Path(script_path).name,
         )
         try:
-            self._proc = spawn_owned([python_path, script_path], **kwargs)
+            self._proc = spawn_owned(sidecar_command(python_path, script_path), **kwargs)
             self._spawn_hf_endpoint = env.get("HF_ENDPOINT") or endpoint_race.CANONICAL_ENDPOINT
         except OSError as exc:
             raise InvalidBinaryError(
