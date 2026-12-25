@@ -49,8 +49,7 @@ export function DubClipTakes({
     },
   });
   const save = useMutation({
-    mutationFn: (take: string) =>
-      saveExport(apiPath(path + '/' + take), `${cue}_${language}.wav`),
+    mutationFn: (take: string) => saveExport(apiPath(path + '/' + take), `${cue}_${language}.wav`),
   });
   const error = choose.error || save.error || list.error;
   return (
