@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { ChevronDownIcon, ChevronUpIcon, PlayIcon } from 'lucide-react';
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ export function DubActionFooter({
   textReady,
 }: DubActionFooterProps) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const [detailsOpen, toggleDetails] = useStickyOpen('voicestudio.dub-progress-open');
   const elapsed = useElapsedSeconds(busy);
   const dockShown = useStore(translationDock, (state) => state.visible);
@@ -91,7 +93,7 @@ export function DubActionFooter({
             )}
             <span role="status">
               {session.batchProgress
-                ? `${session.batchProgress.current}/${session.batchProgress.total} · ${session.batchProgress.language} · `
+                ? `${session.batchProgress.current}/${session.batchProgress.total} · ${languageName(session.batchProgress.language)} · `
                 : ''}
               {t(stage)}
               {progressPercent !== null

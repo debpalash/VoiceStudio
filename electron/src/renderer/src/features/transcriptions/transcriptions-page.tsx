@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import {
   Clock3Icon,
   KeyboardIcon,
@@ -101,6 +102,7 @@ function initialTranscriptionMode(): TranscriptionMode {
 
 export function TranscriptionsPage() {
   const { t, i18n } = useTranslation();
+  const languageName = useLanguageName();
   const navigate = useNavigate();
   const live = useMemo(() => new LiveDictation(), []);
   const liveState = useSyncExternalStore(live.subscribe, live.getSnapshot);
@@ -349,7 +351,7 @@ export function TranscriptionsPage() {
                           {entry.language && !['unknown', 'auto'].includes(entry.language) && (
                             <span className="inline-flex min-w-0 items-center gap-1">
                               <LanguagesIcon className="size-3 shrink-0" aria-hidden="true" />
-                              <span className="truncate">{entry.language}</span>
+                              <span className="truncate">{languageName(entry.language)}</span>
                             </span>
                           )}
                           {Number(entry.duration_s) > 0 && (
