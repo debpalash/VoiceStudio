@@ -24,9 +24,11 @@ developer's real app state) with zero ``sys.modules`` surgery. This mirrors
 Do NOT reintroduce module-level ``sys.modules`` stubs in this directory —
 import the real module and rely on this conftest instead.
 """
+import atexit
 import importlib.abc
 import importlib.machinery
 import os
+import shutil
 import sys
 import tempfile
 
@@ -59,6 +61,8 @@ if not _data_dir or _inherited_auto_dir:
     os.environ["OMNIVOICE_DATA_DIR"] = tempfile.mkdtemp(prefix="omnivoice-test-data-")
     os.environ[_AUTO_DATA_DIR] = os.environ["OMNIVOICE_DATA_DIR"]
     os.environ[_AUTO_DATA_PID] = str(os.getpid())
+    # Made here, so removed here: each run used to leave its folder behind.
+    atexit.register(shutil.rmtree, os.environ["OMNIVOICE_DATA_DIR"], ignore_errors=True)
 if not os.environ.get("OMNIVOICE_ENV_FILE"):
     os.environ["OMNIVOICE_ENV_FILE"] = os.path.join(
         os.environ["OMNIVOICE_DATA_DIR"], "user-env"
@@ -90,7 +94,6 @@ os.environ["OMNIVOICE_DISABLE_GPU_INVENTORY"] = "1"
 
 
 import functools
-import shutil
 
 import pytest
 

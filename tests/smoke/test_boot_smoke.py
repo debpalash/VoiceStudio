@@ -16,6 +16,7 @@ The 2.4 GB OmniVoice model load is short-circuited by `OMNIVOICE_MODEL=test`
 """
 from __future__ import annotations
 
+import atexit
 import os
 import shutil
 import tempfile
@@ -43,6 +44,7 @@ if not FIXTURE_SRC.exists():
 # (dub_jobs/, outputs/, preview/) under OMNIVOICE_DATA_DIR — both would
 # show up as dirty in `git status` after every test run.
 _FIXTURE_COPY = Path(tempfile.mkdtemp(prefix="omnivoice-smoke-"))
+atexit.register(shutil.rmtree, _FIXTURE_COPY, ignore_errors=True)
 shutil.copytree(FIXTURE_SRC, _FIXTURE_COPY, dirs_exist_ok=True)
 
 
