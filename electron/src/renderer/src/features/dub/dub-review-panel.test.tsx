@@ -31,7 +31,7 @@ const session = (segments: DubSegment[], extra: Partial<DubSession> = {}) =>
   ({
     jobId: 'job',
     segments,
-    sourceLanguage: 'English',
+    sourceLanguage: '',
     sourceLang: 'en',
     target: 'es',
     ...extra,
@@ -54,6 +54,81 @@ it('lists problems, untranslated lines and unchecked lines', () => {
   expect(lists.untranslated.map((item) => item.segment.id)).toEqual(['b', 'c']);
   // A checked line drops off; a line with no words is never asked for.
   expect(lists.unchecked.map((item) => item.segment.id)).toEqual(['b', 'c']);
+});
+
+it('lists a line the translator copied instead of translating', () => {
+  // What Argos really returned for this sentence.
+  const source =
+    'Good evening. Topping our broadcast tonight, scientists at the Coastal Observatory have confirmed the signal is in fact repeating.';
+  const copied =
+    'Buenas noches. Topping our broadcast tonight, scientific at the Coastal Observatory have confirmed the signal is in fact repeating.';
+  const translated = (id: string, original: string, es: string) =>
+    line(id, 0, { text: es, text_original: original, translations: { es } });
+  const lists = reviewItems(
+    session([
+      translated('copied', source, copied),
+      translated(
+        'good',
+        source,
+        'Buenas noches. Los científicos han confirmado que la señal se repite.',
+      ),
+      translated(
+        'long title',
+        'I read The Lion, the Witch and the Wardrobe.',
+        'Leí The Lion, the Witch and the Wardrobe.',
+      ),
+      translated(
+        'title',
+        'I read The Lord of the Rings twice.',
+        'Leí The Lord of the Rings dos veces.',
+      ),
+    ]),
+    'es',
+    {},
+  );
+  expect(lists.untranslated.map((item) => item.segment.id)).toEqual(['copied']);
+});
+
+it.each([
+  ['ar', 'أغلقت المكتبة أبوابها مبكرا هذا المساء'],
+  ['he', 'הספרייה נסגרה מוקדם מאוד הערב הזה'],
+  ['hi', 'पुस्तकालय आज शाम बहुत जल्दी बंद हो गया'],
+])('lists a copied line in %s, which has no capital letters', (from, text) => {
+  const row = line('a', 0, { text, text_original: text, translations: { es: text } });
+  const lists = reviewItems(session([row], { sourceLang: from } as Partial<DubSession>), 'es', {});
+  expect(lists.untranslated).toHaveLength(1);
+});
+
+it('does not take a copied sentence that ends in a name for a title', () => {
+  const text = 'We are flying to London.';
+  const row = line('a', 0, { text, text_original: text, translations: { es: text } });
+  expect(reviewItems(session([row]), 'es', {}).untranslated).toHaveLength(1);
+});
+
+it.each([
+  ['I watched Friday the 13th Part 2 yesterday.', 'Vi Friday the 13th Part 2 ayer.'],
+  ['Count: 10, 20, 30, 40, 50.', 'Cuenta: 10, 20, 30, 40, 50.'],
+])('accepts numbers that stay the same: %s', (source, es) => {
+  const row = line('a', 0, { text: es, text_original: source, translations: { es } });
+  expect(reviewItems(session([row]), 'es', {}).untranslated).toEqual([]);
+});
+
+it('finds a copied stretch that starts inside a shorter match', () => {
+  const text = 'The train is coming very soon.';
+  const row = line('a', 0, {
+    text,
+    text_original: 'I missed the train. Another train is coming very soon.',
+    translations: { es: text },
+  });
+  expect(reviewItems(session([row]), 'es', {}).untranslated).toHaveLength(1);
+});
+
+it('does not doubt languages that really share phrases', () => {
+  const same = 'on je danas došao kući rano';
+  const row = line('a', 0, { text: same, text_original: same, translations: { sr: same } });
+  // Chosen by hand after a subtitle import, so nothing was detected.
+  const croatian = { sourceLanguage: 'hr', sourceLang: '' } as Partial<DubSession>;
+  expect(reviewItems(session([row], croatian), 'sr', {}).untranslated).toEqual([]);
 });
 
 it('asks for no translation when the lines are already in the target language', () => {

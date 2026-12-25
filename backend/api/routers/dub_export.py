@@ -462,7 +462,7 @@ async def dub_list_tracks(job_id: str, playback: Annotated[bool, Query(include_i
             voices = job.get("cast_sources")
             if voices is None:
                 voices = build_cast_sources(
-                    job.get("segments", []), job.get("speaker_clones"), job.get("segment_clones"),
+                    (job.get("segments") or []), job.get("speaker_clones"), job.get("segment_clones"),
                 )
             payload = {"tracks": published}
             if voices:
@@ -534,7 +534,7 @@ def _segments_for_lang(job: dict, lang: "str | None") -> list:
     Segment keys are the stable id (str) with the list index (str) as the
     legacy fallback, mirroring how the map is written.
     """
-    segments = job.get("segments", [])
+    segments = (job.get("segments") or [])
     if not lang:
         return segments
     i18n = job.get("segments_i18n")
@@ -2463,7 +2463,7 @@ def _fitted_cue_times(job: dict, lang: str | None, segments: list[dict] | None =
     if not entry:
         return None
     from services.fitted_subtitles import fitted_cues
-    return fitted_cues(job.get("segments", []) if segments is None else segments, entry["plan"])
+    return fitted_cues((job.get("segments") or []) if segments is None else segments, entry["plan"])
 
 
 @router.get("/dub/txt/{job_id}", response_class=PlainTextResponse)
