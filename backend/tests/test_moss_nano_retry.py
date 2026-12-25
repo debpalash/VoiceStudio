@@ -2,6 +2,7 @@
 
 Lengths are from 155 real takes on Windows and Linux.
 """
+import asyncio
 import sys
 import textwrap
 import threading
@@ -85,6 +86,15 @@ def test_a_short_time_limit_leaves_no_time_for_another(speak, monkeypatch):
     assert speak(SHORT, 11.5) == (11.5, 1)
 
 
+@pytest.mark.parametrize("budget, takes", [(12.0, 1), (300.0, 2)])
+def test_the_time_left_for_the_whole_job_counts(speak, budget, takes):
+    """An audiobook chapter speaks many lines within one time limit."""
+    heard = asyncio.run(model_manager.run_on_gpu_pool_guarded(
+        lambda: speak(SHORT, 11.5, 2.8), what="probe", timeout=budget,
+    ))
+    assert heard == ((11.5, 1) if takes == 1 else (2.8, 2))
+
+
 # Answers the first request with 11.5 s of sound, then goes silent for good.
 _STUCK_ON_THE_SECOND = textwrap.dedent('''
     import base64, json, struct, sys, time
@@ -124,11 +134,12 @@ def test_a_stuck_second_take_is_stopped_and_the_first_kept(stuck, monkeypatch):
     engine, second = stuck
     monkeypatch.setattr(nano, "_RETRY_NEEDS_S", 1.0)
     monkeypatch.setattr(engine, "_second_take_limit", lambda *_a: 1.5)
+    configured = engine.recv_timeout_s
     started = time.monotonic()
     audio = engine.generate(SHORT, language="en")
     assert audio.shape[-1] == int(11.5 * 48_000)
     assert second.exists() and time.monotonic() - started < 60
-    assert engine.recv_timeout_s == 900.0
+    assert engine.recv_timeout_s == configured
 
 
 def test_cancelling_a_running_second_take_returns_no_sound(stuck):

@@ -22,7 +22,9 @@ import threading
 import time
 from pathlib import Path
 
-from services.inference_cancellation import InferenceCancelled, raise_if_cancelled
+from services.inference_cancellation import (
+    InferenceCancelled, current_cancellation, raise_if_cancelled,
+)
 from services.subprocess_backend import SubprocessBackend
 from services.tts_backend import MossTTSNanoBackend
 
@@ -137,9 +139,15 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
 
     def _second_take_limit(self, text: str, spent: float) -> float:
         """Seconds a second take may use, leaving time to return the first."""
-        from services.model_manager import generate_timeout_s
+        job = current_cancellation()
+        if job is not None and job.ends_at is not None:
+            # One job may speak many lines, such as an audiobook chapter.
+            left = job.ends_at - time.monotonic()
+        else:
+            from services.model_manager import generate_timeout_s
 
-        return min(_RETRY_WITHIN_S, generate_timeout_s(text, engine=self) - spent - 5.0)
+            left = generate_timeout_s(text, engine=self) - spent
+        return min(_RETRY_WITHIN_S, left - 5.0)
 
     @classmethod
     def sidecar_script(cls) -> Path:

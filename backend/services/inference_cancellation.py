@@ -24,6 +24,9 @@ class InferenceCancellation:
         # Verified dubs can retry missing rows after a partial broker batch.
         self.batch_failures: dict[int, Exception] | None = None
         self.deadline = deadline
+        #: When the guarded job runs out of time, on the monotonic clock. Extra
+        #: work that is only nice to have must end before it.
+        self.ends_at: float | None = None
         self.delegate_ident: int | None = None
         self.last_patch: float | None = None
         #: The job runs in a child process that ends when it is cancelled.

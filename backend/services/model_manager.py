@@ -1032,6 +1032,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # Job-scoped, not thread-scoped: a later job reusing this worker must
         # never be blamed for this one's abandoned load (#4768).
         _guarded_job_tls.token = _job_token
+        cancellation.ends_at = time.monotonic() + timeout
         try:
             loop.call_soon_threadsafe(started.set)
         except RuntimeError:
