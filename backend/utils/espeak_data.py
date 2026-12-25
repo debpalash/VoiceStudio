@@ -230,6 +230,14 @@ def _private_dir(path: Path) -> bool:
     )
 
 
+def _is_our_copy(target: Path, source: Path) -> bool:
+    """Whether ``target`` is this user's folder and holds exactly ``source``."""
+    if not _private_dir(target):
+        return False
+    digest = _tree_digest(target)
+    return digest is not None and digest == _tree_digest(source)
+
+
 def _cached_copy(source: Path, root: Path) -> Path | None:
     """A copy of ``source`` under ``root``; reused only while it matches the source.
 
@@ -253,7 +261,7 @@ def _cached_copy(source: Path, root: Path) -> Path | None:
         logger.debug("espeak data cache directory is shared with other users; skipped")
         return None
     if (target / "phontab").is_file():
-        if _private_dir(target) and _tree_digest(target) == _tree_digest(source):
+        if _is_our_copy(target, source):
             return target
         logger.debug("existing espeak data cache does not match the bundled data; skipped")
         return None
@@ -267,8 +275,12 @@ def _cached_copy(source: Path, root: Path) -> Path | None:
         try:
             os.replace(staging, target)
         except OSError:
-            # Another process won the race; its copy is equivalent.
+            # Something took the name first: another VoiceStudio, or another
+            # user in a shared folder. Use it only if it is really our copy.
             shutil.rmtree(staging, ignore_errors=True)
+            if not _is_our_copy(target, source):
+                logger.debug("espeak data cache was created by someone else; skipped")
+                return None
     except OSError as exc:
         logger.debug("espeak data copy failed: %s", type(exc).__name__)
         shutil.rmtree(staging, ignore_errors=True)

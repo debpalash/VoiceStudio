@@ -166,6 +166,23 @@ def test_tampered_cache_copy_is_not_reused(tmp_path):
     assert ed._cached_copy(source, root) is None
 
 
+@pytest.mark.parametrize(("planted", "used"), [(b"x", True), (b"planted", False)])
+def test_a_copy_that_appears_first_is_checked_before_use(tmp_path, monkeypatch, planted, used):
+    """Another user of a shared folder can take the name while we are copying."""
+    ed = _ed()
+    source = Path(_fake_loader(tmp_path).get_data_path())
+    root = tmp_path / "cache"
+
+    def someone_was_faster(_staging, target):
+        Path(target).mkdir(mode=0o700)
+        (Path(target) / "phontab").write_bytes(planted)
+        raise OSError("target exists")
+
+    monkeypatch.setattr(ed.os, "replace", someone_was_faster)
+    assert (ed._cached_copy(source, root) is not None) is used
+    assert not list((root / "voicestudio-espeak").glob("*.tmp-*"))
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX permission bits")
 def test_cache_from_a_group_writable_source_is_reused(tmp_path):
     ed = _ed()
