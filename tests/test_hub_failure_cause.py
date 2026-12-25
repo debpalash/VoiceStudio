@@ -103,6 +103,8 @@ def test_a_model_install_shows_the_cause(monkeypatch):
     monkeypatch.setattr(huggingface_hub, "snapshot_download", refuse)
     monkeypatch.setattr(download, "_is_retryable_download_error", lambda exc: False)
     monkeypatch.setattr(endpoint_race, "reselect_after_failure", lambda *a: False)
+    # Another test may have failed an install of this model a moment ago.
+    monkeypatch.setattr(download, "_install_cooldowns", {})
     events: list[dict] = []
     listener = hf_progress.register_listener(events.append)
     repo_id = download.KNOWN_MODELS[0]["repo_id"]
@@ -116,6 +118,5 @@ def test_a_model_install_shows_the_cause(monkeypatch):
         asyncio.run(run())
     finally:
         hf_progress.unregister_listener(listener)
-        download._install_cooldowns.pop(repo_id, None)
     errors = [event["error"] for event in events if event.get("phase") == "install_error"]
     assert errors and "Cause: your proxy" in errors[0]
