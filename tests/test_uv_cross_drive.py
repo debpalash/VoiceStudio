@@ -359,9 +359,23 @@ _BOOTSTRAPS = sorted(
 )
 
 
+def _runs_a_command(func):
+    if isinstance(func, ast.Name):
+        return func.id == "run_setup_command"
+    return (isinstance(func, ast.Attribute) and func.attr == "run"
+            and isinstance(func.value, ast.Name) and func.value.id == "subprocess")
+
+
+def _starts_uv(argv):
+    if isinstance(argv, ast.Call):
+        return isinstance(argv.func, ast.Name) and argv.func.id == "uv_venv_argv"
+    return (isinstance(argv, ast.List) and bool(argv.elts)
+            and isinstance(argv.elts[0], ast.Name) and argv.elts[0].id == "uv")
+
+
 def _uv_runs(tree):
-    """(call, env keyword) for every subprocess.run that starts uv, whether
-    the argv list is inline or built in a variable first."""
+    """(call, env keyword) for every command that starts uv, whether the argv
+    is inline, built in a variable first, or made by ``uv_venv_argv``."""
     runs = []
     for func in ast.walk(tree):
         if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -373,15 +387,12 @@ def _uv_runs(tree):
                     if isinstance(target, ast.Name):
                         lists[target.id] = node.value
         for node in ast.walk(func):
-            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "run" and isinstance(node.func.value, ast.Name)
-                    and node.func.value.id == "subprocess" and node.args):
+            if not (isinstance(node, ast.Call) and _runs_a_command(node.func) and node.args):
                 continue
             argv = node.args[0]
             if isinstance(argv, ast.Name):
                 argv = lists.get(argv.id)
-            if (isinstance(argv, ast.List) and argv.elts and isinstance(argv.elts[0], ast.Name)
-                    and argv.elts[0].id == "uv"):
+            if _starts_uv(argv):
                 env = next((k.value for k in node.keywords if k.arg == "env"), None)
                 runs.append((node, env))
     return runs
@@ -392,7 +403,10 @@ def test_every_bootstrap_uv_call_gets_the_isolated_env(path):
     """_uv_env() carrying UV_NO_CONFIG is not enough on its own: a uv call that
     passed os.environ, or nothing, would bring the app's pins back."""
     runs = _uv_runs(ast.parse(path.read_text(encoding="utf-8")))
-    assert runs, f"{path}: found no uv subprocess call; the scan no longer matches this file"
+    assert len(runs) >= 2, (
+        f"{path}: expected uv venv and uv pip install, found {len(runs)}; "
+        "the scan no longer matches this file"
+    )
     for call, env in runs:
         assert (isinstance(env, ast.Call) and isinstance(env.func, ast.Name)
                 and env.func.id == "_uv_env"), (
