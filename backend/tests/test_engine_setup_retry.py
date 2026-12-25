@@ -25,6 +25,7 @@ def test_setup_continues_after_an_interrupted_one(engine, tmp_path, monkeypatch)
     downloaded.write_bytes(b"x")
     clone = tmp_path / "clone"
     clone.mkdir()
+    (clone / "requirements.txt").write_text("")  # what Ming and Confucius4 install from
     real_run = subprocess.run
     installs = []
 
@@ -41,18 +42,14 @@ def test_setup_continues_after_an_interrupted_one(engine, tmp_path, monkeypatch)
     monkeypatch.setattr(bootstrap, "_locate_uv", lambda: uv)
     monkeypatch.setattr(bootstrap, "_uv_env", lambda: None)
     monkeypatch.setattr(bootstrap.subprocess, "run", run)
-    monkeypatch.setattr(bootstrap, f"_venv_can_import_{_probe_name(bootstrap)}", lambda _python: "yes")
+    [probe] = [name for name in vars(bootstrap) if name.startswith(("_venv_can_import", "_can_import"))]
+    monkeypatch.setattr(bootstrap, probe, lambda _python: "yes")
 
     python = Path(bootstrap._bootstrap_engines_venv(clone))
 
     assert python.is_file() and python.is_relative_to(venv)
     assert installs, "the engine's packages were not installed"
     assert downloaded.exists(), "finished downloads were thrown away"
-
-
-def _probe_name(bootstrap) -> str:
-    [name] = [n for n in vars(bootstrap) if n.startswith("_venv_can_import_")]
-    return name.removeprefix("_venv_can_import_")
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows file ownership")

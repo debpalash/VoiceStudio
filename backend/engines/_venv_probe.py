@@ -163,4 +163,4 @@ def uv_venv_argv(uv: str, venv_dir: Path, *args: str) -> list[str]:
     install that follows completes it, and a good environment that failed one
     probe (a virus scan, say) is not downloaded again.
     """
-    return [uv, "venv", "--allow-existing", *args, str(venv_dir)]
+    return [uv, "venv", str(venv_dir), "--allow-existing", *args]
