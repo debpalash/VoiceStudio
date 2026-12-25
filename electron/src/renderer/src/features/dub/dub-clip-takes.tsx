@@ -84,7 +84,10 @@ export function DubClipTakes({
                     className="min-w-0 flex-1 justify-start"
                     aria-pressed={active}
                     disabled={choose.isPending}
-                    onClick={() => choose.mutate(take)}
+                    onClick={() => {
+                      save.reset();
+                      choose.mutate(take);
+                    }}
                   >
                     <CheckIcon aria-hidden="true" className={active ? '' : 'invisible'} />
                     {label}
@@ -106,7 +109,10 @@ export function DubClipTakes({
                       aria-label={t('clone.download') + ' · ' + label}
                       title={t('clone.download')}
                       disabled={save.isPending}
-                      onClick={() => save.mutate(take)}
+                      onClick={() => {
+                        choose.reset();
+                        save.mutate(take);
+                      }}
                     >
                       <DownloadIcon />
                     </Button>

@@ -70,3 +70,24 @@ it('saves one take of one line, and says why when it cannot', async () => {
   fireEvent.click(older);
   expect(await screen.findByRole('alert')).toHaveTextContent('disk full');
 });
+
+it('shows the reason for the last action only', async () => {
+  const takes = { revision: 9, selected: null, takes: ['new'], times: { new: 20 } };
+  request.mockImplementation(async (_path, init) => {
+    if (init?.method === 'PUT') throw 'subtitles changed';
+    return takes;
+  });
+  saveExport.mockRejectedValueOnce('disk full');
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DubClipTakes job="project" cue="a" language="fr" close={() => {}} />
+    </QueryClientProvider>,
+  );
+  const latest = await screen.findByRole('button', { name: 'dub.clip_latest' });
+  fireEvent.click(latest);
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('subtitles changed'));
+  fireEvent.click(screen.getByRole('button', { name: /clone.download/ }));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('disk full'));
+  fireEvent.click(latest);
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('subtitles changed'));
+});
