@@ -46,10 +46,11 @@ def refusing_hub():
     server.server_close()
 
 
-def test_the_real_library_error_for_a_refused_file_names_http_403(refusing_hub, tmp_path):
-    from huggingface_hub import hf_hub_download
+def test_the_real_library_error_for_a_refused_file_names_http_403(monkeypatch, refusing_hub, tmp_path):
+    from huggingface_hub import constants, hf_hub_download
     from huggingface_hub.errors import LocalEntryNotFoundError
 
+    monkeypatch.setattr(constants, "HF_HUB_OFFLINE", False)  # CI is offline; this server is local
     with pytest.raises(LocalEntryNotFoundError) as caught:
         hf_hub_download("Example/Weights", "config.yaml", endpoint=refusing_hub,
                         local_dir=str(tmp_path), token=False)
