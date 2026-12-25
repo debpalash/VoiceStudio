@@ -449,6 +449,11 @@ def sidecar_command(python_path: str, script_path: str) -> list[str]:
     return [python_path, str(Path(_sentencepiece_paths.__file__).resolve()), script_path]
 
 
+# How huggingface_hub words a file it may not fetch in offline mode, beyond the
+# connectivity errors core.failure knows.
+_HF_OFFLINE_SIGNS = ("offline mode is enabled", "outgoing traffic has been disabled")
+
+
 class SubprocessBackend(TTSBackend):
     """Long-lived sidecar-process TTS backend. Subclasses provide
     ``venv_python()`` and ``sidecar_script()``; the base class owns
@@ -749,6 +754,7 @@ class SubprocessBackend(TTSBackend):
             self._proc = spawn_owned(sidecar_command(python_path, script_path), **kwargs)
             self._spawn_hf_endpoint = env.get("HF_ENDPOINT") or endpoint_race.CANONICAL_ENDPOINT
             self._offline_proc = self._proc if spawn_offline else None
+            self._offline_spoke = False
         except OSError as exc:
             raise InvalidBinaryError(
                 python_path,
@@ -1045,13 +1051,30 @@ class SubprocessBackend(TTSBackend):
         self._reap_unusable_process(proc)
         return True
 
-    def _retry_without_offline_mode(self, proc) -> bool:
+    @contextlib.contextmanager
+    def _hub_retry_scope(self):
+        """An abandoned retry must not decide how a later start behaves."""
+        try:
+            yield
+        finally:
+            self._retry_with_hub = False
+
+    def _retry_without_offline_mode(self, proc, reply: dict) -> bool:
         """Retire a child we started in offline mode after it failed.
 
         It may lack a file, or the internet may be back; the replacement asks the
-        hub as usual and reports its own error. Caller holds _lock.
+        hub as usual and reports its own error. A child that has spoken is kept
+        unless a file is missing (a model for another language), so a bad request
+        does not cost a reload. Caller holds _lock.
         """
+        from core.failure import is_hf_connectivity_error
+
         if proc is None or getattr(self, "_offline_proc", None) is not proc:
+            return False
+        reason = f"{reply.get('message') or ''}\n{reply.get('traceback') or ''}"
+        if getattr(self, "_offline_spoke", False) and not (
+                is_hf_connectivity_error(reason)
+                or any(sign in reason.lower() for sign in _HF_OFFLINE_SIGNS)):
             return False
         self._reap_unusable_process(proc)
         self._offline_proc = None
@@ -1119,9 +1142,8 @@ class SubprocessBackend(TTSBackend):
                 if slot_future is not None:
                     slot_future.cancel()
                 raise TimeoutError("timed out waiting for a free GPU worker")
-            with self._lock:
+            with self._lock, self._hub_retry_scope():
                 offline_retried = endpoint_retried = False
-                self._retry_with_hub = False  # an abandoned retry may have left it set
                 while True:
                     self._validate_generate_authorization()
                     self._spawn()
@@ -1184,7 +1206,7 @@ class SubprocessBackend(TTSBackend):
                         raise RuntimeError(reason)
                     # Each remedy once: the internet may be back, but only by a mirror.
                     if reply.get("op") == "error" and not offline_retried \
-                            and self._retry_without_offline_mode(proc):
+                            and self._retry_without_offline_mode(proc, reply):
                         offline_retried = True
                         continue
                     if reply.get("op") == "error" and not endpoint_retried \
@@ -1195,8 +1217,7 @@ class SubprocessBackend(TTSBackend):
                         continue
                     break
                 if reply.get("op") == "audio":
-                    # Loaded: a later error is about its request, not a missing file.
-                    self._offline_proc = None
+                    self._offline_spoke = True
                     # Under the lock, so replies record their proof in order.
                     self.last_model_proof = (proc, reply.get("model_proof"))
             if reply.get("op") == "error":

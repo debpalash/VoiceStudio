@@ -95,6 +95,20 @@ def test_a_loaded_engine_is_kept_when_a_later_request_fails(engine, monkeypatch)
     assert engine._proc is loaded
 
 
+@pytest.mark.parametrize("message", [
+    "Cannot reach https://huggingface.co/a/b: offline mode is enabled.",
+    "Cannot find an appropriate cached snapshot folder and outgoing traffic has been disabled.",
+    "We couldn't connect to 'https://huggingface.co' to load the files",
+])
+def test_a_loaded_engine_may_still_fetch_another_language(engine, monkeypatch, message):
+    _internet(monkeypatch, working=False)
+    engine.sidecar_script().write_text(ENGINE.replace('"offline mode"', repr(message)), encoding="utf-8")
+    engine.generate("hello")
+    loaded = engine._proc
+    assert engine.generate("needs a file").shape[-1] == 20
+    assert engine._proc is not loaded
+
+
 def test_a_retry_that_never_started_is_forgotten(engine, monkeypatch):
     _internet(monkeypatch, working=False)
     spawn = type(engine)._spawn
@@ -107,6 +121,7 @@ def test_a_retry_that_never_started_is_forgotten(engine, monkeypatch):
     monkeypatch.setattr(type(engine), "_spawn", refuse_the_retry)
     with pytest.raises(RuntimeError, match="licence"):
         engine.generate("needs a file")
+    assert engine._retry_with_hub is False  # a health check may start it next
     assert engine.generate("hello").shape[-1] == 10
 
 

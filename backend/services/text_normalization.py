@@ -785,7 +785,7 @@ _ORDINAL_MARK_RE = {
 # before other words ("el primero de mayo", "quedó primero ayer"). This list only
 # picks the form, so it also holds nouns that could follow degrees.
 _ES_SHORT_ORDINAL_RE = re.compile(
-    r"[^\S\n]+(?:" + _ORDINAL_NOUNS["es"] + r"|acto|álbum|aniversario|apartado|artículo|asalto"
+    r"(?:[^\S\n]+|[^\S\n]?\n[^\S\n]?(?-i:(?=[^\W\d_A-ZÁÉÍÓÚÑ])))(?:" + _ORDINAL_NOUNS["es"] + r"|acto|álbum|aniversario|apartado|artículo|asalto"
     r"|bloque|caso|ciclo|concurso|congreso|curso|día|disco|domingo|ejemplo|ejercicio|encuentro"
     r"|episodio|equipo|examen|festival|gol|grado|grupo|hijo|intento|jueves|juego|libro|lunes|martes"
     r"|mes|miércoles|minuto|ministro|módulo|mundo|nivel|número|párrafo|partido|paso|período|periodo"
@@ -1068,7 +1068,8 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         text = _DECIMAL_RE.sub(lambda m: _safe(m, _decimal), text)
 
     def _ends_ordinal_range(m: re.Match) -> bool:
-        return bool(_ORDINAL_RANGE_RE.search(m.string[max(0, m.start() - 8):m.start()]))
+        return lang in _ORDINAL_MARK_RE and bool(
+            _ORDINAL_RANGE_RE.search(m.string[max(0, m.start() - 8):m.start()]))
 
     if lang in _FIRST_OF_MONTH_RE:
         text = _FIRST_OF_MONTH_RE[lang].sub(
@@ -1114,9 +1115,8 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
             return m.group(0)
         if _in_span(m, grouped):
             return m.group(0)
-        if lang in _ORDINAL_MARK_RE and (
-                _DOTTED_ORDINAL_RE.match(m.string, m.end())
-                or (m.string[m.end():m.end() + 1] in tuple("ºª°") and _ends_ordinal_range(m))):
+        if _ends_ordinal_range(m) or (
+                lang in _ORDINAL_MARK_RE and _DOTTED_ORDINAL_RE.match(m.string, m.end())):
             return m.group(0)
         n = int(raw)
         if month_re and 1 <= n <= 31 and month_re.match(text, m.end()):
