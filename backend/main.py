@@ -61,6 +61,13 @@ from core.win_accept_guard import install as _install_accept_guard  # noqa: E402
 
 _install_accept_guard()
 
+# Windows: Argos translation and other in-app users of SentencePiece could not
+# open their vocabulary from a folder with a non-English letter in its path.
+if sys.platform == "win32":
+    from engines._sentencepiece_paths import install as _install_sentencepiece_paths  # noqa: E402
+
+    _install_sentencepiece_paths()
+
 # #564: also make the project's OWN `omnivoice` package importable from source
 # when the venv's editable install is missing/broken (interrupted/offline
 # `uv sync`, antivirus-quarantined `_editable_impl_omnivoice.pth`, …). Without
@@ -151,7 +158,7 @@ if sys.platform == "win32":
     os.environ.setdefault("HF_DEACTIVATE_ASYNC_LOAD", "1")
 
 # ── Hub kernels off (#4686) ─────────────────────────────────────────────────
-# When the optional `kernels` package is present, Transformers swaps layers
+# Transformers (which now depends on the `kernels` package) swaps layers
 # such as GELU for kernels downloaded from the Hub at load time, built for the
 # load device only (the activation kernel is CUDA-only). The shared TTS model
 # legitimately moves to CPU (offload after generation, a failed restore under
@@ -159,8 +166,14 @@ if sys.platform == "win32":
 # NotImplementedError until a restart. Eager layers run on every device, and
 # this also stops the load from fetching and running kernel binaries from the
 # Hub. Applied after .env and saved settings load so a user value such as
-# "1" wins; must precede any Transformers import.
+# "1" wins (gated below); must precede any Transformers import.
 os.environ.setdefault("USE_HUB_KERNELS", "0")
+
+# huggingface_hub 2 can store Xet files in one cross-repo `blobs/` directory.
+# Cache delete, repair, rollback and disk-usage code reads the per-repo layout,
+# so keep it for users who turn Xet back on. The Hub reads this at import, which
+# the kernel gate below can trigger.
+os.environ.setdefault("HF_HUB_DISABLE_SHARED_BLOBS", "1")
 
 # The other half of that crash class is the read itself: transformers
 # memory-maps CPU checkpoint reads, and the first read through that mapping can
@@ -170,6 +183,12 @@ os.environ.setdefault("USE_HUB_KERNELS", "0")
 from omnivoice.utils.safetensors_windows import install as _install_safetensors_pread  # noqa: E402
 
 _install_safetensors_pread()
+
+# Only with the USE_HUB_KERNELS=1 opt-in: stop Transformers binding Hub kernels
+# to every model it loads; services.hub_kernels binds the TTS model (#4849).
+from services.hub_kernels import install_gate as _gate_hub_kernels  # noqa: E402
+
+_gate_hub_kernels()
 
 # Model loads use huggingface_hub's default endpoint, fixed from HF_ENDPOINT at
 # import. With nothing chosen explicitly, make the remembered automatic pick
@@ -181,6 +200,7 @@ _apply_auto_hf_endpoint()
 # A mirror in HF_ENDPOINT must never receive the Hugging Face token, here or in
 # engine processes that inherit this environment.
 from services.hf_auth import apply_process_token_policy as _apply_hf_token_policy  # noqa: E402
+from services.mlx_batch_broker import BrokerQueueFull  # noqa: E402
 
 _apply_hf_token_policy()
 
@@ -362,6 +382,7 @@ from core.logging_filter import (  # noqa: E402
     install_access_log_filter,
     install_asyncio_transport_filter,
     install_redaction_filter,
+    install_user_text_filter,
 )
 # Request URLs reach the crash log and the runtime log, and the query string can
 # carry a credential (`?api_key=`, `?pin=`, `?ws_ticket=`). One scrubber owns that
@@ -371,12 +392,15 @@ from core.scrub import scrub_text  # noqa: E402
 install_redaction_filter()
 install_access_log_filter()
 install_asyncio_transport_filter()
+install_user_text_filter()
 
 # Anonymous Hub requests can produce noisy advisory messages during startup.
 logging.getLogger("huggingface_hub.utils._http").setLevel(logging.ERROR)
 # Silence httpx INFO — every HF Hub API call logs a line; the SSE stream
 # already surfaces download progress to the UI.
 logging.getLogger("httpx").setLevel(logging.WARNING)
+# huggingface_hub 2 logs through httpx2 instead.
+logging.getLogger("httpx2").setLevel(logging.WARNING)
 if _json_logs:
     # Replace every existing handler's formatter with the JSON one.
     for _h in logging.getLogger().handlers:
@@ -411,13 +435,14 @@ if not os.environ.get("OMNIVOICE_DISABLE_FILE_LOG"):
 logger = logging.getLogger("omnivoice.api")
 
 import asyncio
-import functools
 import time
 import threading
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -1046,11 +1071,10 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
     if prefs.get("auto_enable_tailscale_serve") is True:
         try:
             result = await asyncio.to_thread(
-                functools.partial(_tailscale.serve_enable, unless_stopped_after=tailscale_stops)
+                _tailscale.serve_enable, app=app, unless_stopped_after=tailscale_stops
             )
             if result.get("ok"):
                 logger.info("Auto-enabled Tailscale serve: %s", result.get("url"))
-                _tailscale.sync_mcp_tailnet_host(app, result.get("url", ""))
             else:
                 logger.warning(
                     "Auto-enable Tailscale serve skipped/failed: %s",
@@ -1058,10 +1082,10 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
                 )
         except Exception:
             logger.exception("Auto-enable Tailscale serve failed (non-fatal).")
-    elif _tailscale.mcp_over_tailscale_enabled():
+    else:
         # Serve persists across restarts (`--bg`): re-admit a share left on.
         try:
-            await asyncio.to_thread(_tailscale.sync_mcp_tailnet_host, app)
+            await asyncio.to_thread(_tailscale.refresh_mcp_hosts, app)
         except Exception:
             logger.exception("MCP over Tailscale host sync failed (non-fatal).")
 
@@ -1207,6 +1231,13 @@ async def _phase_b(app: FastAPI) -> None:
         sweep_retired_voice_files()
     except Exception:
         logger.exception("Startup retired-voice sweep failed (non-fatal).")
+    try:
+        from services.temp_voice_copies import sweep_leftover_voice_copies
+
+        if leftovers := sweep_leftover_voice_copies():
+            logger.info("Startup: removed %d leftover temporary voice file(s).", leftovers)
+    except Exception:
+        logger.exception("Startup temporary-voice sweep failed (non-fatal).")
     # #2279: note the voices root in the longform cache before anything can
     # move the data dir, so legacy-keyed chapters stay findable after a move.
     from services.longform_render import record_startup_voices_root
@@ -1768,7 +1799,17 @@ def prepare_deliberate_shutdown_during_startup(request: Request):
 
     check_admin(request)
     diagnostic_reports.prepare_shutdown()
-    return {"prepared": run_sentinel.clear_sentinel()}
+    prepared = run_sentinel.clear_sentinel()
+    # Not imported here: a quit during startup must not wait for the ML stack,
+    # and nothing was copied if it never loaded.
+    tts = sys.modules.get("services.tts_backend")
+    delete_copies = getattr(tts, "delete_prepared_refs", None)  # None while importing
+    if delete_copies is not None:
+        try:
+            delete_copies()
+        except Exception:
+            logger.warning("Temporary voice copies were not removed at quit", exc_info=True)
+    return {"prepared": prepared}
 
 
 @app.get("/docs", include_in_schema=False)
@@ -1802,6 +1843,8 @@ def _cors_headers_for(request: Request) -> "dict[str, str]":
         return {
             "Access-Control-Allow-Origin": origin,
             "Access-Control-Allow-Credentials": "true",
+            # A 500 built outside CORSMiddleware still has to let the page read these.
+            "Access-Control-Expose-Headers": ", ".join([*CORS_EXPOSED_HEADERS, BACKEND_MARKER_HEADER]),
             "Vary": "Origin",
         }
     return {}
@@ -1877,6 +1920,16 @@ async def model_licence_handler(request: Request, exc: ModelLicenceNotAccepted):
     )
 
 
+@app.exception_handler(BrokerQueueFull)
+async def broker_queue_full_handler(request: Request, exc: BrokerQueueFull):
+    """429 + Retry-After when the MLX runner's bounded queue is full, on every
+    route that can reach it (not only /v1/audio/speech)."""
+    headers = dict(_cors_headers_for(request))
+    headers["Retry-After"] = str(int(exc.retry_after))
+    headers["X-OmniVoice-Retryable"] = "true"
+    return JSONResponse(status_code=429, content={"detail": str(exc)}, headers=headers)
+
+
 @app.exception_handler(InvalidMediaFileError)
 async def invalid_media_file_handler(request: Request, exc: InvalidMediaFileError):
     """422 for an upload that is unreadable or not media at all (a playlist or
@@ -1916,6 +1969,17 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 from core.api_activity import track_error_response
+
+
+@app.exception_handler(StarletteHTTPException)
+async def diagnostic_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """FastAPI's own answer, marked when the client must not report it again."""
+    response = await http_exception_handler(request, exc)
+    from core import diagnostic_reports
+
+    # Routes raise HTTPException inside ``except``, with or without ``from``.
+    response.headers.update(diagnostic_reports.handled_headers(exc.__cause__ or exc.__context__))
+    return response
 
 
 @app.exception_handler(Exception)
@@ -2023,6 +2087,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     # VoiceStudio-safe (a type, never user text) and is what tells a
     # RuntimeError from a KeyError. No substring of the message is copied.
     content["error_type"] = type(exc).__name__
+    headers.update(diagnostic_reports.handled_headers(exc))
     return JSONResponse(
         content,
         status_code=500,
@@ -2110,9 +2175,10 @@ class StartupGateMiddleware:
 
 class NetworkAccessMiddleware:
     """When a share PIN is set, require it for non-loopback clients on API
-    routes. Inert when no PIN (default + docker deploys). Loopback (incl.
-    Tailscale-proxied) bypasses unless marked as a remote MCP caller's delegated
-    request; the SPA shell is always served so the
+    routes. Inert when no PIN (default + docker deploys). Loopback
+    bypasses unless marked as a remote MCP caller's delegated request (a client
+    behind Tailscale Serve is not loopback: Uvicorn restores its own address from
+    X-Forwarded-For before this runs, #4928); the SPA shell is always served so the
     PIN gate UI can load.
 
     Pure ASGI (not BaseHTTPMiddleware) so it never buffers the response body.
@@ -2406,6 +2472,11 @@ app.add_middleware(UploadSizeLimitMiddleware)
 from core.activity import ActivityMiddleware
 # Innermost: only requests that passed every gate count as use of the backend.
 app.add_middleware(ActivityMiddleware)
+from core.retained_requests import RetainedRequestMiddleware
+# Outside activity (the retained request still counts as work) and inside every
+# auth gate: only accepted requests are kept for a client that reloads.
+from api.dependencies import holds_consumer_credential  # noqa: E402
+app.add_middleware(RetainedRequestMiddleware, can_collect=holds_consumer_credential)
 from core.render_trace import RenderTraceMiddleware
 app.add_middleware(RenderTraceMiddleware)
 app.add_middleware(StartupGateMiddleware)
@@ -2522,6 +2593,7 @@ def _probe_health_engine() -> str | None:
     """The id of the active TTS backend."""
     from services.tts_backend import active_backend_id
 
+    # runner-agnostic on purpose: health display; generation routes map it with effective_engine_id().
     return active_backend_id()
 
 
@@ -2610,6 +2682,38 @@ async def health():
 async def system_activity():
     from core import activity
     return activity.snapshot()
+
+
+from api.dependencies import require_consumer_credential  # noqa: E402
+
+# A long POST sent with X-VoiceStudio-Request-Id keeps its answer here for a
+# client that reloaded before it landed; DELETE cancels it (core/retained_requests.py).
+# `work_may_continue`: a native decode already running cannot be interrupted.
+# The kept body is user content (a transcript): a real credential tier.
+@app.get(
+    "/system/requests/{request_id}",
+    include_in_schema=False,
+    dependencies=[Depends(require_consumer_credential)],
+)
+async def retained_request(request_id: str):
+    from core import retained_requests
+
+    entry = retained_requests.get(request_id)
+    if entry is None:
+        return JSONResponse(status_code=404, content={"detail": "Unknown request"})
+    return entry
+
+
+@app.delete(
+    "/system/requests/{request_id}",
+    include_in_schema=False,
+    dependencies=[Depends(require_consumer_credential)],
+)
+async def forget_retained_request(request_id: str):
+    from core import retained_requests
+
+    running = retained_requests.is_running(request_id)
+    return {"forgotten": retained_requests.forget(request_id), "work_may_continue": running}
 
 
 # ── Startup progress ────────────────────────────────────────────────────

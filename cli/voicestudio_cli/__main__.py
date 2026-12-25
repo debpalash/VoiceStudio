@@ -458,7 +458,7 @@ def stream_events(response, *, quiet=False):
         if kind == 'error' or event.get('type') == 'error' or event.get('error'):
             raise CLIError('backend_error', str(event.get('detail') or event.get('message') or event.get('error') or 'Streaming operation failed'))
         # Never print inline audio chunks into a terminal or JSON metadata stream.
-        summary = {k: v for k, v in event.items() if k not in {'pcm', 'audio', 'wav_base64'}}
+        summary = {k: v for k, v in event.items() if k not in {'pcm', 'audio', 'wav_base64', 'verification'}}
         if not quiet:
             print(scrub(json.dumps(summary, ensure_ascii=False)), file=sys.stderr)
         return event

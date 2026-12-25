@@ -98,7 +98,7 @@ reviews:
         Electron is the only maintained desktop; Tauri is sunset and archived.
         Review main/preload IPC authorization, sender validation, narrow bridges,
         native file dialogs, runtime supervision and renderer lifecycle. Never
-        require a Tauri UI backport. User-facing strings belong in all 21 files
+        require a Tauri UI backport. User-facing strings belong in all files
         of the matching locale catalog. Validate user-visible behavior on macOS, Windows and Linux.
     - path: "native/**/*.rs"
       instructions: >-
@@ -158,11 +158,11 @@ reviews:
           an explicit opt-in (Settings toggle, env var, or CLI flag). A
           platform-divergent default is a P0 per CLAUDE.md — fail this check
           and say which platform diverges.
-      - name: "i18n completeness (21 locales)"
+      - name: "i18n completeness (all locales)"
         mode: warning
         instructions: >-
           For every new or changed t('...') key in Electron UI code, verify the
-          key exists in all 21 files of the catalog:
+          key exists in all files of the catalog:
           electron/src/renderer/src/i18n/locales/. List any locale files
           missing the key. Also flag hardcoded user-facing strings
           that bypass i18n entirely.

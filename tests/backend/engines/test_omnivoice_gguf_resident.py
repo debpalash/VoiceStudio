@@ -553,11 +553,10 @@ def test_selftest_says_missing_weights_are_not_installed(rig, monkeypatch):
 
 
 def test_selftest_uses_the_running_resident_server(rig, monkeypatch):
-    """A loaded resident model answers the self-test: no second copy in the
-    CLI, no restart, and the log is this server process's own output."""
+    """Only this resident's load log reaches the self-test, without a restart or CLI copy."""
     log = rig.root / "logs" / "tts-server.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    log.write_text("ggml_vulkan: 0 = An Earlier Server GPU | uma: 0\n", encoding="utf-8")
+    log.write_text("ggml_vulkan: 0 = An Earlier Server GPU | uma: 0\n[Load] LM backend: CPU\n", encoding="utf-8")
     rig.instance.generate("hello")
     proc = rig.server.process
     monkeypatch.setattr(rig.instance, "_resolve_quant_paths", _diagnostic_paths(rig))
@@ -565,6 +564,7 @@ def test_selftest_uses_the_running_resident_server(rig, monkeypatch):
     audio, runtime_log = rig.instance.selftest_generate("hello", timeout_s=30, language="en")
     assert audio.shape[0] == 1 and audio.shape[1] > 0
     assert "Fake Vulkan GPU" in runtime_log and "Earlier Server" not in runtime_log
+    assert "LM backend: Vulkan0" in runtime_log and "LM backend: CPU" not in runtime_log
     assert rig.cli_argvs == []
     assert len(rig.events("start")) == 1 and rig.server.process is proc and proc.poll() is None
 

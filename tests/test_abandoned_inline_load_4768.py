@@ -178,14 +178,48 @@ def test_the_preload_probe_checks_the_revision_the_loader_uses(mm, monkeypatch, 
     import huggingface_hub
     import services.omnivoice_checkpoint as checkpoint_mod
 
+    # What an interrupted install leaves: the settings, but no weights yet.
+    (tmp_path / "config.json").write_text("{}")
+
     monkeypatch.setattr(huggingface_hub, "snapshot_download", _snapshot_download)
     monkeypatch.setattr(checkpoint_mod, "omnivoice_pin_kwargs", lambda c: {"revision": "abc123"})
 
+    assert mm._checkpoint_in_local_cache("k2-fsa/OmniVoice") is False, (
+        "startup would download the missing weights"
+    )
+    (tmp_path / "model.safetensors").write_bytes(b"0" * (5 * 1024 * 1024))
     assert mm._checkpoint_in_local_cache("k2-fsa/OmniVoice") is True
     assert seen["local_files_only"] is True
     assert seen["revision"] == "abc123"
     # Same cache root as the loader: left to huggingface_hub's own resolution.
     assert "cache_dir" not in seen
+
+
+def test_a_job_that_gave_up_while_waiting_never_starts_its_own_load(mm, monkeypatch):
+    calls, entered, release = [], threading.Event(), threading.Event()
+
+    def _load():
+        calls.append(threading.get_ident())
+        entered.set()
+        release.wait(30)
+        raise RuntimeError("the first load failed")
+
+    _isolate(mm, monkeypatch, _load, load_timeout=30.0)
+    pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix=mm._GPU_POOL_THREAD_PREFIX)
+    try:
+        first = pool.submit(lambda: _run(mm.get_model))
+        assert entered.wait(10)
+        # Times out while waiting for the load above.
+        second = _run(lambda: mm.run_on_gpu_pool_guarded(
+            lambda: asyncio.run(mm.get_model()), what="TTS generate", timeout=0.5, executor=pool,
+        ))
+        assert isinstance(second, mm.GpuJobTimeoutError), second
+        release.set()
+        assert "first load failed" in str(first.result(timeout=30))
+    finally:
+        release.set()
+        pool.shutdown(wait=True)
+    assert len(calls) == 1, "the job nobody waits for loaded the model"
 
 
 def test_a_later_job_on_the_same_worker_is_not_blamed(mm, monkeypatch):

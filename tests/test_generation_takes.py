@@ -304,6 +304,24 @@ def test_prune_spares_starred_and_deletes_files(api, monkeypatch):
         assert wavs[tid].exists(), f"{tid}'s WAV must remain"
 
 
+def test_prune_handles_more_reserved_takes_than_sql_bind_slots(api, monkeypatch):
+    _client, dbf, outdir, gen = api
+    monkeypatch.setattr(gen, "_history_cap", lambda: 3)
+    wavs = [_insert_take(dbf, outdir, f"t{i}", float(i)) for i in range(5)]
+
+    def limited_db():
+        conn = _connect(dbf)
+        conn.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 3)
+        return conn
+
+    monkeypatch.setitem(gen.ensure_schema.__globals__, "get_db", limited_db)
+    with gen.reserve_history_takes([("t0", "clone"), ("t1", "clone"), ("missing", "clone")]), gen.reserve_history_takes([("t1", "clone")]):
+        assert gen._prune_history_over_cap(keep_id="t4") == 0
+        assert all(wav.exists() for wav in wavs)
+    assert gen._prune_history_over_cap(keep_id="t4") == 2
+    assert [wav.exists() for wav in wavs] == [False, False, True, True, True]
+
+
 def test_prune_keeps_wav_shared_with_surviving_row(api, monkeypatch):
     _client, dbf, outdir, gen = api
     monkeypatch.setattr("core.prefs.get", lambda k, d=None: 2)
@@ -560,3 +578,94 @@ def test_history_text_limit_clips_long_scripts_and_item_route_returns_full(api):
     one = client.get("/history/long").json()
     assert one["text"] == book and "text_truncated" not in one
     assert client.get("/history/nope").status_code == 404
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_soundtrack_preserves_inputs_during_cue_generation_and_releases_afterward(api, monkeypatch, fails):
+    import torch
+    from pathlib import Path
+    from fastapi import FastAPI, HTTPException
+    from fastapi.testclient import TestClient
+    from api.routers import sfx, stories
+    from services import ffmpeg_utils
+
+    _, dbf, outdir, gen = api
+    monkeypatch.setattr(gen, "_history_cap", lambda: 1)
+    music = _insert_take(dbf, outdir, "music", 1.0)
+    cue = _insert_take(dbf, outdir, "cue", 2.0)
+    other = _insert_take(dbf, outdir, "other", 3.0)
+    with sqlite3.connect(str(dbf)) as conn:
+        conn.execute("UPDATE generation_history SET mode='music' WHERE id='music'")
+        conn.execute("UPDATE generation_history SET mode='sfx' WHERE id='cue'")
+    narration = outdir / "story_example.mp3"
+    narration.write_bytes(b"narration")
+    generated = []
+
+    async def render_sfx(req):
+        # Simulate another client's generation/retention while this cue runs.
+        gen._prune_history_over_cap()
+        assert music.exists() and cue.exists()
+        assert other.exists()  # an export cannot redirect pruning onto a newer take
+        generated.append(req.prompt)
+        if fails and len(generated) == 2:
+            raise HTTPException(503, detail={"code": "sfx_timeout"})
+        return torch.zeros(1, 4800), 48000, req.prompt, 1, 0
+
+    async def mix(args):
+        assert music.exists() and cue.exists()
+        inputs = [Path(args[i + 1]) for i, arg in enumerate(args) if arg == "-i"]
+        assert len(inputs) == 5 and all(path.is_file() for path in inputs)
+        Path(args[-1]).write_bytes(b"mixed")
+        return 0, b"", b""
+
+    monkeypatch.setattr(sfx, "render_sfx", render_sfx)
+    monkeypatch.setattr(stories, "find_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr(ffmpeg_utils, "probe_audio_duration", lambda _: 10.0)
+    monkeypatch.setattr(ffmpeg_utils, "run_ffmpeg", mix)
+    app = FastAPI()
+    app.include_router(stories.router)
+    client = TestClient(app, client=("127.0.0.1", 50000))
+    response = client.post("/stories/soundtrack", json={
+        "narration": narration.name, "music": "music",
+        "effects": [
+            {"track_id": "cue", "seconds": 1},
+            {"prompt": "Thunder", "seconds": 2},
+            {"prompt": "Rain", "seconds": 3},
+        ],
+    })
+    assert response.status_code == (503 if fails else 200), response.text
+    assert generated == ["Thunder", "Rain"]
+    assert music.exists() and cue.exists()  # no new history rows to prune
+    with sqlite3.connect(str(dbf)) as conn:
+        assert {row[0] for row in conn.execute("SELECT id FROM generation_history")} == {"music", "cue", "other"}
+    assert gen._prune_history_over_cap() == 2  # reservations released
+    assert not music.exists() and not cue.exists() and other.exists()
+
+
+def test_soundtrack_invalid_source_cannot_reserve_unrelated_take(api, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api.routers import stories
+
+    _, dbf, outdir, gen = api
+    monkeypatch.setattr(gen, "_history_cap", lambda: 1)
+    wrong_mode = _insert_take(dbf, outdir, "speech", 1.0)
+    newer = _insert_take(dbf, outdir, "newer", 2.0)
+    narration = outdir / "story_example.mp3"
+    narration.write_bytes(b"narration")
+    lookup = stories.soundtrack_sources
+
+    def sources(body):
+        gen._prune_history_over_cap()
+        assert not wrong_mode.exists() and newer.exists()
+        return lookup(body)
+
+    monkeypatch.setattr(stories, "soundtrack_sources", sources)
+    monkeypatch.setattr(stories, "find_ffmpeg", lambda: "ffmpeg")
+    app = FastAPI()
+    app.include_router(stories.router)
+    client = TestClient(app, client=("127.0.0.1", 50000))
+    response = client.post("/stories/soundtrack", json={
+        "narration": narration.name, "music": "speech",
+    })
+    assert response.status_code == 404

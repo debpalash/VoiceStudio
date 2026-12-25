@@ -92,3 +92,34 @@ it('locks the picker when the environment pins a quant', async () => {
   renderPicker();
   expect(await screen.findByText(/ggufQuant\.env_pinned.*OMNIVOICE_GGUF_QUANT/)).toBeTruthy();
 });
+
+it('points a CPU setting to Performance, independently of automatic quant selection', async () => {
+  mock.api.mockResolvedValue(
+    status({ hardware: { ...status().hardware, backend: 'cpu', cpu_env: null } }),
+  );
+  renderPicker();
+  const hint = await screen.findByText(/settings\.gpu_report_engine_pinned_cpu/);
+  expect(hint).toHaveTextContent(
+    'settings.perf_title → settings.compute_device_title → settings.compute_device_auto',
+  );
+});
+
+it.each(['OMNIVOICE_DEVICE', 'OMNIVOICE_GGUF_BACKEND', 'GGML_BACKEND'] as const)(
+  'names the CPU pin from %s without sending the user to Auto',
+  async (cpu_env) => {
+    mock.api.mockResolvedValue(
+      status({ hardware: { ...status().hardware, backend: 'cpu', cpu_env } }),
+    );
+    renderPicker();
+    const hint = await screen.findByText(/settings\.gpu_report_engine_pinned_cpu/);
+    expect(hint).toHaveTextContent(cpu_env);
+    expect(hint).not.toHaveTextContent('settings.compute_device_auto');
+  },
+);
+
+it.each(['vulkan', 'unverified'] as const)('does not claim a CPU pin for %s', async (backend) => {
+  mock.api.mockResolvedValue(status({ hardware: { ...status().hardware, backend } }));
+  renderPicker();
+  await screen.findByText(/ggufQuant\.using_installed/);
+  expect(screen.queryByText(/settings\.gpu_report_engine_pinned_cpu/)).toBeNull();
+});

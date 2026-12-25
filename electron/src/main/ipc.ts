@@ -44,6 +44,7 @@ import {
   scanResetScopes,
   type ResetRoots,
 } from './reset-data';
+import { assertOutsideAppFolder } from './app-folder';
 import { inspectDataRelocation, relocateDataDirectory } from './data-relocation';
 import { createUninstallPlan, scanUninstallTargets, type UninstallRoots } from './uninstall-data';
 import { scheduleUninstallCleanup } from './uninstall-cleanup';
@@ -64,6 +65,13 @@ import { backendRoot } from './backend';
 import { discoverPythonRuntimes, type PythonDiscoveryResult } from './python-runtime-discovery';
 import { createOpaqueToken, type PythonRepairPlan } from './runtime-python-selection';
 import { runRuntimeProbe } from './runtime-probe';
+import {
+  armSystemAudio,
+  currentSystemAudioSupport,
+  isSystemAudioEnabled,
+  saveSystemAudioEnabled,
+  setSystemAudioEnabled,
+} from './system-audio';
 
 const PYTHON_REPAIR_DIALOG_FALLBACK = {
   title: 'Install Python dependencies',
@@ -87,6 +95,10 @@ export function pythonRepairDialogLabels(raw: unknown): Record<keyof typeof PYTH
 export const CHANNELS = {
   permissionsGetState: 'permissions:getState',
   permissionsOpenSettings: 'permissions:openSettings',
+  recordingSystemAudioSupport: 'recording:systemAudioSupport',
+  recordingArmSystemAudio: 'recording:armSystemAudio',
+  recordingGetSystemAudioEnabled: 'recording:getSystemAudioEnabled',
+  recordingSetSystemAudioEnabled: 'recording:setSystemAudioEnabled',
   filesAuthorizeMediaTool: 'files:authorizeMediaTool',
   filesAuthorizeModelsDirectory: 'files:authorizeModelsDirectory',
   filesChooseEngineModelDirectory: 'files:chooseEngineModelDirectory',
@@ -426,6 +438,26 @@ export function registerIpc(
     assertTrustedMainFrame(event, owner);
     return openPermissionSettings(kind);
   });
+  handle(CHANNELS.recordingSystemAudioSupport, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return currentSystemAudioSupport();
+  });
+  handle(CHANNELS.recordingGetSystemAudioEnabled, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return isSystemAudioEnabled();
+  });
+  handle(CHANNELS.recordingSetSystemAudioEnabled, (event, value: unknown) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    if (typeof value !== 'boolean') throw new Error('Invalid system audio setting');
+    // Throws when the write fails, so the renderer never sees an unsaved value confirmed.
+    saveSystemAudioEnabled(app.getPath('userData'), value);
+    setSystemAudioEnabled(value);
+    return value;
+  });
+  handle(CHANNELS.recordingArmSystemAudio, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return armSystemAudio();
+  });
 
   handle(CHANNELS.backendGetStatus, (): BackendStatus => supervisor.status);
   handle(CHANNELS.backendAcknowledgeCrash, (event) => {
@@ -618,6 +650,7 @@ export function registerIpc(
       }),
     );
     if (picked.canceled || !picked.filePaths[0]) return null;
+    assertOutsideAppFolder(picked.filePaths[0]);
     retainSecurityScopedDirectory(picked);
     const plan = await inspectDataRelocation(source, picked.filePaths[0]);
     relocationSelection = {
@@ -800,6 +833,7 @@ export function registerIpc(
         }),
       );
       if (picked.canceled || !picked.filePaths[0]) return null;
+      assertOutsideAppFolder(picked.filePaths[0]);
       retainSecurityScopedDirectory(picked);
       selected = picked.filePaths[0];
     }

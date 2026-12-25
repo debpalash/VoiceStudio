@@ -132,6 +132,36 @@ def test_uv_env_respects_user_pinned_python_dir(tmp_path, monkeypatch):
     assert env["UV_PYTHON_INSTALL_DIR"] == str(tmp_path / "my-pythons")
 
 
+@pytest.mark.parametrize("redirected", ["engines", "appdata"])
+def test_uv_env_stays_in_a_store_apps_real_folder(tmp_path, monkeypatch, redirected):
+    """#4835: a Microsoft Store app's AppData writes are redirected, and uv's
+    junctions dangle there, even with the cache on uv's own volume."""
+    store = tmp_path / "Packages" / "Yupcha_x" / "LocalCache" / "Roaming"
+    store.mkdir(parents=True)
+    engines = tmp_path / "engines"
+    appdata = tmp_path / "appdata"
+    source = engines if redirected == "engines" else appdata
+    real = os.path.realpath
+
+    def fake_realpath(path, **kwargs):
+        if os.path.dirname(str(path)) == str(source):
+            return str(store / os.path.basename(str(path)))
+        return real(path, **kwargs)
+
+    monkeypatch.delenv("UV_CACHE_DIR", raising=False)
+    monkeypatch.delenv("UV_PYTHON_INSTALL_DIR", raising=False)
+    monkeypatch.setenv("APPDATA", str(appdata))
+    monkeypatch.setattr(si, "_default_uv_cache_root", lambda: tmp_path / "uv")
+    monkeypatch.setattr(si.os.path, "realpath", fake_realpath)
+    monkeypatch.setattr(si.sys, "platform", "win32")
+    env = si.uv_subprocess_env(engines)
+
+    base = store if redirected == "engines" else engines
+    assert env["UV_PYTHON_INSTALL_DIR"] == str(base / ".uv-python")
+    assert env["UV_CACHE_DIR"] == str(base / ".uv-cache")
+    assert not list(source.glob(".store-probe-*"))
+
+
 def test_default_uv_cache_root_is_absolute():
     root = si._default_uv_cache_root()
     assert root.is_absolute()
@@ -329,9 +359,23 @@ _BOOTSTRAPS = sorted(
 )
 
 
+def _runs_a_command(func):
+    if isinstance(func, ast.Name):
+        return func.id == "run_setup_command"
+    return (isinstance(func, ast.Attribute) and func.attr == "run"
+            and isinstance(func.value, ast.Name) and func.value.id == "subprocess")
+
+
+def _starts_uv(argv):
+    if isinstance(argv, ast.Call):
+        return isinstance(argv.func, ast.Name) and argv.func.id == "uv_venv_argv"
+    return (isinstance(argv, ast.List) and bool(argv.elts)
+            and isinstance(argv.elts[0], ast.Name) and argv.elts[0].id == "uv")
+
+
 def _uv_runs(tree):
-    """(call, env keyword) for every subprocess.run that starts uv, whether
-    the argv list is inline or built in a variable first."""
+    """(call, env keyword) for every command that starts uv, whether the argv
+    is inline, built in a variable first, or made by ``uv_venv_argv``."""
     runs = []
     for func in ast.walk(tree):
         if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -343,15 +387,12 @@ def _uv_runs(tree):
                     if isinstance(target, ast.Name):
                         lists[target.id] = node.value
         for node in ast.walk(func):
-            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "run" and isinstance(node.func.value, ast.Name)
-                    and node.func.value.id == "subprocess" and node.args):
+            if not (isinstance(node, ast.Call) and _runs_a_command(node.func) and node.args):
                 continue
             argv = node.args[0]
             if isinstance(argv, ast.Name):
                 argv = lists.get(argv.id)
-            if (isinstance(argv, ast.List) and argv.elts and isinstance(argv.elts[0], ast.Name)
-                    and argv.elts[0].id == "uv"):
+            if _starts_uv(argv):
                 env = next((k.value for k in node.keywords if k.arg == "env"), None)
                 runs.append((node, env))
     return runs
@@ -361,8 +402,15 @@ def _uv_runs(tree):
 def test_every_bootstrap_uv_call_gets_the_isolated_env(path):
     """_uv_env() carrying UV_NO_CONFIG is not enough on its own: a uv call that
     passed os.environ, or nothing, would bring the app's pins back."""
-    runs = _uv_runs(ast.parse(path.read_text(encoding="utf-8")))
-    assert runs, f"{path}: found no uv subprocess call; the scan no longer matches this file"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    runs = _uv_runs(tree)
+    commands = {node.lineno for node in ast.walk(tree)
+                if isinstance(node, ast.Call) and _runs_a_command(node.func)}
+    assert commands, f"{path}: found no command at all; the scan no longer matches this file"
+    # Every command here starts uv, so one the scan does not recognise is unchecked.
+    assert {call.lineno for call, _env in runs} == commands, (
+        f"{path}: the scan does not recognise every command in this file"
+    )
     for call, env in runs:
         assert (isinstance(env, ast.Call) and isinstance(env.func, ast.Name)
                 and env.func.id == "_uv_env"), (

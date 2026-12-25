@@ -150,3 +150,28 @@ it('keeps a user-edited transcript when skip turns on later', async () => {
 
   expect(cloneSettingsStore.state.refText).toBe('My own words');
 });
+
+it('keeps a manual transcript when cleanup makes the sample short enough for ASR', () => {
+  const { rerender } = renderHook(({ skip }) => useReferenceTranscript(file, { skip }), {
+    initialProps: { skip: true },
+  });
+  act(() => setCloneSetting('refText', 'Corrected draft'));
+  rerender({ skip: false });
+  expect(api).not.toHaveBeenCalled();
+  expect(cloneSettingsStore.state.refText).toBe('Corrected draft');
+});
+
+it('withdraws automatic text after remount when the original needs trimming', async () => {
+  api.mockResolvedValueOnce({ text: 'Auto words' });
+  const first = renderHook(() => useReferenceTranscript(file));
+  await waitFor(() => expect(first.result.current.state).toBe('ready'));
+  first.unmount();
+  renderHook(() => useReferenceTranscript(file, { skip: true }));
+  expect(cloneSettingsStore.state.refText).toBe('');
+});
+
+it('keeps speech to text turned off apart from a missing model', async () => {
+  api.mockRejectedValueOnce(new ApiError(409, 'off', { detail: { error: 'asr_disabled' } }));
+  const { result } = renderHook(() => useReferenceTranscript(file));
+  await waitFor(() => expect(result.current.state).toBe('off'));
+});

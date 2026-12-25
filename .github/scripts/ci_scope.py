@@ -29,6 +29,7 @@ CI_HARNESS = frozenset({
     "electron/tests/crawler-settle.mjs",
     "electron/tests/crawler-shards.mjs",
     "electron/tests/fake-health-backend.mjs",
+    "electron/tests/fake-sharing-fixtures.mjs",
     "electron/tests/renderer-smoke.vite.config.mjs",
 })
 

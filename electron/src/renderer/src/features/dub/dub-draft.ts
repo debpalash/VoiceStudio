@@ -193,6 +193,7 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
       )
         ? value.timingStrategy
         : 'strict_slot',
+      verifySpeech: value.verifySpeech === true,
       autoFitOverflow: value.autoFitOverflow === true,
       voiceMatch:
         value.voiceMatch === 'consistent' || value.voiceMatch === 'source_slice'
@@ -224,6 +225,17 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
                 typeof value.lastGenerationError.segment_id === 'string'
                   ? value.lastGenerationError.segment_id.slice(0, 200)
                   : undefined,
+              ...(value.lastGenerationError.lines &&
+              typeof value.lastGenerationError.lines === 'object'
+                ? {
+                    lines: Object.fromEntries(
+                      Object.entries(value.lastGenerationError.lines).filter(
+                        (entry): entry is [string, string] =>
+                          typeof entry[1] === 'string' && entry[1].length <= 100,
+                      ),
+                    ),
+                  }
+                : {}),
             }
           : undefined,
       exportedRequestKeys:

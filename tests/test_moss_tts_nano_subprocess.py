@@ -57,6 +57,7 @@ def _load_sidecar(
                 self._failed = True
                 self._model = None  # Upstream discards the model on inference errors.
                 raise RuntimeError("connection interrupted during inference")
+            Path(kw["output_audio_path"]).write_bytes(b"speech")  # as upstream does
             shape = (samples, channels) if channels > 1 else (samples,)
             return {"waveform_numpy": np.full(shape, 0.25, dtype=np.float32), "sample_rate": sample_rate}
 
@@ -100,11 +101,40 @@ def test_drives_upstreams_runtime_and_downmixes_to_mono(monkeypatch):
     assert synth["text"] == "hello"
     assert synth["mode"] == "voice_clone"
     assert synth["prompt_audio_path"] is None
-    # One output file, reused, inside the temp dir — not one per call.
+    # Upstream's file stays inside the temp dir and is gone once it is sent.
     assert Path(synth["output_audio_path"]).parent == Path(init["output_dir"])
+    assert list(Path(init["output_dir"]).iterdir()) == []
     audio = _frames(out)[-1]
     assert audio["op"] == "audio"
     assert audio["sample_rate"] == 48000 and audio["n_samples"] == 960
+
+
+def test_a_failed_synthesis_leaves_no_speech_behind(monkeypatch):
+    calls = []
+    sidecar = _load_sidecar(monkeypatch, calls)
+    sidecar._handle_synthesize({"text": "hello"}, io.BytesIO())
+
+    def fail_after_writing(**kw):
+        Path(kw["output_audio_path"]).write_bytes(b"speech")
+        raise RuntimeError("inference failed")
+
+    monkeypatch.setattr(sidecar._SERVICE, "synthesize", fail_after_writing)
+    with pytest.raises(RuntimeError, match="inference failed"):
+        sidecar._handle_synthesize({"text": "hello"}, io.BytesIO())
+    assert list(Path(dict(calls)["init"]["output_dir"]).iterdir()) == []
+
+
+def test_the_temp_folder_is_removed_when_the_engine_stops(monkeypatch):
+    registered = []
+    monkeypatch.setattr("atexit.register", lambda func, *a, **kw: registered.append((func, a, kw)))
+    calls = []
+    sidecar = _load_sidecar(monkeypatch, calls)
+    sidecar._handle_synthesize({"text": "hello"}, io.BytesIO())
+    folder = Path(dict(calls)["init"]["output_dir"])
+    assert folder.is_dir()
+    for func, args, kwargs in registered:
+        func(*args, **kwargs)
+    assert not folder.exists()
 
 
 def test_passes_the_reference_clip_and_rejects_a_url(monkeypatch, tmp_path):

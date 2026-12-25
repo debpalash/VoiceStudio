@@ -165,6 +165,19 @@
     "title": "ArgosPackRequest",
     "type": "object"
    },
+   "AsrEnabledRequest": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "enabled"
+    ],
+    "title": "AsrEnabledRequest",
+    "type": "object"
+   },
    "AttestationBody": {
     "properties": {
      "basis": {
@@ -611,6 +624,15 @@
       ],
       "title": "Postprocess Output"
      },
+     "review_sources": {
+      "items": {
+       "pattern": "^[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Review Sources",
+      "type": "array"
+     },
      "seed": {
       "anyOf": [
        {
@@ -623,6 +645,20 @@
        }
       ],
       "title": "Seed"
+     },
+     "selected_takes": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "maxProperties": 8,
+       "minProperties": 1,
+       "type": "object"
+      },
+      "maxProperties": 10000,
+      "title": "Selected Takes",
+      "type": "object"
      },
      "text": {
       "title": "Text",
@@ -637,6 +673,17 @@
       "default": false,
       "title": "Vary Repeats",
       "type": "boolean"
+     },
+     "verification": {
+      "default": "off",
+      "enum": [
+       "off",
+       "check",
+       "retake",
+       "review"
+      ],
+      "title": "Verification",
+      "type": "string"
      },
      "voice_map": {
       "anyOf": [
@@ -1050,7 +1097,7 @@
      },
      "model": {
       "default": "whisper-1",
-      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; a VoiceStudio ASR engine id must name the active engine (400 otherwise).",
+      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; 'capture-asr' uses the app's own dictation recognizer; 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids (such as 'sherpa-parakeet-tdt-v3') use the CPU recognizer. None of these switches the active engine; any other VoiceStudio ASR engine id must name the active engine (400 otherwise).",
       "title": "Model",
       "type": "string"
      },
@@ -1142,7 +1189,7 @@
      },
      "model": {
       "default": "whisper-1",
-      "description": "ASR model. OpenAI ids ('whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe') are served by the active engine; a VoiceStudio ASR engine id must name the active engine (400 otherwise).",
+      "description": "ASR model. OpenAI ids such as 'whisper-1' are served by the active engine and 'capture-asr' by the app's dictation recognizer; either must support translation, such as a multilingual Whisper model or an OpenAI-compatible server (400 otherwise). 'sherpa-onnx-asr', 'parakeet' and built-in dictation model ids always return 400.",
       "title": "Model",
       "type": "string"
      },
@@ -1391,6 +1438,31 @@
    },
    "Body_generate_speech_generate_post": {
     "properties": {
+     "blend_profile_id": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blend Profile Id"
+     },
+     "blend_weight": {
+      "anyOf": [
+       {
+        "exclusiveMaximum": 1.0,
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blend Weight"
+     },
      "caramel_best_of": {
       "default": 4,
       "maximum": 4.0,
@@ -1471,6 +1543,18 @@
        }
       ],
       "title": "Emo Alpha"
+     },
+     "emo_profile_id": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emo Profile Id"
      },
      "emo_text": {
       "anyOf": [
@@ -1668,6 +1752,11 @@
       "title": "Speed",
       "type": "number"
      },
+     "spell_initialisms": {
+      "default": false,
+      "title": "Spell Initialisms",
+      "type": "boolean"
+     },
      "stream": {
       "default": false,
       "title": "Stream",
@@ -1691,6 +1780,11 @@
      "trim_engine_silence": {
       "default": false,
       "title": "Trim Engine Silence",
+      "type": "boolean"
+     },
+     "verify_speech": {
+      "default": false,
+      "title": "Verify Speech",
       "type": "boolean"
      },
      "wav_bits": {
@@ -1812,6 +1906,25 @@
     "title": "Body_normalize_workflow_speech_tools_normalize_speech_post",
     "type": "object"
    },
+   "Body_preview_conversion_convert_preview_post": {
+    "properties": {
+     "audio": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Audio",
+      "type": "string"
+     },
+     "profile_id": {
+      "title": "Profile Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "audio",
+     "profile_id"
+    ],
+    "title": "Body_preview_conversion_convert_preview_post",
+    "type": "object"
+   },
    "Body_preview_upload_preview_upload_post": {
     "properties": {
      "video": {
@@ -1832,6 +1945,11 @@
       "contentMediaType": "application/octet-stream",
       "title": "Audio",
       "type": "string"
+     },
+     "remove_hum": {
+      "default": false,
+      "title": "Remove Hum",
+      "type": "boolean"
      }
     },
     "required": [
@@ -1950,6 +2068,20 @@
      "enabled"
     ],
     "title": "Body_set_preview_gallery_archetypes_previews_put",
+    "type": "object"
+   },
+   "Body_singing_conversion_convert_singing_post": {
+    "properties": {
+     "audio": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Audio",
+      "type": "string"
+     }
+    },
+    "required": [
+     "audio"
+    ],
+    "title": "Body_singing_conversion_convert_singing_post",
     "type": "object"
    },
    "Body_speech_to_speech_elevenlabs_v1_speech_to_speech__voice_id__post": {
@@ -3893,6 +4025,15 @@
       ],
       "title": "Postprocess Output"
      },
+     "review_sources": {
+      "items": {
+       "pattern": "^[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Review Sources",
+      "type": "array"
+     },
      "seed": {
       "anyOf": [
        {
@@ -3906,6 +4047,20 @@
       ],
       "title": "Seed"
      },
+     "selected_takes": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "maxProperties": 8,
+       "minProperties": 1,
+       "type": "object"
+      },
+      "maxProperties": 10000,
+      "title": "Selected Takes",
+      "type": "object"
+     },
      "trim_edges": {
       "default": false,
       "title": "Trim Edges",
@@ -3915,6 +4070,17 @@
       "default": false,
       "title": "Vary Repeats",
       "type": "boolean"
+     },
+     "verification": {
+      "default": "off",
+      "enum": [
+       "off",
+       "check",
+       "retake",
+       "review"
+      ],
+      "title": "Verification",
+      "type": "string"
      },
      "voice_map": {
       "anyOf": [
@@ -4091,6 +4257,19 @@
      "status"
     ],
     "title": "ModelStatusResponse",
+    "type": "object"
+   },
+   "OmniVoiceRunnerBody": {
+    "properties": {
+     "runner": {
+      "title": "Runner",
+      "type": "string"
+     }
+    },
+    "required": [
+     "runner"
+    ],
+    "title": "OmniVoiceRunnerBody",
     "type": "object"
    },
    "ParseSubtitleTextRequest": {
@@ -4594,6 +4773,17 @@
    },
    "PronTestRequest": {
     "properties": {
+     "engine": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engine"
+     },
      "language": {
       "anyOf": [
        {
@@ -5102,6 +5292,35 @@
     "title": "SfxRequest",
     "type": "object"
    },
+   "SharingMcpBody": {
+    "additionalProperties": false,
+    "properties": {
+     "lan_share": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lan Share"
+     },
+     "tailscale_serve": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tailscale Serve"
+     }
+    },
+    "title": "SharingMcpBody",
+    "type": "object"
+   },
    "Song": {
     "properties": {
      "credits": {
@@ -5144,6 +5363,16 @@
       "title": "Lyrics",
       "type": "string"
      },
+     "operation": {
+      "default": "new",
+      "enum": [
+       "new",
+       "extend",
+       "remix"
+      ],
+      "title": "Operation",
+      "type": "string"
+     },
      "parent": {
       "anyOf": [
        {
@@ -5179,12 +5408,74 @@
        }
       ],
       "title": "Seed"
+     },
+     "source_track": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Track"
      }
     },
     "required": [
      "prompt"
     ],
     "title": "Song",
+    "type": "object"
+   },
+   "SoundCue": {
+    "properties": {
+     "duration": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "prompt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt"
+     },
+     "seconds": {
+      "maximum": 7200.0,
+      "minimum": 0.0,
+      "title": "Seconds",
+      "type": "number"
+     },
+     "track_id": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Track Id"
+     }
+    },
+    "required": [
+     "seconds"
+    ],
+    "title": "SoundCue",
     "type": "object"
    },
    "SoundGenerationRequest": {
@@ -5248,6 +5539,47 @@
      "text"
     ],
     "title": "SoundGenerationRequest",
+    "type": "object"
+   },
+   "Soundtrack": {
+    "properties": {
+     "effects": {
+      "items": {
+       "$ref": "#/components/schemas/SoundCue"
+      },
+      "maxItems": 50,
+      "title": "Effects",
+      "type": "array"
+     },
+     "music": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Music"
+     },
+     "music_gain": {
+      "default": 0.25,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Music Gain",
+      "type": "number"
+     },
+     "narration": {
+      "pattern": "^(story|audiobook)_[A-Za-z0-9_-]{1,64}\\.(mp3|m4b)$",
+      "title": "Narration",
+      "type": "string"
+     }
+    },
+    "required": [
+     "narration"
+    ],
+    "title": "Soundtrack",
     "type": "object"
    },
    "SpeechAuthCapabilities": {
@@ -6534,6 +6866,17 @@
      "id": {
       "title": "Id",
       "type": "string"
+     },
+     "profile_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile Id"
      },
      "slot_seconds": {
       "anyOf": [
@@ -8065,6 +8408,11 @@
       ],
       "default": "concise",
       "title": "Timing Strategy"
+     },
+     "verify_speech": {
+      "default": false,
+      "title": "Verify Speech",
+      "type": "boolean"
      },
      "voice_match": {
       "anyOf": [
@@ -11080,7 +11428,7 @@
   },
   "/api/sfx/generate": {
    "post": {
-    "description": "Generate one sound effect. Returns ``{id, audio_url, duration_s, gen_time_s, seed, engine}``.",
+    "description": "Generate one sound effect and save it to history.",
     "operationId": "sfx_generate_api_sfx_generate_post",
     "requestBody": {
      "content": {
@@ -13273,6 +13621,105 @@
     "summary": "Convert Speech"
    }
   },
+  "/convert/preview": {
+   "post": {
+    "description": "Convert up to four seconds of 16 kHz mono PCM16LE without saving a take.",
+    "operationId": "preview_conversion_convert_preview_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_preview_conversion_convert_preview_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "audio/wav": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Conversion"
+   }
+  },
+  "/convert/singing": {
+   "post": {
+    "description": "Convert an isolated vocal recording with the operator's installed RVC model.",
+    "operationId": "singing_conversion_convert_singing_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_singing_conversion_convert_singing_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Singing Conversion Convert Singing Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Singing Conversion"
+   }
+  },
+  "/convert/singing/status": {
+   "get": {
+    "description": "Report whether the manually configured local RVC runtime is importable.",
+    "operationId": "singing_conversion_status_convert_singing_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Singing Conversion Status Convert Singing Status Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Singing Conversion Status"
+   }
+  },
   "/demo/dubbing/download": {
    "post": {
     "operationId": "demo_dubbing_download_demo_dubbing_download_post",
@@ -13460,7 +13907,8 @@
        "default": "dictation",
        "enum": [
         "dictation",
-        "transcribe"
+        "transcribe",
+        "narration"
        ],
        "title": "Purpose",
        "type": "string"
@@ -15787,6 +16235,52 @@
     "summary": "Dub Export Srt"
    }
   },
+  "/dub/stem/{job_id}/{stem}": {
+   "get": {
+    "description": "One separated stem, for listening in the timeline's track lanes (#4850).\n\n404 until separation produced it: a job without a separate voice keeps the\nfull mix in ``vocals_path``, which is not the voice on its own.",
+    "operationId": "dub_stem_audio_dub_stem__job_id___stem__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "stem",
+      "required": true,
+      "schema": {
+       "enum": [
+        "vocals",
+        "background"
+       ],
+       "title": "Stem",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Stem Audio"
+   }
+  },
   "/dub/stems/{job_id}": {
    "post": {
     "description": "Register externally separated WAVs with a prepared dubbing job.",
@@ -16034,7 +16528,7 @@
   },
   "/dub/transcribe/{job_id}": {
    "post": {
-    "description": "Legacy synchronous transcribe (kept for the headless CLI).\n\n`num_speakers` mirrors the SSE endpoint's query param (same 1\u201320 clamp):\nan exact speaker count forwarded to pyannote, or cycled by the silence-gap\nheuristic when pyannote is unavailable. None \u2192 auto-detect.",
+    "description": "Synchronous transcribe, for the headless CLI and the phone apps.\n\nA phone that lost its connection joins its running pass, or collects the\nfinished transcript, by asking again (core/phone_work.py).",
     "operationId": "dub_transcribe_dub_transcribe__job_id__post",
     "parameters": [
      {
@@ -16088,6 +16582,7 @@
   },
   "/dub/translate": {
    "post": {
+    "description": "Translate a dub's lines. A phone that lost its connection joins its\nrunning translation, or collects the result, by asking again.",
     "operationId": "dub_translate_dub_translate_post",
     "requestBody": {
      "content": {
@@ -18291,6 +18786,43 @@
     "summary": "List Asr Backends"
    }
   },
+  "/engines/asr/enabled": {
+   "post": {
+    "description": "Turn speech to text on or off. Off frees loaded recognizers and refuses\nnew work with ``asr_disabled``; model files and the selection are kept.",
+    "operationId": "set_asr_enabled_engines_asr_enabled_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AsrEnabledRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Asr Enabled"
+   }
+  },
   "/engines/audiocpp/runtime/install": {
    "post": {
     "operationId": "install_audiocpp_runtime_engines_audiocpp_runtime_install_post",
@@ -18550,6 +19082,58 @@
      }
     },
     "summary": "Select Omnivoice Gguf Quant"
+   }
+  },
+  "/engines/omnivoice/runner": {
+   "get": {
+    "description": "Which runner serves `omnivoice`: the choice, whether MLX is usable, env pin.",
+    "operationId": "omnivoice_runner_status_engines_omnivoice_runner_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Omnivoice Runner Status"
+   },
+   "post": {
+    "description": "Persist the runner choice; `mlx` needs the MLX engine to be available.",
+    "operationId": "set_omnivoice_runner_engines_omnivoice_runner_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OmniVoiceRunnerBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Omnivoice Runner"
    }
   },
   "/engines/select": {
@@ -23348,7 +23932,7 @@
   },
   "/pronunciation/test": {
    "post": {
-    "description": "Show the post-substitution text for ``req.text`` \u2014 no model call.\n\nApplies the same dictionary + inline ``[[\u2026]]`` resolution the synth path\nruns, so the user sees exactly what the engine will be handed.",
+    "description": "Show the post-substitution text for ``req.text`` \u2014 no model call.\n\nApplies the same dictionary + inline ``[[\u2026]]`` resolution the synth path\nruns for ``req.engine`` (or the active TTS engine when omitted), so the user\nsees the exact text or lowered phoneme markup the engine will be handed.",
     "operationId": "test_substitution_pronunciation_test_post",
     "requestBody": {
      "content": {
@@ -23633,6 +24217,38 @@
      }
     },
     "summary": "Stories Encode"
+   }
+  },
+  "/stories/soundtrack": {
+   "post": {
+    "description": "Export a dialogue-aware soundtrack without replacing the narration.",
+    "operationId": "stories_soundtrack_stories_soundtrack_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Soundtrack"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stories Soundtrack"
    }
   },
   "/sysinfo": {
@@ -24305,6 +24921,70 @@
     "summary": "Set Sharing Auto Enable"
    }
   },
+  "/system/sharing/mcp": {
+   "get": {
+    "description": "Report effective choices, including pre-existing Tailscale opt-ins.",
+    "operationId": "get_sharing_mcp_system_sharing_mcp_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Get Sharing Mcp System Sharing Mcp Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Sharing Mcp"
+   },
+   "put": {
+    "description": "Change MCP availability without restarting either web share.",
+    "operationId": "set_sharing_mcp_system_sharing_mcp_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SharingMcpBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Set Sharing Mcp System Sharing Mcp Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Sharing Mcp"
+   }
+  },
   "/system/tailscale/disable": {
    "post": {
     "operationId": "tailscale_disable_system_tailscale_disable_post",
@@ -24452,6 +25132,7 @@
        "enum": [
         "cleanup",
         "separate",
+        "separate4",
         "wav",
         "mp3",
         "flac"

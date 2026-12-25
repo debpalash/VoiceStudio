@@ -474,8 +474,11 @@ it('searches request metadata locally and resets without refetching', async () =
   await screen.findByText('/v1/audio/speech');
   const search = screen.getByRole('searchbox');
   fireEvent.change(search, { target: { value: 'no-match' } });
-  expect(screen.getByText('api_activity.no_matches')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'api_activity.no_matches' })).toBeInTheDocument();
+  const announced = screen.getByText('api_activity.no_matches', { selector: '[aria-live]' });
   fireEvent.change(search, { target: { value: 'VOXCPM' } });
+  expect(announced).toBeInTheDocument();
+  expect(announced).toBeEmptyDOMElement();
   expect(screen.getByText('/v1/audio/speech')).toBeInTheDocument();
   expect(apiJson).toHaveBeenCalledTimes(1);
 });

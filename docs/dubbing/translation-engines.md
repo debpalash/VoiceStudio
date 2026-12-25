@@ -114,6 +114,11 @@ translation is produced:
   slot (never overruns it). This keeps the video timing intact and avoids the
   stressed audio time-stretch you get when a translation is too long for its
   slot. Fit is per-language pronunciation-speed aware.
+  Once a voice has spoken at least three lines of this dub in that language,
+  its measured speed on the current engine and model decides the reading time. Lip sync
+  renders, lines with a changed speed and lines in the source speaker's own
+  voice do not count, because they do not show the normal pace of that voice. Until
+  then, and for other voices, an average for the language is used.
 
 Cinematic and Autofit **require an LLM** (below). If none is configured, they
 fall back to Fast with a notice.

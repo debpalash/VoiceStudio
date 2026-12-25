@@ -101,6 +101,9 @@ test('media provenance follows signed bytes while preserving acquisition hashes 
       join(root, 'provenance.json'),
       JSON.stringify({ files, archive: { sha256: 'a'.repeat(64) }, redistributionApproved: false }),
     );
+    assert.throws(() => verifyMediaInventory(root), /licence notice is missing/);
+    writeFileSync(join(root, 'GPL-3.0.txt'), 'GNU GENERAL PUBLIC LICENSE');
+    writeFileSync(join(root, 'NOTICE.txt'), `SHA-256 ${'a'.repeat(64)}`);
     assert.equal(verifyMediaInventory(root).redistributionApproved, false);
     writeFileSync(join(root, 'ffmpeg'), 'modified');
     assert.throws(() => verifyMediaInventory(root), /media bytes changed/);

@@ -44,12 +44,12 @@ class VulkanProfile:
     """Adapters available for sizing, with their evidence source.
 
     ``verified`` permits advisory selection, including loader-backed OS
-    inventory. Only ``source == "vulkaninfo"`` proves native enumeration;
+    inventory. Only Vulkan Tools and the GGML module prove native enumeration;
     compute routing requires that proof for GPU offers and timeout budgets.
     """
 
     verified: bool
-    source: Literal["vulkaninfo", "os", "none"]
+    source: Literal["vulkaninfo", "ggml", "os", "none"]
     system_ram_gb: float
     adapters: tuple[VulkanAdapter, ...] = field(default_factory=tuple)
 

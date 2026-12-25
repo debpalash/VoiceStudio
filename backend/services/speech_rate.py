@@ -83,18 +83,23 @@ MEASURED_TOL_HIGH = 1.04
 _RATE_ALIASES = {"cmn": "zh", "yue": "zh", "zho": "zh"}
 
 
-def expected_duration(text: str, lang: str = "en") -> float:
-    """Rough CPS-based duration estimate. Returns seconds."""
+def expected_duration(text: str, lang: str = "en", cps: Optional[float] = None) -> float:
+    """Rough CPS-based duration estimate. Returns seconds.
+
+    ``cps`` is the characters per second measured from this voice, when known.
+    """
+    if cps and cps > 0:
+        return len(text) / cps
     base = (lang or "en").replace("_", "-").split("-")[0].lower()
     cps = _RATE_CPS.get(_RATE_ALIASES.get(base, base), 13.0)
     return len(text) / max(1.0, cps)
 
 
-def rate_ratio(text: str, slot_seconds: float, lang: str = "en") -> float:
+def rate_ratio(text: str, slot_seconds: float, lang: str = "en", cps: Optional[float] = None) -> float:
     """How far off the text is from the slot. 1.0 = perfect."""
     if slot_seconds <= 0:
         return 1.0
-    return expected_duration(text, lang) / slot_seconds
+    return expected_duration(text, lang, cps) / slot_seconds
 
 
 _TRIM_PROMPT = """\
@@ -240,10 +245,14 @@ def adjust_for_slot(
     target_lang: str,
     source_text: Optional[str] = None,
     strict: bool = False,
+    cps: Optional[float] = None,
 ) -> dict:
     """Return `{text, rate_ratio, attempts, error?}`.
 
     Falls back to the input text if the LLM is off or the loop gives up.
+
+    ``cps`` is this voice's measured characters per second; without it the
+    per-language table decides.
 
     ``strict`` (Autofit mode) changes exactly one thing: the accepted upper
     bound is 1.0 instead of ``TOL_HIGH`` — the line must fit *within* the
@@ -265,7 +274,7 @@ def adjust_for_slot(
     dub line (v0.3.9 field report).
     """
     tol_high = 1.0 if strict else TOL_HIGH
-    initial_ratio = rate_ratio(text, slot_seconds, target_lang)
+    initial_ratio = rate_ratio(text, slot_seconds, target_lang, cps)
     if TOL_LOW <= initial_ratio <= tol_high:
         return {"text": text, "rate_ratio": initial_ratio, "attempts": 0}
     if initial_ratio < _MIN_EXPANDABLE_RATIO:
@@ -292,7 +301,7 @@ def adjust_for_slot(
     best = (current, initial_ratio)
     diverged = False
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        r = rate_ratio(current, slot_seconds, target_lang)
+        r = rate_ratio(current, slot_seconds, target_lang, cps)
         if TOL_LOW <= r <= tol_high:
             return {"text": current, "rate_ratio": r, "attempts": attempt - 1}
 
@@ -301,7 +310,7 @@ def adjust_for_slot(
             f"Target language: {target_lang}",
             f"Slot: {slot_seconds:.2f}s",
             f"Current line: {current}",
-            f"Current reading duration: ~{expected_duration(current, target_lang):.2f}s "
+            f"Current reading duration: ~{expected_duration(current, target_lang, cps):.2f}s "
             f"(ratio {r:.2f})",
         ]
         if source_text:
@@ -333,7 +342,7 @@ def adjust_for_slot(
                 )
                 continue  # attempt burned; current/best untouched
             current = candidate
-            new_r = rate_ratio(current, slot_seconds, target_lang)
+            new_r = rate_ratio(current, slot_seconds, target_lang, cps)
             # Keep the best candidate seen so far in case we exhaust retries.
             if abs(new_r - 1.0) < abs(best[1] - 1.0):
                 best = (current, new_r)
@@ -368,12 +377,14 @@ async def adjust_for_slot_many(
     concurrency: Optional[int] = None,
     deadline: Optional[float] = None,
     loop=None,
+    rates: Optional[dict] = None,
 ) -> dict:
     """Fan `adjust_for_slot` out across many segments concurrently, bounded by a
     shared wall-clock ``deadline``.
 
     ``items``: iterable of ``(key, text, slot_seconds, target_lang,
     source_text_or_None, strict)``. Returns ``{key: adjust_for_slot_result}``.
+    ``rates``: measured characters per second by key, where known.
 
     Why this exists: the Autofit fit pass used to run one `adjust_for_slot` per
     segment *sequentially* and *outside* any budget, so a 50-segment dub against
@@ -391,6 +402,7 @@ async def adjust_for_slot_many(
     items = list(items)
     if not items:
         return {}
+    rates = rates or {}
     sem = asyncio.Semaphore(concurrency or int(os.environ.get("OMNIVOICE_LLM_CONCURRENCY", "6")))
 
     async def _one(key, text, slot, tgt, src, strict):
@@ -399,15 +411,15 @@ async def adjust_for_slot_many(
                 executor,
                 lambda: adjust_for_slot(
                     text, slot_seconds=slot, target_lang=tgt,
-                    source_text=src, strict=strict,
+                    source_text=src, strict=strict, cps=rates.get(key),
                 ),
             )
         return key, res
 
-    def _degraded(text, slot, tgt) -> dict:
+    def _degraded(key, text, slot, tgt) -> dict:
         return {
             "text": text,
-            "rate_ratio": rate_ratio(text, slot, tgt),
+            "rate_ratio": rate_ratio(text, slot, tgt, rates.get(key)),
             "attempts": 0,
             "error": "fit-budget",
         }
@@ -432,5 +444,5 @@ async def adjust_for_slot_many(
                 logger.warning("fit segment %s failed: %s", log_safe(key), log_safe(e))
         else:
             task.cancel()  # stop awaiting; the executor thread is abandoned (#730 pattern)
-        out[key] = _degraded(text, slot, tgt)
+        out[key] = _degraded(key, text, slot, tgt)
     return out

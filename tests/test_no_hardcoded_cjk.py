@@ -48,6 +48,7 @@ _ALLOWED_FILES = {
     "examples/README.md": "Contains multilingual examples.",
     "backend/services/segmentation.py": "CJK-aware segmentation rules.",
     "backend/services/sentence_chunker.py": "CJK sentence-boundary logic.",
+    "backend/engines/cohere_transcribe/main.py": "CJK sentence-terminal punctuation for segmentation.",
     "electron/src/renderer/src/features/dub/dub-narration.ts": "Functional sentence-ending punctuation, not UI copy.",
     "electron/src/renderer/src/features/longform/character-voices.ts": "Functional CJK quotation marks that delimit dialogue in story text, not UI copy.",
     "backend/services/subtitle_segmenter.py": "CJK subtitle segmentation.",

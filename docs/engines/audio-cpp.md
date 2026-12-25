@@ -53,9 +53,9 @@ prefers CUDA, ROCm, Metal, then a discrete Vulkan GPU, and keeps CPU as a safe
 fallback. Device numbers are local to each backend registry. The Q8_0 GGUF is
 approximately 4.73 GiB, plus runtime memory.
 
-Allow about 6 GB of dedicated VRAM for CUDA, HIP, or a discrete GPU exposed
-through Vulkan. Metal and Vulkan integrated GPUs use unified-memory handling
-instead of that dedicated-VRAM floor.
+For Breeze-TTS-2 and dots.tts, allow about 6 GB of dedicated VRAM on CUDA,
+HIP or discrete Vulkan GPUs. Metal and Vulkan integrated GPUs use unified memory.
+[Drama 3](#fish-audio-drama-3) has its own memory settings.
 
 ## Install
 
@@ -162,20 +162,86 @@ under the app data `audiocpp-dots/` directory.
 
 ## Fish Audio Drama 3
 
-`audiocpp-drama3` runs Fish Audio Drama 3 on the same runtime. It needs the
-audio.cpp v0.9.3 or newer runtime (an older app-managed runtime reports that it must be
-reinstalled) and a GPU with about 24 GB of memory; its VRAM floor is 20 GB.
+1. Install audio.cpp **v0.9.7** to enable memory-based routing. Drama 3 requires
+   v0.9.3 or newer. A managed v0.9.4 installation keeps its previous settings.
+2. Open **Model Catalogue → Models** and review **audio.cpp Fish Audio Drama 3**.
+   The label and download size show the selected GGUF. Only **Install** downloads
+   weights. All options come from the same [pinned repository](https://huggingface.co/Jmica/Drama-3-GGUF/tree/060acc8e5d9e5d16baf647c775dfe1a1438f5f35).
+3. Select `audiocpp-drama3`, review the Fish licence and use a voice reference
+   with its transcript. Choose a cue from the insert menu or put it in the text,
+   e.g. `[excited] We did it! [laughing] This is going to be so much fun!`.
+   You can also type scoped tags like `<whisper>Did you hear that?</whisper>`.
+   Results vary with the text and voice. Separate instructions, voice design,
+   step count and guidance sliders do not control this engine.
 
-1. Install the runtime as above.
-2. In **Model Catalogue**, install **audio.cpp Fish Audio Drama 3 (Q3_K_S)**
-   (~18.9 GB from the pinned `Jmica/Drama-3-GGUF` revision). It is a separate
-   package and never touches Breeze-TTS-2, dots.tts or Sortformer.
-3. Pick `audiocpp-drama3`, accept its licence when asked, and clone a voice
-   from a reference clip. It has no voice design mode, and it does not use the
-   step or guidance sliders.
+| Dedicated VRAM | Suggested expert weights on a fresh install | Download | Automatic execution |
+|---|---|---:|---|
+| Under 8 GB, including 4 GB | Q2_K | 15.88 GiB | CPU fallback when available |
+| 8 to under 12 GB | Q2_K | 15.88 GiB | GPU with CPU codec, 8 cache slots per layer |
+| 12 to under 16 GB | Q2_K | 15.88 GiB | GPU, 12 slots |
+| 16 to under 24 GB | Q3_K_S | 18.93 GiB | GPU, 32 slots |
+| 24 to under 32 GB | Q4_K_S | 22.91 GiB | GPU, 64 slots |
+| 32 GB and up | Q4_K_S with F32 routers and BF16 embeddings/head | 23.87 GiB | GPU, 128 slots |
 
-It runs its own server on port `17862` (`OMNIVOICE_AUDIOCPP_DRAMA3_PORT`
-overrides it), with its files under the app data `audiocpp-drama3/` directory.
+These are starting points, not memory limits. The same 35B-A3B model uses
+different weight precision and cache sizes. More precision does not guarantee
+a better voice match. [Disk staging](https://github.com/0xShug0/audio.cpp/blob/v0.9.7/docs/models/fish_drama3.md)
+loads expert weights on demand, so allow space for the full GGUF on a fast local
+drive, ample system RAM and a slower first request. In a short Windows test,
+the CPU fallback used about 15 GiB of resident system memory for the server
+alone. Other applications, longer references and longer scripts can increase
+memory pressure.
+
+On Macs with Apple silicon, Auto uses Metal when available. The CPU and GPU
+share memory, so the dedicated VRAM tiers and low-VRAM CPU switch do not
+apply. The Intel Mac runtime uses the CPU. Both default to Q3_K_S.
+
+VoiceStudio uses the selected audio.cpp device, including a unique match to
+the OS inventory when CPU-only PyTorch cannot see Vulkan VRAM. Before runtime
+installation, one unambiguous discrete GPU can inform the download. Unknown
+capacity, shared memory and ambiguous devices keep the Q3_K_S default and
+original runtime settings. If the OS and audio.cpp use different GPU names,
+VoiceStudio can reuse a complete Q4 file recommended for a single discrete card.
+It still waits for verified memory before enabling GPU staging.
+An explicit device selection takes precedence over
+automatic CPU fallback. If you force a GPU below 8 GB it may run out of memory.
+
+To reuse a recommended Q4 package offline on audio.cpp v0.9.7, select **CPU**
+explicitly and clear any audio.cpp backend or device overrides. With no model
+or package override, VoiceStudio first checks for an installed Q3, then Q2,
+then the two Q4 variants with an 8-bit backbone. Larger files can
+require more system RAM.
+
+Automatic fallback below 8 GB picks the weights before switching to CPU.
+It checks Q2, then Q3. The managed v0.9.4 runtime checks Q3, then Q2.
+Neither path automatically selects Q4. For the experimental 4-bit backbone
+on CPU, keep `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE` set to its filename.
+
+To choose another precision, set `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE` to the
+exact pinned filename, restart and install that file in the catalogue.
+The 12 GB suggestion is `drama-3-backbone-8bit-experts-Q2_K.gguf`.
+Removing a package in the catalogue keeps other quantizations.
+If a repair copied a model file on Windows,
+uninstall also removes its original cached blob when no other snapshot needs it.
+The managed server keeps its configuration under
+`audiocpp-drama3/` in the app data directory.
+
+### Experimental GPU option below 8 GB
+
+The automatic profile uses CPU when available. To try the smaller GPU footprint
+on a discrete Vulkan device, set both environment variables before starting
+VoiceStudio, then install the selected model in the catalogue.
+
+```text
+OMNIVOICE_AUDIOCPP_BACKEND=vulkan
+OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE=drama-3-backbone-4bit-experts-Q4_K_S.gguf
+```
+
+This 21.77 GiB package compresses the resident backbone. Below 8 GB the codec and
+all 40 expert layers run on CPU. A short test with a 4 GB capacity override on
+a 12 GB GPU peaked at 3.71 GiB for the server alone. A physical 4 GB card may
+still run out of memory. The backend override also affects other audio.cpp
+engines. Remove both variables and restart to restore automatic selection.
 
 ## Voice modes
 
@@ -202,9 +268,12 @@ Breeze-TTS-2 (`audiocpp`). All three go through the one speech endpoint — refe
 | `OMNIVOICE_AUDIOCPP_DOTS_MODEL` | Model Catalogue cache | dots.tts GGUF file or directory override. |
 | `OMNIVOICE_AUDIOCPP_DOTS_PACKAGE` | `dots-tts-soar-q8_0.gguf` | dots.tts package filename (`dots-tts-soar-bf16.gguf` for full precision). |
 | `OMNIVOICE_AUDIOCPP_DOTS_PORT` | `17861` | dots.tts loopback port. |
+| `OMNIVOICE_AUDIOCPP_DRAMA3_MODEL` | Model Catalogue cache | Local GGUF file or directory. A file wins over the package setting. |
+| `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE` | Automatic | Exact Drama 3 filename. Only the five listed packages can be downloaded. |
+| `OMNIVOICE_AUDIOCPP_DRAMA3_PORT` | `17862` | Drama 3 loopback port. |
 
-`OMNIVOICE_AUDIOCPP_BIN`/`_DIR`/`_BACKEND`/`_DEVICE` apply to both engines; the
-`_MODEL`/`_PACKAGE`/`_PORT` variables without `DOTS` apply to Breeze-TTS-2 only.
+`OMNIVOICE_AUDIOCPP_BIN`/`_DIR`/`_BACKEND`/`_DEVICE` apply to all three engines.
+The unqualified model, package and port overrides apply to Breeze-TTS-2 only.
 
 The audio.cpp overrides take precedence over the global Settings compute
 choice. A global CUDA/ROCm choice can match an NVIDIA/AMD GPU exposed through

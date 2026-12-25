@@ -51,6 +51,7 @@ export function dubGenerationRequest(
     ...(current.timingStrategy === 'smart_fit' && current.fitOptions
       ? { fit_options: current.fitOptions }
       : {}),
+    ...(current.verifySpeech ? { verify_speech: true } : {}),
     voice_match: current.narration?.enabled ? 'consistent' : current.voiceMatch || 'per_line',
     // Agent timing must measure the same render the user keeps.
     preview:

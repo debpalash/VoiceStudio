@@ -435,16 +435,36 @@ export function PronunciationSettings() {
         />
       </SettingsRow>
       {testResult && (
-        <p className="px-4 py-3 text-sm text-muted-foreground">
+        <div className="space-y-1 px-4 py-3 text-sm text-muted-foreground">
           {testResult.changed ? (
-            <>
+            <p>
               {t('pronunciation.test_result')}{' '}
               <strong className="text-foreground">{testResult.substituted}</strong>
-            </>
-          ) : (
-            t('pronunciation.test_nochange')
+            </p>
+          ) : !testResult.inert_entries?.length ? (
+            <p>{t('pronunciation.test_nochange')}</p>
+          ) : null}
+          {Boolean(testResult.inert_entries?.length) && (
+            <p role="status" className="text-xs text-amber-600 dark:text-amber-400">
+              {t('pronunciation.test_inert', {
+                entries: testResult.inert_entries!
+                  .map((item) => `${item.term} (${t('pronunciation.type_' + item.type)})`)
+                  .join(', '),
+              })}
+            </p>
           )}
-        </p>
+          {testResult.engine && (
+            <p className="text-xs text-muted-foreground/80">
+              {t('pronunciation.test_engine', {
+                engine: testResult.phoneme_formats?.length
+                  ? `${testResult.engine} (${testResult.phoneme_formats
+                      .map((fmt) => t('pronunciation.type_' + fmt))
+                      .join(', ')})`
+                  : testResult.engine,
+              })}
+            </p>
+          )}
+        </div>
       )}
       {testError && (
         <div className="p-4">

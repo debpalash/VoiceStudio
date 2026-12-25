@@ -37,6 +37,23 @@ Missing endpoints, different hosts or ports, and embedded-origin schemes such as
 explicit local development configuration; redirects remain disabled. Account
 features stay off until enabled, independently of analytics consent.
 
+## ONNX Runtime usage reporting
+
+Some speech models run on ONNX Runtime. Its official macOS and Linux builds
+report usage to Microsoft by default: a permanent device ID, computer model, CPU,
+memory, OS version, and the names of the AI model files it loads. VoiceStudio
+turns this off (`ORT_DISABLE_TELEMETRY=1`) in the backend, engine processes,
+command line tools and Docker image.
+
+Desktop, Docker and source installs from 0.5.1 to 0.6.1, and 0.6.2-beta.1, did
+not turn it off on macOS and Linux. The Android and iPhone apps use a build without it.
+On Windows, ONNX Runtime does not upload anything itself: it writes events to
+Windows' own diagnostics, which follow your Windows privacy settings.
+
+ONNX Runtime may have left a `Microsoft/DeveloperTools/.onnxruntime` folder with
+that device ID in your user data. Other apps can share it, so VoiceStudio leaves
+it alone; you can delete it.
+
 ## Automatic error reports
 
 Automatic reports have their own explicit consent, separate from usage analytics
@@ -51,6 +68,10 @@ and other failed operations. Normal cancellation, validation prompts, waiting
 for a network or scheduled retry, and an intentionally paused download are not
 failures. An internal generation deadline remains a reportable timeout, distinct
 from a user pressing Cancel. A no-progress observation does not cancel a valid running operation.
+Errors that tell you what to do, such as a reference clip that is too long or
+silent, a missing speech-to-text model or a required transcript, are not reported.
+When the backend has already queued a report for a failed request, it marks the
+response so the app does not report the same failure again.
 Reporting is best effort: an abruptly terminated or offline process cannot
 guarantee delivery; eligible crash summaries can be recovered on a later launch.
 
@@ -62,7 +83,8 @@ stored reports. Release builds receive the app ID and ingest key only through
 GitHub Actions Secrets, never public repository variables; build commands must
 not print either value. The default host remains `https://app.supermetry.com` from
 `config/analytics.json`. A separately configured `SUPERMETRY_APP_HOST` selects
-an operator's instance. The owner-configured packaged destination is
+an operator's instance. New packaged builds use the default host (owner-set
+2026-12-23). Versions 0.6.0 to 0.6.3-beta.1 send to
 `https://app.voicestudio.sh/api/public/v1/app-events`, owner-set
 2026-11-16; any other production host needs owner approval.
 Release workflows read the repository secrets `SUPERMETRY_APP_ID` and
@@ -101,7 +123,9 @@ The durable queue is limited to 64 records and 512 KiB per installation, expires
 after seven days, coalesces repeated failures and uses bounded retries with
 stable report IDs. One fingerprint may hold at most eight of those slots, so a
 failure that repeats often enough drops its own oldest record rather than
-evicting unrelated evidence that is still inside its retention window. Desktop
+evicting unrelated evidence that is still inside its retention window. Electron
+main also adds at most sixteen new reports of one fingerprint per hour; further
+repeats only raise the count on the next report it sends. Desktop
 allocates that total between main and the Python
 inbox. Recovered crashes retain the original accepted fault or heartbeat timestamp;
 restarting does not extend their retention. Turning reports off stops delivery
@@ -170,6 +194,11 @@ exit. An installer closing the app counts as a quit, except with close to tray
 on: the window then only hides, and the installer's forced kill is still
 reported, as is a Windows shutdown of an app started from a terminal without a
 window. A process that dies any other way is reported too.
+The engine process the desktop app runs follows the same rule: the app notes
+locally, before ending it, that the end is intentional, so a Windows sign-out,
+restart or slow quit does not count as an engine crash. An engine that died on
+its own is still reported, and so is one that had stopped answering, unless it
+answers again in time to confirm the shutdown.
 A failed consent write is shown with Retry and leaves the current process off.
 On iOS, unread diagnostics consent also keeps reporting off and offers Retry.
 After the initial privacy check finishes, that read failure does not block
@@ -250,7 +279,20 @@ cleanup still run with consent off. A later consent choice invalidates queued
 startup events and metadata writes prepared under the previous choice.
 
 If the AudioSeal generator fails to load, generation continues without an
-invisible watermark. Further load attempts wait ten minutes, avoiding repeated
-network timeouts on each render; a later render retries automatically. This
-cooldown does not change startup's default cache-only policy; explicitly setting
-`OMNIVOICE_PRELOAD_WATERMARK=1` allows startup to download an uncached checkpoint.
+invisible watermark. After a download failure, VoiceStudio waits ten minutes
+before retrying on a later render. Startup uses cached checkpoints by default.
+Setting `OMNIVOICE_PRELOAD_WATERMARK=1` permits a startup download when online.
+
+With `HF_HUB_OFFLINE=1` or `TRANSFORMERS_OFFLINE=1`, AudioSeal uses only cached
+models for startup, watermarking and detection. A missing detector returns an
+error. Once a missing model is cached, the next request can use it immediately.
+
+A checkpoint left incomplete by an interrupted download is removed from
+AudioSeal's cache folder (generator and detector, once each per run) and
+downloaded again on the next online render or detection. Startup only removes
+it unless online downloads are enabled. Links and checkpoint files outside
+that folder are never removed.
+
+Audiobook chapters and dub takes saved while marking was failing are noted in
+their own cache folder and marked the next time they are used, without being
+synthesized again.

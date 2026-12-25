@@ -127,3 +127,45 @@ def test_foreign_path_cwd_literal_does_not_hide_fallback(sidecar, monkeypatch, t
         return object()
     install_fake(monkeypatch, tmp_path, constructor)
     sidecar._load_model(io.BytesIO())
+
+
+@pytest.mark.parametrize("case", [
+    "complete", "official-config", "changed-during-load", "no-helper-models", "file-elsewhere", "version-2",
+])
+def test_the_engine_vouches_only_for_files_in_its_own_folder(sidecar, monkeypatch, tmp_path, case):
+    """Finished dub lines are kept after a crash only when this proof matches."""
+    from core.model_fingerprint import model_proof
+    from engines.indextts import IndexTTS2Backend
+
+    elsewhere = tmp_path / "elsewhere.pth"
+    elsewhere.write_bytes(b"gpt")
+    folder = write_config(
+        tmp_path,
+        # The published config names the authors' own training path; the load
+        # repairs it to the local file, which is what must be vouched for.
+        gpt_checkpoint={"file-elsewhere": str(elsewhere), "official-config": "/cubefs/x/gpt.pth"}.get(case, "gpt.pth"),
+        qwen_emo_path="qwen/",
+    ).parent
+    (folder / "gpt.pth").write_bytes(b"gpt")
+    helpers = folder / "hf_cache"
+    if case != "no-helper-models":
+        for name in ("w2v-bert-2.0", "bigvgan"):
+            (helpers / name).mkdir(parents=True)
+        (helpers / "campplus_cn_common.bin").write_bytes(b"speaker")
+
+    def constructor(**kwargs):
+        if case == "changed-during-load":
+            (helpers / "campplus_cn_common.bin").write_bytes(b"another speaker model")
+        return types.SimpleNamespace(infer=lambda **kw: None)
+
+    install_fake(monkeypatch, tmp_path, constructor, "2" if case == "version-2" else "2.5")
+    monkeypatch.setattr(sidecar, "_wav_to_pcm_b64", lambda path: ("", 22050, 0))
+    frames = []
+    monkeypatch.setattr(sidecar, "_send", lambda stream, frame: frames.append(frame))
+    sidecar._handle_synthesize({"text": "hello", "ref_audio": "voice.wav"}, None)
+
+    provable = case in ("complete", "official-config")
+    expected = model_proof(str(folder)) if provable else {}
+    assert frames[-1]["model_proof"] == expected
+    assert bool(expected) == provable
+    assert IndexTTS2Backend.model_folder(IndexTTS2Backend) == str(folder)

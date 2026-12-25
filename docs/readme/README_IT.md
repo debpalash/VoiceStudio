@@ -153,6 +153,8 @@ Scegli il tuo sistema, quindi espandi un metodo di installazione.
 
 I motori GGUF nativi supportano anche l’accelerazione Vulkan specifica del motore su GPU AMD, Intel e NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF seleziona automaticamente GPU e dimensione del modello su Windows e Linux. Se una verifica nascosta si blocca, il rilevamento Vulkan riprova con un riepilogo nativo; le build desktop per Windows e Linux falliscono invece di essere distribuite silenziosamente senza il modulo Vulkan.
 
+La [clonazione vocale su Radeon](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) funziona con Vulkan senza richiedere ROCm. Seleziona **Impostazioni → Prestazioni → Dispositivo di calcolo → Auto (consigliato)**, poi **Impostazioni → Modelli → OmniVoice (GGUF)**. Se necessario, scarica i pesi consigliati e avvia **Dettagli tecnici → Autotest**. Se viene usato Vulkan, il risultato mostra il nome della GPU che ha eseguito il modello. La versione per Linux x64 è compilata per glibc 2.35.
+
 <a id="install-macos"></a>
 
 <details>
@@ -460,6 +462,8 @@ I programmi di installazione per desktop e telefono si trovano sull'[ultima vers
 
 Installa utilizzando le opzioni sopra. Quindi apri **Clonazione vocale**, scegli una voce o aggiungi una registrazione di riferimento pulita, digita il testo e genera. L'app chiede prima di scaricare qualsiasi modello.
 
+Per reazioni nel testo come risate e sussurri, scegli Fish Audio Drama 3. VoiceStudio suggerisce un file del modello in base alla memoria dedicata della GPU e può funzionare sulla CPU con GPU più piccole. Consulta la Fish Audio Community License prima dell'uso.
+
 <details>
 <summary><strong>Altre opzioni di installazione</strong>: una versione specifica, corrente principale, disinstalla, dal sorgente, con un agente di codifica</summary>
 
@@ -582,3 +586,7 @@ Grazie a tutti coloro che inviano codice, report, traduzioni e idee. [Tutti i co
 </p>
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="../../docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
+
+**Esclusione di responsabilità**
+
+Agli utenti di VoiceStudio è severamente vietato utilizzarlo per la clonazione vocale non autorizzata, l'imitazione di voci a scopo ingannevole, frodi, truffe o qualsiasi altra attività illegale o non etica. Tutti gli utenti devono garantire il pieno rispetto delle leggi e dei regolamenti locali e degli standard etici applicabili. Gli sviluppatori non si assumono alcuna responsabilità per l'uso improprio di VoiceStudio, sostengono uno sviluppo e un uso responsabili dell'IA e incoraggiano la comunità a rispettare i principi di sicurezza ed etica nella ricerca e nelle applicazioni dell'IA.

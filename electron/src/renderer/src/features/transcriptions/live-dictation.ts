@@ -1,11 +1,6 @@
 import { startMicCapture } from '@shared/utils/aec/micCapture';
 import { subscribeFarEnd } from '@shared/utils/aec/farEndBus';
-import {
-  AEC_FAR,
-  AEC_NEAR,
-  floatToInt16,
-  tagFrame,
-} from '@shared/utils/aec/pcm';
+import { AEC_FAR, AEC_NEAR, floatToInt16, tagFrame } from '@shared/utils/aec/pcm';
 import {
   classifySherpaFinal,
   joinDictationText,
@@ -14,6 +9,7 @@ import {
 import type { TranscriptEntry } from '@shared/utils/transcriptionsStore';
 import { frameRms, rmsToLevel } from './level-meter';
 import { apiJson } from '@/lib/api/client';
+import { ASR_DISABLED } from '@/lib/speech-to-text';
 import { announceModelLicenceRequired } from '@/features/settings/model-license-contract';
 import { backendWebSocketUrl } from '@/lib/api/websocket';
 import { beginAppActivity } from '@/lib/app-activity';
@@ -23,13 +19,14 @@ export interface DictationState {
   stage: 'idle' | 'starting' | 'recording' | 'transcribing' | 'done' | 'error';
   text: string;
   modelStage?: string;
-  issue?: 'model' | 'microphone' | 'connection' | 'transcription' | 'storage';
+  issue?: 'off' | 'model' | 'microphone' | 'connection' | 'transcription' | 'storage';
   paused: boolean;
   /** Epoch ms when the microphone started delivering audio. */
   startedAt?: number;
 }
 interface Frame extends Partial<TranscriptEntry> {
   type: string;
+  kind?: string;
   final_kind?: string;
   stage?: string;
   model_silent?: boolean;
@@ -70,6 +67,14 @@ export class LiveDictation {
     this.state = { ...this.state, ...patch };
     for (const listener of this.listeners) listener();
   }
+
+  /** Speech to text is back on: drop that notice. A cut-off take keeps its text on screen. */
+  enabled = () => {
+    if (this.state.issue !== 'off') return;
+    this.publish(
+      this.state.text ? { issue: 'transcription' } : { stage: 'idle', issue: undefined },
+    );
+  };
 
   async start(
     onResult: (entry: Partial<TranscriptEntry>) => void,
@@ -247,6 +252,10 @@ export class LiveDictation {
       return;
     }
     if (message.type === 'error') announceModelLicenceRequired(message);
+    if (message.type === 'error' && message.kind === ASR_DISABLED) {
+      this.fail('off');
+      return;
+    }
     if (message.type === 'error' || (message.model_silent && !message.text?.trim())) {
       this.fail('transcription');
       return;

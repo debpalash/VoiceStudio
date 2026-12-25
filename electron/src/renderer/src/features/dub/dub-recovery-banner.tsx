@@ -1,4 +1,6 @@
 import { AgentFixButton } from '@/components/agent-fix-button';
+import { EnableSpeechToTextButton } from '@/components/speech-to-text-off';
+import { ASR_DISABLED } from '@/lib/speech-to-text';
 import { Link } from '@tanstack/react-router';
 import { LoaderCircleIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -17,14 +19,19 @@ export function DubRecoveryBanner({
   'input' | 'installedAsrModel' | 'recoverWithInstalledAsr' | 'recoveringAsr' | 'session'
 >) {
   const { t } = useTranslation();
+  const off = session.asrModelMissing?.error === ASR_DISABLED;
   return (
     <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/20 bg-warning/5 px-2.5 py-1.5">
       <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2">
         <p className="text-sm font-medium">
-          {session.asrModelMissing ? t('asr_missing.message') : t('dub.pipeline')}
+          {off
+            ? t('asr_missing.off')
+            : session.asrModelMissing
+              ? t('asr_missing.message')
+              : t('dub.pipeline')}
         </p>
         <p className="text-xs text-muted-foreground">
-          {session.asrModelMissing && installedAsrModel
+          {session.asrModelMissing && !off && installedAsrModel
             ? `${installedAsrModel.label} · ${t('asr_missing.installed')}`
             : t(
                 session.recovery === 'transcribing'
@@ -35,7 +42,9 @@ export function DubRecoveryBanner({
               )}
         </p>
       </div>
-      {session.asrModelMissing ? (
+      {off ? (
+        <EnableSpeechToTextButton onEnabled={() => void resumeDub(session.jobId)} />
+      ) : session.asrModelMissing ? (
         installedAsrModel ? (
           <Button
             size="sm"

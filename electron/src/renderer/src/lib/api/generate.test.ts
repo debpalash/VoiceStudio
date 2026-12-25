@@ -156,7 +156,9 @@ describe('toGenerateForm', () => {
   });
   it('resolves best quality per engine and clamps explicit steps to its range', () => {
     expect(toGenerateForm({ ...BASE_INPUT, steps: null }, 'omnivoice').get('num_step')).toBe('32');
-    expect(toGenerateForm({ ...BASE_INPUT, steps: null }, 'supertonic3').get('num_step')).toBe('12');
+    expect(toGenerateForm({ ...BASE_INPUT, steps: null }, 'supertonic3').get('num_step')).toBe(
+      '12',
+    );
     // Engines that ignore steps keep the old wire value.
     expect(toGenerateForm({ ...BASE_INPUT, steps: null }, 'kittentts').get('num_step')).toBe('16');
     expect(toGenerateForm({ ...BASE_INPUT, steps: 100 }, 'voxcpm2').get('num_step')).toBe('64');
@@ -231,6 +233,26 @@ describe('toGenerateForm', () => {
     const withRecipe = toGenerateForm({ ...BASE_INPUT, designRecipe: recipe });
     expect(JSON.parse(String(withRecipe.get('design_recipe')))).toEqual(recipe);
     expect(toGenerateForm(BASE_INPUT).has('design_recipe')).toBe(false);
+  });
+
+  it('only enables initialism correction on request', () => {
+    expect(toGenerateForm(BASE_INPUT).has('spell_initialisms')).toBe(false);
+    expect(toGenerateForm({ ...BASE_INPUT, spellInitialisms: true }).get('spell_initialisms')).toBe(
+      'true',
+    );
+  });
+
+  it('keeps the delivery reference independent from the speaker', () => {
+    const form = toGenerateForm({
+      ...BASE_INPUT,
+      profileId: 'actor',
+      emoProfileId: 'delivery',
+      emoAlpha: 0.3,
+    });
+    expect(form.get('profile_id')).toBe('actor');
+    expect(form.get('emo_profile_id')).toBe('delivery');
+    expect(form.get('emo_alpha')).toBe('0.3');
+    expect(form.has('emo_text')).toBe(false);
   });
 
   it('omits emotion on a neutral take and sends text emotion with strength', () => {
@@ -400,28 +422,33 @@ describe('generateClone', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   });
 
-  it('aborts on its own after the backstop timeout', async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal(
-      'fetch',
-      (_url: string, init: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
-          );
-        }),
-    );
-    const pending = generateClone({ ...BASE_INPUT, profileId: 'p1' });
-    let settled = false;
-    pending.catch(() => {}).finally(() => (settled = true));
-    const assertion = expect(pending).rejects.toMatchObject({ name: 'TimeoutError' });
-    // Still waiting where the old 21-minute backstop gave up on a job the
-    // backend was legitimately queueing (30 min) or cold-loading.
-    await vi.advanceTimersByTimeAsync(generateAbortMs(BASE_INPUT.text.length) - 1);
-    expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(2);
-    await assertion;
-  });
+  it.each([false, true])(
+    'aborts on its own after the backstop timeout (speech review %s)',
+    async (verifySpeech) => {
+      vi.useFakeTimers();
+      vi.stubGlobal(
+        'fetch',
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            );
+          }),
+      );
+      const pending = generateClone({ ...BASE_INPUT, profileId: 'p1', verifySpeech });
+      let settled = false;
+      pending.catch(() => {}).finally(() => (settled = true));
+      const assertion = expect(pending).rejects.toMatchObject({ name: 'TimeoutError' });
+      // Still waiting where the old 21-minute backstop gave up on a job the
+      // backend was legitimately queueing (30 min) or cold-loading.
+      await vi.advanceTimersByTimeAsync(
+        generateAbortMs(BASE_INPUT.text.length, {}, verifySpeech) - 1,
+      );
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      await assertion;
+    },
+  );
 
   it('outlasts the default CPU budget, which scales with the text (#2609)', () => {
     const budget = BACKEND_GENERATE_BUDGET_S;
@@ -463,6 +490,21 @@ describe('generateClone', () => {
     expect(withCeiling).toBeGreaterThan(backendMaxS * 1000);
     expect(withCeiling).toBeGreaterThan(generateAbortMs(20));
     expect(generateAbortMs(20, { cpuAutoCeiling: Number.NaN })).toBe(generateAbortMs(20));
+  });
+
+  it('covers the complete review budget and its progress extension even at the CPU ceiling', () => {
+    const budget = BACKEND_GENERATE_BUDGET_S;
+    const execution =
+      (budget.cpuAutoCap + budget.sidecarGrace) * budget.speechReviewBudgetMultiplier;
+    const backendMaxS =
+      budget.modelLoad +
+      budget.queueWait +
+      execution +
+      Math.max(budget.progressExtensionCap, budget.progressExtensionBudgets * execution);
+    const reported = { cpuAutoCeiling: budget.cpuAutoCap };
+    expect(generateAbortMs(20, reported, true)).toBeGreaterThan(backendMaxS * 1000);
+    expect(generateAbortMs(20, reported, false)).toBe(generateAbortMs(20, reported));
+    expect(generateAbortMs(20, reported, true)).toBeGreaterThan(generateAbortMs(20, reported));
   });
 
   it('outlasts the backend budget, which grows with the text', () => {
@@ -612,4 +654,34 @@ it('sends Caramel delivery settings only to the pinned engine', () => {
   const other = toGenerateForm({ ...input, engine: 'kittentts' }, 'caramel-2');
   for (const key of ['emotion', 'caramel_best_of', 'caramel_schedule'])
     expect(other.has(key)).toBe(false);
+});
+
+it('only requests speech checks explicitly and reads the take score', () => {
+  expect(toGenerateForm(BASE_INPUT).has('verify_speech')).toBe(false);
+  expect(toGenerateForm({ ...BASE_INPUT, verifySpeech: true }).get('verify_speech')).toBe('true');
+  const verification = {
+    checked: 2,
+    flagged: 0,
+    skipped: 0,
+    replaced: 1,
+    quality: 100,
+    voice_checked: 1,
+  };
+  expect(
+    parseGenerateHeaders(new Headers({ 'X-Speech-Review': JSON.stringify(verification) }))
+      .verification,
+  ).toEqual(verification);
+});
+
+it('serializes a second saved voice and its blend weight on the generation form', () => {
+  const form = toGenerateForm({
+    ...BASE_INPUT,
+    profileId: 'voice-a',
+    blendProfileId: 'voice-b',
+    blendWeight: 0.35,
+  });
+  expect(form.get('profile_id')).toBe('voice-a');
+  expect(form.get('blend_profile_id')).toBe('voice-b');
+  expect(form.get('blend_weight')).toBe('0.35');
+  expect(toGenerateForm(BASE_INPUT).has('blend_profile_id')).toBe(false);
 });

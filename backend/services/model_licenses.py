@@ -19,6 +19,7 @@ import time
 import uuid
 import unicodedata
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Callable
 from urllib.parse import urlparse
@@ -219,8 +220,25 @@ def _variants(row: dict, parent: str) -> list[dict]:
     return variants
 
 
+@lru_cache(maxsize=1)
+def _load_snapshot(path: Path, mtime_ns: int, size: int, inode: int) -> tuple[dict, str]:
+    # Only the bundled evidence is shared. Acceptance records stay live.
+    registry = load_registry(path)
+    return registry, digest(registry)
+
+
+def registry_snapshot() -> tuple[dict, str]:
+    """Read-only registry and its matching digest, refreshed on file changes."""
+    path = Path(REGISTRY_PATH)
+    stat = path.stat()
+    return _load_snapshot(path, stat.st_mtime_ns, stat.st_size, stat.st_ino)
+
+
 def disclosure(repo_id: str, registry: dict | None = None) -> dict:
-    registry = registry if registry is not None else load_registry()
+    if registry is None:
+        registry, registry_digest = registry_snapshot()
+    else:
+        registry_digest = digest(registry)
     row = next((r for r in registry["models"] if r["id"] == repo_id), None)
     if row is None:
         return {"readiness": "not_verified", "blockers": ["record_missing"],
@@ -232,7 +250,7 @@ def disclosure(repo_id: str, registry: dict | None = None) -> dict:
     category = max([own, *(v["license_category"] for v in variants)], key=CATEGORIES.index)
     return {
         "registry_version": registry["registry_version"],
-        "registry_digest": digest(registry),
+        "registry_digest": registry_digest,
         "license": row["license"], "credit": row["credit"],
         "notes": row.get("notes", ""),
         "source_url": row["source_url"], "evidence_url": row["evidence_url"],
@@ -257,7 +275,7 @@ def safe_disclosure(repo_id: str) -> dict:
     """A malformed legal registry must not break the existing catalogue."""
     try:
         return disclosure(repo_id)
-    except (ModelTermsError, KeyError, TypeError, ValueError):
+    except (ModelTermsError, KeyError, TypeError, ValueError, OSError):
         return {"readiness": "not_verified", "blockers": ["registry_invalid"],
                 "commercial_inference": "unknown", "commercial_outputs": "unknown",
                 "license_category": "unknown", "enforcement": "disclosure_only"}

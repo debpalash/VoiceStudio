@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -61,9 +62,13 @@ test("Windows lookup is skipped elsewhere, and other runners fall back to PATH",
   }
 });
 
-test("dev setup runs the Bun that started it", () => {
+test("dev setup runs the Bun that started it", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "vs-bun-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
   const calls = [];
   prepareDev({
+    home,
+    checkout: home,
     env: { npm_execpath: npmBun },
     platform: "linux",
     arch: "x64",

@@ -824,6 +824,27 @@ def test_an_uncounted_pull_request_run_still_fails_the_sweep(monkeypatch: pytest
     assert _main(module, api, monkeypatch) == 1
 
 
+def test_a_run_that_finishes_between_the_searches_does_not_fail_the_sweep(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The first count still included it; the rescan lists every run left."""
+    module = _module()
+
+    class FinishingApi(FakeApi):
+        counted_finished_run = False
+
+        def __call__(self, method: str, path: str, data: dict | None = None) -> Any:
+            response = super().__call__(method, path, data)
+            if "status=in_progress" in path and not self.counted_finished_run:
+                self.counted_finished_run = True
+                response["total_count"] += 1
+            return response
+
+    api = FinishingApi([_run(i, "in_progress") for i in (1, 2, 3)])
+    observed = list(module.unfinished_runs(api, "owner/repo", event="pull_request"))
+    assert {run["id"] for run in observed} == {1, 2, 3}
+
+
 def test_an_incomplete_pull_request_search_still_cancels_target_runs(monkeypatch: pytest.MonkeyPatch) -> None:
     """One event's discovery gap must not strand the other event's stale runs."""
     module = _module()

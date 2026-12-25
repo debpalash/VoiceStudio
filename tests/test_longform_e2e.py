@@ -44,10 +44,10 @@ def _stub_build_synth(*, fail_on=None, exc=None):
     `exc` overrides what is raised (an engine can fail with an exception whose
     ``str()`` is empty — see the StopIteration case below)."""
     def _factory(default_voice=None, language=None, opts=None, voice_map=None, lease=None):
-        def synth(text, voice_id, speed=None):
+        def synth(text, voice_id, speed=None, *, retake=False):
             if fail_on is not None and fail_on(text):
                 raise exc if exc is not None else RuntimeError("stub synth deliberately failed")
-            return 0.1 * torch.sin(torch.arange(2400) * (2 * torch.pi * 440 / 24000))
+            return 0.1 * torch.sin(torch.arange(4800 if retake else 2400) * (2 * torch.pi * 440 / 24000))
         return {"mode": "generic", "resolve": _resolve, "engine_id": "stub",
                 "synth": synth, "sample_rate": 24000}
     return _factory
@@ -842,3 +842,150 @@ def test_done_summary_from_old_manifest_is_strict_json(tmp_path, monkeypatch):
                              opts=ExpressiveOptions(emo_vector=(float("nan"),) * 8))
     assert events[-1]["type"] == "done"
     json.dumps(events[-1], allow_nan=False)
+
+
+@pytest.mark.parametrize("mode", ["story", "audiobook"])
+def test_verified_render_reuses_good_spans_and_keeps_original_cache(tmp_path, monkeypatch, mode):
+    from services import asr_backend
+    from services.audiobook import Span
+
+    plan = _plan(("Chapter", "Meet me at seven."))
+    plan.chapters[0].spans.append(Span(text="Bring 45 copies.", voice_id=None))
+    out = tmp_path / "outputs"
+    original = _collect_events(plan, monkeypatch, out, job_type=mode)
+    assert original[-1]["type"] == "done"
+    heard = iter(["Meet me at seven!", "Bring 15 copies", "Bring 45 copies"])
+
+    class Recognizer:
+        id = "faster-whisper"
+
+        def transcribe(self, path, **kwargs):
+            assert Path(path).is_file()
+            return {"segments": [{"text": next(heard)}]}
+
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "faster-whisper")
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda **kw: Recognizer())
+    calls = []
+    events = _collect_events(plan, monkeypatch, out, job_type=mode,
+                             verification="retake", fail_on=lambda text: calls.append(text))
+    assert events[-1]["type"] == "done"
+    assert calls == ["Bring 45 copies."]
+    report = next(e["verification"] for e in events if e["type"] == "chapter")
+    assert (report["checked"], report["replaced"], report["flagged"]) == (2, 1, 0)
+    assert (out / original[-1]["output"]).is_file()
+    heard = iter(["Meet me at seven!", "Bring 15 copies"])
+    checked = _collect_events(plan, monkeypatch, out, job_type=mode, verification="check",
+                              fail_on=lambda text: calls.append(text))
+    assert checked[-1]["type"] == "done"
+    assert calls == ["Bring 45 copies."]
+    example = next(e["verification"] for e in checked if e["type"] == "chapter")["examples"][0]
+    assert example["start_s"] == pytest.approx(0.1)
+    assert example["heard"] == "Bring 15 copies"
+    assert not list(out.rglob("retake-*.wav"))
+    regular = _collect_events(plan, monkeypatch, out, job_type=mode)
+    assert regular[-1]["cached_chapters"] == 1
+
+
+@pytest.mark.parametrize("mode", ["story", "audiobook"])
+def test_manual_review_reuses_only_the_selected_take(tmp_path, monkeypatch, mode):
+    from services import asr_backend
+
+    class Recognizer:
+        id = "faster-whisper"
+
+        def transcribe(self, path, **kwargs):
+            return {"text": "Meet me at eleven"}
+
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "faster-whisper")
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda **kw: Recognizer())
+    plan = _plan(("One", "Meet me at seven."), ("Two", "Go now."))
+    out = tmp_path / "outputs"
+    review = _collect_events(plan, monkeypatch, out, job_type=mode, verification="review")
+    reports = [e["verification"] for e in review if e["type"] == "chapter"]
+    assert [r["replaced"] for r in reports] == [0, 0]
+    take = reports[1]["examples"][0]["take"]
+    assert (out / "longform_cache" / (take + ".wav")).is_file()
+    from api.routers import audiobook
+    from services.longform_render import prune_cache_dir
+
+    render = audiobook._render_chapter_cached
+
+    def prune_during_first_chapter(*args, **kwargs):
+        prune_cache_dir(str(out / "longform_cache"), max_bytes=0)
+        return render(*args, **kwargs)
+
+    monkeypatch.setattr(audiobook, "_render_chapter_cached", prune_during_first_chapter)
+    sources = [r["source"] for r in reports]
+    selected = {1: {0: take}}
+    result = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=selected, review_sources=sources,
+                             fail_on=lambda _: True)
+    assert result[-1]["type"] == "done"
+    assert (out / review[-1]["output"]).is_file()
+    assert sum(e["verification"]["replaced"] for e in result if e.get("verification")) == 1
+    assert [e["duration_ms"] for e in result if e["type"] == "chapter"] == [100, 200]
+    assert [e["duration_ms"] for e in review if e["type"] == "chapter"] == [100, 100]
+    changed = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=selected,
+                              review_sources=["0" * 64, sources[1]])
+    assert changed[-1]["type"] == "error"
+    for stale in ({0: {0: take}}, {1: {1: take}}, {3: {0: take}}):
+        events = _collect_events(plan, monkeypatch, out, job_type=mode, selected_takes=stale, review_sources=sources)
+        assert events[-1]["type"] == "error"
+
+
+def test_apply_never_regenerates_a_pruned_original(tmp_path, monkeypatch):
+    from services import asr_backend
+
+    class Recognizer:
+        id = "faster-whisper"
+
+        def transcribe(self, path, **kwargs):
+            return {"text": "different"}
+
+    monkeypatch.setattr(asr_backend, "active_backend_id", lambda: "faster-whisper")
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda **kw: Recognizer())
+    plan = _plan(("One", "Keep this."), ("Two", "Replace this."))
+    out = tmp_path / "outputs"
+    events = _collect_events(plan, monkeypatch, out, verification="review")
+    take = [e["verification"] for e in events if e["type"] == "chapter"][1]["examples"][0]["take"]
+    sources = [e["verification"]["source"] for e in events if e["type"] == "chapter"]
+    for segment in (out / "longform_cache" / "segments").glob("*.wav"):
+        segment.unlink()
+    calls = []
+    events = _collect_events(plan, monkeypatch, out, selected_takes={1: {0: take}}, review_sources=sources,
+                             fail_on=lambda text: calls.append(text))
+    assert calls == []
+    assert events[-1]["type"] == "error"
+
+
+@pytest.mark.parametrize("failure", ["done", "chapter", "status"])
+def test_checkpoint_is_kept_until_completion_is_durable(tmp_path, monkeypatch, failure):
+    from core import job_store
+    from services import longform_resume
+
+    monkeypatch.setattr(job_store, "create", lambda *a, **kw: None)
+    monkeypatch.setattr(job_store, "mark_running", lambda *a: None)
+    monkeypatch.setattr(job_store, "mark_done", lambda *a: None)
+    def unavailable(*args, **kwargs):
+        raise OSError("history unavailable")
+
+    def append(job_id, payload, **kw):
+        if json.loads(payload)["type"] == failure:
+            unavailable()
+        return 1
+
+    if failure == "status":
+        monkeypatch.setattr(job_store, "mark_done", unavailable)
+    monkeypatch.setattr(job_store, "append_event", append)
+    events = _collect_events(_plan(("One", "Hello.")), monkeypatch, tmp_path,
+                             job_id="nohistory", verification="review")
+    assert events[-1]["type"] == "done"
+    assert longform_resume.has_manifest("audiobook", "nohistory")
+
+
+def test_review_still_exports_when_cache_write_fails(tmp_path, monkeypatch):
+    from services.longform_render import SegmentCache
+
+    monkeypatch.setattr(SegmentCache, "store", lambda *a, **kw: None)
+    events = _collect_events(_plan(("One", "Hello.")), monkeypatch, tmp_path, verification="review")
+    assert events[-1]["type"] == "done"
+    assert "source" not in next(e["verification"] for e in events if e["type"] == "chapter")

@@ -183,7 +183,7 @@ def test_tailscale_enable_failure_keeps_service_output_private(monkeypatch, capl
     monkeypatch.setattr(
         system._tailscale,
         "serve_enable",
-        lambda: {"ok": False, "error": private},
+        lambda *, app: {"ok": False, "error": private},
     )
 
     with caplog.at_level(logging.ERROR):

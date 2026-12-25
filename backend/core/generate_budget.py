@@ -31,6 +31,17 @@ CPU_SECONDS_PER_CHAR = 4.0
 CPU_AUTO_CAP_S = 7200.0
 
 
+#: Speech review adds recognition after each of at most two synthesis attempts.
+#: The composite execution allowance is derived from the configured or
+#: automatically capped length-scaled synthesis budget.
+SPEECH_REVIEW_BUDGET_MULTIPLIER = 4
+
+
+def speech_review_budget_s(synthesis_budget: float, *, retake: bool = True) -> float:
+    """Bound one synthesis plus its review, and optionally a reviewed retake."""
+    return synthesis_budget * (SPEECH_REVIEW_BUDGET_MULTIPLIER if retake else 2)
+
+
 def length_bonus_s(chars: int) -> float:
     """Legacy bonus seconds for ``chars`` characters of input."""
     return max(0, int(chars) - FREE_CHARS) / CHARS_PER_SECOND

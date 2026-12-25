@@ -59,6 +59,7 @@ class Confucius4Backend(SubprocessBackend):
     """
 
     id = "confucius4-tts"
+    honours_speed = False  # generate() never reads speed
     display_name = (
         "Confucius4-TTS (LLM, 14 langs, cross-lingual zero-shot clone, Apache-2.0)"
     )

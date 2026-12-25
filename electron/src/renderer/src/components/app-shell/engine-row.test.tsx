@@ -69,4 +69,7 @@ it('shows loading text and busy semantics while preserving offline override', ()
 it('shortens capability descriptions without damaging model variants', () => {
   expect(compactEngineName('KittenTTS (English, 8 voices)')).toBe('KittenTTS');
   expect(compactEngineName('Whisper large-v3')).toBe('Whisper large-v3');
+  expect(compactEngineName('OmniVoice (GGUF, hardware-adaptive)')).toBe('OmniVoice (GGUF)');
+  expect(compactEngineName('OmniVoice (GGUF)')).toBe('OmniVoice (GGUF)');
+  expect(compactEngineName('OmniVoice')).toBe('OmniVoice');
 });

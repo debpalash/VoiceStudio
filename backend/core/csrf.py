@@ -148,6 +148,8 @@ CORS_EXPOSED_HEADERS = (
     "Content-Disposition",
     # The share PIN lockout (429) tells the PIN form how long to wait.
     "Retry-After",
+    # The client skips its own failure report for this response.
+    "X-OmniVoice-Failure-Handled",
     "X-Audio-Id",
     "X-Audio-Path",
     "X-Audio-Duration",
@@ -156,6 +158,7 @@ CORS_EXPOSED_HEADERS = (
     "X-OmniVoice-Routing",
     "X-OmniVoice-Routing-Reason",
     "X-OmniVoice-Dropped-Chunks",
+    "X-Speech-Review",
     "X-OmniVoice-Dropped-Text",
     "X-Clean-Filename",
     # Speech API requests carry an ID that matches API Activity and backend logs.

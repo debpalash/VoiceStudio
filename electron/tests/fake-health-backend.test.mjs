@@ -15,6 +15,17 @@ test('defaults answer /health', async () => {
   }
 });
 
+test('singing conversion is unavailable on an unconfigured backend', async () => {
+  const backend = await startHealthBackend();
+  try {
+    const response = await get(backend, '/convert/singing/status');
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { available: false });
+  } finally {
+    await backend.close();
+  }
+});
+
 test('port option binds that port', async () => {
   const probe = await startHealthBackend();
   const port = probe.port;

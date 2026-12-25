@@ -55,6 +55,8 @@ tts_engines:
     readme: "**IndexTTS 2.5** ⚡"
     doc: docs/engines/indextts.md
   - id: omnivoice-gguf
+  - id: omnivoice-mlx
+    doc: docs/engines/omnivoice-mlx.md
   - id: supertonic3
   - id: moss-tts-v15
     readme: "**MOSS-TTS-v1.5**"
@@ -69,6 +71,8 @@ tts_engines:
     doc: docs/engines/qwen3-tts.md
   - id: ming-tts
     doc: docs/engines/ming-tts.md
+  - id: zonos3-small
+    doc: docs/engines/zonos3-small.md
   - id: pockettts
   - id: audiocpp
     doc: docs/engines/audio-cpp.md

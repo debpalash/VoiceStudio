@@ -22,6 +22,8 @@ re-fetch the one file that is actually wrong.
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 
@@ -119,7 +121,7 @@ def _drive_load(mm, monkeypatch, raise_first, repair_ok=True):
         calls["load"] += 1
         if calls["load"] == 1:
             raise raise_first
-        return object()
+        return SimpleNamespace()
 
     class _FakeModelClass:
         from_pretrained = staticmethod(_fake_from_pretrained)
@@ -327,7 +329,7 @@ def test_resume_that_exposes_corruption_switches_to_forced_repair(mm, monkeypatc
             raise OSError("repo does not appear to have a file named model.safetensors")
         if calls["load"] == 2:
             raise OSError(f"Unable to load weights: {REPORTED}")
-        return object()
+        return SimpleNamespace()
 
     monkeypatch.setattr(mm, "_lazy_omnivoice", lambda: type(
         "C", (), {"from_pretrained": staticmethod(_load_sequence)}
@@ -355,6 +357,20 @@ def test_an_unrepairable_shard_says_what_to_do(mm, monkeypatch):
     with pytest.raises(RuntimeError, match="damaged"):
         mm._load_model_sync()
     assert calls["load"] == 1, "no point retrying a load whose repair failed"
+
+
+def test_shutdown_during_the_re_download_is_not_a_damaged_model(mm, monkeypatch):
+    def _repair(checkpoint, force=False):
+        mm.begin_shutdown()
+        return True
+
+    _drive_load(mm, monkeypatch, Exception(REPORTED))
+    monkeypatch.setattr(mm, "_repair_model_cache", _repair)
+    try:
+        with pytest.raises(mm.ModelLoadInterruptedByShutdown):
+            mm._load_model_sync()
+    finally:
+        mm.reset_shutdown_flag()
 
 
 def test_an_unrelated_exception_still_propagates(mm, monkeypatch):

@@ -31,6 +31,7 @@ import errno
 import functools
 import logging
 import os
+import uuid
 import platform
 import subprocess  # nosec B404 -- fixed argv probes a user-selected executable
 import sys
@@ -106,12 +107,7 @@ DEFAULT_PORT = 17860
 
 @dataclass(frozen=True)
 class ModelPackage:
-    """One audio.cpp model family served from :data:`HF_MODEL_REPO`.
-
-    Every family shares the managed runtime and the pinned repository
-    revision; each has its own package, loopback port and server.json
-    directory so two loaded engines never collide.
-    """
+    """One pinned package with its own loopback port and server.json directory."""
 
     family: str
     model_id: str
@@ -126,6 +122,7 @@ class ModelPackage:
     repo_id: str = HF_MODEL_REPO
     revision: str = HF_MODEL_REVISION
     min_vram_gb: float = 6.0
+    expected_bytes: int | None = None
 
 
 #: Breeze-TTS-2 — the original package. Its constants stay as above so
@@ -160,8 +157,8 @@ DOTS = ModelPackage(
 )
 
 #: Fish Audio Drama 3 (35B-A3B MoE, multilingual, inline/scoped direction tags).
-#: Requires audio.cpp >= v0.9.3 (pinned v0.9.7) and a 24 GB+ GPU for the Q3_K_S
-#: GGUF (~18.93 GiB, self-contained with tokenizer + Fish DAC codec) (#3129).
+#: Requires audio.cpp >= v0.9.3. Keep the original Q3_K_S default for unknown
+#: devices. The v0.9.7 routing policy lives in drama3.py (#4841).
 DRAMA3 = ModelPackage(
     family="fish_drama3",
     model_id="drama-3",
@@ -769,8 +766,17 @@ def _materialize_gguf_cache_path(model_file: Path, revision: str = HF_MODEL_REVI
                     and os.path.samefile(resolved, alias)
                 ):
                     return alias
-                if attempt == 0 and alias.is_symlink():
-                    alias.unlink()
+                # Only this function writes that name, so another file there is
+                # left over from a model that was deleted and downloaded again.
+                if attempt == 0 and (alias.is_symlink() or alias.is_file()):
+                    # Replaced in one step: another load may use the name meanwhile.
+                    fresh = alias.with_name(f".{uuid.uuid4().hex}.tmp")
+                    os.link(resolved, fresh)
+                    try:
+                        os.replace(fresh, alias)
+                    finally:
+                        # rename() does nothing when both already name one file.
+                        fresh.unlink(missing_ok=True)
                     continue
                 raise RuntimeError(
                     f"audio.cpp model alias points at a different file: {alias}"
@@ -778,11 +784,10 @@ def _materialize_gguf_cache_path(model_file: Path, revision: str = HF_MODEL_REVI
             return alias
         raise RuntimeError(f"audio.cpp model alias could not be created: {alias}")
 
-    alias = model_file.with_name(
-        f".{model_file.stem}-{revision[:12]}.audiocpp.gguf"
-    )
+    from services.model_cache_files import gguf_alias
+
     try:
-        return _link(alias)
+        return _link(gguf_alias(model_file, revision))
     except OSError as exc:
         if exc.errno == errno.EXDEV:
             # An explicit symlink may live on a different filesystem from its
@@ -846,8 +851,10 @@ def resolve_model_file(package: ModelPackage = BREEZE) -> Path:
             f"{package.label} model from the engine's Weights list in Model "
             f"Catalogue, or set {package.model_env} to an existing GGUF file."
         ) from exc
+    from services.model_cache_files import complete_file
+
     model_file = cached / rel_path
-    if not model_file.is_file():
+    if not complete_file(model_file, package.expected_bytes):
         raise RuntimeError(
             f"{package.label} package {filename} is not completely "
             "installed. Reinstall it from the engine's Weights list in Model Catalogue."

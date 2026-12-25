@@ -97,6 +97,8 @@ def _lazy_omnivoice():
 
 
 from core.config import IDLE_TIMEOUT_SECONDS, CPU_POOL_WORKERS
+from services import hub_kernels
+from services import windows_load_retry
 from core.generate_budget import (
     automatic_cpu_ceiling_s,
     cpu_auto_budget_s,
@@ -162,8 +164,34 @@ class _GuardedCpuPool(ThreadPoolExecutor):
         return super().submit(_guard_stopiteration(fn), *args, **kwargs)
 
 
+class _RvcPool(_GuardedCpuPool):
+    """Never queue audio behind a busy engine, even after a caller times out."""
+
+    def __init__(self):
+        super().__init__(max_workers=1, thread_name_prefix="rvc")
+        self._slot = threading.Lock()
+
+    def submit(self, fn, /, *args, **kwargs):
+        # Cancelling a queued Future leaves its closure (and all the samples)
+        # in ThreadPoolExecutor's queue until the stalled worker returns.
+        if not self._slot.acquire(blocking=False):
+            raise GpuPoolBusyError("RVC is still processing another recording.")
+        try:
+            job = super().submit(fn, *args, **kwargs)
+        except BaseException:
+            self._slot.release()
+            raise
+        # Only the underlying worker's completion or a pre-start cancellation
+        # frees the slot. Cancelling an asyncio waiter cannot release it.
+        job.add_done_callback(lambda _: self._slot.release())
+        return job
+
+
 _gpu_pool_singleton: "_ResilientGpuPool | None" = None
 _cpu_pool = _GuardedCpuPool(max_workers=CPU_POOL_WORKERS)
+# One mutable CPU engine serves singing and dubbing. A stalled conversion
+# must never occupy a worker needed for transcription in either shared pool.
+_rvc_pool = _RvcPool()
 
 
 def _workers_for_free_vram(free_gb: float) -> int:
@@ -516,6 +544,11 @@ GENERATE_PROGRESS_GRACE_S = float(
 _MODEL_LOAD_ACTIVITY: dict = {}
 
 
+#: ``ident`` is the pool job a compile-thread render works for (see
+#: ``_run_on_compile_thread``); unset on every other thread.
+_progress_owner = threading.local()
+
+
 def report_model_load_activity() -> None:
     """Record that the CURRENT THREAD's job is making model-load progress.
 
@@ -541,10 +574,25 @@ def report_generate_progress() -> None:
 
     Carries a longer freshness window than the load heartbeat because chunks
     are coarse: see GENERATE_PROGRESS_GRACE_S.
+
+    OmniVoice also calls this after every decoding step (``on_decode_step``), so
+    one long chunk on a slow machine counts as working. On the compile thread
+    the progress belongs to the pool job waiting for it.
     """
-    _MODEL_LOAD_ACTIVITY[threading.get_ident()] = (
+    owner = getattr(_progress_owner, "ident", None) or threading.get_ident()
+    _MODEL_LOAD_ACTIVITY[owner] = (
         time.monotonic(), GENERATE_PROGRESS_GRACE_S,
     )
+
+
+def _on_decode_step() -> None:
+    """OmniVoice finished a decoding step: count it as progress, and end the
+    render here if its request was cancelled or ran out of time. Without this
+    the abandoned render held the device until its text was finished."""
+    report_generate_progress()
+    from services.inference_cancellation import raise_if_cancelled
+
+    raise_if_cancelled()
 
 
 #: thread ident -> [seconds already spent queued inside the job, monotonic
@@ -602,6 +650,8 @@ class GpuPoolBusyError(TimeoutError):
     ``retry_after`` (seconds) so HTTP callers can emit a real ``Retry-After``
     and scripted clients can back off instead of hammering a busy backend.
     """
+
+    diagnostic_expected = True  # saturation, not a fault
 
     def __init__(self, message: str, *, retry_after: float = 30.0):
         super().__init__(message)
@@ -683,6 +733,23 @@ def _memory_bound_accelerator(
         or unified_memory_short(
             caps, min_vram_gb, family=runtime_family, vram_gb=vram_gb,
         )
+    )
+
+
+def supervised_request_timeout_s(budget_s: float) -> float:
+    """Socket timeout for one request to a server under ``supervise_child``.
+
+    Inside a job, whoever owns it decides when the server is stuck and cancels,
+    which kills the server. The socket timeout is then only a ceiling: a fixed
+    *budget_s* would cut off a server that is still working. Without a job
+    nothing else ends the request, so *budget_s* stands.
+    """
+    from services.inference_cancellation import current_cancellation
+
+    if current_cancellation() is None:
+        return budget_s
+    return budget_s + max(
+        MODEL_LOAD_EXTRA_TIMEOUT_S, PROGRESS_EXTENSION_BUDGETS * budget_s,
     )
 
 
@@ -957,6 +1024,9 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # First thing the worker does: tell the awaiting coroutine the
         # execution clock may start. call_soon_threadsafe is the only
         # loop-safe way to touch an asyncio primitive from a pool thread.
+        # Work outside a guarded job reports progress too and never clears it, so
+        # drop what this ident inherited before the waiter can read it.
+        _MODEL_LOAD_ACTIVITY.pop(threading.get_ident(), None)
         _ident_box["ident"] = threading.get_ident()
         _EXECUTION_CLOCK_PAUSES[threading.get_ident()] = [0.0, None]
         # Job-scoped, not thread-scoped: a later job reusing this worker must
@@ -1016,10 +1086,11 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
     finally:
         waiter.cancel()
 
-    if not done:
-        # Never picked up: cancel it out of the queue (a not-yet-started
-        # concurrent future cancels cleanly) and report saturation, NOT a
-        # too-heavy job.
+    # The worker can claim the job just as the queue timer expires, before
+    # the loop receives started.set(). Only successful cancellation proves
+    # it never ran. Otherwise keep watching this job under its execution
+    # budget instead of telling the caller it is safe to submit a duplicate.
+    if not done and concurrent_fut.cancel():
         _abandon()
         fut.add_done_callback(_swallow_abandoned)
         stats = gpu_pool_stats(ex)
@@ -1181,6 +1252,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 # thread was computing, not wedged (#4705).
                 wedged=(_stack_shows_a_wedge(_own_stack if _job_ident is not None else stacks)
                         and _job_ident not in _COMPILE_THREAD_DELEGATES),
+                stopped=cancellation.stops_child,
             )
         ) from timeout_exc
 
@@ -1358,17 +1430,33 @@ def _stack_shows_a_wedge(stacks: "str | None") -> bool:
     """
     if not stacks:
         return False
-    deepest = None
+    frames = []
     for line in str(stacks).splitlines():
+        if line.startswith("--- "):
+            frames = []
+            continue
         m = _FRAME_HEAD.match(line)
         if m:
-            deepest = m
-    if deepest is None:
+            frames.append(m)
+    if not frames:
         return False
-    func = deepest.group("func")
-    if func not in _WEDGE_FUNCTIONS:
+    deepest = frames[-1]
+    if deepest.group("func") not in _WEDGE_FUNCTIONS:
         return False
-    path = deepest.group("file").replace("\\", "/")
+    if not _in_wedge_stdlib_file(deepest):
+        return False
+    # #4803: subprocess.communicate() joins its pipe-reader threads on Windows,
+    # so a worker waiting on a running child process also ends in a thread
+    # join. The child is the one computing; that is not a wedge.
+    for frame in reversed(frames):
+        if not _in_wedge_stdlib_file(frame):
+            path = frame.group("file").replace("\\", "/")
+            return not path.endswith("/subprocess.py")
+    return True
+
+
+def _in_wedge_stdlib_file(frame) -> bool:
+    path = frame.group("file").replace("\\", "/")
     return any(
         path.endswith(tail.replace("\\", "/")) for tail in _WEDGE_STDLIB_FILES
     )
@@ -1376,6 +1464,7 @@ def _stack_shows_a_wedge(stacks: "str | None") -> bool:
 
 def _timeout_guidance(
     what: str, timeout: float, min_vram_gb: float = 0.0, *, wedged: bool = False,
+    stopped: bool = False,
 ) -> str:
     """Device-aware timeout message (#896): a CPU-only host must never be told
     to "set the engine to CPU" or blamed on VRAM — on CPU the job is simply
@@ -1416,7 +1505,12 @@ def _timeout_guidance(
     common = (
         f"{what} ran for more than {timeout:.0f}s of actual compute time and "
         "was abandoned — the backend is running, but this job was too heavy "
-        "for the available compute. The abandoned job cannot be killed: it "
+        "for the available compute. "
+    ) + (
+        # The render ran in its own process, which cancelling ends (#4803).
+        "Its engine process is being stopped, so you can retry in a moment; "
+        if stopped else
+        "The abandoned job cannot be killed: it "
         "keeps running and keeps holding the device until it finishes on its "
         "own, so an immediate retry competes with it. Wait for the current "
         "job to drain (or restart the backend) before retrying; "
@@ -1954,6 +2048,9 @@ def _is_compile_runtime_failure(exc: BaseException) -> bool:
     (b) the message, (c) the traceback file paths — the cudagraph case is a
     bare AssertionError, so the traceback check is load-bearing.
     """
+    from services.inference_cancellation import InferenceCancelled
+    if isinstance(exc, InferenceCancelled):
+        return False  # stopped on request; a retry would render it again
     import traceback as _tb
 
     seen: set[int] = set()
@@ -2049,6 +2146,9 @@ def _is_flashinfer_runtime_failure(exc: BaseException) -> bool:
     flashinfer package, our omnivoice_flashinfer patch module, or CUDA-graph
     capture/replay) rather than in the model or the request itself. Same
     chain/traceback walk as ``_is_compile_runtime_failure``."""
+    from services.inference_cancellation import InferenceCancelled
+    if isinstance(exc, InferenceCancelled):
+        return False  # stopped on request; a retry would render it again
     import traceback as _tb
 
     tb_markers = ("/flashinfer/", "omnivoice_flashinfer")
@@ -2343,7 +2443,18 @@ def _run_on_compile_thread(executor, fn, args, kwargs):
 
     cancellation = current_cancellation()
     me = threading.get_ident()
-    cf = executor.submit(fn, *args, **kwargs)
+
+    def _render_for_caller():
+        _progress_owner.ident = me
+        try:
+            if cancellation is None:
+                return fn(*args, **kwargs)
+            with cancellation.activate():
+                return fn(*args, **kwargs)
+        finally:
+            _progress_owner.ident = None
+
+    cf = executor.submit(_render_for_caller)
     pause = _ExecutionClockPause()
     try:
         while True:
@@ -2405,8 +2516,9 @@ def should_preload_tts_asr() -> bool:
     TTS and ASR together, which can leave the desktop waiting indefinitely at
     model startup. Recognition engines remain available through lazy loading.
     """
-    preload_requested = _env_flag("OMNIVOICE_PRELOAD_TTS_ASR")
-    return True if preload_requested else False
+    from services.asr_switch import asr_enabled, tts_asr_preload_requested
+
+    return tts_asr_preload_requested() and asr_enabled()
 
 
 def _is_incomplete_cache_error(exc: BaseException) -> bool:
@@ -2964,13 +3076,26 @@ def _load_model_sync():
             logger.info("PyTorch Whisper preload skipped; ASR will load on demand.")
         _preflight_truncated_weights(checkpoint)
 
-        def _load():
-            return VoiceStudio.from_pretrained(
+        def _load_once():
+            # A retry waits first, and shutdown may have begun meanwhile.
+            if _shutting_down.is_set():
+                raise ModelLoadInterruptedByShutdown("model load skipped: backend shutting down")
+            loaded = VoiceStudio.from_pretrained(
                 checkpoint, device_map=device,
                 dtype=getattr(torch, tts_dtype_name(device)), load_asr=False,
                 tokenizer_fallback_guard=_guard_tokenizer_fallback,
                 **load_options,
             )
+            hub_kernels.bind(loaded)  # no-op without USE_HUB_KERNELS=1
+            loaded.on_decode_step = _on_decode_step
+            return loaded
+
+        def _reclaim_for_retry(exc: BaseException) -> None:
+            release_after_oom(exc)  # drops the failed attempt's partial weights
+            _release_idle_tts_memory("load")
+
+        def _load():
+            return windows_load_retry.load_with_retry(_load_once, reclaim=_reclaim_for_retry)
 
         def _recover_corrupt_weights(exc: BaseException):
             """Re-fetch weights that are on disk but unparseable (#1406).
@@ -3025,6 +3150,8 @@ def _load_model_sync():
             _set_loading("loading_weights", f"Loading TTS weights on {device}…")
             try:
                 return _load()
+            except ModelLoadInterruptedByShutdown:
+                raise  # its context is the damaged file, which is not why it stopped
             except Exception as exc2:
                 if not _is_corrupt_weights_error(exc2):
                     raise
@@ -3141,7 +3268,13 @@ def _load_model_sync():
                 raise
             _model = _recover_corrupt_weights(e_corrupt)
 
-        if preload_asr:
+        # A clone without a transcript may load a recognizer: only while the
+        # speech-to-text switch is on (#4959).
+        from services.asr_switch import asr_enabled
+
+        _model.reference_asr_allowed = asr_enabled
+
+        if preload_asr and asr_enabled():  # it may have been turned off meanwhile
             # Keep ASR outside `from_pretrained`: if its separate HF cache is
             # corrupt, it must never be mistaken for the TTS checkpoint and
             # trigger a second multi-GB TTS load/re-download (CodeRabbit).
@@ -3156,6 +3289,8 @@ def _load_model_sync():
                     "and install it again; or set OMNIVOICE_PRELOAD_TTS_ASR=0 "
                     "to stop preloading it alongside TTS."
                 ) from asr_exc
+            if not asr_enabled():  # turned off while it loaded
+                _model.release_reference_asr()
 
         # FlashInfer opt-in (upstream k2-fsa port): packed CFG attention +
         # fused kernels, ~2x on upstream's benchmarks. Applied INSTEAD of
@@ -3492,6 +3627,10 @@ def _load_model_exclusive(
         if model is not None:
             # A load that finished while we waited.
             return model
+        # The job was stopped or timed out while it waited here. Its load would
+        # hold this lock with no one left to mark it stuck.
+        from services.inference_cancellation import raise_if_cancelled
+        raise_if_cancelled()
         # Wait out any reference-ASR hold (integrated Arc) and register as an
         # in-flight load so a new hold's admission waits for us. Atomic with
         # the hold count, so a hold cannot start between check and load.
@@ -3850,8 +3989,12 @@ def _checkpoint_in_local_cache(checkpoint: str) -> bool:
         # first generate. The cache root is left to huggingface_hub, exactly as
         # the loader resolves it, so the two can never disagree.
         revision = omnivoice_pin_kwargs(checkpoint).get("revision")
-        snapshot_download(checkpoint, local_files_only=True, revision=revision)
-        return True
+        path = snapshot_download(checkpoint, local_files_only=True, revision=revision)
+        # An interrupted install leaves the folder behind, and huggingface_hub
+        # may return it. Loading that would finish the download at startup.
+        from services.model_catalogue import catalogue_entry, snapshot_is_complete
+
+        return snapshot_is_complete(catalogue_entry(checkpoint) or {"repo_id": checkpoint}, path)
     except Exception:
         return False
 
@@ -3874,7 +4017,9 @@ async def preload_model():
     try:
         from services.tts_backend import active_backend_id
 
-        if active_backend_id() != "omnivoice":
+        from services.omnivoice_runner import effective_engine_id
+
+        if effective_engine_id(active_backend_id()) != "omnivoice":
             logger.info("Native TTS preload skipped: another TTS engine is selected.")
             return
     except Exception:  # noqa: BLE001 -- optional warm-up must not guess an engine
@@ -4294,6 +4439,23 @@ def free_vram():
         _clear_cublas_workspaces(torch)
     release_device_cache(raise_on_failure=True)
     _release_mlx_cache()
+
+
+def bound_mlx_cache() -> None:
+    """Stop a loaded MLX model from hoarding freed memory between requests.
+
+    MLX keeps freed buffers for reuse, by default up to nearly all of the Mac's
+    memory, and every new text or audio length leaves buffers of another size.
+    Every MLX loader calls this first; the limit is process-wide and covers idle
+    buffers only, never what a request may allocate.
+    """
+    try:
+        import mlx.core as mx
+
+        # A quarter: smaller limits measured slower, because buffers are remade.
+        mx.set_cache_limit(int(mx.device_info()["memory_size"]) // 4)
+    except Exception:  # noqa: BLE001 — a memory saving must never stop a load
+        logger.debug("limiting the MLX buffer cache failed", exc_info=True)
 
 
 def _release_mlx_cache() -> None:
@@ -4971,9 +5133,12 @@ def _relocate_shared_model(m, device: str) -> None:
     caller holds exclusive placement. Raises on a failed move."""
     if str(device).split(":", 1)[0] == "cpu":
         _suspend_flashinfer(m)
+    if str(device).split(":", 1)[0] != "cuda":
+        hub_kernels.release(m)  # plain layers before the weights leave CUDA
     m.to(device)
     free_vram()
     if str(device).split(":", 1)[0] == "cuda":
+        hub_kernels.bind(m)
         _resume_flashinfer(m)
 
 
@@ -5372,6 +5537,7 @@ def _local_route_is_cpu(engine_id: "str | None" = None) -> bool:
         from services.engine_routing import runtime_compute_profile
         from services.tts_backend import active_backend_id, get_backend_class
 
+        # runner-agnostic on purpose: advisory device lookup; generation routes map it with effective_engine_id().
         cls = get_backend_class(engine_id or active_backend_id())
         profile = runtime_compute_profile(cls, caps)
         family = profile["effective_device"]

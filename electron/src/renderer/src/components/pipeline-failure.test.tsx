@@ -19,6 +19,11 @@ const { navigate, apiJson } = vi.hoisted(() => ({
   apiJson: vi.fn(() => Promise.resolve({ ram_after: 1, vram_after: 0, unloaded_model: true })),
 }));
 vi.mock('@/router', () => ({ router: { navigate } }));
+const backend = vi.hoisted(() => ({ remote: false, baseUrl: 'http://127.0.0.1:3900' }));
+vi.mock('@/hooks/use-backend-status', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/use-backend-status')>()),
+  useBackendStatus: () => backend,
+}));
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
   apiJson,
@@ -26,6 +31,8 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 vi.mock('./install-stt-button', () => ({ InstallSttButton: () => <button>install-stt</button> }));
 
 afterEach(() => {
+  backend.remote = false;
+  backend.baseUrl = 'http://127.0.0.1:3900';
   cleanup();
   vi.clearAllMocks();
 });
@@ -147,7 +154,8 @@ it.each([
 ])('turns "%s" into a %s cause with fix chips and the raw text under Details', (raw, cause) => {
   render(<PipelineFailure fallback={raw} />);
   expect(screen.getByText(`failureCause.${cause}.title`)).toBeInTheDocument();
-  expect(screen.getByText(`failureCause.${cause}.fix1`)).toBeInTheDocument();
+  const fix = cause === 'timeout' ? 'localFix1' : 'fix1';
+  expect(screen.getByText(`failureCause.${cause}.${fix}`)).toBeInTheDocument();
   expect(screen.getByText('failureCause.details')).toBeInTheDocument();
   expect(screen.getByText(raw)).toBeInTheDocument();
 });
@@ -158,6 +166,23 @@ it('never renders an HTML gateway page as the message', () => {
   expect(screen.getByText('failureCause.timeout.title')).toBeInTheDocument();
   expect(screen.queryByText(html)).not.toBeInTheDocument();
   expect(document.body.innerHTML).not.toContain('<title>');
+});
+
+it.each([
+  ['a local backend', false, 'Audiobook chapter took more than 2892s', 'localFix'],
+  ['a remote backend', true, 'Request timed out after 300s', 'fix'],
+  ['a gateway page', false, '<html><title>504 Gateway Time-out</title></html>', 'fix'],
+  ['a web page or unknown backend', false, 'Gateway timeout: timed out', 'fix', ''],
+])('gives timeout advice that fits %s', (_name, remote, raw, key, baseUrl?: string) => {
+  backend.remote = remote;
+  backend.baseUrl = baseUrl ?? backend.baseUrl;
+  render(
+    <PipelineFailure
+      fallback={remote || raw.startsWith('<') || baseUrl === '' ? raw : `${raw}: timed out`}
+    />,
+  );
+  expect(screen.getByText(`failureCause.timeout.${key}1`)).toBeInTheDocument();
+  expect(screen.getByText(`failureCause.timeout.${key}2`)).toBeInTheDocument();
 });
 
 it('keeps a failure that already carries curated guidance', () => {
@@ -227,9 +252,8 @@ describe('licence-required failure (#4729)', () => {
     `${key}:${String(options?.models ?? '')}`;
 
   async function clickAccept() {
-    const { MODEL_LICENCE_REQUIRED_EVENT } = await import(
-      '@/features/settings/model-license-contract'
-    );
+    const { MODEL_LICENCE_REQUIRED_EVENT } =
+      await import('@/features/settings/model-license-contract');
     const opened = vi.fn();
     window.addEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
     fireEvent.click(screen.getByRole('button', { name: /modelLicense.accept/ }));
@@ -250,7 +274,10 @@ describe('licence-required failure (#4729)', () => {
 
   it('still recognises a failure shown before a language change', async () => {
     const { licenceFailureMessage } = await import('@/features/settings/model-license-contract');
-    const german = licenceFailureMessage([model('org/de')], (_k, o) => `Lizenz zuerst akzeptieren (${String(o?.models)})`);
+    const german = licenceFailureMessage(
+      [model('org/de')],
+      (_k, o) => `Lizenz zuerst akzeptieren (${String(o?.models)})`,
+    );
     render(<PipelineFailure fallback={german} />);
     expect(await clickAccept()).toEqual(['org/de']);
   });

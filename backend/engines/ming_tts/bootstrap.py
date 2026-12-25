@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from engines._venv_probe import ProbeResult, log_safe, venv_can_import
+from engines._venv_probe import ProbeResult, log_safe, run_setup_command, uv_venv_argv, venv_can_import
 
 logger = logging.getLogger("omnivoice.ming_tts.bootstrap")
 
@@ -218,9 +218,9 @@ def _bootstrap_engines_venv(clone_dir: Path) -> Path:
         "launch)", log_safe(_ENGINES_VENV_DIR), log_safe(clone_dir),
     )
     try:
-        subprocess.run(
-            [uv, "venv", "--python", "3.10", str(_ENGINES_VENV_DIR)],
-            check=True, timeout=_UV_VENV_TIMEOUT_S, capture_output=True,
+        run_setup_command(
+            uv_venv_argv(uv, _ENGINES_VENV_DIR, "--python", "3.10"),
+            engine="Ming-3.0-tts", timeout=_UV_VENV_TIMEOUT_S,
             env=_uv_env(),
         )
     except subprocess.CalledProcessError as exc:
@@ -233,19 +233,19 @@ def _bootstrap_engines_venv(clone_dir: Path) -> Path:
     requirements = clone_dir / "requirements.txt"
     try:
         if requirements.is_file():
-            subprocess.run(
+            run_setup_command(
                 [uv, "pip", "install", "--python", str(python_path),
                  "-r", str(requirements)],
-                check=True, timeout=_UV_PIP_INSTALL_TIMEOUT_S, capture_output=True,
+                engine="Ming-3.0-tts", timeout=_UV_PIP_INSTALL_TIMEOUT_S,
                 env=_uv_env(),
             )
         # Editable install only if upstream ever ships packaging metadata —
         # as of 2026-07 there is none, and `uv pip install -e` on a bare clone
         # fails outright. Import resolution is handled via sys.path instead.
         if (clone_dir / "pyproject.toml").is_file() or (clone_dir / "setup.py").is_file():
-            subprocess.run(
+            run_setup_command(
                 [uv, "pip", "install", "--python", str(python_path), "-e", str(clone_dir)],
-                check=True, timeout=_UV_PIP_INSTALL_TIMEOUT_S, capture_output=True,
+                engine="Ming-3.0-tts", timeout=_UV_PIP_INSTALL_TIMEOUT_S,
                 env=_uv_env(),
             )
     except subprocess.CalledProcessError as exc:

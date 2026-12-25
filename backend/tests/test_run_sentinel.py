@@ -573,3 +573,37 @@ def test_a_full_disk_does_not_hide_the_context(sentinel_env, monkeypatch, capsys
     run_sentinel.touch_activity("model_load", "omnivoice-tts")
 
     assert _emitted_context(capsys)[-1]["kind"] == "model_load"
+
+
+# ── Runs the desktop app ended on purpose ──────────────────────────────────
+
+
+def _app_env(monkeypatch, tmp_path, run_id, ended):
+    listing = tmp_path / "backend-ended-runs.json"
+    listing.write_text(json.dumps(ended), encoding="utf-8")
+    monkeypatch.setenv("OMNIVOICE_RUN_ID", run_id)
+    monkeypatch.setenv("OMNIVOICE_ENDED_RUNS", str(listing))
+
+
+def _killed_run():
+    """Write this run's sentinel from a process that is then killed."""
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    proc.kill()
+    proc.wait()
+    payload = {**run_sentinel._sentinel_payload(), "pid": proc.pid, "started_at": time.time()}
+    Path(run_sentinel.SENTINEL_PATH).write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_run_the_app_ended_is_not_a_crash(sentinel_env, monkeypatch):
+    # Windows ends the engine at sign-out without running any shutdown hook.
+    _app_env(monkeypatch, sentinel_env, "run-1", ["run-1"])
+    _killed_run()
+    assert run_sentinel.detect_unclean_shutdown() is None
+    assert not os.path.exists(run_sentinel.SENTINEL_PATH)
+    assert run_sentinel.write_sentinel()
+
+
+def test_killed_run_the_app_did_not_end_still_counts(sentinel_env, monkeypatch):
+    _app_env(monkeypatch, sentinel_env, "run-2", ["run-1"])
+    _killed_run()
+    assert run_sentinel.detect_unclean_shutdown() is not None

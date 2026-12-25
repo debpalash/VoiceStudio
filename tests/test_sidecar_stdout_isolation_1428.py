@@ -40,10 +40,12 @@ SIDECARS = sorted(
 EXPECTED_SIDECARS = {
     ENGINES / "_asr_sidecar" / "main.py",
     ENGINES / "_echo" / "main.py",
+    ENGINES / "cohere_transcribe" / "main.py",
     ENGINES / "confucius4" / "main.py",
     ENGINES / "dots_tts" / "main.py",
     ENGINES / "indextts" / "main.py",
     ENGINES / "ming_tts" / "main.py",
+    ENGINES / "zonos3_small" / "main.py",
     ENGINES / "moss_sfx" / "main.py",
     ENGINES / "moss_tts_v15" / "main.py",
     ENGINES / "omnivoice_subprocess" / "main.py",

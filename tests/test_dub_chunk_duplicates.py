@@ -106,3 +106,13 @@ def test_trimmed_cue_bounds_stay_ordered_when_remaining_words_are_out_of_order()
     result = deduplicate_chunk_segments([old, segment('new', incoming)])
     assert result[-1]['start'] == 12.0
     assert result[-1]['end'] == 13.4
+
+
+def test_trimmed_cue_in_an_unspaced_script_gets_no_spaces():
+    # Chinese is written without spaces; the kept tail is what the dub speaks.
+    context = '\u4eca\u5929 \u5929\u6c14 \u5f88\u597d'
+    old = segment('old', words(context, 10))
+    new = segment('new', words(context + ' \u6211\u4eec \u51fa\u53bb \u73a9 iPhone', 10))
+    result = deduplicate_chunk_segments([old, new])
+    assert result[-1]['text'] == '\u6211\u4eec\u51fa\u53bb\u73a9 iPhone'
+    assert result[-1]['text_original'] == result[-1]['text']

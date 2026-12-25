@@ -528,6 +528,12 @@ def _backend_budget_s(kind: str, text: str = "", *, duration_s: float | None = N
         # so time spent queued in the pool already counts against it.
         from core.asr_budget import transcribe_budget_s
         return transcribe_budget_s(duration_s)
+    if kind == "music":
+        # The music route waits up to GPU_QUEUE_TIMEOUT_S for a worker, then
+        # gives the render 900 s + 15 s per requested second (music.py).
+        seconds = max(1.0, min(600.0, float(duration_s if duration_s is not None else 30)))
+        queue = _env_seconds("OMNIVOICE_GPU_QUEUE_TIMEOUT_S", 1800.0)
+        return queue + 900.0 + 15.0 * seconds
     if kind == "generate":
         base = max(
             _env_seconds("OMNIVOICE_GENERATE_TIMEOUT_S", 300.0),
@@ -839,9 +845,11 @@ def create_mcp_server(app=None):
         "VoiceStudio",
         instructions=(
             "AI-agent interface for VoiceStudio, a fully local voice studio: "
-            "voice cloning, voice design, speech synthesis, transcription and "
-            "video dubbing in 646 languages. Typical flow: list_voices (or "
-            "clone_voice / design_voice) -> generate_speech with a profile_id. "
+            "voice cloning, voice design, speech synthesis, transcription, "
+            "video dubbing and local music generation in 646 languages. "
+            "Typical flows: list_voices (or clone_voice / design_voice) -> "
+            "generate_speech with a profile_id; generate_music makes a stereo "
+            "song or instrumental from a description and optional lyrics. "
             "Long work (dubbing) returns a job id: poll get_job_status, never "
             "block. File arguments (*_path) are read only from the directory "
             "named by OMNIVOICE_MCP_BASE_PATH. Everything runs on the user's "
@@ -954,9 +962,9 @@ def create_mcp_server(app=None):
             _raise_for_backend_status(r)
             return r
 
-    async def _submit_json(path: str, body: dict):
-        timeout = _post_timeout_s()
-        async with _client(timeout) as client:
+    async def _submit_json(path: str, body: dict, *, timeout: float | None = None):
+        wait = _post_timeout_s() if timeout is None else timeout
+        async with _client(wait) as client:
             response = await client.post(path, json=body)
             _raise_for_backend_status(response)
             decoded = response.json()
@@ -1080,6 +1088,112 @@ def create_mcp_server(app=None):
         return json.dumps(await _speech_result(
             audio_id, gen_time, duration, r.content, _api_base(), format
         ))
+
+    @mcp.tool(title="Generate music", annotations=creates)
+    async def generate_music(
+        prompt: str,
+        lyrics: str = "",
+        duration: int = 30,
+        seed: int | None = None,
+        score: bool = False,
+        direction: dict[str, str | int] | None = None,
+    ) -> str:
+        """Generate a complete stereo song locally with ACE Music v1 Flash.
+
+        Requires ACE Music v1 Flash installed and its model terms accepted in
+        the app's Music workspace. The call waits for the render; a song can
+        take minutes on a small GPU.
+
+        Args:
+            prompt: Description of the music (genre, mood, instruments, tempo).
+            lyrics: Optional sung words; leave blank for an instrumental.
+                Section tags such as ``[Verse]`` and ``[Chorus]`` are allowed.
+            duration: Requested length in seconds, 1–600 (default 30).
+            seed: Optional non-negative seed for a repeatable take; omit for a
+                new variation. The used seed is returned.
+            score: Ask the model to plan an ABC musical score before rendering.
+            direction: Optional extra direction. Supported keys: genre, mood,
+                instruments, bpm, key, language, gender, age, vocal range,
+                personality, voice style, accent.
+
+        Returns:
+            JSON with id, audio_id, seed, audio_duration_s, format and the WAV
+            shaped by OMNIVOICE_MCP_OUTPUT_MODE: wav_base64 inline
+            ('resources', the default), audio_url plus an optional file under
+            OMNIVOICE_MCP_BASE_PATH ('files'), or both ('both'). Prefer
+            'files' for LLM agents.
+        """
+        from urllib.parse import urlsplit
+
+        prompt = (prompt or "").strip()
+        if not prompt:
+            raise ValueError("prompt cannot be blank")
+        try:
+            duration = int(duration)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("duration must be a whole number of seconds") from exc
+        if not 1 <= duration <= 600:
+            raise ValueError("duration must be between 1 and 600 seconds")
+        if seed is not None:
+            try:
+                seed = int(seed)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("seed must be a non-negative integer") from exc
+            if not 0 <= seed <= 2**32 - 1:
+                raise ValueError("seed must be between 0 and 4294967295")
+
+        body: dict = {
+            "prompt": prompt,
+            "lyrics": lyrics or "",
+            "duration": duration,
+            "score": bool(score),
+        }
+        if seed is not None:
+            body["seed"] = seed
+        if direction:
+            notes = {
+                str(key): str(value).strip()
+                for key, value in direction.items()
+                if str(value).strip()
+            }
+            if notes:
+                body["direction"] = notes
+
+        result = await _submit_json(
+            "/api/music/generate", body,
+            timeout=_post_timeout_s("music", duration_s=duration),
+        )
+        audio_url = str(result.get("audio_url") or "")
+        route = urlsplit(audio_url).path
+        filename = route.rsplit("/", 1)[-1]
+        audio_id = filename[:-4] if filename.endswith(".wav") else ""
+        if not route.startswith("/audio/") or route.count("/") != 2 or not _SAFE_AUDIO_ID.fullmatch(audio_id):
+            raise RuntimeError("VoiceStudio backend returned an invalid music audio URL")
+        async with _client(300) as client:
+            audio_response = await client.get(route)
+            _raise_for_backend_status(audio_response)
+            raw = audio_response.content
+        if not raw:
+            raise RuntimeError("VoiceStudio backend returned empty music audio")
+
+        mode = _output_mode()
+        out = {
+            "id": result.get("id", audio_id),
+            "audio_id": audio_id,
+            "seed": result.get("seed"),
+            "audio_duration_s": result.get("duration_s"),
+            "format": "wav",
+            "output_mode": mode,
+        }
+        if mode in ("files", "both"):
+            out["audio_url"] = f"{_api_base().rstrip('/')}{route}"
+            if _base_path() is not None:
+                out["output_path"] = await _write_output(audio_id, raw, "wav")
+            else:
+                out["note"] = "set OMNIVOICE_MCP_BASE_PATH to also receive the audio as a file"
+        if mode in ("resources", "both"):
+            out["wav_base64"] = base64.b64encode(raw).decode("ascii")
+        return json.dumps(out)
 
     @mcp.tool(title="List voices", annotations=read_only)
     async def list_voices() -> str:
@@ -1290,7 +1404,8 @@ def create_mcp_server(app=None):
 
         Args:
             name: Display name for the saved profile.
-            description: Words to map onto supported design attributes.
+            description: Words to map onto supported design attributes, also
+                saved as the profile's description.
             language: Saved ISO language code or "Auto".
 
         Returns:
@@ -1315,6 +1430,7 @@ def create_mcp_server(app=None):
             "vd_states": json.dumps(chosen_attrs),
             "instruct": design_map.get("instruct", ""),
             "language": language,
+            "description": description,
         }
         try:
             save_response = await _api_post_form(

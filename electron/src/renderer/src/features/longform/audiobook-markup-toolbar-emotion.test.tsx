@@ -60,3 +60,12 @@ describe('Audiobook Emotion markup (#3422)', () => {
     expect(setText).not.toHaveBeenCalled();
   });
 });
+
+it('explains that a preset-only engine cannot use a saved profile', () => {
+  engine.caps = { emotion: 'preset', tags: [], presets: ['happy', 'serious'] };
+  const setText = renderToolbar('Welcome back!', [0, 7]);
+  const button = screen.getByRole('button', { name: 'Emotion' });
+  expect(button).toHaveAttribute('title', expect.stringContaining('voice cloning'));
+  fireEvent.click(button);
+  expect(setText).not.toHaveBeenCalled();
+});

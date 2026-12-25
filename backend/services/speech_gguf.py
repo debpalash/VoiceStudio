@@ -20,6 +20,9 @@ CATALOG = {
     m["dictation_id"]: m for m in KNOWN_MODELS if m.get("engine") == "transcribe-cpp"
 }
 MAX_BYTES = 4 * 1024**3
+# What the worker says once the model is loaded. 2 adds segment timings; a
+# worker built before that still transcribes.
+_PROTOCOLS = (1, 2)
 
 
 def executable() -> Path:
@@ -101,6 +104,53 @@ def _verify(path, mtime, expected):
             raise ValueError("Speech model checksum mismatch")
 
 
+def _captions(text, words, rows, duration):
+    """Timed captions for a transcript, or [] when the model gave no usable timing.
+
+    Word timings are grouped into sentence-sized captions, unless regrouping them
+    would change the text. Whisper models time segments instead of words. Text
+    whose own timing is unusable joins the caption before it, so none is lost.
+    """
+    if words:
+        from services.segmentation import segment_transcript
+
+        cues = segment_transcript({"segments": [{"text": text, "words": words}]}, duration)
+        spoken = "".join(text.split())
+        # Dubbing rebuilds lines from the words, so they must add up as well.
+        if all(
+            "".join("".join(part).split()) == spoken
+            for part in (
+                [c["text"] for c in cues],
+                [w["text"] for c in cues for w in c.get("words", [])],
+            )
+        ):
+            return [
+                {
+                    "text": c["text"],
+                    "start": c["words"][0]["start"],
+                    "end": c["words"][-1]["end"],
+                    "words": [
+                        {"word": w["text"], "start": w["start"], "end": w["end"]}
+                        for w in c["words"]
+                    ],
+                }
+                for c in cues
+            ]
+        return [{"text": text, "start": words[0]["start"], "end": words[-1]["end"], "words": words}]
+    cues = []
+    for start, end, line in rows:
+        line, end = line.strip(), min(end, duration)
+        if not line:
+            continue
+        if start < end:
+            cues.append({"text": line, "start": start, "end": end, "words": []})
+        elif cues:
+            cues[-1]["text"] += " " + line
+        else:
+            return []
+    return cues
+
+
 def _stop(proc):
     if proc.poll() is None:
         proc.kill()
@@ -129,7 +179,8 @@ class Session:
         timer = threading.Timer(90, self.proc.kill)
         timer.start()
         try:
-            if self._number() != 1:
+            self.protocol = self._number()
+            if self.protocol not in _PROTOCOLS:
                 raise ValueError("Unsupported speech model")
         except Exception:
             self.close()
@@ -193,19 +244,27 @@ class Session:
                 words = []
                 for _ in range(self._number()):
                     start, end, token = self._number(), self._number(), self._text()
-                    if 0 <= start < end <= samples.size / 16 + 1000 and token.strip():
+                    if end > samples.size / 16 + 1000:
+                        continue
+                    end = min(end, samples.size // 16)  # never past the recording
+                    if 0 <= start < end and token.strip():
                         words.append(
                             {"word": token, "start": start / 1000, "end": end / 1000}
                         )
+                rows = []
+                for _ in range(self._number() if self.protocol >= 2 else 0):
+                    start, end = self._number() / 1000, self._number() / 1000
+                    rows.append((start, end, self._text()))
             finally:
                 timer.cancel()
         result = _sherpa_result(text, samples, 16000)
         result["language"] = language or "auto"
-        if words and text:
-            result["segments"][0].update(
-                words=words, start=words[0]["start"], end=words[-1]["end"]
-            )
-            result["chunks"][0]["timestamp"] = (words[0]["start"], words[-1]["end"])
+        cues = _captions(text, words, rows, samples.size / 16000) if text else []
+        if cues:
+            result["segments"] = cues
+            result["chunks"] = [
+                {"text": c["text"], "timestamp": (c["start"], c["end"])} for c in cues
+            ]
             result["timestamps_available"] = True
         return result
 
@@ -225,4 +284,6 @@ def validate_file(path):
         )
     except (OSError, subprocess.TimeoutExpired):
         return False
-    return probe.returncode == 0 and probe.stdout == struct.pack("<I", 1)
+    return probe.returncode == 0 and probe.stdout in {
+        struct.pack("<I", version) for version in _PROTOCOLS
+    }

@@ -155,7 +155,7 @@ def test_staging_drops_tk_which_references_a_private_appkit_symbol(tmp_path, sym
     lock.write_text("version = 1\n")
     target = tmp_path / "bundle/python-runtime"
     stage.stage_runtime(base, packages, target, lock, "3.11.15", "arm64")
-    staged = {str(p.relative_to(target)) for p in target.rglob("*")}
+    staged = {p.relative_to(target).as_posix() for p in target.rglob("*")}
     assert not [p for p in staged if "tk" in p.lower() or "tcl" in p.lower() or "idlelib" in p]
     assert "lib/python3.11/threading.py" in staged
 

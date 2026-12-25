@@ -1,12 +1,46 @@
 import { installingEngines } from '@/lib/install-activity';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({ apiJson: mock.api, describeError: String }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 import { EngineInstall } from './engine-install';
+
+it('suspends the install status observer while a containing disclosure is closed', async () => {
+  vi.useFakeTimers();
+  focusManager.setFocused(true);
+  mock.api.mockReset().mockResolvedValue({ installed: false, job: null });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 10_000 } },
+  });
+  const component = (active: boolean) => (
+    <QueryClientProvider client={client}>
+      <EngineInstall id="test" active={active} />
+    </QueryClientProvider>
+  );
+  const tick = async (ms: number) => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  };
+  try {
+    const view = render(component(true));
+    await tick(10);
+    expect(mock.api).toHaveBeenCalledTimes(1);
+    view.rerender(component(false));
+    await tick(30_000);
+    expect(mock.api).toHaveBeenCalledTimes(1);
+    view.rerender(component(true));
+    await tick(10);
+    expect(mock.api).toHaveBeenCalledTimes(2);
+    view.unmount();
+  } finally {
+    vi.useRealTimers();
+    focusManager.setFocused(undefined);
+  }
+});
 
 it('offers repair without marking a working sidecar uninstalled', async () => {
   mock.api.mockResolvedValue({ installed: true, repair_available: true, job: null });

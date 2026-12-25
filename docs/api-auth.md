@@ -440,7 +440,19 @@ right credential.
 
 Uvicorn applies proxy-header rewrites only for peers in its
 `--forwarded-allow-ips` list (loopback by default), which covers bare-metal
-Tailscale Serve. Docker can present the proxy as a bridge gateway instead.
+Tailscale Serve: its visitors keep their own address, so they are not treated as
+this computer and get no administrator access from it.
+
+> **Warning:** a proxy on the same machine that does not send `X-Forwarded-For`
+> makes every visitor look like this computer, with administrator access and no
+> PIN. Make sure yours sets that header, replacing any value the visitor sent.
+
+Identity headers such as `Tailscale-User-Login` never grant access. A local helper
+that needs administrator routes without holding the API key can share the
+container's network (`docker run --network container:<voicestudio>`) and call
+`http://127.0.0.1:3900`; whatever runs there has full administrator access.
+
+Docker can present the proxy as a bridge gateway instead.
 VoiceStudio's effective-scheme helper also permits a one-way upgrade to HTTPS
 from `X-Forwarded-Proto`; it never uses that header to downgrade HTTPS. This
 supports exact-Origin checks and adds the session cookie's `Secure` attribute
@@ -542,3 +554,9 @@ Gallery browsing and preview requests use the consumption gate. Importing,
 uploading, editing, deleting or copying a gallery voice into a profile requires
 administrator authorization. A share PIN alone does not authorize those
 mutations; server deployments must configure an API key for remote management.
+
+### Gallery audio previews
+
+Archetype and community preview requests can render and cache audio. On a
+remote server, use a consumer credential such as the configured API key
+or share PIN. Anonymous server-mode metadata discovery excludes these requests.

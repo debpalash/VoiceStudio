@@ -34,6 +34,7 @@ export type Credits = Partial<Record<keyof typeof creditFields, string>> & { cov
 export type Recipe = {
   lyrics?: string;
   score?: boolean;
+  abc_score?: string;
   duration?: number;
   direction?: Direction;
   credits?: Credits;

@@ -29,6 +29,23 @@ afterEach(() => {
 });
 
 describe("errorFromResponse", () => {
+  it.each([
+    ["singing_rvc_busy", "modelSettings.localModelBusy", 503],
+    ["singing_conversion_timeout", "convert.singing_timeout", 503],
+    ["singing_setup_unavailable", "convert.singing_setup_error", 409],
+    ["singing_conversion_failed", "convert.singing_setup_error", 422],
+    ["singing_invalid_recording", "convert.singing_invalid_recording", 422],
+    ["singing_recording_too_long", "convert.singing_recording_too_long", 422],
+    ["singing_upload_too_large", "workflowRun.invalid_media", 413],
+  ])("localizes a singing conversion failure (%s) and retains diagnostics", async (error, key, status) => {
+    const translate = vi.spyOn(i18next, "t").mockReturnValue("Localized recovery guidance");
+    const detail = { error, message: "Raw English singing conversion error" };
+    const err = await errorFromResponse(new Response(JSON.stringify({ detail }), { status }));
+    expect(err.status).toBe(status);
+    expect(describeError(err)).toBe("Localized recovery guidance");
+    expect(translate).toHaveBeenCalledWith(key);
+    expect(err.payload?.detail).toEqual(detail);
+  });
   it("localizes Argos runtime errors and retains diagnostics", async () => {
     const translate = vi
       .spyOn(i18next, "t")

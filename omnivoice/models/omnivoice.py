@@ -61,6 +61,7 @@ from omnivoice.utils.audio import (
     CLONE_REF_TEXT_MAX_SECONDS,
     CLONE_REF_TOO_LONG_MARKER,
     CLONE_REF_WINDOW_SECONDS,
+    ExpectedInputError,
     check_reference_encode_memory,
     clone_ref_transcript_too_long_message,
     cross_fade_chunks,
@@ -83,6 +84,11 @@ from omnivoice.utils.voice_design import (
     _INSTRUCT_ZH_TO_EN,
     _ZH_RE,
 )
+
+# Transformers 5.25+ binds kernels downloaded from the Hub to every model unless
+# told not to (#4686). The backend sets this too; this covers the command line
+# tools, which never import it.
+os.environ.setdefault("USE_HUB_KERNELS", "0")
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +116,12 @@ _VOICE_CLONE_PROMPT_FORMAT_VERSION = 1
 
 class _ReferenceAsrNotInstalled(ValueError):
     """No cached speech-to-text snapshot exists for implicit cloning."""
+
+    diagnostic_expected = True
+
+
+class _ReferenceAsrTurnedOff(_ReferenceAsrNotInstalled):
+    """The user turned speech to text off, so no recognizer may be loaded."""
 
 
 @dataclass
@@ -494,6 +506,11 @@ class OmniVoice(PreTrainedModel):
     _supports_flash_attn_2 = True
     config_class = OmniVoiceConfig
 
+    #: Called with no arguments after each completed decoding step, on the
+    #: thread running ``generate``. The host app sets it to tell a slow render
+    #: from a stuck one. It must be cheap; raising ends the render.
+    on_decode_step = None
+
     # ── Desktop-bundle safety overrides ─────────────────────────────────
     # transformers ≥4.52 calls `_can_set_experts_implementation()` and
     # `_can_set_attn_implementation()` during __init__, which open the
@@ -692,6 +709,26 @@ class OmniVoice(PreTrainedModel):
     # -------------------------------------------------------------------
     # ASR support (optional, for auto-transcription)
     # -------------------------------------------------------------------
+
+    #: Set by the host app: may a clone without a transcript use a recognizer?
+    reference_asr_allowed = None
+
+    def _ensure_reference_asr_allowed(self):
+        """Asked per clone, so it also covers a recognizer that is already loaded."""
+        allowed = self.reference_asr_allowed
+        if allowed is None or allowed():
+            return
+        self._release_implicit_asr()
+        raise _ReferenceAsrTurnedOff(
+            "Automatic reference transcription is off because speech to text is "
+            "turned off. Provide a matching reference transcript, or turn speech "
+            "to text on in Settings > Models > Speech to text, then try again."
+        )
+
+    def release_reference_asr(self):
+        """Free the attached recognizer once no clone is using it."""
+        with _reference_asr_lock(self):
+            self._release_implicit_asr()
 
     def load_asr_model(self, model_name: str = _DEFAULT_ASR_MODEL, revision=None):
         """Load a Whisper ASR model for reference audio transcription.
@@ -1066,6 +1103,8 @@ class OmniVoice(PreTrainedModel):
         # whether to release is decided from the state at entry, so the whole
         # load -> use -> release sequence runs under one per-model lock.
         with _reference_asr_lock(self):
+            if ref_text is None:
+                self._ensure_reference_asr_allowed()
             implicit_asr = getattr(self, "_asr_pipe", None) is None
             try:
                 return self._create_voice_clone_prompt(ref_audio, ref_text, preprocess_prompt)
@@ -1112,7 +1151,7 @@ class OmniVoice(PreTrainedModel):
 
         ref_duration = ref_wav.size(-1) / self.sampling_rate
         if ref_text is not None and ref_duration > CLONE_REF_TEXT_MAX_SECONDS:
-            raise ValueError(clone_ref_transcript_too_long_message(ref_duration))
+            raise ExpectedInputError(clone_ref_transcript_too_long_message(ref_duration))
         if ref_text is None and ref_duration > CLONE_REF_WINDOW_SECONDS:
             # Transcript-free automatic selection examines every passage, but
             # caps the work at five bounded ASR calls. Longer references need
@@ -1121,7 +1160,7 @@ class OmniVoice(PreTrainedModel):
             max_samples = int(CLONE_REF_WINDOW_SECONDS * self.sampling_rate)
             max_auto_samples = CLONE_REF_MAX_WINDOWS * max_samples
             if ref_wav.size(-1) > max_auto_samples:
-                raise ValueError(
+                raise ExpectedInputError(
                     f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is "
                     f"{format_reference_duration(ref_duration)} seconds long; automatic transcript-free "
                     "selection supports at most 75 seconds. Trim the audio to a "
@@ -1144,7 +1183,7 @@ class OmniVoice(PreTrainedModel):
                         raise
                     # A typed transcript is refused for this length, so the
                     # transcript advice in the generic message is a dead end.
-                    raise ValueError(
+                    raise ExpectedInputError(
                         f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is "
                         f"{format_reference_duration(ref_duration)} seconds long; a transcript only "
                         f"works up to {CLONE_REF_TEXT_MAX_SECONDS:.0f} seconds. "
@@ -1211,7 +1250,7 @@ class OmniVoice(PreTrainedModel):
                     if ref_duration <= CLONE_REF_TEXT_MAX_SECONDS
                     else ""
                 )
-                raise ValueError(
+                raise ExpectedInputError(
                     f"{CLONE_REF_NO_SPEECH_MARKER} Automatic speech detection "
                     "could not find spoken words in the reference. Trim it to a "
                     f"clear 3-10 second speech passage{transcript_hint}."
@@ -1880,6 +1919,8 @@ class OmniVoice(PreTrainedModel):
                 batch_input_ids[i : i + 1, :, c_len - t_len : c_len] = sample_tokens
                 batch_input_ids[B + i : B + i + 1, :, :t_len] = sample_tokens
 
+            _notify_decode_step(self)
+
         return [tokens[i, :, : task.target_lens[i]] for i in range(B)]
 
     def _predict_tokens_with_scoring(self, c_logits, u_logits, gen_config):
@@ -1911,6 +1952,13 @@ class OmniVoice(PreTrainedModel):
 # ---------------------------------------------------------------------------
 # Standalone helpers
 # ---------------------------------------------------------------------------
+
+
+def _notify_decode_step(model) -> None:
+    """Tell the host app one decoding step finished, if it asked to know."""
+    hook = getattr(model, "on_decode_step", None)
+    if hook is not None:
+        hook()
 
 
 def _get_packed_mask(document_ids):
@@ -2069,14 +2117,14 @@ def _resolve_instruct(
             "'male, indian accent'),\nChinese instructs should use full-width "
             "comma (e.g. '男，河南话')."
         )
-        raise ValueError(err)
+        raise ExpectedInputError(err)
 
     # --- Language consistency: dialect forces Chinese, accent forces English ---
     has_dialect = any(n.endswith("话") for n in normalised)
     has_accent = any(" accent" in n for n in normalised)
 
     if has_dialect and has_accent:
-        raise ValueError(
+        raise ExpectedInputError(
             "Cannot mix Chinese dialect and English accent in a single instruct. "
             "Dialects are for Chinese speech, accents for English speech."
         )
@@ -2102,7 +2150,7 @@ def _resolve_instruct(
         parts = []
         for group in conflicts:
             parts.append(" vs ".join(f"'{x}'" for x in group))
-        raise ValueError(
+        raise ExpectedInputError(
             "Conflicting instruct items within the same category: "
             + "; ".join(parts)
             + ". Each category (gender, age, pitch, style, accent, dialect) "

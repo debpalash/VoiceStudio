@@ -36,6 +36,8 @@ export function Music() {
     credits,
     direction,
     parent,
+    operation,
+    sourceTrack,
     lyrics,
     duration,
     seed,
@@ -64,6 +66,8 @@ export function Music() {
     patch({ lyrics: input.value });
     input.focus();
   }
+  const maxDuration =
+    operation === 'extend' ? Math.max(1, Math.floor(600 - (sourceTrack?.duration ?? 0))) : 600;
   const submittedLyrics = lyrics.trim();
   const hasVocals =
     submittedLyrics || Object.keys(singerFields).some((key) => Reflect.get(direction, key)?.trim());
@@ -93,6 +97,8 @@ export function Music() {
           credits,
           direction,
           parent,
+          operation,
+          source_track: sourceTrack?.id ?? null,
           lyrics: submittedLyrics ? lyrics : '',
           duration,
           score,
@@ -162,6 +168,21 @@ export function Music() {
         )}
 
         <fieldset disabled={busy} className="min-w-0 space-y-4 text-sm">
+          {sourceTrack && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+              <span>
+                {t(operation === 'extend' ? 'music.extend' : 'music.remix')} ·{' '}
+                <bdi>{sourceTrack.title}</bdi>
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => patch({ operation: 'new', sourceTrack: null })}
+              >
+                {t('common.cancel')}
+              </Button>
+            </div>
+          )}
           <div className="space-y-2.5">
             <div className="flex justify-between items-center">
               <h3 className="font-medium">{t('batch.presets')}</h3>
@@ -294,20 +315,24 @@ export function Music() {
                     className="me-auto flex items-center gap-2 font-medium tabular-nums"
                   >
                     <Clock3Icon className="size-4 text-primary" />
-                    {t('sfx.duration', { seconds: duration })}
+                    {t(operation === 'extend' ? 'music.added_duration' : 'sfx.duration', {
+                      seconds: duration,
+                    })}
                   </label>
                   <div className="flex flex-wrap gap-1">
-                    {[15, 30, 60, 120].map((n) => (
-                      <button
-                        type="button"
-                        key={n}
-                        aria-pressed={duration === n}
-                        className="rounded-md px-2 py-1 font-mono text-xs text-muted-foreground hover:bg-muted aria-pressed:bg-primary/15 aria-pressed:text-foreground"
-                        onClick={() => patch({ duration: n })}
-                      >
-                        {Math.floor(n / 60)}:{String(n % 60).padStart(2, '0')}
-                      </button>
-                    ))}
+                    {[15, 30, 60, 120]
+                      .filter((n) => n <= maxDuration)
+                      .map((n) => (
+                        <button
+                          type="button"
+                          key={n}
+                          aria-pressed={duration === n}
+                          className="rounded-md px-2 py-1 font-mono text-xs text-muted-foreground hover:bg-muted aria-pressed:bg-primary/15 aria-pressed:text-foreground"
+                          onClick={() => patch({ duration: n })}
+                        >
+                          {Math.floor(n / 60)}:{String(n % 60).padStart(2, '0')}
+                        </button>
+                      ))}
                   </div>
                 </div>
                 <input
@@ -315,7 +340,7 @@ export function Music() {
                   className="block h-6 w-full cursor-pointer accent-primary"
                   type="range"
                   min={1}
-                  max={600}
+                  max={maxDuration}
                   value={duration}
                   onChange={(e) => patch({ duration: Number(e.target.value) })}
                 />
@@ -344,7 +369,8 @@ export function Music() {
                   <input
                     className="size-4 accent-primary"
                     type="checkbox"
-                    checked={score}
+                    checked={score || operation === 'remix'}
+                    disabled={operation === 'remix'}
                     onChange={(e) => patch({ score: e.target.checked })}
                   />
                   {t('music.score')} (ABC)

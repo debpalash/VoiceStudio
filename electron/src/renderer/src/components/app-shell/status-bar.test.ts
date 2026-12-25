@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { EnginesResponse } from '@/lib/api/types';
 import { engineFamilyState } from '@/hooks/use-engines';
-import { isResidentAsrModel, resolveRuntimeHealth, sidebarToolState } from './status-runtime';
+import {
+  dictationState,
+  isResidentAsrModel,
+  resolveRuntimeHealth,
+  restingEngineState,
+  sidebarToolState,
+} from './status-runtime';
 
 describe('plain-language tool status', () => {
   it('never reports cached readiness when the backend is offline', () => {
@@ -15,6 +21,12 @@ describe('plain-language tool status', () => {
     expect(sidebarToolState('modelSettings.unavailable', true)).toBe('sidebarTools.checkSetup');
     expect(sidebarToolState('engineRuntime.working', true)).toBe('engineRuntime.working');
     expect(sidebarToolState('engineSidebar.inactive', true)).toBe('engineSidebar.inactive');
+  });
+
+  it('does not call an engine available when it has no model to run (#4959)', () => {
+    expect(restingEngineState(false, true)).toBe('engineSidebar.inactive');
+    expect(restingEngineState(false, false)).toBe('engineRuntime.idle');
+    expect(restingEngineState(true, true)).toBe('engineRuntime.ready');
   });
 });
 
@@ -85,4 +97,12 @@ describe('resident speech-to-text rows', () => {
     expect(isResidentAsrModel('asr')).toBe(true);
     expect(isResidentAsrModel('diarization')).toBe(false);
   });
+});
+
+it('shows dictation as inactive unless it can run', () => {
+  const row = { pending: false, failed: false, ready: true, working: false, loaded: true };
+  expect(dictationState(row)).toBe('engineRuntime.ready');
+  expect(dictationState({ ...row, ready: false })).toBe('engineSidebar.inactive');
+  // A failure shows at once, also while the other request is still running.
+  expect(dictationState({ ...row, pending: true, failed: true })).toBe('modelSettings.unavailable');
 });

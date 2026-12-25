@@ -506,7 +506,8 @@ def test_capture_backend_falls_back_when_dictation_disabled(monkeypatch):
     ab._capture_backend_key = None
 
 
-def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download, monkeypatch):
+@pytest.mark.parametrize("bundled", [False, True])
+def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download, monkeypatch, tmp_path, bundled):
     """The ``sherpa-onnx-asr`` *engine* (dub/batch transcription, and the
     no-arg constructor) must load the model the user picked for dictation —
     not silently fall back to Whisper Tiny while the Voice panel / Engines
@@ -516,6 +517,13 @@ def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download
     from services import asr_backend as ab
     from services import sherpa_dictation as sd
 
+    # A prior desktop build may have left the bundled ASR worker on disk.
+    worker = tmp_path / "vs-asr"
+    if bundled:
+        worker.touch()
+    monkeypatch.setattr("services.speech_gguf.executable", lambda: worker)
+    monkeypatch.setattr(sd, "is_installed", lambda spec: False)
+    expected_default = "asr-parakeet-v3" if bundled else sd.DEFAULT_MODEL_ID
     prefs_store = {"dictation.enabled": False, "dictation.model_id": "sherpa-parakeet-tdt-v3"}
     from core import prefs as _prefs
     monkeypatch.setattr(_prefs, "get", lambda k, d=None: prefs_store.get(k, d))
@@ -526,14 +534,14 @@ def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download
     assert ab.SherpaDictationBackend().spec.id == "sherpa-parakeet-tdt-v3"
     assert ab._offline_asr_repo("sherpa-onnx-asr") == sd.get_spec("sherpa-parakeet-tdt-v3").repo_id
 
-    # Demoted on this host → default, never the demoted pick.
+    # A demoted preference falls through to the catalogue default.
     monkeypatch.setattr(sd, "is_demoted", lambda mid: mid == "sherpa-parakeet-tdt-v3")
-    assert ab.sherpa_engine_model_id() == sd.DEFAULT_MODEL_ID
+    assert ab.sherpa_engine_model_id() == expected_default
 
     # Unknown / stale pref → default.
     monkeypatch.setattr(sd, "is_demoted", lambda mid: False)
     prefs_store["dictation.model_id"] = "not-a-model"
-    assert ab.sherpa_engine_model_id() == sd.DEFAULT_MODEL_ID
+    assert ab.sherpa_engine_model_id() == expected_default
 
     # Explicit env pin beats the pref.
     prefs_store["dictation.model_id"] = "sherpa-parakeet-tdt-v3"
@@ -548,3 +556,164 @@ def test_picker_skips_demoted_preferred_model(monkeypatch, tmp_path):
     monkeypatch.setattr(sd, "is_installed", lambda spec: True)
     monkeypatch.setattr(sd, "is_demoted", lambda mid: mid == sd.DEFAULT_MODEL_ID)
     assert sd.picker_default() == "sherpa-whisper-tiny"
+
+
+# ── #4885: bounded offline decode chunks (no whole-file encoder pass) ────────
+
+
+class _RecordingOfflineRecognizer:
+    def __init__(self, texts=None):
+        self.calls = []
+        self._texts = list(texts) if texts is not None else None
+
+    def create_stream(self):
+        return _RecordingStream(self)
+
+    def decode_stream(self, s):
+        self.calls.append((s._sr, s._len))
+        if self._texts is not None:
+            idx = len(self.calls) - 1
+            s._text = self._texts[idx] if idx < len(self._texts) else ""
+        else:
+            s._text = f"chunk{len(self.calls)}"
+
+
+class _RecordingStream:
+    def __init__(self, owner):
+        self._owner = owner
+        self._sr = None
+        self._len = 0
+        self._text = ""
+
+    def accept_waveform(self, sr, samples):
+        self._sr = sr
+        self._len += len(samples)
+
+    @property
+    def result(self):
+        return types.SimpleNamespace(text=self._text, tokens=[], timestamps=[])
+
+
+def test_offline_transducer_bounds_long_audio_and_preserves_duration(
+    no_download, monkeypatch, tmp_path,
+):
+    """44:55 at 16 kHz must decode in <=120s chunks instead of one 43M-sample stream (#4885)."""
+    from services import asr_backend as ab
+
+    sr = 16000
+    total_s = 44 * 60 + 55  # 2695 s (43,120,000 samples)
+    samples = np.zeros(total_s * sr, dtype=np.float32)
+    monkeypatch.setattr(ab, "_load_audio_16k_mono_f32", lambda _path: (samples, sr))
+
+    rec = _RecordingOfflineRecognizer(
+        texts=["first", "", "  third  "] + [f"part{i}" for i in range(4, 24)]
+    )
+    backend = ab.SherpaDictationBackend(model_id="sherpa-parakeet-tdt-v3")
+    backend._rec = rec
+
+    out = backend.transcribe(str(tmp_path / "long.m4a"))
+
+    assert len(rec.calls) == 23
+    assert all(call_sr == sr for call_sr, _ in rec.calls)
+    assert all(0 < n <= 120 * sr for _, n in rec.calls)
+    assert sum(n for _, n in rec.calls) == total_s * sr
+    # Empty chunk text is skipped cleanly without extra whitespace.
+    assert "  " not in out["text"]
+    assert out["text"].startswith("first third part4 ")
+    assert out["text"].endswith("part23")
+    # Total duration preserved; no fabricated word timestamps.
+    assert out["segments"][0]["start"] == 0.0
+    assert out["segments"][0]["end"] == float(total_s)
+    assert out["timestamps_available"] is False
+
+
+def test_offline_short_audio_uses_single_stream(no_download):
+    """Audio within the chunk budget takes the single-stream path unchanged."""
+    from services import asr_backend as ab
+
+    sr = 16000
+    samples = np.zeros(5 * sr, dtype=np.float32)
+    rec = _RecordingOfflineRecognizer(texts=["hello"])
+    backend = ab.SherpaDictationBackend(model_id="sherpa-parakeet-tdt-v3")
+    backend._rec = rec
+
+    assert backend._decode_offline(samples, sr) == "hello"
+    assert rec.calls == [(sr, 5 * sr)]
+
+
+def test_offline_whisper_bounds_chunks_to_30s(no_download):
+    """Offline Whisper models decode in <=30s chunks matching the encoder window."""
+    from services import asr_backend as ab
+
+    sr = 16000
+    samples = np.zeros(75 * sr, dtype=np.float32)
+    rec = _RecordingOfflineRecognizer()
+    backend = ab.SherpaDictationBackend(model_id="sherpa-whisper-tiny")
+    backend._rec = rec
+
+    text = backend._decode_offline(samples, sr)
+
+    assert len(rec.calls) == 3
+    assert all(0 < n <= 30 * sr for _, n in rec.calls)
+    assert sum(n for _, n in rec.calls) == 75 * sr
+    assert text == "chunk1 chunk2 chunk3"
+
+
+def test_offline_chunk_split_prefers_quiet_boundary():
+    """Long audio cuts inside a quiet pause near the end of the window, losing no samples."""
+    from services import asr_backend as ab
+
+    sr = 16000
+    samples = np.full(150 * sr, 0.5, dtype=np.float32)
+    pause_start = 110 * sr
+    pause_end = pause_start + sr // 2  # 0.5s silence at 110.0-110.5s
+    samples[pause_start:pause_end] = 0.0
+
+    chunks = ab._split_sherpa_offline_chunks(samples, sr, 120.0)
+
+    assert len(chunks) == 2
+    assert pause_start <= len(chunks[0]) <= pause_end
+    assert np.array_equal(np.concatenate(chunks), samples)
+
+
+def test_offline_decode_empty_audio_returns_empty_without_stream(no_download):
+    from services import asr_backend as ab
+
+    rec = _RecordingOfflineRecognizer()
+    backend = ab.SherpaDictationBackend(model_id="sherpa-parakeet-tdt-v3")
+    backend._rec = rec
+
+    assert backend._decode_offline(np.zeros(0, dtype=np.float32), 16000) == ""
+    assert rec.calls == []
+
+
+def test_offline_chunk_split_avoids_sub_second_terminal_chunk():
+    """Audio just past the chunk limit must not leave a 1-sample tail stream."""
+    from services import asr_backend as ab
+
+    sr = 16000
+    max_samples = 120 * sr
+    samples = np.zeros(max_samples + 1, dtype=np.float32)
+
+    chunks = ab._split_sherpa_offline_chunks(samples, sr, 120.0)
+
+    assert len(chunks) == 2
+    assert len(chunks[0]) <= max_samples
+    assert len(chunks[1]) >= sr
+    assert sum(len(c) for c in chunks) == len(samples)
+
+
+def test_offline_chunk_split_keeps_minimum_tail_even_with_late_pause():
+    """A pause near the end of the chunk must not strand a sub-second tail."""
+    from services import asr_backend as ab
+
+    sr = 16000
+    samples = np.full(120 * sr + sr // 2, 0.5, dtype=np.float32)
+    samples[int(119.8 * sr) : int(120.0 * sr)] = 0.0
+
+    chunks = ab._split_sherpa_offline_chunks(samples, sr, 120.0)
+
+    assert len(chunks) == 2
+    assert len(chunks[0]) <= 120 * sr
+    assert len(chunks[1]) >= sr
+    assert np.array_equal(np.concatenate(chunks), samples)

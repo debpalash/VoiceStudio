@@ -16,13 +16,20 @@ def _clean_env(monkeypatch):
     monkeypatch.delenv("FFPROBE_PATH", raising=False)
 
 
+def _runnable(directory, name):
+    """A fake tool this OS can execute: Windows cannot run a shebang script."""
+    windows = os.name == "nt"
+    tool = directory / (f"{name}.bat" if windows else name)
+    tool.write_text("@echo 1\n" if windows else "#!/bin/sh\necho 1\n")
+    tool.chmod(0o755)
+    return tool
+
+
 def test_resolve_ffprobe_prefers_omnivoice_env_var(monkeypatch, tmp_path):
     """OMNIVOICE_FFPROBE_PATH set to a real file → that path wins."""
     from services import ffmpeg_utils
 
-    fake = tmp_path / "ffprobe"
-    fake.write_text("#!/bin/sh\necho 1\n")
-    fake.chmod(0o755)
+    fake = _runnable(tmp_path, "ffprobe")
     monkeypatch.setenv("OMNIVOICE_FFPROBE_PATH", str(fake))
 
     assert ffmpeg_utils.resolve_ffprobe() == str(fake)
@@ -32,9 +39,7 @@ def test_resolve_ffprobe_falls_back_to_legacy_FFPROBE_PATH(monkeypatch, tmp_path
     """OMNIVOICE_FFPROBE_PATH absent but legacy FFPROBE_PATH set → legacy used."""
     from services import ffmpeg_utils
 
-    fake = tmp_path / "ffprobe-legacy"
-    fake.write_text("#!/bin/sh\necho 1\n")
-    fake.chmod(0o755)
+    fake = _runnable(tmp_path, "ffprobe-legacy")
     monkeypatch.setenv("FFPROBE_PATH", str(fake))
 
     assert ffmpeg_utils.resolve_ffprobe() == str(fake)
@@ -46,11 +51,8 @@ def test_resolve_ffprobe_omnivoice_path_takes_precedence_over_legacy(
     """Both env vars set → OMNIVOICE_FFPROBE_PATH wins."""
     from services import ffmpeg_utils
 
-    canonical = tmp_path / "ffprobe-canonical"
-    legacy = tmp_path / "ffprobe-legacy"
-    for f in (canonical, legacy):
-        f.write_text("#!/bin/sh\necho 1\n")
-        f.chmod(0o755)
+    canonical = _runnable(tmp_path, "ffprobe-canonical")
+    legacy = _runnable(tmp_path, "ffprobe-legacy")
 
     monkeypatch.setenv("OMNIVOICE_FFPROBE_PATH", str(canonical))
     monkeypatch.setenv("FFPROBE_PATH", str(legacy))
@@ -86,9 +88,7 @@ def test_resolve_ffprobe_rejects_non_runnable_candidate(monkeypatch, tmp_path):
     broken = tmp_path / "ffprobe-broken"
     broken.write_bytes(b"\x00\x01not-a-binary")
     broken.chmod(0o755)
-    good = tmp_path / "ffprobe-good"
-    good.write_text("#!/bin/sh\necho 1\n")
-    good.chmod(0o755)
+    good = _runnable(tmp_path, "ffprobe-good")
 
     monkeypatch.setenv("OMNIVOICE_FFPROBE_PATH", str(broken))
     monkeypatch.setattr(
@@ -116,9 +116,7 @@ def test_resolve_ffprobe_env_var_with_command_name_resolves_via_which(
     work."""
     from services import ffmpeg_utils
 
-    fake = tmp_path / "ffprobe"
-    fake.write_text("#!/bin/sh\necho 1\n")
-    fake.chmod(0o755)
+    fake = _runnable(tmp_path, "ffprobe")
 
     def _fake_which(name):
         if name == "ffprobe":

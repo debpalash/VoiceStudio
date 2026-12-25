@@ -7,6 +7,8 @@ from functools import lru_cache
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from types import SimpleNamespace
 
+from services.local_http import direct_client_kwargs
+
 
 class _NoCookies(DefaultCookiePolicy):
     def set_ok(self, cookie, request):
@@ -82,8 +84,9 @@ def create_client(provider):
         raise ValueError(error)
     if provider.transport == "openai":
         from openai import OpenAI
-        return OpenAI(api_key=registry.resolve_api_key(provider),
-                      base_url=registry.resolve_base_url(provider), max_retries=0)
+        base_url = registry.resolve_base_url(provider)
+        return OpenAI(api_key=registry.resolve_api_key(provider), base_url=base_url,
+                      max_retries=0, **direct_client_kwargs(base_url))
     if provider.transport == "cli":
         from services.llm_cli import completion
         create = lambda **kwargs: completion(provider, **kwargs)

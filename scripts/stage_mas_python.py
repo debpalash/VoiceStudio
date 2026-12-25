@@ -72,14 +72,14 @@ def packages_inventory(packages: Path, runtime: Path) -> list[dict]:
             if any(word in item.name.lower() for word in ("license", "licence", "notice", "copying")):
                 path = Path(distribution.locate_file(item)).resolve()
                 if path.is_file() and path.is_relative_to(runtime.resolve()):
-                    notices.append(str(path.relative_to(runtime.resolve())))
+                    notices.append(path.relative_to(runtime.resolve()).as_posix())
         # Some distributions omit RECORD. Their actual notice files must still
         # be represented; the inventory never treats absence as approval.
         info = packages / f"{metadata['Name'].replace('-', '_')}-{distribution.version}.dist-info"
         if info.is_dir():
             for path in info.rglob("*"):
                 if path.is_file() and any(word in path.name.lower() for word in ("license", "licence", "notice", "copying")):
-                    notices.append(str(path.relative_to(runtime)))
+                    notices.append(path.relative_to(runtime).as_posix())
         licence = metadata.get("License-Expression") or metadata.get("License") or "not declared"
         result.append({
             "name": metadata["Name"], "version": distribution.version,
@@ -105,14 +105,14 @@ def rejected_symbol_references(root: Path, undefined=nm_undefined) -> dict[str, 
                 continue
         hits = sorted(undefined(path) & REJECTED_SYMBOLS)
         if hits:
-            found[str(path.relative_to(root))] = hits
+            found[path.relative_to(root).as_posix()] = hits
     return found
 
 
 def runtime_files(root: Path) -> dict:
     result = {}
     for path in sorted(root.rglob("*")):
-        relative = str(path.relative_to(root))
+        relative = path.relative_to(root).as_posix()
         if relative == "manifest.json":
             continue
         if path.is_symlink():
@@ -166,7 +166,7 @@ def stage_phonemizer(runtime: Path, packages: Path) -> list[dict]:
     helper = Path(__file__).resolve().parents[1] / "backend/core/bundled_espeak.py"
     shutil.copy2(helper, packages / "_voicestudio_espeak_pool.py")
     api.write_text(patched, encoding="utf-8")
-    return [{"path": str(api.relative_to(runtime)), "sourceSha256": expected,
+    return [{"path": api.relative_to(runtime).as_posix(), "sourceSha256": expected,
              "patchedSha256": sha256(api), "reason": "Use signed espeak instance images without runtime code copies"}]
 
 

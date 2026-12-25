@@ -427,3 +427,73 @@ def test_batch_surfaces_a_timed_out_segment_instead_of_a_silent_gap():
     assert any(isinstance(n, ast.Raise) for h in handlers for n in ast.walk(h)), (
         "batch.py catches TimeoutError but does not surface it"
     )
+
+
+def test_stalled_rvc_rejects_retries_before_they_can_retain_audio(mm):
+    """Cancelling queued futures alone leaves their audio in ThreadPoolExecutor."""
+    import gc
+    import weakref
+
+    class Samples:
+        pass
+
+    async def attempt():
+        payload = Samples()
+        ref = weakref.ref(payload)
+        with pytest.raises(mm.GpuPoolBusyError):
+            await mm.run_on_gpu_pool_guarded(
+                lambda audio=payload: audio, executor=pool, what="Singing conversion", queue_timeout=0.02,
+            )
+        return ref
+
+    pool = type(mm._rvc_pool)()
+    started, resume = threading.Event(), threading.Event()
+
+    def stuck():
+        started.set()
+        resume.wait(10)
+
+    with pool:
+        worker = pool.submit(stuck)
+        released = threading.Event()
+        worker.add_done_callback(lambda _: released.set())
+        try:
+            assert started.wait(2)
+            refs = [asyncio.run(attempt()) for _ in range(3)]
+            gc.collect()
+            assert all(ref() is None for ref in refs)
+        finally:
+            resume.set()
+        # Future.result() can return before the release callback has run.
+        assert released.wait(2)
+        worker.result(timeout=2)
+        assert pool.submit(lambda: "ready").result(timeout=2) == "ready"
+
+
+def test_worker_claim_at_queue_deadline_keeps_execution_budget(mm, monkeypatch):
+    """A delayed start notification cannot turn running work into a retry."""
+    original_wait = asyncio.wait
+    picked_up = threading.Event()
+    release = threading.Event()
+    abandoned = threading.Event()
+
+    def render():
+        picked_up.set()
+        assert release.wait(3)
+        return "one take"
+
+    async def queue_deadline(fs, **kwargs):
+        # The queue clock expires as the executor claims the item, before
+        # the event loop sees its start notification.
+        monkeypatch.setattr(asyncio, "wait", original_wait)
+        assert await asyncio.to_thread(picked_up.wait, 2)
+        release.set()
+        return set(), set(fs)
+
+    monkeypatch.setattr(asyncio, "wait", queue_deadline)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        result = asyncio.run(mm.run_on_gpu_pool_guarded(
+            render, executor=executor, timeout=3, queue_timeout=.01, on_abandon=abandoned.set,
+        ))
+    assert result == "one take"
+    assert not abandoned.is_set()

@@ -3,7 +3,8 @@ import asyncio
 from services.audiobook import Chapter, Span
 
 
-def _run_with_text(monkeypatch, text, engine_id="known", engine_class=object, backend_lookup=None):
+def _run_with_text(monkeypatch, text, engine_id="known", engine_class=object, backend_lookup=None,
+                   *, verification="off", selected=None):
     from api.routers import audiobook
     from services import gpu_gateway, model_manager, tts_backend
 
@@ -34,6 +35,8 @@ def _run_with_text(monkeypatch, text, engine_id="known", engine_class=object, ba
         voice_map={},
         lexicon=None,
         cache_dir="unused",
+        verification=verification,
+        selected=selected,
     ))
     return captured["call"], model_manager.generate_timeout_s(text, engine=engine_class)
 
@@ -82,3 +85,15 @@ def test_unknown_engine_uses_host_and_text_timeout(monkeypatch):
         backend_lookup=missing,
     )
     assert seen["engine"] is None
+
+
+def test_chapter_budget_accounts_for_the_review_and_possible_second_take(monkeypatch):
+    from core.generate_budget import SPEECH_REVIEW_BUDGET_MULTIPLIER
+
+    for mode, multiplier in [("off", 1), ("check", 2), ("retake", SPEECH_REVIEW_BUDGET_MULTIPLIER),
+                             ("review", SPEECH_REVIEW_BUDGET_MULTIPLIER)]:
+        call, base = _run_with_text(monkeypatch, "hello", verification=mode)
+        assert call.timeout == base * multiplier
+    # Applying already-provided takes does not run the verifier again.
+    call, base = _run_with_text(monkeypatch, "hello", verification="review", selected={})
+    assert call.timeout == base

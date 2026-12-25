@@ -1,0 +1,213 @@
+/**
+ * Resumable download of the PyTorch overlay wheels (cu126, CPU, Linux ROCm).
+ *
+ * These are installed by `uv pip install` outside the locked sync, and the
+ * pinned uv restarts a dropped 2 GB+ wheel from zero. The wheels uv would
+ * download are fetched first with the locked-wheel prefetch, checked against
+ * the sha256 on the index page it came from, and given to uv as `file://`
+ * requirements. No new hosts: uv reads the same index page and file.
+ *
+ * Only an optimisation: anything unexpected ends in the ordinary install.
+ */
+
+import { readFile, statfs } from 'node:fs/promises';
+import { join } from 'node:path';
+import { downloadRuntimeInstaller } from './runtime-download';
+import type { RuntimeRunner } from './runtime-project';
+import {
+  clearPrefetchedWheels,
+  httpsRangeTransport,
+  parseDryRun,
+  prefetchConnections,
+  prefetchWheels,
+  wheelMatchesHost,
+  type LockedWheel,
+  type WheelHost,
+} from './wheel-prefetch';
+
+const DIR_NAME = 'torch-overlay-wheels';
+const INDEX_TIMEOUT_MS = 60_000;
+/** Room uv needs to unpack a PyTorch wheel while the downloaded copy exists. */
+const UNPACK_RESERVE_BYTES = 8 * 1024 ** 3;
+
+/** Beside the runtime so a Retry resumes it; `.tmp` is already a runtime entry. */
+export function torchOverlayDir(project: string): string {
+  return join(project, '..', '.tmp', DIR_NAME);
+}
+
+/** The one wheel of `name==version` for this host on a PEP 503 index page, with its sha256. */
+export function indexWheel(
+  page: string,
+  pageUrl: string,
+  name: string,
+  version: string,
+  host: WheelHost,
+): LockedWheel | null {
+  const found: LockedWheel[] = [];
+  for (const match of page.matchAll(/href="([^"#]+)#sha256=([0-9a-f]{64})"/g)) {
+    let url: string;
+    let filename: string;
+    try {
+      const parsed = new URL(match[1]!, pageUrl);
+      url = parsed.href;
+      filename = decodeURIComponent(parsed.pathname.split('/').at(-1) ?? '');
+    } catch {
+      continue;
+    }
+    if (
+      filename.startsWith(`${name}-${version}-`) &&
+      filename.endsWith('.whl') &&
+      !/[\\/]/.test(filename) &&
+      wheelMatchesHost(filename, host)
+    )
+      found.push({ name, version, url, filename, sha256: match[2]!, size: 0 });
+  }
+  return found.length === 1 ? found[0]! : null;
+}
+
+export interface TorchOverlayOptions {
+  uv: string;
+  project: string;
+  /** The real runtime folder (Store apps are redirected), which uv can read. */
+  wheelRoot: string;
+  python: string;
+  /** `uv pip install` arguments after `--python <python>`. */
+  args: readonly string[];
+  /** Packages being repaired: their `--reinstall-package` is always honoured. */
+  repair: readonly string[];
+  env: NodeJS.ProcessEnv;
+  run: RuntimeRunner;
+  signal: AbortSignal;
+  log?: (line: string) => void;
+  transfer?: (name: string, received: number, total: number) => void;
+}
+
+/** `uv pip install` the overlay, from resumable downloads where that is possible. */
+export async function installTorchOverlay(options: TorchOverlayOptions): Promise<void> {
+  const { uv, project, python, env, run, signal, log = () => {}, transfer } = options;
+  let args = [...options.args];
+  const install = (values: readonly string[]) =>
+    run(uv, ['pip', 'install', '--python', python, ...values], project, env);
+  const dir = torchOverlayDir(options.wheelRoot);
+  // A kept partial download must not be what fills the disk under uv.
+  const releaseIfTight = async () => {
+    const info = await statfs(dir).catch(() => null);
+    if (info && info.bavail * info.bsize < UNPACK_RESERVE_BYTES) await clearPrefetchedWheels(dir);
+  };
+  const local = new Map<string, string>();
+  try {
+    const connections = prefetchConnections();
+    const index = args[args.indexOf('--extra-index-url') + 1];
+    // Only exact local-version pins (`torch==2.10.0+cpu`) name one known build.
+    const pins = args.flatMap((arg) => {
+      const match = /^([a-z]+)==([^+]+\+.+)$/.exec(arg);
+      return match ? [{ arg, name: match[1]!, version: match[2]! }] : [];
+    });
+    if (connections >= 2 && !env.UV_OFFLINE && !process.env.UV_OFFLINE && index && pins.length) {
+      const minor = /^version(?:_info)?\s*=\s*3\.(\d+)/m.exec(
+        await readFile(join(project, '.venv', 'pyvenv.cfg'), 'utf8'),
+      )?.[1];
+      if (!minor) throw new Error('unknown Python version');
+      const host = { platform: process.platform, arch: process.arch, pythonMinor: Number(minor) };
+      // A wheel installed from here has no copy in uv's cache under the index,
+      // so a routine reinstall would download it again: it is already in place.
+      const site = join(
+        project,
+        '.venv',
+        ...(process.platform === 'win32' ? ['Lib'] : ['lib', `python3.${minor}`]),
+        'site-packages',
+      );
+      for (const { name, version } of pins) {
+        const origin = await readFile(
+          join(site, `${name}-${version}.dist-info`, 'direct_url.json'),
+          'utf8',
+        ).catch(() => '');
+        // Repairs keep the flag: they first evict the package from uv's cache.
+        if (origin.includes(`/${DIR_NAME}/`) && !options.repair.includes(name)) {
+          const at = args.findIndex((a, i) => a === name && args[i - 1] === '--reinstall-package');
+          if (at > 0) args.splice(at - 1, 2);
+        }
+      }
+      // Without the reinstall flags, the dry run lists only what is neither
+      // installed nor cached, i.e. what uv would really download.
+      const plain = args.filter(
+        (arg, i) => arg !== '--reinstall-package' && args[i - 1] !== '--reinstall-package',
+      );
+      const output = await run(
+        uv,
+        ['-v', 'pip', 'install', '--python', python, ...plain, '--dry-run'],
+        project,
+        env,
+        { timeoutMs: 300_000, quiet: true },
+      );
+      const uncached = new Set(
+        parseDryRun(String(output ?? '')).uncached.map(
+          ({ name, version }) => `${name}==${version}`,
+        ),
+      );
+      const wheels: LockedWheel[] = [];
+      for (const { name, version } of pins) {
+        if (!uncached.has(`${name}==${version}`)) continue;
+        const pageUrl = `${index.replace(/\/+$/, '')}/${name}/`;
+        const page = await downloadRuntimeInstaller(
+          pageUrl,
+          env,
+          AbortSignal.any([signal, AbortSignal.timeout(INDEX_TIMEOUT_MS)]),
+        ).catch((error: Error) => {
+          throw new Error(`index page on ${new URL(pageUrl).host}: ${error.message}`);
+        });
+        const wheel = indexWheel(page, pageUrl, name, version, host);
+        if (wheel) wheels.push(wheel);
+        else log(`No hashed ${name} wheel on ${new URL(pageUrl).host}; uv will download it.`);
+      }
+      if (wheels.length) {
+        const { transport, probeSize, close } = httpsRangeTransport(env);
+        try {
+          const files = await prefetchWheels(wheels, {
+            dir,
+            connections,
+            transport,
+            probeSize,
+            signal,
+            reserveBytes: UNPACK_RESERVE_BYTES,
+            log,
+            transfer,
+          });
+          for (const wheel of wheels) {
+            const file = files.get(wheel.url);
+            if (file) local.set(`${wheel.name}==${wheel.version}`, file);
+          }
+        } finally {
+          close();
+        }
+      }
+    }
+  } catch (error) {
+    signal.throwIfAborted();
+    log(
+      `Resumable PyTorch download unavailable (${String((error as Error)?.message ?? error)
+        .split('\n')[0]!
+        .slice(0, 200)}); uv will download it.`,
+    );
+  }
+  signal.throwIfAborted();
+  if (local.size) {
+    try {
+      await install(args.map((arg) => local.get(arg) ?? arg));
+      await clearPrefetchedWheels(dir);
+      return;
+    } catch (error) {
+      signal.throwIfAborted();
+      log(
+        `Install from the pre-downloaded PyTorch wheels failed (${String(
+          (error as Error)?.message ?? error,
+        )
+          .split('\n')[0]!
+          .slice(0, 200)}); letting uv download them.`,
+      );
+    }
+  }
+  await releaseIfTight();
+  await install(args);
+  await clearPrefetchedWheels(dir);
+}

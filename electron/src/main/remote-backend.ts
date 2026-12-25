@@ -1,6 +1,9 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { normalizeRemoteUrl } from '../../scripts/backend-selection.mjs';
 import { renameSyncWithRetry } from './rename-retry';
+
+export { loadRemoteBackend, normalizeRemoteUrl } from '../../scripts/backend-selection.mjs';
 
 const MAX_RESPONSE_BYTES = 16 * 1024;
 const MAX_SESSION_SECONDS = 9 * 60 * 60;
@@ -29,22 +32,6 @@ interface ProbeOptions {
   fetcher?: typeof fetch;
   now?: () => number;
   timeoutMs?: number;
-}
-
-export function normalizeRemoteUrl(raw: string): string {
-  const value = raw.trim();
-  if (!value) throw new Error('A backend URL is required');
-  const url = new URL(value);
-  if (
-    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error('Invalid backend URL');
-  }
-  return url.toString().replace(/\/+$/, '');
 }
 
 async function readObject(response: Response): Promise<Record<string, unknown> | null> {
@@ -280,16 +267,6 @@ export async function remoteWebSocketUrl(
 }
 
 /** The URL is not a credential; the short-lived bearer remains memory-only. */
-export function loadRemoteBackend(path: string): string | null {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
-    return normalizeRemoteUrl(String((parsed as { url?: unknown }).url ?? ''));
-  } catch {
-    return null;
-  }
-}
-
 export function saveRemoteBackend(path: string, url: string | null): void {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const temporary = `${path}.${process.pid}.tmp`;

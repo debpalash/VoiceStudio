@@ -146,7 +146,7 @@ def test_strict_slot_keeps_full_cache_and_fits_the_tail(render_dub, monkeypatch,
     import api.routers.dub_generate as dg
     render_dub.output[0] = lambda: torch.cat((torch.ones(1, 24000)*.1, torch.ones(1, 24000)*.3), dim=-1)
     monkeypatch.setattr(dg, "rvc_is_enabled", lambda: rvc_enabled)
-    monkeypatch.setattr(dg, "apply_rvc", lambda _: None)
+    monkeypatch.setattr(dg, "apply_rvc", lambda path: path)
     calls=[]
     async def stretch(wav, target, sr):
         # Probe just before the tail fade (#4229): the loud tail must arrive uncut.
@@ -1016,13 +1016,70 @@ def test_plan_reports_a_silent_saved_take_like_generation(render_dub):
     assert render_dub.run(regen_only=[])[-1]['error_code'] == 'dub_speech_missing'
 
 
-def test_checkpoint_is_not_kept_when_the_promised_mark_was_skipped(render_dub, monkeypatch):
+def _flaky_marking(monkeypatch):
+    """Marking that fails until ``state['works']``; a mark adds 0.02."""
     import api.routers.dub_generate as dg
+    from services import watermark
+
+    state = {'works': False}
+
+    def mark(audio, *_args, **_kwargs):
+        return audio + 0.02 if state['works'] else audio
+
+    monkeypatch.setattr(dg, 'mark_synthetic_async', AsyncMock(side_effect=mark))
+    monkeypatch.setattr(watermark, 'mark_synthetic', mark)
+    monkeypatch.setattr(watermark, "_generator", object())  # The fake embedder is already loaded.
     monkeypatch.setattr(dg, 'will_mark', lambda: True)
-    # The preference flips off (or the pool drains): marking returns the input.
-    monkeypatch.setattr(dg, 'mark_synthetic_async', AsyncMock(side_effect=lambda a, *args, **kw: a))
+    monkeypatch.setattr(watermark, 'will_mark', lambda: True)
+    return state
+
+
+def _level(path):
+    from services.audio_io import load_audio
+    return pytest.approx(float(load_audio(str(path))[0].max()), abs=0.002)
+
+
+@pytest.mark.parametrize('rerender', [{}, {'regen_only': []}], ids=['checkpoint', 'published'])
+def test_take_whose_mark_failed_is_marked_later_without_synthesis(render_dub, monkeypatch, rerender):
+    marking = _flaky_marking(monkeypatch)
+    seg = render_dub.path / 'seg_en_a.wav'
     assert render_dub.run()[-1]['type'] == 'done'
-    assert not list((render_dub.path / '.speech-checkpoints').glob('*.wav'))
+    assert _level(seg) == 0.1
+
+    assert render_dub.run(**rerender)[-1]['type'] == 'done'  # still broken
+    assert _level(seg) == 0.1
+
+    marking['works'] = True
+    assert render_dub.run(**rerender)[-1]['type'] == 'done'
+    assert _level(seg) == 0.12
+    assert render_dub.run(**rerender)[-1]['type'] == 'done'
+    assert _level(seg) == 0.12  # marked once, not again
+    assert len(render_dub.generated) == 1
+
+
+def test_rvc_output_never_becomes_the_kept_take(render_dub, monkeypatch):
+    """Marking a reused take after RVC used to save the converted voice over it."""
+    import api.routers.dub_generate as dg
+    from services.audio_io import atomic_save_wav, load_audio
+
+    def convert(path):
+        audio, rate = load_audio(path)
+        atomic_save_wav(path, audio * 5, rate)
+        return path
+
+    marking = _flaky_marking(monkeypatch)
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    seg = render_dub.path / 'seg_en_a.wav'
+    assert render_dub.run()[-1]['type'] == 'done'
+
+    marking['works'] = True
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    assert render_dub.run()[-1]['type'] == 'done'
+    assert _level(seg) == 0.52
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: False)
+    assert render_dub.run()[-1]['type'] == 'done'
+    assert _level(seg) == 0.12
+    assert len(render_dub.generated) == 1
 
 
 def test_missing_reference_warning_names_no_home_path(caplog):
@@ -1047,3 +1104,619 @@ def test_fixed_window_shorter_than_a_sample_is_refused(render_dub):
                        segment_ids=['a', 'b'], auto_fit_overflow=True)
     assert [i['code'] for i in error.value.detail['issues']] == ['dub_cue_invalid_window']
     assert not render_dub.generated
+
+
+@pytest.mark.parametrize('cancel', [False, True])
+def test_dub_waits_for_brief_rvc_contention_and_checks_cancellation(render_dub, monkeypatch, cancel):
+    from api.routers import dub_generate as dg
+
+    resume = threading.Event()
+    cancelled = threading.Event()
+    attempts = []
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    monkeypatch.setattr(dg.task_manager, 'is_cancelled', lambda *_: cancelled.is_set())
+    monkeypatch.setattr(dg, '_convert_rvc_segment', lambda audio, rate: (audio * 3, rate))
+
+    with type(dg._rvc_pool)() as pool:
+        monkeypatch.setattr(dg, '_rvc_pool', pool)
+        pool.submit(resume.wait, 10)
+        submit = pool.submit
+
+        def contend(*args, **kwargs):
+            attempts.append(True)
+            try:
+                return submit(*args, **kwargs)
+            except dg.GpuPoolBusyError:
+                # Free the worker during backoff, after the first rejection.
+                loop = asyncio.get_running_loop()
+                if cancel:
+                    loop.call_soon(cancelled.set)
+                loop.call_later(0.02, resume.set)
+                raise
+
+        monkeypatch.setattr(pool, 'submit', contend)
+        try:
+            events = asyncio.run(render_dub.run_async())
+        finally:
+            resume.set()
+    assert not any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+    if cancel:
+        assert len(attempts) == 1
+        assert events[-1]['type'] == 'cancelled'
+        assert not (render_dub.path / 'seg_en_a.wav').exists()
+    else:
+        assert len(attempts) >= 2
+        assert events[-1]['type'] == 'done'
+        assert _level(render_dub.path / 'seg_en_a.wav') == 0.3
+
+
+def test_dub_rvc_busy_engine_keeps_finished_take(render_dub, monkeypatch):
+    from api.routers import dub_generate as dg
+    from services import rvc
+
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+
+    def convert(_path):
+        with rvc._engine_lease():
+            pytest.fail('Another call still owns RVC')
+
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    with rvc._rvc_lock:
+        async def render():
+            return await asyncio.wait_for(render_dub.run_async(), 4)
+        events = asyncio.run(render())
+    assert any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+    assert events[-1]['type'] == 'done'
+    assert _level(render_dub.path / 'seg_en_a.wav') == 0.1
+
+
+def test_dub_rvc_queue_timeout_keeps_original_audio_and_never_starts_abandoned_job(render_dub, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from api.routers import dub_generate as dg
+
+    blocker = threading.Event()
+    applied = []
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    monkeypatch.setattr(dg, 'apply_rvc', lambda path: applied.append(path))
+    with ThreadPoolExecutor(max_workers=1) as cpu:
+        monkeypatch.setattr(dg, '_rvc_pool', cpu)
+        cpu.submit(blocker.wait, 10)
+        try:
+            async def render():
+                return await asyncio.wait_for(render_dub.run_async(), 4)
+            events = asyncio.run(render())
+        finally:
+            blocker.set()
+    assert not applied
+    assert any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+    assert events[-1]['type'] == 'done'
+    assert _level(render_dub.path / 'seg_en_a.wav') == 0.1
+
+
+def test_dub_rvc_timeout_leaves_abandoned_worker_its_own_wav(render_dub, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+    from api.routers import dub_generate as dg
+    from services.audio_io import atomic_save_wav, load_audio
+
+    proceed = threading.Event()
+    paths = []
+    wrote = []
+
+    def convert(path):
+        paths.append(Path(path))
+        if proceed.wait(10):
+            signal, rate = load_audio(path)
+            atomic_save_wav(path, signal * 3, rate)
+            wrote.append(True)
+            return path
+
+    guard = dg.run_on_gpu_pool_guarded
+
+    async def fast_guard(job, **kwargs):
+        if kwargs.get('what') == 'Dub RVC':
+            kwargs['timeout'] = 0.15
+        return await guard(job, **kwargs)
+
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    monkeypatch.setattr(dg, 'run_on_gpu_pool_guarded', fast_guard)
+    with ThreadPoolExecutor(max_workers=1) as cpu:
+        monkeypatch.setattr(dg, '_rvc_pool', cpu)
+        try:
+            async def render():
+                return await asyncio.wait_for(render_dub.run_async(), 4)
+            events = asyncio.run(render())
+            assert paths and paths[0].is_file()
+            assert any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+            assert events[-1]['type'] == 'done'
+            published = render_dub.path / 'seg_en_a.wav'
+            assert _level(published) == 0.1
+        finally:
+            proceed.set()
+    # A late write remains confined to the worker's independent scratch WAV.
+    assert wrote == [True]
+    assert not paths[0].exists()
+    assert _level(published) == 0.1
+
+
+@pytest.mark.parametrize('failure', ['busy', 'timeout'])
+def test_partial_render_repairs_only_the_skipped_voice_conversion(render_dub, monkeypatch, failure):
+    from api.routers import dub_generate as dg
+    from services.incremental import plan_incremental
+
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    calls = []
+
+    def convert(audio, sample_rate):
+        calls.append(True)
+        if len(render_dub.generated) == 1:
+            if failure == 'busy':
+                raise dg.GpuPoolBusyError('busy')
+            raise dg.GpuJobTimeoutError('timeout')
+        return audio * 3, sample_rate
+
+    monkeypatch.setattr(dg, '_convert_rvc_segment', convert)
+    segments = [dict(start=0, end=1, text='first'), dict(start=2, end=3, text='second')]
+    inputs = [dict(seg, id=sid, num_step=4, speed=1, guidance_scale=2)
+              for sid, seg in zip(['a', 'b'], segments)]
+    body = dict(segments=segments, segment_ids=['a', 'b'])
+    first = render_dub.run(**body)[-1]
+    assert first['type'] == 'done'
+    assert _level(render_dub.path / 'seg_en_a.wav') == 0.1
+    assert _level(render_dub.path / 'seg_en_b.wav') == 0.3
+    assert first['seg_hashes'] == render_dub.job['seg_hashes_by_lang']['en']
+    plan = plan_incremental(inputs, stored_hashes=first['seg_hashes'], track_lang='en')
+    assert plan['stale'] == ['a']
+    assert plan['fresh'] == ['b']
+    initial_conversion_calls = len(calls)
+
+    # A fit-only or otherwise partial request cannot reuse the failed
+    # conversion even if its caller never performed the incremental check.
+    plan = _generation_plan(**body, regen_only=[])
+    assert plan['synthesize'] == 1
+    assert plan['reuse'] == 1
+    repaired = render_dub.run(**body, regen_only=[])[-1]
+    assert repaired['type'] == 'done'
+    assert len(render_dub.generated) == 3
+    assert len(calls) == initial_conversion_calls + 1
+    assert _level(render_dub.path / 'seg_en_a.wav') == 0.3
+    assert _level(render_dub.path / 'seg_en_b.wav') == 0.3
+    assert plan_incremental(inputs, stored_hashes=repaired['seg_hashes'], track_lang='en')['fresh'] == ['a', 'b']
+
+
+@pytest.mark.parametrize('conversion', ['different-rate', 'unusable', 'no-conversion'])
+def test_partial_render_preserves_accepted_rvc_takes(render_dub, monkeypatch, conversion):
+    from api.routers import dub_generate as dg
+    from services.audio_io import atomic_save_wav, load_audio
+    from services.incremental import plan_incremental
+
+    monkeypatch.setattr(dg, 'rvc_is_enabled', lambda: True)
+    calls = []
+
+    def convert(path):
+        calls.append(path)
+        if conversion == 'no-conversion':
+            return None
+        level = 0.3 if conversion == 'different-rate' else 0.0
+        atomic_save_wav(path, torch.ones(1, 40000) * level, 40000)
+        return path
+
+    monkeypatch.setattr(dg, 'apply_rvc', convert)
+    segments = [dict(start=0, end=1, text='first'), dict(start=2, end=3, text='second')]
+    inputs = [dict(seg, id=sid, num_step=4, speed=1, guidance_scale=2)
+              for sid, seg in zip(['a', 'b'], segments)]
+    body = dict(segments=segments, segment_ids=['a', 'b'])
+    events = render_dub.run(**body)
+    first = events[-1]
+    assert first['type'] == 'done'
+    warning = any(e['type'] == 'warning' and 'RVC skipped' in e['message'] for e in events)
+    assert warning == (conversion != 'different-rate')
+    kept = render_dub.path / 'seg_en_b.wav'
+    signal, sr = load_audio(str(kept))
+    assert sr == 24000
+    assert signal.shape[-1] == 24000
+    expected_level = 0.3 if conversion == 'different-rate' else 0.1
+    assert float(signal[0, 12000]) == pytest.approx(expected_level, abs=0.002)
+    original_bytes = kept.read_bytes()
+    assert plan_incremental(inputs, stored_hashes=first['seg_hashes'], track_lang='en')['fresh'] == ['a', 'b']
+
+    # Editing one cue must preserve the accepted take of its neighbor,
+    # regardless of the converter's native rate or a lasting failure.
+    segments[0]['text'] = 'first edited'
+    plan = _generation_plan(**body, regen_only=['a'])
+    assert plan['synthesize'] == 1
+    assert plan['reuse'] == 1
+    repaired = render_dub.run(**body, regen_only=['a'])[-1]
+    assert repaired['type'] == 'done'
+    assert len(render_dub.generated) == len(calls) == 3
+    assert kept.read_bytes() == original_bytes
+
+
+@pytest.mark.parametrize('checkpoint_only', [True, False])
+def test_shortened_review_slot_skips_stale_speech_recovery(render_dub, monkeypatch, checkpoint_only):
+    import shutil
+    from services.dub_resume import JOURNAL_DIRNAME
+    from services.narration_check import GenerationReview
+
+    slots = []
+
+    def review(self, text, rate, reference, seed, speed, generate, *, slot, **kwargs):
+        slots.append(slot)
+        return generate(seed)
+
+    monkeypatch.setattr(GenerationReview, 'render', review)
+    # Leave an oversized reviewed take in both the journal and the checkpoint.
+    render_dub.output[0] = lambda: torch.ones(1, 48000) * .1
+    assert render_dub.run(verify_speech=True)[-1]['error_code'] == 'dub_timing_overflow'
+    if checkpoint_only:
+        shutil.rmtree(render_dub.path / JOURNAL_DIRNAME)
+    assert _generation_plan(verify_speech=True)['reuse'] == 1
+
+    changed = dict(verify_speech=True, segments=[dict(start=0, end=.5, text='hello')])
+    render_dub.output[0] = lambda: torch.ones(1, 10000) * .1
+    assert _generation_plan(**changed)['synthesize'] == 1
+    assert render_dub.run(**changed)[-1]['type'] == 'done'
+    assert slots == [1, .5]
+
+
+@pytest.mark.parametrize("batch_case", ["clean", "empty", "cancel"])
+def test_checked_native_batch_skips_recovered_cues_and_reviews_raw_first_takes(render_dub, monkeypatch, batch_case):
+    from api.routers import dub_generate as dg
+    from services.narration_check import NarrationCheck
+
+    levels = {'first': .1, 'second': .2, 'third': .3}
+    batches = []
+    serial = []
+    checked = []
+    cancelled = False
+
+    def speech(text):
+        return torch.full((1, 12000), levels[text])
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate(self, text, **kwargs):
+            serial.append(text)
+            return speech(text)
+
+        def generate_batch(self, texts, **kwargs):
+            nonlocal cancelled
+            batches.append(texts)
+            cancelled = batch_case == 'cancel'
+            return [torch.empty(1, 0) if batch_case == 'empty' and text == 'third' else speech(text)
+                    for text in texts]
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    def listen(self, audio):
+        # Observe the actual raw waveform before any mastering.
+        value = round(float(audio.mean()), 1)
+        text = next(text for text, level in levels.items() if value == level)
+        assert float(audio.mean()) == pytest.approx(levels[text], abs=.001)
+        checked.append(text)
+        return text
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 2)
+    monkeypatch.setattr(dg.task_manager, 'is_cancelled', lambda *_: cancelled)
+    monkeypatch.setattr(dg, 'normalize_audio', lambda audio, **kwargs: audio + .02)
+    monkeypatch.setattr(NarrationCheck, '_listen', listen)
+    render_dub.job['duration'] = 5.0
+    segments = [dict(start=0, end=1, text='first'), dict(start=1, end=2.5, text='second'),
+                dict(start=2.5, end=3.5, text='third')]
+    assert render_dub.run(segments=[segments[1]], segment_ids=['b'], verify_speech=True)[-1]['type'] == 'done'
+    kept = render_dub.path / 'seg_en_b.wav'
+    original_bytes = kept.read_bytes()
+    done = render_dub.run(segments=segments, segment_ids=['a', 'b', 'c'], verify_speech=True)[-1]
+    assert batches == [['first', 'third']]
+    if batch_case == 'cancel':
+        assert done['type'] == 'cancelled'
+        assert serial == checked == ['second']
+        assert kept.read_bytes() == original_bytes
+        assert not (render_dub.path / 'seg_en_a.wav').exists()
+        return
+    assert done['type'] == 'done'
+    assert serial == (['second', 'third'] if batch_case == 'empty' else ['second'])
+    assert checked == ['second', 'first', 'third']
+    assert done['verification']['checked'] == 2
+    assert kept.read_bytes() == original_bytes
+    assert _level(render_dub.path / 'seg_en_a.wav') == .12
+    assert _level(render_dub.path / 'seg_en_c.wav') == .32
+
+
+def test_checked_native_batch_changed_first_reference_does_not_record_old_resume_key(render_dub, monkeypatch):
+    from api.routers import dub_generate as dg
+    from services.dub_resume import DubResumeJournal
+    from services.narration_check import NarrationCheck
+    from services.speech_quality import SpeakerCheck
+
+    paths = {}
+    for name in ('a', 'b', 'updated'):
+        path = render_dub.path / f'{name}.wav'
+        path.write_bytes(name.encode())
+        paths[name] = str(path)
+    segments = [dict(start=0, end=1, text='first', profile_id='auto-seg:a'),
+                dict(start=1, end=2, text='second', profile_id='auto-seg:b')]
+    render_dub.job['segments'] = [dict(id='a', speaker_id='Speaker 1'),
+                                  dict(id='b', speaker_id='Speaker 2')]
+    render_dub.job['segment_clones'] = {
+        sid: dict(ref_audio=paths[sid], ref_text=sid, duration=4) for sid in ('a', 'b')
+    }
+    recorded = []
+    serial = []
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate(self, text, *, ref_audio, **kwargs):
+            serial.append((text, ref_audio))
+            return torch.full((1, 24000), .1)
+
+        def generate_batch(self, texts, **kwargs):
+            # Change the current row's resolved inputs after journal preflight.
+            render_dub.job['segment_clones']['a']['ref_audio'] = paths['updated']
+            return [torch.full((1, 24000), .1), torch.full((1, 24000), .2)]
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    record = DubResumeJournal.record
+
+    def record_segment(journal, segment_id, *args, **kwargs):
+        recorded.append(segment_id)
+        return record(journal, segment_id, *args, **kwargs)
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 2)
+    monkeypatch.setattr(DubResumeJournal, 'record', record_segment)
+    monkeypatch.setattr(NarrationCheck, '_listen', lambda _, audio: 'first' if audio.mean() < .15 else 'second')
+    monkeypatch.setattr(SpeakerCheck, 'compare', lambda *_args, **_kwargs: None)
+    done = render_dub.run(segments=segments, segment_ids=['a', 'b'], verify_speech=True)[-1]
+    assert done['type'] == 'done'
+    assert serial == [('first', paths['updated'])]
+    assert recorded == ['b']
+
+
+@pytest.mark.parametrize("scenario,drains,verified", [
+    (scenario, drains, True)
+    for scenario in ("direct_timeout", "broker_timeout", "broker_failure")
+    for drains in (True, False)
+] + [("broker_failure", True, False)])
+def test_batch_waits_for_worker_before_serial_retry(render_dub, monkeypatch, drains, scenario, verified):
+    from api.routers import dub_generate as dg
+    from services.inference_cancellation import InferenceCancellation
+    from services.mlx_batch_broker import MLXBatchBroker, wait_results
+    from services.narration_check import NarrationCheck
+
+    release = threading.Event()
+    finished = threading.Event()
+    started = threading.Event()
+    serial = []
+    batches = []
+    workers = []
+    guard = dg.run_on_gpu_pool_guarded
+    scope = InferenceCancellation()
+
+    def infer(texts):
+        batches.append(texts)
+        if scenario == "broker_failure" and 'first' in texts:
+            # The broker claims both items before retrying a failed group singly.
+            raise ValueError("first item failed")
+        started.set()
+        release.wait(timeout=5)
+        finished.set()
+        return [torch.zeros(1, 24000) for _ in texts]
+
+    broker = None if scenario == "direct_timeout" else MLXBatchBroker(infer, max_batch=2)
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate_batch(self, texts, **kwargs):
+            if broker is None:
+                return infer(texts)
+            return wait_results(broker.submit_many(texts, ['voice'] * len(texts)), poll=.001)
+
+        def generate(self, text, **kwargs):
+            serial.append(text)
+            assert finished.is_set()
+            return torch.full((1, 24000), .1)
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    async def timeout_batch(fn, *, what, **kwargs):
+        if what != 'Dub generate batch':
+            return await guard(fn, what=what, **kwargs)
+        if scenario == "broker_failure":
+            try:
+                return await guard(fn, what=what, **kwargs)
+            except ValueError:
+                assert await asyncio.to_thread(started.wait, 2)
+                if drains:
+                    asyncio.get_running_loop().call_later(.02 if verified else .15, release.set)
+                raise
+
+        def run():
+            try:
+                with scope.activate():
+                    fn()
+            except TimeoutError:
+                assert scope.cancelled.is_set()
+
+        worker = threading.Thread(target=run)
+        workers.append(worker)
+        worker.start()
+        assert await asyncio.to_thread(started.wait, 2)
+        scope.cancel()
+        if broker is not None:
+            # The waiter has exited, but the broker still owns the inference.
+            await asyncio.to_thread(worker.join, 2)
+            assert not worker.is_alive() and not finished.is_set()
+        if drains:
+            asyncio.get_running_loop().call_later(.02 if verified else .15, release.set)
+        raise dg.GpuJobTimeoutError("batch execution deadline")
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 2)
+    monkeypatch.setattr(dg, 'run_on_gpu_pool_guarded', timeout_batch)
+    monkeypatch.setattr(dg, '_BATCH_DRAIN_SECONDS', 1.0 if drains and verified else .02)
+    monkeypatch.setattr(dg, 'batch_timeout_s', lambda *_: 3.)
+    monkeypatch.setattr(NarrationCheck, '_listen', lambda *_: serial[-1])
+    lines = ['first', 'second', 'third']
+    try:
+        events = render_dub.run(segments=[dict(start=i, end=i+1, text=text) for i, text in enumerate(lines)],
+                                segment_ids=['a', 'b', 'c'], verify_speech=verified)
+        if scenario == "broker_failure":
+            assert batches == [lines[:2], ['first'], ['second']]
+        else:
+            assert batches == [lines[:2]]
+        if drains:
+            assert serial == lines
+            assert events[-1]['type'] == 'done'
+            if verified:
+                assert events[-1]['verification']['checked'] == 3
+        else:
+            assert not serial
+            assert events[-1]['type'] == 'error'
+            assert not render_dub.job['dubbed_tracks']
+    finally:
+        release.set()
+        for worker in workers:
+            worker.join(timeout=2)
+        if broker is not None:
+            broker.shutdown()
+
+
+@pytest.mark.parametrize("native,verified,replace_peer", [
+    (False, False, False), (False, True, False), (True, False, False),
+    (True, True, False), (True, True, True),
+])
+def test_replaced_reference_drops_stale_checkpoint(render_dub, monkeypatch, native, verified, replace_peer):
+    from api.routers import dub_generate as dg
+    from services.audio_io import load_audio
+    from services.narration_check import NarrationCheck
+    from services.speech_quality import SpeakerCheck
+
+    first_ref = render_dub.path / 'first-reference.wav'
+    second_ref = render_dub.path / 'second-reference.wav'
+    first_ref.write_bytes(b'old')
+    second_ref.write_bytes(b'second')
+    calls = []
+
+    def speech(text, ref_audio):
+        from pathlib import Path
+
+        content = Path(ref_audio).read_bytes()
+        calls.append((text, content))
+        level = .2 if text == 'second' else .1 if content == b'old' else .3
+        audio = torch.full((1, 12000), level)
+        if not verified and text == 'first' and content == b'old':
+            first_ref.write_bytes(b'updated reference')
+        return audio
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate(self, text, *, ref_audio, **kwargs):
+            return speech(text, ref_audio)
+
+        def generate_batch(self, texts, *, ref_audio, **kwargs):
+            return [speech(text, ref) for text, ref in zip(texts, ref_audio)]
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    def listen(self, audio):
+        level = round(float(audio.mean()), 1)
+        if level == .1:
+            replaced_ref = second_ref if replace_peer else first_ref
+            if replaced_ref.read_bytes() != b'updated reference':
+                replaced_ref.write_bytes(b'updated reference')
+        return 'second' if level == .2 else 'first'
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 2 if native else 1)
+    monkeypatch.setattr(NarrationCheck, '_listen', listen)
+    monkeypatch.setattr(SpeakerCheck, 'compare', lambda *_args, **_kwargs: None)
+    segments = [dict(start=0, end=1, text='first', profile_id='auto-seg:a'),
+                dict(start=1, end=2, text='second', profile_id='auto-seg:b')]
+    render_dub.job['segments'] = [dict(id='a', speaker_id='Speaker 1'),
+                                  dict(id='b', speaker_id='Speaker 2')]
+    render_dub.job['segment_clones'] = {
+        'a': dict(ref_audio=str(first_ref), ref_text='first', duration=4),
+        'b': dict(ref_audio=str(second_ref), ref_text='second', duration=4),
+    }
+    body = dict(segments=segments, segment_ids=['a', 'b'], verify_speech=verified)
+    assert render_dub.run(**body)[-1]['type'] == 'done'
+    assert ('first', b'old') in calls
+    replaced_ref = second_ref if replace_peer else first_ref
+    assert replaced_ref.read_bytes() == b'updated reference'
+    wav = render_dub.path / 'seg_en_a.wav'
+    assert float(load_audio(str(wav))[0].mean()) == pytest.approx(.1, abs=.002)
+
+    calls.clear()
+    assert render_dub.run(**body)[-1]['type'] == 'done'
+    assert ('first', b'old' if replace_peer else b'updated reference') in calls
+    assert float(load_audio(str(wav))[0].mean()) == pytest.approx(.1 if replace_peer else .3, abs=.002)
+
+
+@pytest.mark.parametrize("oom", [False, True])
+def test_verified_mlx_partial_group_retains_successful_cues(render_dub, monkeypatch, oom):
+    from api.routers import dub_generate as dg
+    from services.mlx_batch_broker import MLXBatchBroker, wait_results
+    from services.narration_check import NarrationCheck
+
+    levels = {'first': .1, 'second': .2, 'third': .3}
+    serial = []
+    reviewed = []
+
+    def audio(text):
+        return torch.full((1, 12000), levels[text])
+
+    def infer(texts):
+        if 'second' in texts:
+            if oom:
+                raise RuntimeError('out of memory')
+            raise ValueError('bad item in group')
+        return [audio(text) for text in texts]
+
+    broker = MLXBatchBroker(infer, max_batch=3)
+
+    class Backend:
+        sample_rate = 24000
+        applies_own_mastering = True
+
+        def generate_batch(self, texts, **kwargs):
+            return wait_results(broker.submit_many(texts, ['voice'] * len(texts)))
+
+        def generate(self, text, **kwargs):
+            serial.append((text, kwargs['num_step']))
+            return audio(text)
+
+    async def resolve():
+        return 'omnivoice', Backend()
+
+    def listen(self, take):
+        text = next(key for key, level in levels.items() if round(float(take.mean()), 1) == level)
+        reviewed.append(text)
+        return text
+
+    monkeypatch.setattr(dg, '_resolve_dub_execution', resolve)
+    monkeypatch.setattr(dg, 'native_batch_width', lambda _: 3)
+    monkeypatch.setattr(NarrationCheck, '_listen', listen)
+    try:
+        result = render_dub.run(segments=[dict(start=i, end=i+1, text=text) for i, text in enumerate(levels)],
+                                segment_ids=['a', 'b', 'c'], verify_speech=True, num_step=16)
+        assert result[-1]['type'] == 'done'
+        assert reviewed == list(levels)
+        assert serial == [('second', 8 if oom else 16)]
+    finally:
+        broker.shutdown()

@@ -14,6 +14,23 @@ def rocm_torch_args(index: str, torch_version: str, audio_version: str, *, custo
             "--index-strategy", "unsafe-best-match"]
 
 
+def rocm_torch_only_args(index: str, pin: str, *, custom: bool):
+    """The ROCm args for an upstream that brings torch through an extra.
+
+    ``pin`` is the full local-version pin (``torch==2.14.0+rocm7.2``): the tag
+    after ``+`` names the PyTorch ROCm index it must come from. No torchaudio
+    pin is added because the engine never imports it and the ROCm index may
+    not publish one for that torch minor.
+    """
+    if "+" not in pin:
+        raise ValueError(f"expected a local-version torch pin, got {pin!r}")
+    tag = pin.rsplit("+", 1)[1]
+    if not custom:
+        index = PYTORCH_ROCM_INDEX_URL.rsplit("/", 1)[0] + "/" + tag
+    return ["--no-sources", pin, "--extra-index-url", index,
+            "--index-strategy", "unsafe-best-match"]
+
+
 # Archive + sum of uncompressed ZIP entries, rounded up to GiB, from the
 # Linux x86_64 CPython 3.11 wheels published at download.pytorch.org/whl/.
 # Measured 2026-11-07: rocm6.3/torch 2.7.0 = 25.101 GiB,

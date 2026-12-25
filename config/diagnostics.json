@@ -179,7 +179,8 @@
     "unknown",
     "voxcpm2",
     "whisper-cpp",
-    "whisperx"
+    "whisperx",
+    "zonos3-small"
   ],
   "reasons": [
     "unhandled_exception",
@@ -470,6 +471,9 @@
     "backend/engines/whisper_cpp/bootstrap.py",
     "backend/engines/whisper_cpp/output.py",
     "backend/engines/whisper_cpp/process.py",
+    "backend/engines/zonos3_small/__init__.py",
+    "backend/engines/zonos3_small/main.py",
+    "backend/engines/zonos3_small/zonos3_limits.py",
     "backend/main.py",
     "backend/mcp_server.py",
     "backend/mcp_shim/__init__.py",
@@ -580,6 +584,7 @@
     "backend/services/model_lifecycle.py",
     "backend/services/model_manager.py",
     "backend/services/network_share.py",
+    "backend/services/number_words_bn.py",
     "backend/services/number_words_ml.py",
     "backend/services/number_words_ur.py",
     "backend/services/onset_align.py",

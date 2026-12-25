@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -70,6 +71,29 @@ it('presents an interrupted runtime as a resumable install', () => {
   expect(
     screen.queryByRole('button', { name: i18n.t('backend.setup_required') }),
   ).not.toBeInTheDocument();
+});
+
+it('shows the real error when setup stops for an unrecognised reason (#4902)', () => {
+  backendStatus.message = 'Runtime setup exited with code 2';
+  render(
+    <BackendGate>
+      <div>workspace</div>
+    </BackendGate>,
+  );
+  expect(
+    screen.getByText(`${i18n.t('backend.failed')} Runtime setup exited with code 2`),
+  ).toBeInTheDocument();
+});
+
+it('keeps the specific advice for a setup problem it recognises', () => {
+  backendStatus.message = 'raw detail';
+  backendStatus.setupIssue = 'files_locked';
+  render(
+    <BackendGate>
+      <div>workspace</div>
+    </BackendGate>,
+  );
+  expect(screen.queryByText(new RegExp(i18n.t('backend.failed')))).not.toBeInTheDocument();
 });
 
 it('keeps branded chrome outside the scrolling installer content', () => {
@@ -620,6 +644,25 @@ it('offers Choose another folder for a missing Python environment', async () => 
   expect(chooseRuntimeLocation).toHaveBeenCalled();
 });
 
+it('explains why a folder inside the app folder is refused', async () => {
+  const toastError = vi.spyOn(toast, 'error').mockReturnValue('id');
+  const restart = vi.fn();
+  bridgeStub.current = {
+    backend: {
+      chooseRuntimeLocation: vi.fn().mockRejectedValue(new Error('inside_app_folder')),
+      restart,
+    },
+  };
+  backendStatus.message = 'The Python environment in C:\\VoiceStudio is missing or incomplete.';
+  renderGate('failed');
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('backend.choose_folder') }));
+  await waitFor(() =>
+    expect(toastError).toHaveBeenCalledWith(i18n.t('settings.data_move_error_inside_app_folder')),
+  );
+  expect(restart).not.toHaveBeenCalled();
+  toastError.mockRestore();
+});
+
 it('gives a source checkout Retry, not a folder picker it cannot use (#3480)', () => {
   const runtimePath = backendStatus.runtimePath;
   delete backendStatus.runtimePath;
@@ -739,14 +782,14 @@ it('names the host a failed setup download could not reach (#4502)', () => {
 });
 
 it('shows one status pill with the stage and elapsed time while starting', () => {
-  backendStatus.elapsedMs = 12_000;
+  backendStatus.elapsedMs = 127_000;
 
   renderGate('starting');
 
   const pill = screen.getByTestId('backend-status-pill');
   expect(pill).toHaveAttribute('data-state', 'starting');
   expect(pill).toHaveTextContent(i18n.t('backend.pill_starting'));
-  expect(pill).toHaveTextContent(i18n.t('backend.elapsed', { seconds: 12 }));
+  expect(pill).toHaveTextContent(i18n.t('backend.elapsed', { time: '2m 7s' }));
 });
 
 it('shows a failed pill and keeps the raw log tail under More fixes', () => {

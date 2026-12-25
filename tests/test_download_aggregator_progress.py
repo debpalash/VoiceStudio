@@ -8,6 +8,7 @@ bar's first update. Either way ``bytes_done`` dropped backwards and a multi-file
 download under-reported until ``complete()`` forced the final total.
 """
 import itertools
+import logging
 
 import pytest
 
@@ -213,3 +214,81 @@ def test_closing_a_bar_with_a_float_total_still_credits_it_complete():
         hf_progress.set_byte_sink(previous_sink)
 
     assert (12, 12, True) in seen
+
+
+def test_a_bar_updated_from_a_worker_thread_keeps_its_repo():
+    """snapshot_download creates its transfer bar in the install thread but
+    updates it from hf_thread_map workers, which do not inherit contextvars.
+    Those updates must still be credited to the repo being installed (#4837)."""
+    import threading
+
+    from utils import hf_progress
+
+    sink_repos = []
+    event_repos = []
+    previous_sink = hf_progress._byte_sink
+    hf_progress.set_byte_sink(lambda repo_id, key, unit, done, total, complete: sink_repos.append(repo_id))
+    listener = hf_progress.register_listener(lambda event: event_repos.append(event.get("repo_id")))
+    token = hf_progress.current_repo_id.set("org/model")
+    try:
+        hf_progress.install()
+        bar = hf_progress.tracked_tqdm_class()(total=10, unit="B")
+    finally:
+        hf_progress.current_repo_id.reset(token)
+    try:
+        sink_repos.clear()
+        event_repos.clear()
+        bar._last_emit_time = 0.0
+        worker = threading.Thread(target=bar.update, args=(5,))
+        worker.start()
+        worker.join()
+    finally:
+        hf_progress.unregister_listener(listener)
+        hf_progress.set_byte_sink(previous_sink)
+
+    assert sink_repos == ["org/model"]
+    assert event_repos == ["org/model"]
+
+
+def test_snapshot_transfer_and_reconstruction_bars_count_each_byte_once(monkeypatch):
+    """huggingface_hub 1.28 snapshot_download updates a transfer bar and a
+    reconstruction bar with the same chunks. The aggregate must count them
+    once, mid-download and after both bars close."""
+    from huggingface_hub.utils.tqdm import _create_progress_bar
+
+    from utils import download_aggregator, hf_progress
+
+    monkeypatch.setenv("TQDM_POSITION", "-1")  # keep the bars enabled without a TTY
+    agg = _aggregator(total_bytes=100)
+    previous_sink = hf_progress._byte_sink
+    hf_progress.set_byte_sink(
+        lambda repo_id, key, unit, done, total, complete: (
+            agg.credit_complete(key, total) if complete else agg.update_byte_bar(key, done, total)
+        )
+        if download_aggregator._is_bytes_unit(unit)
+        else None
+    )
+    token = hf_progress.current_repo_id.set("org/model")
+    try:
+        hf_progress.install()
+        cls = hf_progress.tracked_tqdm_class()
+        bars = [
+            _create_progress_bar(cls=cls, log_level=logging.INFO, name=name, total=100, initial=0, unit="B")
+            for name in (
+                "huggingface_hub.snapshot_download.transfer",
+                "huggingface_hub.snapshot_download",
+            )
+        ]
+        for bar in bars:
+            bar.update(40)
+            bar._emit_progress()
+        mid = agg.snapshot()["bytes_done"]
+        for bar in bars:
+            bar.update(60)
+            bar.close()
+    finally:
+        hf_progress.current_repo_id.reset(token)
+        hf_progress.set_byte_sink(previous_sink)
+
+    assert mid == 40
+    assert agg.snapshot()["bytes_done"] == 100

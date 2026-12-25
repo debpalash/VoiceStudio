@@ -43,6 +43,8 @@ function loadDraft(track: Track, existing?: Direction) {
     credits: recipe?.credits ?? {},
     direction: recipe?.direction ?? {},
     parent: recipe?.parent || track.id,
+    operation: 'new',
+    sourceTrack: null,
     take: undefined,
     takePrompt: '',
     error: '',
@@ -74,6 +76,20 @@ export function TrackDetails({
     const { request: _request, error: _error, previous: _old, ...previous } = draft;
     loadDraft(track, singerOnly ? draft.direction : undefined);
     musicSession.patch({ previous });
+  }
+  function derive(operation: 'extend' | 'remix') {
+    reuse();
+    const seconds = track.duration_seconds ?? 0;
+    musicSession.patch({
+      operation,
+      sourceTrack: { id: track.id, title: trackTitle(track), duration: seconds },
+      duration:
+        operation === 'extend'
+          ? Math.min(30, Math.floor(600 - seconds))
+          : Math.min(600, Math.max(1, Math.round(seconds || 30))),
+      seed: '',
+      score: operation === 'remix',
+    });
   }
   const [credits, setCredits] = useState(track.music?.credits ?? {});
   const [saving, setSaving] = useState(false);
@@ -318,14 +334,34 @@ export function TrackDetails({
         {error && <p role="alert">{error}</p>}
       </div>
       {!busy && panel === 'details' && !edit && (
-        <Link
-          className={buttonVariants({ variant: 'secondary', className: 'my-2' })}
-          to="/music/create"
-          onClick={() => reuse()}
-        >
-          <MusicIcon />
-          {t('music.make')}
-        </Link>
+        <div className="flex flex-wrap gap-2 my-2">
+          <Link
+            className={buttonVariants({ variant: 'secondary' })}
+            to="/music/create"
+            onClick={() => reuse()}
+          >
+            <MusicIcon />
+            {t('music.make')}
+          </Link>
+          {(track.duration_seconds ?? 600) <= 599 && (
+            <Link
+              className={buttonVariants({ variant: 'outline' })}
+              to="/music/create"
+              onClick={() => derive('extend')}
+            >
+              {t('music.extend')}
+            </Link>
+          )}
+          {track.music?.abc_score && (
+            <Link
+              className={buttonVariants({ variant: 'outline' })}
+              to="/music/create"
+              onClick={() => derive('remix')}
+            >
+              {t('music.remix')}
+            </Link>
+          )}
+        </div>
       )}
     </aside>
   );

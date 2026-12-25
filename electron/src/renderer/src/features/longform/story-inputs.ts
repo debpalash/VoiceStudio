@@ -2,6 +2,17 @@ import { storyToSpans } from '@shared/utils/storyToSpans';
 import { isChapterLine } from '@shared/utils/storyExport';
 import { castVoice } from './cast-map';
 import type { Draft } from './longform-session';
+/** The parts of a story that are spoken: pause and voice tags alone are not. */
+function spokenSpans(draft: Draft) {
+  return storyToSpans(draft.lines, draft.cast, draft.globalSpeed)
+    .flatMap((chapter) => chapter.spans)
+    .filter((span) => span.text.trim());
+}
+
+export function storyHasSpeech(draft: Draft) {
+  return spokenSpans(draft).length > 0;
+}
+
 export function storyVoicesReady(draft: Draft, profiles: { id: string }[]) {
   if (
     draft.lines.some((line) => {
@@ -12,9 +23,7 @@ export function storyVoicesReady(draft: Draft, profiles: { id: string }[]) {
     })
   )
     return false;
-  const spans = storyToSpans(draft.lines, draft.cast, draft.globalSpeed)
-    .flatMap((chapter) => chapter.spans)
-    .filter((span) => span.text.trim());
+  const spans = spokenSpans(draft);
   return (
     spans.length > 0 &&
     spans.every((span) => {

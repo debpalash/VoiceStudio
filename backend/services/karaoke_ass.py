@@ -136,8 +136,14 @@ def scale_words(
     return out
 
 
-def _usable_words(cue: dict, text: str) -> Optional[list[tuple[str, float, float]]]:
-    """Persisted words, iff well-formed AND they spell the cue's display text."""
+def _usable_words(cue: dict, text: str) -> Optional[list[tuple[str, float]]]:
+    """``(display piece, start)`` per persisted word, iff well-formed AND they
+    spell the cue's display text.
+
+    Each piece keeps the space that follows it in ``text``, if any: Chinese,
+    Japanese and Thai words are written unspaced, so joining the words with
+    spaces would never spell the text.
+    """
     words = cue.get("words")
     if not isinstance(words, list) or not words:
         return None
@@ -157,9 +163,16 @@ def _usable_words(cue: dict, text: str) -> Optional[list[tuple[str, float, float
             clean.append((wtext, ws, we))
     if not clean:
         return None
-    if _norm(" ".join(t for t, _, _ in clean)) != text:
-        return None
-    return clean
+    pieces: list[tuple[str, float]] = []
+    pos = 0
+    for wtext, ws, _ in clean:
+        if not text.startswith(wtext, pos):
+            return None
+        pos += len(wtext)
+        sep = " " if text.startswith(" ", pos) else ""
+        pos += len(sep)
+        pieces.append((wtext + sep, ws))
+    return pieces if pos == len(text) else None
 
 
 def _karaoke_text(cue: dict, text: str, start: float, end: float) -> str:
@@ -169,14 +182,18 @@ def _karaoke_text(cue: dict, text: str, start: float, end: float) -> str:
     layout — inter-word gaps finish the previous word's fill), and the last
     word sweeps out to the cue end.
     """
-    words = _usable_words(cue, text) or [
-        (w["text"], w["start"], w["end"]) for w in even_split_words(text, start, end)
-    ]
+    words = _usable_words(cue, text)
+    if words is None:
+        split = even_split_words(text, start, end)
+        words = [
+            (w["text"] + (" " if i + 1 < len(split) else ""), w["start"])
+            for i, w in enumerate(split)
+        ]
     # Clamp into the cue span and enforce monotonic starts so malformed
     # persisted data can only mistime the sweep, never corrupt the script.
     clamped: list[tuple[str, float]] = []
     prev = start
-    for wtext, ws, _ in words:
+    for wtext, ws in words:
         ws = min(max(ws, prev), end)
         clamped.append((wtext, ws))
         prev = ws
@@ -195,8 +212,7 @@ def _karaoke_text(cue: dict, text: str, start: float, end: float) -> str:
     for i, (wtext, _) in enumerate(clamped):
         nxt = _cs_at(clamped[i + 1][1] if i + 1 < len(clamped) else end)
         nxt = max(nxt, at + 1)
-        sep = " " if i + 1 < len(clamped) else ""
-        parts.append(f"{{\\kf{nxt - at}}}{_ass_escape(wtext)}{sep}")
+        parts.append(f"{{\\kf{nxt - at}}}{_ass_escape(wtext)}")
         at = nxt
     return "".join(parts)
 

@@ -44,6 +44,7 @@ class SpeechCheckpoints:
         self._reference_hashes = {}
         self.reused = 0
         self.saved = 0
+        self.last_read: Path | None = None
 
     def _path(self, prepared: dict) -> Path | None:
         try:
@@ -133,6 +134,7 @@ class SpeechCheckpoints:
                 audio, rate = load_audio(str(path))
                 if rate == self.sample_rate and self.usable(audio):
                     self.reused += 1
+                    self.last_read = path
                     return audio
             except Exception:
                 # A corrupt checkpoint is a cache miss, never exported silence.

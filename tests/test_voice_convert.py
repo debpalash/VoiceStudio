@@ -1064,3 +1064,339 @@ def test_video_swap_without_ffmpeg_falls_back_instead_of_raising(monkeypatch, tm
     monkeypatch.setattr(fu, "find_ffmpeg", lambda: None)
     assert asyncio.run(vs.mix_background("v.wav", "b.wav", str(tmp_path / "m.wav"))) is False
     assert asyncio.run(vs.mux_video("v.mp4", "a.wav", str(tmp_path / "o.mp4"))) is False
+
+
+def test_mic_preview_marks_audio_without_history(client, monkeypatch, profile):
+    import services.watermark as watermark
+    from core.db import db_conn
+
+    vc = _vc_engine(f"vc-{uuid.uuid4().hex[:6]}")
+    monkeypatch.setitem(_tts_mod()._REGISTRY, vc.id, vc)
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", vc.id)
+    _no_asr(monkeypatch)
+    _stub_decode(monkeypatch, 3)
+    marks = []
+
+    async def mark(audio, rate, *, context):
+        marks.append(context)
+        return audio
+
+    monkeypatch.setattr(watermark, "mark_synthetic_async", mark)
+
+    def count():
+        with db_conn() as conn:
+            return conn.execute("SELECT count(*) FROM generation_history").fetchone()[0]
+
+    before = count()
+    def preview(seconds=3):
+        return client.post("/convert/preview", data={"profile_id": profile},
+                           files={"audio": ("mic.pcm", b"ab" * 16000 * seconds, "application/octet-stream")})
+
+    result = preview()
+    assert result.status_code == 200
+    assert result.headers["cache-control"] == "no-store"
+    assert result.content.startswith(b"RIFF")
+    assert marks == ["convert.finalize"]
+    assert count() == before
+    assert preview(15).status_code == 422
+    assert len(vc.vc_calls) == 1
+
+
+@pytest.mark.parametrize("outcome", ["ok", "busy", "timeout"])
+def test_singing_conversion_uses_configured_voice_and_shared_finalizer(monkeypatch, outcome):
+    import numpy as np
+    from fastapi import UploadFile
+    from api.routers import generation, voice_convert
+    from services import model_manager, rvc, voice_conversion
+
+    cfg = {"model_path": "configured-singer.pth"}
+    monkeypatch.setattr(rvc, "singing_model_config", lambda: cfg)
+
+    async def decode(path, rate, **kwargs):
+        assert os.path.isfile(path)
+        return np.full(rate, 0.1, dtype=np.float32)
+
+    def convert(source, target, supplied_config):
+        assert os.path.isfile(source) and not os.path.exists(target)
+        assert supplied_config == cfg
+        return torch.full((1, 32000), 0.2), 32000
+
+    def timeout(text, *, execution_device):
+        assert execution_device == "cpu"
+        assert len(text) == voice_conversion.CHARS_PER_SECOND
+        return 712
+
+    monkeypatch.setattr(generation, "_generate_timeout_s", timeout)
+
+    async def render(job, **kwargs):
+        assert kwargs["timeout"] == 712
+        assert kwargs["executor"] is model_manager._rvc_pool
+        assert kwargs["executor"] not in (model_manager._cpu_pool, model_manager._gpu_pool)
+        assert kwargs["queue_timeout"] == 1.0
+        if outcome == "busy":
+            raise model_manager.GpuPoolBusyError("GPU busy", retry_after=5)
+        if outcome == "timeout":
+            raise model_manager.GpuJobTimeoutError("GPU timed out")
+        return job()
+
+    async def finalize(waveform, sample_rate, **kwargs):
+        assert waveform.shape == (1, 32000) and sample_rate == 32000
+        assert kwargs["history_mode"] == "convert"
+        assert kwargs["resolved_profile_id"] is None
+        assert not kwargs.get("already_marked", False)
+        return waveform, {"id": "take", "filename": "take.wav", "duration": 1, "gen_time": 1}
+
+    monkeypatch.setattr(voice_conversion, "decode_mono", decode)
+    monkeypatch.setattr(rvc, "convert_singing", convert)
+    monkeypatch.setattr(model_manager, "run_on_gpu_pool_guarded", render)
+    monkeypatch.setattr(generation, "_finalize_generation", finalize)
+    request = voice_convert.singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename="vocals.wav"))
+    if outcome != "ok":
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(request)
+        assert error.value.status_code == 503
+        assert error.value.headers["Retry-After"] == ("5" if outcome == "busy" else "30")
+        detail = error.value.detail
+        assert isinstance(detail, dict)
+        assert detail["error"] == ("singing_rvc_busy" if outcome == "busy" else "singing_conversion_timeout")
+        assert detail["message"]
+        assert "GPU" not in detail["message"]
+        return
+    result = asyncio.run(request)
+    assert result["engine"] == "rvc" and result["audio_url"] == "/audio/take.wav"
+
+
+def test_singing_conversion_requires_local_rvc_setup(monkeypatch):
+    from fastapi import UploadFile
+    from services import rvc
+
+    monkeypatch.delenv("OMNIVOICE_RVC_MODEL", raising=False)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(_vc_mod().singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename="vocals.wav")))
+    assert exc.value.status_code == 409
+    detail = exc.value.detail
+    assert isinstance(detail, dict)
+    assert detail["error"] == "singing_setup_unavailable"
+    assert "OMNIVOICE_RVC_MODEL" in detail["message"]
+
+
+@pytest.mark.parametrize(("outcome", "status", "code"), [
+    ("video", 415, "singing_invalid_recording"),
+    ("upload_cap", 413, "singing_upload_too_large"),
+    ("decode_failed", 422, "singing_invalid_recording"),
+    ("silent", 422, "singing_invalid_recording"),
+    ("invalid", 422, "singing_invalid_recording"),
+    ("too_long", 422, "singing_recording_too_long"),
+    ("setup_changed", 409, "singing_setup_unavailable"),
+    ("inference_failed", 422, "singing_conversion_failed"),
+])
+def test_singing_conversion_localizable_validation_errors(monkeypatch, outcome, status, code):
+    import numpy as np
+    from fastapi import UploadFile
+    from services import model_manager, rvc, voice_conversion
+
+    route = _vc_mod()
+    monkeypatch.setattr(rvc, "singing_model_config", lambda: {})
+    monkeypatch.setattr(voice_conversion, "MAX_SOURCE_S", 1)
+    if outcome == "upload_cap":
+        monkeypatch.setattr(route, "_MAX_SOURCE_AUDIO_BYTES", 1)
+
+    async def decode(path, rate, **kwargs):
+        if outcome == "decode_failed":
+            raise ValueError("Unreadable recording")
+        if outcome == "silent":
+            return np.zeros(rate, dtype=np.float32)
+        if outcome == "invalid":
+            return np.array([np.nan], dtype=np.float32)
+        if outcome == "too_long":
+            return np.full(rate + 1, 0.1, dtype=np.float32)
+        return np.full(rate, 0.1, dtype=np.float32)
+
+    async def render(job, **kwargs):
+        if outcome == "setup_changed":
+            raise LookupError("RVC setup changed")
+        if outcome == "inference_failed":
+            raise ValueError("RVC inference failed")
+        pytest.fail("Invalid input must never reach inference")
+
+    monkeypatch.setattr(voice_conversion, "decode_mono", decode)
+    monkeypatch.setattr(model_manager, "run_on_gpu_pool_guarded", render)
+    filename = "vocals.mp4" if outcome == "video" else "vocals.wav"
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(route.singing_conversion(UploadFile(io.BytesIO(b"vocals"), filename=filename)))
+    assert exc.value.status_code == status
+    detail = exc.value.detail
+    assert isinstance(detail, dict)
+    assert detail["error"] == code
+    assert detail["message"]
+
+
+def test_singing_conversion_checks_base_weights_before_import(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from services import rvc
+
+    model = tmp_path / "voice.pth"
+    model.write_bytes(b"model")
+    monkeypatch.setenv("OMNIVOICE_RVC_MODEL", str(model))
+    monkeypatch.setattr(rvc.importlib.util, "find_spec", lambda _: SimpleNamespace(submodule_search_locations=[str(tmp_path)]))
+    with pytest.raises(LookupError, match="base models"):
+        rvc.singing_model_config()
+
+
+@pytest.mark.parametrize("configured, importable, available", [
+    (False, False, False), (True, False, False), (True, True, True),
+])
+def test_singing_status_requires_local_assets_and_importable_runtime(monkeypatch, tmp_path, configured, importable, available):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from services import rvc
+
+    model = tmp_path / "voice.pth"
+    model.write_bytes(b"never deserialize this")
+    monkeypatch.setenv("OMNIVOICE_RVC_MODEL", str(model))
+    monkeypatch.setattr(rvc.importlib.util, "find_spec", lambda _: SimpleNamespace(submodule_search_locations=[str(tmp_path)]))
+    assets = tmp_path / "base_model"
+    assets.mkdir()
+    if configured:
+        for filename in ("hubert_base.pt", "rmvpe.pt", "rmvpe.onnx"):
+            (assets / filename).write_bytes(b"never deserialize this")
+
+    class ImportableRVC:
+        def __init__(self, **kwargs):
+            pytest.fail("Status must not initialize the engine")
+
+        def load_model(self):
+            pytest.fail("Status must not load weights")
+
+        def set_params(self):
+            pytest.fail("Status must not initialize the engine")
+
+        def infer_file(self):
+            pytest.fail("Status must not run inference")
+
+    probe = Mock(return_value=ImportableRVC) if importable else Mock(side_effect=ImportError("broken fairseq"))
+    monkeypatch.setattr(rvc, "_rvc_inference_class", probe)
+    assert asyncio.run(_vc_mod().singing_conversion_status()) == {"available": available}
+    assert probe.call_count == int(configured)
+
+
+def test_singing_status_does_not_import_without_model(monkeypatch):
+    from services import rvc
+    from unittest.mock import Mock
+
+    monkeypatch.delenv("OMNIVOICE_RVC_MODEL", raising=False)
+    probe = Mock()
+    monkeypatch.setattr(rvc, "_rvc_inference_class", probe)
+    assert asyncio.run(_vc_mod().singing_conversion_status()) == {"available": False}
+    probe.assert_not_called()
+
+
+def test_rvc_reuses_one_successfully_loaded_configuration_and_retries_failures(monkeypatch):
+    from unittest.mock import Mock
+    from services import rvc
+
+    first, second, third = Mock(), Mock(), Mock()
+    factory = Mock(side_effect=[RuntimeError("temporary failure"), first, second, third])
+    monkeypatch.setattr(rvc, "_rvc_inference_class", lambda: factory)
+    cfg = {
+        "model_path": "first.pth", "index_path": None, "pitch": 0,
+        "index_rate": 0.7, "filter_radius": 3, "protect": 0.33, "f0_method": "rmvpe",
+    }
+    rvc._load_engine.cache_clear()
+    try:
+        assert rvc._get_engine(cfg) is None
+        assert rvc._get_engine(cfg) is first
+        assert rvc._get_engine(dict(reversed(list(cfg.items())))) is first
+        factory.assert_called_with(device="cpu")
+        first.load_model.assert_called_once_with("first.pth", index_path="")
+        first.set_params.assert_called_once_with(f0method="rmvpe", f0up_key=0, index_rate=0.7, filter_radius=3, protect=0.33)
+        assert rvc._get_engine({**cfg, "model_path": "second.pth"}) is second
+        assert rvc._get_engine(cfg) is third
+        assert factory.call_count == 4
+    finally:
+        rvc._load_engine.cache_clear()
+
+
+@pytest.mark.parametrize("outcome", ["disabled", "missing_model", "invalid_params", "load_failed", "inference_failed", "success"])
+def test_dub_rvc_returns_path_only_on_success(monkeypatch, tmp_path, outcome):
+    from unittest.mock import Mock
+    from services import rvc
+
+    model = tmp_path / "voice.pth"
+    if outcome != "missing_model":
+        model.write_bytes(b"model")
+    monkeypatch.setenv("OMNIVOICE_RVC_ENABLED", "0" if outcome == "disabled" else "1")
+    monkeypatch.setenv("OMNIVOICE_RVC_MODEL", str(model))
+    monkeypatch.setenv("OMNIVOICE_RVC_PITCH", "invalid" if outcome == "invalid_params" else "0")
+    engine = Mock()
+    if outcome == "inference_failed":
+        engine.infer_file.side_effect = RuntimeError("conversion failed")
+    load = Mock(return_value=None if outcome == "load_failed" else engine)
+    monkeypatch.setattr(rvc, "_get_engine", load)
+
+    path = str(tmp_path / "speech.wav")
+    result = rvc.apply_rvc(path)
+
+    assert result == (path if outcome == "success" else None)
+    if outcome in ("disabled", "missing_model", "invalid_params"):
+        load.assert_not_called()
+    else:
+        load.assert_called_once()
+    if outcome in ("inference_failed", "success"):
+        engine.infer_file.assert_called_once_with(path, path)
+    else:
+        engine.infer_file.assert_not_called()
+
+
+@pytest.mark.parametrize("point", ["waiting", "acquired", "loaded"])
+def test_cancelled_singing_does_not_run_inference(monkeypatch, point):
+    from unittest.mock import MagicMock, Mock
+    from services import rvc
+    from services.inference_cancellation import InferenceCancellation, InferenceCancelled
+
+    scope = InferenceCancellation()
+    engine = Mock()
+
+    def acquire(timeout):
+        assert 0 < timeout <= 0.5
+        if point != "loaded":
+            scope.cancel()
+        return point != "waiting"
+
+    def load(cfg):
+        scope.cancel()
+        return engine
+
+    lock = MagicMock()
+    lock.acquire.side_effect = acquire
+    monkeypatch.setattr(rvc, "_rvc_lock", lock)
+    monkeypatch.setattr(rvc, "singing_model_config", lambda: {})
+    init = Mock(side_effect=load)
+    monkeypatch.setattr(rvc, "_get_engine", init)
+    with scope.activate(), pytest.raises(InferenceCancelled):
+        rvc.convert_singing("unused.wav", "unused-out.wav", {})
+    assert init.call_count == (point == "loaded")
+    assert lock.release.call_count == (point != "waiting")
+    engine.infer_file.assert_not_called()
+
+
+@pytest.mark.parametrize("singing", [False, True])
+def test_busy_rvc_does_not_strand_another_conversion(monkeypatch, singing):
+    from unittest.mock import MagicMock, Mock
+    from services import rvc
+    from services.model_manager import GpuPoolBusyError
+
+    lock = MagicMock()
+    lock.acquire.side_effect = [False] * 10
+    monkeypatch.setattr(rvc, "_rvc_lock", lock)
+    monkeypatch.setattr(rvc, "is_enabled", lambda: True)
+    load = Mock(return_value=None)
+    monkeypatch.setattr(rvc, "_get_engine", load)
+    with pytest.raises(GpuPoolBusyError):
+        if singing:
+            rvc.convert_singing("unused.wav", "unused-out.wav", {})
+        else:
+            rvc.apply_rvc("unused.wav")
+    assert 0 < sum(c.kwargs["timeout"] for c in lock.acquire.call_args_list) <= 1.01
+    lock.release.assert_not_called()
+    load.assert_not_called()

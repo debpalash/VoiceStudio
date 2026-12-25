@@ -4,6 +4,17 @@ import { classifyInstallFailure, type FailureEvidence, type InstallFailureCode }
 // Text from real reports. When an issue reveals a new class, add it here.
 const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
   [
+    '#4835 Windows could not load the DLLs of the downloaded Python',
+    {
+      stage: 'setup_required',
+      message: 'Runtime setup exited with code 2',
+      logLines: [
+        'Caused by: Querying Python at `~\\AppData\\Roaming\\VoiceStudio\\runtime\\.python\\cpython-3.11.16-windows-x86_64-none\\python.exe` failed with exit status exit code: 0xc0000135',
+      ],
+    },
+    'SYSTEM_LIBRARY_PROBLEM',
+  ],
+  [
     '#4230 torch c10.dll failure under a very long runtime path',
     {
       stage: 'setup_required',

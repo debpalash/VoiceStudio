@@ -179,3 +179,22 @@ def test_refuses_to_submit_over_a_version_in_review_or_already_released(versions
 def test_stops_when_apple_rejects_the_build_during_processing():
     with pytest.raises(RuntimeError, match="rejected build 12"):
         run(FakeConnect([], build_states=("PROCESSING", "INVALID")))
+
+
+def test_a_version_in_review_stops_the_submission_before_the_wait():
+    api = FakeConnect([version("V1", "0.6.0", "WAITING_FOR_REVIEW")])
+    with pytest.raises(RuntimeError, match="0.6.0 is WAITING_FOR_REVIEW"):
+        run(api)
+    assert not any(path.startswith("/builds") for _, path, _ in api.calls)
+
+
+def test_a_version_that_enters_review_during_the_wait_still_stops_the_submission():
+    api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")])
+
+    def enter_review(_seconds):
+        api.versions = [version("V1", "0.6.0", "IN_REVIEW")]
+
+    with pytest.raises(RuntimeError, match="0.6.0 is IN_REVIEW"):
+        submit_mod.submit(api, bundle_id="sh.voicestudio.mac", platform="MAC_OS", version="0.6.1",
+                          build_number="12", notes="• Notes", sleep=enter_review, log=lambda _: None)
+    assert not any(method != "GET" and "appStoreVersions" in path for method, path, _ in api.calls)

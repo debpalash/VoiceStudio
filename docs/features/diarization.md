@@ -1,7 +1,7 @@
 # VoiceStudio — Speaker Diarization
 
-Diarization splits a single audio stream into per-speaker tracks: who said
-what, and when. VoiceStudio uses **pyannote** + **WhisperX** under the hood —
+Diarization labels each line of a recording with its speaker: who said what,
+and when. It does not split the recording into one audio file per speaker. VoiceStudio uses **pyannote** + **WhisperX** under the hood —
 the same stack the original WhisperX paper used.
 
 ## What diarization buys you
@@ -20,7 +20,8 @@ the same stack the original WhisperX paper used.
   gets no line-specific reference, so its voice is never a blend of the two.
 - Subtitle styling: speaker labels (`SPEAKER_00:`, `SPEAKER_01:`, …) on the
   exported SRT/VTT files.
-- Audio editing: per-speaker tracks in the timeline view.
+- Per-line files: the dub's segment export names each generated line's WAV after
+  its speaker, so one speaker's dubbed lines are easy to pick out.
 
 ## License acceptance flow
 

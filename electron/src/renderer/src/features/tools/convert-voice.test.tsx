@@ -7,6 +7,8 @@ const mock = vi.hoisted(() => ({
   queryError: false,
   retry: vi.fn(),
   convert: vi.fn(),
+  singing: vi.fn(),
+  singingStatus: vi.fn(async () => ({ available: false })),
   ready: true,
   cloning: true as boolean | null,
   backends: [] as { available: boolean; supports_voice_conversion?: boolean }[],
@@ -29,7 +31,11 @@ vi.mock('@/hooks/use-engines', () => ({
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
-vi.mock('@/lib/api/convert', () => ({ convertSpeech: mock.convert }));
+vi.mock('@/lib/api/convert', () => ({
+  convertSpeech: mock.convert,
+  convertSinging: mock.singing,
+  fetchSingingStatus: mock.singingStatus,
+}));
 vi.mock('@/hooks/use-recording', () => ({
   useRecording: () => ({ isRecording: false, isStarting: false }),
 }));
@@ -84,6 +90,8 @@ vi.mock('@/components/waveform-player', () => ({
     <div data-testid={source}>{src}</div>
   ),
 }));
+import * as speech from '@/lib/speech-to-text';
+import { ApiError } from '@/lib/api/client';
 import { ConvertVoice, convertSession } from './convert-voice';
 afterEach(() => {
   cleanup();
@@ -93,6 +101,7 @@ afterEach(() => {
   mock.ready = true;
   mock.cloning = true;
   mock.backends = [];
+  mock.singingStatus.mockResolvedValue({ available: false });
   vi.clearAllMocks();
 });
 function mount() {
@@ -396,4 +405,88 @@ it('limits the video picker to containers that support replacement', () => {
   const input = screen.getByLabelText('convert.source_kicker', { selector: 'input' });
   expect(input.getAttribute('accept')).toContain('.mkv');
   expect(input.getAttribute('accept')).not.toMatch(/video\/\*|\.avi|\.mpeg/);
+});
+
+it('converts isolated singing without requiring a speech model or saved profile', async () => {
+  mock.singingStatus.mockResolvedValue({ available: true });
+  mock.ready = false;
+  mock.singing.mockResolvedValue({
+    id: 'singing',
+    audio_url: '/audio/singing.wav',
+    text: '',
+    engine: 'rvc',
+  });
+  const { upload } = mount();
+  fireEvent.click(await screen.findByRole('switch', { name: 'convert.singing' }));
+  expect(screen.queryByRole('button', { name: 'Alpha' })).not.toBeInTheDocument();
+  upload('vocals.wav');
+  fireEvent.click(screen.getByRole('button', { name: 'convert.convert' }));
+  expect(await screen.findByTestId('convert-result')).toBeInTheDocument();
+  expect(mock.singing).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'vocals.wav' }),
+    expect.any(AbortSignal),
+  );
+  expect(mock.convert).not.toHaveBeenCalled();
+});
+
+it('hides singing when the runtime is unavailable', async () => {
+  const { upload } = mount();
+  await waitFor(() => expect(mock.singingStatus).toHaveBeenCalledOnce());
+  expect(screen.queryByRole('switch', { name: 'convert.singing' })).not.toBeInTheDocument();
+  upload();
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+  expect(screen.getByRole('button', { name: 'convert.convert' })).toBeEnabled();
+});
+
+it('retries after speech to text is turned on, but not with a source replaced meanwhile', async () => {
+  const off = new ApiError(409, 'off', { detail: { error: 'asr_disabled' } });
+  let enabled!: () => void;
+  const enable = vi.spyOn(speech, 'setSpeechToText').mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        enabled = () => resolve();
+      }),
+  );
+  mock.convert.mockRejectedValueOnce(off);
+  const { upload } = mount();
+  upload();
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+  fireEvent.click(screen.getByRole('button', { name: 'convert.convert' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'modelSettings.asr_enabled' }));
+  upload('replacement.wav');
+  await act(async () => enabled());
+  expect(mock.convert).toHaveBeenCalledTimes(1);
+
+  mock.convert.mockRejectedValueOnce(off).mockResolvedValueOnce({ audio_url: '/audio/new.wav' });
+  fireEvent.click(screen.getByRole('button', { name: 'convert.convert' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'modelSettings.asr_enabled' }));
+  await act(async () => enabled());
+  await waitFor(() => expect(mock.convert).toHaveBeenCalledTimes(3));
+  expect(mock.convert.mock.calls[2][0].name).toBe('replacement.wav');
+  enable.mockRestore();
+});
+
+it('does not convert when speech to text comes on after the page was left', async () => {
+  let enabled!: () => void;
+  const enable = vi.spyOn(speech, 'setSpeechToText').mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        enabled = () => resolve();
+      }),
+  );
+  mock.convert.mockRejectedValueOnce(
+    new ApiError(409, 'off', { detail: { error: 'asr_disabled' } }),
+  );
+  const { upload, unmount } = mount();
+  upload();
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+  fireEvent.click(screen.getByRole('button', { name: 'convert.convert' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'modelSettings.asr_enabled' }));
+  unmount();
+  // Reopened with another source before the switch answered.
+  mount().upload('replacement.wav');
+  await act(async () => enabled());
+  expect(mock.convert).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId('convert-result')).not.toBeInTheDocument();
+  enable.mockRestore();
 });

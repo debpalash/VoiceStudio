@@ -9,6 +9,7 @@ interface ParamEvent {
 }
 
 class FakeParam {
+  value = 1;
   events: ParamEvent[] = [];
   setValueAtTime(value: number, time: number) {
     this.events.push({ kind: 'set', value, time });
@@ -87,6 +88,16 @@ describe('createStreamingPreview scheduling', () => {
     stopActivePlayback();
     window.AudioContext = saved;
     vi.useRealTimers();
+  });
+
+  it('starts a faded chunk silent, so no sample before the fade plays at full volume', () => {
+    const preview = createStreamingPreview(SAMPLE_RATE, 50);
+    preview.appendPcm16Bytes(chunk(200));
+    preview.appendPcm16Bytes(chunk(200));
+    const [first, second] = FakeContext.instances[0]!.gains;
+    expect(first!.gain.value).toBe(1);
+    expect(second!.gain.value).toBe(0);
+    expect(second!.gain.events.at(-1)).toMatchObject({ kind: 'ramp', value: 1 });
   });
 
   it('keeps the final chunk playing until its scheduled end', () => {

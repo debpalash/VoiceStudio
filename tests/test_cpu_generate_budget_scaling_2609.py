@@ -77,6 +77,12 @@ def test_cpu_default_budget_has_a_hard_cap(mm, monkeypatch, gb):
     for n in (5_000, 300_000, 500_000, 5_000_000):
         assert mm.generate_timeout_s("x" * n) <= gb.CPU_AUTO_CAP_S
     assert mm.generate_timeout_s("x" * 500_000) == gb.CPU_AUTO_CAP_S
+    from api.routers.generation import _generate_timeout_s
+
+    assert _generate_timeout_s("x" * 500_000) == gb.CPU_AUTO_CAP_S
+    assert _generate_timeout_s("x" * 500_000, verify_speech=True) == (
+        gb.CPU_AUTO_CAP_S * gb.SPEECH_REVIEW_BUDGET_MULTIPLIER
+    )
 
 
 def test_explicit_cpu_setting_is_not_capped(mm, monkeypatch, gb):

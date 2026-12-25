@@ -196,3 +196,21 @@
 [data-dock-panel='preview'] [data-slot='dub-monitor-picture'][data-kind='video'] video {
   height: 100%;
 }
+
+/*
+ * Track lanes (#4850) add height under the preview. The picture keeps a usable
+ * size and the timeline scrolls for the rest; the script pane is not touched.
+ */
+[data-slot='dub-monitor']:has([data-slot='dub-track-lanes']) > [data-slot='dub-monitor-picture'] {
+  min-height: 8rem;
+}
+[data-slot='dub-monitor']:has([data-slot='dub-track-lanes']) > [data-slot='dub-segment-timeline'] {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-height: 700px) {
+  [data-slot='dub-monitor']:has([data-slot='dub-track-lanes']) > [data-slot='dub-monitor-picture'] {
+    min-height: 6rem;
+  }
+}

@@ -1,6 +1,6 @@
 import { formatTimestamp } from '@shared/utils/timeFormat';
 import { HeadphonesIcon, LoaderCircleIcon, PlayIcon, TriangleAlertIcon, ZoomInIcon, ZoomOutIcon, MaximizeIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   clampSegmentEdit,
@@ -17,6 +17,7 @@ import {
 } from '@/lib/audio/playback-clock';
 import type { DubSegment } from './dub-session';
 import { deleteDubSegment, moveResizeDubSegment } from './dub-session';
+import { LANE_GUTTER } from './dub-lanes';
 import type { CueBounds } from './dub-cue-playback';
 import { DubTimelineCue } from './dub-timeline-cue';
 import { cueAtPoint, usePaintedCues, useTimelineWaveform } from './timeline-paint';
@@ -53,7 +54,17 @@ export function DubTimeline({
   readyIds,
   auditionBlocked,
   issueSeverities,
+  toolbar,
+  renderLanes,
 }: {
+  /** Extra header control, before the zoom buttons. */
+  toolbar?: ReactNode;
+  /** Rows under the cue track that scroll and zoom with it (#4850). */
+  renderLanes?: (view: {
+    duration: number;
+    width: string;
+    viewport: RefObject<HTMLDivElement | null>;
+  }) => ReactNode;
   readyIds?: ReadonlySet<string>;
   auditionBlocked?: string;
   issueSeverities?: ReadonlyMap<string, 'error' | 'warning'>;
@@ -384,6 +395,7 @@ export function DubTimeline({
               {previewingId === selected.id ? <LoaderCircleIcon className="animate-spin" /> : <HeadphonesIcon />}
             </Button>
           )}
+        {toolbar}
         <Button
           size="icon-sm"
           variant="ghost"
@@ -414,7 +426,11 @@ export function DubTimeline({
       <div ref={viewport} className="overflow-x-auto rounded-lg [scrollbar-width:thin]">
         <div
           ref={host}
-          style={{ width: `${zoom * 100}%` }}
+          style={
+            renderLanes
+              ? { width: `calc(${zoom * 100}% - ${LANE_GUTTER})`, marginLeft: LANE_GUTTER }
+              : { width: `${zoom * 100}%` }
+          }
           role="listbox"
           aria-label={t('stories.timeline')}
           aria-orientation="horizontal"
@@ -515,9 +531,14 @@ export function DubTimeline({
             );
           })}
         </div>
+        {renderLanes?.({ duration, width: `${zoom * 100}%`, viewport })}
       </div>
-      <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
-        <span>0:00.0</span>
+      <div
+        // With lanes the start time sits under the time axis, which runs left to right.
+        dir={renderLanes ? 'ltr' : undefined}
+        className="mt-1 flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums"
+      >
+        <span style={renderLanes ? { marginLeft: LANE_GUTTER } : undefined}>0:00.0</span>
         {overlaps.size > 0 && (
           <button
             type="button"

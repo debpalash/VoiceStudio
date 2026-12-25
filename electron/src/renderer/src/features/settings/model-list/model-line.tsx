@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import type { CatalogueModel } from '../model-catalogue-query';
+import type { CatalogueModel, ModelMemoryEstimate } from '../model-catalogue-query';
 import { ModelLicense } from '../model-license';
 import type { ModelOps } from './model-ops';
 import { describeJob } from './model-job';
@@ -41,11 +41,25 @@ export function SelectButton({
   );
 }
 
+export function MemoryEstimate({ memory }: { memory?: ModelMemoryEstimate | null }) {
+  const { t, i18n } = useTranslation();
+  if (!memory) return null;
+  const num = (n: number) => n.toLocaleString(i18n.language, { maximumFractionDigits: 1 });
+  return (
+    <span className="text-[11px] tabular-nums text-muted-foreground">
+      ~{t('performanceHardware.ram', { ram: num(memory.ram_gb) })}
+      {memory.vram_gb != null &&
+        ` · ~${t('performanceHardware.vram', { memory: num(memory.vram_gb) })}`}
+    </span>
+  );
+}
+
 function ModelBadges({ model, active }: { model: CatalogueModel; active: boolean }) {
   return (
     <>
       {active && <ActiveBadge />}
       {model.curated && <RecommendedBadge />}
+      <MemoryEstimate memory={model.memory_estimate} />
       <ModelLicense
         repoId={model.repo_id}
         label={model.label}

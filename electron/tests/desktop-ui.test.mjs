@@ -442,15 +442,24 @@ test('runtime install status bursts keep the renderer and lifecycle usable', asy
     const installClock = page
       .locator('section')
       .filter({ has: page.getByRole('button', { name: 'Cancel', exact: true }) })
-      .getByText(/^\d+s elapsed$/);
+      .getByText(/^Elapsed(?: \d+[hms])+$/);
     await installClock.waitFor();
-    assert.ok(parseInt(await installClock.innerText(), 10) >= installing.elapsedMs / 1000);
+    const shown = Object.fromEntries(
+      [...(await installClock.innerText()).matchAll(/(\d+)([hms])/g)].map(([, n, unit]) => [
+        unit,
+        +n,
+      ]),
+    );
+    const seconds = (shown.h ?? 0) * 3600 + (shown.m ?? 0) * 60 + (shown.s ?? 0);
+    assert.ok(seconds >= installing.elapsedMs / 1000, `${seconds}s shown`);
     await app.evaluate(async ({ BrowserWindow }, initial) => {
       const contents = BrowserWindow.getAllWindows()[0].webContents;
       for (let i = 0; i < 4000; i += 1) {
         const status = {
           ...initial,
           elapsedMs: 80_000 + i * 7,
+          // Real installs stamp every log line.
+          setupProgress: { completedDownloads: 0, activityUpdatedAt: Date.now() + i },
           setupPhase: i % 73 === 0 ? 'downloading_uv' : 'installing_deps',
           logTail: Array.from({ length: 30 }, (_, j) => `Fixture ${i}-${j}`),
         };
@@ -470,7 +479,7 @@ test('runtime install status bursts keep the renderer and lifecycle usable', asy
     // burst's 80s+ install clock was replaced instead of carried over.
     await page
       .getByTestId('backend-status-pill')
-      .getByText(/^([1-9]|[1-7]\d)s elapsed$/)
+      .getByText(/^Elapsed (?:[1-9]s|[1-5]\ds|1m(?: 1?\ds)?)$/)
       .waitFor();
     await send({ ...ready, stage: 'crashed', message: 'Fixture process exited', exitCode: 1 });
     await page.locator('[data-testid="backend-status-pill"][data-state="failed"]').waitFor();

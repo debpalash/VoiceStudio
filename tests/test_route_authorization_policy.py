@@ -39,12 +39,12 @@ _DUMP = _REPO / "scripts" / "dump_route_auth.py"
 # entry that states its inline or application-middleware authorization decision.
 _MUTATING_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
-# Floors for the census below. They sit just under the live surface (433 routes,
-# 243 mutating at the time of writing) so that one missing router fails the
+# Floors for the census below. They sit just under the live surface (456 routes,
+# 257 mutating at the time of writing) so that one missing router fails the
 # guard; `test_the_census_floors_never_drift_far_below_the_surface` keeps them
 # from rotting as the API grows.
-_ROUTE_FLOOR = 410
-_MUTATING_FLOOR = 230
+_ROUTE_FLOOR = 440
+_MUTATING_FLOOR = 250
 
 # Every mutating route that carries no authorization dependency AT THIS COMMIT,
 # with the decision written out. Reasons are grouped by the decision they record:
@@ -262,6 +262,9 @@ ALLOWLIST: dict[str, str] = {
 # could ship from any router without one. Every key below is a read the loopback
 # or paired tier may call; a new dependency-free GET states its decision here, and
 # a GET that starts doing real work carries a dependency instead of a line here.
+# The archetype and community preview GETs are NOT here: they synthesize, cache
+# and fetch a clip on demand, so they require a consumer credential even on a
+# bare server that permits anonymous metadata discovery.
 _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
     {
         "GET /.well-known/voicestudio-speech",
@@ -271,12 +274,10 @@ _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
         "GET /api/auth/whoami",
         "GET /archetypes",
         "GET /archetypes/{archetype_id}",
-        "GET /archetypes/{archetype_id}/preview",
         "GET /archetypes/{archetype_id}/preview/state",
         "GET /archetypes/categories",
         "GET /archetypes/previews/status",
         "GET /community/items",
-        "GET /community/items/{item_id}/preview",
         "GET /community/manifest",
         "GET /community/sources",
         "GET /community/submit-url",
@@ -293,6 +294,10 @@ _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
         "GET /engines/llm",
         "GET /engines/omnivoice-gguf/gpu-offer",
         "GET /engines/omnivoice-gguf/quants",
+        # Reads the saved OmniVoice runner choice and whether MLX is usable on
+        # this host, like the other engine-status reads; changing it is the
+        # admin-only POST.
+        "GET /engines/omnivoice/runner",
         "GET /engines/sonitranslate/status",
         "GET /engines/translation",
         "GET /engines/tts",
@@ -405,6 +410,8 @@ _STORED_AUDIO_READS: dict[str, str] = {
     "GET /audio/{audio_id}.ogg": "require_generated_render_tier",
     "GET /audio/{audio_id}.opus": "require_generated_render_tier",
     "GET /audio/{audio_id}/quality": "require_consumer_credential",
+    "GET /archetypes/{archetype_id}/preview": "require_consumer_credential",
+    "GET /community/items/{item_id}/preview": "require_consumer_credential",
     "GET /history": "require_consumer_credential",
     "GET /history/{history_id}": "require_consumer_credential",
 }
@@ -603,8 +610,8 @@ def test_route_counts_are_sane(live_auth_routes):
 
     A router that fails to import disappears from the dump; without this, every
     invariant above would hold vacuously over the routes that survived. The floor
-    therefore sits just under the real surface (410 of 433 routes, 230 of 243
-    mutating) rather than at a number the surface outgrew: a floor 250 routes
+    therefore sits just under the real surface (440 of 456 routes, with a separate minimum
+    for mutating routes) rather than at a number the surface outgrew: a floor 250 routes
     below reality would let the whole settings router vanish unnoticed. Removing
     a route deliberately means lowering the floor in the same PR, which is the
     point — the deletion has to be visible in review.

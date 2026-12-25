@@ -42,6 +42,8 @@ _TRANSIENT_MARKERS = (
 )
 
 _MODEL = None
+#: Identity of the files the loaded model came from; {} when unproven.
+_LOADED_PROOF: dict = {}
 
 # -- wire protocol -----------------------------------------------------------
 
@@ -178,15 +180,14 @@ _DEFAULT_CHECKPOINT = "openbmb/VoxCPM2"
 _DEFAULT_CHECKPOINT_REVISION = "7936080b41163874f38610f46f438e2c0757f9fd"
 
 
-def _checkpoint_path(checkpoint: str) -> str:
+def cached_checkpoint(checkpoint: str) -> "str | None":
+    """The folder a load would use without downloading anything, if there is one."""
     if os.path.isdir(checkpoint):
         return checkpoint
+    if checkpoint != _DEFAULT_CHECKPOINT:
+        return None  # follows the Hub, so only the load itself knows the folder
     from huggingface_hub import snapshot_download
     from huggingface_hub.errors import LocalEntryNotFoundError
-
-    if checkpoint != _DEFAULT_CHECKPOINT:
-        # Preserve explicit operator-selected Hub repositories.
-        return snapshot_download(repo_id=checkpoint)  # nosec B615
 
     # A previously pinned download need not have a cached main ref. Keep
     # supporting complete snapshots installed before the pin was added.
@@ -209,11 +210,42 @@ def _checkpoint_path(checkpoint: str) -> str:
             and has("audiovae.safetensors", "audiovae.pth")
         ):
             return str(cached)
+    return None
+
+
+def _checkpoint_path(checkpoint: str) -> str:
+    cached = cached_checkpoint(checkpoint)
+    if cached:
+        return cached
+    from huggingface_hub import snapshot_download
+
+    if checkpoint != _DEFAULT_CHECKPOINT:
+        # Preserve explicit operator-selected Hub repositories.
+        return snapshot_download(repo_id=checkpoint)  # nosec B615
     return snapshot_download(repo_id=checkpoint, revision=_DEFAULT_CHECKPOINT_REVISION)
 
 
+def _model_proof(folder: str) -> dict:
+    """Which model files are on disk now, or {} when that cannot be proven.
+
+    Uses the app's own fingerprint code, a standard-library file loaded by path:
+    this process runs in the engine's environment and imports nothing from the app.
+    """
+    try:
+        from importlib.util import module_from_spec, spec_from_file_location  # noqa: PLC0415
+
+        backend = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        spec = spec_from_file_location(
+            "_voicestudio_model_fingerprint", os.path.join(backend, "core", "model_fingerprint.py"))
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.model_proof(folder)
+    except Exception:  # noqa: BLE001 - optional proof; speech works without it
+        return {}
+
+
 def _load_model(stdout):
-    global _MODEL
+    global _MODEL, _LOADED_PROOF
     if _MODEL is not None:
         return _MODEL
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 0})
@@ -224,8 +256,11 @@ def _load_model(stdout):
         device = _load_device()
         extra = {"device": device} if device else {}
         path = _with_retries(lambda: _checkpoint_path(checkpoint))
+        before = _model_proof(path)
         with _checkpoint_precision(path, device):
             _MODEL = VoxCPM.from_pretrained(path, load_denoiser=False, optimize=False, **extra)
+        # Files that changed while they were being read prove nothing.
+        _LOADED_PROOF = before if before == _model_proof(path) else {}
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 100})
     return _MODEL
 
@@ -447,6 +482,7 @@ def _handle_synthesize(msg: dict, stdout) -> None:
         "audio_format": audio_format,
         "sample_rate": VOXCPM2_SAMPLE_RATE,
         "n_samples": n_samples,
+        "model_proof": _LOADED_PROOF,
     })
 
 

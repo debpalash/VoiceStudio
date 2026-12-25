@@ -31,6 +31,9 @@ from pydantic import BaseModel
 
 from api.dependencies import require_ws_access
 from services.reference_transcript import stored_reference_transcript
+# The MLX engine waits on its batching broker; that wait must sit in the waiter
+# pool, never in a shared GPU slot (same as generation.py and openai_compat.py).
+from services.mlx_batch_broker import executor_for
 
 router = APIRouter()
 logger = logging.getLogger("omnivoice.tts_stream")
@@ -54,7 +57,9 @@ async def _resolve_stream_backend(engine_id: str | None):
     """
     from services import tts_backend
 
-    selected_id = engine_id or tts_backend.active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    selected_id = effective_engine_id(engine_id or tts_backend.active_backend_id())
     cls = tts_backend.get_backend_class(selected_id)
     # Check the licence before choosing a branch: each one may hand back an
     # instance that was already built.
@@ -77,6 +82,7 @@ async def _resolve_stream_backend(engine_id: str | None):
             return active
         # The model preference changed: pick up the new build without
         # unloading the instance a running job may still hold.
+        # runner-agnostic on purpose: compares preferences after the runner mapping above; generation routes map it with effective_engine_id().
         if tts_backend.active_backend_id() == selected_id:
             return tts_backend.get_active_tts_backend()
     return tts_backend.get_engine_instance_for(selected_id)
@@ -184,6 +190,11 @@ def build_stream_kwargs(data: dict) -> dict:
     # Resolve voice profile
     voice = data.get("voice")
     if voice:
+        from api.routers.openai_compat import _name_is_reserved
+
+        # "default" and OpenAI's names ("alloy") mean the engine's own voice, as
+        # on /v1/audio/speech: engines with named voices reject them otherwise.
+        preset = {} if _name_is_reserved(voice) else {"voice": voice}
         try:
             from core.db import db_conn
             from core.config import VOICES_DIR
@@ -204,13 +215,19 @@ def build_stream_kwargs(data: dict) -> dict:
                 if row["instruct"] and not data.get("instruct"):
                     kw["instruct"] = row["instruct"]
             else:
-                kw["voice"] = voice
+                kw.update(preset)
         except Exception:
-            kw["voice"] = voice
+            kw.update(preset)
     return kw
 
 
-def split_stream_sentences(text: str, language: str | None, profile_id: str | None = None) -> list[str]:
+def split_stream_sentences(
+    text: str,
+    language: str | None,
+    profile_id: str | None = None,
+    *,
+    engine: str | None = None,
+) -> list[str]:
     """Prepare spoken text once, then split for progressive delivery.
 
     Normalization, saved dictionary entries and inline overrides apply to the
@@ -224,7 +241,10 @@ def split_stream_sentences(text: str, language: str | None, profile_id: str | No
     single-sentence request behaves exactly like a single-shot render.
     """
     from services.pronunciation import prepare_speech_text
-    return split_normalized_sentences(prepare_speech_text(text, language, profile_id=profile_id), language)
+    return split_normalized_sentences(
+        prepare_speech_text(text, language, profile_id=profile_id, engine=engine),
+        language,
+    )
 
 
 def split_normalized_sentences(text: str, language: str | None) -> list[str]:
@@ -312,13 +332,16 @@ async def synthesize_stream(
         sentences = (
             split_normalized_sentences(_prepared_text, language)
             if _prepared_text is not None
-            else await asyncio.to_thread(split_stream_sentences, text, language, voice)
+            else await asyncio.to_thread(
+                functools.partial(split_stream_sentences, text, language, voice, engine=backend)
+            )
         )
         for sentence in sentences:
             wav, sr, _synth_s = await run_on_gpu_pool_guarded(
                 functools.partial(render_stream_sentence, backend, kw, sentence),
                 what="TTS generate",
                 timeout=generate_timeout_s(sentence, engine=backend),
+                executor=executor_for(backend),
             )
             yield wav, sr
 
@@ -329,7 +352,7 @@ async def _ws_pcm_chunks(backend, kw, text, language, *, native, profile_id=None
         from services.pronunciation import prepare_speech_text
 
         normalized = await asyncio.to_thread(
-            prepare_speech_text, text, language, profile_id=profile_id,
+            prepare_speech_text, text, language, profile_id=profile_id, engine=backend,
         )
         async with aclosing(_native_pcm_stream(backend, normalized, kw, sse=False, timed=True)) as stream:
             async for pcm, synth_seconds in stream:
@@ -341,12 +364,15 @@ async def _ws_pcm_chunks(backend, kw, text, language, *, native, profile_id=None
     from services.audio_io import pcm16_mono
     from services.model_manager import generate_timeout_s, run_on_gpu_pool_guarded
 
-    sentences = await asyncio.to_thread(split_stream_sentences, text, language, profile_id)
+    sentences = await asyncio.to_thread(
+        partial(split_stream_sentences, text, language, profile_id, engine=backend)
+    )
     for sentence in sentences:
         wav, rate, synth_seconds = await run_on_gpu_pool_guarded(
             partial(render_stream_sentence, backend, kw, sentence),
             what="TTS generate",
             timeout=generate_timeout_s(sentence, engine=backend),
+            executor=executor_for(backend),
         )
         yield pcm16_mono(wav).numpy().tobytes(), rate, synth_seconds
 

@@ -3,10 +3,13 @@ import importlib.util
 import os
 import sys
 import platform
+import re
 import time
 import uuid
 import psutil
 import asyncio
+import functools
+import threading
 import logging
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Query, Request
 from pydantic import BaseModel
@@ -15,13 +18,13 @@ from core.upload_copy import copy_upload
 from core.prefs import delete as prefs_delete, set_ as prefs_set
 from services import network_share
 from services import tailscale as _tailscale
+from api.routers import sharing
 from api.schemas import SysinfoResponse, SystemInfoResponse, ModelStatusResponse
 from api.dependencies import (
     is_loopback,
     require_admin,
     require_admin_action,
     require_admin_diagnostics,
-    require_loopback,
 )
 from fastapi.responses import FileResponse, StreamingResponse
 import torch
@@ -49,6 +52,7 @@ from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
 # /system/info, /system/logs, /system/logs/tauri, /system/logs/stream.
 # Native Tauri/dev callers remain loopback and need no credential.
 router = APIRouter(dependencies=[Depends(require_admin)])
+router.include_router(sharing.router)
 logger = logging.getLogger("omnivoice.api")
 
 def _probe_accelerators(torch_module, cpu_pinned: bool) -> tuple[bool, bool, bool, bool]:
@@ -281,6 +285,56 @@ def _nvidia_live_stats() -> tuple[float, float, float] | None:
         return utilization, used_mib / 1024, total_mib / 1024
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return None
+
+
+@functools.lru_cache(maxsize=None)
+def _log_no_apple_gpu_reading(reason: str) -> None:
+    """Log each reason once; the live monitor polls every two seconds."""
+    logger.info("macOS GPU utilization unavailable: %s", reason)
+
+
+_apple_gpu_probe = threading.Lock()
+_apple_gpu_sample: tuple[float, float | None] | None = None
+
+
+def _apple_gpu_utilization() -> float | None:
+    global _apple_gpu_sample
+    # The monitor polls every two seconds. Share one reading across callers
+    # and allow the previous one for up to two ticks during a slow refresh.
+    if not _apple_gpu_probe.acquire(blocking=False):
+        sample = _apple_gpu_sample
+        return sample[1] if sample and time.monotonic() - sample[0] < 4 else None
+    try:
+        if _apple_gpu_sample is None or time.monotonic() - _apple_gpu_sample[0] >= 1:
+            value = _read_apple_gpu_utilization()
+            _apple_gpu_sample = (time.monotonic(), value)
+        return _apple_gpu_sample[1]
+    finally:
+        _apple_gpu_probe.release()
+
+
+def _read_apple_gpu_utilization() -> float | None:
+    """Return macOS's GPU% for the whole Mac, or None when it gives no reading."""
+    try:
+        result = subprocess.run(
+            ["/usr/sbin/ioreg", "-r", "-d", "1", "-w", "0", "-c", "IOAccelerator"],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=1.5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        _log_no_apple_gpu_reading(type(exc).__name__)
+        return None
+    if result.returncode != 0:
+        _log_no_apple_gpu_reading(f"ioreg exit code {result.returncode}")
+        return None
+    readings = re.findall(r'"Device Utilization %"=(\d+)', result.stdout or "")
+    if not readings:
+        _log_no_apple_gpu_reading("no utilization in ioreg output")
+        return None
+    return min(max(map(float, readings)), 100.0)
 
 
 def _ui_port() -> int | None:
@@ -911,7 +965,8 @@ def get_sys_info():
     if vram > 0.01:
         gpu_active = True
 
-    gpu_utilization = None
+    # System-wide, so it must not decide gpu_active (this app's own GPU use).
+    gpu_utilization = _apple_gpu_utilization() if _is_mac else None
     nvidia_stats = _nvidia_live_stats() if _is_cuda else None
     if nvidia_stats:
         gpu_utilization, vram, total_vram = nvidia_stats
@@ -1361,7 +1416,11 @@ async def set_env_var(body: dict):
         )
 
     if key in _SIDECAR_DIR_KEYS:
+        from core.prefs import is_env_shadowed
+        from services.sidecar_install import save_selection
         value = _authorized_sidecar_dir(value, body.get("authorization"))
+        save_selection(key, value)
+        return {"key": key, "set": bool(value), "shadowed": is_env_shadowed(key)}
 
     if value:
         # Port keys must be a numeric string in the unprivileged range so a
@@ -1687,21 +1746,13 @@ async def network_rotate_pin(request: Request):
 
 @router.get("/system/tailscale/status", dependencies=[Depends(reject_cross_site_get)])
 async def tailscale_status():
-    st = await asyncio.to_thread(_tailscale.status)
-    # A share started earlier (or at startup) shows its link and Disable.
-    st["serving_url"] = (
-        await asyncio.to_thread(_tailscale.serving_url, st.get("magic_dns_name", ""))
-        if st.get("running")
-        else ""
-    )
-    return st
+    return await asyncio.to_thread(sharing.tailscale_status)
 
 
 @router.post("/system/tailscale/enable")
 async def tailscale_enable(request: Request):
-    result = await asyncio.to_thread(_tailscale.serve_enable)
+    result = await asyncio.to_thread(_tailscale.serve_enable, app=request.app)
     if result.get("ok"):
-        _tailscale.sync_mcp_tailnet_host(request.app, result.get("url", ""))
         return result
     error = public_failure(
         logger,
@@ -1714,56 +1765,7 @@ async def tailscale_enable(request: Request):
 
 @router.post("/system/tailscale/disable")
 async def tailscale_disable(request: Request):
-    result = await asyncio.to_thread(_tailscale.serve_disable)
-    if result.get("ok"):
-        _tailscale.set_mcp_tailnet_host(request.app, "", enabled=False)
-    return result
-
-
-AUTO_ENABLE_LAN_PREF = "auto_enable_lan_share"
-AUTO_ENABLE_TAILSCALE_PREF = "auto_enable_tailscale_serve"
-
-
-class _SharingAutoEnableBody(BaseModel):
-    lan_share: Optional[bool] = None
-    tailscale_serve: Optional[bool] = None
-
-
-def _sharing_auto_enable_state() -> dict:
-    from core import prefs
-
-    return {
-        "lan_share": bool(prefs.get(AUTO_ENABLE_LAN_PREF, False)),
-        "tailscale_serve": bool(prefs.get(AUTO_ENABLE_TAILSCALE_PREF, False)),
-    }
-
-
-@router.get(
-    "/system/sharing/auto-enable",
-    dependencies=[Depends(require_loopback), Depends(reject_cross_site_get)],
-)
-def get_sharing_auto_enable():
-    """Whether LAN sharing and/or Tailscale serve auto-enable on startup."""
-    return _sharing_auto_enable_state()
-
-
-@router.put(
-    "/system/sharing/auto-enable",
-    dependencies=[Depends(require_loopback)],
-)
-def set_sharing_auto_enable(body: _SharingAutoEnableBody):
-    """Persist startup auto-enable preferences for LAN sharing and Tailscale serve."""
-    from core import prefs
-
-    try:
-        if body.lan_share is not None:
-            prefs.set_(AUTO_ENABLE_LAN_PREF, bool(body.lan_share))
-        if body.tailscale_serve is not None:
-            prefs.set_(AUTO_ENABLE_TAILSCALE_PREF, bool(body.tailscale_serve))
-    except Exception:
-        logger.exception("set_sharing_auto_enable failed")
-        raise HTTPException(status_code=500, detail="Failed to persist setting")
-    return _sharing_auto_enable_state()
+    return await asyncio.to_thread(_tailscale.serve_disable, app=request.app)
 
 
 # ── Local-only usage insights (the user's own numbers, never transmitted) ───

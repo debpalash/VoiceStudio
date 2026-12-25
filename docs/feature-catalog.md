@@ -36,6 +36,7 @@ Engine availability depends on installed models, hardware, and configured provid
 - **dots.tts** — [Guide](engines/dots-tts.md)
 - **Confucius4-TTS** — [Guide](engines/confucius4-tts.md)
 - ming-tts — [Guide](engines/ming-tts.md)
+- zonos3-small — [Guide](engines/zonos3-small.md)
 - pockettts
 - audiocpp — [Guide](engines/audio-cpp.md)
 - audiocpp-dots — [Guide](engines/audio-cpp.md)
@@ -52,5 +53,6 @@ Engine availability depends on installed models, hardware, and configured provid
 - Parakeet TDT v3 (MLX)
 - Moonshine
 - FunASR
+- **Cohere Transcribe 2 (Nano)** ([Guide](engines/cohere-transcribe-nano.md)), 14 languages; does not report the detected one, so pin the language for dubs and use another engine for batch jobs
 - **sherpa-onnx** (live dictation)
 - **OpenAI-compatible** ⚠️ configured server

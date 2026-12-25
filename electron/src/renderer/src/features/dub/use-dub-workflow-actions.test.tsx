@@ -100,3 +100,57 @@ it('keeps the Argos notification across navigation and prevents duplicate instal
   await pending;
   expect(argosInstall.state).toBe('');
 });
+
+const oneTarget = (over: Record<string, unknown> = {}) => {
+  const setGenerationReview = vi.fn();
+  const openPane = vi.fn();
+  const value = {
+    ...(input() as Record<string, unknown>),
+    session: { quality: 'fast', segments: [] },
+    batchTargets: [{ lang: 'Spanish', code: 'es' }],
+    ttsBlocker: null,
+    busy: false,
+    guide: { nextStep: 'audio' },
+    setGenerationReview,
+    setSidebarCollapsed: openPane,
+    setGuideDestination: vi.fn(),
+    ...over,
+  } as never;
+  const { result } = renderHook(() => useDubWorkflowActions(value));
+  return { result, setGenerationReview, openPane };
+};
+
+it('opens the generation review from the next audio step with one language', () => {
+  const { result, setGenerationReview } = oneTarget();
+  act(() => result.current.selectGuideStep('audio'));
+  expect(setGenerationReview).toHaveBeenCalledOnce();
+});
+
+it('only navigates to the audio step once audio is no longer next', () => {
+  const { result, setGenerationReview, openPane } = oneTarget({ guide: { nextStep: 'export' } });
+  act(() => result.current.selectGuideStep('audio'));
+  expect(setGenerationReview).not.toHaveBeenCalled();
+  expect(openPane).toHaveBeenCalledWith(false);
+});
+
+it.each([
+  [{ code: undefined }, 'disabledReason.language_required'],
+  [{ ttsBlocker: 'engine' }, 'engines.none_ready_title'],
+  [{ ttsBlocker: 'loading' }, 'capture.model_loading'],
+  [{ busy: true }, 'disabledReason.generating'],
+  [{ session: { recovery: {}, segments: [] } }, 'disabledReason.recovery_pending'],
+])('says why generation cannot start: %o', (over, reason) => {
+  const { result, setGenerationReview } = oneTarget(over);
+  act(() => result.current.generateTargets());
+  expect(mocks.error).toHaveBeenCalledExactlyOnceWith(reason);
+  expect(setGenerationReview).not.toHaveBeenCalled();
+});
+
+it('says why a confirmed multi-language run cannot start', async () => {
+  const { result } = oneTarget({
+    batchTargets: (input() as { batchTargets: unknown[] }).batchTargets,
+    batchTranslationBlock: 'disabledReason.translation_not_ready',
+  });
+  await act(() => result.current.executeGeneration());
+  expect(mocks.error).toHaveBeenCalledWith('disabledReason.translation_not_ready');
+});

@@ -3,6 +3,7 @@ import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { EditProfile } from './edit-profile';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
+import { VoiceBlend } from './voice-blend';
 import { useReferenceTranscript } from '@/hooks/use-reference-transcript';
 import { syncCaramelSample } from '@/lib/store/caramel-sample';
 import { isPresetOnly } from '@/hooks/use-tts-readiness';
@@ -60,28 +61,32 @@ export function ClonePage() {
   const selectedId = useCloneSetting('selectedProfileId');
   const text = useCloneSetting('text');
   const reference = useReference();
+  const identity = reference.variants?.original.file ?? reference.file;
   const { activeTts } = useEngines();
   const presetOnly = isPresetOnly(activeTts);
   // Also handle an engine restored on startup or selected by a remote client.
   useEffect(() => {
     if (activeTts?.id) syncCaramelSample(activeTts.id);
   }, [activeTts?.id]);
-  const transcription = useReferenceTranscript(presetOnly || selectedId ? null : reference.file, {
+  // A trimmed original may become short enough for ASR after cleanup.
+  const asrFile =
+    reference.variants &&
+    engineTrimsReference(activeTts, reference.variants.original.durationSeconds)
+      ? reference.file
+      : identity;
+  const transcription = useReferenceTranscript(presetOnly || selectedId ? null : asrFile, {
+    identity,
     skip: engineTrimsReference(activeTts, reference.durationSeconds),
   });
   const selectedVoice = profiles.data?.find(
     (profile) => profile.id === selectedId && profile.kind === 'clone' && profile.ref_audio_path,
   );
-  const hasVoice = selectedId ? Boolean(selectedVoice) : Boolean(reference.file?.size);
+  const hasVoice = selectedId ? Boolean(selectedVoice) : Boolean(identity?.size);
   const [changingVoice, setChangingVoice] = useState(false);
   const [showDemoCoachmark, setShowDemoCoachmark] = useState(false);
   const [skippedFile, setSkippedFile] = useState<File | null>(null);
   const savingUpload =
-    !presetOnly &&
-    !selectedId &&
-    Boolean(reference.file) &&
-    reference.file !== skippedFile &&
-    !changingVoice;
+    !presetOnly && !selectedId && Boolean(identity) && identity !== skippedFile && !changingVoice;
   const choosingVoice = !presetOnly && (!hasVoice || changingVoice);
   const showVoicePane = !presetOnly && !editingProfile && panel && !choosingVoice && !savingUpload;
 
@@ -101,7 +106,7 @@ export function ClonePage() {
   }, [presetOnly, selectedId, t, text]);
   const previousVoice = useRef({
     id: selectedId,
-    file: reference.file,
+    file: identity,
     ready: hasVoice,
   });
   const focusScript = () =>
@@ -115,20 +120,17 @@ export function ClonePage() {
   };
   useEffect(() => {
     const previous = previousVoice.current;
-    if (
-      hasVoice &&
-      (!previous.ready || previous.id !== selectedId || previous.file !== reference.file)
-    ) {
+    if (hasVoice && (!previous.ready || previous.id !== selectedId || previous.file !== identity)) {
       setChangingVoice(false);
       setWorkspace({ panel: null });
       if (selectedId) focusScript();
     }
     previousVoice.current = {
       id: selectedId,
-      file: reference.file,
+      file: identity,
       ready: hasVoice,
     };
-  }, [hasVoice, selectedId, reference.file]);
+  }, [hasVoice, selectedId, identity]);
   const wasGenerating = useRef(false);
   if (isGenerating) wasGenerating.current = true;
 
@@ -204,18 +206,19 @@ export function ClonePage() {
                     : () => runRendererTask('Leave voice selection', () => navigate({ to: '/' }))
                 }
               />
-            ) : savingUpload && reference.file ? (
+            ) : savingUpload && identity && reference.file ? (
               <div className="w-full space-y-5">
+                <ReferencePanel hideSave transcription={transcription} />
                 <SaveProfileForm
-                  key={reference.file.name + reference.file.lastModified}
+                  key={identity.name + identity.lastModified}
                   file={reference.file}
+                  pending={reference.pending}
                   transcribing={transcription.state === 'busy'}
                   onDone={() => {
-                    setSkippedFile(reference.file);
+                    setSkippedFile(identity);
                     finishChoice();
                   }}
                 />
-                <ReferencePanel hideSave transcription={transcription} />
               </div>
             ) : (
               <>
@@ -258,6 +261,9 @@ export function ClonePage() {
                     </Button>
                   </VoiceStrip>
                 )}
+                {activeTts?.id === 'qwen3-tts' &&
+                  activeTts.supports_cloning !== false &&
+                  selectedVoice && <VoiceBlend disabled={isGenerating} />}
                 <ScriptPanel
                   voiceName={presetOnly ? undefined : selectedVoice?.name}
                   coachmark={showDemoCoachmark ? t('demo.clone_coachmark') : undefined}

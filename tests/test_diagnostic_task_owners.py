@@ -53,8 +53,12 @@ def test_actual_dub_terminal_error_keeps_one_causal_report(reporter, dub_job_env
     assert rows[0]['props']['error_type'] == ('MemoryError' if kind == 'memory' else 'TimeoutError')
     assert rows[0]['props']['error_code'] == ('HOST_MEMORY_EXHAUSTED' if kind == 'memory' else 'GPU_JOB_TIMEOUT')
     assert rows[0]['props']['occurrences'] == 1
-    assert any('"type": "error"' in event for event in published)
-    assert all('diagnostic' not in event and 'private' not in event for event in published)
+    failed = [event for event in published if '"type": "error"' in event]
+    # One bare flag stops the interface from reporting the same failure again.
+    # Nothing else about the report may reach the stored event.
+    flag = '"diagnostic_handled": true'
+    assert failed and all(flag in event for event in failed)
+    assert all('diagnostic' not in event.replace(flag, '') and 'private' not in event for event in published)
 
 @pytest.mark.parametrize('choice',['unchanged','replacement','later_opt_in'])
 @pytest.mark.parametrize('mode',['raise','terminal_frame'])

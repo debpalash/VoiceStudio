@@ -61,13 +61,6 @@ vi.mock('node:fs', async (importOriginal) => {
       String(args[0]).endsWith('runtime-location.json') && mocks.runtimeConfig
         ? JSON.stringify(mocks.runtimeConfig)
         : original.readFileSync(...args),
-    writeFileSync: (...args: Parameters<typeof original.writeFileSync>) => {
-      if (String(args[0]).endsWith('runtime-location.json')) {
-        mocks.runtimeConfig = JSON.parse(String(args[1]));
-        return;
-      }
-      return original.writeFileSync(...args);
-    },
     mkdirSync: (...args: Parameters<typeof original.mkdirSync>) =>
       String(args[0]).includes('private') ? undefined : original.mkdirSync(...args),
     existsSync: (path: Parameters<typeof original.existsSync>[0]) =>
@@ -88,6 +81,11 @@ vi.mock('node:fs', async (importOriginal) => {
     }) as typeof original.readdirSync,
   };
 });
+vi.mock('./replace-file-sync', () => ({
+  replaceFileSync: (_path: string, data: string) => {
+    mocks.runtimeConfig = JSON.parse(data);
+  },
+}));
 vi.mock('node:fs/promises', () => ({ rm: mocks.rm }));
 vi.mock('./runtime-project', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./runtime-project')>()),
@@ -716,7 +714,14 @@ it('shows a stalled download with its source host once in-flight bytes stop grow
   }
   expect(supervisor.status.setupProgress).toMatchObject({
     downloadHost: 'download-r2.pytorch.org',
+    totalBytes: 2 * 1024 ** 3,
   });
+  // The card and the setup log read this snapshot. Cache growth has to move
+  // the byte count; a piped uv wheel never prints a received/total line (#4836).
+  expect(supervisor.status.setupProgress?.downloadedBytes).toBeGreaterThan(0);
+  expect(supervisor.status.logTail.some((line) => line.startsWith('Download progress: 0 KB'))).toBe(
+    false,
+  );
   expect(supervisor.status.setupProgress?.stalled).toBeUndefined();
 
   await vi.advanceTimersByTimeAsync(48_000);
@@ -1963,5 +1968,37 @@ it('keeps the active download region when its settings cannot be saved', async (
     expect(JSON.parse(readFileSync(file, 'utf8')).region).toBe('china');
   } finally {
     await supervisor.shutdown();
+  }
+});
+
+it('never puts the environment in the folder an update replaces (#4962)', async () => {
+  const { app } = await import('electron');
+  const { basename, join, resolve } = await import('node:path');
+  const drive = resolve('/external');
+  const getPath = vi
+    .spyOn(app, 'getPath')
+    .mockImplementation((name) =>
+      name === 'exe' ? join(drive, 'VoiceStudio', 'VoiceStudio.exe') : '/private/voicestudio',
+    );
+  try {
+    vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+    vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('no backend');
+      }),
+    );
+    const supervisor = new BackendSupervisor();
+    await supervisor.start();
+    for (const inside of ['VoiceStudio', join('VoiceStudio', 'Environment')])
+      expect(() => supervisor.setRuntimeLocation(join(drive, inside))).toThrow('inside_app_folder');
+    // The guide says to pick the drive the app is on.
+    const chosen = join(drive, 'VoiceStudio Data', 'VoiceStudio');
+    expect(supervisor.setRuntimeLocation(drive).path).toBe(chosen);
+    // Uninstall and reset recognise the app's folder by this name.
+    expect(basename(chosen)).toBe('VoiceStudio');
+  } finally {
+    getPath.mockRestore();
   }
 });
