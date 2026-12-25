@@ -1102,6 +1102,10 @@ class SubprocessBackend(TTSBackend):
         self._room_made_for = proc
         self._free_idle_gpu_models()
 
+    def _turn(self):
+        """This engine's turn-taking: one request talks to the child at a time."""
+        return self._lock
+
     def _exchange(self, msg: dict, *, deadline_text: str) -> torch.Tensor:
         """One request/audio-reply round trip with the sidecar.
 
@@ -1142,7 +1146,7 @@ class SubprocessBackend(TTSBackend):
                 if slot_future is not None:
                     slot_future.cancel()
                 raise TimeoutError("timed out waiting for a free GPU worker")
-            with self._lock, self._hub_retry_scope():
+            with self._turn(), self._hub_retry_scope():
                 offline_retried = endpoint_retried = False
                 while True:
                     self._validate_generate_authorization()
