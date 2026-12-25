@@ -139,7 +139,7 @@ def extract_context_sync(
     try:
         body = _chat(client, model, timeout, system=system, user=user)
     except Exception as e:  # noqa: BLE001 — context is an enhancement, never a gate
-        logger.warning("auto-glossary context pass failed: %s", e)
+        logger.warning("auto-glossary context pass failed: %s", type(e).__name__)
         return None
 
     theme = ""
@@ -263,7 +263,7 @@ def reflect_translation_sync(
             user=polish_user,
         )
     except Exception as e:  # noqa: BLE001 — refinement must never fail a segment
-        logger.warning("reflect pass failed (%s) — keeping direct translation", e)
+        logger.warning("reflect pass failed (%s) — keeping direct translation", type(e).__name__)
         return None
 
     polished = (polished or "").strip()

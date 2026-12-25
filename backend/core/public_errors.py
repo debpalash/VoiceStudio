@@ -55,6 +55,63 @@ def provider_failure(kind: str) -> dict[str, str]:
     return {"kind": safe_kind, "detail": _PROVIDER_DETAILS[safe_kind]}
 
 
+#: Exception names of the OpenAI SDK, requests/httpx and deep-translator.
+_PROVIDER_KIND_BY_NAME = {
+    **dict.fromkeys((
+        "APIConnectionError", "APITimeoutError", "ConnectError", "ConnectTimeout",
+        "ConnectionError", "ConnectionResetError", "ProxyError", "ReadTimeout",
+        "Timeout", "TimeoutError", "URLError",
+    ), "network"),
+    **dict.fromkeys(("AuthenticationError", "AuthorizationException"), "auth"),
+    "NotFoundError": "not_found",
+    **dict.fromkeys(("RateLimitError", "TooManyRequests", "QuotaExceededException"), "rate_limit"),
+}
+
+
+def provider_failure_kind(error: BaseException) -> str:
+    """Kind of a provider-call failure, as :func:`provider_failure` takes it.
+
+    Status codes win when the client library provides one; exception names catch
+    the failures without one (DNS, refused, timeout).
+    """
+    from urllib.error import HTTPError
+
+    status = error.code if isinstance(error, HTTPError) else getattr(error, "status_code", None)
+    by_status = {401: "auth", 403: "auth", 404: "not_found", 429: "rate_limit"}
+    if status in by_status:
+        return by_status[status]
+    return _PROVIDER_KIND_BY_NAME.get(type(error).__name__, "error")
+
+
+def translation_failure_cause(error: BaseException) -> str:
+    """Why a translator failed, in a word that is safe to log and to share.
+
+    A failure topic (``DISK_FULL``) or a provider kind (``network``). Never the
+    message: a translator's error can quote the sentence, even inside a web
+    address (``.../m?q=the+sentence``).
+    """
+    from core.failure import _CONTEXT_FREE_HINT_CLASSES, classify
+
+    try:
+        topic = classify(error)
+    except Exception:  # noqa: BLE001 - a diagnosis must not replace the failure
+        topic = ""
+    if topic in _CONTEXT_FREE_HINT_CLASSES or topic == "HF_MIRROR_UNREACHABLE":
+        return topic
+    return provider_failure_kind(error)
+
+
+def translation_cause_detail(cause: str) -> str:
+    """VoiceStudio's own sentence for a :func:`translation_failure_cause`."""
+    from core.failure import public_hint_for_topic
+
+    if cause == "empty":
+        return "The translator returned no usable text. Try again or choose another one."
+    if cause in _PROVIDER_DETAILS:
+        return _PROVIDER_DETAILS[cause]
+    return public_hint_for_topic(cause) or _PROVIDER_DETAILS["error"]
+
+
 _CPU_GENERATION_TIMEOUT_DETAIL = (
     "Generation ran out of time on this computer's CPU, which renders much "
     "more slowly than a GPU. The backend is still running. To get it through: "

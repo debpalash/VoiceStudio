@@ -157,7 +157,7 @@ async def test_nllb_batches_segments_by_target_language(monkeypatch):
     assert [row["id"] for row in response["translated"]] == ["1", "2", "3", "4", "5"]
     assert response["translated"][0] == {"id": "1", "text": "That's an error."}
     assert response["translated"][2]["text"].startswith("spa_Latn:")
-    assert response["translated"][4] == {"id": "5", "text": "five", "error": "empty translation"}
+    assert response["translated"][4] == {"id": "5", "text": "five", "error": "empty translation", "error_cause": "empty"}
 
 
 @pytest.mark.asyncio
@@ -481,6 +481,39 @@ async def test_empty_translation_preserves_original(monkeypatch):
     seg = resp['translated'][0]
     assert seg['text'] == 'hi'
     assert 'error' in seg
+
+
+@pytest.mark.asyncio
+async def test_a_failed_google_request_never_logs_the_sentence(monkeypatch, caplog):
+    """Its error holds the whole web address, and the sentence is part of that."""
+    from api.routers import dub_translate
+
+    class ProxyError(OSError):
+        pass
+
+    class FakeTranslator:
+        def __init__(self, **kwargs):
+            pass
+
+        def translate(self, text):
+            raise ProxyError(
+                "HTTPSConnectionPool(host='translate.google.com', port=443): Max retries "
+                "exceeded with url: /m?tl=de&q=My+secret+line")
+
+    class FakeModule:
+        GoogleTranslator = FakeTranslator
+
+    monkeypatch.setitem(__import__('sys').modules, 'deep_translator', FakeModule)
+    monkeypatch.setattr(dub_translate.time, 'sleep', lambda _s: None)
+    req = _FakeReq(
+        segments=[_FakeSeg('s1', 'My secret line')],
+        target_lang='de', provider='google', source_lang='en',
+    )
+    with caplog.at_level('DEBUG'):
+        resp = await dub_translate.dub_translate(req)
+    assert resp['translated'][0]['error_cause'] == 'network'
+    assert 'ProxyError (network)' in caplog.text
+    assert 'secret' not in caplog.text
 
 
 @pytest.mark.asyncio

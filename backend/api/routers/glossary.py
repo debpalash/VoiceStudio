@@ -247,7 +247,7 @@ def auto_extract(project_id: str, req: AutoExtractRequest):
         from services.llm_backend import _strip_reasoning
         body = _strip_reasoning(res.choices[0].message.content or "", prompt=f"{system}\n{user}")
     except Exception as e:
-        logger.warning("auto-extract LLM call failed: %s", e)
+        logger.warning("auto-extract LLM call failed: %s", type(e).__name__)
         # Scrub the provider error — some OpenAI-compatible providers echo the
         # API key or a user_id in the body, which must not reach the UI verbatim.
         from core.scrub import scrub_provider_error
