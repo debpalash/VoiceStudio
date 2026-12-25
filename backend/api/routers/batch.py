@@ -159,20 +159,21 @@ def _write_record(path: str, record: dict) -> bool:
                 logger.debug("Could not remove a temporary batch record", exc_info=True)
 
 
-def _save_record(job: dict) -> None:
+def _save_record(job: dict) -> bool:
     """Write the job's queue record atomically. Best-effort: never fails a job."""
     path = _record_path(job.get("id", ""))
     if path is None:
-        return
+        return False
     record = {key: job.get(key) for key in _RECORD_FIELDS}
     # Only the upload's name: the record never holds a home path, and a data
     # folder moved elsewhere still finds its uploads.
     record["video_path"] = os.path.basename(job.get("video_path") or "")
-    _write_record(path, record)
+    saved = _write_record(path, record)
     # A cancel that ran during the write already removed the record; the write
     # must not bring back work the user cancelled.
     if job.get("status") in _TERMINAL:
         _discard_record(job["id"])
+    return saved
 
 
 def _end_record(job: dict) -> None:
@@ -207,10 +208,13 @@ def _end_record(job: dict) -> None:
 
 
 def _requeue_record(job: dict) -> None:
-    """Save a retried job as unfinished, unless it was cancelled meanwhile."""
+    """Save a retried job as unfinished, unless it was cancelled meanwhile.
+
+    When it cannot be saved (a full disk), the retry still runs and the previous
+    outcome stays on disk, so a restart lists the job instead of losing it.
+    """
     with _record_lock:
-        _save_record(job)
-        if job.get("status") not in _TERMINAL:
+        if _save_record(job) and job.get("status") not in _TERMINAL:
             _discard_ended(job.get("id", ""))
 
 
@@ -271,7 +275,7 @@ def _load_records(suffix: str = _RECORD_SUFFIX) -> list[dict]:
             record = None
         try:
             record = (_usable_ended if ended else _usable_record)(record, job_id, root)
-        except (TypeError, ValueError):  # a value of the wrong kind, or a name no path can hold
+        except (TypeError, ValueError, OverflowError):  # a wrong kind of value, or one too large
             record = None
         if record is None:
             (_discard_ended if ended else _discard_record)(job_id)

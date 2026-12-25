@@ -155,7 +155,7 @@ async def test_a_result_is_kept_without_its_upload_and_dropped_without_its_files
 @pytest.mark.parametrize("change", [
     {"status": "running"}, {"outputs": {"es": "../../secret.mp4"}}, {"outputs": ["x"]},
     {"id": "other"}, {"langs": []}, {"created_at": "now"}, {"status": []}, {"status": {}},
-    {"video_path": "job\0.mp4"},
+    {"video_path": "job\0.mp4"}, {"created_at": 10**400},
 ])
 async def test_an_edited_ended_record_is_never_trusted(change, batch, tmp_path, monkeypatch):
     _finish(batch, tmp_path, "job")
@@ -199,6 +199,17 @@ async def test_a_retry_cancelled_while_it_is_being_saved_is_still_listed(batch, 
 
     assert await _restart(batch, monkeypatch) == 0
     assert batch._jobs["job"]["status"] == "cancelled"
+
+
+async def test_a_retry_that_cannot_be_saved_keeps_the_previous_outcome(batch, tmp_path, monkeypatch):
+    job = _finish(batch, tmp_path, "job", status="failed", outputs={}, error="stopped")
+    job.update(status="queued", attempts=3)
+    with monkeypatch.context() as full:
+        full.setattr(batch, "_write_record", lambda path, record: False)
+        batch._requeue_record(job)
+
+    assert await _restart(batch, monkeypatch) == 0
+    assert batch._jobs["job"]["status"] == "failed"
 
 
 async def test_a_crash_while_retrying_resumes_the_retry(batch, tmp_path, monkeypatch):
