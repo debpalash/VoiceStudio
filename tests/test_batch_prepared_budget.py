@@ -169,7 +169,7 @@ def _run_worker(batch, job, monkeypatch):
      "testmt translation failed for 3 of 4 lines. The provider rate limit was reached", None),
     (["DISK_FULL", None, None, None],
      "testmt translation failed for 1 of 4 lines. The disk is full", "DISK_FULL"),
-    (["network"] * 4, "testmt translation failed for 4 of 4 lines. The provider could not be", None),
+    (["network"] * 4, "testmt translation failed for 4 of 4 lines. The translator could not be reached. Check the internet", None),
     (["empty"] * 4, "testmt translation failed for 4 of 4 lines. The translator returned no", None),
     (["error"] * 4, "testmt translation failed for 4 of 4 lines. The provider request failed", None),
     ([None, None], "testmt translation failed: it returned 2 of 4 lines", None),
