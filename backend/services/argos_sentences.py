@@ -9,9 +9,14 @@ first use of a pack does need one download.
 Here the files already on disk are used first and nothing is fetched. Only a pack
 that was never prepared goes online, once, and installing a pack prepares it. If
 that fails too, our own sentence rules cut the text and the translation goes on.
+
+Some packs translate from a language the splitter does not know (Azerbaijani,
+Bengali, Esperanto, Malay, Swahili and Tagalog when this was written). Argos could
+never translate from those; here they always use our own rules.
 """
 from __future__ import annotations
 
+import json
 import logging
 import threading
 
@@ -21,6 +26,10 @@ logger = logging.getLogger("omnivoice.translate")
 #: download carries on, and later lines use it once it is ready.
 TRANSLATE_WAIT_S = 20.0
 INSTALL_WAIT_S = 120.0
+
+#: Left in a pack whose language the splitter does not know, holding the splitter's
+#: version, so that it is not looked for again until that changes.
+_UNKNOWN = "voicestudio-own-rules.txt"
 
 _lock = threading.Lock()
 
@@ -46,13 +55,54 @@ def _open(sentencizer, online: bool):
     )
 
 
+def _splitter_version() -> str:
+    from importlib import metadata
+
+    try:
+        return metadata.version("stanza")
+    except metadata.PackageNotFoundError:
+        return "unknown"
+
+
+def _is_unknown(sentencizer) -> bool:
+    try:
+        return (sentencizer.pkg.package_path / _UNKNOWN).read_text(encoding="utf-8") == _splitter_version()
+    except (OSError, ValueError):
+        return False
+
+
+def _catalogue_lacks(sentencizer) -> bool:
+    """Whether a current catalogue arrived and has no splitter for this language.
+
+    Asked of the file, not guessed from the error: a damaged download or a Wi-Fi
+    login page fails in the same ways and must be tried again.
+    """
+    try:
+        text = (sentencizer.pkg.package_path / "stanza" / "resources.json").read_text(encoding="utf-8")
+        catalogue = json.loads(text)
+        # The format the splitter reads. The packs' older copy has no "packages".
+        if "packages" not in catalogue["en"]:
+            return False
+        entry = catalogue.get(sentencizer.stanza_lang_code, {})
+        return "alias" not in entry and "packages" not in entry
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
+def _mark_unknown(sentencizer) -> None:
+    try:
+        (sentencizer.pkg.package_path / _UNKNOWN).write_text(_splitter_version(), encoding="utf-8")
+    except OSError:
+        logger.debug("Could not mark an Argos pack", exc_info=True)
+
+
 def prepare(sentencizer, wait_s: float):
     """The pack's splitter, or None to use our own rules for now."""
     with _lock:
         if sentencizer.stanza_pipeline is not None:
             return sentencizer.stanza_pipeline
-        fetching = getattr(sentencizer, "_voicestudio_fetch", None)
-        if fetching is not None:  # still running, or failed: do not wait again
+        # Still being fetched, or failed: do not wait again.
+        if getattr(sentencizer, "_voicestudio_fetch", None) is not None or _is_unknown(sentencizer):
             return None
         try:
             sentencizer.stanza_pipeline = _open(sentencizer, online=False)
@@ -68,6 +118,8 @@ def prepare(sentencizer, wait_s: float):
                     "Could not fetch the Argos sentence splitter (%s); using VoiceStudio's own rules",
                     type(exc).__name__,
                 )
+                if _catalogue_lacks(sentencizer):
+                    _mark_unknown(sentencizer)
 
         fetching = threading.Thread(target=fetch, name="argos-sentences", daemon=True)
         sentencizer._voicestudio_fetch = fetching

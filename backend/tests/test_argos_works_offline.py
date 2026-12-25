@@ -84,6 +84,52 @@ def test_without_a_network_the_text_is_still_split(argos, caplog):
     assert "ConnectionError" in caplog.text and "Smith" not in caplog.text
 
 
+def _catalogue(argos, text):
+    folder = argos.package.package_path / "stanza"
+    folder.mkdir(exist_ok=True)
+    (folder / "resources.json").write_text(text, encoding="utf-8")
+
+
+def test_a_language_the_splitter_does_not_know_is_translated_and_looked_up_once(argos, monkeypatch):
+    def unsupported():
+        _catalogue(argos, '{"en": {"packages": {}}, "ms": {"lang_name": "Malay"}}')
+        raise ValueError("No processors to load for language ms")
+
+    monkeypatch.setattr(type(argos.splitter), "stanza_lang_code", "ms")
+
+    argos.on_disk, argos.online = False, unsupported
+    assert argos.splitter.split_sentences(TEXT) == ["Good evening.", "Dr. Smith is here."]
+    after_restart = type(argos.splitter)(argos.package)
+    assert after_restart.split_sentences(TEXT) == ["Good evening.", "Dr. Smith is here."]
+    assert argos.opened == [None, "download_resources"]
+
+    # A newer splitter may know it.
+    monkeypatch.setattr(argos_sentences, "_splitter_version", lambda: "next")
+    argos.online = True
+    assert type(argos.splitter)(argos.package).split_sentences(TEXT) == ["from the pack"]
+
+
+@pytest.mark.parametrize("catalogue", [
+    None,  # offline
+    "<html>Log in to the Wi-Fi</html>",
+    '{"en": {"tokenize": {}}}',  # the pack's own, older copy
+    '{"en": {"packages": {}}, "ms": {"packages": {}}}',  # known, but its model did not arrive
+    '{"en": {"packages": {}}, "ms": {"alias": "id"}}',
+    "[]",
+])
+def test_a_failed_download_is_tried_again_after_a_restart(argos, monkeypatch, catalogue):
+    def fail():
+        if catalogue is not None:
+            _catalogue(argos, catalogue)
+        raise ValueError("md5 mismatch")
+
+    monkeypatch.setattr(type(argos.splitter), "stanza_lang_code", "ms")
+    argos.on_disk, argos.online = False, fail
+    argos.splitter.split_sentences(TEXT)
+    argos.online = True
+    assert type(argos.splitter)(argos.package).split_sentences(TEXT) == ["from the pack"]
+
+
 def test_a_slow_download_does_not_hold_up_the_translation(argos, monkeypatch):
     release = threading.Event()
     argos.on_disk, argos.online = False, lambda: release.wait(10)
