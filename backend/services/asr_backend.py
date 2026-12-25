@@ -956,6 +956,14 @@ def forced_align(segments: list, audio, language_code: str, device: str | None =
             prepare_audio_imports()
             import whisperx
 
+            from core.spoken_text import silence_prints
+
+            # Prints the words of each line it cannot align. ``whisperx.align``
+            # is only a wrapper, so go to the module that does the printing.
+            with contextlib.suppress(ImportError):
+                from whisperx.alignment import align as align_words
+
+                silence_prints(align_words)
             result = whisperx.align(
                 segments, model_a, metadata, audio, dev, return_char_alignments=False,
             )

@@ -87,6 +87,18 @@ def _short_sentences(text: str) -> dict[str, re.Pattern | None]:
     return found
 
 
+def silence_prints(function: object) -> None:
+    """Stop a library in our own process from printing the user's text.
+
+    The module ``function`` was written in gets its own ``print``, so nothing
+    else is affected, including other threads, which redirecting stdout would
+    catch.
+    """
+    module_globals = getattr(function, "__globals__", None)
+    if module_globals is not None:
+        module_globals["print"] = lambda *args, **kwargs: None
+
+
 class SpokenText:
     """The text of the last few requests to one engine."""
 
