@@ -24,10 +24,10 @@ Design rules (load-bearing):
     know may be listed in ``_NATIVE_VERBALIZERS`` and spoken by its own small
     module (Malayalam, Urdu and Bengali today); any other language keeps its digits.
     Clock times / ordinals / currency are English and Portuguese (their spoken form is
-    language-specific); decimals only for locales whose num2words rendering
-    was vetted. CJK scripts pass through the safety filters untouched — no
-    CJK punctuation is stripped and no words are injected into unsegmented
-    text.
+    language-specific); marked ordinals ("1.º", "2ª") are Spanish, Portuguese
+    and Italian; decimals only for locales whose num2words rendering was vetted.
+    CJK scripts pass through the safety filters untouched — no CJK punctuation
+    is stripped and no words are injected into unsegmented text.
   * **Markup-safe.** The single-bracket grammar (``[voice:…]``, ``[pause …]``,
     SSML-lite) and inline ``[[…]]`` pronunciation overrides are never touched:
     the language passes skip every ``[…]`` span (same shape as chunked_tts's
@@ -764,6 +764,33 @@ _FIRST_OF_MONTH_RE = {
     )
 }
 _FIRST_WORD = {"fr": "premier", "it": "primo", "pt": "primeiro"}
+# Spanish, Portuguese and Italian ordinals: "1.º", "2ª", and Spanish "3.er".
+# "º" without a period also writes degrees ("30º a la sombra"), and "°" usually
+# does, so those two need a noun after them that is counted with ordinals
+# ("1º lugar", "2° piano"); any other one is left as written.
+_ORDINAL_NOUNS = {
+    "es": r"lugar|puesto|piso|año|siglo|capítulo|trimestre|semestre|premio",
+    "pt": r"lugar|andar|ano|século|capítulo|trimestre|semestre|pr[êé]mio|turno|dia",
+    "it": r"posto|piano|anno|secolo|capitolo|trimestre|semestre|premio",
+}
+_ORDINAL_MARK_RE = {
+    code: re.compile(
+        r"(?<![\w.,:/$%*+-])(\d{1,2})(?:\.?(ª)|\.º" + (r"|\.?(er)" if code == "es" else "")
+        + r"|[º°](?=[^\S\n]+(?:" + nouns + r")(?!\w)))"
+        r"(?:(?=-feira(?!\w))|(?![\w:/%*+-])(?![.,]\d))",
+    )
+    for code, nouns in _ORDINAL_NOUNS.items()
+}
+# Spanish drops the last vowel before a masculine noun ("primer lugar").
+_ES_SHORT_ORDINAL_RE = re.compile(r"[^\S\n]+(?:" + _ORDINAL_NOUNS["es"] + r")(?!\w)")
+# "3ª" is also short for the weekday "terça", unlike the other days, whose short
+# form is the plain ordinal ("de 2ª a 6ª").
+_PT_WEEKDAY_RE = re.compile(r"(?:-|[^\S\n]+)feira(?!\w)", re.IGNORECASE)
+_PT_COUNTED_RE = re.compile(r"[^\S\n]+(?!(?:e|a|à|às|ou|até|de|das?)(?!\w))[^\W\d_]", re.IGNORECASE)
+# The integer rule must not speak the number and leave the mark ("cien.º").
+_DOTTED_ORDINAL_RE = re.compile(r"\.(?:[ºª]|er(?!\w))")
+# num2words' own forms are misspelled ("décimoprimero", "quadragésimo").
+_ES_ORDINAL_FIXES = {"décimoprimero": "undécimo", "décimosegundo": "duodécimo"}
 # Space-grouped thousands ("1 234", "10 000", "1 234,5", "12 500 %") in the
 # locales that also group with a period. The run is kept as written, like
 # "1,000" in English; without this the percent and integer rules read the
@@ -1029,6 +1056,28 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         text = _FIRST_OF_MONTH_RE[lang].sub(
             lambda m: _safe(m, lambda _: _FIRST_WORD[lang]), text)
 
+    def _marked_ordinal(m: re.Match) -> str:
+        n = int(m.group(1))
+        feminine, short = m.group(2), lang == "es" and m.group(3)
+        if n == 0 or (short and n % 10 not in (1, 3)) or (short and n == 11):
+            return m.group(0)
+        if lang == "pt" and n == 3 and feminine:
+            if _PT_WEEKDAY_RE.match(m.string, m.end()):
+                return "terça"
+            if not _PT_COUNTED_RE.match(m.string, m.end()):
+                return m.group(0)
+        spoken = num2words(n, lang=lang, to="ordinal")
+        if lang == "es":
+            spoken = _ES_ORDINAL_FIXES.get(spoken, spoken).replace("quadr", "cuadr")
+        if feminine:
+            return " ".join(word[:-1] + "a" for word in spoken.split())
+        if lang == "es" and n % 10 in (1, 3) and n != 11:
+            short = short or _ES_SHORT_ORDINAL_RE.match(m.string, m.end())
+        return spoken[:-1] if short else spoken
+
+    if lang in _ORDINAL_MARK_RE:
+        text = _ORDINAL_MARK_RE[lang].sub(lambda m: _safe(m, _marked_ordinal), text)
+
     month_re = _DATE_MONTH_RE.get(lang)
     grouped = _grouped_spans(text, lang)
 
@@ -1043,6 +1092,8 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         if _leading_zero(raw):
             return m.group(0)
         if _in_span(m, grouped):
+            return m.group(0)
+        if lang in _ORDINAL_MARK_RE and _DOTTED_ORDINAL_RE.match(m.string, m.end()):
             return m.group(0)
         n = int(raw)
         if month_re and 1 <= n <= 31 and month_re.match(text, m.end()):
