@@ -722,6 +722,39 @@ def test_space_group_ends_at_the_last_000_of_a_longer_run():
 
 # ── Toggle: default ON + env override ────────────────────────────────────────
 
+@pytest.mark.parametrize("language,raw,expected", [
+    ("French", "le 1 mai 2024", "le premier mai deux mille vingt-quatre"),
+    ("French", "Le 1er août.", "Le premier août."),
+    ("French", "du 1 au 3 mai", "du premier au trois mai"),
+    ("French", "les 1er et 2 mai", "les premier et deux mai"),
+    ("Italian", "il 1 maggio", "il primo maggio"),
+    ("Italian", "il 1° Maggio", "il primo Maggio"),
+    ("Italian", "1º gennaio", "primo gennaio"),
+    ("Italian", "dal 1 al 31 maggio", "dal primo al trentuno maggio"),
+    ("Portuguese", "em 1 de maio", "em primeiro de maio"),
+    ("Portuguese (Brazil)", "1º de janeiro", "primeiro de janeiro"),
+    ("Portuguese", "de 1 a 5 de maio", "de primeiro a cinco de maio"),
+    # The other days, and a 1 that is not a day, stay cardinal.
+    ("Portuguese", "2 de maio", "dois de maio"),
+    ("Portuguese", "1 de cada", "um de cada"),
+    ("French", "le 11 mai", "le onze mai"),
+    ("French", "le 21 mai", "le vingt et un mai"),
+    ("French", "1 maison", "un maison"),
+    ("French", "Chapitre 1\nMars approche", "Chapitre un\nMars approche"),
+    ("Italian", "il 2 maggio", "il due maggio"),
+    ("Italian", "l'1 maggio", "l'uno maggio"),
+    ("Spanish", "el 1 de mayo", "el uno de mayo"),
+    # Not a standalone number.
+    ("French", "3.1 mai", "trois virgule un mai"),
+    ("French", "1/1 mai", "1/1 mai"),
+    ("French", "[voice:1 mai]", "[voice:1 mai]"),
+])
+def test_first_of_the_month_is_an_ordinal(language, raw, expected):
+    once = normalize_text(raw, language)
+    assert once == expected
+    assert normalize_text(once, language) == once
+
+
 def test_enabled_by_default(monkeypatch):
     monkeypatch.delenv(text_normalization.ENV_VAR, raising=False)
     assert normalization_enabled() is True
