@@ -9,8 +9,10 @@ record beside its upload (``<job_id>.queued.json``), so a quit, crash or update
 restart does not drop the rest of a long batch: the next backend start queues
 those jobs again, in their original order, from their saved upload and
 settings. A job that was mid-pipeline starts over (its partial outputs are
-reset), since GPU work cannot be resumed mid-stage. Finishing, failing,
-cancelling or deleting a job removes its record.
+reset), since GPU work cannot be resumed mid-stage.
+
+A job that ends swaps that record for ``<job_id>.ended.json``, so its result can
+still be downloaded, retried or deleted after a restart. Deleting removes both.
 """
 import os
 import re
@@ -32,6 +34,7 @@ from pydantic import BaseModel
 from core.config import DATA_DIR
 from core import failure, voice_leases
 from core.logging_utils import log_safe
+from core.scrub import scrub_text
 from core.media_types import media_upload_suffix
 from core.path_security import UnsafePath, contained_join, portable_filename, resolve_within
 from core.durable_io import flush_dir, flush_fd
@@ -80,10 +83,17 @@ _jobs: dict = {}                   # job_id → status dict
 # ── Durable queue records ───────────────────────────────────────────────
 
 _RECORD_SUFFIX = ".queued.json"
+_ENDED_SUFFIX = ".ended.json"
 # Settings needed to run a job again; progress and results are rebuilt.
 _RECORD_FIELDS = (
     "id", "filename", "video_path", "langs", "voice_id", "preserve_bg",
     "translation_provider", "created_at", "attempts",
+)
+# What an ended job shows and needs for a download or a retry. The transcript
+# and progress are not kept.
+_ENDED_FIELDS = _RECORD_FIELDS + (
+    "status", "started_at", "finished_at", "error", "docs_topic", "duration",
+    "source_lang", "warnings", "setup_required",
 )
 # Server-generated ids (uuid4 prefix). Anything else in the folder is not ours.
 _JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -94,7 +104,7 @@ def _batch_root() -> str:
     return os.path.realpath(os.path.join(DATA_DIR, "batch"))
 
 
-def _record_path(job_id: str) -> Optional[str]:
+def _record_path(job_id: str, suffix: str = _RECORD_SUFFIX) -> Optional[str]:
     if not _JOB_ID_RE.match(job_id or ""):
         return None
     # Proven inside the batch folder, not only pattern-checked: the id reaches
@@ -102,7 +112,7 @@ def _record_path(job_id: str) -> Optional[str]:
     # is never a link: following one would read, replace or delete its target
     # (inside the folder or out of it) instead of the record.
     root = _batch_root()
-    name = f"{job_id}{_RECORD_SUFFIX}"
+    name = f"{job_id}{suffix}"
     try:
         resolved = str(resolve_within(root, name))
     # resolve() raises RuntimeError on a link loop (Python 3.11) and OSError on
@@ -132,7 +142,7 @@ def _write_record(path: str, record: dict) -> None:
         os.replace(tmp, path)
         tmp = None
         flush_dir(folder)
-    except OSError:
+    except (OSError, TypeError, ValueError):  # a full disk, or a value JSON cannot hold
         logger.warning("Could not save the batch queue record for %s", log_safe(record.get("id")), exc_info=True)
     finally:
         if tmp is not None:
@@ -158,6 +168,38 @@ def _save_record(job: dict) -> None:
         _discard_record(job["id"])
 
 
+def _end_record(job: dict) -> None:
+    """Swap the queue record of a job that ended for one that keeps its result.
+
+    Best-effort, like the queue record. Written first: between the two steps
+    both exist, and an ended record always wins over running the job again.
+    """
+    job_id = job.get("id", "")
+    path = _record_path(job_id, _ENDED_SUFFIX)
+    if path is not None:
+        record = {key: job.get(key) for key in _ENDED_FIELDS}
+        # Names only, like the queue record: no home path, and a moved data
+        # folder still finds them.
+        record["video_path"] = os.path.basename(job.get("video_path") or "")
+        record["error"] = scrub_text(job["error"]) if job.get("error") else None
+        record["outputs"] = {
+            lang: os.path.basename(output) for lang, output in (job.get("outputs") or {}).items()
+        }
+        _write_record(path, record)
+    _discard_record(job_id)
+
+
+def _discard_ended(job_id: str) -> None:
+    path = _record_path(job_id, _ENDED_SUFFIX)
+    if path is None:
+        return
+    try:
+        unlink_if_present(path)
+    except FileCleanupError:
+        logger.warning("Could not remove the batch result record for %s", log_safe(job_id), exc_info=True)
+        _write_record(path, {"id": job_id})  # unusable, so the next start drops it
+
+
 def _discard_record(job_id: str) -> None:
     path = _record_path(job_id)
     if path is None:
@@ -171,8 +213,9 @@ def _discard_record(job_id: str) -> None:
         _write_record(path, {"id": job_id, "finished": True})
 
 
-def _load_records() -> list[dict]:
-    """Saved jobs whose upload still exists, oldest first. Unusable records are removed."""
+def _load_records(suffix: str = _RECORD_SUFFIX) -> list[dict]:
+    """Saved jobs that can still be used, oldest first. Unusable records are removed."""
+    ended = suffix == _ENDED_SUFFIX
     root = _batch_root()
     try:
         names = os.listdir(root)
@@ -180,12 +223,12 @@ def _load_records() -> list[dict]:
         return []
     records = []
     for name in names:
-        if not name.endswith(_RECORD_SUFFIX):
+        if not name.endswith(suffix):
             continue
-        job_id = name[: -len(_RECORD_SUFFIX)]
+        job_id = name[: -len(suffix)]
         if not _JOB_ID_RE.match(job_id):
             continue
-        path = _record_path(job_id)
+        path = _record_path(job_id, suffix)
         if path is None:
             # Not a record we wrote (a link, or a link loop): never follow it,
             # and remove the link itself so it can't come back every start.
@@ -201,20 +244,50 @@ def _load_records() -> list[dict]:
                 record = json.load(handle)
         except (OSError, ValueError):
             record = None
-        record = _usable_record(record, job_id, root)
+        record = (_usable_ended if ended else _usable_record)(record, job_id, root)
         if record is None:
-            _discard_record(job_id)
+            (_discard_ended if ended else _discard_record)(job_id)
             continue
         records.append(record)
     records.sort(key=lambda r: r["created_at"])
     return records
 
 
+def _usable_ended(record, job_id: str, root: str) -> Optional[dict]:
+    """The ended job to list again, or None when nothing of it is left to use."""
+    if not isinstance(record, dict) or record.get("status") not in _TERMINAL:
+        return None
+    outputs = record.pop("outputs", None)
+    folder = os.path.join(root, job_id)
+    found = {}
+    if isinstance(outputs, dict) and not os.path.islink(folder):
+        for lang, name in outputs.items():
+            if not isinstance(name, str) or not name:
+                continue
+            path = os.path.realpath(os.path.join(folder, os.path.basename(name)))
+            if os.path.dirname(path) == folder and os.path.isfile(path):
+                found[lang] = path
+    job = _usable_record(record, job_id, root)
+    if job is None and found:
+        # The upload is only needed for a retry; the results are what matters.
+        job = _usable_record(record, job_id, root, need_upload=False)
+    if job is None or (job["status"] == "done" and not found):
+        return None
+    for key in ("started_at", "finished_at", "duration"):
+        if job.get(key) is not None and not _is_number(job[key]):
+            job[key] = None
+    for key, kind in (("error", str), ("docs_topic", str), ("source_lang", str),
+                      ("warnings", list), ("setup_required", dict)):
+        if not isinstance(job.get(key), kind):
+            job.pop(key, None)
+    return {**job, "error": job.get("error"), "outputs": found, "progress": None}
+
+
 def _is_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def _usable_record(record, job_id: str, root: str) -> Optional[dict]:
+def _usable_record(record, job_id: str, root: str, need_upload: bool = True) -> Optional[dict]:
     """The record with checked, normalised fields, or None to drop only it."""
     if not isinstance(record, dict) or record.get("id") != job_id or record.get("finished"):
         return None
@@ -230,7 +303,7 @@ def _usable_record(record, job_id: str, root: str) -> Optional[dict]:
     if (
         os.path.dirname(video) != root
         or not os.path.basename(video).startswith(job_id)
-        or not os.path.isfile(video)
+        or (need_upload and not os.path.isfile(video))
     ):
         return None
     created_at = record.get("created_at")
@@ -244,7 +317,14 @@ def _usable_record(record, job_id: str, root: str) -> Optional[dict]:
 
 
 async def restore_interrupted_jobs() -> int:
-    """Queue again every job the previous backend did not finish. Returns the count."""
+    """Queue again every job the previous backend did not finish. Returns the count.
+
+    Jobs that had ended are listed again as they were, without running.
+    """
+    for job in await asyncio.to_thread(_load_records, _ENDED_SUFFIX):
+        if job["id"] not in _jobs:
+            _jobs[job["id"]] = job
+            await asyncio.to_thread(_discard_record, job["id"])
     records = await asyncio.to_thread(_load_records)
     restored = 0
     for record in records:
@@ -382,11 +462,12 @@ async def _worker():
                 job["finished_at"] = time.time()
                 logger.error("Batch job %s failed: %s", job_id, e, exc_info=True)
             finally:
+                # Before the job can be deleted, or the record would outlive it.
+                if not shutting_down and job["status"] in ("done", "failed", "cancelled"):
+                    _end_record(job)
                 _processing_job_ids.discard(job_id)
                 if job["status"] == "cancelled":
                     job["retry_ready"] = True
-                if not shutting_down and job["status"] in ("done", "failed", "cancelled"):
-                    _discard_record(job_id)
                 _queue.task_done()
 
 
@@ -1203,7 +1284,7 @@ def cancel_batch_job(job_id: str):
     job["status"] = "cancelled"
     job["retry_ready"] = not was_running
     job["finished_at"] = time.time()
-    _discard_record(job_id)
+    _end_record(job)
     return {"cancelled": True}
 
 
@@ -1299,6 +1380,7 @@ async def _admit_retry(job_id: str, job: dict):
         "attempts": int(job.get("attempts", 1)) + 1,
     })
     await asyncio.to_thread(_save_record, job)
+    await asyncio.to_thread(_discard_ended, job_id)
     _ensure_queue()
     await _queue.put(job_id)
     return {"job_id": job_id, "status": "queued", "queue_position": _queue.qsize()}
@@ -1353,6 +1435,7 @@ def _delete_job_files(job_id: str, job: dict):
             detail="Could not delete the batch output files. Close any app using them and retry.",
         ) from exc
     _discard_record(job_id)
+    _discard_ended(job_id)
     _jobs.pop(job_id, None)
     return {"deleted": True}
 
