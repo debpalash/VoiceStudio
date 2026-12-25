@@ -218,7 +218,8 @@ the editor if the reference is missing or belongs to someone else. You can edit 
 individually. Once the language has a dubbed track, each line’s **Regenerate
 this segment…** button renders that line and keeps the take; the headphones
 audition is not saved, and **Play generated audio** replays a saved take. Open the line’s **More** menu and choose **Choose take for clip export** to
-audition and select a recording. Each cue and language keeps up to four recent takes
+audition and select a recording, or save a single one as a WAV file with its
+**Save as…** button. Each cue and language keeps up to four recent takes
 plus your selection. The choice survives reopening the project. Choose **Follow latest
 render** to export the line’s current render again. **Per-segment clips (.zip)** in
 Export downloads the chosen clips together. Mixed audio and video exports use the
