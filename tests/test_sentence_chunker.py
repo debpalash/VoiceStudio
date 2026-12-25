@@ -127,3 +127,53 @@ def test_short_non_latin_endings_still_flush_immediately(terminator: str) -> Non
     assert chunker.push("Ready 2") == []
     assert chunker.push(terminator) == ["Ready 2" + terminator]
     assert chunker.flush() == []
+
+
+@pytest.mark.parametrize("text", [
+    "Please open the report.pdf file in your folder and read it.",
+    "We just released version 1.2.3 of the desktop app today.",
+    "The settings are stored in the .env file next to the app.",
+])
+@pytest.mark.parametrize("size", [1, 7, 1000])
+def test_period_inside_a_name_is_not_a_sentence_end(text, size):
+    """The text used to come back as "... the report." and "pdf file ..."."""
+    assert _run_case([text[i:i + size] for i in range(0, len(text), size)]) == [text]
+
+
+def test_name_near_the_start_stays_whole_when_the_text_arrives_together():
+    """Token by token, "Learn more at www." still flushes at its period: a short
+    buffer is spoken at once so that replies like "Yes." start without a wait."""
+    text = "Learn more at www.voicestudio.sh or ask in the forum."
+    assert _run_case([text]) == [text]
+
+
+@pytest.mark.parametrize("first, second", [
+    ("What are you doing here?!", "Please leave now."),
+    ("He said \u2018Go home now, my friend.\u2019", "Then he left the room."),
+    ("Er sagte \u201eGeh nach Hause, mein Freund.\u201c", "Dann ging er weg."),
+    ("Il a dit \u00ab\u00a0Rentre chez toi.\u00bb", "Puis il est parti."),
+    ("(I was there with all of them.)", "Then we left the house."),
+    ("She asked, \"Are you coming home?!\"", "Nobody answered her."),
+])
+@pytest.mark.parametrize("size", [1, 7, 1000])
+def test_closing_marks_stay_with_their_sentence(first, second, size):
+    text = f"{first} {second}"
+    assert _run_case([text[i:i + size] for i in range(0, len(text), size)]) == [first, second]
+
+
+def test_opening_quote_starts_the_next_sentence():
+    first, second = "The whole room was silent.", "\u201cGo home now,\u201d he said."
+    assert _run_case([f"{first} {second}"]) == [first, second]
+
+
+def test_missing_space_before_a_capital_still_splits():
+    assert _run_case(["We are finished here.Please leave now."]) == [
+        "We are finished here.", "Please leave now."]
+
+
+def test_space_at_the_end_of_a_token_is_kept_between_words():
+    """The rest after an emitted sentence lost it: "Nobodyanswered her."."""
+    tokens = ["The whole room was silent. ", "Nobody ", "answered ", "her."]
+    assert _run_case(tokens) == ["The whole room was silent.", "Nobody answered her."]
+    tokens = ["The whole room was silent. Nobody ", "answered her."]
+    assert _run_case(tokens) == ["The whole room was silent.", "Nobody answered her."]
