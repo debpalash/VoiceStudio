@@ -104,7 +104,10 @@ async def _auto_transcribe_reference(audio_path: str, vocabulary=None) -> str:
     """
     timeout = _reference_transcribe_timeout()
     try:
-        from services.asr_backend import transcribe_reference
+        from services.asr_backend import asr_enabled, transcribe_reference
+
+        if not asr_enabled():
+            return ""  # nothing will transcribe: leave the TTS model where it is
         from services.model_manager import offload_tts_for_asr, restore_tts_after_asr
 
         # Clone uploads auto-transcribe a reference while the TTS model is
@@ -163,9 +166,16 @@ def _clean_instruct(value: str) -> str:
 
 
 def _clean_description(value: str) -> str:
-    """A user's note about a saved voice (#4701), cleaned by the same rule as
-    Style. Empty clears it. Unlike Style it is never sent to an engine."""
-    return _clean_instruct(value)
+    """A user's note about a saved voice (#4701). Control characters out, as for
+    Style, but the zero-width (non-)joiners stay: Persian and Indic words are
+    misspelled without them, and it is never sent to an engine. Empty clears it."""
+    cleaned = "".join(ch for ch in value if ch.isprintable() or ch in "\n\t\u200c\u200d")
+    return cleaned.strip()[:_MAX_INSTRUCT_CHARS]
+
+
+def imported_description(value) -> str:
+    """The description in an untrusted bundle; anything but text means none."""
+    return _clean_description(value) if isinstance(value, str) else ""
 
 
 class ProfileUpdate(BaseModel):
@@ -1359,6 +1369,11 @@ def _voices_path(filename: str) -> Optional[str]:
     return path
 
 
+# A consent statement is a few seconds of speech; reuse the reference-audio
+# bound from this router so the recording is never read into memory unbounded.
+_MAX_CONSENT_AUDIO_BYTES = _MAX_REF_AUDIO_BYTES
+
+
 @router.post("/profiles/{profile_id}/consent")
 async def record_consent(
     profile_id: str,
@@ -1367,7 +1382,12 @@ async def record_consent(
 ):
     if not consent_text.strip():
         raise HTTPException(status_code=422, detail="consent_text must not be empty")
-    data = await consent_audio.read()
+    data = await consent_audio.read(_MAX_CONSENT_AUDIO_BYTES + 1)
+    if len(data) > _MAX_CONSENT_AUDIO_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="That consent recording is too large. Record the statement again and try again.",
+        )
     if len(data) < _MIN_CONSENT_AUDIO_BYTES:
         raise HTTPException(status_code=422, detail="consent recording is too short")
 
