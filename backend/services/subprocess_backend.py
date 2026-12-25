@@ -59,6 +59,7 @@ import numpy as np
 import torch
 
 from core.contained_subprocess import spawn_owned
+from core.spoken_text import SpokenText
 from services.tts_backend import TTSBackend
 
 logger = logging.getLogger("omnivoice.subprocess_backend")
@@ -474,6 +475,7 @@ class SubprocessBackend(TTSBackend):
         # receive hit its deadline, so a failed ready handshake can say
         # which way it failed (#2026).
         self._stderr_tail: collections.deque = collections.deque(maxlen=_STDERR_TAIL_LINES)
+        self._spoken_text = SpokenText()
         self._last_recv_timed_out = False
         # (process, proof) from the last audio reply: which model files made it.
         self.last_model_proof: Optional[tuple] = None
@@ -1175,6 +1177,8 @@ class SubprocessBackend(TTSBackend):
         body = json.dumps(msg, separators=(",", ":")).encode("utf-8")
         if len(body) > MAX_FRAME_BYTES:
             raise IOError(f"outbound frame too large: {len(body)}")
+        # Before the engine can print anything about it.
+        self._spoken_text.remember(msg)
         try:
             self._proc.stdin.write(struct.pack("!I", len(body)))
             self._proc.stdin.write(body)
@@ -1335,8 +1339,8 @@ class SubprocessBackend(TTSBackend):
     ) -> None:
         """Pump sidecar stderr lines into the parent logger.
 
-        Scrub home paths and secrets before either logging or buffering, then
-        prefix each line with `[<engine_id>]`.
+        Scrub home paths, secrets and the user's own text before either logging
+        or buffering, then prefix each line with `[<engine_id>]`.
         """
         from core.scrub import scrub_text
         # Bound at spawn: a drain thread that starts late must still read
@@ -1351,7 +1355,7 @@ class SubprocessBackend(TTSBackend):
                     line = raw.decode("utf-8", errors="replace").rstrip()
                 except Exception:
                     line = repr(raw)
-                line = scrub_text(line)
+                line = self._spoken_text.hide(scrub_text(line))
                 if line:
                     logger.info("[%s] %s", self.id, line)
                     if tail is not None:
