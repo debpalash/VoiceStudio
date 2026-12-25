@@ -40,6 +40,7 @@ import { PRESETS } from '@shared/utils/constants';
 import { announceModelLicenceRequired } from '@/features/settings/model-license-contract';
 import type { BatchJob } from '@shared/api/batch-types';
 import { BatchJobFailure } from './batch-job-failure';
+import { BatchJobWarnings } from './batch-job-warnings';
 import { enqueueVideos } from './enqueue';
 import { usePendingKeys } from './use-pending-keys';
 import { cachedTtsLanguagesSupported } from '@/lib/language-options';
@@ -494,7 +495,7 @@ const statusAppearance = {
   cancelled: { icon: SquareIcon, className: 'text-[var(--warning-foreground)]' },
 } satisfies Record<BatchJob['status'], { icon: typeof CircleIcon; className: string }>;
 
-function BatchJobCard({
+export function BatchJobCard({
   job,
   acting,
   deleting,
@@ -586,6 +587,7 @@ function BatchJobCard({
         </p>
       )}
       <BatchJobFailure job={job} />
+      <BatchJobWarnings job={job} />
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         {job.status === 'done' &&
           Object.keys(job.outputs || {}).map((lang) => (
