@@ -1,1 +1,1 @@
-The dub page's "Generate" and "Regenerate changed" buttons now say why they are unavailable (#4990)
+The dub page's buttons for generating several languages or only the changed lines now say why they are unavailable (#4990)
