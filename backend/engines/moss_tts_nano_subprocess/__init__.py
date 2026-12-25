@@ -15,6 +15,7 @@ resolves to this class once that venv exists, and to the in-process
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import os
@@ -37,7 +38,8 @@ VENV_ENV_VAR = "OMNIVOICE_MOSS_TTS_NANO_DIR"
 _RETRY_WITHIN_S = 60.0
 # Not worth starting with less time than this left.
 _RETRY_NEEDS_S = 10.0
-# The limit of the second take running on this thread, if one is.
+# While a second take runs on this thread: ``ends_at``, the moment it must be over,
+# waiting included, and ``proc``, the loaded engine process that must speak it.
 _retry = threading.local()
 
 
@@ -109,6 +111,7 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
         """One take, and one more when its length shows the first went wrong."""
         started = time.monotonic()
         first = super().generate(text, **kw)
+        proc = getattr(self, "_proc", None)
         seconds = first.shape[-1] / self.sample_rate
         if not _wrong_length(text, seconds):
             return first
@@ -119,7 +122,7 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
         raise_if_cancelled()
         logger.warning("MOSS-TTS-Nano spoke %.1f s for %d characters; trying once more", seconds, len(text))
         try:
-            _retry.limit_s = limit
+            _retry.ends_at, _retry.proc = time.monotonic() + limit, proc
             second = super().generate(text, **kw)
         except InferenceCancelled:
             raise
@@ -129,13 +132,29 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
             logger.warning("The second take failed (%s); keeping the first", type(exc).__name__)
             return first
         finally:
-            _retry.limit_s = None
+            _retry.ends_at = _retry.proc = None
         expected = max(0.1, sum(_spoken_seconds(text)) / 2)
 
         def off(take) -> float:
             return abs(math.log(max(take.shape[-1] / self.sample_rate, 0.01) / expected))
 
         return second if off(second) < off(first) else first
+
+    @contextlib.contextmanager
+    def _turn(self):
+        if getattr(_retry, "ends_at", None) is None:
+            with super()._turn():
+                yield
+            return
+        # Another request may be speaking; do not wait for it past the limit.
+        if not self._lock.acquire(timeout=max(0.0, _retry.ends_at - time.monotonic())):
+            raise TimeoutError("the engine stayed busy")
+        try:
+            if self._proc is not _retry.proc or self._proc is None or self._proc.poll() is not None:
+                raise RuntimeError("the engine was restarted and would have to load again")
+            yield
+        finally:
+            self._lock.release()
 
     def _second_take_limit(self, text: str, spent: float) -> float:
         """Seconds a second take may use, leaving time to return the first."""
@@ -160,9 +179,12 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
 
     @property
     def recv_timeout_s(self) -> float:
-        limit = getattr(_retry, "limit_s", None)
-        if limit is not None:
-            return limit
+        ends_at = getattr(_retry, "ends_at", None)
+        if ends_at is not None:
+            left = ends_at - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("no time left for a second take")
+            return left
         # A cold load downloads the model and its audio tokenizer; the sidecar
         # heartbeats progress frames meanwhile, and each re-arms this deadline.
         try:

@@ -156,3 +156,30 @@ def test_cancelling_a_running_second_take_returns_no_sound(stuck):
     with scope.activate(), pytest.raises(InferenceCancelled):
         engine.generate(SHORT, language="en")
     assert second.exists()
+
+
+@pytest.mark.parametrize("what", ["busy", "restarted"])
+def test_an_engine_that_is_busy_or_was_restarted_is_not_asked_again(stuck, monkeypatch, what):
+    engine, second = stuck
+    real, held = engine._second_take_limit, []
+
+    def limit(*args):
+        # Between the takes another request gets its turn, or ends the engine.
+        if what == "busy":
+            held.append(engine._lock.acquire(timeout=5))
+            return 1.0
+        engine._proc.kill()
+        engine._proc.wait(timeout=10)
+        return real(*args)
+
+    monkeypatch.setattr(engine, "_second_take_limit", limit)
+    monkeypatch.setattr(nano, "_RETRY_NEEDS_S", 0.5)
+    spawned = []
+    monkeypatch.setattr(engine, "_spawn", lambda spawn=engine._spawn: (spawned.append(1), spawn())[1])
+    try:
+        audio = engine.generate(SHORT, language="en")
+    finally:
+        if held:
+            engine._lock.release()
+    assert audio.shape[-1] == int(11.5 * 48_000)
+    assert len(spawned) == 1 and not second.exists()
