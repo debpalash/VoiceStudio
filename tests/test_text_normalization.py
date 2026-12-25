@@ -777,6 +777,8 @@ def test_first_of_the_month_is_an_ordinal(language, raw, expected):
     ("Portuguese", "na 3ª-feira", "na terça-feira"),
     ("Portuguese", "na 3ª feira", "na terça feira"),
     ("Portuguese", "toda 3ª.", "toda 3ª."),
+    ("Portuguese", "na 3ª que vem", "na 3ª que vem"),
+    ("Portuguese", "na 3ª passada", "na 3ª passada"),
     # "º" and "°" without a period may be degrees.
     ("Spanish", "a 30º a la sombra", "a 30º a la sombra"),
     ("Portuguese", "faz 20º C", "faz 20º C"),

@@ -784,9 +784,12 @@ _ORDINAL_MARK_RE = {
 # Spanish drops the last vowel before a masculine noun ("primer lugar").
 _ES_SHORT_ORDINAL_RE = re.compile(r"[^\S\n]+(?:" + _ORDINAL_NOUNS["es"] + r")(?!\w)")
 # "3ª" is also short for the weekday "terça", unlike the other days, whose short
-# form is the plain ordinal ("de 2ª a 6ª").
+# form is the plain ordinal ("de 2ª a 6ª"), so on its own it is left as written
+# and it is only "terceira" before one of these nouns.
 _PT_WEEKDAY_RE = re.compile(r"(?:-|[^\S\n]+)feira(?!\w)", re.IGNORECASE)
-_PT_COUNTED_RE = re.compile(r"[^\S\n]+(?!(?:e|a|à|às|ou|até|de|das?)(?!\w))[^\W\d_]", re.IGNORECASE)
+_PT_THIRD_RE = re.compile(
+    r"[^\S\n]+(?:vez|edição|série|temporada|etapa|fase|parte|classe|turma|divisão|pessoa"
+    r"|geração|posição|colocação|rodada|guerra|idade|via)(?!\w)", re.IGNORECASE)
 # The integer rule must not speak the number and leave the mark ("cien.º").
 _DOTTED_ORDINAL_RE = re.compile(r"\.(?:[ºª]|er(?!\w))")
 # num2words' own forms are misspelled ("décimoprimero", "quadragésimo").
@@ -1064,7 +1067,7 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         if lang == "pt" and n == 3 and feminine:
             if _PT_WEEKDAY_RE.match(m.string, m.end()):
                 return "terça"
-            if not _PT_COUNTED_RE.match(m.string, m.end()):
+            if not _PT_THIRD_RE.match(m.string, m.end()):
                 return m.group(0)
         spoken = num2words(n, lang=lang, to="ordinal")
         if lang == "es":
