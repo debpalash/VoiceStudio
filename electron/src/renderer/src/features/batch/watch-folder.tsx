@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FolderOpenIcon, PauseIcon, PlayIcon, XIcon } from 'lucide-react';
+import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { Button } from '@/components/ui/button';
 import { getBridge } from '@/components/bridge';
 import { PipelineFailure } from '@/components/pipeline-failure';
@@ -186,15 +187,26 @@ export function WatchFolder({
           </div>
         </>
       ) : (
-        <Button
-          variant="ghost"
-          className="w-full justify-start"
-          disabled={starting || disabled || !langs.length}
-          onClick={() => void start()}
+        <DisabledReason
+          className="w-full"
+          reason={firstReason([
+            [Boolean(disabled), t('engines.none_ready_title')],
+            [!langs.length, t('disabledReason.languages_required')],
+          ])}
         >
-          <FolderOpenIcon />
-          {t(starting ? 'common.loading' : 'batch.watch_folder')}
-        </Button>
+          {(describedBy) => (
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              disabled={starting || disabled || !langs.length}
+              aria-describedby={describedBy}
+              onClick={() => void start()}
+            >
+              <FolderOpenIcon />
+              {t(starting ? 'common.loading' : 'batch.watch_folder')}
+            </Button>
+          )}
+        </DisabledReason>
       )}
       {error && (
         <PipelineFailure fallback={error} onDismiss={() => setError('')} className="text-xs" />
