@@ -11,6 +11,7 @@ import {
   AudioLinesIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,6 +48,7 @@ export function GlossaryPanel({
   onClose,
 }: GlossaryPanelProps) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const [terms, setTerms] = useState<GlossaryTerm[]>([]);
   const [draft, setDraft] = useState(emptyDraft);
   const [editing, setEditing] = useState<string | null>(null);
@@ -298,14 +300,14 @@ export function GlossaryPanel({
         >
           <Input
             aria-label={t('glossary.source')}
-            placeholder={t('glossary.source_placeholder', { lang: sourceLang || 'auto' })}
+            placeholder={t('glossary.source_placeholder', { lang: languageName(sourceLang || 'auto') })}
             value={draft.source}
             disabled={disabled}
             onChange={(event) => setDraft({ ...draft, source: event.target.value })}
           />
           <Input
             aria-label={t('glossary.target')}
-            placeholder={t('glossary.target_placeholder', { lang: targetLang })}
+            placeholder={t('glossary.target_placeholder', { lang: languageName(targetLang) })}
             value={draft.target}
             disabled={disabled}
             onChange={(event) => setDraft({ ...draft, target: event.target.value })}

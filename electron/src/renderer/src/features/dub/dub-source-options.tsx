@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { TRANSLATION_TARGET_LABELS } from '@/lib/translation-targets';
 import { cn } from '@/lib/utils';
@@ -19,6 +20,7 @@ interface Props {
 
 export function DubSourceOptions({ session, selected, locked, sourceName, speakersRow, subtitleFields }: Props) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const { media, captions, step, separateBackground, narrationWanted } = selected;
   const option = (
     name: string,
@@ -126,7 +128,7 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
                 'srtLanguage',
                 false,
                 false,
-                t('dub.flow_srt_original', { language: sourceName }),
+                t('dub.flow_srt_original', { language: languageName(sourceName) }),
                 t('dub.srt_source_hint'),
                 () => setDubInputSelection({ subtitlesInTarget: false, srtLanguageChosen: true }),
               )}
@@ -134,8 +136,8 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
                 'srtLanguage',
                 true,
                 false,
-                t('dub.flow_srt_target', { language: session.target }),
-                t('dub.srt_target_hint', { language: session.target }),
+                t('dub.flow_srt_target', { language: languageName(session.target) }),
+                t('dub.srt_target_hint', { language: languageName(session.target) }),
                 () => setDubInputSelection({ subtitlesInTarget: true, srtLanguageChosen: true }),
               )}
             </>

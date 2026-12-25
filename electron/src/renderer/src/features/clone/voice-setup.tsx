@@ -3,6 +3,7 @@ import { ArrowLeftIcon, CheckIcon, PencilIcon, SearchIcon } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { useProfiles } from '@/hooks/use-profiles';
 import { DEMO_PROFILE_ID } from '@/hooks/use-clone-demo';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,7 @@ function VoiceCard({
   onChoose: (profile: Profile) => void;
 }) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const photo = useProfileImageSave(profile);
   const language = profile.language === 'Auto' ? null : profile.language;
   const hasFile = (event: DragEvent) => Array.from(event.dataTransfer.types).includes('Files');
@@ -102,7 +104,9 @@ function VoiceCard({
           )}
         </span>
         {language && (
-          <span className="mt-0.5 block truncate text-sm text-muted-foreground">{language}</span>
+          <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+            {languageName(language)}
+          </span>
         )}
       </span>
       <Button

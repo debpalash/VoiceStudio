@@ -26,6 +26,7 @@ import { WatchFolder } from './watch-folder';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { UploadIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
@@ -53,6 +54,7 @@ const exportKey = (job: BatchJob, lang: string) => `${job.id}:${lang}`;
 
 export function BatchPage() {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const client = useQueryClient();
   const profiles = useProfiles();
   const ttsBlocker = useTtsReadiness('batch');
@@ -333,7 +335,7 @@ export function BatchPage() {
                   disabled={busy}
                   onClick={() => setLangs((current) => current.filter((item) => item !== lang))}
                 >
-                  {lang}
+                  {languageName(lang)}
                   <XIcon />
                 </Button>
               ))}

@@ -164,3 +164,17 @@ export function languageOptions(
     return option;
   });
 }
+
+/** The app keeps languages by English name or code; this is the one to show. */
+export function languageDisplayName(language: string, locale: string): string {
+  if (languageCode(language)) return languageOptions([language], locale, language)[0].label;
+  if (!/^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(language)) return language;
+  try {
+    return (
+      new Intl.DisplayNames([locale, 'en'], { type: 'language', fallback: 'none' }).of(language) ||
+      language
+    );
+  } catch {
+    return language;
+  }
+}
