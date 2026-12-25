@@ -84,6 +84,16 @@ it('lists a line the translator copied instead of translating', () => {
   expect(lists.untranslated.map((item) => item.segment.id)).toEqual(['copied']);
 });
 
+it.each([
+  ['ar', 'أغلقت المكتبة أبوابها مبكرا هذا المساء'],
+  ['he', 'הספרייה נסגרה מוקדם מאוד הערב הזה'],
+  ['hi', 'पुस्तकालय आज शाम बहुत जल्दी बंद हो गया'],
+])('lists a copied line in %s, which has no capital letters', (from, text) => {
+  const row = line('a', 0, { text, text_original: text, translations: { es: text } });
+  const lists = reviewItems(session([row], { sourceLang: from } as Partial<DubSession>), 'es', {});
+  expect(lists.untranslated).toHaveLength(1);
+});
+
 it('does not doubt languages that really share phrases', () => {
   const same = 'on je danas došao kući rano';
   const row = line('a', 0, { text: same, text_original: same, translations: { sr: same } });

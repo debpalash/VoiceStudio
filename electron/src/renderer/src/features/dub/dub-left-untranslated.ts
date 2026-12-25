@@ -31,8 +31,9 @@ export function leftUntranslated(
   const result = words(translated);
   return result.some((_, start) => {
     const run = result.slice(start, start + RUN);
-    // Mostly lower-case, so a name kept as it is does not count.
-    const plain = run.filter((word) => /^\p{Ll}/u.test(word)).length;
+    // Mostly uncapitalised, so a name kept as it is does not count. Scripts
+    // without capitals (Arabic, Hebrew, Hindi) always qualify.
+    const plain = run.filter((word) => /^(?![\p{Lu}\p{Lt}])\p{L}/u.test(word)).length;
     return (
       run.length === RUN && plain >= 3 && original.includes(` ${run.join(' ').toLowerCase()} `)
     );
