@@ -1222,6 +1222,13 @@ async def _phase_b(app: FastAPI) -> None:
         sweep_retired_voice_files()
     except Exception:
         logger.exception("Startup retired-voice sweep failed (non-fatal).")
+    try:
+        from services.temp_voice_copies import sweep_leftover_voice_copies
+
+        if leftovers := sweep_leftover_voice_copies():
+            logger.info("Startup: removed %d leftover temporary voice file(s).", leftovers)
+    except Exception:
+        logger.exception("Startup temporary-voice sweep failed (non-fatal).")
     # #2279: note the voices root in the longform cache before anything can
     # move the data dir, so legacy-keyed chapters stay findable after a move.
     from services.longform_render import record_startup_voices_root
@@ -1783,7 +1790,17 @@ def prepare_deliberate_shutdown_during_startup(request: Request):
 
     check_admin(request)
     diagnostic_reports.prepare_shutdown()
-    return {"prepared": run_sentinel.clear_sentinel()}
+    prepared = run_sentinel.clear_sentinel()
+    # Not imported here: a quit during startup must not wait for the ML stack,
+    # and nothing was copied if it never loaded.
+    tts = sys.modules.get("services.tts_backend")
+    delete_copies = getattr(tts, "delete_prepared_refs", None)  # None while importing
+    if delete_copies is not None:
+        try:
+            delete_copies()
+        except Exception:
+            logger.warning("Temporary voice copies were not removed at quit", exc_info=True)
+    return {"prepared": prepared}
 
 
 @app.get("/docs", include_in_schema=False)
