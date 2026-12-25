@@ -12,9 +12,9 @@ const RUN = 5;
 const base = (code: string) => code.toLowerCase().split(/[-_]/)[0];
 const words = (text: string) => text.match(/[\p{L}\p{M}\p{N}'’]+/gu) ?? [];
 
-/** A kept name or title: at least half its words start with a capital. */
+/** A kept name, title or number: at most half are words without a capital. */
 const readsAsTitle = (shared: string[]) =>
-  shared.filter((word) => /^[\p{Lu}\p{Lt}]/u.test(word)).length * 2 >= shared.length;
+  shared.filter((word) => /^(?![\p{Lu}\p{Lt}])\p{L}/u.test(word)).length * 2 <= shared.length;
 
 /**
  * True when a "translation" still carries a stretch of the source.

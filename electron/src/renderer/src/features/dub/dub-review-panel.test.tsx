@@ -105,6 +105,14 @@ it('does not take a copied sentence that ends in a name for a title', () => {
   expect(reviewItems(session([row]), 'es', {}).untranslated).toHaveLength(1);
 });
 
+it.each([
+  ['I watched Friday the 13th Part 2 yesterday.', 'Vi Friday the 13th Part 2 ayer.'],
+  ['Count: 10, 20, 30, 40, 50.', 'Cuenta: 10, 20, 30, 40, 50.'],
+])('accepts numbers that stay the same: %s', (source, es) => {
+  const row = line('a', 0, { text: es, text_original: source, translations: { es } });
+  expect(reviewItems(session([row]), 'es', {}).untranslated).toEqual([]);
+});
+
 it('finds a copied stretch that starts inside a shorter match', () => {
   const text = 'The train is coming very soon.';
   const row = line('a', 0, {
