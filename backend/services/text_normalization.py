@@ -740,6 +740,26 @@ _DATE_MONTH_RE = {
     code: re.compile(r"\.\s+(?:" + months + r")(?![^\W_])", re.IGNORECASE)
     for code, months in _DATE_MONTHS.items()
 }
+# French and Italian count the days of a month with cardinals, except the first:
+# "le 1 mai" is "le premier mai" and "il 1 maggio" is "il primo maggio". A range
+# may share the month ("du 1 au 3 mai"). Only on one line, so a heading's number
+# is not joined to the next line ("Chapitre 1\nMars ..."). An elided article
+# ("l'1 maggio") goes with "uno", so it is left to the integer rule.
+_FIRST_OF_MONTH_RE = {
+    code: re.compile(
+        r"(?<![\w.,:/$%*+-])(?<!\w['\u2019])(1)" + mark + r"(?=[^\S\n]+"
+        r"(?:" + joiner + r"[^\S\n]+(?:[12]?\d|3[01])[^\S\n]+)?(?:" + months + r")(?!\w))",
+        re.IGNORECASE,
+    )
+    for code, mark, joiner, months in (
+        ("fr", r"(?:er)?", r"(?:au|et)",
+         r"janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre"),
+        ("it", r"[°º]?", r"(?:al|e)",
+         r"gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre"
+         r"|novembre|dicembre"),
+    )
+}
+_FIRST_WORD = {"fr": "premier", "it": "primo"}
 # Space-grouped thousands ("1 234", "10 000", "1 234,5", "12 500 %") in the
 # locales that also group with a period. The run is kept as written, like
 # "1,000" in English; without this the percent and integer rules read the
@@ -1000,6 +1020,10 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
             return _spoken_decimal(whole, fraction)
 
         text = _DECIMAL_RE.sub(lambda m: _safe(m, _decimal), text)
+
+    if lang in _FIRST_OF_MONTH_RE:
+        text = _FIRST_OF_MONTH_RE[lang].sub(
+            lambda m: _safe(m, lambda _: _FIRST_WORD[lang]), text)
 
     month_re = _DATE_MONTH_RE.get(lang)
     grouped = _grouped_spans(text, lang)
