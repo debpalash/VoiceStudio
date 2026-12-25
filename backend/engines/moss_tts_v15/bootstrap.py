@@ -38,7 +38,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from engines._venv_probe import ProbeResult, log_safe, uv_venv_argv, venv_can_import
+from engines._venv_probe import ProbeResult, log_safe, run_setup_command, uv_venv_argv, venv_can_import
 
 logger = logging.getLogger("omnivoice.moss_tts_v15.bootstrap")
 
@@ -256,11 +256,9 @@ def _bootstrap_engines_venv(clone_dir: Path) -> Path:
     )
 
     try:
-        subprocess.run(
+        run_setup_command(
             uv_venv_argv(uv, _ENGINES_VENV_DIR),
-            check=True,
-            timeout=_UV_VENV_TIMEOUT_S,
-            capture_output=True,
+            engine="MOSS-TTS 1.5", timeout=_UV_VENV_TIMEOUT_S,
             env=_uv_env(),
         )
     except subprocess.CalledProcessError as exc:
@@ -273,7 +271,7 @@ def _bootstrap_engines_venv(clone_dir: Path) -> Path:
 
     python_path = _venv_python_path(_ENGINES_VENV_DIR)
     try:
-        subprocess.run(
+        run_setup_command(
             [
                 uv, "pip", "install",
                 "--python", str(python_path),
@@ -286,9 +284,7 @@ def _bootstrap_engines_venv(clone_dir: Path) -> Path:
                 # any host (core.torch_indexes).
                 *UV_PIP_CU128_ARGS,
             ],
-            check=True,
-            timeout=_UV_PIP_INSTALL_TIMEOUT_S,
-            capture_output=True,
+            engine="MOSS-TTS 1.5", timeout=_UV_PIP_INSTALL_TIMEOUT_S,
             env=_uv_env(),
         )
     except subprocess.CalledProcessError as exc:
