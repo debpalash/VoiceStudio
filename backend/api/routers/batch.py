@@ -40,6 +40,7 @@ from core.path_security import UnsafePath, contained_join, portable_filename, re
 from core.durable_io import flush_dir, flush_fd
 from core.file_cleanup import FileCleanupError, unlink_if_present
 from services.inference_cancellation import InferenceCancelled
+from services.left_untranslated import left_untranslated
 from services.dub_batching import (
     BATCH_WIDTH_ENV,
     batch_timeout_s as _batch_timeout_s,
@@ -856,6 +857,13 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                 {**segment, "text": rows[str(segment["id"])]["text"]}
                 for segment in segments
             ]
+            job.setdefault("warnings", []).extend(
+                f"Segment {i + 1} of the {target_lang} track may not be translated: "
+                "it still contains the original words"
+                for i, (segment, spoken) in enumerate(zip(segments, translated_segments))
+                if left_untranslated(segment.get("text") or "", spoken["text"] or "",
+                                     source_lang, target_lang)
+            )
 
         if job["status"] == "cancelled":
             return

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { BatchJob } from '@shared/api/batch-types';
 
-/** A finished job that is not whole: each line the backend had to leave silent. */
+/** A finished job that is not whole: each line left silent or not translated. */
 export function BatchJobWarnings({ job }: { job: BatchJob }) {
   const { t } = useTranslation();
   if (job.status !== 'done' || !job.warnings?.length) return null;
