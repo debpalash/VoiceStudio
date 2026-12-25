@@ -107,6 +107,31 @@ class TestKaraokeTags:
         assert "Hello" not in script
         assert "{\\kf100}Hallo {\\kf100}Welt" in script
 
+    @pytest.mark.parametrize("text, words, expected", [
+        # Chinese and Thai are written unspaced; every word keeps its own time.
+        ("\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002",
+         ["\u4eca\u5929", "\u5929\u6c14", "\u5f88\u597d\u3002"],
+         "{\\kf20}\u4eca\u5929{\\kf30}\u5929\u6c14{\\kf150}\u5f88\u597d\u3002"),
+        ("\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35\u0e04\u0e23\u0e31\u0e1a\u0e04\u0e38\u0e13",
+         ["\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35", "\u0e04\u0e23\u0e31\u0e1a", "\u0e04\u0e38\u0e13"],
+         "{\\kf20}\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35{\\kf30}\u0e04\u0e23\u0e31\u0e1a{\\kf150}\u0e04\u0e38\u0e13"),
+        # Mixed scripts: only the spaces in the display text are drawn.
+        ("\u6211\u7528 iPhone", ["\u6211", "\u7528", "iPhone"],
+         "{\\kf20}\u6211{\\kf30}\u7528 {\\kf150}iPhone"),
+    ])
+    def test_unspaced_scripts_use_persisted_words(self, text, words, expected):
+        times = [0.0, 0.2, 0.5, 2.0]
+        cue = {"start": 0.0, "end": 2.0, "text": text,
+               "words": [{"text": w, "start": times[i], "end": times[i + 1]}
+                         for i, w in enumerate(words)]}
+        assert build_ass([cue]).splitlines()[-1].endswith("," + expected)
+
+    def test_words_missing_the_end_of_the_text_fall_back_to_even_split(self):
+        cue = {"start": 0.0, "end": 3.0, "text": "one two three",
+               "words": [{"text": "one", "start": 0.0, "end": 0.2},
+                         {"text": "two", "start": 0.2, "end": 0.4}]}
+        assert "{\\kf100}one {\\kf100}two {\\kf100}three" in build_ass([cue])
+
     def test_malformed_words_fall_back_to_even_split(self):
         cue = {"start": 0.0, "end": 1.0, "text": "Hi there",
                "words": [{"text": "Hi"}, {"text": "there", "start": "x", "end": None}]}
