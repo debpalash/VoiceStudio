@@ -803,6 +803,7 @@ def test_first_of_the_month_is_an_ordinal(language, raw, expected):
     ("Spanish", "del 1.º -2.º", "del 1.º -2.º"),
     ("Spanish", "1.º–2° lugar", "1.º–2° lugar"),
     ("Portuguese", "da 1ª- 2ª", "da 1ª- 2ª"),
+    ("Italian", "2.º–1º maggio", "2.º–1º maggio"),
     ("Spanish", "del 1.º – 2.º", "del primero – segundo"),
     ("Spanish", "quedó 1.º - 2.ª vez", "quedó primero - segunda vez"),
     ("Spanish", "[voice:1.º] 1.º", "[voice:1.º] primero"),

@@ -1067,12 +1067,13 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
 
         text = _DECIMAL_RE.sub(lambda m: _safe(m, _decimal), text)
 
-    if lang in _FIRST_OF_MONTH_RE:
-        text = _FIRST_OF_MONTH_RE[lang].sub(
-            lambda m: _safe(m, lambda _: _FIRST_WORD[lang]), text)
-
     def _ends_ordinal_range(m: re.Match) -> bool:
         return bool(_ORDINAL_RANGE_RE.search(m.string[max(0, m.start() - 8):m.start()]))
+
+    if lang in _FIRST_OF_MONTH_RE:
+        text = _FIRST_OF_MONTH_RE[lang].sub(
+            lambda m: m.group(0) if _ends_ordinal_range(m)
+            else _safe(m, lambda _: _FIRST_WORD[lang]), text)
 
     def _marked_ordinal(m: re.Match) -> str:
         n = int(m.group(1))

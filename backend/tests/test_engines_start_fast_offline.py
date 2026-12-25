@@ -86,6 +86,30 @@ def test_the_retry_is_for_that_start_only(engine, monkeypatch):
     assert engine.generate("hello").shape[-1] == 10
 
 
+def test_a_loaded_engine_is_kept_when_a_later_request_fails(engine, monkeypatch):
+    _internet(monkeypatch, working=False)
+    engine.generate("hello")
+    loaded = engine._proc
+    with pytest.raises(RuntimeError, match="offline mode"):
+        engine.generate("always fails")
+    assert engine._proc is loaded
+
+
+def test_a_retry_that_never_started_is_forgotten(engine, monkeypatch):
+    _internet(monkeypatch, working=False)
+    spawn = type(engine)._spawn
+
+    def refuse_the_retry(self):
+        if getattr(self, "_retry_with_hub", False):
+            raise RuntimeError("licence no longer accepted")
+        return spawn(self)
+
+    monkeypatch.setattr(type(engine), "_spawn", refuse_the_retry)
+    with pytest.raises(RuntimeError, match="licence"):
+        engine.generate("needs a file")
+    assert engine.generate("hello").shape[-1] == 10
+
+
 def test_a_working_mirror_is_still_tried_after_the_offline_start(engine, monkeypatch):
     _internet(monkeypatch, working=False)
     asked = []

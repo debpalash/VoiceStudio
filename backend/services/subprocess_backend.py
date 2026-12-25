@@ -1121,6 +1121,7 @@ class SubprocessBackend(TTSBackend):
                 raise TimeoutError("timed out waiting for a free GPU worker")
             with self._lock:
                 offline_retried = endpoint_retried = False
+                self._retry_with_hub = False  # an abandoned retry may have left it set
                 while True:
                     self._validate_generate_authorization()
                     self._spawn()
@@ -1194,6 +1195,8 @@ class SubprocessBackend(TTSBackend):
                         continue
                     break
                 if reply.get("op") == "audio":
+                    # Loaded: a later error is about its request, not a missing file.
+                    self._offline_proc = None
                     # Under the lock, so replies record their proof in order.
                     self.last_model_proof = (proc, reply.get("model_proof"))
             if reply.get("op") == "error":
