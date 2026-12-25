@@ -24,6 +24,7 @@ import threading
 import time
 import asyncio
 import logging
+from collections import Counter
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Form
@@ -328,6 +329,15 @@ def _usable_ended(record, job_id: str, root: str) -> Optional[dict]:
     return {**job, "error": job.get("error"), "outputs": found, "progress": None}
 
 
+def _translation_failure(provider: str, reasons: list[str], returned: int, total: int) -> str:
+    """How many lines a translator failed on, and why: its most common reason."""
+    if not reasons:
+        return f"{provider} translation failed: it returned {returned} of {total} lines"
+    reason, _ = Counter(" ".join(r.split())[:300] for r in reasons).most_common(1)[0]
+    text = f"{provider} translation failed for {len(reasons)} of {total} lines"
+    return f"{text}: {reason}" if reason else text
+
+
 def _flag_line(job: dict, kind: str, segment: int, total: int, lang: str, detail: str) -> None:
     """Report one line of a finished track: as fields, which the app puts into
     the user's language, and as a sentence for the API and "More info"."""
@@ -526,7 +536,10 @@ async def _worker():
                 job["error"] = failed["reason"]
                 # Lets the client show its localized message for a known class
                 # (e.g. NO_AUDIO_TRACK) while `error` keeps the English reason.
-                job["docs_topic"] = failed["docs_topic"] or None
+                # A batch reads local files, so a dropped connection was never a
+                # video download, whatever its wording.
+                topic = failed["docs_topic"]
+                job["docs_topic"] = topic if topic and topic != "VIDEO_DOWNLOAD_NETWORK" else None
                 from services.model_acceptance import ModelLicenceNotAccepted
                 if isinstance(e, ModelLicenceNotAccepted):
                     # Typed, like argos_packs: the client offers acceptance (#2689).
@@ -872,10 +885,8 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
             }
             failed = [row for row in rows.values() if row.get("error")]
             if failed or len(rows) != len(segments):
-                raise RuntimeError(
-                    f"{provider} translation failed for "
-                    f"{len(failed) or len(segments) - len(rows)} segment(s)"
-                )
+                raise RuntimeError(_translation_failure(
+                    provider, [str(row["error"]) for row in failed], len(rows), len(segments)))
             translated_segments = [
                 {**segment, "text": rows[str(segment["id"])]["text"]}
                 for segment in segments

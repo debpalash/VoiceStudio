@@ -152,6 +152,50 @@ def test_a_line_the_translator_copied_is_reported(translate_module, batch_env, f
 
 
 @pytest.mark.usefixtures("asr_model_installed")
+@pytest.mark.parametrize("errors, message, topic", [
+    # The most common reason is the one to act on.
+    (["429 Too Many Requests", "empty translation", "429 Too Many Requests", None],
+     "testmt translation failed for 3 of 4 lines: 429 Too Many Requests", None),
+    (["[Errno 28] No space left on device", None, None, None],
+     "testmt translation failed for 1 of 4 lines: [Errno 28] No space left on device", "DISK_FULL"),
+    # Its general advice is about downloading a video, which a batch never does.
+    (["Read timed out."] * 4, "testmt translation failed for 4 of 4 lines: Read timed out.", None),
+    ([None, None], "testmt translation failed: it returned 2 of 4 lines", None),
+])
+def test_a_failed_translation_says_why(
+    translate_module, batch_env, fake_engine, monkeypatch, errors, message, topic,
+):
+    batch, make_job = batch_env
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "fake-norm-route")
+
+    async def transcript(*_a, **_k):
+        return ([dict(id=str(i), start=float(i), end=float(i + 1), text=f"line {i}")
+                 for i in range(4)], "en")
+
+    async def translate(request):
+        return {"translated": [
+            {"id": str(i), "text": f"linea {i}", **({"error": error} if error else {})}
+            for i, error in enumerate(errors)
+        ]}
+
+    monkeypatch.setattr("services.asr_backend.run_transcribe_guarded", transcript)
+    monkeypatch.setattr(translate_module, "dub_translate", translate)
+    job = make_job("no-translation")
+    job.update(langs=["es"], translation_provider="testmt")
+    monkeypatch.setitem(batch._jobs, job["id"], job)
+
+    async def run_worker():
+        monkeypatch.setattr(batch, "_queue", asyncio.Queue())
+        batch._queue.put_nowait(job["id"])
+        worker = asyncio.create_task(batch._worker())
+        await asyncio.wait_for(batch._queue.join(), 60)
+        worker.cancel()
+
+    asyncio.run(run_worker())
+    assert (job["status"], job["error"], job["docs_topic"]) == ("failed", message, topic)
+
+
+@pytest.mark.usefixtures("asr_model_installed")
 @pytest.mark.parametrize("speech_s, flagged", [(1.6, ["cut"]), (0.8, []), (1.2, []), (0, [])])
 def test_speech_cut_off_at_the_end_of_its_place_is_reported(
     batch_env, fake_engine, monkeypatch, speech_s, flagged,
