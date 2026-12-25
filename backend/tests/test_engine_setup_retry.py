@@ -52,6 +52,29 @@ def test_setup_continues_after_an_interrupted_one(engine, tmp_path, monkeypatch)
     assert downloaded.exists(), "finished downloads were thrown away"
 
 
+@pytest.mark.parametrize("step", ["venv", "pip"])
+@pytest.mark.parametrize("engine", ENGINES)
+def test_setup_that_runs_out_of_time_says_to_try_again(engine, step, tmp_path, monkeypatch):
+    bootstrap = importlib.import_module(f"engines.{engine}.bootstrap")
+    clone = tmp_path / "clone"
+    clone.mkdir()
+    (clone / "requirements.txt").write_text("")
+
+    def run(cmd, **kw):
+        if cmd[1] == step:
+            raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+        return subprocess.CompletedProcess(cmd, 0, b"", b"")
+
+    monkeypatch.setattr(bootstrap, "_ENGINES_VENV_DIR", tmp_path / ".venv")
+    monkeypatch.setattr(bootstrap, "_locate_uv", lambda: "uv")
+    monkeypatch.setattr(bootstrap, "_uv_env", lambda: None)
+    monkeypatch.setattr(bootstrap.subprocess, "run", run)
+
+    with pytest.raises(RuntimeError, match=r"stopped after \d+ minutes.*try again") as error:
+        bootstrap._bootstrap_engines_venv(clone)
+    assert str(clone) not in str(error.value), "the message should not be a raw command line"
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows file ownership")
 def test_a_folder_made_by_this_process_counts_as_ours(tmp_path):
     """Run as administrator, Windows gives new files to the Administrators group."""
