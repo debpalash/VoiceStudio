@@ -516,6 +516,32 @@ async def test_a_failed_google_request_never_logs_the_sentence(monkeypatch, capl
     assert 'secret' not in caplog.text
 
 
+@pytest.mark.parametrize("status, cause", [
+    (401, "auth"), (403, "auth"), (429, "rate_limit"), (456, "quota"), (503, "error"),
+])
+def test_a_paid_provider_refusal_names_its_cause(status, cause):
+    from core.public_errors import translation_cause_detail, translation_failure_cause
+    from services.translation_apis import TranslationProviderError
+
+    error = TranslationProviderError("deepl", status, "My secret line")
+    assert translation_failure_cause(error) == cause
+    assert "secret" not in translation_cause_detail(cause)
+
+
+@pytest.mark.asyncio
+async def test_the_cause_survives_the_polished_qualities():
+    import asyncio
+
+    from api.routers import dub_translate
+
+    row = {"id": "s1", "text": "hi", "error": "APIConnectionError: x", "error_cause": "network"}
+    req = _FakeReq(segments=[_FakeSeg("s1", "hi")], target_lang="de", provider="openai", source_lang="en")
+    req.quality = "cinematic"
+    result = await dub_translate._maybe_cinematic(
+        [row], req, "en", asyncio.get_running_loop(), already_llm=True)
+    assert result["translated"][0]["error_cause"] == "network"
+
+
 @pytest.mark.asyncio
 async def test_google_rejects_http_200_error_page(monkeypatch):
     """Provider error HTML must never replace the user's transcript."""

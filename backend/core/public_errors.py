@@ -9,6 +9,7 @@ _PROVIDER_DETAILS = {
     "auth": "Authentication failed. Check the provider API key.",
     "not_found": "Provider or model not found. Check the model and Base URL.",
     "rate_limit": "The provider rate limit was reached. Try again later.",
+    "quota": "The provider's quota is used up. Wait for it to reset or raise the plan limit.",
     "network": "The provider could not be reached. Check the connection and Base URL.",
     "config": "Configure the provider before using it.",
     "error": "The provider request failed. Try again.",
@@ -64,7 +65,8 @@ _PROVIDER_KIND_BY_NAME = {
     ), "network"),
     **dict.fromkeys(("AuthenticationError", "AuthorizationException"), "auth"),
     "NotFoundError": "not_found",
-    **dict.fromkeys(("RateLimitError", "TooManyRequests", "QuotaExceededException"), "rate_limit"),
+    **dict.fromkeys(("RateLimitError", "TooManyRequests"), "rate_limit"),
+    "QuotaExceededException": "quota",
 }
 
 
@@ -77,7 +79,10 @@ def provider_failure_kind(error: BaseException) -> str:
     from urllib.error import HTTPError
 
     status = error.code if isinstance(error, HTTPError) else getattr(error, "status_code", None)
-    by_status = {401: "auth", 403: "auth", 404: "not_found", 429: "rate_limit"}
+    if status is None:
+        status = getattr(error, "status", None)  # our TranslationProviderError
+    # 456 is DeepL's "quota used up".
+    by_status = {401: "auth", 403: "auth", 404: "not_found", 429: "rate_limit", 456: "quota"}
     if status in by_status:
         return by_status[status]
     return _PROVIDER_KIND_BY_NAME.get(type(error).__name__, "error")

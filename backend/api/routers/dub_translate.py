@@ -1514,6 +1514,7 @@ async def _maybe_cinematic(translated, req, src_lang, loop, *, already_llm=False
                    "literal": row.get("literal") or row.get("text", "") or ""}
             if row.get("error"):
                 out["error"] = row["error"]
+                out["error_cause"] = row.get("error_cause") or "error"
             if "rate_ratio" in row:
                 out["rate_ratio"] = row["rate_ratio"]
             merged.append(out)
