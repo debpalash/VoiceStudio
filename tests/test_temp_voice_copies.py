@@ -132,7 +132,9 @@ def test_the_sweep_keeps_a_copy_another_run_is_still_using(tmp_path, temp_folder
     assert Path(copy).exists()
 
     os.remove(copy)
-    assert Path(tts._prepare_voxcpm_ref(clip)).exists()  # a lost copy is made again
+    again = Path(tts._prepare_voxcpm_ref(clip))  # a lost copy is made again
+    assert again.parent == temp_folder and again.exists()
+    assert sf.info(str(again)).duration <= tts._VOXCPM_REF_MAX_S
 
 
 def test_the_sweep_does_not_follow_a_linked_folder(tmp_path, temp_folder):
