@@ -24,6 +24,7 @@ import threading
 import time
 import asyncio
 import logging
+from collections import Counter
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Form
@@ -328,6 +329,26 @@ def _usable_ended(record, job_id: str, root: str) -> Optional[dict]:
     return {**job, "error": job.get("error"), "outputs": found, "progress": None}
 
 
+class _TranslationFailed(RuntimeError):
+    """How many lines a translator failed on, and the most common cause.
+
+    Everyone who can see the queue reads this, and it is logged and stored, so it
+    never holds the translator's own message, which can quote the text.
+    """
+
+    def __init__(self, provider: str, causes: list[str], returned: int, total: int):
+        self.topic = ""
+        if not causes:
+            super().__init__(f"{provider} translation failed: it returned {returned} of {total} lines")
+            return
+        from core.public_errors import translation_cause_detail
+
+        cause = Counter(causes).most_common(1)[0][0]
+        self.topic = cause if cause.isupper() else ""
+        super().__init__(f"{provider} translation failed for {len(causes)} of {total} lines. "
+                         f"{translation_cause_detail(cause)}")
+
+
 def _flag_line(job: dict, kind: str, segment: int, total: int, lang: str, detail: str) -> None:
     """Report one line of a finished track: as fields, which the app puts into
     the user's language, and as a sentence for the API and "More info"."""
@@ -526,7 +547,10 @@ async def _worker():
                 job["error"] = failed["reason"]
                 # Lets the client show its localized message for a known class
                 # (e.g. NO_AUDIO_TRACK) while `error` keeps the English reason.
-                job["docs_topic"] = failed["docs_topic"] or None
+                # A batch reads local files, so a dropped connection was never a
+                # video download, whatever its wording.
+                topic = e.topic if isinstance(e, _TranslationFailed) else failed["docs_topic"]
+                job["docs_topic"] = topic if topic and topic != "VIDEO_DOWNLOAD_NETWORK" else None
                 from services.model_acceptance import ModelLicenceNotAccepted
                 if isinstance(e, ModelLicenceNotAccepted):
                     # Typed, like argos_packs: the client offers acceptance (#2689).
@@ -872,10 +896,9 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
             }
             failed = [row for row in rows.values() if row.get("error")]
             if failed or len(rows) != len(segments):
-                raise RuntimeError(
-                    f"{provider} translation failed for "
-                    f"{len(failed) or len(segments) - len(rows)} segment(s)"
-                )
+                raise _TranslationFailed(
+                    provider, [row.get("error_cause") or "error" for row in failed],
+                    len(rows), len(segments))
             translated_segments = [
                 {**segment, "text": rows[str(segment["id"])]["text"]}
                 for segment in segments

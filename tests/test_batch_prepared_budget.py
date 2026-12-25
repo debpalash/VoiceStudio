@@ -151,6 +151,73 @@ def test_a_line_the_translator_copied_is_reported(translate_module, batch_env, f
     assert job["flagged_lines"] == [{"kind": "untranslated", "segment": 2, "total": 2, "lang": "es"}]
 
 
+def _run_worker(batch, job, monkeypatch):
+    async def run():
+        monkeypatch.setattr(batch, "_queue", asyncio.Queue())
+        batch._queue.put_nowait(job["id"])
+        worker = asyncio.create_task(batch._worker())
+        await asyncio.wait_for(batch._queue.join(), 60)
+        worker.cancel()
+
+    asyncio.run(run())
+
+
+@pytest.mark.usefixtures("asr_model_installed")
+@pytest.mark.parametrize("causes, message, topic", [
+    # The most common cause is the one to act on.
+    (["rate_limit", "empty", "rate_limit", None],
+     "testmt translation failed for 3 of 4 lines. The provider rate limit was reached", None),
+    (["DISK_FULL", None, None, None],
+     "testmt translation failed for 1 of 4 lines. The disk is full", "DISK_FULL"),
+    (["network"] * 4, "testmt translation failed for 4 of 4 lines. The provider could not be", None),
+    (["empty"] * 4, "testmt translation failed for 4 of 4 lines. The translator returned no", None),
+    (["error"] * 4, "testmt translation failed for 4 of 4 lines. The provider request failed", None),
+    ([None, None], "testmt translation failed: it returned 2 of 4 lines", None),
+])
+def test_a_failed_translation_says_why(
+    translate_module, batch_env, fake_engine, monkeypatch, caplog, causes, message, topic,
+):
+    batch, make_job = batch_env
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "fake-norm-route")
+
+    async def transcript(*_a, **_k):
+        return ([dict(id=str(i), start=float(i), end=float(i + 1), text=f"line {i}")
+                 for i in range(4)], "en")
+
+    async def translate(request):
+        return {"translated": [
+            {"id": str(i), "text": f"linea {i}", **({"error": "/m?q=my+secret+line", "error_cause": cause} if cause else {})}
+            for i, cause in enumerate(causes)
+        ]}
+
+    monkeypatch.setattr("services.asr_backend.run_transcribe_guarded", transcript)
+    monkeypatch.setattr(translate_module, "dub_translate", translate)
+    job = make_job("no-translation")
+    job.update(langs=["es"], translation_provider="testmt")
+    monkeypatch.setitem(batch._jobs, job["id"], job)
+
+    _run_worker(batch, job, monkeypatch)
+    assert (job["status"], job["docs_topic"]) == ("failed", topic)
+    assert job["error"].startswith(message), job["error"]
+    # Everyone using this backend sees the queue, and bug reports include the log.
+    assert "secret" not in job["error"] + caplog.text
+
+
+@pytest.mark.usefixtures("asr_model_installed")
+def test_a_dropped_connection_is_not_blamed_on_a_video_download(batch_env, monkeypatch):
+    """A batch only reads local files."""
+    batch, make_job = batch_env
+
+    async def pipeline(*_a):
+        raise RuntimeError("Read timed out.")
+
+    monkeypatch.setattr(batch, "_run_batch_pipeline", pipeline)
+    job = make_job("dropped")
+    monkeypatch.setitem(batch._jobs, job["id"], job)
+    _run_worker(batch, job, monkeypatch)
+    assert (job["status"], job["docs_topic"]) == ("failed", None)
+
+
 @pytest.mark.usefixtures("asr_model_installed")
 @pytest.mark.parametrize("speech_s, flagged", [(1.6, ["cut"]), (0.8, []), (1.2, []), (0, [])])
 def test_speech_cut_off_at_the_end_of_its_place_is_reported(

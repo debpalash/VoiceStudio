@@ -422,7 +422,7 @@ def cinematic_refine_sync(
             d = _parse_direction(direction)
             direction_hint = d.translate_hint()
         except Exception as e:
-            logger.debug("director parse skipped: %s", e)
+            logger.debug("director parse skipped: %s", type(e).__name__)
 
     def _with_preamble(base: str) -> str:
         out = base
@@ -444,7 +444,7 @@ def cinematic_refine_sync(
         )
         critique = _chat(client, system=_with_preamble(_REFLECT_PROMPT), user=reflect_user)
     except Exception as e:
-        logger.warning("cinematic reflect failed: %s", e)
+        logger.warning("cinematic reflect failed: %s", type(e).__name__)
         return {**result_ok, "degraded": f"reflect: {e}"}
 
     # Step 3 — adapt
@@ -456,7 +456,7 @@ def cinematic_refine_sync(
         )
         adapted = _chat(client, system=_with_preamble(_ADAPT_PROMPT), user=adapt_user)
     except Exception as e:
-        logger.warning("cinematic adapt failed: %s", e)
+        logger.warning("cinematic adapt failed: %s", type(e).__name__)
         return {
             "text": literal_text,
             "literal": literal_text,
@@ -563,7 +563,7 @@ async def cinematic_refine_many(
                 out.append(task.result())
                 continue
             except Exception as e:  # noqa: BLE001 — never let one seg sink the pass
-                logger.warning("cinematic segment %s failed: %s", sid, e)
+                logger.warning("cinematic segment %s failed: %s", sid, type(e).__name__)
         else:
             task.cancel()  # stop awaiting; the executor thread is abandoned (#730 pattern)
         # "degraded", not "error": the literal translation is used, so the
