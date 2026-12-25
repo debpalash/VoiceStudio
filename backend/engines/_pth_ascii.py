@@ -10,6 +10,8 @@ The app does this for its own environment (``electron/scripts/pth-ascii.mjs``,
 """
 from __future__ import annotations
 
+import contextlib
+import os
 import re
 from pathlib import Path
 
@@ -33,8 +35,12 @@ def ascii_safe_pth_text(text: str) -> str:
     return "\n".join(out)
 
 
-def make_pth_files_ascii(venv_dir: Path) -> list[Path]:
-    """Rewrite the ``.pth`` files that need it; best effort. Returns them."""
+def make_pth_files_ascii(venv_dir: Path, *, naming: "Path | None" = None) -> list[Path]:
+    """Rewrite the ``.pth`` files that need it; best effort. Returns them.
+
+    ``naming`` limits it to files that name this folder: what our own install
+    wrote into an environment that belongs to the user.
+    """
     rewritten = []
     for pattern in ("Lib/site-packages/*.pth", "lib/python*/site-packages/*.pth"):
         for path in Path(venv_dir).glob(pattern):
@@ -42,8 +48,22 @@ def make_pth_files_ascii(venv_dir: Path) -> list[Path]:
                 raw = path.read_bytes()
                 if raw.isascii():
                     continue
-                path.write_bytes(ascii_safe_pth_text(raw.decode("utf-8")).encode("ascii"))
+                text = raw.decode("utf-8")
+                if naming is not None and str(naming) not in text:
+                    continue
+                _replace(path, ascii_safe_pth_text(text).encode("ascii"))
             except (OSError, UnicodeError):
                 continue  # not ours to fix: unreadable, or not written by uv
             rewritten.append(path)
     return rewritten
+
+
+def _replace(path: Path, data: bytes) -> None:
+    """Swap the content in one step: half a file would look already repaired."""
+    staged = path.with_name(f"{path.name}.tmp-{os.getpid()}")
+    try:
+        staged.write_bytes(data)
+        os.replace(staged, path)
+    finally:
+        with contextlib.suppress(OSError):
+            staged.unlink()

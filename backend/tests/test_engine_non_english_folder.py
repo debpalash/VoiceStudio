@@ -4,6 +4,7 @@ Real failure on Windows: uv wrote the folder into a ``.pth`` file as UTF-8,
 Python 3.11 read it in the system code page and could not start. These live
 here, not in tests/, because CI runs this folder on Windows too.
 """
+import dataclasses
 import importlib
 import shutil
 import subprocess
@@ -62,10 +63,52 @@ def test_other_lines_are_kept():
 
 
 def _spec(monkeypatch, checkout):
-    spec = si.get_spec("indextts2")
+    # The environment here has this test run's Python, whichever that is.
+    here = f"{sys.version_info[0]}.{sys.version_info[1]}"
+    spec = dataclasses.replace(si.get_spec("indextts2"), compatible_python=(here,))
     monkeypatch.setattr(si, "managed_checkout", lambda _spec: checkout)
     monkeypatch.setattr(si, "_locate_uv", lambda: "uv")
     return spec
+
+
+def test_a_repair_that_cannot_be_written_keeps_the_original(install, monkeypatch):
+    checkout, _python, write_pth = install
+    pth = write_pth()
+    before = pth.read_bytes()
+    real_write = Path.write_bytes
+
+    def disk_full(path, data):
+        real_write(path, data[:8])
+        raise OSError("no space left on device")
+
+    monkeypatch.setattr(Path, "write_bytes", disk_full)
+    assert make_pth_files_ascii(checkout / ".venv") == []
+    assert pth.read_bytes() == before
+    assert not list(pth.parent.glob("*.tmp-*"))
+
+
+def test_a_linked_environment_keeps_its_other_files(install, tmp_path, monkeypatch):
+    checkout, _python, write_pth = install
+    theirs = tmp_path / "their-environment"
+    (checkout / ".venv").rename(theirs)
+    try:
+        (checkout / ".venv").symlink_to(theirs, target_is_directory=True)
+    except OSError:
+        pytest.skip("this system does not allow links")
+    spec = _spec(monkeypatch, checkout)
+    [site] = [p for p in theirs.rglob("site-packages") if p.is_dir()]
+    other = site / "their-project.pth"
+    other.write_bytes("/home/\u6d4f".encode("utf-8"))
+    ours = site / "_editable_impl_engine.pth"
+
+    def run_uv(_job, _argv, _env):
+        ours.write_bytes(str(checkout / "src").encode("utf-8"))
+        return 0
+
+    monkeypatch.setattr(si, "_run_uv_install", run_uv)
+    si._install_deps(spec, si._new_job(spec.engine_id))
+    assert ours.read_bytes().isascii()
+    assert other.read_bytes() == "/home/\u6d4f".encode("utf-8")
 
 
 def test_the_installer_leaves_a_python_that_starts(install, monkeypatch):
