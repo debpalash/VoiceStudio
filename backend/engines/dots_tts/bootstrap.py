@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from engines._venv_probe import ProbeResult, log_safe, venv_can_import
+from engines._venv_probe import ProbeResult, log_safe, uv_venv_argv, venv_can_import
 
 logger = logging.getLogger("omnivoice.dots_tts.bootstrap")
 
@@ -203,7 +203,7 @@ def _bootstrap_engines_venv(clone_dir: Path) -> Path:
 
     try:
         subprocess.run(
-            [uv, "venv", str(_ENGINES_VENV_DIR), "--python", "3.11"],
+            uv_venv_argv(uv, _ENGINES_VENV_DIR, "--python", "3.11"),
             check=True, timeout=_UV_VENV_TIMEOUT_S, capture_output=True,
             env=_uv_env(),
         )

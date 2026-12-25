@@ -134,7 +134,11 @@ def _tree_digest(root: Path) -> str | None:
 
 
 def _windows_owned_by_me(path: Path) -> bool | None:
-    """Whether the current user owns ``path`` (Windows); ``None`` if unknown."""
+    """Whether ``path`` is the current user's (Windows); ``None`` if unknown.
+
+    The Administrators group counts too: Windows makes it the owner of what an
+    app run as administrator creates, and no ordinary user can assign it.
+    """
     try:
         import ctypes.wintypes
 
@@ -161,6 +165,8 @@ def _windows_owned_by_me(path: Path) -> bool | None:
         advapi32.GetTokenInformation.restype = wintypes.BOOL
         advapi32.EqualSid.argtypes = [LPVOID, LPVOID]
         advapi32.EqualSid.restype = wintypes.BOOL
+        advapi32.IsWellKnownSid.argtypes = [LPVOID, ctypes.c_int]
+        advapi32.IsWellKnownSid.restype = wintypes.BOOL
         kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         kernel32.CloseHandle.restype = wintypes.BOOL
         kernel32.LocalFree.argtypes = [LPVOID]
@@ -173,6 +179,8 @@ def _windows_owned_by_me(path: Path) -> bool | None:
         ) != 0:
             return None
         try:
+            if advapi32.IsWellKnownSid(owner, 26):  # WinBuiltinAdministratorsSid
+                return True
             token = wintypes.HANDLE()
             # TOKEN_QUERY = 0x0008
             if not advapi32.OpenProcessToken(
@@ -206,11 +214,12 @@ def _private_dir(path: Path) -> bool:
     ``%PUBLIC%``), where another local user could pre-create the predictable
     cache directory. POSIX checks the owner and group/other write bits;
     Windows checks the owner (its inherited ACLs let other users add files
-    but not change ours), falling back to the content check in
-    ``_cached_copy`` when the owner cannot be read.
+    but not change ours). An owner that cannot be read counts as someone
+    else's, since another user can hide it; the per-user temp folder is the
+    last cache root, so a copy can still be made there.
     """
     if sys.platform == "win32":
-        return path.is_dir() and _windows_owned_by_me(path) is not False
+        return path.is_dir() and _windows_owned_by_me(path) is True
     try:
         st = path.lstat()
     except OSError:
@@ -220,6 +229,14 @@ def _private_dir(path: Path) -> bool:
         and st.st_uid == os.getuid()
         and not st.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
     )
+
+
+def _is_our_copy(target: Path, source: Path) -> bool:
+    """Whether ``target`` is this user's folder and holds exactly ``source``."""
+    if not _private_dir(target):
+        return False
+    digest = _tree_digest(target)
+    return digest is not None and digest == _tree_digest(source)
 
 
 def _cached_copy(source: Path, root: Path) -> Path | None:
@@ -245,7 +262,7 @@ def _cached_copy(source: Path, root: Path) -> Path | None:
         logger.debug("espeak data cache directory is shared with other users; skipped")
         return None
     if (target / "phontab").is_file():
-        if _private_dir(target) and _tree_digest(target) == _tree_digest(source):
+        if _is_our_copy(target, source):
             return target
         logger.debug("existing espeak data cache does not match the bundled data; skipped")
         return None
@@ -259,8 +276,12 @@ def _cached_copy(source: Path, root: Path) -> Path | None:
         try:
             os.replace(staging, target)
         except OSError:
-            # Another process won the race; its copy is equivalent.
+            # Something took the name first: another VoiceStudio, or another
+            # user in a shared folder. Use it only if it is really our copy.
             shutil.rmtree(staging, ignore_errors=True)
+            if not _is_our_copy(target, source):
+                logger.debug("espeak data cache was created by someone else; skipped")
+                return None
     except OSError as exc:
         logger.debug("espeak data copy failed: %s", type(exc).__name__)
         shutil.rmtree(staging, ignore_errors=True)
