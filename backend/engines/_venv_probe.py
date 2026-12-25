@@ -47,6 +47,8 @@ import subprocess
 from pathlib import Path
 from typing import Literal
 
+from engines._pth_ascii import make_pth_files_ascii
+
 #: "yes" = imported, "no" = proven broken, "unproven" = did not finish in time.
 ProbeResult = Literal["yes", "no", "unproven"]
 
@@ -171,6 +173,11 @@ def run_setup_command(argv: list[str], *, engine: str, timeout: float, env: "dic
 
     Raises ``CalledProcessError`` when the command fails, as ``check=True`` does.
     """
+    # Before, because uv starts an existing environment's Python; after, because
+    # the install writes the engine's folder into it.
+    venv_dir = Path(argv[argv.index("--python") + 1]).parent.parent if argv[1] == "pip" else None
+    if venv_dir is not None:
+        make_pth_files_ascii(venv_dir)
     try:
         subprocess.run(argv, check=True, timeout=timeout, capture_output=True, env=env)
     except subprocess.TimeoutExpired as exc:
@@ -179,3 +186,5 @@ def run_setup_command(argv: list[str], *, engine: str, timeout: float, env: "dic
             "finished. Check your internet connection, then try again: it continues with the "
             "packages that already finished downloading."
         ) from exc
+    if venv_dir is not None:
+        make_pth_files_ascii(venv_dir)

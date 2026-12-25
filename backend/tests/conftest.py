@@ -26,7 +26,6 @@ import the real module and rely on this conftest instead.
 """
 import atexit
 import importlib.abc
-import importlib.machinery
 import logging
 import os
 import shutil
@@ -168,7 +167,10 @@ class _LicenceDefaultFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path=None, target=None):
         if name != "services.model_acceptance":
             return None
-        spec = importlib.machinery.PathFinder.find_spec(name, path)
+        # Ask the finders after this one, not PathFinder directly: the other test
+        # folder's conftest has the same finder, and skipping it switched it off.
+        later = sys.meta_path[sys.meta_path.index(self) + 1:]
+        spec = next((s for f in later if (s := f.find_spec(name, path, target))), None)
         if spec is None or spec.loader is None:
             return spec
         loader, run = spec.loader, spec.loader.exec_module

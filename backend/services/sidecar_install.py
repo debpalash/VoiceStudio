@@ -66,6 +66,7 @@ from typing import Callable, Iterable, NamedTuple, Optional
 from core.config import DATA_DIR, get_engines_dir
 from core.contained_subprocess import OwnedPopen, WindowsJobPopen, spawn_owned
 from engines import ace_music
+from engines._pth_ascii import make_pth_files_ascii
 
 logger = logging.getLogger("omnivoice.sidecar_install")
 
@@ -2566,6 +2567,11 @@ def _venv_broken(venv_dir: Path) -> bool:
     return False
 
 
+def _owns_venv(checkout: Path) -> bool:
+    """False when ``.venv`` is a link the user made to an environment elsewhere."""
+    return (checkout / ".venv").resolve() == checkout.resolve() / ".venv"
+
+
 def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
     step = _job_step(job, "create_venv")
     checkout = managed_checkout(spec)
@@ -2574,6 +2580,10 @@ def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
     # ``uv venv`` refuses any existing folder, so a leftover from an interrupted
     # install has to go first or every later attempt fails the same way.
     if os.path.lexists(venv_dir):
+        # An install from a folder with non-English characters could leave a
+        # Python that cannot start; repair it instead of failing the check below.
+        if _owns_venv(checkout):
+            make_pth_files_ascii(venv_dir)
         broken = _venv_broken(venv_dir)
         if not broken and _existing_venv_compatible(spec, py):
             step["state"] = "done"
@@ -2581,7 +2591,7 @@ def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
             _log(job, "Compatible .venv already present — skipping.")
             return
         # Never follow a user-provided venv symlink/junction when repairing.
-        if venv_dir.resolve() != checkout.resolve() / ".venv":
+        if not _owns_venv(checkout):
             raise _StepError(
                 "Incompatible Python environment is linked outside its managed checkout.",
                 "Repair the linked environment manually or remove its link, then retry.",
@@ -2722,6 +2732,8 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
                 "long-path support (the LongPathsEnabled setting) and re-run."
             )
         raise _StepError(f"uv pip install failed (exit {rc}).", hint)
+    # In an environment the user linked in, only the file this install wrote.
+    make_pth_files_ascii(checkout / ".venv", naming=None if _owns_venv(checkout) else checkout)
     _job_step(job, "install_deps")["detail"] = "dependencies installed"
 
 
