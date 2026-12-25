@@ -3,6 +3,7 @@ backend/services/caramel2/LICENSE text eol=lf
 backend/services/caramel2/NOTICE text eol=lf
 .github/CLA-*.md text eol=lf
 .github/CCLA-*.md text eol=lf
+store/licenses/*.txt text eol=lf
 mobile/ios/VoiceStudio/Resources/NativeLicences/*.txt text eol=lf
 mobile/android/app/src/main/assets/licenses/*.txt text eol=lf
 

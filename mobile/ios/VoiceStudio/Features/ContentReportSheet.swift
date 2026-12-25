@@ -19,7 +19,7 @@ struct ReportButton: View {
 
 extension View {
     func contentReportSheet(_ subject: Binding<ContentReportSubject?>) -> some View {
-        sheet(item: subject) { ContentReportSheet(subject: $0) }
+        vsSheet(item: subject) { ContentReportSheet(subject: $0) }
     }
 }
 
