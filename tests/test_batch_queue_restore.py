@@ -113,6 +113,13 @@ async def test_a_crash_while_ending_keeps_the_result_and_does_not_run_it_again(b
     assert not (tmp_path / "batch" / "job.queued.json").exists()
 
 
+async def test_flagged_lines_survive_a_restart_and_damaged_ones_are_dropped(batch, tmp_path, monkeypatch):
+    line = {"kind": "silent", "segment": 3, "total": 9, "lang": "es"}
+    _finish(batch, tmp_path, "job", flagged_lines=[line, {"kind": "silent"}, "x"])
+    await _restart(batch, monkeypatch)
+    assert batch._jobs["job"]["flagged_lines"] == [line]
+
+
 async def test_a_retried_job_is_unfinished_again(batch, tmp_path, monkeypatch):
     from services import translation_engines
 

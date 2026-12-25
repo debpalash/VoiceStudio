@@ -148,3 +148,4 @@ def test_a_line_the_translator_copied_is_reported(translate_module, batch_env, f
     assert "es" in job.get("outputs", {}), job
     assert [warning.split(":")[0] for warning in job["warnings"]] == [
         "Segment 2 of the es track may not be translated"]
+    assert job["flagged_lines"] == [{"kind": "untranslated", "segment": 2, "total": 2, "lang": "es"}]
