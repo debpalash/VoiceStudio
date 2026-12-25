@@ -1,7 +1,9 @@
 """Engines print the text they speak; our log and error messages must not."""
 import collections
 import io
+import sys
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -51,8 +53,46 @@ def test_lines_that_help_find_a_fault_stay(line):
     assert _known(text=TEXT, ref_text=CHINESE, ref_audio="/voices/cosyvoice.wav").hide(line) == line
 
 
+@pytest.mark.parametrize("line", [
+    "INFO synthesis text I have three cats.",
+    "[chunk 1] I have three cats",
+    "I have twenty-three cats",
+])
+def test_a_short_sentence_with_its_number_spelled_out_is_hidden(line):
+    assert _known(text="I have 3 cats.").hide(line) == HIDDEN
+
+
+def test_a_one_word_text_is_hidden_when_the_engine_prints_it():
+    spoken = _known(text="No.")
+    assert spoken.hide("synthesis text No.") == HIDDEN
+    assert spoken.hide("No.") == HIDDEN
+
+
+@pytest.mark.parametrize("text,line", [
+    ("No.", "ModuleNotFoundError: No module named 'transformers'"),
+    ("No.", "there is no compiled kernel for this card"),
+    ("No such file.", "FileNotFoundError: [Errno 2] No such file or directory: 'model.bin'"),
+    ("Out of memory!", "torch.OutOfMemoryError: CUDA out of memory."),
+    ("3 of 4", "loaded 2 of 9 shards"),
+])
+def test_everyday_words_do_not_hide_a_fault(text, line):
+    assert _known(text=text).hide(line) == line
+
+
+def test_a_restarted_engine_starts_with_nothing_to_hide():
+    engine = _Engine()
+    try:
+        engine.generate(TEXT)
+        assert engine._spoken_text.hide(TEXT) == HIDDEN
+        engine.shutdown()
+        engine.generate("Something else entirely, spoken later.")
+        assert engine._spoken_text.hide(TEXT) == TEXT
+    finally:
+        engine.shutdown()
+
+
 def test_a_long_text_does_not_slow_engine_output():
-    spoken = _known(text=" ".join(f"word{i}" for i in range(20_000)))
+    spoken = _known(text=" ".join(f"word{i}" for i in range(20_000)) + ". See you soon." * 200)
     started = time.perf_counter()
     for i in range(2_000):
         spoken.hide(f"step {i} of 2000 finished in 0.25 seconds")
@@ -62,6 +102,14 @@ def test_a_long_text_does_not_slow_engine_output():
 class _Engine(SubprocessBackend):
     id = "_private"
     display_name = "Private (test)"
+
+    @classmethod
+    def venv_python(cls):
+        return Path(sys.executable)
+
+    @classmethod
+    def sidecar_script(cls):
+        return Path(__file__).parents[1] / "engines" / "_echo" / "main.py"
 
     @classmethod
     def is_available(cls):

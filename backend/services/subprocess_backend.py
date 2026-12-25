@@ -728,9 +728,11 @@ class SubprocessBackend(TTSBackend):
         # process's drain that is still finishing writes to its own buffer,
         # never into the one this start-up failure will quote.
         self._stderr_tail = collections.deque(maxlen=_STDERR_TAIL_LINES)
+        # A new process never saw the old one's requests.
+        self._spoken_text = SpokenText()
         self._stderr_thread = threading.Thread(
             target=self._drain_stderr, daemon=True,
-            args=(self._proc, self._stderr_tail),
+            args=(self._proc, self._stderr_tail, self._spoken_text),
             name=f"{self.id}-stderr-drain",
         )
         self._stderr_thread.start()
@@ -1336,6 +1338,7 @@ class SubprocessBackend(TTSBackend):
         self,
         proc: Optional[subprocess.Popen] = None,
         tail: Optional[collections.deque] = None,
+        spoken: Optional[SpokenText] = None,
     ) -> None:
         """Pump sidecar stderr lines into the parent logger.
 
@@ -1347,6 +1350,8 @@ class SubprocessBackend(TTSBackend):
         # its own process, never a replacement published since (#2026).
         if proc is None:
             proc = self._proc
+        if spoken is None:
+            spoken = self._spoken_text
         if proc is None or proc.stderr is None:
             return
         try:
@@ -1355,7 +1360,7 @@ class SubprocessBackend(TTSBackend):
                     line = raw.decode("utf-8", errors="replace").rstrip()
                 except Exception:
                     line = repr(raw)
-                line = self._spoken_text.hide(scrub_text(line))
+                line = spoken.hide(scrub_text(line))
                 if line:
                     logger.info("[%s] %s", self.id, line)
                     if tail is not None:

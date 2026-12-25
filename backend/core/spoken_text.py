@@ -19,6 +19,16 @@ _SENTENCE_END = re.compile(r"[.!?;:,\n\u3002\uff01\uff1f\uff1b\uff0c\u3001]+")
 # Korean character carries about a word's meaning, so fewer are needed.
 _RUN = 12
 _WIDE_RUN = 4
+_MIN_SHORT_LETTERS = 6
+# How the engines we install introduce the text itself. Certain, so no
+# comparison is needed however little of the text there is.
+_LABEL_RE = re.compile(
+    r"\b(?:synthesis|origin|input|prompt) text\b(?! ?(?:len|token|shape))"
+    r"|\btext after normalization\b|\binto \d+ segments: \[",
+    re.IGNORECASE,
+)
+# A fault's own words ("No such file") can equal a short sentence.
+_FAULT_RE = re.compile(r"\w(?:Error|Exception|Warning)\b|^\s*File \"|^Traceback|\b(?:ERROR|CRITICAL)\b")
 # An engine can still be printing about a request after the next one is sent.
 _REMEMBERED = 8
 
@@ -37,13 +47,28 @@ def _runs(text: str) -> set[str]:
     return runs
 
 
-def _short_sentences(text: str) -> set[str]:
+def _short_sentence(words: list[str]) -> re.Pattern | None:
+    """Find a short sentence inside a line, with its numbers perhaps spelled out.
+
+    None when it is too ordinary ("No.") to tell from an engine's own wording.
+    """
+    fixed = [w for w in words if not any(ch.isdigit() for ch in w)]
+    if len(words) < 2 or len(_letters("".join(fixed))) < _MIN_SHORT_LETTERS:
+        return None
+    number = r"\S+(?:\s+\S+){0,5}?"
+    return re.compile(
+        r"(?<!\w)" + r"\s+".join(re.escape(w) if w in fixed else number for w in words) + r"(?!\w)"
+    )
+
+
+def _short_sentences(text: str) -> dict[str, re.Pattern | None]:
     """Whole sentences too short to contain a run ("See you soon.")."""
-    found = set()
+    found = {}
     for part in _SENTENCE_END.split(text):
-        words = " ".join(part.casefold().split())
-        if 2 <= len(_letters(words)) < _RUN:
-            found.add(words)
+        words = part.casefold().split()
+        letters = _letters("".join(words))
+        if 0 < len(letters) < _RUN:
+            found[letters] = _short_sentence(words)
     return found
 
 
@@ -58,7 +83,7 @@ class SpokenText:
         if texts:
             self._requests.append((
                 frozenset().union(*map(_runs, texts)),
-                frozenset().union(*map(_short_sentences, texts)),
+                {k: v for text in texts for k, v in _short_sentences(text).items()},
             ))
 
     def hide(self, line: str) -> str:
@@ -66,12 +91,15 @@ class SpokenText:
         requests = tuple(self._requests)
         if not requests:
             return line
+        if _LABEL_RE.search(line):
+            return HIDDEN
         runs = _runs(line)
-        spaced = " ".join(line.casefold().split())
+        letters = _letters(line)
+        folded = line.casefold()
+        fault = _FAULT_RE.search(line)
         for known_runs, sentences in requests:
-            if not runs.isdisjoint(known_runs):
+            if not runs.isdisjoint(known_runs) or letters in sentences:
                 return HIDDEN
-            for sentence in sentences:
-                if sentence in spaced and re.search(rf"(?<!\w){re.escape(sentence)}(?!\w)", spaced):
-                    return HIDDEN
+            if not fault and any(p.search(folded) for p in sentences.values() if p):
+                return HIDDEN
         return line
