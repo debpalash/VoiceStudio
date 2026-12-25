@@ -129,6 +129,21 @@ def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str,
     app_id = apps[0]["id"]
     names = listing_names() if names is None else names
 
+    def submittable_versions() -> list[dict]:
+        """Every version of this app, or an error when one of them stops a new submission."""
+        found = api.request("GET", f"/apps/{app_id}/appStoreVersions?filter[platform]={platform}&limit=50")["data"]
+        for existing in found:
+            state = existing["attributes"]["appStoreState"]
+            if existing["attributes"]["versionString"] == version and state not in EDITABLE_STATES:
+                raise RuntimeError(f"{platform} version {version} is already {state}; nothing to submit")
+            if state in {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_DEVELOPER_RELEASE"}:
+                raise RuntimeError(f"{platform} version {existing['attributes']['versionString']} is {state}; "
+                                   "resolve it in App Store Connect before submitting another")
+        return found
+
+    # A version already in review blocks this one: say so now, not after the wait.
+    submittable_versions()
+
     # 1. Wait for Apple to finish processing the uploaded build.
     deadline = time.monotonic() + wait_seconds
     while True:
@@ -150,15 +165,8 @@ def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str,
         api.request("PATCH", f"/builds/{build['id']}", {"data": {"type": "builds", "id": build["id"],
                     "attributes": {"usesNonExemptEncryption": False}}})
 
-    # 3. Reuse the editable version or create one.
-    versions = api.request("GET", f"/apps/{app_id}/appStoreVersions?filter[platform]={platform}&limit=50")["data"]
-    for existing in versions:
-        state = existing["attributes"]["appStoreState"]
-        if existing["attributes"]["versionString"] == version and state not in EDITABLE_STATES:
-            raise RuntimeError(f"{platform} version {version} is already {state}; nothing to submit")
-        if state in {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_DEVELOPER_RELEASE"}:
-            raise RuntimeError(f"{platform} version {existing['attributes']['versionString']} is {state}; "
-                               "resolve it in App Store Connect before submitting another")
+    # 3. Reuse the editable version or create one. Checked again: the wait can take hours.
+    versions = submittable_versions()
     editable = next((v for v in versions if v["attributes"]["appStoreState"] in EDITABLE_STATES), None)
     released_before = any(v["attributes"]["appStoreState"] in {"READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION"} for v in versions)
     if editable:
