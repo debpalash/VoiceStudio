@@ -114,3 +114,59 @@ def test_native_batch_forwards_the_voice_seed_to_seed_capable_engines(
     asyncio.run(batch._run_batch_pipeline(job["id"], job))
     assert calls and all(kw.get("seed") == 1234 for kw in calls), calls
     assert not job.get("warnings"), job.get("warnings")
+
+
+@pytest.fixture
+def translate_module():
+    """Loaded before ``batch_env`` fakes ``subprocess.run``; modules it imports
+    would otherwise keep what the fake answered, for every later test."""
+    return importlib.import_module("api.routers.dub_translate")
+
+
+@pytest.mark.usefixtures("asr_model_installed")
+def test_a_line_the_translator_copied_is_reported(translate_module, batch_env, fake_engine, monkeypatch):
+    """The video looked complete while one line was spoken in the original language."""
+    batch, make_job = batch_env
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "fake-norm-route")
+    lines = ["Good evening to all of you.", "We will meet at the station tomorrow."]
+
+    async def transcript(*_a, **_k):
+        return ([dict(id=str(i), start=float(i), end=float(i + 1), text=text)
+                 for i, text in enumerate(lines)], "en")
+
+    async def translate(request):
+        return {"translated": [
+            {"id": "0", "text": "Buenas noches a todos."},
+            {"id": "1", "text": lines[1]},
+        ]}
+
+    monkeypatch.setattr("services.asr_backend.run_transcribe_guarded", transcript)
+    monkeypatch.setattr(translate_module, "dub_translate", translate)
+    job = make_job("copied-line")
+    job["langs"] = ["es"]
+    asyncio.run(batch._run_batch_pipeline(job["id"], job))
+    assert "es" in job.get("outputs", {}), job
+    assert [warning.split(":")[0] for warning in job["warnings"]] == [
+        "Segment 2 of the es track may not be translated"]
+    assert job["flagged_lines"] == [{"kind": "untranslated", "segment": 2, "total": 2, "lang": "es"}]
+
+
+@pytest.mark.usefixtures("asr_model_installed")
+@pytest.mark.parametrize("speech_s, flagged", [(1.6, ["cut"]), (0.8, []), (1.2, []), (0, [])])
+def test_speech_cut_off_at_the_end_of_its_place_is_reported(
+    batch_env, fake_engine, monkeypatch, speech_s, flagged,
+):
+    """Two seconds of audio in a one-second place: only lost speech matters, not silence."""
+    batch, make_job = batch_env
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "fake-norm-route")
+
+    def generate(_self, text, **_kwargs):
+        audio = torch.zeros(1, 48000)
+        audio[:, : int(speech_s * 24000)] = 0.3 * torch.sin(torch.arange(int(speech_s * 24000)) / 20)
+        return audio
+
+    monkeypatch.setattr(fake_engine, "generate", generate)
+    job = make_job("cut-line")
+    asyncio.run(batch._run_batch_pipeline(job["id"], job))
+    assert "en" in job.get("outputs", {}), job
+    assert [line["kind"] for line in job.get("flagged_lines", [])] == flagged, job.get("warnings")

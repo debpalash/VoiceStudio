@@ -7,9 +7,11 @@ so a Linux/NVIDIA user could only find it by hand, and the documented manual
 on CUDA hosts, the one-click installer gives the engine its own venv, and the
 engine runs from that venv in a sidecar.
 """
+import base64
 import importlib.util
 import io
 import json
+import sys
 import struct
 from pathlib import Path
 
@@ -163,8 +165,10 @@ def test_sidecar_clones_with_a_cached_prompt_and_returns_pcm(monkeypatch, tmp_pa
 
         def generate_voice_clone_streaming(self, **kw):
             calls.append(kw)
-            yield np.array([0.25, -0.25], dtype=np.float32), 24000, {}
-            yield np.array([0.5], dtype=np.float32), 24000, {}
+            buffer = np.array([0.25, -0.25], dtype=np.float32)
+            yield buffer, 24000, {}
+            buffer[:] = 0.5  # a runtime may reuse its buffer for the next chunk
+            yield buffer[:1], 24000, {}
 
     module._MODEL, module._MODEL_DIR = Engine(), str(tmp_path)
     reference = tmp_path / "ref.wav"
@@ -178,6 +182,8 @@ def test_sidecar_clones_with_a_cached_prompt_and_returns_pcm(monkeypatch, tmp_pa
 
     audio = [f for f in _frames(out.getvalue()) if f["op"] == "audio"]
     assert len(audio) == 2 and audio[0]["n_samples"] == 3 and audio[0]["sample_rate"] == 24000
+    samples = np.frombuffer(base64.b64decode(audio[0]["audio_pcm_b64"]), dtype=np.float32)
+    assert samples.tolist() == [0.25, -0.25, 0.5]
     assert prompts == ["a transcript"], "the reference prompt is built once and reused"
     assert calls[0]["language"] == "German" and calls[0]["voice_clone_prompt"] == "prompt"
 
@@ -330,3 +336,36 @@ def test_blending_rejects_oversized_reference_before_encoder(tmp_path):
     with pytest.raises(ValueError, match="1 and 75 seconds"):
         blended_speaker_prompt(encoder, str(ref), str(ref), .5, OrderedDict())
     encoder.model.create_voice_clone_prompt.assert_not_called()
+
+
+@pytest.mark.parametrize("changed_while_loading", [False, True])
+def test_the_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_while_loading):
+    """Finished dub lines are kept after a crash only when this proof matches."""
+    import types
+
+    import torch
+
+    from core.model_fingerprint import model_proof
+    from engines.qwen3_tts_cuda_subprocess import QwenCUDASubprocessBackend
+
+    spec = importlib.util.spec_from_file_location("qwen3_sidecar_proof", _MAIN)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    (tmp_path / "config.json").write_text("{}")
+
+    class FasterQwen3TTS:
+        @classmethod
+        def from_pretrained(cls, _path, **_kw):
+            if changed_while_loading:
+                (tmp_path / "config.json").write_text('{"replaced": true}')
+            encoder = types.SimpleNamespace(to=lambda **_: None)
+            return types.SimpleNamespace(model=types.SimpleNamespace(
+                model=types.SimpleNamespace(speaker_encoder=encoder, dtype=None)))
+
+    monkeypatch.setitem(sys.modules, "faster_qwen3_tts", types.SimpleNamespace(FasterQwen3TTS=FasterQwen3TTS))
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setenv("VOICESTUDIO_QWEN_CUDA_MODEL", str(tmp_path))
+    module._load_model(str(tmp_path), io.BytesIO())
+
+    assert module._LOADED_PROOF == ({} if changed_while_loading else model_proof(str(tmp_path)))
+    assert QwenCUDASubprocessBackend.model_folder(None) == str(tmp_path)

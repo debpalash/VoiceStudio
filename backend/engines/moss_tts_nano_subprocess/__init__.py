@@ -15,14 +15,55 @@ resolves to this class once that venv exists, and to the in-process
 """
 from __future__ import annotations
 
+import contextlib
+import logging
 import math
 import os
+import threading
+import time
 from pathlib import Path
 
+from services.inference_cancellation import (
+    InferenceCancelled, current_cancellation, raise_if_cancelled,
+)
 from services.subprocess_backend import SubprocessBackend
 from services.tts_backend import MossTTSNanoBackend
 
+logger = logging.getLogger("omnivoice.moss_tts_nano")
+
 VENV_ENV_VAR = "OMNIVOICE_MOSS_TTS_NANO_DIR"
+
+# A second take starts only this soon after the request, and is stopped after as
+# long again, so that a stuck one cannot cost the caller the first take.
+_RETRY_WITHIN_S = 60.0
+# Not worth starting with less time than this left.
+_RETRY_NEEDS_S = 10.0
+# While a second take runs on this thread: ``ends_at``, the moment it must be over,
+# waiting included, and ``proc``, the loaded engine process that must speak it.
+_retry = threading.local()
+
+
+def _spoken_seconds(text: str) -> tuple[float, float]:
+    """Least and most seconds the text should take at a normal pace.
+
+    A digit may be read as a short or a long word, so the two differ.
+    """
+    dense = sum("\u3040" <= ch <= "\u30ff" or "\u3400" <= ch <= "\u9fff"
+                or "\uac00" <= ch <= "\ud7a3" for ch in text)
+    digits = sum(ch.isdigit() for ch in text)
+    base = dense / 4.5 + (len(text) - dense - digits) / 14.0
+    return base + digits / 14.0, base + digits * 6 / 14.0
+
+
+def _wrong_length(text: str, seconds: float) -> bool:
+    """Whether the model surely rambled on or stopped early.
+
+    In 155 takes of five sentences the good ones stayed below 1.5 times the
+    normal pace plus 3.5 s; the takes that rambled ran for 6.6 to 11.5 s on a
+    sentence of 2 s, and one that stopped early kept 0.27 of its length.
+    """
+    least, most = _spoken_seconds(text)
+    return seconds > 1.5 * most + 3.5 or (least > 4.0 and seconds < 0.4 * least)
 
 
 def own_venv_python() -> "Path | None":
@@ -35,7 +76,9 @@ def own_venv_python() -> "Path | None":
 class MossTTSNanoSubprocessBackend(SubprocessBackend):
     """MOSS-TTS-Nano in a killable sidecar running the engine's own venv."""
 
+    asks_hub_when_loading = True
     id = "moss-tts-nano"
+    honours_speed = False  # generate() never reads speed
     display_name = "MOSS-TTS-Nano (20 langs, CPU realtime, 48 kHz)"
     supports_voice_design = False  # strictly reference-cloning
     catalogue_language_codes = MossTTSNanoBackend.catalogue_language_codes
@@ -64,6 +107,67 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
             )
         return py
 
+    def generate(self, text: str, **kw):
+        """One take, and one more when its length shows the first went wrong."""
+        started = time.monotonic()
+        first = super().generate(text, **kw)
+        proc = getattr(self, "_proc", None)
+        seconds = first.shape[-1] / self.sample_rate
+        if not _wrong_length(text, seconds):
+            return first
+        spent = time.monotonic() - started
+        limit = self._second_take_limit(text, spent)
+        if spent > _RETRY_WITHIN_S or limit < _RETRY_NEEDS_S:
+            return first
+        raise_if_cancelled()
+        logger.warning("MOSS-TTS-Nano spoke %.1f s for %d characters; trying once more", seconds, len(text))
+        try:
+            _retry.ends_at, _retry.proc = time.monotonic() + limit, proc
+            second = super().generate(text, **kw)
+        except InferenceCancelled:
+            raise
+        except Exception as exc:  # noqa: BLE001 - the first take is still speech
+            # Cancelling stops the engine, which reads as an ordinary failure.
+            raise_if_cancelled()
+            logger.warning("The second take failed (%s); keeping the first", type(exc).__name__)
+            return first
+        finally:
+            _retry.ends_at = _retry.proc = None
+        expected = max(0.1, sum(_spoken_seconds(text)) / 2)
+
+        def off(take) -> float:
+            return abs(math.log(max(take.shape[-1] / self.sample_rate, 0.01) / expected))
+
+        return second if off(second) < off(first) else first
+
+    @contextlib.contextmanager
+    def _turn(self):
+        if getattr(_retry, "ends_at", None) is None:
+            with super()._turn():
+                yield
+            return
+        # Another request may be speaking; do not wait for it past the limit.
+        if not self._lock.acquire(timeout=max(0.0, _retry.ends_at - time.monotonic())):
+            raise TimeoutError("the engine stayed busy")
+        try:
+            if self._proc is not _retry.proc or self._proc is None or self._proc.poll() is not None:
+                raise RuntimeError("the engine was restarted and would have to load again")
+            yield
+        finally:
+            self._lock.release()
+
+    def _second_take_limit(self, text: str, spent: float) -> float:
+        """Seconds a second take may use, leaving time to return the first."""
+        job = current_cancellation()
+        if job is not None and job.ends_at is not None:
+            # One job may speak many lines, such as an audiobook chapter.
+            left = job.ends_at - time.monotonic()
+        else:
+            from services.model_manager import generate_timeout_s
+
+            left = generate_timeout_s(text, engine=self) - spent
+        return min(_RETRY_WITHIN_S, left - 5.0)
+
     @classmethod
     def sidecar_script(cls) -> Path:
         return Path(__file__).resolve().parent / "main.py"
@@ -75,6 +179,12 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
 
     @property
     def recv_timeout_s(self) -> float:
+        ends_at = getattr(_retry, "ends_at", None)
+        if ends_at is not None:
+            left = ends_at - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("no time left for a second take")
+            return left
         # A cold load downloads the model and its audio tokenizer; the sidecar
         # heartbeats progress frames meanwhile, and each re-arms this deadline.
         try:

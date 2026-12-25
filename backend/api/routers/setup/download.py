@@ -1181,6 +1181,9 @@ async def install_model(req: InstallModelRequest):
             diagnostic_reports.capture_failure("download", error=e)
             _resolving.set()
             logger.info("model install failed for %s: %s", req.repo_id, e)
+            from core.failure import hub_failure_cause
+            if _cause := hub_failure_cause(e):
+                logger.info("model install %s: %s", req.repo_id, _cause)
             import time as _time_fail
             _failed_at = _time_fail.time()
             _install_cooldowns[req.repo_id] = _failed_at
@@ -1192,7 +1195,8 @@ async def install_model(req: InstallModelRequest):
             # class so the wizard can react structurally (HF_MIRROR_UNREACHABLE
             # raises the inline mirror picker) without string-matching.
             from core.failure import append_hint, classify
-            _error = append_hint(str(e))
+            # Classified from the library's own text; the cause is only shown.
+            _error = f"{append_hint(str(e))} {hub_failure_cause(e)}".rstrip()
             _docs_topic = classify(str(e))
             if is_disk_full_error(e):
                 _error = disk_full_message()

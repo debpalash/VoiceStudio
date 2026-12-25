@@ -873,6 +873,23 @@ def test_weights_download_stops_when_endpoint_does_not_change(monkeypatch):
     assert not si._weights_present(spec)
 
 
+def test_weights_download_failure_names_the_cause_the_library_hides(monkeypatch):
+    import httpx
+    import huggingface_hub
+    from huggingface_hub.errors import LocalEntryNotFoundError
+    from services import endpoint_race
+
+    def download(**kwargs):
+        raise LocalEntryNotFoundError("Please check your connection") from httpx.ProxyError("x")
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", download)
+    monkeypatch.setattr(endpoint_race, "reselect_after_failure", lambda *a: False)
+    monkeypatch.setattr("services.token_resolver.resolve", lambda: None)
+    spec = _mk_spec(weights_repo_id="Example/Weights")
+    with pytest.raises(si._StepError, match="Please check your connection Cause: your proxy"):
+        si._step_fetch_weights(spec, si._new_job(spec.engine_id))
+
+
 class _DownloadRecorder:
     """Stand-in for snapshot_download that remembers the kwargs it was given."""
 

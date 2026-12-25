@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { ChevronDownIcon, ChevronUpIcon, PlayIcon } from 'lucide-react';
+import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { Button } from '@/components/ui/button';
 import type { TtsReadinessBlocker } from '@/hooks/use-tts-readiness';
 import { cancelDub, type DubSession } from './dub-session';
@@ -38,6 +40,7 @@ export function DubActionFooter({
   textReady,
 }: DubActionFooterProps) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const [detailsOpen, toggleDetails] = useStickyOpen('voicestudio.dub-progress-open');
   const elapsed = useElapsedSeconds(busy);
   const dockShown = useStore(translationDock, (state) => state.visible);
@@ -47,6 +50,19 @@ export function DubActionFooter({
         run.status === 'running' && run.purpose === 'translate' && run.jobId === session.jobId,
     ),
   );
+  // Why the buttons below are grey, shown on hover and to screen readers.
+  const blocked = firstReason([
+    [Boolean(session.recovery), t('disabledReason.recovery_pending')],
+    [!code, t('disabledReason.language_required')],
+    [ttsBlocker === 'engine', t('engines.none_ready_title')],
+    [ttsBlocker !== null, t('capture.model_loading')],
+  ]);
+  const batchBlocked =
+    blocked ??
+    batchTranslationBlock ??
+    (!batchTranslationsReady && !textReady && session.segments.some((s) => !s.text.trim())
+      ? t('disabledReason.text_required')
+      : null);
   // The translation dock just below already shows this run's status, progress and Cancel.
   if (busy && dockShown && agentTranslating && session.phase === 'translating') return null;
   return (
@@ -77,7 +93,7 @@ export function DubActionFooter({
             )}
             <span role="status">
               {session.batchProgress
-                ? `${session.batchProgress.current}/${session.batchProgress.total} · ${session.batchProgress.language} · `
+                ? `${session.batchProgress.current}/${session.batchProgress.total} · ${languageName(session.batchProgress.language)} · `
                 : ''}
               {t(stage)}
               {progressPercent !== null
@@ -107,34 +123,36 @@ export function DubActionFooter({
             </span>
           )}
           {batchTargetCount > 1 && (
-            <Button
-              variant="outline"
-              disabled={
-                Boolean(session.recovery) ||
-                ttsBlocker !== null ||
-                !code ||
-                Boolean(batchTranslationBlock) ||
-                (!batchTranslationsReady &&
-                  !textReady &&
-                  session.segments.some((s) => !s.text.trim()))
-              }
-              onClick={() => generateTargets()}
-            >
-              <PlayIcon />
-              {t('dub.generate_dub_multi', { count: batchTargetCount })}
-            </Button>
+            <DisabledReason reason={batchBlocked}>
+              {(describedBy) => (
+                <Button
+                  variant="outline"
+                  disabled={Boolean(batchBlocked)}
+                  aria-describedby={describedBy}
+                  onClick={() => generateTargets()}
+                >
+                  <PlayIcon />
+                  {t('dub.generate_dub_multi', { count: batchTargetCount })}
+                </Button>
+              )}
+            </DisabledReason>
           )}
           {session.phase === 'done' && Boolean(incrementalPlan?.stale.length) && (
-            <Button
-              variant="secondary"
-              disabled={Boolean(session.recovery) || ttsBlocker !== null || !code}
-              onClick={() => void generateTargets(incrementalPlan?.stale)}
-            >
-              <PlayIcon />
-              {t('dub.regen_changed', {
-                count: incrementalPlan?.stale.length || 0,
-              })}
-            </Button>
+            <DisabledReason reason={blocked}>
+              {(describedBy) => (
+                <Button
+                  variant="secondary"
+                  disabled={Boolean(blocked)}
+                  aria-describedby={describedBy}
+                  onClick={() => void generateTargets(incrementalPlan?.stale)}
+                >
+                  <PlayIcon />
+                  {t('dub.regen_changed', {
+                    count: incrementalPlan?.stale.length || 0,
+                  })}
+                </Button>
+              )}
+            </DisabledReason>
           )}
         </>
       )}

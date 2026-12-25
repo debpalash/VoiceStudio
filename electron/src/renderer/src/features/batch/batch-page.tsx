@@ -26,6 +26,7 @@ import { WatchFolder } from './watch-folder';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { UploadIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
@@ -40,6 +41,7 @@ import { PRESETS } from '@shared/utils/constants';
 import { announceModelLicenceRequired } from '@/features/settings/model-license-contract';
 import type { BatchJob } from '@shared/api/batch-types';
 import { BatchJobFailure } from './batch-job-failure';
+import { BatchJobWarnings } from './batch-job-warnings';
 import { enqueueVideos } from './enqueue';
 import { usePendingKeys } from './use-pending-keys';
 import { cachedTtsLanguagesSupported } from '@/lib/language-options';
@@ -52,6 +54,7 @@ const exportKey = (job: BatchJob, lang: string) => `${job.id}:${lang}`;
 
 export function BatchPage() {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const client = useQueryClient();
   const profiles = useProfiles();
   const ttsBlocker = useTtsReadiness('batch');
@@ -332,7 +335,7 @@ export function BatchPage() {
                   disabled={busy}
                   onClick={() => setLangs((current) => current.filter((item) => item !== lang))}
                 >
-                  {lang}
+                  {languageName(lang)}
                   <XIcon />
                 </Button>
               ))}
@@ -414,7 +417,8 @@ export function BatchPage() {
                   {t('batch.' + (value === 'done' ? 'completed' : value))}
                   {tab === value && jobs.data && (
                     <span className="rounded-md bg-background/60 px-1.5 text-xs tabular-nums">
-                      {jobs.data.length}{jobs.data.length === jobLimit && '+'}
+                      {jobs.data.length}
+                      {jobs.data.length === jobLimit && '+'}
                     </span>
                   )}
                 </Button>
@@ -456,7 +460,9 @@ export function BatchPage() {
               </h2>
               {tab === 'active' && (
                 <>
-                  <p className="mt-2 max-w-sm text-balance text-sm leading-relaxed text-muted-foreground">{t('batch.empty_hint')}</p>
+                  <p className="mt-2 max-w-sm text-balance text-sm leading-relaxed text-muted-foreground">
+                    {t('batch.empty_hint')}
+                  </p>
                   <Button className="mt-5" onClick={() => input.current?.click()}>
                     <UploadIcon />
                     {t('batch.add_videos')}
@@ -494,7 +500,7 @@ const statusAppearance = {
   cancelled: { icon: SquareIcon, className: 'text-[var(--warning-foreground)]' },
 } satisfies Record<BatchJob['status'], { icon: typeof CircleIcon; className: string }>;
 
-function BatchJobCard({
+export function BatchJobCard({
   job,
   acting,
   deleting,
@@ -527,7 +533,9 @@ function BatchJobCard({
           <FilmIcon className="size-4" />
         </span>
         <div className="min-w-0 flex-1 basis-36">
-          <h2 title={job.filename} className="truncate text-sm font-medium">{job.filename}</h2>
+          <h2 title={job.filename} className="truncate text-sm font-medium">
+            {job.filename}
+          </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className={`inline-flex items-center gap-1.5 ${appearance.className}`}>
               <StatusIcon
@@ -586,6 +594,7 @@ function BatchJobCard({
         </p>
       )}
       <BatchJobFailure job={job} />
+      <BatchJobWarnings job={job} />
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         {job.status === 'done' &&
           Object.keys(job.outputs || {}).map((lang) => (

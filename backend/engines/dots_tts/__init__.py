@@ -70,7 +70,9 @@ class DotsTTSBackend(SubprocessBackend):
     cloning). License: Apache-2.0.
     """
 
+    asks_hub_when_loading = True
     id = "dots-tts"
+    honours_speed = False  # generate() never reads speed
     display_name = (
         "dots.tts (2B, 24 langs, zero-shot clone, CUDA/CPU, 48 kHz, Apache-2.0)"
     )

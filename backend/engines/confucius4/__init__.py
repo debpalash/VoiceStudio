@@ -58,7 +58,9 @@ class Confucius4Backend(SubprocessBackend):
     License: Apache-2.0. CUDA recommended; CPU validated but ~17× realtime.
     """
 
+    asks_hub_when_loading = True
     id = "confucius4-tts"
+    honours_speed = False  # generate() never reads speed
     display_name = (
         "Confucius4-TTS (LLM, 14 langs, cross-lingual zero-shot clone, Apache-2.0)"
     )

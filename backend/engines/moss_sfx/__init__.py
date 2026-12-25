@@ -57,6 +57,7 @@ def host_support() -> tuple[bool, str]:
 class MossSfxBackend(SubprocessBackend):
     """MOSS-SoundEffect v2.0 behind the shared length-prefixed JSON sidecar."""
 
+    asks_hub_when_loading = True
     id = "moss-soundeffect"
     display_name = "MOSS-SoundEffect v2.0 (sound effects, 48 kHz, Apache-2.0)"
     supports_voice_design = False

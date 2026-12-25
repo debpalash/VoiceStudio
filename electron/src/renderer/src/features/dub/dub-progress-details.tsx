@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { CheckIcon, CircleIcon, LoaderCircleIcon, XIcon } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { useVisibleInterval } from '@/lib/visible-interval';
@@ -30,6 +31,7 @@ export function DubProgressDetails({
   elapsed: number;
 }) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const { event, batchProgress, agentPass } = session;
   const total = event?.type === 'progress' ? Number(event.total) : 0;
   const segment = total > 0 ? Math.min(total, Number(event?.current) + 1) : 0;
@@ -83,7 +85,7 @@ export function DubProgressDetails({
                         : 'size-3 text-muted-foreground'
                   }
                 />
-                <span>{language}</span>
+                <span>{languageName(language)}</span>
                 <span className="sr-only">
                   {t(state === 'failed' ? 'common.error' : 'dubActivity.state_' + state)}
                 </span>

@@ -1,5 +1,7 @@
 import { translationActivity } from './translation-activity';
 import { ingestDubUrl, isDubUrl } from './dub-session';
+import { DUB_DRAFT_KEY, restoreDubDraft } from './dub-draft';
+import { TRANSLATION_TARGETS } from '@/lib/translation-targets';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import { ApiError, apiJson } from '@/lib/api/client';
@@ -1904,6 +1906,96 @@ it('keeps a saved file path in memory, never in the draft', () => {
   expect(draft).not.toContain('/Users/someone');
 });
 
+it.each([false, true])(
+  'asks for exactly the same dub after a crash, so finished lines are reused (reload: %s)',
+  async (reload) => {
+    // The backend reuses a finished line only when every setting for it is
+    // identical, and only for a whole dub, never for chosen lines.
+    const prior = dubSession.state;
+    const bodies: unknown[] = [];
+    try {
+      dubSession.setState((current) => ({
+        ...current,
+        jobId: 'crashed-job',
+        taskId: null,
+        phase: 'editing',
+        recovery: null,
+        error: null,
+        quality: 'fast',
+        target: 'Spanish',
+        timingStrategy: 'smart_fit',
+        fitOptions: {
+          audio_rate_cap: 1.3,
+          min_audio_rate: 0.9,
+          max_audio_only_rate: 1.1,
+          video_slow_cap: 1.5,
+          gap_guard_s: 0.1,
+          allow_video_retime: false,
+        },
+        voiceMatch: 'consistent',
+        verifySpeech: true,
+        steps: 12,
+        guidance: 2.5,
+        speed: 1.1,
+        instruct: 'warm',
+        segments: [
+          {
+            id: 'a',
+            start: 0,
+            end: 1.25,
+            text: 'Hola',
+            text_original: 'Hello',
+            translations: { es: 'Hola' },
+            speaker_id: 'Speaker 1',
+            profile_id: 'auto:Speaker 1',
+            speed: 1.05,
+            gain: 0.8,
+            direction: 'calm',
+          },
+          { id: 'b', start: 1.25, end: 2, text: 'Adiós ', text_original: 'Bye' },
+        ] as never,
+      }));
+      vi.mocked(apiJson)
+        .mockReset()
+        .mockImplementation(async (url, init) => {
+          if (String(url).startsWith('/dub/generate/')) {
+            bodies.push(JSON.parse(String(init?.body)));
+            return { task_id: 'crashed-task' };
+          }
+          return { id: 'crashed-task', status: 'failed', error: 'Interrupted by a restart.' };
+        });
+      vi.mocked(consumeTaskStream).mockImplementation(async (_id, onEvent) => {
+        (onEvent as (event: unknown) => void)({
+          type: 'progress',
+          current: 1,
+          total: 2,
+          text: 'Hola',
+        });
+        throw new IncompleteTaskStreamError();
+      });
+
+      await generateDub('Spanish', 'es');
+      expect(dubSession.state.recovery).toBe('generating');
+      if (reload) {
+        flushDubDraft();
+        const restored = restoreDubDraft(localStorage.getItem(DUB_DRAFT_KEY), prior);
+        dubSession.setState(() => restored);
+      }
+      await resumeDub();
+      expect(dubSession.state).toMatchObject({ recovery: null, phase: 'editing' });
+      await generateDub('Spanish', 'es');
+
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).toEqual(bodies[0]);
+      expect(bodies[1]).toMatchObject({ regen_only: null, preview: false });
+    } finally {
+      dubSession.setState(() => prior);
+      vi.mocked(consumeTaskStream).mockReset();
+      vi.mocked(apiJson).mockReset();
+    }
+  },
+);
+
 it('does not recreate a cleared draft from a pending write or pagehide', async () => {
   localStorage.setItem('voicestudio.dub.session.v1', 'old');
   dubSession.setState((current) => ({ ...current, speed: 1.1 }));
@@ -2407,6 +2499,101 @@ it('keeps the original transcript and source language when translation is skippe
   expect(segment.translate_error).toBeUndefined();
   expect(segment.translation_skipped).toBe(true);
   expect(dubSession.state.target).toBe('English');
+});
+
+it.each(['cmn-Hans', 'zh'])('keeping original words in %s speaks only Chinese', (source) => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    recovery: null,
+    target: 'Spanish',
+    multiTargets: [{ lang: 'French', code: 'fr' }],
+    segments: [
+      { id: 'a', start: 0, end: 1, text: 'Hola', text_original: '你好', target_lang: 'Spanish' },
+    ] as never,
+  }));
+  keepDubSourceText(source);
+  const chinese = TRANSLATION_TARGETS.find((item) => item.code === 'cmn-Hans');
+  expect(dubSession.state.target).toBe(chinese!.label);
+  expect(dubSession.state.multiTargets).toEqual([]);
+  expect(dubSession.state.segments[0].target_lang).toBeUndefined();
+});
+
+it('keeping the original words also clears the parts of a merged line', () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    recovery: null,
+    target: 'Spanish',
+    segments: [
+      { id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello', target_lang: 'French' },
+      { id: 'b', start: 1, end: 2, text: 'Adios', text_original: 'Goodbye', target_lang: 'German' },
+    ] as never,
+  }));
+  mergeDubSegment('a');
+  keepDubSourceText('en');
+  const [merged] = dubSession.state.segments;
+  expect(merged.text).toBe('Hello Goodbye');
+  splitDubSegment(merged.id, 6);
+  expect(dubSession.state.segments.map((line) => [line.text, line.target_lang])).toEqual([
+    ['Hello', undefined],
+    ['Goodbye', undefined],
+  ]);
+});
+
+it('keeping the original words keeps a voice chosen after merging and editing', () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    recovery: null,
+    target: 'Spanish',
+    segments: [
+      { id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello', profile_id: 'v1' },
+      { id: 'b', start: 1, end: 2, text: 'Adios', text_original: 'Goodbye', profile_id: 'v2' },
+    ] as never,
+  }));
+  mergeDubSegment('a');
+  const { id } = dubSession.state.segments[0];
+  editDubSegment(id, { text: 'Hola y adios' });
+  editDubSegment(id, { profile_id: 'chosen' });
+  keepDubSourceText('en');
+  splitDubSegment(id, 6);
+  expect(dubSession.state.segments.map((line) => line.profile_id)).toEqual(['chosen', 'chosen']);
+});
+
+it('keeping the original words leaves narration before changing the captions', () => {
+  const caption = {
+    id: 'a',
+    start: 0,
+    end: 3,
+    text: 'Hola',
+    text_original: 'Hello',
+    target_lang: 'French',
+  };
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'job',
+    phase: 'editing',
+    recovery: null,
+    target: 'Spanish',
+    segments: [{ ...caption, id: 'block' }] as never,
+    narration: {
+      enabled: true,
+      language: 'es',
+      captions: [caption],
+      blocks: [],
+      sourceKey: 'k',
+    } as never,
+  }));
+  keepDubSourceText('en');
+  expect(dubSession.state.narration?.enabled).toBe(false);
+  expect(dubSession.state.segments.map((line) => [line.id, line.text, line.target_lang])).toEqual([
+    ['a', 'Hello', undefined],
+  ]);
+  dubSession.setState((current) => ({ ...current, narration: undefined }));
 });
 
 it('says which speakers fell back to the default voice after transcription (#3419)', async () => {

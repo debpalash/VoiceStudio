@@ -165,6 +165,18 @@ export function VirtualGrid<T>({
   const [margin, setMargin] = useState(0);
   const [mounted, setMounted] = useState(false);
   const [focusedKey, setFocusedKey] = useState<Key | null>(null);
+  useEffect(() => {
+    if (focusedKey == null) return;
+    // Focus can leave through a card's menu, which is drawn outside the list, so
+    // the list itself never sees that blur.
+    const leave = (event: FocusEvent) => {
+      const target = event.target as HTMLElement;
+      if (!listRef.current?.contains(target) && !target.closest('[role="menu"]'))
+        setFocusedKey(null);
+    };
+    document.addEventListener('focusin', leave);
+    return () => document.removeEventListener('focusin', leave);
+  }, [focusedKey]);
   useLayoutEffect(() => {
     if (virtual || !controlled) setMounted(true);
     const scroller = scrollRef.current,
@@ -352,6 +364,14 @@ export function VirtualGrid<T>({
           if (item && index >= 0 && index < items.length) setFocusedKey(getKey(items[index] as T));
         }}
         onBlurCapture={(event) => {
+          // A card's open menu is drawn outside the list but belongs to the card:
+          // unmounting the card would close the menu under the user.
+          const target = event.target as HTMLElement;
+          if (
+            !event.currentTarget.contains(target) ||
+            target.closest('[data-grid-item]')?.querySelector('[aria-expanded="true"]')
+          )
+            return;
           if (!event.currentTarget.contains(event.relatedTarget as Node | null))
             setFocusedKey(null);
         }}

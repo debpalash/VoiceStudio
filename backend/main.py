@@ -61,6 +61,13 @@ from core.win_accept_guard import install as _install_accept_guard  # noqa: E402
 
 _install_accept_guard()
 
+# Windows: Argos translation and other in-app users of SentencePiece could not
+# open their vocabulary from a folder with a non-English letter in its path.
+if sys.platform == "win32":
+    from engines._sentencepiece_paths import install as _install_sentencepiece_paths  # noqa: E402
+
+    _install_sentencepiece_paths()
+
 # #564: also make the project's OWN `omnivoice` package importable from source
 # when the venv's editable install is missing/broken (interrupted/offline
 # `uv sync`, antivirus-quarantined `_editable_impl_omnivoice.pth`, …). Without
@@ -375,6 +382,7 @@ from core.logging_filter import (  # noqa: E402
     install_access_log_filter,
     install_asyncio_transport_filter,
     install_redaction_filter,
+    install_user_text_filter,
 )
 # Request URLs reach the crash log and the runtime log, and the query string can
 # carry a credential (`?api_key=`, `?pin=`, `?ws_ticket=`). One scrubber owns that
@@ -384,6 +392,7 @@ from core.scrub import scrub_text  # noqa: E402
 install_redaction_filter()
 install_access_log_filter()
 install_asyncio_transport_filter()
+install_user_text_filter()
 
 # Anonymous Hub requests can produce noisy advisory messages during startup.
 logging.getLogger("huggingface_hub.utils._http").setLevel(logging.ERROR)
@@ -1222,6 +1231,13 @@ async def _phase_b(app: FastAPI) -> None:
         sweep_retired_voice_files()
     except Exception:
         logger.exception("Startup retired-voice sweep failed (non-fatal).")
+    try:
+        from services.temp_voice_copies import sweep_leftover_voice_copies
+
+        if leftovers := sweep_leftover_voice_copies():
+            logger.info("Startup: removed %d leftover temporary voice file(s).", leftovers)
+    except Exception:
+        logger.exception("Startup temporary-voice sweep failed (non-fatal).")
     # #2279: note the voices root in the longform cache before anything can
     # move the data dir, so legacy-keyed chapters stay findable after a move.
     from services.longform_render import record_startup_voices_root
@@ -1783,7 +1799,17 @@ def prepare_deliberate_shutdown_during_startup(request: Request):
 
     check_admin(request)
     diagnostic_reports.prepare_shutdown()
-    return {"prepared": run_sentinel.clear_sentinel()}
+    prepared = run_sentinel.clear_sentinel()
+    # Not imported here: a quit during startup must not wait for the ML stack,
+    # and nothing was copied if it never loaded.
+    tts = sys.modules.get("services.tts_backend")
+    delete_copies = getattr(tts, "delete_prepared_refs", None)  # None while importing
+    if delete_copies is not None:
+        try:
+            delete_copies()
+        except Exception:
+            logger.warning("Temporary voice copies were not removed at quit", exc_info=True)
+    return {"prepared": prepared}
 
 
 @app.get("/docs", include_in_schema=False)

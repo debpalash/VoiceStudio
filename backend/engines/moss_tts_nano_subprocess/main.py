@@ -12,6 +12,7 @@ send none, so the parent's watchdog still catches a generation that wedges.
 """
 from __future__ import annotations
 
+import atexit
 import base64
 import contextlib
 import inspect
@@ -19,6 +20,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import sys
 import tempfile
@@ -276,14 +278,16 @@ def _load_service(stdout):
         )
         from moss_tts_nano_runtime import NanoTTSService  # type: ignore[import-not-found]  # noqa: PLC0415
 
+        output_dir = tempfile.mkdtemp(prefix="moss-tts-nano-")
+        atexit.register(shutil.rmtree, output_dir, ignore_errors=True)
         service = NanoTTSService(
             checkpoint_path=os.environ.get("OMNIVOICE_MOSS_TTS_MODEL", DEFAULT_CHECKPOINT_PATH),
             audio_tokenizer_path=os.environ.get(
                 "OMNIVOICE_MOSS_TTS_TOKENIZER", DEFAULT_AUDIO_TOKENIZER_PATH
             ),
             # Upstream writes every synthesis to a file; keep them out of the
-            # install folder (and see _handle_synthesize: one file, reused).
-            output_dir=tempfile.mkdtemp(prefix="moss-tts-nano-"),
+            # install folder (and see _handle_synthesize: one file, deleted after use).
+            output_dir=output_dir,
         )
         # Upstream's text-tokenizer loader creates another HF cache beside its
         # dynamically imported model file, then relocates HF_MODULES_CACHE into
@@ -339,20 +343,27 @@ def _handle_synthesize(msg: dict, stdout) -> None:
             "ref_audio must be a local file path; URLs are not accepted (local-first)."
         )
     service = _load_service(stdout)
+    output_path = os.path.join(str(service.output_dir), "last.wav")
     kwargs = {
         "text": text,
         # Reference cloning, as the in-process engine did; with no clip,
         # upstream uses its default voice preset.
         "mode": "voice_clone",
         "prompt_audio_path": ref_audio,
-        "output_audio_path": os.path.join(str(service.output_dir), "last.wav"),
+        "output_audio_path": output_path,
     }
-    if _WARM:
-        result = service.synthesize(**kwargs)
-    else:
-        with _heartbeat(stdout, "loading_model"):
-            result = _with_retries(lambda: service.synthesize(**kwargs))
-        _WARM = True
+    try:
+        if _WARM:
+            result = service.synthesize(**kwargs)
+        else:
+            with _heartbeat(stdout, "loading_model"):
+                result = _with_retries(lambda: service.synthesize(**kwargs))
+            _WARM = True
+    finally:
+        # The samples come back in ``result``. The app may kill this process at
+        # any time, so never leave someone's speech behind for the exit cleanup.
+        with contextlib.suppress(OSError):
+            os.unlink(output_path)
     pcm_b64, n_samples = _mono_pcm_b64(result)
     _send(stdout, {
         "op": "audio",

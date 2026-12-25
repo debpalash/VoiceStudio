@@ -41,6 +41,8 @@ LANGUAGES = {
 }
 
 _MODEL = None
+#: Identity of the files the loaded model came from; {} when unproven.
+_LOADED_PROOF: dict = {}
 _MODEL_DIR = None
 _PROMPTS: "OrderedDict[tuple, object]" = OrderedDict()
 _send_lock = threading.Lock()
@@ -99,8 +101,27 @@ def _heartbeating(stdout, stage: str):
         thread.join(timeout=_HEARTBEAT_S + 1)
 
 
+def _model_proof(folder: str) -> dict:
+    """Which model files are on disk now, or {} when that cannot be proven.
+
+    Uses the app's own fingerprint code, a standard-library file loaded by path:
+    this process runs in the engine's environment and imports nothing from the app.
+    """
+    try:
+        from importlib.util import module_from_spec, spec_from_file_location  # noqa: PLC0415
+
+        backend = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        spec = spec_from_file_location(
+            "_voicestudio_model_fingerprint", os.path.join(backend, "core", "model_fingerprint.py"))
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.model_proof(folder)
+    except Exception:  # noqa: BLE001 - optional proof; speech works without it
+        return {}
+
+
 def _load_model(model_dir: str, stdout):
-    global _MODEL, _MODEL_DIR
+    global _MODEL, _MODEL_DIR, _LOADED_PROOF
     if _MODEL is not None and _MODEL_DIR == model_dir:
         return _MODEL
     if not os.path.isfile(os.path.join(model_dir, "config.json")):
@@ -113,11 +134,14 @@ def _load_model(model_dir: str, stdout):
     with _heartbeating(stdout, "loading_model"):
         from faster_qwen3_tts import FasterQwen3TTS  # type: ignore[import-not-found]  # noqa: PLC0415
 
+        before = _model_proof(model_dir)
         engine = FasterQwen3TTS.from_pretrained(model_dir, local_files_only=True)
         model = engine.model.model
         # The prompt encoder receives mel features in the main model dtype.
         model.speaker_encoder.to(dtype=model.dtype)
     _MODEL, _MODEL_DIR = engine, model_dir
+    # Files that changed while they were being read prove nothing.
+    _LOADED_PROOF = before if before == _model_proof(model_dir) else {}
     _PROMPTS.clear()
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 100})
     return _MODEL
@@ -237,7 +261,8 @@ def _handle_synthesize(msg: dict, stdout) -> None:
                 if rate != SAMPLE_RATE:
                     raise RuntimeError(f"Unexpected Qwen sample rate {rate}")
                 if len(audio):
-                    parts.append(np.asarray(audio, dtype=np.float32).reshape(-1))
+                    # A copy: the runtime may reuse its buffer for the next chunk.
+                    parts.append(np.array(audio, dtype=np.float32).reshape(-1))
     if not parts:
         raise RuntimeError("Qwen3-TTS Base produced no audio.")
     audio_format = msg.get("audio_format", "s16le")
@@ -248,6 +273,7 @@ def _handle_synthesize(msg: dict, stdout) -> None:
         "audio_format": audio_format,
         "sample_rate": SAMPLE_RATE,
         "n_samples": n_samples,
+        "model_proof": _LOADED_PROOF,
     })
 
 

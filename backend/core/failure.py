@@ -1484,6 +1484,62 @@ def describe_path_target(path: str) -> str:
 _VALUE_ONLY_STR_EXCEPTIONS = (KeyError,)
 
 
+_HUB_CAUSES = {
+    "timeout": "the server did not answer in time",
+    "dns": "the server's address could not be looked up; check your DNS, VPN or firewall",
+    "tls": "the secure connection could not be verified; antivirus HTTPS scanning or a company proxy often causes this",
+    "refused": "the connection was refused; check your proxy, VPN or firewall",
+}
+
+
+def _http_status_cause(status: int) -> str:
+    if status == 403:
+        why = "access was refused; a VPN, proxy, firewall or wrong token can cause this"
+    elif status == 407:
+        why = "your proxy needs a sign-in"
+    elif status == 429:
+        why = "too many requests from your network; wait a few minutes, or add a Hugging Face token in Settings"
+    elif status >= 500:
+        why = "the server has a problem; try again later"
+    else:
+        why = "the server did not accept the request"
+    return f"HTTP {status}: {why}"
+
+
+def hub_failure_cause(exc: BaseException) -> str:
+    """What really stopped a Hugging Face download, or ``""`` when already said.
+
+    huggingface_hub wraps every failed lookup (HTTP 403 or 429, a TLS or DNS
+    error, a proxy) in one ``LocalEntryNotFoundError`` that only says to check
+    the connection. The wrapped exception holds the answer. Only its type and
+    HTTP status are used, never its text, which can carry a signed URL.
+    """
+    if type(exc).__name__ != "LocalEntryNotFoundError":
+        return ""
+    chain: list[BaseException] = []
+    current = exc.__cause__ or exc.__context__
+    while current is not None and current not in chain and len(chain) < 8:
+        chain.append(current)
+        current = current.__cause__ or current.__context__
+    if not chain:
+        return ""
+    for error in chain:
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        if isinstance(status, int):
+            return f"Cause: {_http_status_cause(status)}."
+        name = type(error).__name__
+        if name == "OfflineModeIsEnabled":
+            return "Cause: offline mode is on (HF_HUB_OFFLINE); turn it off to download."
+        if name == "FileMetadataError":
+            return "Cause: the server's answer left out the file details; a mirror or proxy may be changing it."
+        if name == "ProxyError":
+            return "Cause: your proxy did not pass the connection on; check its address and sign-in."
+    from services.endpoint_race import _classify_probe_error
+
+    known = _HUB_CAUSES.get(_classify_probe_error(chain[0]))
+    return f"Cause: {known or type(chain[0]).__name__}."
+
+
 def describe_exception(exc: BaseException) -> str:
     """``str(exc)`` in a form a human can act on.
 

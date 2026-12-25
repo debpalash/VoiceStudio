@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import {
   cachedTtsLanguagesSupported,
   languageCode,
+  languageDisplayName,
   languageOptions,
   languageSupported,
 } from './language-options';
@@ -86,3 +87,15 @@ it('finds Central Kurdish by its Sorani name', () => {
   const options = languageOptions(['Central Kurdish', 'Kurdish'], 'en', 'Auto');
   expect(rankOptions(options, 'Sorani', [])[0]?.value).toBe('Central Kurdish');
 });
+
+it('words stored names and codes in the language of the app', () => {
+  expect(languageDisplayName('Spanish', 'de')).toBe('Spanisch');
+  expect(languageDisplayName('es', 'de')).toBe('Spanisch');
+  expect(languageDisplayName('Spanish', 'en')).toBe('Spanish');
+});
+it.each(['Auto', 'auto', 'Oto', 'not a language', '', 'constructor', '__proto__', 'toString'])(
+  'shows %j unchanged when it is not a language',
+  (kept) => {
+    expect(languageDisplayName(kept, 'de')).toBe(kept);
+  },
+);

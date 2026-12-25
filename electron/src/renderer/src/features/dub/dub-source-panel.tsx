@@ -1,6 +1,7 @@
 import { useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { toast } from 'sonner';
 import { CheckIcon, ChevronRightIcon, LinkIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
@@ -60,6 +61,7 @@ export function DubSourcePanel({
   onRemove,
 }: DubSourcePanelProps) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const paneTitle = usePaneTitle();
   const selected = useStore(dubInputSelection, (state) => state);
   const { media, captions, submitting, separateBackground, subtitlesInTarget, narrationWanted } =
@@ -175,11 +177,11 @@ export function DubSourcePanel({
       )}
       <div>
         <dt className="text-muted-foreground">{t('dub.source_language')}</dt>
-        <dd>{sourceName}</dd>
+        <dd>{languageName(sourceName)}</dd>
       </div>
       <div>
         <dt className="text-muted-foreground">{t('dub.target_language')}</dt>
-        <dd>{session.target}</dd>
+        <dd>{languageName(session.target)}</dd>
       </div>
       <div>
         <dt className="text-muted-foreground">{t('nav.transcribe')}</dt>
@@ -193,7 +195,7 @@ export function DubSourcePanel({
               ? 'dub.srt_target_hint'
               : 'dub.srt_source_hint',
             {
-              language: session.target,
+              language: languageName(session.target),
             },
           )}
         </dd>
@@ -443,8 +445,8 @@ export function DubSourcePanel({
             </div>
           )}
           <DubSourceFacts
-            spoken={sourceName}
-            subtitles={importedName || t('dub.num_speakers_auto')}
+            spoken={languageName(sourceName)}
+            subtitles={importedName ? languageName(importedName) : t('dub.num_speakers_auto')}
             keepsBackground={session.separateBackground !== false && !session.subtitleOnly}
           />
           {session.subtitleImport && (

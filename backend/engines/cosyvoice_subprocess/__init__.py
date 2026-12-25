@@ -38,6 +38,7 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
     """CosyVoice in a killable sidecar running the engine's own venv."""
 
     id = "cosyvoice"
+    honours_speed = False  # generate() never reads speed
     display_name = "CosyVoice 3 (9 langs, zero-shot, instruct, Apache-2.0)"
     # The sidecar speaks the same protocol as the in-process backend, whose
     # generate() reads language/ref/instruct only — no quality knobs (#3654).
@@ -137,6 +138,13 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
         return os.environ.get("OMNIVOICE_COSYVOICE_MODEL") or os.path.join(
             os.environ[VENV_ENV_VAR], *MANAGED_MODEL_SUBDIR.split("/")
         )
+
+    def default_reference(self) -> str:
+        # The sidecar's _DEFAULT_PROMPT_CLIP, in the checkout's own assets.
+        return os.path.join(os.environ[VENV_ENV_VAR], "asset", "zero_shot_prompt.wav")
+
+    def model_folder(self) -> str:
+        return self._resolved_model_dir()
 
     def model_identity(self) -> str:
         # v1/v2/v3 share the one "cosyvoice" id; the folder name tells them

@@ -486,6 +486,8 @@ def install_argos_packs(source_lang: str, target_langs: list[str]) -> dict:
                 for package in argostranslate.package.get_installed_packages()
             }
 
+            added: set[tuple[str, str]] = set()
+
             def find(from_code: str, to_code: str):
                 return next(
                     (
@@ -516,7 +518,22 @@ def install_argos_packs(source_lang: str, target_langs: list[str]) -> dict:
                     if pair not in installed:
                         argostranslate.package.install_from_path(package.download())
                         installed.add(pair)
+                        added.add(pair)
+            _prepare_argos_packs(added)
         return argos_pack_status(source, targets)
+
+
+def _prepare_argos_packs(pairs: set[tuple[str, str]]) -> None:
+    """Fetch the rest of what new packs need while online. Never fails an install."""
+    try:
+        import argostranslate.package
+        from services.argos_sentences import prepare_pack
+
+        for package in argostranslate.package.get_installed_packages():
+            if (package.from_code, package.to_code) in pairs:
+                prepare_pack(package)
+    except Exception as exc:  # noqa: BLE001 - the first translation tries again
+        logger.warning("Could not prepare the new Argos packs (%s)", type(exc).__name__)
 
 
 def _in_virtualenv() -> bool:

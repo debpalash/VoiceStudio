@@ -796,8 +796,10 @@ async def _translate_dub(req: TranslateRequest):
                 from openai import OpenAI
                 # max_retries=0: a 429 + long Retry-After must not let one segment's
                 # SDK call sleep+retry and blow the overall translate wall time.
-                client = OpenAI(base_url=os.environ.get("TRANSLATE_BASE_URL"),
-                                api_key=api_key or "local", max_retries=0)
+                from services.local_http import direct_client_kwargs
+                legacy_url = os.environ.get("TRANSLATE_BASE_URL")
+                client = OpenAI(base_url=legacy_url, api_key=api_key or "local", max_retries=0,
+                                **direct_client_kwargs(legacy_url))
                 model_name = os.environ.get("TRANSLATE_MODEL", "gpt-4o-mini")
             else:
                 # Nothing configured anywhere — name the exact next step instead
@@ -1021,6 +1023,9 @@ async def _translate_dub(req: TranslateRequest):
                 logger.debug("CTranslate2 repair before Argos failed: %s", exc)
             try:
                 import argostranslate.translate  # noqa: F401
+                from services import argos_sentences
+
+                argos_sentences.install()
             except Exception:  # noqa: BLE001
                 friendly = (
                     f"Offline translation with '{provider}' is unavailable: its "
@@ -1084,6 +1089,8 @@ async def _translate_dub(req: TranslateRequest):
                         if not argos_cancelled.is_set():
                             from core import diagnostic_reports
                             diagnostic_reports.capture_failure("translation", error=e)
+                        # The type only: the message can quote the text.
+                        logger.warning("Argos could not translate a line (%s)", type(e).__name__)
                         results.append({"id": seg.id, "text": seg.text, "error": str(e)})
                 return results
 

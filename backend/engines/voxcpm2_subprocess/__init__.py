@@ -43,6 +43,7 @@ class VoxCPM2SubprocessBackend(SubprocessBackend):
     supports_generation_seed = True
 
     id = "voxcpm2"
+    honours_speed = False  # generate() never reads speed
     display_name = "VoxCPM2 (30 langs, studio 48 kHz, voice design)"
     supports_voice_design = True
     catalogue_language_codes = VoxCPM2Backend.catalogue_language_codes
@@ -106,6 +107,11 @@ class VoxCPM2SubprocessBackend(SubprocessBackend):
     @property
     def supported_languages(self) -> list[str]:
         return list(self.catalogue_language_codes)
+
+    def model_folder(self) -> "str | None":
+        from .main import _DEFAULT_CHECKPOINT, cached_checkpoint
+
+        return cached_checkpoint(os.environ.get("OMNIVOICE_VOXCPM_MODEL", _DEFAULT_CHECKPOINT))
 
     def generate(self, text: str, **kw) -> "torch.Tensor":
         # The same preparation and finishing as VoxCPM2Backend.generate: the

@@ -910,6 +910,21 @@ def release_align_models() -> bool:
     return released
 
 
+def _whisperx_align(*args, **kwargs) -> dict:
+    """The only way to WhisperX's aligner: it prints the words of each line it
+    cannot align, and the desktop app saves what we print."""
+    import whisperx
+
+    from core.spoken_text import silence_prints
+
+    # ``whisperx.align`` is only a wrapper; the printing module is behind it.
+    with contextlib.suppress(ImportError):
+        from whisperx.alignment import align
+
+        silence_prints(align)
+    return whisperx.align(*args, **kwargs)
+
+
 def forced_align(segments: list, audio, language_code: str, device: str | None = None) -> list:
     """Snap word boundaries to the audio with wav2vec2 forced alignment.
 
@@ -954,9 +969,7 @@ def forced_align(segments: list, audio, language_code: str, device: str | None =
             if pipeline_error(dev):
                 return segments
             prepare_audio_imports()
-            import whisperx
-
-            result = whisperx.align(
+            result = _whisperx_align(
                 segments, model_a, metadata, audio, dev, return_char_alignments=False,
             )
             return result.get("segments", segments)
@@ -1410,7 +1423,6 @@ class WhisperXBackend(ASRBackend):
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, task: str = "transcribe") -> dict:
         self._ensure_asr()
-        import whisperx  # used for whisperx.align() below
         logger.info("whisperx transcribing %s (word_timestamps=%s)", audio_path, word_timestamps)
         # Decode via VoiceStudio's validated ffmpeg, NOT whisperx.load_audio's bare
         # "ffmpeg" PATH lookup which yields [WinError 193] -> "no segments" on
@@ -1445,7 +1457,7 @@ class WhisperXBackend(ASRBackend):
             if align is not None:
                 model_a, metadata = align
                 try:
-                    result = whisperx.align(
+                    result = _whisperx_align(
                         result["segments"], model_a, metadata, audio,
                         self._device, return_char_alignments=False,
                     )
@@ -3278,12 +3290,15 @@ def probe_openai_compat_server(
 
     import httpx
 
+    from services.local_http import avoids_proxy
+
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     t0 = perf_counter()
     try:
         with httpx.Client(
             timeout=httpx.Timeout(timeout_s, connect=min(5.0, timeout_s)),
             follow_redirects=False,
+            trust_env=not avoids_proxy(base),
         ) as client:
             resp = client.get(f"{base}/models", headers=headers)
     except httpx.TimeoutException as exc:
@@ -3368,6 +3383,7 @@ class OpenAICompatASRBackend(ASRBackend):
 
     def _client(self):
         from openai import DefaultHttpxClient, OpenAI
+        from services.local_http import avoids_proxy
         api_key = resolve_openai_compat_asr_api_key() or "not-needed"
         # max_retries=0: mirrors llm_skills.resolve_skill_client — a
         # rate-limited/slow server retrying inside the SDK would blow past
@@ -3377,7 +3393,9 @@ class OpenAICompatASRBackend(ASRBackend):
             base_url=self._base_url,
             api_key=api_key,
             max_retries=0,
-            http_client=DefaultHttpxClient(follow_redirects=False),
+            # Recordings for a server on this computer or LAN skip any proxy.
+            http_client=DefaultHttpxClient(
+                follow_redirects=False, trust_env=not avoids_proxy(self._base_url)),
         )
 
     def supports_translation(self) -> bool:

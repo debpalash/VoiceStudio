@@ -1,6 +1,7 @@
 import { dubCueIssues } from './dub-issue-state';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLanguageName } from '@/lib/use-language-name';
 import { LoaderCircleIcon, RefreshCwIcon, SparklesIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -63,6 +64,7 @@ function OpenDubGenerationReview({
   onFix?: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const encoded = JSON.stringify(
     targets.map((target) => {
       const needsTranslation =
@@ -261,7 +263,7 @@ function OpenDubGenerationReview({
         <div className="max-h-[45vh] space-y-3 overflow-auto">
           {current.plans.map((row) => (
             <section key={row.language} className="rounded-lg border border-border/50 p-3">
-              <p className="mb-2 text-sm font-medium">{row.language}</p>
+              <p className="mb-2 text-sm font-medium">{languageName(row.language)}</p>
               {row.needsTranslation ? (
                 <p className="text-xs text-muted-foreground">{t('dub.plan_translation_first')}</p>
               ) : (

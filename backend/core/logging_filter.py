@@ -203,3 +203,20 @@ def install_asyncio_transport_filter(logger: logging.Logger | None = None) -> No
     target = logger or logging.getLogger("asyncio")
     if not any(isinstance(item, RoutineAsyncioTransportFilter) for item in target.filters):
         target.addFilter(RoutineAsyncioTransportFilter())
+
+
+class QuietBelowWarning(logging.Filter):
+    """Keep a library's routine lines out of our logs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return record.levelno >= logging.WARNING
+
+
+def install_user_text_filter() -> None:
+    """Argos logs every sentence it translates at INFO, and people share logs.
+
+    A filter, not ``setLevel``: Argos sets its own level when it is imported.
+    """
+    target = logging.getLogger("argostranslate.utils")
+    if not any(isinstance(f, QuietBelowWarning) for f in target.filters):
+        target.addFilter(QuietBelowWarning())

@@ -31,6 +31,7 @@ import errno
 import functools
 import logging
 import os
+import uuid
 import platform
 import subprocess  # nosec B404 -- fixed argv probes a user-selected executable
 import sys
@@ -765,8 +766,17 @@ def _materialize_gguf_cache_path(model_file: Path, revision: str = HF_MODEL_REVI
                     and os.path.samefile(resolved, alias)
                 ):
                     return alias
-                if attempt == 0 and alias.is_symlink():
-                    alias.unlink()
+                # Only this function writes that name, so another file there is
+                # left over from a model that was deleted and downloaded again.
+                if attempt == 0 and (alias.is_symlink() or alias.is_file()):
+                    # Replaced in one step: another load may use the name meanwhile.
+                    fresh = alias.with_name(f".{uuid.uuid4().hex}.tmp")
+                    os.link(resolved, fresh)
+                    try:
+                        os.replace(fresh, alias)
+                    finally:
+                        # rename() does nothing when both already name one file.
+                        fresh.unlink(missing_ok=True)
                     continue
                 raise RuntimeError(
                     f"audio.cpp model alias points at a different file: {alias}"

@@ -1,6 +1,8 @@
+import atexit
 import importlib.abc
-import importlib.machinery
+import logging
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -45,6 +47,10 @@ if not os.environ.get("OMNIVOICE_DATA_DIR") or _inherited_auto_dir:
     os.environ["OMNIVOICE_DATA_DIR"] = tempfile.mkdtemp(prefix="omnivoice-test-data-")
     os.environ[_AUTO_DATA_DIR] = os.environ["OMNIVOICE_DATA_DIR"]
     os.environ[_AUTO_DATA_PID] = str(os.getpid())
+    # Made here, so removed here: each run used to leave its folder behind.
+    # The log file closes first: Windows cannot delete one that is still open.
+    atexit.register(shutil.rmtree, os.environ["OMNIVOICE_DATA_DIR"], ignore_errors=True)
+    atexit.register(logging.shutdown)  # runs before the line above
 # Same story for the durable per-user env file (~/.config/omnivoice/env):
 # `main.py` loads it with override=True at import, so a TestClient importing
 # the app mid-suite would inject the developer's real TRANSLATE_* / key vars
@@ -55,6 +61,13 @@ if not os.environ.get("OMNIVOICE_ENV_FILE"):
     os.environ["OMNIVOICE_ENV_FILE"] = os.path.join(
         os.environ["OMNIVOICE_DATA_DIR"], "user-env"
     )
+# And for the Hugging Face model cache: an install test writes markers there, and
+# one left in the developer's real cache makes the app treat a finished model as
+# an interrupted download. Set before anything imports huggingface_hub, which
+# reads it once.
+# main.py copies this over HF_HUB_CACHE. Empty rather than unset, so a project .env cannot fill it.
+os.environ["OMNIVOICE_CACHE_DIR"] = ""
+os.environ["HF_HUB_CACHE"] = os.path.join(os.environ["OMNIVOICE_DATA_DIR"], "hf-hub")
 # The TTS checkpoint sentinel, suite-wide. Individual modules used to opt in
 # (`OMNIVOICE_MODEL=test`), but any module that boots the real app lifespan
 # (`with TestClient(main.app)`) without it lets `preload_model()` resolve the
@@ -236,7 +249,10 @@ class _LicenceDefaultFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path=None, target=None):
         if name != "services.model_acceptance":
             return None
-        spec = importlib.machinery.PathFinder.find_spec(name, path)
+        # Ask the finders after this one, not PathFinder directly: the other test
+        # folder's conftest has the same finder, and skipping it switched it off.
+        later = sys.meta_path[sys.meta_path.index(self) + 1:]
+        spec = next((s for f in later if (s := f.find_spec(name, path, target))), None)
         if spec is None or spec.loader is None:
             return spec
         loader, run = spec.loader, spec.loader.exec_module

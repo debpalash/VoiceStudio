@@ -46,6 +46,7 @@ import json
 import logging
 import math
 import os
+import signal
 import struct
 import subprocess
 import sys
@@ -59,6 +60,7 @@ import numpy as np
 import torch
 
 from core.contained_subprocess import spawn_owned
+from core.spoken_text import SpokenText
 from services.tts_backend import TTSBackend
 
 logger = logging.getLogger("omnivoice.subprocess_backend")
@@ -102,6 +104,26 @@ SPAWN_READY_TIMEOUT_S = 30.0
 # How much of a sidecar's stderr a failed ready handshake quotes (#2026).
 _STDERR_TAIL_LINES = 12
 _STDERR_TAIL_CHARS = 800
+
+# How a process that printed nothing about its end was stopped.
+_KILLED = "the system stopped it, usually because memory ran out"
+_CRASHED = "it crashed in its own native code"
+_UNSUPPORTED = "it uses instructions this processor does not have"
+_EXIT_MEANINGS = {
+    -9: _KILLED,  # SIGKILL
+    137: _KILLED,  # the same, reported by a container or shell
+    -11: _CRASHED,  # SIGSEGV
+    -getattr(signal, "SIGBUS", 7): _CRASHED,  # numbered differently per system
+    -6: _CRASHED,  # SIGABRT
+    -4: _UNSUPPORTED,  # SIGILL
+    0xC0000005: _CRASHED,  # access violation
+    0xC0000409: _CRASHED,  # fail-fast
+    0xC00000FD: _CRASHED,  # stack overflow
+    0xC0000374: _CRASHED,  # heap corruption
+    0xC000001D: _UNSUPPORTED,  # illegal instruction
+    0xC0000017: _KILLED,  # no memory
+    0xC000012D: _KILLED,  # commitment limit
+}
 
 # Silence budget for ping/health-check reads (header only, best effort). It
 # bounds a hung sidecar in health_check(), so it has to stay short; generate()
@@ -254,6 +276,9 @@ def exclusive_engine(engine_id: str):
     from services import engine_removal
 
     with engine_removal.removing(engine_id):
+        if engine_removal.in_use(engine_id):
+            yield False
+            return
         held = []
         try:
             for backend in list(_LIVE_BACKENDS):
@@ -411,6 +436,24 @@ def bootstrap_python_hint(bootstrap) -> Optional[Path]:
     return Path(resolved) if resolved is not None else None
 
 
+def sidecar_command(python_path: str, script_path: str) -> list[str]:
+    """How an engine's own Python is started.
+
+    On Windows through a small launcher, without which engines that use
+    SentencePiece cannot read their vocabulary from a non-English folder.
+    """
+    if sys.platform != "win32":
+        return [python_path, script_path]
+    from engines import _sentencepiece_paths
+
+    return [python_path, str(Path(_sentencepiece_paths.__file__).resolve()), script_path]
+
+
+# How huggingface_hub words a file it may not fetch in offline mode, beyond the
+# connectivity errors core.failure knows.
+_HF_OFFLINE_SIGNS = ("offline mode is enabled", "outgoing traffic has been disabled")
+
+
 class SubprocessBackend(TTSBackend):
     """Long-lived sidecar-process TTS backend. Subclasses provide
     ``venv_python()`` and ``sidecar_script()``; the base class owns
@@ -458,6 +501,7 @@ class SubprocessBackend(TTSBackend):
         # receive hit its deadline, so a failed ready handshake can say
         # which way it failed (#2026).
         self._stderr_tail: collections.deque = collections.deque(maxlen=_STDERR_TAIL_LINES)
+        self._spoken_text = SpokenText()
         self._last_recv_timed_out = False
         # (process, proof) from the last audio reply: which model files made it.
         self.last_model_proof: Optional[tuple] = None
@@ -493,6 +537,15 @@ class SubprocessBackend(TTSBackend):
         if seen is since and (seen[0] is not self._proc or seen[0] is None or seen[0].poll() is not None):
             return None
         return seen[1] if isinstance(seen[1], dict) else {}
+
+    def model_folder(self) -> Optional[str]:
+        """The folder the next load will read, when known without loading."""
+        return None
+
+    def default_reference(self) -> Optional[str]:
+        """The clip a line without a voice is spoken in, when it is a file
+        outside ``model_folder()``. Replacing it changes the voice."""
+        return None
 
     def _validate_generate_authorization(self) -> None:
         """Revalidate subclass-specific authorization after queueing.
@@ -588,6 +641,10 @@ class SubprocessBackend(TTSBackend):
     #: Variables only the parent may set for the child (e.g. an acceptance
     #: signal): an inherited value from the user's shell is dropped first.
     parent_owned_env: tuple[str, ...] = ()
+    #: The engine's own loader asks the hub about files it already has. With no
+    #: internet each question is retried for about 20 seconds, minutes in all, so
+    #: it is then started in the hub's offline mode, which goes to the files.
+    asks_hub_when_loading = False
 
     def _apply_engine_env(self, env: dict) -> None:
         for key in self.parent_owned_env:
@@ -640,6 +697,16 @@ class SubprocessBackend(TTSBackend):
         if endpoint:
             env["HF_ENDPOINT"] = endpoint
         self._apply_engine_env(env)
+        spawn_offline = (
+            self.asks_hub_when_loading
+            and not getattr(self, "_retry_with_hub", False)
+            and "HF_HUB_OFFLINE" not in env
+            and endpoint_race.hub_unreachable(env.get("HF_ENDPOINT"))
+        )
+        self._retry_with_hub = False
+        if spawn_offline:
+            logger.info("[%s] no internet: loading from the files on this computer", self.id)
+            env["HF_HUB_OFFLINE"] = "1"
         if not env_allows_token(env):
             env.pop("HF_TOKEN", None)
             env.pop("YOUR_HF_TOKEN", None)
@@ -684,8 +751,10 @@ class SubprocessBackend(TTSBackend):
             self.id, Path(python_path).name, Path(script_path).name,
         )
         try:
-            self._proc = spawn_owned([python_path, script_path], **kwargs)
+            self._proc = spawn_owned(sidecar_command(python_path, script_path), **kwargs)
             self._spawn_hf_endpoint = env.get("HF_ENDPOINT") or endpoint_race.CANONICAL_ENDPOINT
+            self._offline_proc = self._proc if spawn_offline else None
+            self._offline_spoke = False
         except OSError as exc:
             raise InvalidBinaryError(
                 python_path,
@@ -701,9 +770,11 @@ class SubprocessBackend(TTSBackend):
         # process's drain that is still finishing writes to its own buffer,
         # never into the one this start-up failure will quote.
         self._stderr_tail = collections.deque(maxlen=_STDERR_TAIL_LINES)
+        # A new process never saw the old one's requests.
+        self._spoken_text = SpokenText()
         self._stderr_thread = threading.Thread(
             target=self._drain_stderr, daemon=True,
-            args=(self._proc, self._stderr_tail),
+            args=(self._proc, self._stderr_tail, self._spoken_text),
             name=f"{self.id}-stderr-drain",
         )
         self._stderr_thread.start()
@@ -747,13 +818,7 @@ class SubprocessBackend(TTSBackend):
                 f"no ready frame within {self.spawn_ready_timeout_s:g}s, so it was stopped"
             )
         else:
-            code = None
-            proc = self._proc
-            if proc is not None:
-                try:
-                    code = proc.wait(timeout=2)
-                except Exception:
-                    code = proc.poll()
+            code = self._exit_code()
             reason = (
                 f"it exited with code {code} before signalling ready"
                 if code is not None
@@ -800,10 +865,24 @@ class SubprocessBackend(TTSBackend):
             )
         else:
             head = f"{self.id} sidecar closed pipe mid-generate"
+            code = self._exit_code()
+            if code is not None:
+                meaning = _EXIT_MEANINGS.get(code)
+                head += f" (exit code {code}{f': {meaning}' if meaning else ''})"
         stderr_tail = self._stderr_tail_text()
         if stderr_tail:
             head += f". Last stderr: {stderr_tail}"
         return head
+
+    def _exit_code(self) -> Optional[int]:
+        """How the sidecar ended, or None while it is still closing down."""
+        proc = self._proc
+        if proc is None:
+            return None
+        try:
+            return proc.wait(timeout=2)
+        except Exception:
+            return proc.poll()
 
     def _stderr_tail_text(self) -> str:
         """The sidecar's last stderr lines, scrubbed for a user-visible error."""
@@ -972,6 +1051,36 @@ class SubprocessBackend(TTSBackend):
         self._reap_unusable_process(proc)
         return True
 
+    @contextlib.contextmanager
+    def _hub_retry_scope(self):
+        """An abandoned retry must not decide how a later start behaves."""
+        try:
+            yield
+        finally:
+            self._retry_with_hub = False
+
+    def _retry_without_offline_mode(self, proc, reply: dict) -> bool:
+        """Retire a child we started in offline mode after it failed.
+
+        It may lack a file, or the internet may be back; the replacement asks the
+        hub as usual and reports its own error. A child that has spoken is kept
+        unless a file is missing (a model for another language), so a bad request
+        does not cost a reload. Caller holds _lock.
+        """
+        from core.failure import is_hf_connectivity_error
+
+        if proc is None or getattr(self, "_offline_proc", None) is not proc:
+            return False
+        reason = f"{reply.get('message') or ''}\n{reply.get('traceback') or ''}"
+        if getattr(self, "_offline_spoke", False) and not (
+                is_hf_connectivity_error(reason)
+                or any(sign in reason.lower() for sign in _HF_OFFLINE_SIGNS)):
+            return False
+        self._reap_unusable_process(proc)
+        self._offline_proc = None
+        self._retry_with_hub = True
+        return True
+
     def _free_idle_gpu_models(self) -> None:
         try:
             from services.model_manager import free_idle_gpu_models_for
@@ -992,6 +1101,10 @@ class SubprocessBackend(TTSBackend):
             return
         self._room_made_for = proc
         self._free_idle_gpu_models()
+
+    def _turn(self):
+        """This engine's turn-taking: one request talks to the child at a time."""
+        return self._lock
 
     def _exchange(self, msg: dict, *, deadline_text: str) -> torch.Tensor:
         """One request/audio-reply round trip with the sidecar.
@@ -1033,8 +1146,9 @@ class SubprocessBackend(TTSBackend):
                 if slot_future is not None:
                     slot_future.cancel()
                 raise TimeoutError("timed out waiting for a free GPU worker")
-            with self._lock:
-                for endpoint_attempt in range(2):
+            with self._turn(), self._hub_retry_scope():
+                offline_retried = endpoint_retried = False
+                while True:
                     self._validate_generate_authorization()
                     self._spawn()
                     # getattr keeps lightweight protocol-loop test doubles valid;
@@ -1094,11 +1208,20 @@ class SubprocessBackend(TTSBackend):
                         )
                         self._reap_unusable_process(proc)
                         raise RuntimeError(reason)
-                    if (endpoint_attempt == 0 and reply.get("op") == "error"
-                            and self._retry_changed_download_endpoint(proc, reply)):
+                    # Each remedy once: the internet may be back, but only by a mirror.
+                    if reply.get("op") == "error" and not offline_retried \
+                            and self._retry_without_offline_mode(proc, reply):
+                        offline_retried = True
+                        continue
+                    if reply.get("op") == "error" and not endpoint_retried \
+                            and self._retry_changed_download_endpoint(proc, reply):
+                        endpoint_retried = True
+                        # Not back to the offline mode that has already failed.
+                        self._retry_with_hub = offline_retried
                         continue
                     break
                 if reply.get("op") == "audio":
+                    self._offline_spoke = True
                     # Under the lock, so replies record their proof in order.
                     self.last_model_proof = (proc, reply.get("model_proof"))
             if reply.get("op") == "error":
@@ -1150,6 +1273,8 @@ class SubprocessBackend(TTSBackend):
         body = json.dumps(msg, separators=(",", ":")).encode("utf-8")
         if len(body) > MAX_FRAME_BYTES:
             raise IOError(f"outbound frame too large: {len(body)}")
+        # Before the engine can print anything about it.
+        self._spoken_text.remember(msg)
         try:
             self._proc.stdin.write(struct.pack("!I", len(body)))
             self._proc.stdin.write(body)
@@ -1307,17 +1432,20 @@ class SubprocessBackend(TTSBackend):
         self,
         proc: Optional[subprocess.Popen] = None,
         tail: Optional[collections.deque] = None,
+        spoken: Optional[SpokenText] = None,
     ) -> None:
         """Pump sidecar stderr lines into the parent logger.
 
-        Scrub home paths and secrets before either logging or buffering, then
-        prefix each line with `[<engine_id>]`.
+        Scrub home paths, secrets and the user's own text before either logging
+        or buffering, then prefix each line with `[<engine_id>]`.
         """
         from core.scrub import scrub_text
         # Bound at spawn: a drain thread that starts late must still read
         # its own process, never a replacement published since (#2026).
         if proc is None:
             proc = self._proc
+        if spoken is None:
+            spoken = self._spoken_text
         if proc is None or proc.stderr is None:
             return
         try:
@@ -1326,7 +1454,8 @@ class SubprocessBackend(TTSBackend):
                     line = raw.decode("utf-8", errors="replace").rstrip()
                 except Exception:
                     line = repr(raw)
-                line = scrub_text(line)
+                # Compare before scrubbing, which rewrites paths inside the text.
+                line = scrub_text(spoken.hide(line))
                 if line:
                     logger.info("[%s] %s", self.id, line)
                     if tail is not None:

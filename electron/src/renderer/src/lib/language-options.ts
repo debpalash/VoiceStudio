@@ -24,7 +24,8 @@ const codes: Record<string, string> = {
 const codeValues = new Set(Object.values(codes).map((code) => code.toLowerCase()));
 // These display names are accepted by the backend; keep persisted values unchanged.
 export function languageCode(name: string) {
-  return codes[name.toLowerCase()] || '';
+  const key = name.toLowerCase();
+  return Object.hasOwn(codes, key) ? codes[key] : '';
 }
 
 /** Names and codes of one engine's list; pickers check every language against it per render. */
@@ -163,4 +164,18 @@ export function languageOptions(
     entries.set(value, option);
     return option;
   });
+}
+
+/** The app keeps languages by English name or code; this is the one to show. */
+export function languageDisplayName(language: string, locale: string): string {
+  if (languageCode(language)) return languageOptions([language], locale, language)[0].label;
+  if (!/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(language)) return language;
+  try {
+    return (
+      new Intl.DisplayNames([locale, 'en'], { type: 'language', fallback: 'none' }).of(language) ||
+      language
+    );
+  } catch {
+    return language;
+  }
 }

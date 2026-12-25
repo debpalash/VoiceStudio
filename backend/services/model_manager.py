@@ -1032,6 +1032,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # Job-scoped, not thread-scoped: a later job reusing this worker must
         # never be blamed for this one's abandoned load (#4768).
         _guarded_job_tls.token = _job_token
+        cancellation.ends_at = time.monotonic() + timeout
         try:
             loop.call_soon_threadsafe(started.set)
         except RuntimeError:
@@ -3627,6 +3628,10 @@ def _load_model_exclusive(
         if model is not None:
             # A load that finished while we waited.
             return model
+        # The job was stopped or timed out while it waited here. Its load would
+        # hold this lock with no one left to mark it stuck.
+        from services.inference_cancellation import raise_if_cancelled
+        raise_if_cancelled()
         # Wait out any reference-ASR hold (integrated Arc) and register as an
         # in-flight load so a new hold's admission waits for us. Atomic with
         # the hold count, so a hold cannot start between check and load.
@@ -3985,8 +3990,12 @@ def _checkpoint_in_local_cache(checkpoint: str) -> bool:
         # first generate. The cache root is left to huggingface_hub, exactly as
         # the loader resolves it, so the two can never disagree.
         revision = omnivoice_pin_kwargs(checkpoint).get("revision")
-        snapshot_download(checkpoint, local_files_only=True, revision=revision)
-        return True
+        path = snapshot_download(checkpoint, local_files_only=True, revision=revision)
+        # An interrupted install leaves the folder behind, and huggingface_hub
+        # may return it. Loading that would finish the download at startup.
+        from services.model_catalogue import catalogue_entry, snapshot_is_complete
+
+        return snapshot_is_complete(catalogue_entry(checkpoint) or {"repo_id": checkpoint}, path)
     except Exception:
         return False
 

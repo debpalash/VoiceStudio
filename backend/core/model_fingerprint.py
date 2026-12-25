@@ -1,4 +1,7 @@
-"""Bounded local artifact snapshots shared by model loading and recovery."""
+"""Bounded local artifact snapshots shared by model loading and recovery.
+
+Standard library only: engines with their own environment load this file by path.
+"""
 from __future__ import annotations
 
 import hashlib
@@ -38,3 +41,10 @@ def fingerprint_digest(fingerprint: tuple) -> str | None:
     if len(fingerprint) < 2 or not isinstance(fingerprint[1], tuple):
         return None
     return hashlib.sha256(json.dumps(fingerprint).encode()).hexdigest()
+
+
+def model_proof(folder: str | None) -> dict:
+    """What an engine process reports about the files it loaded; {} if unprovable."""
+    real = os.path.realpath(folder) if folder else None
+    digest = fingerprint_digest(tree_fingerprint(real)) if real else None
+    return {"folder": real, "digest": digest} if digest else {}

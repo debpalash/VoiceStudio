@@ -138,6 +138,7 @@ class IndexTTS2Backend(SubprocessBackend):
     above the upstream 100M-MAU or RMB 1B annual-revenue thresholds.
     """
 
+    asks_hub_when_loading = True
     id = "indextts2"
     display_name = "IndexTTS 2.5 (multilingual emotion-controlled cloning)"
     supports_voice_design = False  # requires ref audio for timbre
@@ -299,6 +300,10 @@ class IndexTTS2Backend(SubprocessBackend):
     # fragmenting logic. Keeping it parent-side also lets us drop
     # ``description → emo_text`` without the sidecar knowing what
     # ``description`` means.
+
+    def model_folder(self) -> "str | None":
+        repo = os.environ.get("OMNIVOICE_INDEXTTS_DIR")
+        return os.path.join(repo, "checkpoints") if repo else None
 
     def generate(self, text: str, **kw) -> "torch.Tensor":
         """Synthesize cloned speech with resolved emotion, duration and seed controls."""

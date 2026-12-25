@@ -19,6 +19,7 @@ dub generator consumes whole segments today.
 from __future__ import annotations
 
 import asyncio
+import atexit
 import functools
 import inspect
 import logging
@@ -1727,7 +1728,8 @@ def _get_clone_prompt(
                     return hit
         # A recalled passage is materialized only when neither cache hits.
         prompt = _prompt_disk_load(key) if cacheable else None
-        if prompt is None and recalled_index is not None:
+        # Ranking just now already wrote it; a second copy would orphan the first.
+        if prompt is None and passage_file is None and recalled_index is not None:
             passage_file = _materialize_window(ref_audio, recalled_index, recalled_trimmed)
         encode_audio = ref_audio
         if passage_file is not None:
@@ -2322,8 +2324,8 @@ def _remember_prepared_ref(cache_key: tuple, prepared: str) -> None:
     """Cache a prepared copy, deleting the oldest copies past the limit.
 
     Each distinct reference that needs trimming leaves a temporary WAV; without
-    a bound they pile up for the life of the process. An evicted copy that is
-    still open (Windows) is left for the OS temp cleanup.
+    a bound they pile up for the life of the process. The rest go when the app
+    closes, or on a later start (services.temp_voice_copies).
     """
     _VOXCPM_REF_PREP_CACHE[cache_key] = prepared
     owned = [(key, value) for key, value in _VOXCPM_REF_PREP_CACHE.items() if value != key[0]]
@@ -2333,7 +2335,22 @@ def _remember_prepared_ref(cache_key: tuple, prepared: str) -> None:
         try:
             os.remove(value)
         except OSError:
-            pass  # still open on Windows: the OS temp cleanup removes it later
+            pass  # still open on Windows: a later start removes it
+
+
+def delete_prepared_refs() -> None:
+    """Delete the copies of people's voices this process made.
+
+    Runs at exit and when the desktop app says it is about to quit, because on
+    Windows it then kills this process and exit handlers never run.
+    """
+    for key, value in list(_VOXCPM_REF_PREP_CACHE.items()):
+        if value != key[0]:  # never the caller's own clip
+            with contextlib.suppress(OSError):
+                os.remove(value)
+
+
+atexit.register(delete_prepared_refs)
 
 
 def prepare_voxcpm_reference(kw: dict) -> None:
@@ -2416,8 +2433,14 @@ def _prepare_voxcpm_ref(
         st = os.stat(abspath)
         cache_key = (abspath, st.st_mtime_ns, st.st_size, max_s)
         cached = _VOXCPM_REF_PREP_CACHE.get(cache_key)
-        if cached is not None and (cached == abspath or os.path.exists(cached)):
+        if cached == abspath:
             return cached
+        if cached is not None:
+            with contextlib.suppress(OSError):  # gone: prepare it again below
+                # Keep it recent, or another VoiceStudio starting now could
+                # take it for a leftover (services.temp_voice_copies).
+                os.utime(cached)
+                return cached
 
         try:
             audio, sr = sf.read(abspath, dtype="float32", always_2d=True)  # (n, ch)
@@ -2488,6 +2511,7 @@ class VoxCPM2Backend(TTSBackend):
     """
 
     id = "voxcpm2"
+    honours_speed = False  # generate() never reads speed
     display_name = "VoxCPM2 (30 langs, studio 48 kHz, voice design)"
     supports_voice_design = True
     # Controllable cloning: instruct becomes the "(control)text" prefix.
@@ -2971,7 +2995,9 @@ class KittenTTSBackend(TTSBackend):
         if self._model is not None:
             return
         from kittentts import KittenTTS
+        from core.spoken_text import silence_prints
         from utils.espeak_data import ensure_espeak_data_path
+        silence_prints(getattr(KittenTTS, "generate", None))  # prints the whole text
         # #3367: espeak-ng exit(1)s the process when it cannot open its data
         # directory; resolve a path it accepts (or raise) before phonemizer
         # initializes it inside the constructor below.
@@ -3967,6 +3993,7 @@ class CosyVoiceBackend(TTSBackend):
     """
 
     id = "cosyvoice"
+    honours_speed = False  # generate() never reads speed
     display_name = "CosyVoice 3 (9 langs, zero-shot, instruct, Apache-2.0)"
     # prepare_cosyvoice_reference keeps the first _COSYVOICE_REF_MAX_S.
     max_ref_seconds = _COSYVOICE_REF_MAX_S

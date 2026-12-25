@@ -15,8 +15,10 @@ import { VirtualList } from '@/components/virtual-list';
 import { cn } from '@/lib/utils';
 import type { DubSegment, DubSession } from './dub-session';
 import { dubSegmentIssues } from './dub-issue-state';
+import { leftUntranslated } from './dub-left-untranslated';
 import { dubReview, isReviewed, reviewScope } from './dub-review';
 import { DubPanelHeader } from './dub-panel-header';
+import { dubSourceLanguage } from './source-language';
 
 export type ReviewFilter = 'issues' | 'untranslated' | 'unchecked';
 const FILTERS: ReviewFilter[] = ['issues', 'untranslated', 'unchecked'];
@@ -57,7 +59,17 @@ export function reviewItems(
   const unchecked: ReviewItem[] = [];
   session.segments.forEach((segment, index) => {
     if (!segment.text.trim()) return;
-    if (translating && code && !hasCompleteTranslation([segment], code))
+    if (
+      translating &&
+      code &&
+      (!hasCompleteTranslation([segment], code) ||
+        leftUntranslated(
+          segment.text_original ?? '',
+          segment.translations?.[code] ?? segment.text,
+          dubSourceLanguage(session.sourceLanguage, session.sourceLang),
+          code,
+        ))
+    )
       untranslated.push({ segment, index });
     if (scope && !isReviewed(reviewed, scope, segment)) unchecked.push({ segment, index });
   });

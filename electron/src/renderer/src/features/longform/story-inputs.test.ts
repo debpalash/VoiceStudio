@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { blankLongformDraft, renderBody } from './longform-session';
-import { storyVoicesReady } from './story-inputs';
+import { storyHasSpeech, storyVoicesReady } from './story-inputs';
 it('resolves character inheritance, line overrides and speed through the shared compiler', () => {
   const draft = {
     ...blankLongformDraft(),
@@ -40,4 +40,16 @@ it('ignores a removed voice on a chapter heading, which is never spoken', () => 
       [{ id: 'actor' }],
     ),
   ).toBe(false);
+});
+
+it.each([
+  ['Hello', true],
+  ['[pause 1s] Hello', true],
+  ['[pause 1s]', false],
+  ['[voice:v1]', false],
+  ['# Chapter one', false],
+  ['  ', false],
+])('knows whether %j is spoken', (text, spoken) => {
+  const line = { id: 'l1', text, character: null, profileId: null } as never;
+  expect(storyHasSpeech({ ...blankLongformDraft(), lines: [line] })).toBe(spoken);
 });

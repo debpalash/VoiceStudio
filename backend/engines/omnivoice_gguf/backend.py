@@ -911,6 +911,7 @@ def _make_backend_class():
         """
 
         id = "omnivoice-gguf"
+        honours_speed = False  # generate() never reads speed
         display_name = "OmniVoice (GGUF, hardware-adaptive)"
         instruct_vocabulary = "tags"
         gpu_compat = ("cuda", "vulkan", "mps", "cpu")
