@@ -27,14 +27,17 @@ import logging
 from core.render_trace import timed as _render_timed
 import math
 import os
+import sys
 import threading
 import time
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
+import zipfile
 
 import torch
 
+from core.failure import is_corrupt_model_file_message
 from core.prefs import resolve
 
 logger = logging.getLogger("omnivoice.watermark")
@@ -83,6 +86,15 @@ _KNOWN_CHECKPOINTS = {
 
 class _GeneratorLoadDeferred(RuntimeError):
     """The generator load failed recently and its retry is deferred."""
+
+
+class _CacheOnlyMiss(RuntimeError):
+    """A cache-only load found no usable AudioSeal checkpoint."""
+
+
+#: Cards whose damaged checkpoint was already discarded once by this process.
+#: One repair each: a download that arrives damaged again must not loop.
+_repaired_cards: set[str] = set()
 
 # 16-bit message: "OM" in ASCII = 0x4F 0x4D = 0100_1111 0100_1101
 # This is our signature — every VoiceStudio-generated audio carries it.
@@ -193,6 +205,21 @@ def _iter_chunks(audio: torch.Tensor, sample_rate: int):
         yield audio[..., start:end]
 
 
+def _report_progress() -> None:
+    """Tell the GPU pool guard that one more chunk is marked (#4903).
+
+    Marking a long chapter takes minutes after its last synthesized chunk; in
+    silence, a render past its budget was abandoned with every chunk finished.
+    Never raises, and never imports the model manager just to report.
+    """
+    try:
+        manager = sys.modules.get("services.model_manager")
+        if manager is not None:
+            manager.report_generate_progress()
+    except Exception:  # noqa: BLE001 — a liveness signal must not break marking
+        pass
+
+
 def _check_available() -> bool:
     """Check if AudioSeal is installed and importable."""
     global _audioseal_available
@@ -206,7 +233,51 @@ def _check_available() -> bool:
     return _audioseal_available
 
 
-def _get_generator(mark_prefetched: bool = False):
+def _load_audioseal_model(card_name: str, load, *, may_download: bool = True):
+    """``load(card_name)``, repairing a damaged cached checkpoint once (#4861).
+
+    torch.hub saves a connection that closes early as a finished file, and
+    AudioSeal reads whatever is there, so a cut download failed on every load
+    after every restart. The repair removes that one cache file and, when this
+    caller may download, loads again. Call with the model's lock held.
+    """
+    from services.model_manager import _hf_offline
+
+    # AudioSeal's HTTPS cards use torch.hub, which ignores Hugging Face's
+    # offline switches. Pass the local file itself so even a concurrent cache
+    # eviction cannot turn the load into a download. Both cards are 16-bit.
+    path = None
+    if not may_download or _hf_offline():
+        path = _audioseal_checkpoint_path(_card_checkpoint(card_name)).absolute()
+        if not path.is_file():
+            raise _CacheOnlyMiss(f"AudioSeal checkpoint {card_name} is not cached")
+    try:
+        if path is not None:
+            return load(str(path), nbits=16)
+        return load(card_name)
+    except Exception as exc:
+        if not _discard_damaged_checkpoint(card_name, exc):
+            raise
+        if path is not None:
+            raise _CacheOnlyMiss(
+                "Damaged AudioSeal checkpoint removed. The next online use downloads it again."
+            ) from exc
+    try:
+        return load(card_name)
+    except Exception:
+        logger.warning(
+            "AudioSeal still cannot load after its damaged checkpoint was removed "
+            "(no connection, or the new download failed); audio stays unmarked."
+        )
+        raise
+
+
+def _generator_in_cooldown(now: float) -> bool:
+    failed_at = _generator_failed_at
+    return failed_at is not None and now - failed_at < _GENERATOR_RETRY_SECONDS
+
+
+def _get_generator(mark_prefetched: bool = False, *, may_download: bool = True):
     """Lazy-load the AudioSeal generator model.
 
     Owns the idle-reaper grace in ONE critical section: the startup prefetch
@@ -219,16 +290,17 @@ def _get_generator(mark_prefetched: bool = False):
     with _generator_lock:
         _last_used = time.monotonic()
         if _generator is None:
-            if (
-                _generator_failed_at is not None
-                and _last_used - _generator_failed_at < _GENERATOR_RETRY_SECONDS
-            ):
+            if _generator_in_cooldown(_last_used):
                 raise _GeneratorLoadDeferred(
                     "AudioSeal generator load failed recently; retry deferred"
                 )
             from audioseal import AudioSeal
             try:
-                _generator = AudioSeal.load_generator(_GENERATOR_CARD)
+                _generator = _load_audioseal_model(
+                    _GENERATOR_CARD, AudioSeal.load_generator, may_download=may_download
+                )
+            except _CacheOnlyMiss:
+                raise  # No network failure. A newly cached file can be used immediately.
             except Exception:
                 _generator_failed_at = time.monotonic()
                 raise
@@ -248,7 +320,7 @@ def _get_detector():
         _last_used = time.monotonic()
         if _detector is None:
             from audioseal import AudioSeal
-            _detector = AudioSeal.load_detector(_DETECTOR_CARD)
+            _detector = _load_audioseal_model(_DETECTOR_CARD, AudioSeal.load_detector)
             _detector.eval()
             logger.info("AudioSeal detector loaded (16-bit message mode)")
         return _detector
@@ -272,6 +344,14 @@ def _generator_card_checkpoint() -> str:
     return _card_checkpoint(_GENERATOR_CARD)
 
 
+def _audioseal_cache_dir() -> Path:
+    """AudioSeal's own download folder, resolved the way its loader does."""
+    for env in ("AUDIOSEAL_CACHE_DIR", "XDG_CACHE_HOME"):
+        if os.environ.get(env):
+            return Path(os.environ[env]) / "audioseal"
+    return Path("~/.cache").expanduser().resolve() / "audioseal"
+
+
 def _audioseal_checkpoint_path(checkpoint: str) -> Path:
     """Where ``audioseal.loader.load_model_checkpoint`` reads ``checkpoint``.
 
@@ -286,12 +366,7 @@ def _audioseal_checkpoint_path(checkpoint: str) -> Path:
     """
     if Path(checkpoint).is_file():
         return Path(checkpoint)
-    for env in ("AUDIOSEAL_CACHE_DIR", "XDG_CACHE_HOME"):
-        if os.environ.get(env):
-            cache_dir = Path(os.environ[env]) / "audioseal"
-            break
-    else:
-        cache_dir = Path("~/.cache").expanduser().resolve() / "audioseal"
+    cache_dir = _audioseal_cache_dir()
     for repo in ("facebook/audioseal", "meta-adtp/audioseal"):
         if checkpoint.startswith(repo):
             return cache_dir / checkpoint[len(repo) + 1:]
@@ -300,6 +375,60 @@ def _audioseal_checkpoint_path(checkpoint: str) -> Path:
     url_path = urlparse(checkpoint).path
     digest = hashlib.sha1(url_path.encode(), usedforsecurity=False).hexdigest()
     return cache_dir / digest[:24]
+
+
+def _is_damaged_checkpoint(path: Path, exc: BaseException) -> bool:
+    """Whether ``exc`` or the bytes of ``path`` show a broken download.
+
+    Cutting a torch zip can also surface as ``OSError`` or ``EOFError``, so the
+    file itself is checked too: empty, zero-filled (power loss), a web page
+    saved in its place (proxy, blocked site), or a zip without its central
+    directory. Anything else (memory, permissions, an
+    incompatible version) leaves the file alone.
+    """
+    if is_corrupt_model_file_message(str(exc)):
+        return True
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(4)
+        return head in (b"", bytes(4)) or head.lstrip()[:1] == b"<" or (
+            head == b"PK\x03\x04" and not zipfile.is_zipfile(path)
+        )
+    except OSError:
+        return False
+
+
+def _discard_damaged_checkpoint(card_name: str, exc: BaseException) -> bool:
+    """Delete ``card_name``'s damaged cache file; True when it was removed.
+
+    Only the exact file AudioSeal downloaded is ever touched: never a card
+    that points at a local file, and never a link or anything that resolves
+    outside AudioSeal's cache folder. Never raises.
+    """
+    if card_name in _repaired_cards:
+        return False
+    try:
+        checkpoint = _card_checkpoint(card_name)
+        if Path(checkpoint).is_file():
+            return False
+        path = _audioseal_checkpoint_path(checkpoint)
+        if path.is_symlink() or not path.is_file():
+            return False
+        if not path.resolve().is_relative_to(_audioseal_cache_dir().resolve()):
+            return False
+        if not _is_damaged_checkpoint(path, exc):
+            return False
+        path.unlink()
+    except Exception as err:  # noqa: BLE001 — a failed repair keeps the load error
+        logger.warning(
+            "Could not remove the damaged AudioSeal checkpoint (%s); "
+            "delete it from AudioSeal's cache folder by hand.",
+            type(err).__name__,
+        )
+        return False
+    _repaired_cards.add(card_name)
+    logger.warning("Removed a damaged AudioSeal checkpoint (incomplete download): %s", path.name)
+    return True
 
 
 def _generator_checkpoint_cached() -> bool:
@@ -339,8 +468,10 @@ def prefetch_generator(*, allow_download: bool = False) -> None:
         if not allow_download and not _generator_checkpoint_cached():
             logger.info("Watermark prefetch skipped: AudioSeal checkpoint is not cached")
             return
-        _get_generator(mark_prefetched=True)
+        _get_generator(mark_prefetched=True, may_download=allow_download)
         logger.info("AudioSeal generator prefetched in the background")
+    except _CacheOnlyMiss as exc:
+        logger.info("Watermark prefetch skipped: %s", exc)
     except Exception:
         logger.warning(
             "Watermark prefetch failed; embeds retry inline after the load cooldown",
@@ -459,6 +590,78 @@ def mark_synthetic(
     if marked is not waveform:
         logger.debug("synthetic audio provenance-marked (%s)", context)
     return marked
+
+
+# ── Honest result, and audio still owed a mark ────────────────────────────
+
+
+def mark_embedded(source: torch.Tensor, output: torch.Tensor) -> bool:
+    """Whether marking ``source`` really produced a marked ``output``.
+
+    Every marking call returns its input unchanged when it is off, unavailable
+    or fails, so preference and package presence never prove a mark. This is
+    the one place that reads that contract.
+    """
+    return output is not source
+
+
+#: Folder, inside a render cache, naming saved audio that should carry a mark
+#: and does not. One empty file per content hash, so copies of that audio are
+#: recognised too and a replaced file is not.
+_OWED_DIRNAME = ".unmarked"
+
+
+def _owed_entry(path, root) -> Path:
+    with open(path, "rb") as fh:
+        digest = hashlib.file_digest(fh, "sha256").hexdigest()
+    return Path(root) / _OWED_DIRNAME / digest
+
+
+def remember_unmarked(path, root) -> None:
+    """Note that the audio at ``path`` missed its mark (#4861). Never raises."""
+    try:
+        entry = _owed_entry(path, root)
+        entry.parent.mkdir(exist_ok=True)
+        entry.touch()
+    except OSError as err:
+        logger.warning("Could not note unmarked audio: %s", type(err).__name__)
+
+
+def owes_mark(path, root) -> bool:
+    """Whether marking is on and the audio at ``path`` missed it. Never raises."""
+    try:
+        if not (Path(root) / _OWED_DIRNAME).is_dir() or not will_mark():
+            return False
+        return _owed_entry(path, root).exists()
+    except OSError:
+        return False
+
+
+def mark_owed_file(path, root, *, context: str) -> None:
+    """Mark saved audio in place if it still owes a mark. Never raises.
+
+    Stored speech is marked rather than synthesized again. While marking still
+    fails the file is left as it is, to be retried the next time it is used.
+    """
+    if not owes_mark(path, root):
+        return
+    try:
+        from services.audio_io import atomic_save_wav, load_audio
+        from services.model_manager import _hf_offline
+
+        # Keep the debt, but don't decode every cached take on every remix
+        # when there is no way to load the generator.
+        if _generator is None and (
+            _generator_in_cooldown(time.monotonic())
+            or (_hf_offline() and not _generator_checkpoint_cached())
+        ):
+            return
+        audio, rate = load_audio(str(path))
+        marked = mark_synthetic(audio, rate, context=context)
+        if mark_embedded(audio, marked):
+            atomic_save_wav(str(path), marked, rate, durable=True)
+    except Exception as err:  # noqa: BLE001 — reuse never fails over a mark
+        logger.warning("Could not mark saved audio: %s", type(err).__name__)
 
 
 @_render_timed('watermark')
@@ -601,13 +804,11 @@ def embed_watermark(
         # explicitly, then add only the resampled watermark to the source.
         def _embed(host: torch.Tensor) -> torch.Tensor:
             with _eager_audioseal():
-                return torch.cat(
-                    [
-                        _embed_chunk(generator, seg, sample_rate, msg)
-                        for seg in _iter_chunks(host, sample_rate)
-                    ],
-                    dim=-1,
-                )
+                marked = []
+                for seg in _iter_chunks(host, sample_rate):
+                    marked.append(_embed_chunk(generator, seg, sample_rate, msg))
+                    _report_progress()
+                return torch.cat(marked, dim=-1)
 
         watermarked = _embed(audio)
         # Every exit (PCM16 stream frames, WAV, MP3) is fixed-point, so any
@@ -637,7 +838,7 @@ def embed_watermark(
 
         return watermarked
 
-    except _GeneratorLoadDeferred as e:
+    except (_GeneratorLoadDeferred, _CacheOnlyMiss) as e:
         logger.warning("Watermark embedding skipped (passing through original): %s", e)
         return waveform
     except Exception as e:
@@ -726,7 +927,7 @@ def detect_watermark(
             "confidence": 0.0,
             "message_bits": "",
             "is_omnivoice": False,
-            "error": str(e),
+            "error": "Watermark detection failed. Check the backend log for details.",
         }
 
 

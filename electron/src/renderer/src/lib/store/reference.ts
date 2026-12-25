@@ -8,6 +8,8 @@ import { patchCloneSettings } from './clone-settings';
 
 export interface ReferenceState {
   pending?: boolean;
+  removeHum?: boolean;
+  variants?: Record<'original' | 'cleaned', { file: File; durationSeconds: number | null }>;
   file: File | null;
   durationSeconds: number | null;
   objectUrl: string | null;
@@ -48,6 +50,31 @@ export function clearReference(): void {
   replaceState(EMPTY);
 }
 
+export interface ReferenceReservation {
+  /** False once any later pick, clear or saved voice took over. */
+  isCurrent(): boolean;
+  /** Give the claim up without choosing a clip. */
+  release(): void;
+}
+
+/**
+ * Claim the reference for a clip still being checked or trimmed. It counts as
+ * pending until committed or released, so nothing generates with the old voice.
+ */
+export function reserveReference(): ReferenceReservation {
+  const pick = ++latestPick;
+  referenceStore.setState((state) => ({ ...state, pending: true }));
+  const isCurrent = () => pick === latestPick;
+  return {
+    isCurrent,
+    release() {
+      if (!isCurrent()) return;
+      latestPick += 1;
+      referenceStore.setState(({ pending: _pending, ...state }) => state);
+    },
+  };
+}
+
 /** Reference identity is independent of the script's output language. */
 export function selectCloneProfile(
   profile: Pick<Profile, 'id' | 'ref_text' | 'instruct' | 'language'>,
@@ -55,6 +82,7 @@ export function selectCloneProfile(
   clearReference();
   patchCloneSettings({
     selectedProfileId: profile.id,
+    blendProfileId: '',
     refText: profile.ref_text ?? '',
     instruct: profile.instruct ?? '',
   });
@@ -66,8 +94,13 @@ export function selectCloneProfile(
  * stops there); clips over CLONE_MAX_SECONDS are accepted with `tooLong`, and
  * the engine keeps as much of them as it can use (#2281). Picking a file
  * deselects any saved voice — exactly one of the two feeds `/generate`.
+ * Pass `knownSeconds` for a clip already probed: it is then committed
+ * synchronously, so no later pick can slip in between.
  */
-export async function setReferenceFile(file: File | null): Promise<SetReferenceResult> {
+export async function setReferenceFile(
+  file: File | null,
+  knownSeconds?: number | null,
+): Promise<SetReferenceResult> {
   const pick = ++latestPick;
   if (!file) {
     replaceState(EMPTY);
@@ -76,7 +109,10 @@ export async function setReferenceFile(file: File | null): Promise<SetReferenceR
   referenceStore.setState((state) => ({ ...state, pending: true }));
   let durationSeconds: number | null;
   try {
-    durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
+    durationSeconds =
+      knownSeconds === undefined
+        ? await probeAudioDuration(file, REF_HARD_MAX_SECONDS)
+        : knownSeconds;
   } finally {
     if (pick === latestPick) referenceStore.setState(({ pending: _pending, ...state }) => state);
   }
@@ -91,10 +127,60 @@ export async function setReferenceFile(file: File | null): Promise<SetReferenceR
     // it. Output language belongs to the script and must survive voice changes.
     patchCloneSettings({
       selectedProfileId: null,
+      blendProfileId: '',
       refText: '',
       instruct: '',
     });
     replaceState({ file, durationSeconds, objectUrl: createObjectUrl(file) });
   }
   return { ok: true, durationSeconds, tooLong };
+}
+
+export function selectReferenceVariant(choice: 'original' | 'cleaned'): void {
+  const { variants, file, pending, removeHum } = referenceStore.state;
+  if (!variants || pending || variants[choice].file === file) return;
+  const next = variants[choice];
+  replaceState({ ...next, variants, removeHum, objectUrl: createObjectUrl(next.file) });
+}
+
+/** A different cleanup configuration must be rendered from the original recording. */
+export function setReferenceRemoveHum(removeHum: boolean): void {
+  const state = referenceStore.state;
+  if (!state.file || state.pending || !!state.removeHum === removeHum) return;
+  if (state.variants) {
+    const original = state.variants.original;
+    replaceState({ ...original, removeHum, objectUrl: createObjectUrl(original.file) });
+  } else {
+    referenceStore.setState((current) => ({ ...current, removeHum }));
+  }
+}
+
+export async function cleanReference(
+  load: (file: File, removeHum: boolean) => Promise<Blob>,
+  signal: AbortSignal,
+) {
+  const { file, durationSeconds, pending, variants, removeHum = false } = referenceStore.state;
+  if (!file || pending || variants) return;
+  const pick = ++latestPick;
+  referenceStore.setState((state) => ({ ...state, pending: true }));
+  try {
+    const blob = await load(file, removeHum);
+    if (signal.aborted || pick !== latestPick) return;
+    const wav = new File([blob], file.name.replace(/\.[^.]+$/, '') + '-cleanup.wav', {
+      type: 'audio/wav',
+    });
+    const duration = await probeAudioDuration(wav, REF_HARD_MAX_SECONDS);
+    if (signal.aborted || pick !== latestPick) return;
+    if (!wav.size || !duration || duration > REF_HARD_MAX_SECONDS) throw new Error('Invalid WAV');
+    const cleaned = { file: wav, durationSeconds: duration };
+    replaceState({
+      ...cleaned,
+      removeHum,
+      variants: { original: { file, durationSeconds }, cleaned },
+      objectUrl: createObjectUrl(wav),
+    });
+  } finally {
+    if (pick === latestPick && referenceStore.state.pending)
+      referenceStore.setState(({ pending: _pending, ...state }) => state);
+  }
 }

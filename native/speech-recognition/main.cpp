@@ -35,7 +35,8 @@ int main(int argc, char **argv) {
 #endif
     transcribe_session *session = nullptr;
     if (transcribe_open(model, nullptr, nullptr, &session) != TRANSCRIBE_OK) return 3;
-    number(1);
+    // Protocol version. 2 adds the segment rows after the words.
+    number(2);
     fflush(stdout);
     uint32_t size;
     while (fread(&size, sizeof(size), 1, stdin) == 1) {
@@ -63,6 +64,18 @@ int main(int argc, char **argv) {
                 number(word.t0_ms);
                 number(word.t1_ms);
                 text(word.text);
+            }
+            // Whisper models time segments, not words.
+            const int segments = transcribe_returned_timestamp_kind(session) == TRANSCRIBE_TIMESTAMPS_NONE
+                ? 0 : transcribe_n_segments(session);
+            number(segments);
+            for (int i = 0; i < segments; ++i) {
+                transcribe_segment segment;
+                transcribe_segment_init(&segment);
+                if (transcribe_get_segment(session, i, &segment) != TRANSCRIBE_OK) return 5;
+                number(segment.t0_ms);
+                number(segment.t1_ms);
+                text(segment.text);
             }
         }
         fflush(stdout);

@@ -24,23 +24,55 @@ developer's real app state) with zero ``sys.modules`` surgery. This mirrors
 Do NOT reintroduce module-level ``sys.modules`` stubs in this directory —
 import the real module and rely on this conftest instead.
 """
+import atexit
 import importlib.abc
-import importlib.machinery
+import logging
 import os
+import shutil
 import sys
 import tempfile
+
+# Before any test loads ONNX Runtime, which otherwise reports usage to Microsoft.
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
 
 # Backend runs with `--app-dir backend`, so tests must do the same.
 _BACKEND = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _BACKEND not in sys.path:
     sys.path.insert(0, _BACKEND)
 
-if not os.environ.get("OMNIVOICE_DATA_DIR"):
+# pytest-xdist workers inherit the controller's environment, so a dir this suite
+# made is made again per process: one shared omnivoice.db makes the workers race
+# each other's migrations. An explicitly exported dir is still honoured. The PID
+# marker stops tests/conftest.py and this file from each making their own.
+_AUTO_DATA_DIR = "_OMNIVOICE_TEST_AUTO_DATA_DIR"
+_AUTO_DATA_PID = "_OMNIVOICE_TEST_AUTO_DATA_PID"
+_data_dir = os.environ.get("OMNIVOICE_DATA_DIR")
+_inherited_auto_dir = (
+    _data_dir
+    if os.environ.get("PYTEST_XDIST_WORKER")
+    and _data_dir == os.environ.get(_AUTO_DATA_DIR)
+    and os.environ.get(_AUTO_DATA_PID) != str(os.getpid())
+    else None
+)
+if _inherited_auto_dir:
+    if os.environ.get("OMNIVOICE_ENV_FILE", "").startswith(_inherited_auto_dir):
+        del os.environ["OMNIVOICE_ENV_FILE"]
+if not _data_dir or _inherited_auto_dir:
     os.environ["OMNIVOICE_DATA_DIR"] = tempfile.mkdtemp(prefix="omnivoice-test-data-")
+    os.environ[_AUTO_DATA_DIR] = os.environ["OMNIVOICE_DATA_DIR"]
+    os.environ[_AUTO_DATA_PID] = str(os.getpid())
+    # Made here, so removed here: each run used to leave its folder behind.
+    # The log file closes first: Windows cannot delete one that is still open.
+    atexit.register(shutil.rmtree, os.environ["OMNIVOICE_DATA_DIR"], ignore_errors=True)
+    atexit.register(logging.shutdown)  # runs before the line above
 if not os.environ.get("OMNIVOICE_ENV_FILE"):
     os.environ["OMNIVOICE_ENV_FILE"] = os.path.join(
         os.environ["OMNIVOICE_DATA_DIR"], "user-env"
     )
+# Never the real Hugging Face model cache; see tests/conftest.py.
+# main.py copies this over HF_HUB_CACHE. Empty rather than unset, so a project .env cannot fill it.
+os.environ["OMNIVOICE_CACHE_DIR"] = ""
+os.environ["HF_HUB_CACHE"] = os.path.join(os.environ["OMNIVOICE_DATA_DIR"], "hf-hub")
 # TestClient's "http://testserver" host must pass the DNS-rebinding guard
 # (core.browser_guard); mirrors tests/conftest.py.
 os.environ.setdefault("OMNIVOICE_ALLOWED_HOSTS", "testserver")
@@ -64,7 +96,6 @@ os.environ["OMNIVOICE_DISABLE_GPU_INVENTORY"] = "1"
 
 
 import functools
-import shutil
 
 import pytest
 
@@ -88,6 +119,40 @@ def supports_symlinks() -> bool:
         shutil.rmtree(probe_dir, ignore_errors=True)
 
 
+# What a test saves must not reach the next one; mirrors tests/conftest.py. A
+# dictation model left selected here sent later dictation tests to the real
+# recognizer, which downloaded 640 MB on a computer that did not have it.
+_SETTINGS_FILES = (
+    os.path.join(os.environ["OMNIVOICE_DATA_DIR"], "prefs.json"),
+    os.environ["OMNIVOICE_ENV_FILE"],
+)
+
+
+def _read_settings() -> dict:
+    found = {}
+    for path in _SETTINGS_FILES:
+        try:
+            with open(path, "rb") as handle:
+                found[path] = handle.read()
+        except FileNotFoundError:
+            found[path] = None
+    return found
+
+
+@pytest.fixture(autouse=True)
+def _saved_settings_stay_in_their_test():
+    before = _read_settings()
+    yield
+    for path, now in _read_settings().items():
+        if now == before[path]:
+            continue
+        if before[path] is None:
+            os.remove(path)
+        else:
+            with open(path, "wb") as handle:
+                handle.write(before[path])
+
+
 _LICENCE_STUB: dict = {"active": False, "stubbed": []}
 
 
@@ -102,7 +167,10 @@ class _LicenceDefaultFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path=None, target=None):
         if name != "services.model_acceptance":
             return None
-        spec = importlib.machinery.PathFinder.find_spec(name, path)
+        # Ask the finders after this one, not PathFinder directly: the other test
+        # folder's conftest has the same finder, and skipping it switched it off.
+        later = sys.meta_path[sys.meta_path.index(self) + 1:]
+        spec = next((s for f in later if (s := f.find_spec(name, path, target))), None)
         if spec is None or spec.loader is None:
             return spec
         loader, run = spec.loader, spec.loader.exec_module

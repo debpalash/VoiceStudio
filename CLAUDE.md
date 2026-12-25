@@ -140,9 +140,9 @@ Direct repo edits are authorized (owner decision, 2026-07-08). The GSD command g
 
 Separately opted-in automatic failure reports may replace the public events
 request with `/api/public/v1/app-events` on the sanctioned Supermetry hosts
-`https://app.supermetry.com` (unconfigured host default) or
-`https://app.voicestudio.sh` (the owner-configured packaged app intake, owner-set
-2026-11-16). App ID and write-only ingest key come only from
+`https://app.supermetry.com` (the default, and packaged builds since the owner's
+2026-12-23 change) or `https://app.voicestudio.sh` (the packaged app intake of
+0.6.0 to 0.6.3-beta.1, owner-set 2026-11-16). App ID and write-only ingest key come only from
 runtime environment or git-ignored build metadata. Release CI must use GitHub
 Actions Secrets for the app ID and ingest key, never public repository variables,
 and must not log their values; fork builds receive no upstream credentials.

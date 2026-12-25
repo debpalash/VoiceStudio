@@ -22,7 +22,10 @@ To keep that path **fast** despite Xet being off, the app runs a built-in
 byte ranges in flight, caps each range at 16 MB, and records every completed
 range in a resume manifest. After a dropped connection, only unfinished ranges
 are fetched again: the install retries the accelerator and resumes that
-manifest. An origin without range support remains a single stream within the
+manifest. A network or temporary server failure that comes after at least one
+new completed range does not count towards the install's five attempts, so an
+unstable connection keeps resuming; failures with nothing new still hand over to
+the plain downloader. An origin without range support remains a single stream within the
 accelerator. Before publishing the file, the accelerator checks its size and
 supported content digest: Git blob SHA-1 for 40-character ETags (including the
 Git object header), or SHA-256 for 64-character LFS ETags. A checksum mismatch
@@ -183,7 +186,7 @@ first run, the setup wizard's network check reports which endpoint the
 automatic selection picked, and still offers the mirror quick-pick when
 nothing is reachable — the check is a warning, not a blocker, so an offline
 or firewalled machine can still finish setup once models are available
-(mirror, or manual download below). If a wizard download fails because the
+(mirror, or [manual download](#manual-download) below). If a wizard download fails because the
 **configured** mirror is unreachable, the same quick-pick (including
 **Hugging Face (official)**) appears right next to the failed row — switching
 applies to downloads **immediately** (no restart; only already-loaded engines
@@ -203,6 +206,54 @@ failed download at once. Caveats:
   they always do, even when automatic selection picked the mirror; with a
   mirror you chose yourself, the install fails with `HF_MIRROR_GATED` — switch
   to **Hugging Face (official)** to install them.
+
+## Manual download
+
+Use this when the app cannot finish a download itself. Models live in a standard
+Hugging Face cache: one `models--<owner>--<name>` folder per model.
+
+**Find the folder.** **Settings → Storage** shows the models folder, and can move it
+to another drive. Use the shown folder as it is, except in two cases that need the
+`hub` folder inside it: the default `~/.cache/huggingface` on macOS and Linux, and a
+folder you set with `HF_HOME`. If models are already installed, the right folder is the
+one that holds their `models--…` folders.
+
+**Then add the model**, either way:
+
+- **With the `hf` command** (`pip install -U huggingface_hub`). Finished files are
+  kept, so repeat the command until it completes. Put the folder you found above
+  after `--cache-dir`:
+
+  ```
+  hf download k2-fsa/OmniVoice --revision <revision> --cache-dir "<models folder>"
+  ```
+
+  `<revision>` is the version VoiceStudio has reviewed: the model's
+  `runtime_revision` in
+  [`backend/config/model_licenses.json`](../backend/config/model_licenses.json).
+  If `huggingface.co` is blocked, set both `HF_ENDPOINT=https://hf-mirror.com` and
+  `HF_HUB_DISABLE_IMPLICIT_TOKEN=1` first. Without the second, `hf` sends your saved
+  Hugging Face token to the mirror. Models that need a token have to come from
+  `huggingface.co` itself: remove both settings before downloading those.
+- **From another computer** that already has it: copy the whole
+  `models--<owner>--<name>` folder, with everything inside. Some models need others
+  too: speaker diarization (`pyannote/speaker-diarization-3.1`) also needs
+  `pyannote/segmentation-3.0` and `pyannote/wespeaker-voxceleb-resnet34-LM`, and
+  downloading it needs a Hugging Face token with access to those repositories.
+
+If you used `hf` and the model's folder already has a file named `voicestudio-revision`
+or `refs/main`, an older version may be recorded there. Write the `<revision>` you
+downloaded into `voicestudio-revision` (create it if needed, with no file extension) and
+leave `refs/main` alone.
+
+Restart VoiceStudio. If **Model Catalogue** still does not show the model as
+installed, press **Install**: finished files are reused, not downloaded again. On a
+computer with no connection, delete the file `voicestudio-installing` from the model's
+folder instead (an interrupted download leaves it there), but only once every file is
+in place.
+
+Loose files saved from the website are not recognised. Engines that need their own
+Python packages still have to be installed from Model Catalogue.
 
 ## Cancelling a download
 
@@ -225,6 +276,11 @@ the download again immediately.
   [docs/setup/huggingface-token.md](setup/huggingface-token.md)) and retry.
 - **Very slow / stalling** — try a mirror (above), or a wired connection.
   High-performance mode only helps if RAM and bandwidth are plentiful.
+- **"An error happened while trying to locate the file on the Hub"** — read the
+  **Cause** at the end of the message. It names what stopped the download, for
+  example HTTP 403 (a VPN, proxy, firewall or wrong token), HTTP 429 (too many
+  requests; wait or add a token), a proxy that needs a sign-in, or antivirus
+  scanning the secure connection.
 - **"download finished but no model weights were found"** — the download was
   interrupted and left a partial snapshot. Delete the model in
   the engine's **Weights** list in **Model Catalogue** and install it again.
@@ -232,3 +288,17 @@ the download again immediately.
   the cache location with `HF_HOME` / `HF_HUB_CACHE`. An install also keeps
   2 GB free on the model disk after the download, so it needs the download
   size plus 2 GB; the warning in Model Catalogue shows both numbers.
+
+### Choosing models by hardware
+
+The recommended model set considers available total system RAM and dedicated
+GPU memory, leaving headroom for the system. Known Whisper variants that exceed
+the estimated working-memory budget are omitted from the recommended bundle,
+while lighter alternatives are offered. All supported models remain available
+in the catalogue, including the required VoiceStudio TTS model.
+
+Model rows and model packs show approximate working RAM and dedicated VRAM
+for models with known estimates, beside their download sizes. Apple Silicon
+uses shared memory, so the estimate is shown as RAM. These estimates are
+advisory; actual utilization can vary with the engine, generation parameters
+and other apps running on the same machine.

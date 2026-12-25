@@ -24,9 +24,8 @@ first run pulls is ~450 kB. The app already plays user-dropped MP3s.
 Provenance: every clip is passed through ``mark_synthetic(force=True)`` at the
 tensor stage before encoding — ``force`` because publication must not depend on
 the *publisher's* watermark preference — and detection is then re-run **on the
-decoded MP3**, so a bitrate that destroys the watermark fails the build instead
-of shipping unmarked audio. That check is why the encode settings live here and
-not in a shell one-liner.
+decoded MP3**. A rebuild replaces an existing preview only after verification.
+For offline builds, cache both the AudioSeal generator and detector first.
 
 Usage (from the repo root, with the model cached):
 
@@ -40,6 +39,9 @@ import asyncio
 import hashlib
 import gzip
 import json
+import os
+import re
+import stat
 import sys
 import tarfile
 import tempfile
@@ -119,24 +121,27 @@ async def _build_one(archetype: dict, key: str, work: Path, out_previews: Path) 
     from api.routers.generation import _safe_torchaudio_save
 
     _safe_torchaudio_save(str(marked_wav), marked, sr)
-    await _encode_mp3(marked_wav, mp3_path)
+    # Stage on the destination filesystem so replacement is atomic even if
+    # the WAV scratch directory is on another volume.
+    with tempfile.TemporaryDirectory(dir=out_previews, prefix=".render-") as staging:
+        candidate = Path(staging) / mp3_path.name
+        await _encode_mp3(marked_wav, candidate)
+        check_wav = work / f"{key}.check.wav"
+        await _decode_wav(candidate, check_wav)
+        decoded, decoded_sr = _load(check_wav)
+        verdict = detect_watermark(decoded, decoded_sr)
+        if not verdict.get("is_watermarked"):
+            raise AssertionError(
+                f"watermark did not survive {MP3_BITRATE} mono encoding for {key} "
+                f"(confidence {verdict.get('confidence')}, {verdict.get('error', '')}) — "
+                "raise the bitrate or fix the embed before publishing"
+            )
 
-    check_wav = work / f"{key}.check.wav"
-    await _decode_wav(mp3_path, check_wav)
-    decoded, decoded_sr = _load(check_wav)
-    verdict = detect_watermark(decoded, decoded_sr)
-    if not verdict.get("is_watermarked"):
-        mp3_path.unlink(missing_ok=True)
-        raise AssertionError(
-            f"watermark did not survive {MP3_BITRATE} mono encoding for {key} "
-            f"(confidence {verdict.get('confidence')}, {verdict.get('error', '')}) — "
-            "raise the bitrate or fix the embed before publishing"
-        )
-
-    data = mp3_path.read_bytes()
-    duration = round(decoded.shape[-1] / max(decoded_sr, 1), 3)
-    for scratch in (raw_wav, marked_wav, check_wav):
-        scratch.unlink(missing_ok=True)
+        data = candidate.read_bytes()
+        duration = round(decoded.shape[-1] / max(decoded_sr, 1), 3)
+        for scratch in (raw_wav, marked_wav, check_wav):
+            scratch.unlink(missing_ok=True)
+        candidate.replace(mp3_path)
     return {
         "filename": mp3_path.name,
         "sha256": _sha256(data),
@@ -173,6 +178,31 @@ def _write_featured_tarball(out: Path, previews: dict) -> dict:
     }
 
 
+def _matches_preview(directory: Path, key: str, entry: dict) -> bool:
+    """An interruption can leave a verified new MP3 beside the previous manifest."""
+    if not re.fullmatch(r"[0-9a-f]{16}", key) or not isinstance(entry, dict):
+        return False
+    path = directory / f"{key}.mp3"
+    size = entry.get("bytes")
+    if (entry.get("filename") != path.name or type(size) is not int or size <= 0
+            or not isinstance(entry.get("featured"), bool)):
+        return False
+    try:
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size != size:
+            return False
+
+        def nofollow(name, flags):
+            return os.open(name, flags | getattr(os, "O_NOFOLLOW", 0))
+
+        with open(path, "rb", opener=nofollow) as source:
+            if not os.path.samestat(info, os.fstat(source.fileno())):
+                return False
+            return hashlib.file_digest(source, "sha256").hexdigest() == entry.get("sha256")
+    except OSError:
+        return False
+
+
 async def _main(args: argparse.Namespace) -> int:
     from core import archetypes as catalog
     from core.version import APP_VERSION
@@ -181,6 +211,9 @@ async def _main(args: argparse.Namespace) -> int:
 
     out = Path(args.out).resolve()
     out_previews = out / "previews"
+    manifest_path = out / "manifest.json"
+    if any(path.is_symlink() for path in (out_previews, manifest_path, out / "featured.tar.gz")):
+        raise ValueError("Gallery output paths must not be symbolic links")
     out_previews.mkdir(parents=True, exist_ok=True)
 
     items = catalog.list_archetypes()
@@ -196,13 +229,17 @@ async def _main(args: argparse.Namespace) -> int:
         keys = keys[: args.limit]
 
     previews: dict[str, dict] = {}
-    manifest_path = out / "manifest.json"
     if args.resume and manifest_path.is_file():
-        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
-        previews = {
-            k: e for k, e in (previous.get("previews") or {}).items()
-            if (out_previews / f"{k}.mp3").is_file()
-        }
+        try:
+            previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            previous = {}  # Interrupted manifest write. Rebuild from the catalogue.
+        if (isinstance(previous, dict) and previous.get("schema") == SCHEMA_VERSION
+                and isinstance(previous.get("previews"), dict)):
+            previews = {
+                k: e for k, e in previous["previews"].items()
+                if _matches_preview(out_previews, k, e)
+            }
 
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="gallery-render-") as tmp:
@@ -259,7 +296,7 @@ def main() -> int:
                         help="render only the 51 featured archetypes")
     parser.add_argument("--limit", type=int, default=0, help="stop after N keys")
     parser.add_argument("--resume", action="store_true",
-                        help="keep previews already described by <out>/manifest.json")
+                        help="keep regular MP3s whose size and SHA-256 match <out>/manifest.json")
     return asyncio.run(_main(parser.parse_args()))
 
 

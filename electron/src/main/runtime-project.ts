@@ -27,6 +27,7 @@ export { clearCtranslate2ExecutableStack } from '../../scripts/native-compat.mjs
 import { downloadProxyEnv } from './proxy-env';
 import {
   DIRECTORY_RENAME,
+  isTransientLock,
   renameWithRetry,
   retryTransient,
   type RenameRetryOptions,
@@ -54,9 +55,13 @@ import {
   planWheelPrefetch,
   prefetchConnections,
   prefetchWheels,
+  RangeUnsupportedError,
 } from './wheel-prefetch';
+import { installTorchOverlay, torchOverlayDir } from './torch-overlay-prefetch';
+import { CUDNN8_WHEELS, fetchCudnn8Wheel } from './cudnn8-wheel';
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream, createWriteStream } from 'node:fs';
 import {
   chmod,
   cp,
@@ -64,14 +69,17 @@ import {
   mkdir,
   readFile,
   readdir,
+  readlink,
   realpath,
   rm,
   rmdir,
   stat,
   statfs,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { dirname, isAbsolute, join, win32 } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 // The web UI is not staged: the backend serves it straight from the app's
 // resources via OMNIVOICE_FRONTEND_DIST, so it always matches this version.
@@ -183,7 +191,8 @@ export const LEGACY_CUDA_ARGS = [
 export const LEGACY_CUDA_FALLBACK_MARKER = '.runtime-torch-fallback';
 export const LEGACY_CUDA_PROBE_PREFIX = 'VOICESTUDIO_LEGACY_CUDA_PROBE=';
 /** Probe verdict when the NVIDIA driver library is installed but not on the loader path (#4765). */
-const LIBCUDA_NOT_FOUND_LEAD = 'the NVIDIA driver library libcuda.so.1 is not on the library search path';
+const LIBCUDA_NOT_FOUND_LEAD =
+  'the NVIDIA driver library libcuda.so.1 is not on the library search path';
 export const LIBCUDA_NOT_FOUND = `${LIBCUDA_NOT_FOUND_LEAD} (on NixOS it is in /run/opengl-driver/lib)`;
 
 /**
@@ -628,6 +637,12 @@ async function acceptedStamps(bundle: string): Promise<string[]> {
   return stamps;
 }
 
+/** How the cuDNN 8 wheel is fetched and reported (#4901). */
+type Cudnn8Downloads = Pick<MirrorReporter, 'log' | 'transfer'> & {
+  mirror?: string | null;
+  fallbackMirror?: string | null;
+};
+
 interface Cudnn8Probe {
   device: 'cuda' | 'hip' | 'none' | 'unknown';
   sitePackages: string;
@@ -670,6 +685,7 @@ async function ensureCudnn8Compat(
   env: NodeJS.ProcessEnv,
   signal: AbortSignal,
   variant: TorchVariant,
+  downloads: Cudnn8Downloads,
 ): Promise<void> {
   if (process.platform === 'darwin') return;
   const python = runtimePython(project);
@@ -711,21 +727,92 @@ async function ensureCudnn8Compat(
   if (!probe) return;
   await clearCtranslate2ExecutableStack(probe.sitePackages);
   signal.throwIfAborted();
-  if (probe.device !== 'cuda') return;
+  // A partial download is only worth keeping while this host still needs it.
+  const discardDownload = () =>
+    rm(cudnn8DownloadDir(project), { recursive: true, force: true }).catch(() => undefined);
+  if (probe.device !== 'cuda') {
+    if (probe.device !== 'unknown') await discardDownload();
+    return;
+  }
   const compatDir = join(probe.sitePackages, 'cudnn8_compat');
-  if (await hasCudnn8Libraries(compatDir)) return;
-  await run(
-    uv,
-    ['pip', 'install', '--no-deps', '--target', compatDir, '--python', python, CUDNN8_COMPAT_PIN],
-    project,
-    env,
-  );
-  signal.throwIfAborted();
-  if (!(await hasCudnn8Libraries(compatDir))) {
-    throw new Error('CUDA transcription compatibility libraries did not install completely.');
+  if (await hasCudnn8Libraries(compatDir)) {
+    await discardDownload();
+    return;
+  }
+  try {
+    await installCudnn8Compat(uv, project, compatDir, run, env, signal, downloads);
+    signal.throwIfAborted();
+    if (!(await hasCudnn8Libraries(compatDir))) {
+      throw new Error('CUDA transcription compatibility libraries did not install completely.');
+    }
+    await discardDownload();
+  } catch (error) {
+    signal.throwIfAborted();
+    // Only CTranslate2 (WhisperX, faster-whisper) on CUDA needs these, and the
+    // backend probes for them before using the GPU (backend/core/cudnn8.py), so
+    // their absence must not cost the user the whole runtime (#4901).
+    const why = scrubText(errorSummary(error));
+    downloads.log?.(
+      `Could not add the cuDNN 8 libraries (${why}). Setup continues: transcription does not use ` +
+        'the NVIDIA GPU until they are added. They are fetched the next time setup or repair ' +
+        'runs; docs/install/troubleshooting.md (cuDNN) shows how to add them by hand.',
+    );
   }
 }
 
+/** Fetch the pinned wheel with the stall guards, then let uv unpack the local file. */
+async function installCudnn8Compat(
+  uv: string,
+  project: string,
+  compatDir: string,
+  run: RuntimeRunner,
+  env: NodeJS.ProcessEnv,
+  signal: AbortSignal,
+  { log, transfer, mirror, fallbackMirror }: Cudnn8Downloads,
+): Promise<void> {
+  const install = (source: string, installEnv: NodeJS.ProcessEnv = env) =>
+    run(
+      uv,
+      // prettier-ignore
+      ['pip', 'install', '--no-deps', '--target', compatDir, '--python', runtimePython(project), source],
+      project,
+      installEnv,
+    );
+  const artifact = CUDNN8_WHEELS[`${process.platform}-${process.arch}`];
+  if (!artifact) throw new Error(`No cuDNN 8 build for ${process.platform}-${process.arch}`);
+  let wheelPath: string;
+  try {
+    wheelPath = await fetchCudnn8Wheel(artifact, cudnn8DownloadDir(project), {
+      env,
+      signal,
+      mirror,
+      fallbackMirror,
+      log,
+      transfer,
+    });
+  } catch (error) {
+    signal.throwIfAborted();
+    // A proxy that strips byte ranges, or a user's own index, can still deliver
+    // it through uv. Its default 900 s read timeout is what hid the stall.
+    if (
+      !(error instanceof RangeUnsupportedError) &&
+      !process.env.UV_INDEX_URL &&
+      !process.env.UV_DEFAULT_INDEX
+    )
+      throw error;
+    await install(CUDNN8_COMPAT_PIN, { ...env, UV_HTTP_TIMEOUT: '60' });
+    return;
+  }
+  await install(wheelPath);
+}
+
+/** Beside the runtime so a later attempt resumes it; `.tmp` is already a runtime entry. */
+function cudnn8DownloadDir(project: string): string {
+  return join(project, '..', '.tmp', 'cudnn8-wheel');
+}
+
+/** The CPU or Linux ROCm PyTorch now installed, verified or not. */
+const TORCH_OVERLAY_MARKER = '.runtime-torch-overlay';
 export const RUNTIME_INSTALLING_MARKER = '.runtime-installing';
 export const RUNTIME_READY_MARKER = '.runtime-ready';
 
@@ -1143,9 +1230,6 @@ export async function runtimeCompatible(bundle: string, project: string): Promis
   }
 }
 
-const LOCKED = new Set(['EPERM', 'EACCES', 'EBUSY']);
-const isLocked = (error: unknown) =>
-  LOCKED.has((error as NodeJS.ErrnoException | null)?.code ?? '');
 /** Error code for "a runtime folder stayed locked by another program through every retry". */
 export const RUNTIME_FILES_LOCKED_CODE = 'RUNTIME_FILES_LOCKED';
 
@@ -1175,12 +1259,80 @@ export async function makeOwnerWritable(path: string): Promise<void> {
   for (const entry of await readdir(path)) await makeOwnerWritable(join(path, entry));
 }
 
+/**
+ * Detect Windows Store / MSIX `copyfile` failures such as HRESULT 0x80071770
+ * (`ERROR_ENCRYPTION_FAILED`), which libuv reports as `UNKNOWN: unknown error,
+ * copyfile` when `CopyFileExW` attempts to preserve `FILE_ATTRIBUTE_ENCRYPTED`
+ * from `WindowsApps` into an unencrypted runtime folder (#4879). Reading the
+ * bundled file bytes still succeeds; only attribute-preserving `copyfile` fails.
+ */
+function isCopyFileAttributeFailure(error: unknown, platform: NodeJS.Platform): boolean {
+  if (platform !== 'win32') return false;
+  const err = error as NodeJS.ErrnoException | null;
+  if (!err || typeof err !== 'object') return false;
+  if (err.code !== 'UNKNOWN' && err.code !== 'ENOTSUP') return false;
+  return err.syscall === 'copyfile' || /\bcopyfile\b/i.test(err.message ?? '');
+}
+
+/**
+ * Copy a file or directory tree by reading bytes and writing plain destination
+ * files, bypassing Win32 `CopyFileExW` so Store-encrypted attributes are never
+ * propagated to the staged runtime (#4879).
+ */
+async function copyTreeByStream(
+  source: string,
+  destination: string,
+  filter?: (path: string) => boolean,
+): Promise<void> {
+  if (filter && !filter(source)) return;
+  const info = await lstat(source);
+  if (info.isDirectory()) {
+    const existing = await lstat(destination).catch(() => null);
+    if (existing && !existing.isDirectory()) {
+      await rm(destination, { recursive: true, force: true });
+    }
+    await mkdir(destination, { recursive: true });
+    for (const entry of await readdir(source)) {
+      await copyTreeByStream(join(source, entry), join(destination, entry), filter);
+    }
+    return;
+  }
+  if (info.isSymbolicLink()) {
+    await rm(destination, { recursive: true, force: true }).catch(() => {});
+    await symlink(await readlink(source), destination);
+    return;
+  }
+  if (info.isFile()) {
+    const existing = await lstat(destination).catch(() => null);
+    if (existing && (existing.isDirectory() || existing.isSymbolicLink())) {
+      await rm(destination, { recursive: true, force: true });
+    }
+    await mkdir(dirname(destination), { recursive: true });
+    await pipeline(
+      createReadStream(source),
+      createWriteStream(destination, { mode: (info.mode & 0o777) | 0o200 }),
+    );
+    return;
+  }
+  throw new Error(`Unsupported filesystem entry while staging runtime: ${source}`);
+}
+
 /** Mirror `source` onto `target` file by file, for a folder Windows will not rename
  *  (a scanner, OneDrive or a lingering backend holds a handle inside it, #3010, #2669).
  *  Files can be overwritten where a folder rename cannot; files the new bundle no
  *  longer ships are pruned best-effort. */
-async function mirrorInPlace(source: string, target: string, fs: StageFileSystem): Promise<void> {
-  await fs.cp(source, target, { recursive: true, force: true });
+async function mirrorInPlace(
+  source: string,
+  target: string,
+  fs: StageFileSystem,
+  platform: NodeJS.Platform = process.platform,
+): Promise<void> {
+  try {
+    await fs.cp(source, target, { recursive: true, force: true });
+  } catch (error) {
+    if (!isCopyFileAttributeFailure(error, platform)) throw error;
+    await copyTreeByStream(source, target);
+  }
   const walk = async (rel: string): Promise<void> => {
     for (const entry of await readdir(join(target, rel), { withFileTypes: true })) {
       const next = join(rel, entry.name);
@@ -1220,6 +1372,11 @@ export async function stageRuntimeSources(
   renameDirectory: typeof renameWithRetry = renameWithRetry,
   { fs = { cp, rm }, retry = DIRECTORY_RENAME }: StageOptions = {},
 ): Promise<void> {
+  const platform = retry.platform ?? process.platform;
+  const filter = (source: string) => !source.split(/[\\/]/).includes('__pycache__');
+  // Once Windows Store EFS/copyfile fails for one bundled item, stream the rest
+  // directly rather than failing and cleaning up partial copies for every item (#4879).
+  let useStreamCopy = false;
   const persist = <T>(action: () => Promise<T>) => retryTransient(action, retry);
   // Leftovers staged from a read-only bundle by an older version cannot be
   // unlinked until their folders are writable again (#4764).
@@ -1231,12 +1388,13 @@ export async function stageRuntimeSources(
     persist(() => remove(path)).then(
       () => true,
       (error: unknown) => {
-        if (!isLocked(error)) throw error;
+        if (!isTransientLock(error)) throw error;
         return false;
       },
     );
   await mkdir(project, { recursive: true });
   for (const name of SOURCES) {
+    const source = join(bundle, name);
     const target = join(project, name);
     await mkdir(dirname(target), { recursive: true });
     const token = name.replaceAll('/', '-');
@@ -1245,13 +1403,20 @@ export async function stageRuntimeSources(
     if (!(await discard(pending))) pending = `${pending}-${randomUUID().slice(0, 8)}`;
     const previous = join(project, `.previous-${token}`);
     try {
-      await persist(() =>
-        fs.cp(join(bundle, name), pending, {
-          recursive: true,
-          force: true,
-          filter: (source) => !source.split(/[\\/]/).includes('__pycache__'),
-        }),
-      );
+      await persist(async () => {
+        if (useStreamCopy) {
+          await copyTreeByStream(source, pending, filter);
+          return;
+        }
+        try {
+          await fs.cp(source, pending, { recursive: true, force: true, filter });
+        } catch (error) {
+          if (!isCopyFileAttributeFailure(error, platform)) throw error;
+          useStreamCopy = true;
+          await remove(pending).catch(() => {});
+          await copyTreeByStream(source, pending, filter);
+        }
+      });
       await makeOwnerWritable(pending);
       // An older stage may have left the live copy read-only; the in-place
       // fallback has to overwrite it, and the next swap has to remove it.
@@ -1275,14 +1440,14 @@ export async function stageRuntimeSources(
           }
           swapped = true;
         } catch (error) {
-          if (!isLocked(error)) throw error;
+          if (!isTransientLock(error)) throw error;
         }
       }
-      if (!swapped) await persist(() => mirrorInPlace(pending, target, fs));
+      if (!swapped) await persist(() => mirrorInPlace(pending, target, fs, platform));
     } catch (error) {
       // Only Windows file locks get the OneDrive/antivirus guidance; elsewhere
       // EPERM/EACCES is a real permission problem with its own guidance.
-      if (isLocked(error) && (retry.platform ?? process.platform) === 'win32') {
+      if (isTransientLock(error) && platform === 'win32') {
         throw runtimeFilesLockedError(target, error);
       }
       throw error;
@@ -1621,6 +1786,27 @@ function errorText(error: unknown): string {
     .join('\n');
 }
 
+const PACKAGE_STORE_RE = /[\\/]Packages[\\/][^\\/]+[\\/]LocalCache[\\/]/i;
+
+/**
+ * Where a file the app just wrote really is. Windows redirects a Microsoft Store
+ * (MSIX) app's new AppData files into its package folder, but a junction stores
+ * the unredirected path, so uv's version links dangle and a Python started there
+ * can fail to load its DLLs (#4835, astral-sh/uv#19622). Returns the file's real
+ * folder only for that redirection; every other folder comes back unchanged.
+ */
+export async function packageStoreFolder(
+  file: string,
+  platform: NodeJS.Platform = process.platform,
+): Promise<string> {
+  const folder = dirname(file);
+  if (platform !== 'win32') return folder;
+  const real = dirname(await realpath(file).catch(() => file));
+  return PACKAGE_STORE_RE.test(`${real}\\`) && !PACKAGE_STORE_RE.test(`${folder}\\`)
+    ? real
+    : folder;
+}
+
 const MINOR_LINK_ERROR_RE =
   /Missing expected target directory for Python minor version link at ([^\r\n]+)/;
 
@@ -1796,8 +1982,18 @@ export async function installRuntime(
   const torch = resolveTorchVariant();
   const windowsRocm = windowsRocmSelected(torch.variant);
   const requiredBytes = runtimeRequiredGib(process.platform, torch.variant) * 1024 ** 3;
-  const disk = await statfs(project);
-  if (disk.bavail * disk.bsize < requiredBytes) {
+  const lacksSpace = async () => {
+    const disk = await statfs(project);
+    return disk.bavail * disk.bsize < requiredBytes;
+  };
+  let tooSmall = await lacksSpace();
+  // Wheels saved for a resume are worth less than a Retry that can run at all.
+  for (const saved of [runtimeWheelPrefetchDir(project), torchOverlayDir(project)]) {
+    if (!tooSmall || !(await stat(saved).catch(() => null))) continue;
+    await clearPrefetchedWheels(saved);
+    tooSmall = await lacksSpace();
+  }
+  if (tooSmall) {
     throw Object.assign(
       new Error(
         `Runtime setup needs at least ${requiredBytes / 1024 ** 3} GiB of free disk space.`,
@@ -1806,8 +2002,11 @@ export async function installRuntime(
     );
   }
   const probe = join(project, `.write-probe-${randomUUID()}`);
+  // The runtime folder as uv has to see it; the same folder except in a Store app.
+  let physicalProject = project;
   try {
     await writeFile(probe, '', { flag: 'wx' });
+    physicalProject = await packageStoreFolder(probe);
   } finally {
     await rm(probe, { force: true });
   }
@@ -1844,12 +2043,19 @@ export async function installRuntime(
     UV_PROJECT_ENVIRONMENT: join(project, '.venv'),
     // Keep immutable downloads beside the replaceable project. Clean & Retry can
     // rebuild a broken venv without paying the multi-gigabyte transfer twice.
-    UV_CACHE_DIR: runtimeUvCache(project),
-    UV_PYTHON_INSTALL_DIR: join(project, '..', '.python'),
+    UV_CACHE_DIR: runtimeUvCache(physicalProject),
+    // The venv keeps the shorter AppData path: moving it would lengthen every
+    // package path towards the Windows limit.
+    UV_PYTHON_INSTALL_DIR: join(physicalProject, '..', '.python'),
     TEMP: scratch,
     TMP: scratch,
     TMPDIR: scratch,
   };
+  if (physicalProject !== project) {
+    downloads.log?.(
+      'Windows redirects AppData for this Store app; giving uv the real folder for Python and its cache.',
+    );
+  }
   downloads.log?.(
     `Download settings: UV_HTTP_TIMEOUT=${env.UV_HTTP_TIMEOUT}, UV_HTTP_CONNECT_TIMEOUT=${env.UV_HTTP_CONNECT_TIMEOUT}, UV_HTTP_RETRIES=${env.UV_HTTP_RETRIES}; proxy configured: ${Object.keys(env).some((key) => /^(https?|all)_proxy$/i.test(key))}`,
   );
@@ -1969,10 +2175,15 @@ export async function installRuntime(
     );
     signal.throwIfAborted();
   }
+  // A newly installed overlay supersedes the last verified variant even if
+  // verification was interrupted. Older installs have only .runtime-torch.
   const keepTorchOverlay =
     overlayTorch &&
     existingPython &&
-    (await readFile(join(project, RUNTIME_TORCH_MARKER), 'utf8').catch(() => '')) === torch.variant;
+    (await readFile(join(project, TORCH_OVERLAY_MARKER), 'utf8').catch(() =>
+      readFile(join(project, RUNTIME_TORCH_MARKER), 'utf8').catch(() => ''),
+    )) === torch.variant;
+  if (!keepTorchOverlay) await rm(join(project, TORCH_OVERLAY_MARKER), { force: true });
   // The lock resolves torch to the CUDA build (and, on Linux, ~3 GB of nvidia-*
   // runtime wheels) for every Linux/Windows x64 host. CPU and Linux ROCm lay
   // down their own torch wheels after syncing the remaining locked dependencies.
@@ -2038,24 +2249,30 @@ export async function installRuntime(
       signal,
       downloads.log,
     );
+  // The PyTorch overlays, fetched resumably where possible before `uv pip install`.
+  const torchOverlay = (args: readonly string[]) =>
+    installTorchOverlay({
+      uv: uv!,
+      project,
+      wheelRoot: physicalProject,
+      python: runtimePython(project),
+      args,
+      repair: repairPackages,
+      env,
+      run,
+      signal,
+      log: downloads.log,
+      transfer: downloads.transfer,
+    });
   if (cpuTorch) {
     await retryDownload(() =>
-      run(
-        uv,
-        [
-          'pip',
-          'install',
-          '--python',
-          runtimePython(project),
-          ...repairPackages
-            .filter((name) => torchPackages.includes(name))
-            .flatMap((name) => ['--reinstall-package', name]),
-          ...CPU_TORCH_PINS,
-          ...CPU_TORCH_ARGS,
-        ],
-        project,
-        env,
-      ),
+      torchOverlay([
+        ...repairPackages
+          .filter((name) => torchPackages.includes(name))
+          .flatMap((name) => ['--reinstall-package', name]),
+        ...CPU_TORCH_PINS,
+        ...CPU_TORCH_ARGS,
+      ]),
     );
     signal.throwIfAborted();
   }
@@ -2066,22 +2283,13 @@ export async function installRuntime(
   if (legacyCuda) {
     try {
       await retryDownload(() =>
-        run(
-          uv,
-          [
-            'pip',
-            'install',
-            '--python',
-            runtimePython(project),
-            ...repairPackages
-              .filter((name) => torchPackages.includes(name))
-              .flatMap((name) => ['--reinstall-package', name]),
-            ...LEGACY_CUDA_PINS,
-            ...LEGACY_CUDA_ARGS,
-          ],
-          project,
-          env,
-        ),
+        torchOverlay([
+          ...repairPackages
+            .filter((name) => torchPackages.includes(name))
+            .flatMap((name) => ['--reinstall-package', name]),
+          ...LEGACY_CUDA_PINS,
+          ...LEGACY_CUDA_ARGS,
+        ]),
       );
       signal.throwIfAborted();
       const verdict = parseLegacyCudaProbe(
@@ -2103,25 +2311,16 @@ export async function installRuntime(
         `Legacy NVIDIA CUDA 12.6 build rejected (${legacyFallback}); using the CPU build.`,
       );
       await retryDownload(() =>
-        run(
-          uv!,
-          [
-            'pip',
-            'install',
-            '--python',
-            runtimePython(project),
-            '--reinstall-package',
-            'torch',
-            '--reinstall-package',
-            'torchaudio',
-            '--reinstall-package',
-            'torchvision',
-            ...CPU_TORCH_PINS,
-            ...CPU_TORCH_ARGS,
-          ],
-          project,
-          env,
-        ),
+        torchOverlay([
+          '--reinstall-package',
+          'torch',
+          '--reinstall-package',
+          'torchaudio',
+          '--reinstall-package',
+          'torchvision',
+          ...CPU_TORCH_PINS,
+          ...CPU_TORCH_ARGS,
+        ]),
       );
       signal.throwIfAborted();
       await writeFile(join(project, LEGACY_CUDA_FALLBACK_MARKER), legacyFallback);
@@ -2138,22 +2337,21 @@ export async function installRuntime(
     signal.throwIfAborted();
   } else if (torch.variant === 'rocm') {
     await retryDownload(() =>
-      run(
-        uv,
-        [
-          'pip',
-          'install',
-          '--python',
-          runtimePython(project),
-          ...rocmTorchInstallArgs(process.env.OMNIVOICE_TORCH_INDEX || ROCM_TORCH_INDEX),
-        ],
-        project,
-        env,
-      ),
+      torchOverlay(rocmTorchInstallArgs(process.env.OMNIVOICE_TORCH_INDEX || ROCM_TORCH_INDEX)),
     );
     signal.throwIfAborted();
   }
-  await ensureCudnn8Compat(uv, project, run, env, signal, legacyFallback ? 'cpu' : torch.variant);
+  // From here a failed check must not cost the PyTorch download again: without
+  // this, the next attempt's exact sync would uninstall the finished overlay.
+  if (cpuTorch || linuxRocm) await writeFile(join(project, TORCH_OVERLAY_MARKER), torch.variant);
+  // Every overlay is installed: any partial left by an earlier attempt is junk.
+  await clearPrefetchedWheels(torchOverlayDir(physicalProject));
+  await ensureCudnn8Compat(uv, project, run, env, signal, legacyFallback ? 'cpu' : torch.variant, {
+    log: downloads.log,
+    transfer: downloads.transfer,
+    mirror,
+    fallbackMirror: region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
+  });
   signal.throwIfAborted();
   // A non-English profile path in uv's editable .pth crashes Python 3.11 at
   // startup on a non-UTF-8 Windows code page (#1783).
@@ -2188,6 +2386,10 @@ export async function installRuntime(
       try {
         await run(runtimePython(project), ['-c', ROCM_TORCH_PROBE], project);
       } catch {
+        // A failed HIP probe invalidates both the new overlay and any
+        // earlier successful ROCm check for this same environment.
+        await rm(join(project, RUNTIME_TORCH_MARKER), { force: true });
+        await rm(join(project, TORCH_OVERLAY_MARKER), { force: true });
         throw new Error(ROCM_TORCH_PROBE_FAILURE);
       }
     }

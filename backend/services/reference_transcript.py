@@ -24,6 +24,8 @@ import re
 import sqlite3
 from typing import Any, Mapping, Optional, Union
 
+from services.cmu_arpabet import CMU_TAG_RE
+
 #: History rows written before #3062 stored ``text[:200]``.
 LEGACY_HISTORY_TEXT_CAP = 200
 
@@ -70,6 +72,9 @@ def take_reference_transcript(text: Optional[str]) -> str:
     through the take is worse than none.
     """
     if not text or len(text) == LEGACY_HISTORY_TEXT_CAP:
+        return ""
+    # Typed phoneme markup names sounds, not the words the take says.
+    if CMU_TAG_RE.search(text):
         return ""
     return strip_script_markup(text)
 

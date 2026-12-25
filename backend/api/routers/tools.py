@@ -25,7 +25,7 @@ import re
 import tempfile
 import zipfile
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, File, UploadFile, Form
 from fastapi.responses import FileResponse, Response
@@ -35,18 +35,12 @@ from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from services import director, speech_rate, incremental
-from services.ffmpeg_utils import find_ffprobe, run_ffmpeg, spawn_subprocess
+from services.ffmpeg_utils import UPLOAD_FORMATS as _UPLOAD_FORMATS, find_ffprobe, run_ffmpeg, spawn_subprocess
 from api.dependencies import require_admin, require_native_access
 from core.path_security import UnsafePath, resolve_within
 
 logger = logging.getLogger("omnivoice.tools")
 router = APIRouter()
-
-_UPLOAD_FORMATS = (
-    "wav,mp3,flac,ogg,aac,aiff,mov,matroska,webm,avi,asf,mpeg,mpegts,ac3,opus,"
-    "caf,amr,wv,ape,au,flv,mp4,m4a,3gp,3g2,mj2"
-)
-
 
 # ── Probe (ffprobe wrapper) ────────────────────────────────────────────────
 
@@ -150,13 +144,18 @@ def plan_incremental(req: IncrementalReq):
     def uses_profile_steps(seg: dict) -> bool:
         return seg.get("num_step") is None and ("num_step" in seg or "guidance_scale" in seg)
 
+    from services.tts_backend import active_backend_id
+    # The engine a dub renders with (runner applied), so the fingerprint's
+    # spoken text and step count match it. Nothing is loaded.
+    from services.omnivoice_runner import effective_engine_id
+
+    active_engine = effective_engine_id(active_backend_id())
     profile_steps = None
     if any(uses_profile_steps(seg) for seg in req.segments):
         from services.performance_profiles import tts_defaults
-        from services.tts_backend import active_backend_id
 
-        profile_steps = tts_defaults(active_backend_id()).get("num_step", 16)
-    prepare_text = speech_text_preparer()
+        profile_steps = tts_defaults(active_engine).get("num_step", 16)
+    prepare_text = speech_text_preparer(engine=active_engine)
     segments = []
     for seg in req.segments:
         prepared = {**seg, "text": prepare_text(
@@ -326,22 +325,29 @@ async def normalize_workflow_speech(
     return Response(encoded, media_type="audio/wav")
 
 
-def _pack_stems(path: Path, stems: tuple[str, str]) -> None:
+def _pack_stems(path: Path, stems: tuple[str, ...]) -> None:
     with zipfile.ZipFile(path, "w") as archive:
-        archive.write(stems[0], "vocals.wav")
-        archive.write(stems[1], "background.wav")
+        names = ("vocals", "background") if len(stems) == 2 else ("vocals", "drums", "bass", "other")
+        for stem, name in zip(stems, names, strict=True):
+            archive.write(stem, f"{name}.wav")
+
+
+_CLEANUP_SLOTS = asyncio.Semaphore(2)
+_CLEANUP_MAX_BYTES = 512 * 1024 * 1024
 
 
 @router.post("/tools/audio/{action}", dependencies=[Depends(require_admin)], response_class=FileResponse)
 async def process_audio(
-    action: Literal["cleanup", "separate", "wav", "mp3", "flac"],
+    action: Literal["cleanup", "separate", "separate4", "wav", "mp3", "flac"],
     audio: UploadFile = File(...),
+    remove_hum: Annotated[bool, Form()] = False,
 ) -> FileResponse:
     """Process an uploaded recording locally. Source and results are temporary."""
     from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
-    from services.video_voice_swap import separate_vocals, separation_available
+    from services.video_voice_swap import separate_four_stems, separate_vocals, separation_available
 
-    if action == "separate":
+    separating = action in ("separate", "separate4")
+    if separating:
         from api.routers.elevenlabs_compat import isolation_weights_cached
 
         if not separation_available():
@@ -358,23 +364,39 @@ async def process_audio(
         with source.open("wb") as output:
             await copy_upload(audio, output)
         result = root / {"mp3": "track.mp3", "flac": "track.flac"}.get(action, "track.wav")
+        decoded = root / "filtered.wav" if action == "cleanup" else result
         options = {
-            "cleanup": ["-af", "highpass=f=70,afftdn=nr=12:tn=1,dynaudnorm"],
-            "separate": ["-ac", "2", "-ar", "44100"],
+            "cleanup": ["-fs", str(_CLEANUP_MAX_BYTES), "-af", "highpass=f=70,adeclick,afftdn=nr=12:tn=1"],
             "mp3": ["-ac", "2", "-b:a", "192k"],
         }
+        if separating:
+            options[action] = ["-ac", "2", "-ar", "44100"]
         try:
             rc, _, _ = await run_ffmpeg([
                 ffmpeg, "-nostdin", "-loglevel", "error",
                 "-format_whitelist", _UPLOAD_FORMATS, "-i", str(source),
-                "-map", "0:a:0", "-map_metadata", "-1", *options.get(action, []), str(result),
+                "-map", "0:a:0", "-map_metadata", "-1", *options.get(action, []), str(decoded),
             ])
         except asyncio.TimeoutError as exc:
             raise HTTPException(504, "FFmpeg") from exc
-        if rc or not result.is_file() or not result.stat().st_size:
+        if rc or not decoded.is_file() or not decoded.stat().st_size:
             raise HTTPException(422, "FFmpeg")
-        if action == "separate":
-            stems = await separate_vocals(str(result), temp.name, offline=True)
+        if action == "cleanup":
+            from services.speech_cleanup import finish_cleanup
+
+            if decoded.stat().st_size >= _CLEANUP_MAX_BYTES:
+                raise HTTPException(413, "FFmpeg")
+            try:
+                async with _CLEANUP_SLOTS:
+                    await run_in_threadpool(finish_cleanup, decoded, result, remove_hum=remove_hum)
+            except TimeoutError as exc:
+                raise HTTPException(504, "FFmpeg") from exc
+        if separating:
+            stems = (
+                await separate_four_stems(str(result), temp.name)
+                if action == "separate4"
+                else await separate_vocals(str(result), temp.name, offline=True)
+            )
             if not stems:
                 raise HTTPException(500, "Demucs")
             result = root / "stems.zip"

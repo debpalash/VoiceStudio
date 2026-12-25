@@ -1,3 +1,4 @@
+import { emotionEdit } from './emotion-insert';
 import { StoryStems } from './story-stems';
 import { previewStoryLine } from './story-preview';
 import { storyVoicesReady } from './story-inputs';
@@ -189,13 +190,17 @@ export function StoryEditor({
   const insertIntoLine = (line: Draft['lines'][number], token: string) => {
     const input = lineInputs.current.get(line.id);
     const caret = input?.selectionStart ?? line.text.length;
-    const text = insertStoryToken(line.text, caret, token);
+    const end = input?.selectionEnd ?? caret;
+    const edit = token.startsWith('[emotion:') ? emotionEdit(line.text, caret, end, token) : null;
+    const text = edit
+      ? line.text.slice(0, caret) + edit.snippet + line.text.slice(end)
+      : insertStoryToken(line.text, caret, token);
     update(line.id, { text });
     requestAnimationFrame(() => {
       const next = lineInputs.current.get(line.id);
       if (!next) return;
       const tokenStart = text.indexOf(token, Math.max(0, caret - 1));
-      const nextCaret = tokenStart < 0 ? text.length : tokenStart + token.length;
+      const nextCaret = edit?.caret ?? (tokenStart < 0 ? text.length : tokenStart + token.length);
       next.focus();
       next.setSelectionRange(nextCaret, nextCaret);
     });

@@ -170,11 +170,32 @@ def install_redaction_filter(root_logger: logging.Logger | None = None) -> None:
                 uvicorn_logger.addFilter(HFTokenRedactor())
 
 
+class RetainedRequestIdRedactor(logging.Filter):
+    """Keep retained-request ids out of the access log.
+
+    The id is what reads a kept transcript back (core/retained_requests.py),
+    and the access log is written to disk.
+    """
+
+    _PREFIX = "/system/requests/"
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 5:
+            # The logged path may carry a reverse proxy's prefix.
+            path, found, _ = str(args[2]).partition(self._PREFIX)
+            if found:
+                record.args = (*args[:2], path + self._PREFIX + "[id]", *args[3:])
+        return True
+
+
 def install_access_log_filter(logger: logging.Logger | None = None) -> None:
     """Install the routine-health filter on Uvicorn's access logger once."""
     target = logger or logging.getLogger("uvicorn.access")
     if not any(isinstance(item, RoutineHealthAccessFilter) for item in target.filters):
         target.addFilter(RoutineHealthAccessFilter())
+    if not any(isinstance(item, RetainedRequestIdRedactor) for item in target.filters):
+        target.addFilter(RetainedRequestIdRedactor())
 
 
 def install_asyncio_transport_filter(logger: logging.Logger | None = None) -> None:
@@ -182,3 +203,20 @@ def install_asyncio_transport_filter(logger: logging.Logger | None = None) -> No
     target = logger or logging.getLogger("asyncio")
     if not any(isinstance(item, RoutineAsyncioTransportFilter) for item in target.filters):
         target.addFilter(RoutineAsyncioTransportFilter())
+
+
+class QuietBelowWarning(logging.Filter):
+    """Keep a library's routine lines out of our logs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return record.levelno >= logging.WARNING
+
+
+def install_user_text_filter() -> None:
+    """Argos logs every sentence it translates at INFO, and people share logs.
+
+    A filter, not ``setLevel``: Argos sets its own level when it is imported.
+    """
+    target = logging.getLogger("argostranslate.utils")
+    if not any(isinstance(f, QuietBelowWarning) for f in target.filters):
+        target.addFilter(QuietBelowWarning())

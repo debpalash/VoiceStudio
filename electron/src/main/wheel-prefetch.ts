@@ -633,7 +633,7 @@ export async function downloadSegmented(
   if ((await fileSha256(part)) !== sha256) {
     await rm(part, { force: true });
     await rm(statePath, { force: true });
-    throw new Error('The downloaded file does not match the hash pinned in uv.lock');
+    throw new Error('The downloaded file does not match the hash pinned for it');
   }
   // An antivirus scanning the finished file briefly locks it on Windows.
   await renameWithRetry(part, dest, FILE_RENAME);
@@ -696,6 +696,21 @@ function reason(error: unknown): string {
 async function defaultFreeBytes(dir: string): Promise<number> {
   const info = await statfs(dir);
   return info.bavail * info.bsize;
+}
+
+/**
+ * Where to fetch a locked URL, in order: a chosen mirror then PyPI, or PyPI
+ * then the mirror Auto may fall back to. Other hosts are used as written.
+ */
+export function pypiCandidateUrls(
+  url: string,
+  mirror?: string | null,
+  fallbackMirror?: string | null,
+): string[] {
+  if (!url.startsWith(PYPI_FILES_ORIGIN)) return [url];
+  const mirrored = (prefix: string) => prefix + url.slice(PYPI_FILES_ORIGIN.length);
+  if (mirror) return [mirrored(mirror), url];
+  return fallbackMirror ? [url, mirrored(fallbackMirror)] : [url];
 }
 
 /**
@@ -772,14 +787,7 @@ export async function prefetchWheels(
     const target = join(options.dir, folder(wheel));
     await mkdir(target, { recursive: true });
     const dest = join(target, wheel.filename);
-    const onPypi = wheel.url.startsWith(PYPI_FILES_ORIGIN);
-    const mirrored = (prefix: string) => prefix + wheel.url.slice(PYPI_FILES_ORIGIN.length);
-    const urls =
-      options.mirror && onPypi
-        ? [mirrored(options.mirror), wheel.url]
-        : options.fallbackMirror && onPypi
-          ? [wheel.url, mirrored(options.fallbackMirror)]
-          : [wheel.url];
+    const urls = pypiCandidateUrls(wheel.url, options.mirror, options.fallbackMirror);
     const fileUrl = `${pathToFileURL(target).href}/${encodeURIComponent(wheel.filename)}`;
     const host = new URL(urls[0]!).host;
     // Never start a line with uv's `Downloading`/`Downloaded`: the progress tracker parses those.

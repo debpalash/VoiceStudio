@@ -169,11 +169,12 @@ def test_checkpoint_in_local_cache_probe(monkeypatch, tmp_path):
 
     # A local dir needs no hub at all.
     assert mm._checkpoint_in_local_cache(str(tmp_path)) is True
+    (tmp_path / "model.safetensors").write_bytes(b"0" * (5 * 1024 * 1024))
 
     def fake_snapshot_download(repo_id, *args, **kwargs):
         assert kwargs.get("local_files_only") is True  # never a network probe
         if repo_id == "org/cached":
-            return "/cache/snap"
+            return str(tmp_path)
         raise FileNotFoundError(repo_id)
 
     monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_snapshot_download)

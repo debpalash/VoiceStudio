@@ -223,6 +223,7 @@ def test_side_effectful_get_routes_carry_the_cross_site_dependency():
         "/dub/download-mp3/{job_id}/{filename}",
         "/dub/preview-video/{job_id}",
         "/dub/onsets/{job_id}",
+        "/dub/stem/{job_id}/{stem}",
         "/archetypes/{archetype_id}/preview",
         "/community/manifest",
         "/community/items",

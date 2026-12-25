@@ -99,6 +99,11 @@ def get(key: str, default: Any = None) -> Any:
     return _load().get(key, default)
 
 
+def with_prefix(prefix: str) -> dict:
+    """Every stored setting whose name starts with ``prefix``."""
+    return {key: value for key, value in _load().items() if key.startswith(prefix)}
+
+
 def set_(key: str, value: Any) -> None:
     with _MUTATE_LOCK:
         data = _load(strict=True)

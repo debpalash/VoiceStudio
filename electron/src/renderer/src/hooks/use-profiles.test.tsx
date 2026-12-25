@@ -47,7 +47,7 @@ afterEach(() => {
   vi.useRealTimers();
   onlineManager.setOnline(true);
   vi.clearAllMocks();
-  patchCloneSettings({ selectedProfileId: null, refText: '' });
+  patchCloneSettings({ selectedProfileId: null, blendProfileId: '', refText: '' });
   localStorage.clear();
 });
 
@@ -280,6 +280,29 @@ it('clears selected voices after an ordinary successful deletion', async () => {
   expect(mock.success).toHaveBeenCalled();
   expect(mock.error).not.toHaveBeenCalled();
 });
+
+it.each(['success', 'confirmed partial failure', 'unconfirmed failure'] as const)(
+  'forgets only a confirmed deleted blend voice (%s)',
+  async (outcome) => {
+    if (outcome === 'success') mock.remove.mockResolvedValue(undefined);
+    else mock.remove.mockRejectedValue(new Error('cleanup incomplete'));
+    mock.list.mockResolvedValue(
+      outcome === 'unconfirmed failure'
+        ? [profile({}), profile({ id: 'v2' })]
+        : [profile({ id: 'v2' })],
+    );
+    patchCloneSettings({ selectedProfileId: 'v2', blendProfileId: 'v1' });
+    const { result } = setupDelete();
+    await act(async () => {
+      if (outcome === 'success') await result.current.mutateAsync('v1');
+      else await expect(result.current.mutateAsync('v1')).rejects.toThrow('cleanup incomplete');
+    });
+    expect(cloneSettingsStore.state.selectedProfileId).toBe('v2');
+    expect(cloneSettingsStore.state.blendProfileId).toBe(
+      outcome === 'unconfirmed failure' ? 'v1' : '',
+    );
+  },
+);
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

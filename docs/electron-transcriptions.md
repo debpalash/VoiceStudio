@@ -16,6 +16,22 @@ backend-recommended model to download after an explicit click. It shows install
 progress, supports cancellation, and unlocks recording/upload when ready. If the
 dictation engine is unavailable, use Settings > Models > Dictation to recover it.
 
+**Settings > Models > Speech to text > Enable speech to text** turns the whole
+capability off or on; it is on by default. While it is off, transcription,
+dictation, dubbing transcription, voice conversion that re-speaks the recording,
+and automatic reference transcripts do not run. Narration review skips the word
+check and still checks the sound. Direct voice conversion (**Keep my delivery**)
+needs no transcript and still works. Saving a voice still works, with an empty
+transcript. OmniVoice needs one to speak with it, unless a transcript of that clip is
+still saved: type what the clip says (clips up to 20 seconds), or turn speech to text back on
+with a model installed. Requests to transcribe answer `409` with
+`asr_disabled`; the live dubbing stream and the dictation socket send the same code
+as an error event.
+The app says it is turned off and offers a button to turn it on. Loaded recognizers
+are released, one in use after it finishes. Downloaded models and the selected
+engine are kept, so turning it back on restores the previous setup without a
+download.
+
 The history pane appears after the first saved transcript. When a search finds no matches, **Clear search** restores the history. Keyboard focus returns to the search field, or to the expand button when the pane is collapsed.
 
 Results use the existing Tauri `omni_transcriptions` history format, shared reader
@@ -45,8 +61,10 @@ missing or invalid timings, SRT is unavailable and the page explains why; plain
 text remains available. Desktop opens Save As; the web app downloads the file.
 The existing **Export** action keeps its dated history format and metadata.
 New REST and buffered-dictation results preserve an explicit recognition-timing
-flag in history. Sherpa and basic Moonshine clip-duration spans do not qualify
-as subtitle timings. Older saved results without that flag keep their text and
+flag in history. The local GGUF models time their own captions: Whisper models by
+segment, Parakeet and other word-timed models in sentence-sized lines. Models that
+return text only, and Sherpa and basic Moonshine clip-duration spans, do not
+qualify as subtitle timings. Older saved results without that flag keep their text and
 history exports, but cannot export SRT; transcribe again with an engine that
 supplies real segment timings to create timed captions.
 
@@ -59,7 +77,24 @@ cancellation, noise suppression, automatic gain) and are used as recorded,
 like an imported file. Playback uses Vidstack.
 A file transcription keeps running when you leave the workspace: only Cancel
 aborts it, the result is always saved to History, and a toast links back when it
-finishes or fails while you are on another page. A renderer reload still ends it.
+finishes or fails while you are on another page. It also survives a window
+reload: the request carries an `X-VoiceStudio-Request-Id`, the backend keeps its
+answer for an hour (`GET /system/requests/{id}`), and the reloaded window shows
+the job as running again and saves the result when it lands. If the connection
+drops mid-job (the computer slept), the window collects the same kept answer.
+Cancel also cancels the backend's work (`DELETE /system/requests/{id}`), not just
+the wait. A decode call already running inside the engine cannot be
+interrupted: faster-whisper stops at its next segment and speaker
+identification at its next batch, but MLX Whisper, WhisperX and other
+in-process engines that decode a file in one call finish that call first, so the next job can wait
+for it. The response says so (`work_may_continue`). Kept answers exist only in
+memory, only for transcriptions, bounded to 64 requests and 64 MB together. They are kept only for a caller that may
+read them back: a Docker deployment with no API key or share PIN gets its result over
+the live connection only, so a reload there loses the job. A job started on another
+backend is collected when the window connects to that backend again. If the backend restarted before the job finished, the window says so.
+While any work is running, the desktop app keeps the computer from idle sleep
+(the display can still sleep, and closing a laptop lid still sleeps it), so a
+long job is not frozen part-way.
 
 In accurate mode, **Identify speakers** (off by default) asks `/transcribe` to
 label who spoke each segment (API callers can also pass `num_speakers`). It uses
@@ -74,6 +109,31 @@ Electron installs Chromium permission-check and request handlers before either
 the main window or recorder loads. Only the trusted VoiceStudio top-level origin
 receives audio capture; camera, embedded-frame and foreign-origin requests are
 denied. The operating system's microphone permission remains authoritative.
+
+Voice-clone reference recording can also offer **Audio source → System audio**
+(#4707). It is off by default: turn on **Settings → Models → Dictation → System
+audio → Record system audio** (desktop app only; the browser UI has no such
+setting and never offers it). While it is off the recorder has no source choice
+and the main process refuses the capture. When on, it records what the computer
+is playing, for example a video or podcast, instead of the microphone.
+Microphone stays the default, and the choice exists only in the voice-clone
+recorder (not dictation, Transcriptions or the consent recording). Electron
+answers the renderer's `getDisplayMedia` with loopback audio and the renderer
+drops the screen video before recording, so only sound is kept, on this machine.
+Main allows that display capture only for one request right after the trusted
+main frame arms it when you press Record; every other display-capture request,
+and every camera request, is refused. Support follows Electron's loopback
+capture (where it is unsupported, the setting and the recorder say so):
+
+- **Windows:** supported.
+- **macOS 14.2 or later:** supported through Apple's CoreAudio Tap
+  (`NSAudioCaptureUsageDescription` in the app's `Info.plist`). macOS may ask
+  for screen and system audio recording permission the first time.
+- **Older macOS and Linux:** the option is shown but disabled, with the reason.
+  Chromium does not list PulseAudio/PipeWire monitor sources as inputs, so on
+  Linux make the **Monitor of …** source your system's default input (for
+  example in PulseAudio Volume Control or your desktop's sound settings), then
+  record with the Microphone source and **System default** input.
 
 Dictation model settings now expose optional LLM cleanup, filler removal, self-corrections and technical-term preservation. Without any LLM, every dictated result is cleaned locally and deterministically before it is typed: hesitations ("uh", "umm", and in English "um"/"er") and English stutters on short words ("the the") are removed, all-caps output from the streaming models is sentence-cased, English "i" becomes "I", stray spaces before punctuation are dropped (French keeps its space before ? ! ; :), and pieces of Chinese or Japanese dictation join without spaces. **Text cleanup → Spoken punctuation** (off by default, English) turns "comma", "period", "full stop", "question mark", "exclamation mark", "colon", "semicolon", "new line" and "new paragraph" into the symbols; with a streaming model a command spoken on its own after a pause is dropped rather than typed. File transcription, MCP/CLI calls and voice-clone reference transcripts keep the words as spoken; only hotkey dictation is cleaned. The user's **Word replacements** list (see `docs/features/dictation.md`) is the exception: it applies to dictation, file transcription and saved reference transcripts alike. Upload/record transcription reads the saved master setting; if settings are unavailable, it safely keeps raw transcription. Raw text remains in history, with any refined text stored separately and available in an expandable section with Copy. Reference-audio ASR continues to use raw transcription. Cleanup failure notes reuse the shared Tauri status mapping.
 

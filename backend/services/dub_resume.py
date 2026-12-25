@@ -126,14 +126,15 @@ def hash_reference_file(path: Optional[str], memo: Optional[dict] = None) -> Opt
     """Content hash of a voice reference clip (``None`` when absent/unreadable).
 
     A reference path alone does not identify the audio: a profile can be
-    re-recorded in place. Memoised by (path, size, mtime) so a clip shared by
+    re-recorded in place. Memoised by file identity and times so a clip shared by
     many segments is read once per render.
     """
     if not path:
         return None
     try:
         stat = os.stat(path)
-        memo_key = (path, stat.st_size, stat.st_mtime_ns)
+        # A same-size copy with a restored mtime is still another file.
+        memo_key = (path, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
         if memo is not None and memo_key in memo:
             return memo[memo_key]
         digest = _sha256_file(path)
@@ -148,6 +149,41 @@ def build_key(parts: dict) -> str:
     """Stable digest of everything that decides a segment's synthesized audio."""
     blob = json.dumps({"v": KEY_VERSION, **parts}, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def configured_model(engine_id: str, backend) -> list:
+    """Which model this engine is set to speak with, for keys that outlive a run.
+
+    Weaker than the resume journal's proof of the loaded weights, which a model
+    named by repository can never give: this only notices that the user chose
+    another model, or changed the files of a local one. Raises when the choice
+    cannot be read; the caller must then not reuse anything.
+    """
+    from core.model_fingerprint import tree_fingerprint
+
+    found: list = []
+    if engine_id.startswith("omnivoice"):
+        from services.omnivoice_checkpoint import resolve_omnivoice_checkpoint
+
+        found.append(resolve_omnivoice_checkpoint())
+    if engine_id == "omnivoice-gguf":
+        from engines.omnivoice_gguf.backend import _persisted_quant_override, env_quant_override
+
+        found.append(env_quant_override() or _persisted_quant_override())
+    for name in ("model_identity", "configured_identity", "cache_identity", "_resolved_model_dir"):
+        read = getattr(backend, name, None)
+        if callable(read):
+            found.append(read())
+    # Sidecar engines read their checkpoint from the environment and report no
+    # identity. A change meant for another engine only costs one more render.
+    chosen = sorted(name for name in os.environ if re.fullmatch(r"OMNIVOICE_\w*MODEL", name))
+    found += chosen + [os.environ[name] for name in chosen]
+    # Paths are compared with their files: a folder can be refilled in place.
+    return [
+        tree_fingerprint(os.path.realpath(value))
+        if isinstance(value, str) and os.path.isdir(value) else value
+        for value in found
+    ]
 
 
 class DubResumeJournal:

@@ -139,6 +139,18 @@ All tabs work without pairing once on-device models are installed (see M2); the 
    - Play result in-app (streamed from the host), waveform/progress scrubber,
      share/save via system share sheet. Recent generations: `GET /history`
      (star/delete).
+   - The host is silent until the take is done: wait at least 10 minutes, as for
+     `/dub/transcribe/*` and `/dub/translate`. A take
+     whose phone lost its connection is still finished and saved to history.
+   - After a lost connection, send the same transcribe or translate request again:
+     it joins the run in progress or returns its finished result. A finished
+     transcript is kept for at most 6 hours and a translation for at most 15
+     minutes. It goes sooner when the computer app restarts, the settings behind
+     it change or 32 newer results are waiting. Editing the transcript drops the
+     kept transcript, and a translation request with other text is a new one. A
+     translation in which a line failed is not kept. After that the same request
+     starts new work, and a new transcription replaces the job's lines, so repeat
+     it only when no answer arrived.
 4. **Voices**
    - List/search profiles, play preview, create a clone: record (mic) or pick
      audio file → upload as the clone endpoint expects (see OpenAPI
@@ -156,7 +168,9 @@ All tabs work without pairing once on-device models are installed (see M2); the 
 6. **Dictate**
    - Hold/tap to record, stream to the host dictation WebSocket (ticket from
      `POST /api/auth/ws-ticket` when a session is used), show live transcript,
-     copy/share. Readiness from `GET /dictation/readiness`.
+     copy/share. Readiness from `GET /dictation/readiness`. When its `missing.error` is one
+     the app does not know (such as `asr_disabled`, speech to text turned off on the
+     computer), show `missing.message`.
 7. **Settings**
    - Connection (hosts, disconnect), Appearance (mode + palette per appearance,
      live preview), Language, Notifications, Privacy (analytics choice, what

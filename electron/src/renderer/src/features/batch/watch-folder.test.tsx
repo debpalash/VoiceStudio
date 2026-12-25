@@ -125,3 +125,12 @@ it('retries a failed enqueue after settling again and stops on inaccessible fold
   expect(screen.getByRole('alert').textContent).toContain('moved');
   expect(mocks.watch.stop).toHaveBeenCalledWith('selected');
 });
+it.each([
+  [{ langs: ['es'], disabled: true }, 'engines.none_ready_title'],
+  [{ langs: [] }, 'disabledReason.languages_required'],
+])('says why a folder cannot be watched: %o', (props, reason) => {
+  render(<WatchFolder voiceId="" preserveBg onAdded={vi.fn()} {...props} />);
+  const button = screen.getByRole('button', { name: 'batch.watch_folder' });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAccessibleDescription(reason);
+});

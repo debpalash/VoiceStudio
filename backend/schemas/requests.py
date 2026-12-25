@@ -147,6 +147,7 @@ class DubRequest(BaseModel):
     #                  bindings still honour their clip.
     #   "source_slice" — explicitly require each spoken cue's own prepared
     #                    reference; override assigned voices without changing them.
+    verify_speech: bool = False
     voice_match: Optional[Literal["per_line", "consistent", "source_slice"]] = "per_line"
 
     @model_validator(mode="after")
@@ -196,6 +197,9 @@ class TranslateSegment(BaseModel):
     # slot_seconds still get rate_ratio badges, just no plan verdicts.
     start: Optional[float] = None
     end: Optional[float] = None
+    # The voice that will speak this line, so Autofit only uses speaking rates
+    # measured from that voice.
+    profile_id: Optional[str] = None
 
 class TranslateRequest(BaseModel):
     segments: List[TranslateSegment]

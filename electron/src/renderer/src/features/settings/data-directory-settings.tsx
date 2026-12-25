@@ -24,6 +24,7 @@ function relocationError(t: (key: string) => string, error: unknown): string {
     'rollback_incomplete',
     'target_not_empty',
     'nested_path',
+    'inside_app_folder',
     'insufficient_space',
     'local_only',
     'backend_not_managed',

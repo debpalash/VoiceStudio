@@ -63,6 +63,7 @@ def test_delete_removes_converted_sidecar_copies(profile, monkeypatch):
 
 def test_cleanup_error_after_commit_does_not_stop_other_assets(profile, monkeypatch, caplog):
     from core import db
+    from core.scrub import scrub_text  # the log hides the home directory
     from api.routers import profiles
     root, names = profile
     real_remove = profiles.os.remove
@@ -81,7 +82,7 @@ def test_cleanup_error_after_commit_does_not_stop_other_assets(profile, monkeypa
     assert "profile record was deleted" in detail
     assert "cleanup is incomplete" in detail and "ref.wav" in detail
     assert str(root) not in detail
-    assert str(root / "ref.wav") in caplog.text
+    assert scrub_text(str(root / "ref.wav")) in caplog.text
     assert (root / "ref.wav").exists()
     assert all(not (root / name).exists() for name in names[1:])
     with db.db_conn() as conn:
@@ -105,6 +106,7 @@ def test_commit_failure_keeps_assets_and_history(profile):
 
 def test_busy_nested_portrait_reports_confined_relative_location(profile, monkeypatch, caplog):
     from core import db
+    from core.scrub import scrub_text  # the log hides the home directory
     from api.routers import profiles
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -130,7 +132,7 @@ def test_busy_nested_portrait_reports_confined_relative_location(profile, monkey
     assert "profile record was deleted" in detail and "cleanup is incomplete" in detail
     assert str(nested.relative_to(root)) in detail
     assert str(root) not in detail
-    assert str(nested) in caplog.text
+    assert scrub_text(str(nested)) in caplog.text
     assert nested.read_bytes() == names[-1].encode()
     assert all(not (root / name).exists() for name in names[:-1])
     with db.db_conn() as conn:

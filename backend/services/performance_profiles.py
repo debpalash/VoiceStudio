@@ -9,10 +9,10 @@ from services.performance_readiness import inventory_only, package_available, as
 from services.performance_probe import active_asr_selection, selection_ready
 from services.performance_selection import selection_snapshot, unchanged_selection
 
-#: TTS engines whose sampling the performance tiers tune: native OmniVoice and
-#: the same model in its registered crash-isolated sidecar. The one source for
+#: TTS engines whose sampling the performance tiers tune: native OmniVoice,
+#: its MLX runner, and the same model in its registered crash-isolated sidecar. The one source for
 #: the backend gates and the renderer (via ``tts_tiered_engines``).
-TIERED_TTS_ENGINES = frozenset({"omnivoice", "omnivoice-subprocess"})
+TIERED_TTS_ENGINES = frozenset({"omnivoice", "omnivoice-mlx", "omnivoice-subprocess"})
 #: Untiered engines whose own default decode step count differs from the
 #: generic 16 the routes fall back to. omnivoice.cpp decodes 32 MaskGIT steps
 #: by default; filling 16 would halve its quality on every untouched request
@@ -489,6 +489,14 @@ def profile_state(choice: str | None = None) -> dict:
 
 
 
+def chosen_tier(family: str) -> str | None:
+    """The preset as the user picked it. Unlike :func:`requested_tier`, "auto" is not
+    measured, so the answer changes only when the user changes it."""
+    from core import prefs
+    stored = prefs.get(_PERFORMANCE_PROFILE_KEY, {})
+    return stored.get(family, stored.get("global")) if isinstance(stored, dict) else None
+
+
 def requested_tier(family: str) -> str | None:
     """None preserves existing workflow defaults until a user picks a preset."""
     from core import prefs
@@ -563,6 +571,7 @@ def _activate_budgeted_profile(tier: str) -> dict:
             if not unchanged:
                 continue
             if family == "tts":
+                # runner-agnostic on purpose: compares the stored preference, not the runner; generation routes map it with effective_engine_id().
                 if tts_backend.active_backend_id() != engine:
                     # Normal next-use switching releases the outgoing engine.
                     prefs.set_("tts_backend", engine)

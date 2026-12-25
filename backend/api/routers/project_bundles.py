@@ -373,6 +373,7 @@ def export_project_bundle(body: BundleExport):
 
 
 def _install_voices(manifest, files, connection, cleanup):
+    from api.routers.profiles import imported_description
     mapping = {}
     for voice in manifest['voices']:
         metadata = voice['metadata']; identifier = uuid.uuid4().hex[:12]; source = files[voice['reference']]
@@ -380,8 +381,8 @@ def _install_voices(manifest, files, connection, cleanup):
         locked_name = ''
         if voice.get('locked') in files:
             locked = files[voice['locked']]; locked_name = identifier+'_locked'+locked.suffix.lower(); target = Path(VOICES_DIR)/locked_name; shutil.copyfile(locked,target); cleanup.append(target)
-        connection.execute('''INSERT INTO voice_profiles (id,name,ref_audio_path,ref_text,instruct,language,seed,personality,is_locked,locked_audio_path,created_at,kind,vd_states) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-            (identifier,str(metadata.get('profile_name') or manifest['title'])[:200],name,str(metadata.get('ref_text') or ''),str(metadata.get('instruct') or ''),str(metadata.get('language') or 'Auto'),metadata.get('seed') if isinstance(metadata.get('seed'),int) else None,str(metadata.get('personality') or ''),int(bool(locked_name)),locked_name,time.time(),'design' if metadata.get('kind') == 'design' else 'clone',metadata.get('vd_states') if isinstance(metadata.get('vd_states'),str) else None))
+        connection.execute('''INSERT INTO voice_profiles (id,name,ref_audio_path,ref_text,instruct,language,seed,personality,is_locked,locked_audio_path,created_at,kind,vd_states,description) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+            (identifier,str(metadata.get('profile_name') or manifest['title'])[:200],name,str(metadata.get('ref_text') or ''),str(metadata.get('instruct') or ''),str(metadata.get('language') or 'Auto'),metadata.get('seed') if isinstance(metadata.get('seed'),int) else None,str(metadata.get('personality') or ''),int(bool(locked_name)),locked_name,time.time(),'design' if metadata.get('kind') == 'design' else 'clone',metadata.get('vd_states') if isinstance(metadata.get('vd_states'),str) else None,imported_description(metadata.get('description'))))
         mapping[voice['id']] = identifier
         if voice['id'].startswith('phone:'): mapping[voice['id'][6:]] = identifier
     return mapping

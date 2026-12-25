@@ -76,6 +76,8 @@ def test_stable_publication_dispatches_the_tap_update() -> None:
     assert "isDraft,isPrerelease" in tap and '"false false"' in tap
     # docs/RELEASING.md's tap gate runs before the push, never after it.
     gate = ["brew trust --cask debpalash/tap/voicestudio", "brew style --cask", "brew audit --cask --online", "brew fetch --cask --all-platforms"]
+    # Anonymous GitHub API calls share a small per-address limit on runners.
+    assert "HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in tap
     push = tap.index("git push")
     assert all(-1 < tap.find(cmd) < push for cmd in gate)
 

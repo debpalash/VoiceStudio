@@ -1,9 +1,14 @@
+import atexit
 import importlib.abc
-import importlib.machinery
+import logging
 import os
+import shutil
 import sys
 import tempfile
 import time
+
+# Before any test loads ONNX Runtime, which otherwise reports usage to Microsoft.
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
 
 # Backend runs with `--app-dir backend`, so tests must do the same.
 _BACKEND = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend"))
@@ -28,8 +33,10 @@ if _BACKEND not in sys.path:
 # "ready" assertion. A dir WE created (tracked in _OMNIVOICE_TEST_AUTO_DATA_DIR)
 # is therefore re-made per worker; an explicitly exported one is still honored.
 _AUTO_DATA_DIR = "_OMNIVOICE_TEST_AUTO_DATA_DIR"
+_AUTO_DATA_PID = "_OMNIVOICE_TEST_AUTO_DATA_PID"  # see backend/tests/conftest.py
 _inherited_auto_dir = os.environ.get("OMNIVOICE_DATA_DIR") if (
     os.environ.get("PYTEST_XDIST_WORKER")
+    and os.environ.get(_AUTO_DATA_PID) != str(os.getpid())
     and os.environ.get("OMNIVOICE_DATA_DIR") == os.environ.get(_AUTO_DATA_DIR)
 ) else None
 if _inherited_auto_dir:
@@ -39,6 +46,11 @@ if _inherited_auto_dir:
 if not os.environ.get("OMNIVOICE_DATA_DIR") or _inherited_auto_dir:
     os.environ["OMNIVOICE_DATA_DIR"] = tempfile.mkdtemp(prefix="omnivoice-test-data-")
     os.environ[_AUTO_DATA_DIR] = os.environ["OMNIVOICE_DATA_DIR"]
+    os.environ[_AUTO_DATA_PID] = str(os.getpid())
+    # Made here, so removed here: each run used to leave its folder behind.
+    # The log file closes first: Windows cannot delete one that is still open.
+    atexit.register(shutil.rmtree, os.environ["OMNIVOICE_DATA_DIR"], ignore_errors=True)
+    atexit.register(logging.shutdown)  # runs before the line above
 # Same story for the durable per-user env file (~/.config/omnivoice/env):
 # `main.py` loads it with override=True at import, so a TestClient importing
 # the app mid-suite would inject the developer's real TRANSLATE_* / key vars
@@ -49,6 +61,13 @@ if not os.environ.get("OMNIVOICE_ENV_FILE"):
     os.environ["OMNIVOICE_ENV_FILE"] = os.path.join(
         os.environ["OMNIVOICE_DATA_DIR"], "user-env"
     )
+# And for the Hugging Face model cache: an install test writes markers there, and
+# one left in the developer's real cache makes the app treat a finished model as
+# an interrupted download. Set before anything imports huggingface_hub, which
+# reads it once.
+# main.py copies this over HF_HUB_CACHE. Empty rather than unset, so a project .env cannot fill it.
+os.environ["OMNIVOICE_CACHE_DIR"] = ""
+os.environ["HF_HUB_CACHE"] = os.path.join(os.environ["OMNIVOICE_DATA_DIR"], "hf-hub")
 # The TTS checkpoint sentinel, suite-wide. Individual modules used to opt in
 # (`OMNIVOICE_MODEL=test`), but any module that boots the real app lifespan
 # (`with TestClient(main.app)`) without it lets `preload_model()` resolve the
@@ -149,12 +168,52 @@ def _settings_files_restore(snapshot: dict) -> None:
         os.replace(tmp, path)
 
 
+def _skip_posix_scripts_on_windows():
+    """Skip a test on Windows when it starts a bare ``bash``.
+
+    Those tests run steps of Linux and macOS CI jobs. On Windows the name finds
+    the WSL launcher, which drops the test's environment. Git Bash is no safe
+    substitute: a stub directory joined to PATH with ``:`` is lost there, so the
+    step would run the developer's real, signed-in ``gh`` and ``git``. Tests that
+    choose a native Bash themselves pass its full path and are unaffected.
+    """
+    import subprocess
+
+    start = subprocess.Popen.__init__
+
+    def guarded(self, args, *rest, **options):
+        if isinstance(args, (list, tuple)) and args and args[0] == "bash":
+            self.returncode = 0  # never started: nothing for Popen.__del__ to reap
+            self._child_created = False
+            pytest.skip("runs a POSIX CI script; covered on Linux")
+        return start(self, args, *rest, **options)
+
+    subprocess.Popen.__init__ = guarded
+
+
 def pytest_configure(config):
+    if os.name == "nt":
+        _skip_posix_scripts_on_windows()
     config.addinivalue_line(
         "markers",
         "model_licence_gate: run with real model-licence acceptance (default: accepted)",
     )
     _pin_beartype_claw_state()
+    _import_platform_bound_modules()
+
+
+def _import_platform_bound_modules():
+    """Import modules that pick their implementation from ``sys.platform`` now.
+
+    Many tests fake ``sys.platform``. A module first imported under the fake is
+    cached as the wrong platform's variant for the rest of the process: psutil
+    then raises "platform darwin is not supported", which surfaces later as
+    transformers failing to import its classes.
+    """
+    try:
+        import psutil  # noqa: F401
+    except ImportError:
+        pass
 
 
 def _pin_beartype_claw_state():
@@ -190,7 +249,10 @@ class _LicenceDefaultFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path=None, target=None):
         if name != "services.model_acceptance":
             return None
-        spec = importlib.machinery.PathFinder.find_spec(name, path)
+        # Ask the finders after this one, not PathFinder directly: the other test
+        # folder's conftest has the same finder, and skipping it switched it off.
+        later = sys.meta_path[sys.meta_path.index(self) + 1:]
+        spec = next((s for f in later if (s := f.find_spec(name, path, target))), None)
         if spec is None or spec.loader is None:
             return spec
         loader, run = spec.loader, spec.loader.exec_module
@@ -251,6 +313,35 @@ def _reset_share_pin_guard():
     guard = sys.modules.get("services.pin_guard")
     if guard is not None:
         guard.pin_guard.reset()
+
+
+def align_package_attributes(packages=("core", "services", "api", "engines", "worker")):
+    """Point ``package.module`` at the copy in ``sys.modules``.
+
+    ``import services.x as x`` reads the package attribute, while
+    ``from services.x import y`` reads ``sys.modules``. A test that swaps one and
+    not the other leaves two copies, and a later test then patches the one the
+    app does not use.
+    """
+    import types
+
+    # copy() takes one step; listing the items can run other code midway, and an
+    # import there would change the dictionary being read.
+    for name, module in sys.modules.copy().items():
+        parent, _, leaf = name.rpartition(".")
+        if not parent or name.split(".", 1)[0] not in packages or not isinstance(module, types.ModuleType):
+            continue
+        package = sys.modules.get(parent)
+        current = getattr(package, leaf, None)
+        # A package may export a function under the module's name: leave that.
+        if current is not module and isinstance(current, types.ModuleType):
+            setattr(package, leaf, module)
+
+
+@pytest.fixture(autouse=True)
+def _one_copy_of_each_module():
+    align_package_attributes()
+    yield
 
 
 @pytest.fixture(autouse=True)
@@ -553,17 +644,29 @@ _MODEL_MANAGER_TEST_REPO = "test/checkpoint"
 
 @pytest.fixture
 def fresh_model_manager(monkeypatch):
-    """Load the real model manager while discarding collection-time stubs."""
+    """Load the real model manager while discarding collection-time stubs.
+
+    A real module this replaces is put back afterwards. Modules imported earlier
+    (dub_generate, the routers) keep its exception classes, so a second copy left
+    behind makes them miss GpuPoolBusyError for the rest of the worker.
+    """
     import importlib
+
+    replaced = {}
 
     def load(*, force: bool = False):
         for name in ("core.config", "services.model_manager"):
             loaded = sys.modules.get(name)
-            if force or (loaded is not None and getattr(loaded, "__file__", None) is None):
+            real = getattr(loaded, "__file__", None) is not None
+            if loaded is not None and (force or not real):
+                if real:
+                    replaced.setdefault(name, loaded)
                 sys.modules.pop(name, None)
         return importlib.import_module("services.model_manager")
 
-    return load
+    yield load
+    sys.modules.update(replaced)
+    align_package_attributes()
 
 
 @pytest.fixture
@@ -608,6 +711,15 @@ def _clear_asr_installed_memo(request):
     _clear_all()
     yield
     _clear_all()
+
+
+@pytest.fixture(autouse=True)
+def _clear_model_catalogue_cache():
+    """``GET /models`` is cached process-wide for a few seconds, so a test that
+    stubs the catalogue could be answered with the previous test's payload."""
+    catalogue = sys.modules.get("api.routers.setup.models")
+    getattr(catalogue, "_cache", {}).clear()
+    yield
 
 
 @pytest.fixture
@@ -946,3 +1058,33 @@ def symlink_or_skip():
             pytest.skip(f"symlinks unavailable in this environment: {exc}")
 
     return _make
+
+
+# ── tests/backend: undo sys.modules surgery ────────────────────────────────
+# Several files under tests/backend purge ``core`` / ``api`` / ``services``
+# from ``sys.modules`` and re-import them under a per-test, monkeypatched
+# ``OMNIVOICE_DATA_DIR``. monkeypatch restores the ENV at teardown, but the
+# re-imported modules would stay cached, bound to the dead tmp_path
+# (``core.config`` freezes DB_PATH/VOICES_DIR at import time), and test modules
+# collected earlier would still hold the originals, so a later test patches one
+# copy while the code under test reads the other (#2585 CI). Restoring the
+# snapshot closes that (see ``tests/backend_module_state.py``).
+#
+# It lives here, keyed on the test's path, not in ``tests/backend/conftest.py``:
+# pytest 9 drops a sub-directory conftest's autouse fixtures for later files
+# when the command line alternates directories (``pytest tests/backend/a.py
+# tests/b.py tests/backend/c.py``, or any ``$(grep -l …)`` file list), which
+# silently turned the restore off.
+_BACKEND_SUITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "backend") + os.sep
+
+
+@pytest.fixture(autouse=True)
+def _repurge_backend_modules_after_module_surgery(request):
+    if not str(request.path).startswith(_BACKEND_SUITE):
+        yield
+        return
+    import backend_module_state
+
+    before = backend_module_state.snapshot()
+    yield
+    backend_module_state.restore(before)

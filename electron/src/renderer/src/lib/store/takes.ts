@@ -61,6 +61,8 @@ export function takeSettings(item: HistoryItem): Partial<TakeSettings> {
     // A transcript never rides along with a take, not even its own saved
     // edit: blank means the selected saved voice uses its stored transcript.
     refText: '',
+    blendProfileId: '',
+    blendWeight: DEFAULT_CLONE_SETTINGS.blendWeight,
   };
   const neutralEmotion = {
     caramelTone: DEFAULT_CLONE_SETTINGS.caramelTone,
@@ -68,6 +70,7 @@ export function takeSettings(item: HistoryItem): Partial<TakeSettings> {
     caramelSchedule: DEFAULT_CLONE_SETTINGS.caramelSchedule,
     caramelSeed: DEFAULT_CLONE_SETTINGS.caramelSeed,
     emotionMode: DEFAULT_CLONE_SETTINGS.emotionMode,
+    emotionProfileId: '',
     emotionText: DEFAULT_CLONE_SETTINGS.emotionText,
     emotionAlpha: DEFAULT_CLONE_SETTINGS.emotionAlpha,
     emotionVector: [...DEFAULT_CLONE_SETTINGS.emotionVector],
@@ -89,12 +92,16 @@ export function takeSettings(item: HistoryItem): Partial<TakeSettings> {
     // selection to Off, while retaining other saved generation controls.
     const validEmotion =
       safe.emotionMode === 'none' ||
+      (safe.emotionMode === 'audio' &&
+        typeof safe.emotionProfileId === 'string' &&
+        Boolean(safe.emotionProfileId.trim())) ||
       (safe.emotionMode === 'text' &&
         typeof safe.emotionText === 'string' &&
         Boolean(safe.emotionText.trim())) ||
       (safe.emotionMode === 'vector' && Array.isArray(safe.emotionVector));
     if (!validEmotion) {
       delete safe.emotionMode;
+      delete safe.emotionProfileId;
       delete safe.emotionText;
       delete safe.emotionAlpha;
       delete safe.emotionVector;
@@ -103,10 +110,24 @@ export function takeSettings(item: HistoryItem): Partial<TakeSettings> {
     // in the history's instruct; restore the two fields from the snapshot so
     // reusing it does not send the direction twice.
     const directed = typeof safe.direction === 'string' && safe.direction.trim() !== '';
+    const blended =
+      !item.profile_id &&
+      typeof safe.selectedProfileId === 'string' &&
+      typeof safe.blendProfileId === 'string' &&
+      Boolean(safe.blendProfileId) &&
+      safe.blendProfileId !== safe.selectedProfileId &&
+      typeof safe.blendWeight === 'number';
     return {
       ...neutralEmotion,
       ...safe,
       ...identity,
+      ...(blended
+        ? {
+            selectedProfileId: safe.selectedProfileId as string,
+            blendProfileId: safe.blendProfileId as string,
+            blendWeight: safe.blendWeight as number,
+          }
+        : {}),
       ...(directed && typeof safe.instruct === 'string' ? { instruct: safe.instruct } : {}),
     };
   } catch {
@@ -123,13 +144,15 @@ export async function reuseTake(listed: HistoryItem): Promise<boolean> {
   const ticket = ++reuseTicket;
   const take = selected;
   const reference = referenceStore.state;
-  const profile = cloneSettingsStore.state.selectedProfileId;
+  const { selectedProfileId: profile, blendProfileId, blendWeight } = cloneSettingsStore.state;
   const item = await fullTake(listed);
   if (
     ticket !== reuseTicket ||
     selected !== take ||
     referenceStore.state !== reference ||
-    cloneSettingsStore.state.selectedProfileId !== profile
+    cloneSettingsStore.state.selectedProfileId !== profile ||
+    cloneSettingsStore.state.blendProfileId !== blendProfileId ||
+    cloneSettingsStore.state.blendWeight !== blendWeight
   ) {
     return false;
   }

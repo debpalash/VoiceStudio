@@ -379,7 +379,7 @@ async def ws_transcribe(websocket: WebSocket):
     if missing is not None:
         try:
             await websocket.send_json({
-                "type": "error", "kind": "asr_model_missing",
+                "type": "error", "kind": missing["error"],
                 "message": asr_model_missing_detail(missing), **missing,
             })
             await websocket.close()
@@ -658,6 +658,9 @@ SHERPA_OFFLINE_PARTIAL_S = float(os.environ.get("OMNIVOICE_SHERPA_OFFLINE_PARTIA
 # after the user stops speaking instead of only at EOF.
 SHERPA_OFFLINE_SILENCE_S = float(os.environ.get("OMNIVOICE_SHERPA_OFFLINE_SILENCE", "0.6"))
 SHERPA_OFFLINE_RMS_FLOOR = float(os.environ.get("OMNIVOICE_SHERPA_OFFLINE_RMS", "0.01"))
+# Up to this many times the floor (10 dB above it) a voice is soft enough that its
+# own pauses between words can fall below the floor.
+SHERPA_SOFT_VOICE_RATIO = 10 ** (10 / 20)
 
 
 #: Seconds of audio retained for silent-model recovery. Recovery only needs
@@ -742,6 +745,48 @@ def _pcm16_to_f32(pcm: bytes):
     if len(pcm) % 2:
         pcm = pcm[:-1]
     return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+
+
+def _quiet_speech_end(pcm: bytes, sample_rate: int) -> "float | None":
+    """Seconds into *pcm* where its last speech ends, or None when it has none.
+
+    Asked only about audio under the volume floor: a soft voice or a low
+    microphone sits there too, and its words used to be dropped as silence. The
+    detector ships with faster-whisper; without it the floor decides alone.
+    """
+    try:
+        import numpy as np
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+        samples = _pcm16_to_f32(pcm)
+        if sample_rate != 16000:
+            times = np.arange(int(len(samples) * 16000 / sample_rate)) * (sample_rate / 16000)
+            samples = np.interp(times, np.arange(len(samples)), samples).astype("float32")
+        spans = get_speech_timestamps(
+            samples, VadOptions(min_silence_duration_ms=300, speech_pad_ms=0))
+        return spans[-1]["end"] / 16000 if spans else None
+    except Exception as e:  # noqa: BLE001 — a missing detector must not stop dictation
+        logger.debug("quiet speech check unavailable: %s", e)
+        return None
+
+
+def _utterance_state(pcm: bytes, sample_rate: int, gate_bytes: int) -> str:
+    """What the live window holds: ``talking``, ``finished`` or ``silence``.
+
+    The volume floor settles clearly loud and clearly silent audio alone. A voice
+    near the floor dips under it between words, so there the speech detector says
+    whether the sentence really ended; cutting on volume split words and numbers.
+    """
+    floor = SHERPA_OFFLINE_RMS_FLOOR
+    if len(pcm) <= gate_bytes or _pcm16_rms(pcm[-gate_bytes:]) >= floor:
+        return "talking"
+    before = _pcm16_rms(pcm[:-gate_bytes])
+    if before >= SHERPA_SOFT_VOICE_RATIO * floor:
+        return "finished"
+    speech_end = _quiet_speech_end(pcm, sample_rate)
+    if speech_end is None:
+        return "finished" if before >= floor else "silence"
+    return "finished" if speech_end * sample_rate * 2 <= len(pcm) - gate_bytes else "talking"
 
 
 def _pcm16_rms(pcm: bytes) -> float:
@@ -1168,14 +1213,14 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
             if not running or len(buf) < 2000:
                 continue
             snapshot = bytes(buf)
-            if len(snapshot) > sil_bytes and \
-                    _pcm16_rms(snapshot[-sil_bytes:]) < SHERPA_OFFLINE_RMS_FLOOR:
-                if _pcm16_rms(snapshot[:-sil_bytes]) >= SHERPA_OFFLINE_RMS_FLOOR:
-                    await _commit(snapshot)
-                else:
-                    # Pure silence — drop it (keep the gate window for
-                    # continuity) so a long pause can't grow the buffer.
-                    del buf[:len(snapshot) - sil_bytes]
+            state = await asyncio.to_thread(_utterance_state, snapshot, pcm_sr, sil_bytes)
+            if state == "finished":
+                await _commit(snapshot)
+                continue
+            if state == "silence":
+                # Drop it (keep the gate window for continuity) so a long pause
+                # can't grow the buffer.
+                del buf[:len(snapshot) - sil_bytes]
                 continue
             try:
                 text = await asyncio.to_thread(_decode_window, snapshot)

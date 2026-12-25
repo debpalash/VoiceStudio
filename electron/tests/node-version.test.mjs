@@ -28,7 +28,7 @@ test('API setup rejects old Node before probing or syncing dependencies', async 
 
 test('installing lifecycle hooks check Node first', () => {
   const { scripts } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-  for (const hook of ['predesktop', 'predev:web']) {
+  for (const hook of ['predev:web']) {
     assert.ok(scripts[hook].startsWith('node electron/scripts/node-version.mjs && bun install'));
   }
 });

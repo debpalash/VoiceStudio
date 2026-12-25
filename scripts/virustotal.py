@@ -181,7 +181,8 @@ def summarize(attributes: dict) -> int:
 def source_archive(destination: Path) -> None:
     # Match GitHub's committed tree and export-ignore rules. Local changes are
     # deliberately excluded; use an explicit file to scan a prepared candidate.
-    subprocess.run(["git", "archive", "--format=zip", "--prefix=VoiceStudio-main/",
+    # Git for Windows would otherwise rewrite every text file to CRLF.
+    subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=zip", "--prefix=VoiceStudio-main/",
                     "-o", str(destination), "HEAD"], cwd=ROOT, check=True)
 
 

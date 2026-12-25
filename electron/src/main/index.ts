@@ -15,7 +15,19 @@ import { isTrustedRenderer } from './trusted-renderer';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  powerSaveBlocker,
+  session,
+  shell,
+  Tray,
+} from 'electron';
+import { createSleepGuard } from './sleep-guard';
 import { electronApp, is, optimizer } from '@electron-toolkit/utils';
 import { BackendSupervisor, backendRoot, setBackendOnlyEnv } from './backend';
 import { DiagnosticReports } from './diagnostics';
@@ -41,6 +53,12 @@ import {
 import { scheduleUpdateChecks } from './update-schedule';
 import { registerRepairAgents } from './repair-agents';
 import { installRendererPermissions } from './media-permissions';
+import {
+  configureSystemAudio,
+  readSystemAudioEnabled,
+  setSystemAudioEnabled,
+  systemAudioSupport,
+} from './system-audio';
 import { installBlankWindowGuard } from './blank-window-guard';
 import { shouldOpenDevTools } from './devtools-policy';
 import {
@@ -271,6 +289,7 @@ function beginOrderlyQuit(flushPersistence = true): Promise<void> {
   // An installer asks the app to close and force-kills it shortly after: an
   // orderly quit is not a crash even if the renderer flush outlasts that.
   diagnostics?.endSession();
+  supervisor?.endBackendRun();
   quitPreparation = (async () => {
     if (flushPersistence) await flushRendererPersistence();
     const teardown = tearDownNativeResources();
@@ -289,13 +308,23 @@ function beginOrderlyQuit(flushPersistence = true): Promise<void> {
   return quitPreparation;
 }
 
+/** Running work a quit would stop (or idle sleep would freeze); null when the engine could not say. */
+async function readRunningWork(): Promise<string[] | null> {
+  const backend = supervisor;
+  if (!backend || !['ready', 'unresponsive'].includes(backend.status.stage)) return [];
+  const activity = await readBackendActivity(backend);
+  return activity ? busyForQuit(activity) : null;
+}
+
+const SLEEP_GUARD_INTERVAL_MS = 30_000;
+const sleepGuard = createSleepGuard({
+  readBusy: readRunningWork,
+  blocker: powerSaveBlocker,
+  log: (message) => console.log(message),
+});
+
 const confirmQuitWithRunningWork = createQuitGuard({
-  readBusy: async () => {
-    const backend = supervisor;
-    if (!backend || !['ready', 'unresponsive'].includes(backend.status.stage)) return [];
-    const activity = await readBackendActivity(backend);
-    return activity ? busyForQuit(activity) : null;
-  },
+  readBusy: readRunningWork,
   confirm: async () => {
     const labels = quitGuardLabels;
     const options: Electron.MessageBoxOptions = {
@@ -371,14 +400,11 @@ ipcMain.handle('app:set-quit-guard-labels', (event, raw: unknown) => {
   quitGuardLabels = labels;
 });
 
-ipcMain.handle(
-  'app:is-fullscreen',
-  (event) => {
-    const owner = BrowserWindow.fromWebContents(event.sender);
-    assertTrustedMainFrame(event, owner);
-    return owner?.isFullScreen() ?? false;
-  },
-);
+ipcMain.handle('app:is-fullscreen', (event) => {
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  assertTrustedMainFrame(event, owner);
+  return owner?.isFullScreen() ?? false;
+});
 
 function createWindow(): BrowserWindow {
   const appUrl =
@@ -417,9 +443,10 @@ function createWindow(): BrowserWindow {
   win.on('session-end', () => {
     // Windows is logging off, shutting down or restarting: never hide the
     // window instead. Windows may end the process as soon as this returns,
-    // before the orderly quit runs, so retire the crash marker now.
+    // before the orderly quit runs, so retire the crash markers now.
     sessionEnding = true;
     diagnostics?.endSession();
+    supervisor?.endBackendRun();
   });
   win.on('close', (event) => {
     const action = decideWindowClose({
@@ -653,11 +680,14 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
       }
       if (headlessOwner && process.platform === 'darwin') app.dock?.hide();
       if (process.platform === 'darwin') installMacApplicationMenu(app, Menu, __APP_VERSION__);
+      configureSystemAudio(systemAudioSupport(process.platform, process.getSystemVersion()));
+      setSystemAudioEnabled(readSystemAudioEnabled(app.getPath('userData')));
       installRendererPermissions(session.defaultSession, process.env.ELECTRON_RENDERER_URL);
       app.on('browser-window-created', (_event, window) => optimizer.watchWindowShortcuts(window));
       closeDirectoryScopes = restoreSecurityScopedDirectories();
 
       applySavedTorchVariant();
+      setInterval(() => void sleepGuard.check(), SLEEP_GUARD_INTERVAL_MS).unref();
       const backend = new BackendSupervisor();
       supervisor = backend;
       console.log(`[supervisor] backend root: ${backendRoot()} (packaged=${app.isPackaged})`);
@@ -819,6 +849,7 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
 
   // The first pass gives renderer persistence a bounded chance to settle, then
   // tears native resources down. The second pass exits without re-entering.
+  app.on('will-quit', () => sleepGuard.release());
   app.on('before-quit', (event) => {
     if (quitting) return;
     event.preventDefault();

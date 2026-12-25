@@ -19,10 +19,12 @@ callers keep their unchanged single-shot fast path.
 from __future__ import annotations
 
 import logging
+import re
+import unicodedata
+from typing import List
 
 from core.render_trace import timed as _render_timed
-import re
-from typing import List
+from services.cmu_arpabet import CMU_TAG_RE as _CMU_TAG_RE
 
 logger = logging.getLogger("omnivoice.chunked_tts")
 
@@ -39,6 +41,7 @@ _ABBREVIATIONS = frozenset({
     "inc", "ltd", "corp", "dept", "est", "approx", "vs", "etc",
     "e.g", "i.e", "a.m", "p.m", "u.s", "u.s.a", "u.k",
 })
+_DOTTED_ABBREVIATIONS = tuple(a for a in _ABBREVIATIONS if "." in a)
 
 # Non-Latin sentence enders: Arabic full stop (Urdu "khatma"), Arabic question
 # mark, Devanagari danda / double danda. Without them an Urdu, Persian, Arabic
@@ -49,9 +52,14 @@ _SCRIPT_SENTENCE_ENDERS = "\u06d4\u061f\u0964\u0965"
 # Arabic comma and semicolon — the clause-boundary fallback for those scripts.
 _SCRIPT_CLAUSE_MARKS = "\u060c\u061b"
 
-# Inline bracket tags (paralinguistic tags like [laugh]; our own
-# [pause 300ms] markers). The splitter must never cut inside one.
-_BRACKET_TAG_RE = re.compile(r"\[[^\]]*\]")
+# Inline bracket tags (paralinguistic tags like [laugh], lowered phoneme
+# sequences like [B EY1 S], or [pause 300ms]). Excluding '[' keeps matching
+# strictly linear (ReDoS-safe) and prevents a stray unclosed '[' from spanning
+# across later tags, while ``max_tag_len`` bounds atomic spans to ``max_chars``.
+# A tag may wrap onto a second line (``[emotion:...]`` directions do).
+_BRACKET_TAG_RE = re.compile(r"\[[^\[\]]*\]")
+# Spaces that bind the words around them ("10\u202f000", French "\u00a0!").
+_NO_BREAK_SPACES = "\u00a0\u2007\u202f"
 
 # Dense scripts (CJK ideographs, kana, Hangul) where ~1 character = 1 syllable,
 # so an N-char chunk is far more *speech* than N Latin chars. Counted by code
@@ -135,6 +143,27 @@ def split_paragraphs(text) -> List[str]:
     return [p for p in parts if p]
 
 
+def _tag_probe_window(remaining: str, max_chars: int) -> str:
+    """Slice ``remaining`` past ``max_chars`` so punctuation and any closing
+    ``]`` of a bracket tag (or valid CMU tag of any length) straddling the
+    cut are visible."""
+    probe_end = max_chars + 1
+    open_idx = remaining.rfind("[", 0, max_chars)
+    if open_idx != -1:
+        between = remaining[open_idx + 1: max_chars]
+        if "]" not in between:
+            close_limit = min(len(remaining), open_idx + max_chars)
+            close_idx = remaining.find("]", max_chars, close_limit)
+            if close_idx != -1:
+                if remaining.find("[", max_chars, close_idx) == -1:
+                    probe_end = max(probe_end, close_idx + 1)
+            else:
+                m = _CMU_TAG_RE.match(remaining, open_idx)
+                if m is not None:
+                    probe_end = max(probe_end, m.end())
+    return remaining[:probe_end]
+
+
 def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) -> List[str]:
     """Split *text* at natural boundaries into chunks of at most *max_chars*.
 
@@ -163,25 +192,35 @@ def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) 
         if len(remaining) <= max_chars:
             chunks.append(remaining)
             break
+        if remaining.startswith("["):
+            m0 = _CMU_TAG_RE.match(remaining)
+            if m0 is not None and m0.end() > max_chars:
+                end = m0.end()
+                while (
+                    end < len(remaining)
+                    and remaining[end] != "["
+                    and not remaining[end].isspace()
+                    and not _SPEAKABLE_RE.match(remaining[end])
+                ):
+                    end += 1
+                chunk = remaining[:end].strip()
+                if chunk:
+                    chunks.append(chunk)
+                remaining = remaining[end:]
+                continue
 
-        segment = remaining[:max_chars]
-        # #3062: boundary detection must see one character PAST the window.
-        # The punctuation regexes accept end-of-string as "followed by
-        # whitespace", so judged on the window alone, a window that happened to
-        # end inside "3,5" (decimal comma), "e.g.", "site.com" or "..." looked
-        # like a clause/sentence end and the token was cut in two — each half
-        # then spoken on its own at the chunk boundary ("tres" + "cinco"
-        # instead of "tres virgula cinco"). With the lookahead, the end of the
-        # window is never a boundary unless the original text agrees.
-        window = remaining[: max_chars + 1]
+        # #3062: boundary detection must see past ``max_chars`` so punctuation
+        # inside "3,5", "e.g.", "site.com" or closing ``]`` on bracket tags
+        # like ``[B EY1 S]`` / ``[pause 300ms]`` is visible before choosing a cut.
+        tag_probe = _tag_probe_window(remaining, max_chars)
 
-        split_pos = _find_last_sentence_end(window, limit=max_chars)
+        split_pos = _find_last_sentence_end(tag_probe, limit=max_chars)
         if split_pos == -1:
-            split_pos = _find_last_clause_boundary(window, limit=max_chars)
+            split_pos = _find_last_clause_boundary(tag_probe, limit=max_chars)
         if split_pos == -1:
-            split_pos = segment.rfind(" ")
+            split_pos = _find_last_space_outside_brackets(tag_probe, max_chars)
         if split_pos == -1:
-            split_pos = _safe_hard_cut(segment, max_chars)
+            split_pos = _safe_hard_cut(tag_probe, max_chars)
 
         chunk = remaining[: split_pos + 1].strip()
         if chunk:
@@ -191,9 +230,81 @@ def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) 
     return _merge_unspeakable(chunks, max_chars)
 
 
+#: Upper sizes, in characters, of the first pieces of a streamed take. They grow
+#: so each piece plays long enough for the next, longer one to render.
+STREAM_LEAD_CHARS = (200, 400)
+
+
+def split_text_for_streaming(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) -> List[str]:
+    """``split_text_into_chunks``, but with short first pieces so sound starts early.
+
+    A lead piece only ever ends at a sentence end. Without one in reach the
+    text is split as usual, and later pieces keep their usual size.
+    """
+    rest = text.strip()
+    limit = _effective_max_chars(rest, max_chars)
+    lead: List[str] = []
+    for chars in STREAM_LEAD_CHARS if limit > 0 else ():
+        size = _effective_max_chars(rest, chars)
+        # A short remainder is not worth another join.
+        if size >= limit or len(rest) < 2 * size:
+            break
+        end = _find_last_sentence_end(_tag_probe_window(rest, size), limit=size)
+        # Very short pieces ("Yes.") render poorly and buy no time.
+        if (end + 1 < size // 4 or not _SPEAKABLE_RE.search(rest[: end + 1])
+                or _pos_in_spans(end, _bracket_tag_spans(rest))):
+            continue
+        lead.append(rest[: end + 1].strip())
+        rest = rest[end + 1:].lstrip()
+    return lead + split_text_into_chunks(rest, max_chars)
+
+
 #: A character that can actually be voiced — any letter or digit, in any
 #: script. Punctuation, brackets, quotes and dashes are not speech on their own.
 _SPEAKABLE_RE = re.compile(r"[^\W_]", re.UNICODE)
+
+
+def _rpartition_outside_brackets(text: str, max_chars: int = 0) -> tuple[str, str, str]:
+    """Split ``text`` on the last whitespace outside any ``[...]`` tag."""
+    if "[" not in text:
+        return text.rpartition(" ")
+    spans = _bracket_tag_spans(text, max_tag_len=max_chars if max_chars > 0 else None)
+    if not spans:
+        return text.rpartition(" ")
+    pos = len(text) - 1
+    span_idx = len(spans) - 1
+    while pos >= 0:
+        while span_idx >= 0 and spans[span_idx][0] >= pos:
+            span_idx -= 1
+        if span_idx >= 0 and spans[span_idx][0] < pos < spans[span_idx][1]:
+            pos = spans[span_idx][0] - 1
+            continue
+        if text[pos].isspace():
+            return text[:pos].rstrip(), text[pos], text[pos + 1:].lstrip()
+        pos -= 1
+    return "", "", text
+
+
+def _partition_outside_brackets(text: str, max_chars: int = 0) -> tuple[str, str, str]:
+    """Split ``text`` on the first whitespace outside any ``[...]`` tag."""
+    if "[" not in text:
+        return text.partition(" ")
+    spans = _bracket_tag_spans(text, max_tag_len=max_chars if max_chars > 0 else None)
+    if not spans:
+        return text.partition(" ")
+    pos = 0
+    span_idx = 0
+    n = len(text)
+    while pos < n:
+        while span_idx < len(spans) and spans[span_idx][1] <= pos:
+            span_idx += 1
+        if span_idx < len(spans) and spans[span_idx][0] <= pos < spans[span_idx][1]:
+            pos = spans[span_idx][1]
+            continue
+        if text[pos].isspace():
+            return text[:pos].rstrip(), text[pos], text[pos + 1:].lstrip()
+        pos += 1
+    return text, "", ""
 
 
 def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
@@ -243,12 +354,14 @@ def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
         if max_chars <= 0 or len(merged) <= max_chars:
             out[-1] = merged
             continue
-        # Overflow: hand the previous chunk's last word to the fragment. The
-        # fragment then carries speech and stands on its own.
-        head, sep, last_word = out[-1].rpartition(" ")
+        # Overflow: hand the previous chunk's last word (outside any [...] tag)
+        # to the fragment so the fragment carries speech without splitting a tag.
+        head, sep, last_word = _rpartition_outside_brackets(out[-1], max_chars)
         # The borrowed word must itself carry speech, or the "fixed" chunk is
         # just as silent as the one being folded ("longer." + "." -> ". .").
-        if sep and head and _SPEAKABLE_RE.search(last_word):
+        # The chunk left behind must still carry speech too, or borrowing just
+        # moves the silent chunk one slot back.
+        if sep and _SPEAKABLE_RE.search(head) and _SPEAKABLE_RE.search(last_word):
             out[-1] = head
             out.append(f"{last_word} {chunk}")
         else:
@@ -265,14 +378,32 @@ def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
             out.pop(0)
         else:
             # Same trade as above, mirrored: borrow the next chunk's first word.
-            first_word, sep, tail = out[1].partition(" ")
-            if sep and tail and _SPEAKABLE_RE.search(first_word):
+            first_word, sep, tail = _partition_outside_brackets(out[1], max_chars)
+            # The tail left behind must still carry speech, or borrowing just
+            # moves the silent chunk one slot forward.
+            if sep and _SPEAKABLE_RE.search(tail) and _SPEAKABLE_RE.search(first_word):
                 out[0] = f"{out[0]} {first_word}"
                 out[1] = tail
             else:
                 out[1] = merged
                 out.pop(0)
     return out
+
+
+def _bracket_tag_spans(text: str, max_tag_len: int | None = None) -> list[tuple[int, int]]:
+    return [
+        (m.start(), m.end())
+        for m in _BRACKET_TAG_RE.finditer(text)
+        if (
+            max_tag_len is None
+            or (m.end() - m.start()) <= max_tag_len
+            or _CMU_TAG_RE.fullmatch(text, m.start(), m.end()) is not None
+        )
+    ]
+
+
+def _pos_in_spans(pos: int, spans: list[tuple[int, int]]) -> bool:
+    return any(start < pos < end for start, end in spans)
 
 
 def _find_last_sentence_end(text: str, limit: int | None = None) -> int:
@@ -290,6 +421,7 @@ def _find_last_sentence_end(text: str, limit: int | None = None) -> int:
     """
     if limit is None:
         limit = len(text)
+    spans = _bracket_tag_spans(text, max_tag_len=limit)
     best = -1
     for m in re.finditer(r"[.!?](?:\s|$)", text):
         pos = m.start()
@@ -304,14 +436,20 @@ def _find_last_sentence_end(text: str, limit: int | None = None) -> int:
                 continue
             if word_start >= 0 and text[word_start].isdigit():
                 continue
-        if _inside_bracket_tag(text, pos):
+            dotted_start = pos - 1
+            while dotted_start >= 0 and (text[dotted_start].isalpha() or text[dotted_start] == "."):
+                dotted_start -= 1
+            dotted = text[dotted_start + 1: pos].lower().lstrip(".")
+            if dotted in _ABBREVIATIONS or any(dotted.endswith("." + a) for a in _DOTTED_ABBREVIATIONS):
+                continue
+        if _pos_in_spans(pos, spans):
             continue
         best = pos
     # Script-specific sentence enders that need no following space (writers
     # often omit it): fullwidth CJK (written as escapes to keep the repo's
     # no-literal-CJK gate clean), plus _SCRIPT_SENTENCE_ENDERS.
     for m in re.finditer("[\u3002\uff01\uff1f" + _SCRIPT_SENTENCE_ENDERS + "]", text):
-        if best < m.start() < limit and not _inside_bracket_tag(text, m.start()):
+        if best < m.start() < limit and not _pos_in_spans(m.start(), spans):
             best = m.start()
     return best
 
@@ -324,27 +462,53 @@ def _find_last_clause_boundary(text: str, limit: int | None = None) -> int:
     """
     if limit is None:
         limit = len(text)
+    spans = _bracket_tag_spans(text, max_tag_len=limit)
     best = -1
     for m in re.finditer(r"[;:,—](?:\s|$)|[" + _SCRIPT_CLAUSE_MARKS + "]", text):
         if m.start() >= limit:
             continue
-        if _inside_bracket_tag(text, m.start()):
+        if _pos_in_spans(m.start(), spans):
             continue
         best = m.start()
     return best
 
 
-def _inside_bracket_tag(text: str, pos: int) -> bool:
-    for m in _BRACKET_TAG_RE.finditer(text):
-        if m.start() < pos < m.end():
-            return True
-    return False
+def _find_last_space_outside_brackets(text: str, limit: int) -> int:
+    """Index of the last Unicode whitespace ``< limit`` outside ``[...]`` tags, or -1."""
+    spans = _bracket_tag_spans(text, max_tag_len=limit)
+    pos = min(limit, len(text)) - 1
+    span_idx = len(spans) - 1
+    no_break = -1
+    while pos >= 0:
+        while span_idx >= 0 and spans[span_idx][0] >= pos:
+            span_idx -= 1
+        if span_idx >= 0 and spans[span_idx][0] < pos < spans[span_idx][1]:
+            pos = spans[span_idx][0] - 1
+            continue
+        if text[pos].isspace():
+            if text[pos] not in _NO_BREAK_SPACES:
+                return pos
+            no_break = max(no_break, pos)
+        pos -= 1
+    return no_break
 
 
 def _safe_hard_cut(segment: str, max_chars: int) -> int:
-    cut = max_chars - 1
+    cut = min(max_chars, len(segment)) - 1
+    # Never sever a Unicode base letter from a following combining mark
+    # (Urdu/Arabic harakat, Indic matras, Thai tone marks, NFD accents).
+    while cut > 0 and cut + 1 < len(segment) and unicodedata.category(segment[cut + 1]).startswith("M"):
+        cut -= 1
+    if cut == 0:
+        # Nothing but marks: cutting anywhere beats one character per chunk.
+        cut = min(max_chars, len(segment)) - 1
     for m in _BRACKET_TAG_RE.finditer(segment):
-        if m.start() < cut < m.end():
+        if (
+            (m.end() - m.start()) > max_chars
+            and _CMU_TAG_RE.fullmatch(segment, m.start(), m.end()) is None
+        ):
+            continue
+        if m.start() <= cut < m.end() - 1:
             return m.start() - 1 if m.start() > 0 else cut
     return cut
 
@@ -375,6 +539,63 @@ def _normalize_chunk_shapes(chunks: list) -> list:
         chunks = [c if tuple(c.shape[:-1]) == lead else c.expand(*lead, -1)
                   for c in chunks]
     return chunks
+
+
+def retry_empty_take(take, again, *, voice_is_fixed: bool):
+    """Render a piece once more when the engine returned no audio for it.
+
+    ``again`` renders with a different seed; the same one would come back empty
+    again. ``voice_is_fixed`` is False when the seed alone defines the speaker
+    (a designed voice with no reference): a new seed would change the voice in
+    the middle of a take, so the piece stays empty and is reported as dropped.
+    A failed retry never costs the audio that did render.
+    """
+    shape = getattr(take, "shape", None)
+    empty = take is None or (shape is not None and (not len(shape) or shape[-1] == 0))
+    if not empty or not voice_is_fixed:
+        return take
+    from services.inference_cancellation import raise_if_cancelled
+    from services.model_manager import report_generate_progress
+
+    raise_if_cancelled()
+    report_generate_progress()  # the empty render finished; the retry gets its own time
+    try:
+        second = again()
+    except Exception:  # noqa: BLE001 — keep the rest of the take
+        # A cancelled render is not a short one: returning here could cache it.
+        raise_if_cancelled()
+        logger.warning("Retrying a piece that rendered no audio failed", exc_info=True)
+        return take
+    shape = getattr(second, "shape", None)
+    recovered = bool(shape) and shape[-1] > 0
+    logger.info("A piece rendered no audio; one retry %s.", "recovered it" if recovered else "was empty too")
+    return second if recovered else take
+
+
+def recovering_generate(generate, seed, *, voice_is_fixed: bool):
+    """``generate`` whose first take is retried when empty, for a caller that
+    reviews takes: the recovered audio is what gets reviewed. The retry is the
+    piece's only one, so a review that then asks for a retake gets ``None``.
+    """
+    state = {"calls": 0, "retried": False}
+
+    def attempt(wanted):
+        state["calls"] += 1
+        if state["calls"] > 1:
+            return None if state["retried"] else generate(wanted)
+
+        def again():
+            state["retried"] = True
+            return generate(next_seed(seed))
+
+        return retry_empty_take(generate(wanted), again, voice_is_fixed=voice_is_fixed)
+
+    return attempt
+
+
+def next_seed(seed):
+    """The seed for a retake, or None when the take has none."""
+    return None if seed is None else (int(seed) + 1) % (2 ** 31)
 
 
 def report_dropped_chunks(dropped: list, total: int, texts=None, sink=None) -> None:

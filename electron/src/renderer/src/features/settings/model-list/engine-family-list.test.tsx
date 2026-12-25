@@ -669,3 +669,36 @@ it('filters the catalogue by a declared engine job and resets on the second clic
   expect(clone).toHaveAttribute('aria-pressed', 'false');
   expect(screen.getByRole('button', { name: 'MLX-Audio' })).toBeVisible();
 });
+
+it('turns speech to text off and on without touching the selected engine', async () => {
+  let enabled = true;
+  mock.api.mockImplementation((path: string, init?: { body: string }) => {
+    if (path === '/engines/asr/enabled') {
+      enabled = (JSON.parse(init!.body) as { enabled: boolean }).enabled;
+      return Promise.resolve({ enabled });
+    }
+    if (path === '/engines')
+      return Promise.resolve({
+        tts: { active: null, backends: [] },
+        asr: {
+          active: 'whisperx',
+          enabled,
+          backends: [{ id: 'whisperx', display_name: 'WhisperX', available: true }],
+        },
+      });
+    return Promise.resolve({ models: [], jobs: [] });
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <EngineFamilyList family="asr" />
+    </QueryClientProvider>,
+  );
+  const toggle = await screen.findByRole('switch', { name: 'modelSettings.asr_enabled' });
+  expect(toggle).toBeChecked();
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle).not.toBeChecked());
+  expect(screen.getByText('WhisperX')).toBeInTheDocument();
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle).toBeChecked());
+  expect(mock.api.mock.calls.some(([path]) => path === '/engines/select')).toBe(false);
+});

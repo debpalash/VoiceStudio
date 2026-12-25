@@ -42,7 +42,11 @@ def pipeline_error(device=None):
 
 def prepare_audio_imports():
     """Keep native DLL handles alive before torchaudio/pyannote imports."""
+    from core.speechbrain_compat import install as harden_speechbrain
+
     from .runtime import initialize_dll_search
+
+    harden_speechbrain()
 
     initialize_dll_search()
     from importlib import metadata

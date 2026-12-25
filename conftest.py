@@ -122,3 +122,19 @@ def pytest_collection_modifyitems(config, items):
     if dropped:
         config.hook.pytest_deselected(items=dropped)
         items[:] = kept
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _database_exists_before_the_first_test():
+    """Create the schema in the suite's own data dir, once per worker.
+
+    A ``TestClient(app)`` that is never entered skips startup, so tests that use
+    the database directly passed only after some other test had created it. Which
+    test runs first on an xdist worker changes from run to run.
+    """
+    data_dir = os.environ.get("OMNIVOICE_DATA_DIR")
+    if data_dir and data_dir == os.environ.get("_OMNIVOICE_TEST_AUTO_DATA_DIR"):
+        from core.db import init_db
+
+        init_db()
+    yield

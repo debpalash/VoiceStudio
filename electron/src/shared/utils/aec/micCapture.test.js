@@ -63,6 +63,17 @@ describe('startMicCapture', () => {
     contextSampleRate = undefined;
   });
 
+  it('closes the context if the worklet cannot load', async () => {
+    vi.stubGlobal('AudioContext', class extends FakeAudioContext {
+      constructor() {
+        super();
+        this.audioWorklet.addModule.mockRejectedValue(new Error('worklet unavailable'));
+      }
+    });
+    await expect(startMicCapture({}, vi.fn())).rejects.toThrow('worklet unavailable');
+    expect(context.close).toHaveBeenCalledOnce();
+  });
+
   it('resumes a suspended AudioContext before capturing microphone frames', async () => {
     const stop = await startMicCapture({}, vi.fn());
 

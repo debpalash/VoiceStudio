@@ -17,8 +17,6 @@ import hashlib
 import json
 import logging
 import re
-import threading
-from pathlib import Path
 from typing import Iterable
 
 from services import model_licenses
@@ -32,8 +30,6 @@ _KEY_PREFIX = "model_licence_accepted:"
 _LEGACY_ENGINE_ACCEPTANCE = {"supertone/supertonic-3": "supertonic3"}
 
 _REPO = re.compile(r"[A-Za-z0-9][\w.-]*/[\w.-]+(?::[\w.-]+)?\Z")
-_cache_lock = threading.Lock()
-_cache: tuple[float, dict] | None = None
 
 
 class ModelLicenceNotAccepted(RuntimeError):
@@ -55,19 +51,12 @@ class ModelLicenceNotAccepted(RuntimeError):
 
 
 def _registry() -> dict:
-    """Registry cached by file mtime; it changes only on app update."""
-    global _cache
-    path = model_licenses.REGISTRY_PATH
-    mtime = Path(path).stat().st_mtime
-    with _cache_lock:
-        if _cache is None or _cache[0] != mtime:
-            _cache = (mtime, model_licenses.load_registry(path))
-        return _cache[1]
+    return model_licenses.registry_snapshot()[0]
 
 
 def _disclosure(repo_id: str) -> dict:
     try:
-        return model_licenses.disclosure(repo_id, _registry())
+        return model_licenses.disclosure(repo_id)
     except Exception:  # noqa: BLE001 — a malformed registry must fail closed
         logger.warning("model licence registry unreadable", exc_info=True)
         return {"license_category": "unknown", "license": None, "blockers": ["registry_invalid"]}

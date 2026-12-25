@@ -20,7 +20,7 @@ Op flow:
                             "guidance_scale":2.0,"speed":1.0,...}
        -> {"op":"progress",...} (cold load) then
        -> {"op":"audio","audio_pcm_b64":"...","sample_rate":24000,
-           "n_samples":N}
+           "n_samples":N,"model_proof":{"folder":"...","digest":"..."}}
     4. parent -> sidecar: {"op":"shutdown"} -> exit 0
 
 Stdlib-only at import time; torch + the OmniVoice model are imported lazily on
@@ -58,6 +58,8 @@ _GEN_KW_ALLOWLIST = (
 )
 
 _model = None
+#: Identity of the files the loaded model came from; {} when unproven.
+_loaded_proof: dict = {}
 _SEND_LOCK = threading.Lock()
 # Orders progress snapshots with their transmission: a heartbeat must not read
 # a percent, pause, and send it after a newer value (100 included) went out.
@@ -235,6 +237,18 @@ def _load_model(stdout):
         return _construct_model(stdout, progress)
 
 
+def _model_proof(proof_folder, checkpoint: str, pin: dict) -> dict:
+    """Which model files are on disk now, or {} when that cannot be proven."""
+    try:
+        from core.model_fingerprint import fingerprint_digest, tree_fingerprint  # noqa: PLC0415
+
+        folder = proof_folder(checkpoint, pin)
+        digest = fingerprint_digest(tree_fingerprint(folder)) if folder else None
+        return {"folder": folder, "digest": digest} if digest else {}
+    except Exception:  # noqa: BLE001 - optional proof; speech works without it
+        return {}
+
+
 def _construct_model(stdout, progress: dict):
     global _model
     with _PROGRESS_LOCK:
@@ -252,6 +266,7 @@ def _construct_model(stdout, progress: dict):
         should_preload_tts_asr,
     )
     from services.omnivoice_checkpoint import (  # noqa: PLC0415
+        checkpoint_proof_folder,
         omnivoice_asr_pin_kwargs,
         omnivoice_pin_kwargs,
     )
@@ -283,19 +298,29 @@ def _construct_model(stdout, progress: dict):
     from omnivoice.utils.dtype import tts_dtype_name
 
     preload_asr = should_preload_tts_asr()
+    # A clone without a transcript may load a recognizer: only while the
+    # speech-to-text switch is on (#4959).
+    from services.asr_switch import asr_enabled
+
+    OmniVoice.reference_asr_allowed = staticmethod(asr_enabled)
 
     stop_prefetch.set()
+    pin = omnivoice_pin_kwargs(checkpoint)
+    before = _model_proof(checkpoint_proof_folder, checkpoint, pin)
     lid = register_listener(_on_progress)
     try:
         _model = OmniVoice.from_pretrained(
             checkpoint, device_map=device,
             dtype=getattr(torch, tts_dtype_name(device)), load_asr=preload_asr,
             tokenizer_fallback_guard=_guard_tokenizer_fallback,
-            **omnivoice_pin_kwargs(checkpoint),
+            **pin,
             **{f"asr_{k}": v for k, v in omnivoice_asr_pin_kwargs().items()},
         )
     finally:
         unregister_listener(lid)
+    # Files that changed while they were being read prove nothing.
+    global _loaded_proof
+    _loaded_proof = before if before == _model_proof(checkpoint_proof_folder, checkpoint, pin) else {}
     # Record completion before announcing it: the heartbeat thread repeats
     # progress["percent"] until the load context exits, and a stale 0 sent
     # after this frame would move the reported progress backwards.
@@ -406,7 +431,23 @@ def _handle_synthesize(msg: dict, stdout) -> None:
         "audio_format": audio_format,
         "sample_rate": sr,
         "n_samples": n_samples,
+        "model_proof": _loaded_proof,
     })
+
+
+def _drop_recognizer_if_off() -> None:
+    """Free a preloaded recognizer when speech to text went off during a render:
+    the switch does not unload a busy helper. Never raises, because the reply to
+    the request was already sent and a second frame would desync the stream."""
+    try:
+        if getattr(_model, "_asr_pipe", None) is None:
+            return
+        from services.asr_switch import asr_enabled
+
+        if not asr_enabled():
+            _model.release_reference_asr()
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).warning("could not free the recognizer", exc_info=True)
 
 
 # ── main loop ─────────────────────────────────────────────────────────────
@@ -475,6 +516,7 @@ def main() -> int:
                 "message": f"{type(exc).__name__}: {exc}",
                 "traceback": traceback.format_exc(),
             })
+        _drop_recognizer_if_off()
 
 
 if __name__ == "__main__":

@@ -53,6 +53,7 @@ import threading
 import time
 from typing import Any, Optional
 
+from core import run_end
 from core.config import DATA_DIR, LOG_PATH
 from core.version import APP_VERSION
 
@@ -205,6 +206,7 @@ def _same_release(record_version: str, current_version: str) -> bool:
 def _sentinel_payload() -> dict:
     return {
         "pid": os.getpid(),
+        "run_id": run_end.current_run_id(),
         "started_at": _state["started_at"],
         "version": APP_VERSION,
         "last_activity": _state["last_activity"],
@@ -257,6 +259,7 @@ def _engine_and_device() -> dict:
     try:
         tts = sys.modules.get("services.tts_backend")
         if tts is not None:
+            # runner-agnostic on purpose: log label; generation routes map it with effective_engine_id().
             facts["engine"] = str(tts.active_backend_id())[:80]
     except Exception:
         logger.debug("engine lookup failed (non-fatal)", exc_info=True)
@@ -462,6 +465,13 @@ def detect_unclean_shutdown(now: float | None = None) -> Optional[dict]:
                     pid,
                 )
                 _state["foreign_live"] = True
+                return None
+
+            if run_end.ended_deliberately(sentinel.get("run_id")):
+                try:
+                    os.remove(SENTINEL_PATH)
+                except OSError:
+                    pass  # best effort: a leftover file is not a crash record
                 return None
 
             record = _build_crash_record(sentinel, now)

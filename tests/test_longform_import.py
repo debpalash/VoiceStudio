@@ -83,6 +83,34 @@ def test_plaintext_ignores_sentences_starting_with_keyword():
     assert not out.startswith("# ")
 
 
+def test_plaintext_keeps_wrapped_prose_that_starts_with_a_keyword():
+    # Hard-wrapped .txt and PDF text: a heading here drops the line from narration.
+    src = (
+        "She had not slept, and\npart of her wanted to go home.\n"
+        "Then he had to\nbook a table for two.\nPart of the plan failed.\n"
+        "part one of the plan was\nsection by section, the\npart-time staff left."
+    )
+    assert chapterize_plaintext(src) == src
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["chapter one", "chapter twenty-one", "chapter iv: the storm", "Book the First",
+     "book the second", "Part Two", "CHAPTER 3", "chapter 3 the storm", "Epilogue"],
+)
+def test_plaintext_promotes_numbered_and_capitalised_headings(heading):
+    assert chapterize_plaintext(f"{heading}\nbody") == f"# {heading}\nbody"
+
+def test_plaintext_promotes_every_ordinal_up_to_twentieth():
+    ordinals = (
+        "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth"
+        " fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth last"
+    ).split()
+    src = "\n".join(f"Book the {o.title()}\nbody" for o in ordinals)
+    assert chapterize_plaintext(src).count("# Book the ") == len(ordinals)
+    assert chapterize_plaintext("chapter xc\nbody\nchapter ci\nbody").count("# chapter") == 2
+
+
 def test_plaintext_promotes_prologue_and_part():
     out = chapterize_plaintext("Prologue\nhi\n\nPart One\nthere")
     assert "# Prologue" in out and "# Part One" in out
@@ -392,6 +420,23 @@ def test_import_endpoint_returns_chapter_count():
         assert res["text"].strip()
     # The two-chapter inputs parse to exactly two chapters.
     assert asyncio.run(audiobook_import(_upload("book.pdf", pdf)))["chapters"] == 2
+
+
+def test_import_endpoint_reads_with_byte_cap():
+    from fastapi import HTTPException
+    from api.routers.audiobook import _IMPORT_MAX_BYTES
+
+    seen_limits: list[int] = []
+
+    class RecordingUpload(UploadFile):
+        async def read(self, size: int = -1) -> bytes:
+            seen_limits.append(size)
+            return b"x" * (_IMPORT_MAX_BYTES + 1)
+
+    with pytest.raises(HTTPException) as ei:
+        asyncio.run(audiobook_import(RecordingUpload(io.BytesIO(b""), filename="big.epub")))
+    assert ei.value.status_code == 400
+    assert seen_limits == [_IMPORT_MAX_BYTES + 1]
 
 
 @pytest.mark.parametrize("wide", ["utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"])

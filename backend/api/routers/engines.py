@@ -18,7 +18,6 @@ a backend without Settings silently undoing it.
 import asyncio
 import logging
 import os
-import re
 import threading
 from time import monotonic, perf_counter
 
@@ -62,6 +61,7 @@ def _visible_active_backend(family: str, selected_id: str) -> str:
 
 def _family_payload(family: str, module):
     """Public inventory plus whether an environment pin owns this family."""
+    # runner-agnostic on purpose: engine list display; generation routes map it with effective_engine_id().
     configured_id = module.active_backend_id()
     # Older MPS preferences point at a valid but deliberately unlisted alias.
     active = _visible_active_backend(family, configured_id)
@@ -123,12 +123,16 @@ def _family_payload(family: str, module):
             backend["capabilities"] = tts_engine_capabilities(backend)
             backend.pop("catalogue_language_codes", None)
             backend.pop("supports_instruct", None)
-    return {
+    payload = {
         "active": active,
         "active_model": model,
         "env_override": bool(os.environ.get(f"OMNIVOICE_{family.upper()}_BACKEND")),
         "backends": backends,
     }
+    if family == "asr":
+        # The user's switch (#4959); the selection above is kept while it is off.
+        payload["enabled"] = asr_backend.asr_enabled()
+    return payload
 
 def _is_hf_repo_id(value: str) -> bool:
     """Validate the route's ``owner/repo`` contract in bounded time."""
@@ -187,6 +191,18 @@ def engine_disk_usage(engine_id: str):
 @router.get("/engines/asr")
 def list_asr_backends():
     return _family_payload("asr", asr_backend)
+
+
+class AsrEnabledRequest(BaseModel):
+    enabled: bool
+
+
+@router.post("/engines/asr/enabled", dependencies=[Depends(require_admin)])
+def set_asr_enabled(req: AsrEnabledRequest):
+    """Turn speech to text on or off. Off frees loaded recognizers and refuses
+    new work with ``asr_disabled``; model files and the selection are kept."""
+    asr_backend.set_asr_enabled(req.enabled)
+    return {"enabled": asr_backend.asr_enabled()}
 
 
 @router.get("/engines/llm")
@@ -568,6 +584,55 @@ def answer_omnivoice_gguf_gpu_offer(req: GGUFGpuOfferAnswer):
         ) from exc
 
 
+class OmniVoiceRunnerBody(BaseModel):
+    runner: str
+
+
+@router.get("/engines/omnivoice/runner")
+def omnivoice_runner_status():
+    """Which runner serves `omnivoice`: the choice, whether MLX is usable, env pin."""
+    import os
+    from services import omnivoice_runner as runner
+
+    ok = runner.mlx_available()[0]
+    return {
+        "runner": runner.configured_runner(),
+        "runners": list(runner.RUNNERS),
+        "mlx_available": ok,
+        # A fixed code, never exception text (paths, internals).
+        "mlx_reason": runner.mlx_blocker(),
+        "env_override": bool(os.environ.get("OMNIVOICE_RUNNER", "").strip()),
+    }
+
+
+@router.post("/engines/omnivoice/runner", dependencies=[Depends(require_admin)])
+async def set_omnivoice_runner(req: OmniVoiceRunnerBody):
+    """Persist the runner choice; `mlx` needs the MLX engine to be available."""
+    from services import omnivoice_runner as runner
+
+    choice = req.runner.strip().lower()
+    if choice not in runner.RUNNERS:
+        raise HTTPException(status_code=400, detail="runner must be pytorch or mlx")
+    if choice == "mlx" and not runner.mlx_available()[0]:
+        raise HTTPException(status_code=409, detail="OmniVoice MLX is not available on this machine")
+    prefs.set_("omnivoice_runner", choice)
+    runner.reset_load_failure()
+    if choice == "mlx" and runner.mlx_blocker() is None:
+        # Release an idle PyTorch model now; both resident is the memory cost
+        # the runner exists to avoid.
+        from services.engine_memory import release_omnivoice_core, single_engine_resident
+
+        if single_engine_resident():
+            await release_omnivoice_core()
+    if choice == "pytorch":
+        # Switching back to PyTorch: free the MLX model and its broker thread
+        # now instead of leaving them resident next to the PyTorch model.
+        from services import tts_backend
+
+        await asyncio.to_thread(tts_backend.drop_engine_instance, runner.MLX_ENGINE_ID)
+    return omnivoice_runner_status()
+
+
 # ── One-click sidecar-engine install (IndexTTS-2 & friends) ────────────────
 #
 # Sidecar engines (dedicated venv + source checkout + weights, isolated from
@@ -722,6 +787,9 @@ def _resolve_engine_class(engine_id: str):
     early. No collision risk today — all current ids are family-unique.
     """
     if engine_id in tts_backend._REGISTRY:
+        from services.omnivoice_runner import effective_engine_id
+
+        engine_id = effective_engine_id(engine_id)
         # Managed installs keep the public id but run from a private venv.
         # Probe the same effective class that generation and the catalogue use,
         # not the unavailable in-process adapter stored in the raw registry.
@@ -923,75 +991,6 @@ def _run_synth_bounded(backend, timeout_s: float) -> dict | None:
     return box
 
 
-# The directory part of an absolute path (POSIX, ``~``, drive letter or UNC),
-# up to its line's last separator so directories with spaces go too.
-_SELFTEST_DIR_RE = re.compile(r"(?:\b[A-Za-z]:|~|(?<![\w/\\]))[\\/][^\r\n'\"|<>]*[\\/]")
-
-
-# ``ggml_vulkan: 1 = AMD Radeon RX 5500M (AMD proprietary driver) | uma: 0 | ...``
-_VK_DEVICE_RE = re.compile(r"ggml_vulkan:\s*(\d+)\s*=\s*(.+)")
-
-
-def _logged_vulkan_device(lines: list[str]) -> str | None:
-    """The Vulkan device this run opened, named only from its own log.
-
-    The index is the one GGML was told to use (``GGML_BACKEND=Vulkan<N>``),
-    or GGML's automatic pick among the devices this run listed (first
-    discrete, else the first). ``None`` when the route is not Vulkan or the
-    log does not list that device, so a CPU run never borrows a GPU name.
-    """
-    devices: dict[int, tuple[str, bool]] = {}
-    for line in lines:
-        m = _VK_DEVICE_RE.search(line)
-        if not m:
-            continue
-        rest = m.group(2)
-        # Drop the " (driver)" and "| field" suffixes; keep "Radeon(TM)".
-        name = re.split(r"\s+\(|\s*\|", rest, maxsplit=1)[0].strip()
-        uma = re.search(r"\buma:\s*(\d)", rest)
-        if name:
-            devices.setdefault(int(m.group(1)), (name, bool(uma and uma.group(1) == "0")))
-    if not devices:
-        return None
-    try:
-        from engines.omnivoice_gguf.compute import apply_compute_env, selected_vulkan_adapter
-
-        if selected_vulkan_adapter() is None:  # CPU, CUDA or no verified Vulkan route
-            return None
-        ggml = apply_compute_env(os.environ.copy()).get("GGML_BACKEND", "").strip()
-    except Exception:  # noqa: BLE001 - diagnostic metadata is optional
-        return None
-    if ggml[6:].isdecimal():
-        index = int(ggml[6:])
-    else:
-        index = next((i for i in sorted(devices) if devices[i][1]), min(devices))
-    if index not in devices:
-        return None
-    return f"Vulkan {index}: {devices[index][0]}"
-
-
-def _selftest_runtime(raw_log: str) -> tuple[str | None, str | None]:
-    """``(runtime_device, runtime_log)`` from a GGUF run, scrubbed of paths.
-
-    Secrets and home paths go through ``scrub_text``; every remaining
-    absolute path is cut to its file name (``ggml-vulkan.dll`` stays useful;
-    the install and model directories are dropped).
-    """
-    from core.scrub import scrub_text
-
-    lines = [
-        line.strip()
-        for line in raw_log.splitlines()
-        if any(word in line.lower() for word in ("vulkan", "device", "backend"))
-    ]
-    # Device enumeration comes first; a resident log may grow after it.
-    text = scrub_text("\n".join(lines[:12]))
-    text = _SELFTEST_DIR_RE.sub("", text)
-    runtime_log = text[:2400] or None
-    device = _logged_vulkan_device(lines)
-    return (scrub_text(device) if device else None), runtime_log
-
-
 class SelfTestResponse(BaseModel):
     id: str
     ok: bool
@@ -1022,7 +1021,15 @@ def engine_selftest(engine_id: str):
             status_code=404,
             detail=f"unknown TTS engine id: {engine_id!r}",
         )
-    cls = tts_backend._REGISTRY[engine_id]
+    # Runner=mlx: self-test the shared MLX engine, never the PyTorch model.
+    from services.omnivoice_runner import effective_engine_id
+
+    eff_id = effective_engine_id(engine_id)
+    cls = (
+        tts_backend._REGISTRY[engine_id]
+        if eff_id == engine_id
+        else tts_backend.get_backend_class(eff_id)
+    )
     if getattr(cls, "_is_subprocess_isolated", False):
         raise HTTPException(
             status_code=400,
@@ -1089,9 +1096,11 @@ def engine_selftest(engine_id: str):
     except Exception:
         sr = None
     secs = round(n / sr, 3) if (sr and n) else None
-    runtime_device, runtime_log = (
-        _selftest_runtime(str(res["runtime_log"])) if "runtime_log" in res else (None, None)
-    )
+    runtime_device = runtime_log = None
+    if "runtime_log" in res:
+        from engines.omnivoice_gguf.runtime_log import selftest_runtime
+
+        runtime_device, runtime_log = selftest_runtime(str(res["runtime_log"]))
     return SelfTestResponse(
         id=engine_id,
         ok=n > 0,
@@ -1199,6 +1208,7 @@ def select_engine(req: SelectEngineRequest):
     prefs.set_(pref_key, req.backend_id)
     return {
         "family": req.family,
+        # runner-agnostic on purpose: engine list display; generation routes map it with effective_engine_id().
         "active": module.active_backend_id(),
         "env_override": bool(__import__("os").environ.get(f"OMNIVOICE_{req.family.upper()}_BACKEND")),
         # Echo the routing verdict so the UI can warn on a cpu_fallback pick.

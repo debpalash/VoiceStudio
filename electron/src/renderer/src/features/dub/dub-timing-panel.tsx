@@ -156,7 +156,7 @@ export function DubTimingPanel({ session, locked }: { session: DubSession; locke
           })}
         <DubMore
           project={dubProjectKey(session)}
-          open={session.autoFitOverflow === true || match !== 'per_line'}
+          open={session.verifySpeech || session.autoFitOverflow === true || match !== 'per_line'}
         >
           <div className="flex items-center gap-2 text-xs">
             <GaugeIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
@@ -171,6 +171,16 @@ export function DubTimingPanel({ session, locked }: { session: DubSession; locke
               checked={session.autoFitOverflow === true}
               disabled={locked}
               onCheckedChange={(checked) => setDubProduction({ autoFitOverflow: checked })}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            {t('audiobook.retry_mismatch')}
+            <Switch
+              size="sm"
+              aria-label={t('audiobook.retry_mismatch')}
+              checked={session.verifySpeech === true}
+              disabled={locked}
+              onCheckedChange={(checked) => setDubProduction({ verifySpeech: checked })}
             />
           </div>
           <DubInspectorSection

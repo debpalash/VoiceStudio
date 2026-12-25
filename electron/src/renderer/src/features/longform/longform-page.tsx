@@ -1,3 +1,6 @@
+import type { MediaPlayerInstance } from '@/components/media-player';
+import { NarrationSettings, NarrationReview } from './narration-check';
+import type { Verification } from './longform-session';
 import { readTextFile } from '@shared/utils/readTextFile';
 import { BookOpenTextIcon, ImportIcon, Redo2Icon, Trash2Icon, Undo2Icon } from 'lucide-react';
 import { useStoryHistory } from './story-history';
@@ -9,12 +12,13 @@ import { importToText } from '@shared/utils/importStory';
 import { cueSheetFor } from './cue-sheet';
 import { saveLocalFile } from '@/lib/local-export';
 import { StoryEditor } from './story-editor';
+import { StorySoundtrack } from './story-soundtrack';
 import { StoryCast } from './story-cast';
 import { clearedScriptPatch, scriptSize } from './story-clear';
 import { ConfirmDialog } from '../clone/confirm-dialog';
 import { AudiobookMarkupToolbar } from './audiobook-markup-toolbar';
 import { ChapterOutline } from './chapter-outline';
-import { storyVoicesReady } from './story-inputs';
+import { storyHasSpeech, storyVoicesReady } from './story-inputs';
 import { ProjectSettings } from './project-settings';
 import { ProductionSettings } from './production-settings';
 import { ChapterPreviews } from './chapter-previews';
@@ -45,7 +49,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { GeneratePanel } from './generate-panel';
 import { LongformResultRecovery } from './result-recovery';
-import { generateBlocker } from './generate-blocker';
+import { generateBlocker, longformReadiness } from './generate-blocker';
 import { EngineNotice } from '@/components/engine-notice';
 import { ValidationWarnings, type ScriptWarning } from './validation-warnings';
 import { useProfiles } from '@/hooks/use-profiles';
@@ -71,7 +75,6 @@ export function LongformPage({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const session = useLongformSession();
   const ttsOperation = mode === 'stories' ? 'longform' : 'audiobook';
-  const ttsBlocker = useTtsReadiness(ttsOperation);
   const draft = session.drafts[mode];
   const text =
     mode === 'audiobook' ? draft.script : draft.lines.map((line) => line.text).join('\n');
@@ -98,10 +101,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
       : t('stories.clearConfirm', { count: resetEntryCount });
   const set = (value: Parameters<typeof editLongform>[1]) => editLongform(mode, value);
   const history = useStoryHistory(draft, set, mode === 'stories' && !locked);
-  const usable =
-    mode === 'audiobook'
-      ? draft.script.trim().length > 0
-      : draft.lines.some((line) => line.text.trim() && !line.text.trim().startsWith('#'));
+  const usable = mode === 'audiobook' ? draft.script.trim().length > 0 : storyHasSpeech(draft);
   const castReady = names.every(
     (name) =>
       !castVoice(draft.voiceCast, name) ||
@@ -112,7 +112,10 @@ export function LongformPage({ mode }: { mode: Mode }) {
     (mode === 'stories'
       ? storyVoicesReady(draft, profiles)
       : profiles.some((profile) => profile.id === draft.voice));
-  const { activeTts } = useEngines();
+  const { activeTts, data: engines } = useEngines();
+  const ttsBlocker = longformReadiness(useTtsReadiness(ttsOperation), activeTts?.id);
+  const resultPlayer = useRef<MediaPlayerInstance>(null);
+  const [verification, setVerification] = useState<Verification>('off');
   // Name the engine only when it skips [emotion:] (#3422), so the warning can say so.
   const emotionIgnoredBy =
     activeTts && expressionCaps(activeTts).emotion === 'none'
@@ -143,7 +146,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
     duplicateLexicon: duplicateWords(draft.lexicon),
   });
   const resumeRender = (jobId: string) => void renderLongform(mode, jobId);
-  const startRender = () => void renderLongform(mode);
+  const startRender = () => void renderLongform(mode, undefined, verification);
   // One element, rendered either pinned in the setup pane or, once that is folded away, over the editor.
   const generatePanel = (
     <div className="flex min-h-0 flex-col gap-2">
@@ -157,7 +160,11 @@ export function LongformPage({ mode }: { mode: Mode }) {
         active={session.active !== null}
         disabled={locked || ttsBlocker !== null}
         disabledReason={
-          ttsBlocker !== null ? t('engines.none_ready_title') : t('audiobook.recovery_busy')
+          ttsBlocker === 'cloning'
+            ? t('convert.cloning_required')
+            : ttsBlocker !== null
+              ? t('engines.none_ready_title')
+              : t('audiobook.recovery_busy')
         }
         onResume={resumeRender}
       />
@@ -286,6 +293,28 @@ export function LongformPage({ mode }: { mode: Mode }) {
               disabled={locked}
               canPreview={ttsBlocker === null && voicesReady && !duplicateWords(draft.lexicon)}
               onBusy={setImporting}
+            />
+          )}
+          <NarrationSettings
+            mode={verification}
+            onChange={setVerification}
+            disabled={locked}
+            remote={engines?.asr?.active === 'openai-compat-asr'}
+          />
+          {draft.output && (
+            <NarrationReview
+              key={draft.output}
+              disabled={locked || Boolean(blocker)}
+              onPreview={() => void resultPlayer.current?.pause()}
+              onApply={(takes) => void renderLongform(mode, undefined, 'off', takes)}
+              chapters={draft.outputChapters}
+              onPlay={(seconds) => {
+                const player = resultPlayer.current;
+                if (!player) return;
+                player.dispatchEvent(new Event('narration-review'));
+                player.currentTime = seconds;
+                void player.play().catch((error) => setLocalError(describeError(error)));
+              }}
             />
           )}
           <SettingsSection
@@ -462,6 +491,16 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 onImportFile={(file) => void importFile(file)}
               />
             )}
+            {draft.output && (
+              <StorySoundtrack
+                key={draft.output}
+                draft={draft}
+                mode={mode}
+                timeline={storyTiming}
+                disabled={locked}
+                onBusy={setImporting}
+              />
+            )}
             <p className="px-1 text-xs text-muted-foreground tabular-nums">
               {t('audiobook.stats', {
                 count: stats.chapters,
@@ -504,6 +543,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
               >
                 {mode === 'stories' && (
                   <StoriesResultDock
+                    playerRef={resultPlayer}
                     draft={draft}
                     canSaveCues={downloadableCues !== null}
                     exporting={exporting}
@@ -526,6 +566,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
             )}
             {draft.output && mode === 'audiobook' && (
               <AudiobookResult
+                playerRef={resultPlayer}
                 draft={draft}
                 canSaveCues={downloadableCues !== null}
                 exporting={exporting}

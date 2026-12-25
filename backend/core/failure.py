@@ -64,6 +64,7 @@ NO_AUDIO_TRACK_MESSAGE = (
 class NoAudioTrackError(ValueError):
     """The input media has no audio stream — nothing to extract, transcribe or clone."""
 
+    diagnostic_expected = True
     code = "no_audio_track"
     docs_topic = "NO_AUDIO_TRACK"
 
@@ -80,6 +81,7 @@ INVALID_MEDIA_FILE_MESSAGE = (
 class InvalidMediaFileError(ValueError):
     """The source container is incomplete or unreadable before any dub work."""
 
+    diagnostic_expected = True
     code = "invalid_media_file"
     docs_topic = "INVALID_MEDIA_FILE"
 
@@ -98,6 +100,7 @@ SOURCE_LANGUAGE_REQUIRED_MESSAGE = (
 class SourceLanguageRequiredError(ValueError):
     """ASR reported no language and nobody chose one, so there is nothing to translate from."""
 
+    diagnostic_expected = True
     code = "source_language_required"
     docs_topic = "SOURCE_LANGUAGE_REQUIRED"
 
@@ -147,6 +150,7 @@ class ReferenceTranscriptRequiredError(ValueError):
     an owned message; the raw engine text never reaches the stream frame.
     """
 
+    diagnostic_expected = True
     code = "reference_transcript_required"
     docs_topic = "REFERENCE_TRANSCRIPT_REQUIRED"
 
@@ -223,6 +227,7 @@ _HINTS: dict[str, str] = {
     # (greptile on #1377). tests/test_failure_classify.py pins these literals
     # to the constraint file so they cannot drift when the pins bump.
     "TRANSFORMERS_IMPORT": "A transformers component could not load. Missing packages and torch/torchvision version mismatches are possible causes, not a diagnosis. Check the underlying traceback and installed package versions first. If a package mismatch or incomplete install is confirmed, reinstall them together at the pinned versions (`uv pip install --python .venv --reinstall torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 transformers` in the project folder), then restart the backend. If only transcription is affected, switching ASR to faster-whisper (Use on its row in Model Catalogue) also works around it.",
+    "TORCH_DLL_LOAD_FAILED": "PyTorch could not load a Windows library it needs. Install the latest Microsoft Visual C++ 2015-2022 Redistributable (x64), update your graphics driver, then restart VoiceStudio. If it still fails, use Clean & Retry on the setup screen.",
     "WINDOWS_APP_CONTROL_BLOCKED": "Windows refused to load a file VoiceStudio needs. An Application Control policy blocked it. Smart App Control, WDAC, or AppLocker can cause this. If Windows Security shows that Smart App Control is on, turn it off: Windows Security → App & browser control → Smart App Control → Off, then restart VoiceStudio. On a managed/work PC, ask IT to allow the VoiceStudio install folder.",
     "WINDOWS_PAGING_FILE_TOO_SMALL": "Windows ran out of virtual memory while mapping the model into memory — its paging file is smaller than the model needs. This is not the same as your RAM being full, and closing other apps usually won't fix it: Windows has to be allowed to back the mapping. Set a bigger paging file — Settings → System → About → Advanced system settings → Performance → Settings → Advanced → Virtual memory → Change: untick \"Automatically manage\", pick your system drive, choose \"Custom size\" and set both Initial and Maximum to at least 32768 MB (more than the model's size), then OK and restart Windows. A smaller/quantized engine (OmniVoice GGUF, Supertonic-3) also avoids the large mapping entirely.",
     "WINDOWS_UNTRUSTED_MOUNT": "Windows refused to walk a folder on the way to this file because the path crosses a mount point it does not trust (WinError 448). That is a Windows rule about the VOLUME, not about VoiceStudio or the file itself — it turns up on Dev Drives, on mounted VHD/ReFS volumes, and on junctions pointing into another user profile, so retrying the same link cannot help. Point VoiceStudio at a folder on an ordinary local drive instead: Settings → Storage → data directory, or the download/output folder named in the message. If that folder has to stay where it is, trust the volume with `fsutil devdrv trust <drive>:` from an elevated prompt and restart.",
@@ -288,6 +293,23 @@ _HINTS: dict[str, str] = {
 # (setup/download.py).
 
 _OFFICIAL_HF_ENDPOINTS = {"https://huggingface.co", "https://hf.co"}
+
+
+#: REFERENCE_STT_MISSING also covers "the user turned speech to text off", where
+#: installing a model is the wrong advice. Clients recognise this wording.
+_STT_TURNED_OFF = "because speech to text is turned off"
+_REFERENCE_STT_OFF_HINT = (
+    f"This voice has no transcript, and none can be written {_STT_TURNED_OFF}. "
+    "Type what the reference clip says into the transcript box, or turn speech to "
+    "text on in Settings > Models > Speech to text, then generate again."
+)
+
+
+def public_hint_for_failure(topic: str, error: object) -> str:
+    """:func:`public_hint_for_topic`, for the cause ``error`` names."""
+    if topic == "REFERENCE_STT_MISSING" and _STT_TURNED_OFF in str(error).lower():
+        return _REFERENCE_STT_OFF_HINT
+    return public_hint_for_topic(topic)
 
 
 def public_hint_for_topic(topic: str) -> str:
@@ -506,6 +528,8 @@ _CONTEXT_FREE_HINT_CLASSES = frozenset({
     # CUDA's own "no kernel image is available" sentence: only a torch build
     # lacking kernels for this GPU's architecture produces it.
     "GPU_ARCH_UNSUPPORTED",
+    # Needs both a Windows DLL-loader signature and a torch file name.
+    "TORCH_DLL_LOAD_FAILED",
     # Keyed on the numeric WinError (4551/1260), which no other failure
     # raises; previously only the non-streaming path surfaced its hint.
     "WINDOWS_APP_CONTROL_BLOCKED",
@@ -696,6 +720,47 @@ def is_host_oom(error: BaseException | str) -> bool:
     return False
 
 
+# The Windows loader's own failures: module/procedure not found (126/127), DLL
+# initialisation failed (1114), not a valid image (193), and Python's wordings.
+_DLL_LOAD_RE = re.compile(
+    r"\[winerror (?:126|127|193|1114)\]|dll load failed|\(or one of its dependencies\)"
+)
+# A policy block or a full paging file also fails a DLL load; each has its own fix.
+_DLL_OTHER_CAUSE_RE = re.compile(
+    r"\[winerror (?:4551|1260|1455)\]|os error 1455|application control policy|paging file is too small"
+)
+
+
+def is_torch_dll_failure(error: BaseException | str) -> bool:
+    """True when Windows could not load one of PyTorch's native libraries.
+
+    Walks the cause chain: transformers reports this as a lazy-import error and
+    keeps the DLL failure underneath. Never raises.
+    """
+    links, seen = [], set()
+    pending = [error]
+    while pending:
+        current = pending.pop()
+        if current is None or id(current) in seen:
+            continue
+        seen.add(id(current))
+        # ImportError.name / .path name the module ("torch._C") when the text does not.
+        links.append(" ".join(
+            str(part) for part in (
+                current, getattr(current, "name", ""), getattr(current, "path", ""),
+            ) if part
+        ).lower())
+        if isinstance(current, BaseException):
+            pending.extend((current.__cause__, current.__context__))
+    if any(_DLL_OTHER_CAUSE_RE.search(text) for text in links):
+        return False
+    # TorchCodec is not PyTorch: its libraries fail to load when FFmpeg is missing.
+    return any(
+        _DLL_LOAD_RE.search(text) and "torch" in text and "torchcodec" not in text
+        for text in links
+    )
+
+
 def classify(reason: BaseException | str) -> str:
     """Map a failure reason to a docs-taxonomy key, or "" when unknown.
 
@@ -724,6 +789,8 @@ def classify(reason: BaseException | str) -> str:
         # The errno/winerror of a disk-full OSError (anywhere in the chain)
         # survives an exception whose message was replaced or localized.
         disk_full = is_disk_full_error(reason)
+        if not disk_full and is_torch_dll_failure(reason):
+            return "TORCH_DLL_LOAD_FAILED"
         # Every other rule is a message rule; unchanged behavior from here.
         reason = str(reason)
     else:
@@ -760,6 +827,8 @@ def classify(reason: BaseException | str) -> str:
         return "INVALID_MEDIA_FILE"
     if SOURCE_LANGUAGE_REQUIRED_MESSAGE.lower() in low:
         return "SOURCE_LANGUAGE_REQUIRED"
+    if is_torch_dll_failure(low):
+        return "TORCH_DLL_LOAD_FAILED"
     if "pkg_resources" in low:
         return "PKG_RESOURCES_MISSING"
     if "quarantine" in low or "is damaged" in low or "gatekeeper" in low:
@@ -1039,7 +1108,10 @@ def classify(reason: BaseException | str) -> str:
         return "BROKEN_VENV"
     # The reference clip has no transcript and no speech-to-text model exists to
     # write one (omnivoice.models.omnivoice._ReferenceAsrNotInstalled).
-    if "automatic reference transcription needs an installed speech-to-text" in low:
+    if (
+        "automatic reference transcription needs an installed speech-to-text" in low
+        or "automatic reference transcription is off because speech to text" in low
+    ):
         return "REFERENCE_STT_MISSING"
     # Last and narrowest-by-type: an engine imported a package that is not
     # installed. Every earlier no-module rule (encodings, omnivoice) wins first.
@@ -1328,6 +1400,9 @@ _CORRUPT_MODEL_FILE_PHRASES = (
     # would force a multi-GB re-download of an undamaged cache (CodeRabbit). It
     # therefore needs a weight-file co-marker, like the entry below.
     "invalid load key",
+    # torch.load on a cut-off zip checkpoint ("... failed finding central
+    # directory" / "failed reading file data/N") (#4861).
+    "pytorchstreamreader failed reading",
     ("unexpected end of file", "safetensors"),
     ("unexpected end of file", "pytorch_model"),
     ("unexpected end of file", "checkpoint"),
@@ -1409,6 +1484,62 @@ def describe_path_target(path: str) -> str:
 _VALUE_ONLY_STR_EXCEPTIONS = (KeyError,)
 
 
+_HUB_CAUSES = {
+    "timeout": "the server did not answer in time",
+    "dns": "the server's address could not be looked up; check your DNS, VPN or firewall",
+    "tls": "the secure connection could not be verified; antivirus HTTPS scanning or a company proxy often causes this",
+    "refused": "the connection was refused; check your proxy, VPN or firewall",
+}
+
+
+def _http_status_cause(status: int) -> str:
+    if status == 403:
+        why = "access was refused; a VPN, proxy, firewall or wrong token can cause this"
+    elif status == 407:
+        why = "your proxy needs a sign-in"
+    elif status == 429:
+        why = "too many requests from your network; wait a few minutes, or add a Hugging Face token in Settings"
+    elif status >= 500:
+        why = "the server has a problem; try again later"
+    else:
+        why = "the server did not accept the request"
+    return f"HTTP {status}: {why}"
+
+
+def hub_failure_cause(exc: BaseException) -> str:
+    """What really stopped a Hugging Face download, or ``""`` when already said.
+
+    huggingface_hub wraps every failed lookup (HTTP 403 or 429, a TLS or DNS
+    error, a proxy) in one ``LocalEntryNotFoundError`` that only says to check
+    the connection. The wrapped exception holds the answer. Only its type and
+    HTTP status are used, never its text, which can carry a signed URL.
+    """
+    if type(exc).__name__ != "LocalEntryNotFoundError":
+        return ""
+    chain: list[BaseException] = []
+    current = exc.__cause__ or exc.__context__
+    while current is not None and current not in chain and len(chain) < 8:
+        chain.append(current)
+        current = current.__cause__ or current.__context__
+    if not chain:
+        return ""
+    for error in chain:
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        if isinstance(status, int):
+            return f"Cause: {_http_status_cause(status)}."
+        name = type(error).__name__
+        if name == "OfflineModeIsEnabled":
+            return "Cause: offline mode is on (HF_HUB_OFFLINE); turn it off to download."
+        if name == "FileMetadataError":
+            return "Cause: the server's answer left out the file details; a mirror or proxy may be changing it."
+        if name == "ProxyError":
+            return "Cause: your proxy did not pass the connection on; check its address and sign-in."
+    from services.endpoint_race import _classify_probe_error
+
+    known = _HUB_CAUSES.get(_classify_probe_error(chain[0]))
+    return f"Cause: {known or type(chain[0]).__name__}."
+
+
 def describe_exception(exc: BaseException) -> str:
     """``str(exc)`` in a form a human can act on.
 
@@ -1456,7 +1587,11 @@ def build_failure(
     # of a line, which a leading colour code would push out of reach.
     raw = strip_ffmpeg_banner(strip_ansi(raw))
     reason = sanitize(raw) or error_class
-    docs_topic = classify(raw)
+    # The DLL failure can sit under a wrapper the surface message does not show.
+    if isinstance(exc_or_msg, BaseException) and is_torch_dll_failure(exc_or_msg):
+        docs_topic = "TORCH_DLL_LOAD_FAILED"
+    else:
+        docs_topic = classify(raw)
     # HF_MIRROR_UNREACHABLE's hint is dynamic (it names the configured mirror)
     # so it can't live in the static _HINTS table.
     hint = hf_mirror_hint(raw) if docs_topic == "HF_MIRROR_UNREACHABLE" else _HINTS.get(docs_topic, "")

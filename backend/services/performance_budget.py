@@ -61,6 +61,29 @@ def recommended_tier(hardware: dict) -> str:
     return "quality" if ram >= 32 and threads >= 16 else "balanced" if ram >= 16 and threads >= 8 else "fast"
 
 
+# Advisory working-set estimates shared with the model catalogue. They include
+# runtime headroom and are not checkpoint file sizes or allocation guarantees.
+TTS_WORKING_SETS = {"k2-fsa/OmniVoice": (8, 6), "KittenML/kitten-tts-mini-0.8": (0.5, 0)}
+
+
+def whisper_working_set(repo: str) -> tuple[int, float, float]:
+    """Whisper quality rank, working RAM and dedicated GPU estimate in GiB."""
+    if "turbo" in repo or "medium" in repo:
+        return 3, 3, 3
+    if "small" in repo:
+        return 2, 1.5, 1.5
+    if "tiny" in repo or "base" in repo:
+        return 1, 0.6, 0.6
+    return 4, 4, 5
+
+
+def hardware_budgets(hardware: dict) -> dict:
+    ram = float(hardware.get("ram_gb") or 0)
+    gpu = float(hardware.get("vram_gb") or 0)
+    return {"ram_gb": max(0, ram - max(4, ram * .2)),
+            "vram_gb": max(0, gpu - max(1, gpu * .15))}
+
+
 def make_plan(choice: str, hardware: dict, inventory: dict[str, list[Candidate]],
               fixed: dict[str, Candidate] | None = None,
               overrides: dict[str, str] | None = None,
@@ -75,11 +98,11 @@ def make_plan(choice: str, hardware: dict, inventory: dict[str, list[Candidate]]
     if resolved not in TIERS:
         resolved = "balanced"
     ram = float(hardware.get("ram_gb") or 0)
-    gpu = float(hardware.get("vram_gb") or 0)
     known = ram > 0 and hardware.get("probe_ok", True)
     # Unknown dedicated VRAM must not disable CPU-only candidates.
-    remaining_ram = max(0, ram - max(4, ram * .2))
-    remaining_gpu = max(0, gpu - max(1, gpu * .15))
+    available = hardware_budgets(hardware)
+    remaining_ram = available["ram_gb"]
+    remaining_gpu = available["vram_gb"]
     budgets = {"ram_gb": round(remaining_ram, 1), "vram_gb": round(remaining_gpu, 1)}
     fixed = fixed or {}
     overrides = overrides or {}

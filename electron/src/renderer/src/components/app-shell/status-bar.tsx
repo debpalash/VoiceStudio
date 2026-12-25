@@ -32,14 +32,18 @@ import { useBackendStatus } from '@/hooks/use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
 import { engineFamilyState, useEngines } from '@/hooks/use-engines';
 import { useDeviceUsage } from '@/hooks/use-device-usage';
+import { useGpuReading } from '@/hooks/use-gpu-reading';
 import { useDictationSelection } from '@/hooks/use-dictation-selection';
 import { cn } from '@/lib/utils';
 import { useAppActivities } from '@/lib/app-activity';
 import {
   isResidentAsrModel,
   resolveRuntimeHealth,
+  restingEngineState,
   type SidebarModelStatus,
+  dictationState,
 } from './status-runtime';
+import { useAsrModelMissing } from './use-asr-model-missing';
 import { PerformanceProfile } from '@/components/performance-profile';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import type { BatchJob } from '@shared/api/batch-types';
@@ -84,7 +88,7 @@ function DeviceMetric({
   Icon: typeof CpuIcon;
   label: string;
   value: string;
-  percent: number;
+  percent: number | null;
   detail?: string;
   meta?: string;
 }) {
@@ -105,12 +109,14 @@ function DeviceMetric({
           {meta && <span className="shrink-0 tabular-nums">{meta}</span>}
         </div>
       )}
-      <div className="h-1 overflow-hidden rounded-full bg-muted/80" aria-hidden="true">
-        <span
-          className="block h-full rounded-full bg-primary transition-[width] duration-300"
-          style={{ width: `${boundedPercent(percent)}%` }}
-        />
-      </div>
+      {percent != null && (
+        <div className="h-1 overflow-hidden rounded-full bg-muted/80" aria-hidden="true">
+          <span
+            className="block h-full rounded-full bg-primary transition-[width] duration-300"
+            style={{ width: `${boundedPercent(percent)}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -174,6 +180,7 @@ export function StatusBar({
   const activities = useAppActivities();
   const activityCount = Object.values(activities).reduce((total, count) => total + count, 0);
   const deviceUsage = useDeviceUsage(deviceOpen);
+  const gpu = useGpuReading(deviceUsage.data);
   const { data, isLoading: enginesLoading, isError: enginesError } = useEngines();
   const model = useQuery({
     queryKey: ['sidebar-model-status'],
@@ -202,6 +209,12 @@ export function StatusBar({
         }[];
       }>('/models'),
   });
+  const asrModelMissing = useAsrModelMissing(
+    engineFamilyState(data, 'asr')?.active,
+    engineFamilyState(data, 'asr')?.active_model,
+    modelCatalogue.data?.models,
+    isBackendReachable(status.stage),
+  );
   const batchJobs = useQuery({
     queryKey: ['batch-jobs', 'active'],
     notifyOnChangeProps: POLLED_CHIP_PROPS,
@@ -279,29 +292,29 @@ export function StatusBar({
       state:
         enginesLoading && !data
           ? 'engineRuntime.loading'
-          : !selected?.available
-            ? 'modelSettings.unavailable'
-            : family === 'llm' && selected.id === 'off'
-              ? 'engineSidebar.inactive'
-              : (family === 'tts' &&
-                    (activities.synthesis > 0 || activities.longform > 0 || batchTtsActive)) ||
-                  (family === 'asr' && (activities.transcription > 0 || batchAsrActive))
-                ? family === 'tts' &&
-                  selected.id === 'omnivoice' &&
-                  model.data?.status === 'loading'
-                  ? 'engineRuntime.loading'
-                  : 'engineRuntime.working'
-                : family === 'tts' &&
+          : family === 'asr' && familyState?.enabled === false
+            ? 'engineSidebar.inactive'
+            : !selected?.available
+              ? 'modelSettings.unavailable'
+              : family === 'llm' && selected.id === 'off'
+                ? 'engineSidebar.inactive'
+                : (family === 'tts' &&
+                      (activities.synthesis > 0 || activities.longform > 0 || batchTtsActive)) ||
+                    (family === 'asr' && (activities.transcription > 0 || batchAsrActive))
+                  ? family === 'tts' &&
                     selected.id === 'omnivoice' &&
-                    (model.isLoading || model.data?.status === 'loading')
-                  ? 'engineRuntime.loading'
+                    model.data?.status === 'loading'
+                    ? 'engineRuntime.loading'
+                    : 'engineRuntime.working'
                   : family === 'tts' &&
                       selected.id === 'omnivoice' &&
-                      (model.isError || model.data?.sub_stage === 'error' || model.data?.error)
-                    ? 'modelSettings.unavailable'
-                    : resident
-                      ? 'engineRuntime.ready'
-                      : 'engineRuntime.idle',
+                      (model.isLoading || model.data?.status === 'loading')
+                    ? 'engineRuntime.loading'
+                    : family === 'tts' &&
+                        selected.id === 'omnivoice' &&
+                        (model.isError || model.data?.sub_stage === 'error' || model.data?.error)
+                      ? 'modelSettings.unavailable'
+                      : restingEngineState(Boolean(resident), family === 'asr' && asrModelMissing),
     };
   });
   const runtimeHealth = resolveRuntimeHealth(
@@ -390,21 +403,10 @@ export function StatusBar({
           <DeviceMetric
             Icon={MonitorUpIcon}
             label={t('settings.device_family_gpu')}
-            value={
-              deviceUsage.data.gpu_utilization == null
-                ? t(deviceUsage.data.gpu_active ? 'about.yes' : 'about.no')
-                : `${Math.round(deviceUsage.data.gpu_utilization)}%`
-            }
-            percent={
-              deviceUsage.data.gpu_utilization ??
-              (deviceUsage.data.total_vram > 0
-                ? boundedPercent(deviceUsage.data.vram, deviceUsage.data.total_vram)
-                : deviceUsage.data.gpu_active
-                  ? 100
-                  : 0)
-            }
+            value={gpu.value}
+            percent={gpu.percent}
             detail={deviceUsage.data.gpu_name}
-            meta={formatMemory(deviceUsage.data.vram, deviceUsage.data.total_vram)}
+            meta={gpu.memory}
           />
         </div>
       ) : (
@@ -479,17 +481,19 @@ export function StatusBar({
       problem: undefined,
       runtime:
         loadedCapture?.checkpoint === dictation.data?.model_id ? loadedCapture?.device : undefined,
-      state: dictation.isPending
-        ? 'engineRuntime.loading'
-        : dictation.isError
-          ? 'modelSettings.unavailable'
-          : dictation.data?.enabled && dictation.data.available && dictation.data.model?.installed
-            ? activities.dictation > 0
-              ? 'engineRuntime.working'
-              : loadedCapture?.checkpoint === dictation.data?.model_id
-                ? 'engineRuntime.ready'
-                : 'engineRuntime.idle'
-            : 'engineSidebar.inactive',
+      state: dictationState({
+        pending: dictation.isPending || (enginesLoading && !data),
+        // Without a current answer it is unknown whether speech to text is on.
+        failed: dictation.isError || enginesError,
+        ready: Boolean(
+          dictation.data?.enabled &&
+          dictation.data.available &&
+          dictation.data.model?.installed &&
+          engineFamilyState(data, 'asr')?.enabled !== false,
+        ),
+        working: activities.dictation > 0,
+        loaded: loadedCapture?.checkpoint === dictation.data?.model_id,
+      }),
     },
     {
       family: 'diarisation',
@@ -673,12 +677,7 @@ export function StatusBar({
   );
   if (compact) {
     return (
-      <footer
-        className={cn(
-          'shrink-0 text-muted-foreground',
-          inline ? 'contents' : 'px-1.5 py-2',
-        )}
-      >
+      <footer className={cn('shrink-0 text-muted-foreground', inline ? 'contents' : 'px-1.5 py-2')}>
         {railStatus}
       </footer>
     );

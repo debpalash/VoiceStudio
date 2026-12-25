@@ -104,6 +104,7 @@ None of them are required — the defaults are chosen for the common case.
 | `OMNIVOICE_FREE_VRAM_BEFORE_GENERATE` | `auto` | Free idle GPU memory (the dictation model, cached voice prompts, allocator caches) just before a generation. `auto` does it when free RAM is below `OMNIVOICE_UNIFIED_OFFLOAD_HEADROOM_GB`, or when a CUDA/ROCm GPU has less free VRAM than `OMNIVOICE_LOW_MEMORY_HEADROOM_GB` (2 GB, the same figure that logs "Low GPU memory"). On a small card a nearly full VRAM otherwise spills into shared system memory and renders several times slower. `always` frees before every generation; `never` turns it off. |
 | `OMNIVOICE_INDEXTTS_FP16` | `1` | IndexTTS half-precision. Leave on. On ROCm the bfloat16 claim is verified with a tiny test matmul in a child process first: GPUs whose rocBLAS crashes on bf16 load fp32 automatically instead of segfaulting the sidecar. Set `0` to force fp32 outright. |
 | `OMNIVOICE_ASR_VRAM_PREFLIGHT` | `1` | Downgrade transcription precision instead of crashing when VRAM is short (CUDA). Leave on. |
+| `USE_HUB_KERNELS` | `0` | Set to `1` to let the OmniVoice TTS model use CUDA/ROCm kernels from the Hugging Face Hub in place of some layers. This only applies where the optional `kernels` package is installed, such as the CUDA Docker image. **The kernels are unpinned code from the Hub** (`kernels-community` repositories, followed by version branch, not by commit): they are downloaded and run inside the backend, so turn this on only if you trust that publisher. One RTX 3060 Laptop report measured OmniVoice about 1.4x faster with Transformers' kernels on (#4849); with this narrower binding, one CUDA report on 0.6.2 measured about 30% less synthesis time per second of audio, with no errors and no clear change in word errors or voice likeness (16 clips, offload after generation on). Kernels are bound only while the model is on the GPU and removed before it moves to the CPU (offload after generation, low VRAM, #4686); other models in the backend keep the plain layers. If a kernel cannot be fetched or bound, including offline with an empty cache, the plain layers are used and the backend log says why. Engines that run in their own process are not covered by this. |
 | `OMNIVOICE_GENERATE_TIMEOUT_S` | `300` | Abandon a generation after this many seconds **of actual compute** on an accelerated (GPU-family) host — the clock starts when a worker picks the job up, never while it waits in line. It's a floor, not a ceiling: the budget grows with the text (+1 s per 40 characters past the first 1200), so long inputs rarely need this raised. A **CUDA or ROCm** GPU with less dedicated VRAM than the engine declares it needs is the exception — it pages to system RAM and renders slower than the same machine's CPU, so it gets the CPU budget below instead, length scaling included. An Apple Silicon (MPS) Mac whose memory share (half its RAM) is below that floor — an 8 GB Mac on OmniVoice — gets the same CPU budget, without the low-VRAM warning, because the engine runs there but several times slower than real time. Setting **this** var explicitly turns that off — an explicit value here is the base on every device, under-provisioned or not, so lowering it to fail fast still works. Also settable from **Settings → Performance & Device → Compute-time budget** (persists to `prefs.json`; takes effect on the next backend restart, same as `OMNIVOICE_DEVICE` above). |
 | `OMNIVOICE_CPU_GENERATE_TIMEOUT_S` | `600` | Same budget, for hosts that render on the CPU — correct CPU synthesis legitimately takes longer than the accelerated floor, so it gets its own, higher one. It is also the floor a CUDA/ROCm GPU below the engine's declared VRAM floor gets, since that is the performance class it actually falls into. An explicit value here always governs CPU-family generation, independent of `OMNIVOICE_GENERATE_TIMEOUT_S` above — that var only doubles as a CPU floor when *this* one is left unset (a legacy shortcut: setting only `OMNIVOICE_GENERATE_TIMEOUT_S` lowers the watchdog everywhere with one var). Also settable from **Settings → Performance & Device**, which flags a row an external env var is already shadowing instead of claiming a save will apply. |
 | `OMNIVOICE_ENGINE_IMPORT_PROBE_TIMEOUT_S` | `60` | How long to wait while checking that a sidecar engine's virtualenv can import the engine. Only affects how quickly a *broken* venv is ruled out — a probe that runs out of time is treated as "unproven", and the venv is used anyway, so a slow machine is never told its engine is missing. Per-engine override: `OMNIVOICE_INDEXTTS_IMPORT_PROBE_TIMEOUT_S` (and the same shape for `CONFUCIUS4`, `DOTS_TTS`, `MOSS_TTS_V15`). |
@@ -198,6 +199,15 @@ holds its VRAM until it does, so a Flush (or a retry) issued seconds after a
 timeout is competing with a job that is still on the device. Wait for it to
 drain, or restart the backend, and then Flush.
 
+The default OmniVoice engine is quicker to let go: a cancelled or timed-out
+render stops after the decoding step it is on. Only a step that is itself stuck
+keeps the device.
+
+A `/generate` request is cancelled when its client disconnects, streamed or not.
+An unfinished take is not saved to history, so keep the connection open until
+the audio arrives. The paired phone apps are the exception: a phone drops its
+connection when it locks, so its take is finished and saved to history.
+
 Audiobook and Stories chapters are the exception: an abandoned chapter does
 not start another chunk. It stops using the GPU once the chunk it is rendering
 returns. A chunk that is itself stalled still holds the device until it returns.
@@ -207,8 +217,12 @@ reuses every finished line. It re-renders only the line that was interrupted.
 A render that keeps finishing chunks (a long Generate text or an audiobook
 chapter) is not abandoned when it reaches its budget. It gets extra time while
 chunks keep landing, up to three times its own budget or 30 minutes, whichever
-is longer (#2287). A render that finishes no chunk within 5 minutes after its
-budget is still abandoned.
+is longer (#2287). With the default OmniVoice engine, each decoding step inside
+a chunk counts as well, so one long chunk on a slow computer keeps its extra
+time. A render that reports no progress for 5 minutes is still abandoned once
+its budget is used up. Finishing a chapter counts too: joining, watermarking
+and writing it report progress, so a long chapter is not dropped after its last
+chunk (#4903).
 
 Subprocess-engine unload skips a sidecar while an operation holds its lock, including engine-switch unloads. An idle sidecar is released immediately and respawns on its next request. Explicit shutdown remains the termination path for application exit and failed operations.
 
@@ -398,6 +412,13 @@ end-to-end wall clock including delivery, and `rtf` is *synthesis* time
 divided by generated-audio duration — measured around the render calls only,
 so a slow client cannot inflate it. The backend log records the same values, so a slow first chunk is
  distinguishable from a fast first chunk followed by a long render.
+
+Streamed speech starts with short pieces: up to about 200 characters, then up to
+about 400, then the normal size, each ending at a sentence end. Text without a
+sentence end in reach, a request with a smaller `max_chunk_chars` or an explicit
+`duration`, and a designed voice with no reference clip are split as usual. A
+long streamed take therefore differs slightly from a non-streamed one made with
+the same seed.
 
 ## Things that look like knobs but aren't
 

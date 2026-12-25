@@ -7,6 +7,7 @@ import { CheckIcon, DownloadIcon } from 'lucide-react';
 import SearchableSelect from '@shared/components/SearchableSelect.jsx';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { AgentFixButton } from '@/components/agent-fix-button';
+import { SpeechToTextOff, useSpeechToTextOff } from '@/components/speech-to-text-off';
 import { InstallProgress } from '@/components/model-install-progress';
 import { useModelInstall } from '@/hooks/use-model-install';
 import { apiJson, describeError } from '@/lib/api/client';
@@ -29,21 +30,29 @@ interface DictationCatalogue {
   can_import?: boolean;
 }
 
-export function DictationSetup({
-  onReady,
-  compact,
-  currentId,
-  onPending,
-  ready,
-  disabled,
-}: {
+interface DictationSetupProps {
   onReady: () => void;
   compact?: boolean;
   currentId?: string;
   onPending?: (pending: boolean) => void;
   ready?: boolean;
   disabled?: boolean;
-}) {
+}
+
+export function DictationSetup(props: DictationSetupProps) {
+  // Choosing a model cannot help while speech to text is turned off.
+  if (useSpeechToTextOff()) return <SpeechToTextOff onEnabled={props.onReady} />;
+  return <DictationModelSetup {...props} />;
+}
+
+function DictationModelSetup({
+  onReady,
+  compact,
+  currentId,
+  onPending,
+  ready,
+  disabled,
+}: DictationSetupProps) {
   const { t, i18n } = useTranslation();
   const [picked, setPicked] = useState('');
   const [activating, setActivating] = useState(false);
@@ -79,7 +88,8 @@ export function DictationSetup({
     models.find((m) => m.installed) ??
     models.find((m) => m.recommended) ??
     models[0];
-  const pending = activating || importing || installing || Boolean(picked && primary?.id !== currentId);
+  const pending =
+    activating || importing || installing || Boolean(picked && primary?.id !== currentId);
   useEffect(() => {
     onPending?.(pending);
     return () => onPending?.(false);
@@ -231,10 +241,7 @@ export function DictationSetup({
           />
         </div>
         {!installing && !importing && !(ready && primary.id === currentId && primary.installed) && (
-          <Button
-            disabled={activating || disabled}
-            onClick={() => void activate(primary)}
-          >
+          <Button disabled={activating || disabled} onClick={() => void activate(primary)}>
             {primary.installed ? <CheckIcon /> : <DownloadIcon />}
             {t(primary.installed ? 'asr_missing.use' : 'asr_missing.download', {
               label: primary.label,

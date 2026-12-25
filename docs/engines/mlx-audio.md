@@ -92,8 +92,13 @@ app's model download flow rather than installing into an unrelated system Python
 
 ## Behaviour notes
 
-- Output is 24 kHz mono. Results from models with a different native rate
-  (such as Dia at 44.1 kHz) are resampled before stitching and export.
+- Output is 24 kHz mono, except **VoxCPM2**, which keeps its own 48 kHz and
+  skips the shared mastering step like the other VoxCPM2 engines. This covers
+  the listed model and a local VoxCPM2 folder. Other native rates (such as Dia
+  at 44.1 kHz, or another VoxCPM2 repo id) are resampled to 24 kHz.
+- MLX keeps freed memory for reuse. VoiceStudio limits that to a quarter of the
+  Mac's memory, so it no longer grows with every new text length. The limit
+  does not restrict what a generation can use, and covers every MLX engine.
 - Model errors, including errors after partial audio output, stop generation
   without retrying in a default voice. Optional inputs are omitted only when
   the model's callable signature does not accept them; supported voice,

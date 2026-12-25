@@ -65,6 +65,11 @@ it('shows only local music and loads one selected track at a time', async () => 
   render(<MusicGallery />);
   expect(history).toHaveBeenCalledWith('music');
   expect(screen.queryByText('Speech')).toBeNull();
+  // Required by the model's licence on the screen where its music plays.
+  expect(screen.getByRole('link', { name: 'ACE Music' })).toHaveAttribute(
+    'href',
+    'https://acemusic.ai',
+  );
   expect(screen.getByTestId('player')).toHaveAttribute('src', '/audio/a.wav');
   fireEvent.click(screen.getByRole('button', { name: /Disco/ }));
   expect(screen.getByTestId('player')).toHaveAttribute('src', '/audio/b.wav');
@@ -201,4 +206,25 @@ it('downloads the missing transcription model on click and follows it in notific
   await client.invalidateQueries({ queryKey: ['model-install-jobs'] });
   expect(await screen.findByRole('button', { name: 'Transcribe' })).toBeTruthy();
   expect(screen.queryByText(/whisper-small/)).toBeNull();
+});
+
+it('allows extending a 599-second track by one second', () => {
+  history.mockReturnValue({
+    data: [
+      {
+        mode: 'music',
+        id: 'long',
+        text: 'Long track',
+        audio_path: 'long.wav',
+        duration_seconds: 599,
+      },
+    ],
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MusicGallery />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+  expect(screen.getByRole('link', { name: 'Extend track' })).toBeVisible();
 });

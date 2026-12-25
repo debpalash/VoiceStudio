@@ -619,3 +619,33 @@ def test_cold_load_builds_language_layers_in_the_checkpoint_dtype(monkeypatch, t
     model = sidecar._load_model(io.BytesIO())
     assert model.weight.dtype == getattr(torch, precision)
     assert sidecar._load_model(io.BytesIO()) is model
+
+
+@pytest.mark.parametrize("changed_while_loading", [False, True])
+def test_the_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_while_loading):
+    """Finished dub lines are kept after a crash only when this proof matches."""
+    from core.model_fingerprint import model_proof
+    from engines.voxcpm2_subprocess import VoxCPM2SubprocessBackend
+
+    weights = tmp_path / "model.safetensors"
+    weights.write_bytes(b"weights")
+    monkeypatch.setenv("OMNIVOICE_VOXCPM_MODEL", str(tmp_path))
+    sidecar = _load_sidecar(monkeypatch, [])
+    real_load = sys.modules["voxcpm"].VoxCPM.from_pretrained
+
+    def load(checkpoint, **kw):
+        if changed_while_loading:
+            weights.write_bytes(b"replaced during the load")
+        return real_load(checkpoint, **kw)
+
+    monkeypatch.setattr(sys.modules["voxcpm"].VoxCPM, "from_pretrained", load)
+    out = io.BytesIO()
+    sidecar._handle_synthesize({"text": "hello"}, out)
+
+    expected = {} if changed_while_loading else model_proof(str(tmp_path))
+    assert _frames(out)[-1]["model_proof"] == expected
+    assert VoxCPM2SubprocessBackend.model_folder(None) == str(tmp_path)
+
+
+def test_a_followed_repository_has_no_known_folder_before_loading():
+    assert _import_sidecar().cached_checkpoint("someone/their-finetune") is None

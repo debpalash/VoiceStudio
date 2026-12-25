@@ -121,7 +121,11 @@ $logsDefault = Join-Path (Join-Path $localApp 'OmniVoice') 'Logs'
 # recorded in runtime-location.json. Only an owned, absolute folder named
 # VoiceStudio that holds the app's project is removed — the same rule the in-app uninstall applies; a reused
 # Tauri environment is recorded unowned and kept.
-$electronRuntime = $null
+# A location chosen during setup also holds the user's data and models, and may hold
+# files that were there before. There, only the folders the app made for its runtime are
+# removed (RUNTIME_ENTRIES in electron/src/main/backend.ts) and the rest is named below.
+$electronRuntime = @()
+$keptRuntimeRoot = $null
 try {
   $locationFile = Join-Path $electronUserData 'runtime-location.json'
   if (Test-Path -LiteralPath $locationFile) {
@@ -131,7 +135,14 @@ try {
         (Split-Path $root -Leaf) -eq 'VoiceStudio' -and
         $root.TrimEnd('\') -ne (Join-Path $electronUserData 'runtime') -and
         (Test-Path -LiteralPath (Join-Path $root 'project') -PathType Container)) {
-      $electronRuntime = $root
+      $before = @($location.existing | Where-Object { $_ })
+      if ($location.scoped -eq $true -or $before.Count) {
+        $electronRuntime = @(@('project', '.uv-cache', '.python', '.tmp', 'tmp', '.wheel-prefetch') |
+          Where-Object { $before -notcontains $_ } | ForEach-Object { Join-Path $root $_ })
+        $keptRuntimeRoot = $root
+      } else {
+        $electronRuntime = @($root)
+      }
     }
   }
 } catch {
@@ -175,7 +186,7 @@ function Test-UnsafeDeleteRoot {
 }
 
 $appTargets = @()
-foreach ($p in @($dataDir, $electronUserData, $electronRuntime, $electronCache) + $legacyConfig + @($logsDefault, $userEnvDir)) {
+foreach ($p in @($dataDir, $electronUserData) + $electronRuntime + @($electronCache) + $legacyConfig + @($logsDefault, $userEnvDir)) {
   if ($p -and (Test-Path -LiteralPath $p)) { $appTargets += $p }
 }
 if ($RemoveApp -and $nsisUninstaller) { $appTargets += "App: VoiceStudio ($nsisUninstaller)" }
@@ -192,6 +203,12 @@ if ($appTargets.Count -eq 0) {
     if ($t -like 'MSI product:*' -or $t -like 'App: *') { Write-Host "  {-}        $t" }
     else { '  {0,-9} {1}' -f (Get-FolderSize $t), $t | Write-Host }
   }
+}
+
+if ($keptRuntimeRoot) {
+  Write-Host ''
+  Write-Host "Anything else in $keptRuntimeRoot is kept unless it is listed here."
+  Write-Host 'Delete that folder yourself if you no longer need the voices, projects and models in it.'
 }
 
 $modelsPresent = Test-Path -LiteralPath $modelsDir

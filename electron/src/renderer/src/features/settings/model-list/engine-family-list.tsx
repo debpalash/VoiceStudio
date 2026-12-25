@@ -2,6 +2,8 @@ import { CaramelPreview } from '@/features/clone/caramel-sample';
 import { useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { engineFamilyState, useEngines } from '@/hooks/use-engines';
 import { describeError } from '@/lib/api/client';
@@ -24,7 +26,9 @@ import {
 } from './linking';
 import { useModelOps, type ModelOps } from './model-ops';
 import { describeJob } from './model-job';
-import { SettingsPageTitleContext } from '../settings-layout';
+import { SettingsPageTitleContext, SettingsRow } from '../settings-layout';
+import { Switch } from '@/components/ui/switch';
+import { setSpeechToText } from '@/lib/speech-to-text';
 import { modelRowActions, weightDownload } from './model-actions';
 import { ModelFailure, ModelGatedAccess } from './model-notices';
 import { ModelLine, SelectButton, modelFamilyItem } from './model-line';
@@ -120,6 +124,12 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
     !['unknown', 'network'].includes(engine.effective_device ?? '')
       ? engine.effective_device
       : undefined;
+  // The button names the torch the installer pins. On Windows that is CPU
+  // even when this engine's badge still says AMD ROCm (#4827).
+  const installDevice =
+    ctx.browsing && engine.install_device && !['unknown', 'network'].includes(engine.install_device)
+      ? engine.install_device
+      : device;
   const reason = engine.routing_reason;
   const runtimeInstaller =
     !engine.available &&
@@ -136,7 +146,12 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
   ) : licenseId ? (
     <EngineLicense id={licenseId} name={engine.display_name} />
   ) : engine.one_click_install ? (
-    <EngineInstall id={engine.id} device={device} reason={reason} weights={combinedWeights} />
+    <EngineInstall
+      id={engine.id}
+      device={installDevice}
+      reason={reason}
+      weights={combinedWeights}
+    />
   ) : AUDIOCPP_TTS_ENGINES.has(engine.id) ? (
     <AudioCppRuntimeInstall device={device} reason={reason} weights={combinedWeights} />
   ) : null;
@@ -326,6 +341,32 @@ function standaloneItem(ctx: Context, model: CatalogueModel): FamilyItem {
   });
 }
 
+function SpeechToTextSwitch({ enabled }: { enabled: boolean }) {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const change = async (next: boolean) => {
+    setBusy(true);
+    try {
+      await setSpeechToText(next, client);
+    } catch (error) {
+      toast.error(describeError(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SettingsRow id="asr-enabled" title={t('modelSettings.asr_enabled')}>
+      <Switch
+        aria-labelledby="asr-enabled"
+        checked={enabled}
+        disabled={busy}
+        onCheckedChange={(next) => void change(next)}
+      />
+    </SettingsRow>
+  );
+}
+
 /** Settings -> Models -> TTS / ASR: engines with their models, in one list. */
 export function EngineFamilyList({ family, footer }: { family: Family; footer?: ReactNode }) {
   const { t } = useTranslation();
@@ -385,6 +426,8 @@ export function EngineFamilyList({ family, footer }: { family: Family; footer?: 
                 </Button>
               ))}
             </div>
+          ) : family === 'asr' && state?.enabled !== undefined ? (
+            <SpeechToTextSwitch enabled={state.enabled} />
           ) : undefined
         }
         error={

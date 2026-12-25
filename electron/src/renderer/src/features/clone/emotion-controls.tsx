@@ -1,3 +1,6 @@
+// @ts-expect-error shared JSX component has no declaration file
+import VoiceSelector from '@shared/components/VoiceSelector';
+import { useProfiles } from '@/hooks/use-profiles';
 import { CaramelControls } from './caramel-controls';
 import { useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -32,10 +35,32 @@ const EMOTIONS = [
 ] as const;
 type EmotionMode = CloneSettings['emotionMode'];
 
+function DeliveryVoice({ disabled }: { disabled: boolean }) {
+  const { t } = useTranslation();
+  const { emotionProfileId } = useCloneSettings();
+  const profiles = useProfiles();
+  return (
+    <VoiceSelector
+      value={emotionProfileId}
+      profiles={(profiles.data ?? []).filter(
+        (p) => p.ref_audio_path || (p.is_locked && p.locked_audio_path),
+      )}
+      gallery={false}
+      engineDefault={false}
+      menuPortal
+      disabled={disabled}
+      ariaLabel={t('clone.reference_audio')}
+      placeholder={t('convert.pick_voice')}
+      onChange={(id: string) => setCloneSetting('emotionProfileId', id)}
+    />
+  );
+}
+
 /** Clear all expressive direction without modifying voice or audio quality. */
 function resetEmotion() {
   patchCloneSettings({
     emotionMode: DEFAULT_CLONE_SETTINGS.emotionMode,
+    emotionProfileId: '',
     emotionText: DEFAULT_CLONE_SETTINGS.emotionText,
     emotionAlpha: DEFAULT_CLONE_SETTINGS.emotionAlpha,
     emotionVector: [...DEFAULT_CLONE_SETTINGS.emotionVector],
@@ -67,6 +92,7 @@ export function EmotionControls({ disabled = false }: { disabled?: boolean }) {
     { mode: 'none', label: t('cloneEmotion.off') },
     { mode: 'text', label: t('cloneEmotion.text') },
     { mode: 'vector', label: t('cloneEmotion.vector') },
+    { mode: 'audio', label: t('clone.reference_audio') },
   ];
 
   return (
@@ -162,7 +188,7 @@ export function EmotionControls({ disabled = false }: { disabled?: boolean }) {
             </p>
           )}
           {caps.emotion === 'graded' && (
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted/40 p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted/40 p-1">
               {modes.map(({ mode, label }) => (
                 <Button
                   key={mode}
@@ -178,41 +204,48 @@ export function EmotionControls({ disabled = false }: { disabled?: boolean }) {
               ))}
             </div>
           )}
-          {caps.emotion === 'graded' && settings.emotionMode === 'text' && (
-            <div className="space-y-3">
-              <label htmlFor={id + '-text'} className="block text-xs font-medium">
-                {t('audiobook.emotion_text')}
-              </label>
-              <textarea
-                id={id + '-text'}
-                className="min-h-20 w-full resize-y rounded-lg border border-input bg-background/60 p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                maxLength={500}
-                value={settings.emotionText}
-                disabled={disabled}
-                placeholder={t('audiobook.emotion_text_ph')}
-                onChange={(event) => setCloneSetting('emotionText', event.target.value)}
-              />
-              <div className="space-y-2">
-                <div className="flex justify-between gap-2 text-xs">
-                  <span id={id + '-strength'} className="font-medium">
-                    {t('audiobook.emotion_alpha')}
-                  </span>
-                  <output className="tabular-nums">{settings.emotionAlpha.toFixed(2)}</output>
+          {caps.emotion === 'graded' &&
+            (settings.emotionMode === 'text' || settings.emotionMode === 'audio') && (
+              <div className="space-y-3">
+                {settings.emotionMode === 'audio' ? (
+                  <DeliveryVoice disabled={disabled} />
+                ) : (
+                  <>
+                    <label htmlFor={id + '-text'} className="block text-xs font-medium">
+                      {t('audiobook.emotion_text')}
+                    </label>
+                    <textarea
+                      id={id + '-text'}
+                      className="min-h-20 w-full resize-y rounded-lg border border-input bg-background/60 p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      maxLength={500}
+                      value={settings.emotionText}
+                      disabled={disabled}
+                      placeholder={t('audiobook.emotion_text_ph')}
+                      onChange={(event) => setCloneSetting('emotionText', event.target.value)}
+                    />
+                  </>
+                )}
+                <div className="space-y-2">
+                  <div className="flex justify-between gap-2 text-xs">
+                    <span id={id + '-strength'} className="font-medium">
+                      {t('audiobook.emotion_alpha')}
+                    </span>
+                    <output className="tabular-nums">{settings.emotionAlpha.toFixed(2)}</output>
+                  </div>
+                  <Slider
+                    thumbProps={{ 'aria-labelledby': id + '-strength' }}
+                    min={0}
+                    max={0.6}
+                    step={0.05}
+                    value={[settings.emotionAlpha]}
+                    disabled={disabled}
+                    onValueChange={(v) =>
+                      setCloneSetting('emotionAlpha', Array.isArray(v) ? v[0] : v)
+                    }
+                  />
                 </div>
-                <Slider
-                  thumbProps={{ 'aria-labelledby': id + '-strength' }}
-                  min={0}
-                  max={0.6}
-                  step={0.05}
-                  value={[settings.emotionAlpha]}
-                  disabled={disabled}
-                  onValueChange={(v) =>
-                    setCloneSetting('emotionAlpha', Array.isArray(v) ? v[0] : v)
-                  }
-                />
               </div>
-            </div>
-          )}
+            )}
           {caps.emotion === 'graded' && settings.emotionMode === 'vector' && (
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">{t('audiobook.emotion_help')}</p>

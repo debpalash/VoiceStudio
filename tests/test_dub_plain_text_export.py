@@ -72,3 +72,25 @@ def test_txt_requires_a_job_and_nonempty_transcript(client, transcript_job):
     assert client.get(f"/dub/txt/{job_id}").status_code == 400
     job["segments"] = [{"text": "  "}]
     assert client.get(f"/dub/txt/{job_id}").status_code == 400
+
+
+@pytest.mark.parametrize("route", ["txt", "srt", "vtt", "ass"])
+def test_text_exports_before_transcription_say_so(client, transcript_job, route):
+    """A freshly uploaded video stores its transcript as null, not as a list."""
+    job_id, job = transcript_job
+    job.update(segments=None, dubbed_tracks={}, segments_i18n=None)
+    response = client.get(f"/dub/{route}/{job_id}")
+    assert response.status_code == 400, response.text
+    assert response.json()["detail"] == "No transcript segments available"
+
+
+@pytest.mark.parametrize("route,expected", [
+    ("tracks/{}?playback=true", {"tracks": {}}),
+    ("segments-text/{}?lang=es", {"texts": {}}),
+])
+def test_dub_lists_are_empty_before_transcription(client, transcript_job, route, expected):
+    job_id, job = transcript_job
+    job.update(segments=None, dubbed_tracks={}, segments_i18n=None)
+    response = client.get("/dub/" + route.format(job_id))
+    assert response.status_code == 200, response.text
+    assert response.json() == expected

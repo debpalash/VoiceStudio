@@ -5,6 +5,7 @@ ACL and process-launch APIs are simulated; this is not a Windows ACL test.
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -143,3 +144,25 @@ def test_elevated_data_only_cleanup_keeps_the_installed_app(tmp_path):
     assert not data.exists() and not userdata.exists()
     assert executable.exists()
     assert not (tmp_path / "launched.txt").exists()
+
+
+@pytest.mark.parametrize("scoped, existing", [(True, []), (True, ["tmp"]), (False, None)])
+def test_a_location_chosen_in_setup_keeps_everything_but_the_runtime(tmp_path, scoped, existing):
+    """Setup accepts a VoiceStudio folder that already holds files (#4962)."""
+    root = tmp_path / "drive" / "VoiceStudio"
+    for name in ("project", ".uv-cache", "tmp", "data/voices", "models", "My recordings"):
+        (root / name).mkdir(parents=True)
+    (root / "My recordings" / "take.wav").write_text("mine")
+    (tmp_path / "appdata" / "VoiceStudio").mkdir(parents=True)
+    location = {"root": str(root), "owned": True, "scoped": scoped, "existing": existing}
+    (tmp_path / "appdata" / "VoiceStudio" / "runtime-location.json").write_text(json.dumps(location))
+
+    result, *_ = run_uninstaller(tmp_path, elevated=False, apply=True, remove_app=False)
+
+    assert result.returncode == 0, result.stderr
+    if not scoped:  # an older location: a folder the app made for the runtime alone
+        assert not root.exists()
+        return
+    left = {entry.name for entry in root.iterdir()}
+    assert left == {"data", "models", "My recordings", *existing}
+    assert f"Anything else in {root} is kept" in result.stdout

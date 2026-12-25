@@ -19,6 +19,24 @@ class InstallerScriptTests(unittest.TestCase):
         self.assertIn('DoNotExpandEnvironmentNames', text)
         self.assertNotIn("SetEnvironmentVariable('Path'", text)
 
+    def test_path_helpers_cannot_stall_setup_indefinitely(self):
+        helpers = [line.strip() for line in INSTALLER.read_text(encoding='utf-8').splitlines()
+                   if 'path.ps1' in line]
+        self.assertEqual(len(helpers), 2)
+        for line in helpers:
+            self.assertTrue(line.startswith('nsExec::ExecToLog /TIMEOUT=30000 '), line)
+
+    def test_timeout_does_not_claim_the_registry_write_failed(self):
+        text = INSTALLER.read_text(encoding='utf-8')
+        self.assertIn('${If} $0 == "timeout"', text)
+        install, uninstall = text.split('!macro customUnInstall', 1)
+        timeout, failure = install.split('${ElseIf} $0 != 0')
+        self.assertIn('could not confirm', timeout)
+        self.assertIn('Environment Variables', timeout)
+        self.assertIn('could not be added', failure)
+        self.assertIn('could not confirm removal', uninstall)
+        self.assertLess(uninstall.index('-Action Uninstall'), uninstall.index('could not confirm removal'))
+
     def test_a_silent_install_never_waits_on_a_dialog(self):
         for line in INSTALLER.read_text(encoding='utf-8').splitlines():
             if line.strip().startswith('MessageBox'):
@@ -30,7 +48,7 @@ class InstallerScriptTests(unittest.TestCase):
 
     def test_uninstall_offers_to_delete_downloads_but_defaults_to_keeping_them(self):
         uninstall = INSTALLER.read_text(encoding='utf-8').split('!macro customUnInstall', 1)[1]
-        prompt = next(l for l in uninstall.splitlines() if l.strip().startswith('MessageBox'))
+        prompt = next(l for l in uninstall.splitlines() if l.strip().startswith('MessageBox MB_YESNO'))
         self.assertIn('MB_DEFBUTTON2', prompt)  # No is the default button
         self.assertIn('/SD IDNO', prompt)  # a silent uninstall keeps them
         removals = [l.strip() for l in uninstall.splitlines() if 'RMDir' in l]

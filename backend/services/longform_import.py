@@ -17,6 +17,7 @@ import logging
 import posixpath
 import re
 import zipfile
+import zlib
 from typing import Optional
 from html.parser import HTMLParser
 from xml.etree import ElementTree as ET
@@ -31,6 +32,16 @@ _CH_RE = re.compile(r"^(?:chapter|part|book|prologue|epilogue|section)\b", re.IG
 # Already-present Markdown H1 — if the text has any, we leave it untouched.
 _H1_RE = re.compile(r"^[ \t]*#[ \t]+\S", re.MULTILINE)
 _CHAPTER_TITLE_MAX = 60
+# A lowercase word after the keyword means wrapped prose ("part of her"), unless
+# it is the chapter's number ("chapter one", "Book the First").
+_CH_NUMBER_RE = re.compile(
+    r"(?:the[ \t]+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+    r"|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty"
+    r"|first|second|third|(?:four|fif|six|seven|eigh|nin|ten|eleven|twelf)th"
+    r"|(?:thir|four|fif|six|seven|eigh|nine)teenth|twentieth|last|[ivxlc]+)"
+    r"(?=$|[ \t]*[-:.,(\u2013\u2014])",
+    re.IGNORECASE,
+)
 # Zip-bomb / OOM guards for EPUB ingestion: per-entry and cumulative caps on
 # *uncompressed* bytes read from the archive.
 _EPUB_MAX_ENTRY_BYTES = 25 * 1024 * 1024
@@ -102,6 +113,14 @@ def _decode_epub_entry(raw: bytes) -> str:
     return decode_text_upload(raw)
 
 
+def _is_chapter_line(line: str) -> bool:
+    keyword = _CH_RE.match(line)
+    if not keyword or len(line) > _CHAPTER_TITLE_MAX:
+        return False
+    rest = line[keyword.end():].lstrip(" \t-")
+    return not rest[:1].islower() or bool(_CH_NUMBER_RE.match(rest))
+
+
 def chapterize_plaintext(text: str) -> str:
     """Insert ``# `` headings ahead of obvious chapter-title lines.
 
@@ -118,7 +137,7 @@ def chapterize_plaintext(text: str) -> str:
     out = []
     for line in normalized.split("\n"):
         s = line.strip()
-        if s and len(s) <= _CHAPTER_TITLE_MAX and _CH_RE.match(s):
+        if _is_chapter_line(s):
             out.append(f"# {s}")
         else:
             out.append(line)
@@ -484,6 +503,13 @@ class _ReadBudget:
         return info.file_size <= self.max_entry_bytes and self.used + info.file_size <= self.max_total_bytes
 
 
+# EPUB OCF allows only STORED (0) and DEFLATED (8). Python's stdlib
+# ZipExtFile._read1() ignores the requested read(n) bound for bzip2/lzma and
+# decompresses the entire chunk unbounded before slicing.
+_EPUB_ALLOWED_COMPRESS_TYPES = frozenset({zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED})
+_EPUB_READ_CHUNK_BYTES = 64 * 1024
+
+
 def _read_member(zf: zipfile.ZipFile, name: str, budget: _ReadBudget, *, required: bool = False) -> bytes | None:
     """Read one EPUB member within ``budget``; ``None`` when missing or over the limits.
 
@@ -497,16 +523,40 @@ def _read_member(zf: zipfile.ZipFile, name: str, budget: _ReadBudget, *, require
         if required:
             raise ValueError(f"not a valid EPUB: {name!r} is missing")
         return None
+    if info.compress_type not in _EPUB_ALLOWED_COMPRESS_TYPES:
+        if required:
+            raise ValueError(f"EPUB member {name!r} uses an unsupported compression method")
+        return None
     if not budget.allows(info):
         if required:
             raise ValueError(f"EPUB member {name!r} exceeds the import size limit")
         return None
+    remaining = min(budget.max_entry_bytes, budget.max_total_bytes - budget.used)
+    if remaining < 0:
+        if required:
+            raise ValueError(f"EPUB member {name!r} exceeds the import size limit")
+        return None
+    buf = bytearray()
+    exceeded = False
     try:
-        raw = zf.read(name)
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError) as e:
+        # Stream in bounded chunks instead of zf.read(name): zf.read() calls
+        # fp.read() with MAX_N, so a spoofed central-directory file_size makes
+        # zlib decompress the whole stream into memory before slicing/CRC check.
+        with zf.open(name) as src:
+            while True:
+                chunk = src.read(min(_EPUB_READ_CHUNK_BYTES, remaining - len(buf) + 1))
+                if not chunk:
+                    break
+                if len(buf) + len(chunk) > remaining:
+                    exceeded = True
+                    break
+                buf.extend(chunk)
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as e:
         raise ValueError(f"EPUB member {name!r} is unreadable") from e
-    budget.used += len(raw)
-    return raw
+    if exceeded:
+        raise ValueError(f"EPUB member {name!r} exceeds the import size limit")
+    budget.used += len(buf)
+    return bytes(buf)
 
 
 def _narrated(sections: list, toc: dict[str, str], declared: Optional[str]):

@@ -45,7 +45,10 @@ export interface Line {
   text: string;
   profileId: string | null;
 }
+export type Verification = 'off' | 'check' | 'retake' | 'review';
+export type TakeSelection = Record<number, Record<number, string>>;
 export interface AudiobookRenderChapter {
+  verification?: unknown;
   title: string;
   status: string;
   duration_s?: number;
@@ -81,7 +84,14 @@ export interface Session {
   total: number;
   failed: number;
   error: string | null;
-  failedRender?: { mode: Mode; draft: Draft; resumeId?: string; connection: number };
+  failedRender?: {
+    mode: Mode;
+    draft: Draft;
+    resumeId?: string;
+    verification?: Verification;
+    selectedTakes?: TakeSelection;
+    connection: number;
+  };
   failure: PublicFailure | null;
   storageError: boolean;
   chapters: AudiobookRenderChapter[];
@@ -744,7 +754,12 @@ async function persistedFinish(
   return null;
 }
 
-export async function renderLongform(mode: Mode, resumeId?: string) {
+export async function renderLongform(
+  mode: Mode,
+  resumeId?: string,
+  verification: Verification = 'off',
+  selectedTakes?: TakeSelection,
+) {
   if (controller || persistenceClosed) return;
   cancelRecovery(mode);
   projectResult(mode);
@@ -780,6 +795,7 @@ export async function renderLongform(mode: Mode, resumeId?: string) {
   });
   let done = false;
   let jobId = '';
+  let reviewExpired = false;
   let outputChapters: AudiobookRenderChapter[] = [];
   try {
     if (
@@ -802,7 +818,19 @@ export async function renderLongform(mode: Mode, resumeId?: string) {
         ...(resumeId
           ? {}
           : {
-              body: JSON.stringify(renderBody(mode, draft)),
+              body: JSON.stringify({
+                ...renderBody(mode, draft),
+                ...(selectedTakes
+                  ? {
+                      selected_takes: selectedTakes,
+                      review_sources: draft.outputChapters.map(
+                        (chapter) =>
+                          (chapter.verification as { source?: string } | undefined)?.source ?? '',
+                      ),
+                    }
+                  : {}),
+                ...(verification === 'off' ? {} : { verification }),
+              }),
               headers: { 'Content-Type': 'application/json' },
             }),
       },
@@ -811,6 +839,7 @@ export async function renderLongform(mode: Mode, resumeId?: string) {
       if (current.signal.aborted || persistenceClosed || draftGeneration[mode] !== generation)
         return;
       if (event.type === 'error') {
+        reviewExpired = event.review_expired === true;
         const failure = publicFailureFromEvent(event, 'Render failed');
         if (mayPresent()) patch({ failure });
         throw new Error(failure.reason);
@@ -859,6 +888,7 @@ export async function renderLongform(mode: Mode, resumeId?: string) {
               : {}),
           };
           if (exactMilliseconds !== undefined) chapterUpdate.duration_ms = exactMilliseconds;
+          if (event.verification) chapterUpdate.verification = event.verification;
           outputChapters[index] = chapterUpdate;
         }
         if (mayPresent())
@@ -923,13 +953,26 @@ export async function renderLongform(mode: Mode, resumeId?: string) {
       if (done || current.signal.aborted || !jobId) throw streamError;
       const finished = await persistedFinish(jobId, current.signal);
       if (!finished) throw streamError;
-      for (const event of finished) onEvent(event);
+      for (const event of finished) {
+        // Job history deliberately omits script excerpts and audition clips.
+        const live = event.type === 'chapter' && outputChapters[Number(event.index)]?.verification;
+        onEvent(live ? { ...event, verification: live } : event);
+      }
     }
   } catch (error) {
     if (mayPresent()) {
       patch({
         error: error instanceof Error ? error.message : String(error),
-        failedRender: { mode, draft, resumeId: jobId || resumeId, connection },
+        failedRender: reviewExpired
+          ? undefined
+          : {
+              mode,
+              draft,
+              verification,
+              selectedTakes,
+              resumeId: jobId || resumeId,
+              connection,
+            },
       });
     }
   } finally {
@@ -958,8 +1001,8 @@ function canRetryLongform(session: Session): boolean {
 async function retryLongform() {
   const session = longformSession.state;
   if (!canRetryLongform(session) || !session.failedRender) return;
-  const { mode, resumeId } = session.failedRender;
-  await renderLongform(mode, resumeId);
+  const { mode, resumeId, verification, selectedTakes } = session.failedRender;
+  await renderLongform(mode, resumeId, verification, selectedTakes);
 }
 
 export function chapterPreviewBody(draft: Draft, chapter_index: number) {

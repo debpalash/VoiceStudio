@@ -68,8 +68,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 from services.expression import OMNIVOICE_INLINE_TAGS
+from services.pronunciation import OMNIVOICE_PHONEME_FORMATS
 
-from .compute import BACKEND_ENV as BACKEND_ENV, DEVICE_ENV as DEVICE_ENV
+from .compute_config import BACKEND_ENV, DEVICE_ENV
 from .quant_cache import resolve_installed_pair
 
 if TYPE_CHECKING:
@@ -772,6 +773,8 @@ def _weights_missing_reason(entry: dict, revision: str, exc: BaseException | Non
 class WeightsNotInstalled(RuntimeError):
     """No usable quant pair is cached and the caller asked not to download."""
 
+    diagnostic_expected = True
+
     def __init__(self, message: str, entry: dict):
         super().__init__(message)
         self.entry = entry
@@ -908,6 +911,7 @@ def _make_backend_class():
         """
 
         id = "omnivoice-gguf"
+        honours_speed = False  # generate() never reads speed
         display_name = "OmniVoice (GGUF, hardware-adaptive)"
         instruct_vocabulary = "tags"
         gpu_compat = ("cuda", "vulkan", "mps", "cpu")
@@ -917,6 +921,7 @@ def _make_backend_class():
         # as the PyTorch engine (#4080).
         supports_voice_design = True
         inline_tags = OMNIVOICE_INLINE_TAGS
+        phoneme_formats = OMNIVOICE_PHONEME_FORMATS
         # The CLI takes ``--steps`` (MaskGIT decode steps, default 32). The
         # resident tts-server gets ``steps`` too; the pinned commit ignores it
         # and decodes 32 (logged once, #4081). guidance_scale
@@ -1534,6 +1539,8 @@ def _make_backend_class():
             path and logs why. A timeout stops the server and raises: the
             request's budget is spent, so the spawn path is not retried.
             """
+            from services.inference_cancellation import current_cancellation, supervise_child
+
             from . import resident
 
             if not resident.resident_enabled():
@@ -1568,7 +1575,8 @@ def _make_backend_class():
                             seed=kw.get("seed"),
                             steps=kw.get("num_step"),
                         )
-                        return server.speak(payload, timeout=timeout_s)
+                        with supervise_child(server.process):
+                            return server.speak(payload, timeout=timeout_s)
                     except resident.ResidentUnavailable as exc:
                         logger.warning(
                             "OmniVoice GGUF resident mode unavailable; using the per-request runtime: %s",
@@ -1586,6 +1594,10 @@ def _make_backend_class():
                     # not an OSError: it takes the same restart-then-spawn path.
                     except (OSError, ValueError, http.client.HTTPException) as exc:
                         server.stop()
+                        scope = current_cancellation()
+                        if scope is not None and scope.cancelled.is_set():
+                            # Stopped on purpose: nobody is waiting for a retry.
+                            raise RuntimeError("Inference request was cancelled") from None
                         if isinstance(exc, TimeoutError) or isinstance(
                             getattr(exc, "reason", None), TimeoutError
                         ):
@@ -1689,12 +1701,34 @@ def _make_backend_class():
                 InvalidBinaryError,
                 validate_executable,
             )
+            from services.inference_cancellation import (
+                current_cancellation,
+                run_cancellable,
+            )
+
             validate_executable(Path(argv[0]), hint=_binary_repair_hint())
+            # A limit the user or caller set is exact. The built-in one only
+            # reaps a dead process, so a working one may outlast it.
+            extend = timeout_s is None and not os.environ.get(timeout_env)
             if timeout_s is None:
                 timeout_s = _generate_timeout_s()
             started = time.monotonic()
+            scope = current_cancellation()
 
             def _spawn(env, budget=None):
+                if scope is not None:
+                    return run_cancellable(
+                        scope,
+                        argv,
+                        input=stdin_text,
+                        timeout=timeout_s if budget is None else budget,
+                        extend_while_busy=extend,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        env=env,
+                        cwd=str(_binary_path().parent),
+                    )
                 return subprocess.run(
                     argv,
                     input=stdin_text,
@@ -1728,7 +1762,7 @@ def _make_backend_class():
                     )
                     env = _spawn_env()
                     # The retry only gets what is left of the original deadline.
-                    left = timeout_s - (time.monotonic() - started)
+                    left = timeout_s if extend else timeout_s - (time.monotonic() - started)
                     if left <= 0:
                         raise subprocess.TimeoutExpired(argv, timeout_s)
                     proc = _spawn(env, left)
@@ -1888,8 +1922,7 @@ def select_default_engine() -> str:
 __all__ = [
     "OmniVoiceGGUFBackend",  # noqa: F822 - built on first access by __getattr__ above
     "select_default_engine",
-    "_allowed_quant_filenames",
-    "_load_quant_map",
-    "_platform_slug",
-    "_binary_path",
+    "BACKEND_ENV", "DEVICE_ENV",
+    "_allowed_quant_filenames", "_load_quant_map",
+    "_platform_slug", "_binary_path",
 ]

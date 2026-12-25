@@ -114,27 +114,40 @@ async def separate_vocals(track: str, workdir: str, *, offline: bool = False) ->
     Demucs' Hugging Face loader on its local cache (it falls back to the
     legacy torch hub checkpoint), for callers that have checked one is there.
     """
+    stems = await _demucs_stems(track, workdir, offline=offline, vocals_only=True)
+    return (stems[0], stems[1]) if stems else None
+
+
+async def separate_four_stems(track: str, workdir: str) -> "tuple[str, ...] | None":
+    """Split a recording with the already installed htdemucs checkpoint."""
+    return await _demucs_stems(track, workdir, offline=True, vocals_only=False)
+
+
+async def _demucs_stems(
+    track: str, workdir: str, *, offline: bool, vocals_only: bool
+) -> "tuple[str, ...] | None":
+    options = ["--two-stems", "vocals"] if vocals_only else []
+    names = ("vocals", "no_vocals") if vocals_only else ("vocals", "drums", "bass", "other")
     if not separation_available():
         return None
     from services.model_manager import get_best_device
 
     try:
         rc, err = await _ffmpeg(
-            [sys.executable, "-m", "demucs.separate", "--two-stems", "vocals", "-n", "htdemucs",
+            [sys.executable, "-m", "demucs.separate", *options, "-n", "htdemucs",
              "-d", get_best_device(), track, "-o", workdir],
             timeout=1800.0,
             env={**os.environ, "HF_HUB_OFFLINE": "1"} if offline else None,
         )
     except asyncio.TimeoutError:
-        logger.warning("Demucs timed out on a voice-swap soundtrack; converting the whole track")
+        logger.warning("Demucs timed out")
         return None
     stem_dir = os.path.join(workdir, "htdemucs", os.path.splitext(os.path.basename(track))[0])
-    vocals = os.path.join(stem_dir, "vocals.wav")
-    background = os.path.join(stem_dir, "no_vocals.wav")
-    if rc != 0 or not (os.path.isfile(vocals) and os.path.isfile(background)):
-        logger.warning("Demucs failed on a voice-swap soundtrack (rc=%s); converting the whole track", rc)
+    stems = tuple(os.path.join(stem_dir, f"{name}.wav") for name in names)
+    if rc != 0 or not all(os.path.isfile(path) and os.path.getsize(path) for path in stems):
+        logger.warning("Demucs failed to produce all requested stems (rc=%s)", rc)
         return None
-    return vocals, background
+    return stems
 
 
 async def mix_background(voice_wav: str, background_wav: str, out_wav: str) -> bool:

@@ -663,3 +663,86 @@ def test_classic_transcript_less_clone_carries_a_localizable_code(
     detail = res.json()["detail"]
     assert detail["code"] == "reference_transcript_required"
     assert detail["message"] == REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE
+
+
+def test_checked_whole_file_reports_quality_without_changing_stream_protocol(
+    client, monkeypatch, no_omnivoice_model
+):
+    from services.narration_check import NarrationCheck
+
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", _make_deterministic_engine())
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "hello")
+    data = {"text": "hello", "engine": "stream-fake", "verify_speech": "true"}
+    result = client.post("/generate", data=data)
+    assert result.status_code == 200
+    report = json.loads(result.headers["X-Speech-Review"])
+    assert report["checked"] == 1
+    assert report["voice_checked"] == 0
+    assert "examples" not in report
+    assert client.post("/generate", data={**data, "stream": "true"}).status_code == 422
+
+
+def test_whole_file_review_gets_a_separate_execution_allowance(client, monkeypatch, no_omnivoice_model):
+    from core.generate_budget import SPEECH_REVIEW_BUDGET_MULTIPLIER
+    from services import gpu_gateway, model_manager
+    from services.narration_check import NarrationCheck
+
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", _make_deterministic_engine())
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: "hello")
+    monkeypatch.setattr(model_manager, "generate_timeout_s", lambda *a, **kw: 600.0)
+    actual = gpu_gateway.run
+    budgets = []
+
+    async def capture(*, local, **kwargs):
+        if local.what == "TTS generate":
+            budgets.append(local.timeout)
+        return await actual(local=local, **kwargs)
+
+    monkeypatch.setattr(gpu_gateway, "run", capture)
+    data = {"text": "hello", "engine": "stream-fake"}
+    assert client.post("/generate", data=data).status_code == 200
+    checked = client.post("/generate", data={**data, "verify_speech": "true"})
+    assert checked.status_code == 200
+    assert budgets == [600.0, 600.0 * SPEECH_REVIEW_BUDGET_MULTIPLIER]
+
+
+def test_review_compares_aligned_words_across_phoneme_chunks_and_delivery_tags(client, monkeypatch, no_omnivoice_model):
+    from services import pronunciation
+    from services.narration_check import NarrationCheck
+
+    engine = _make_deterministic_engine()
+    engine.phoneme_formats = ("cmu",)
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", engine)
+    monkeypatch.setattr(pronunciation, "load_entries_from_db", lambda: [
+        {"id": name, "term": name, "replacement": "B EY1 S", "type": "cmu", "language": "*", "enabled": 1}
+        for name in ("base", "bass")
+    ])
+    heard = iter(["base.", "bass.", "base."])
+    monkeypatch.setattr(NarrationCheck, "_listen", lambda *_: next(heard))
+    result = client.post("/generate", data={
+        "text": "base. bass. [pause 100ms] [laughs] base.", "engine": "stream-fake",
+        "verify_speech": "true", "max_chunk_chars": "20", "effect_preset": "raw",
+    })
+    assert result.status_code == 200, result.text[:1000]
+    assert [call[0].strip() for call in engine.calls] == ["[B EY1 S].", "[B EY1 S].", "[laughs] [B EY1 S]."]
+    report = json.loads(result.headers["X-Speech-Review"])
+    assert report["checked"] == 3
+    assert report["flagged"] == 0
+    assert report["quality"] == 100
+
+
+@pytest.mark.parametrize("fail_exception,handled", [(None, False), ("expected", True)])
+def test_stream_error_frame_marks_expected_outcomes(
+    client, monkeypatch, no_omnivoice_model, fail_exception, handled
+):
+    """The renderer skips its own report only when the frame says so."""
+    from omnivoice.utils.audio import ExpectedInputError
+
+    fake = _make_deterministic_engine(
+        fail_on_call=1, fail_exception=ExpectedInputError if fail_exception else None
+    )
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", fake)
+
+    error = _stream_events(client, {"text": "Hello there.", "engine": "stream-fake"})[-1][0]
+    assert error["type"] == "error"
+    assert error.get("diagnostic_handled", False) is handled

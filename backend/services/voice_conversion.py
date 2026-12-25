@@ -58,6 +58,7 @@ async def resolve_voice_conversion_backend():
     from services import tts_backend as tb
     from services.engine_routing import runtime_compute_profile_async
 
+    # runner-agnostic on purpose: drops the preferred engine from the candidate list; omnivoice is never one; generation routes map it with effective_engine_id().
     active = tb.active_backend_id()
     candidates = tb.voice_conversion_engine_ids()
     if active in candidates:
@@ -117,10 +118,13 @@ def split_audio(audio: np.ndarray, sr: int, max_s: float) -> list[tuple[int, int
 
 
 async def decode_mono(path: str, sr: int, *, max_s: Optional[float] = None) -> np.ndarray:
-    """Decode any audio ffmpeg reads into mono float32 at ``sr``."""
-    from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
+    """Decode supported local media into mono float32 at ``sr``."""
+    from services.ffmpeg_utils import UPLOAD_FORMATS, find_ffmpeg, run_ffmpeg
 
-    cmd = [find_ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-i", path]
+    cmd = [
+        find_ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin",
+        "-format_whitelist", UPLOAD_FORMATS, "-i", path,
+    ]
     if max_s is not None:
         cmd += ["-t", f"{max_s:.3f}"]
     cmd += ["-vn", "-ac", "1", "-ar", str(sr), "-f", "f32le", "pipe:1"]

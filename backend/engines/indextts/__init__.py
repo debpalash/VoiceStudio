@@ -300,6 +300,10 @@ class IndexTTS2Backend(SubprocessBackend):
     # ``description → emo_text`` without the sidecar knowing what
     # ``description`` means.
 
+    def model_folder(self) -> "str | None":
+        repo = os.environ.get("OMNIVOICE_INDEXTTS_DIR")
+        return os.path.join(repo, "checkpoints") if repo else None
+
     def generate(self, text: str, **kw) -> "torch.Tensor":
         """Synthesize cloned speech with resolved emotion, duration and seed controls."""
         checked_language = self._check_language(kw.get("language"))

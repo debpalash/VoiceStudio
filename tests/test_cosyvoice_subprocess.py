@@ -275,7 +275,7 @@ _ADVISORY_FLOORS = {
     "modelscope": "1.27.0",
     "onnx": "1.21.0",
     "protobuf": "5.29.6",
-    "transformers": "5.10.0",
+    "transformers": "5.25.0",
 }
 
 
@@ -316,8 +316,14 @@ def test_managed_install_probes_late_imports_and_restores_dependencies():
         assert dependency in reqs
     assert 'cosyvoice.dataset.processor' in spec.probe_code
     assert 'matcha.utils' in spec.probe_code
-    assert '{checkout}/third_party/PyWorld' in spec.install_args
-    assert spec.install_revision == 'rocm-routing-v5'
+    # Windows x64 has an upstream wheel; its source build needs a Visual Studio
+    # that setuptools often cannot find (#4853).
+    assert sidecar_install._pyworld_install_args('win32', 'AMD64') == ('pyworld==0.3.5', '--only-binary', 'pyworld')
+    for host in (('win32', 'ARM64'), ('linux', 'x86_64'), ('darwin', 'arm64')):
+        assert sidecar_install._pyworld_install_args(*host) == ('{checkout}/third_party/PyWorld',)
+    assert spec.install_args[2:] == sidecar_install._pyworld_install_args()
+    assert spec.install_revision == 'python311-v6'
+    assert spec.venv_args == ('--python', '3.11') and spec.compatible_python == ('3.11',)
     sources = {source.path: source for source in spec.extra_sources}
     assert sources['third_party/PyWorld'].revision == 'f31ad88d543fdaebbda2d0c9a5e4d4f991ae0b6c'
     assert sources['third_party/PyWorld/lib/World'].revision == 'd625e7608ca23a870018f01e7c562ac683d9847f'
@@ -398,6 +404,7 @@ def test_load_preserves_legacy_non_qwen_checkout(monkeypatch, tmp_path):
 # completion marker and never receive the change.
 _REQUIREMENTS_BY_REVISION = {
     "security-floors-v3": "10d15c52b78ae41cfd040880f97a3b9b71c2fa2dab9893bceb982fc46b72d9dd",
+    "python311-v6": "4c62835582b1746281c632b57c7e89e139c8643ec77c1054d4a930b81be38b28",
     "rocm-routing-v5": "eb92a6a6dc01fc02e46c72654f91c33169d77824c8e88d468a6003d09b6bfc80",
     "security-floors-v4": "607deac39c6ee97e595d05426af10e87070b4b52a3df2ad809d71e20d5058658",
 }
@@ -474,3 +481,31 @@ def test_the_sidecar_class_sends_a_convert_op(monkeypatch):
     # The in-process scaffold and every other engine keep re-speaking.
     assert CosyVoiceBackend.supports_voice_conversion is False
     assert TTSBackend.supports_voice_conversion is False
+
+
+@pytest.mark.parametrize("changed_while_loading", [False, True])
+def test_the_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_while_loading):
+    """Finished dub lines are kept after a crash only when this proof matches."""
+    from core.model_fingerprint import model_proof
+    from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend
+
+    sidecar, checkout = _load_sidecar(monkeypatch, tmp_path, [])
+    folder = checkout / "pretrained_models" / "Fun-CosyVoice3-0.5B"
+    weights = folder / "llm.pt"
+    weights.write_bytes(b"weights")
+    cli = sys.modules["cosyvoice.cli.cosyvoice"]
+    real_load = cli.AutoModel
+
+    def load(**kwargs):
+        if changed_while_loading:
+            weights.write_bytes(b"replaced during the load")
+        return real_load(**kwargs)
+
+    monkeypatch.setattr(cli, "AutoModel", load)
+    out = io.BytesIO()
+    sidecar._handle_synthesize({"text": "hello"}, out)
+
+    assert _frames(out)[-1]["model_proof"] == ({} if changed_while_loading else model_proof(str(folder)))
+    assert CosyVoiceSubprocessBackend.model_folder(CosyVoiceSubprocessBackend) == str(folder)
+    clip = checkout.joinpath(*sidecar._DEFAULT_PROMPT_CLIP)
+    assert CosyVoiceSubprocessBackend.default_reference(CosyVoiceSubprocessBackend) == str(clip)

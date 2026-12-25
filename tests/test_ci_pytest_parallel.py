@@ -26,10 +26,13 @@ def test_parallel_flag_requires_the_declared_plugin():
     assert declared or not uses_parallel, "ci.yml uses -n but pytest-xdist is not in the dev dependency group"
 
 
-def test_backend_suite_stays_serial_until_its_order_dependence_is_fixed():
+def test_parallel_backend_suite_keeps_each_file_on_one_worker():
+    """test_shutdown_state_isolation.py checks what its previous test left behind."""
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    line = next(l for l in workflow.splitlines() if "pytest backend/tests/" in l)
-    assert " -n " not in line
+    lines = [l for l in workflow.splitlines() if "run:" in l and "pytest backend/tests/" in l]
+    assert lines
+    for line in lines:
+        assert " -n " not in line or "--dist loadfile" in line
 
 
 def test_python_suite_installs_electron_dependencies_before_packaging_tests():

@@ -65,6 +65,7 @@ class PocketTTSBackend(SubprocessBackend):
     """Kyutai PocketTTS in a killable, CPU-only sidecar process."""
 
     id = "pockettts"
+    honours_speed = False  # generate() never reads speed
     requires_hf_auth = True
     display_name = "PocketTTS (Kyutai, 6 langs, CPU-only, MIT/CC-BY-4.0)"
     # The sidecar protocol carries no quality knobs — explicit values 400 (#3654).

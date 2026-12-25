@@ -72,12 +72,50 @@ let revision = 0;
 const listeners = new Set<() => void>();
 let bridgeUnsubscribe: (() => void) | null = null;
 
+// An install can log hundreds of lines a second, and each one arrives as a full
+// status. Redrawing for every line left the screen up to half a minute behind.
+const LOG_REDRAW_MS = 100;
+let lastNotified = Number.NEGATIVE_INFINITY;
+let pendingNotify: ReturnType<typeof setTimeout> | null = null;
+
+function notifyListeners(): void {
+  if (pendingNotify !== null) clearTimeout(pendingNotify);
+  pendingNotify = null;
+  lastNotified = performance.now();
+  for (const listener of listeners) listener();
+}
+
+/**
+ * Whether only the log moved on, with the clock and progress counters that follow
+ * it. A line can repeat the last one, so its text cannot decide.
+ */
+function addsOnlyLogLines(before: BackendStatus, after: BackendStatus): boolean {
+  const rest = ({
+    logTail: _log,
+    elapsedMs: _elapsed,
+    setupProgress: _progress,
+    ...others
+  }: BackendStatus) => JSON.stringify(others);
+  return (
+    after.logTail.length > 0 &&
+    // A log that shrank or a clock that moved back belongs to a new run.
+    after.logTail.length >= before.logTail.length &&
+    after.elapsedMs >= before.elapsedMs &&
+    rest(before) === rest(after)
+  );
+}
+
 function publish(status: BackendStatus): void {
+  const logOnly = addsOnlyLogLines(current, status);
   revision++;
   current = status;
   noteBackendStage(status.stage);
   if (nativeBackend) onlineManager.setOnline(backendRequestsAvailable());
-  for (const listener of listeners) listener();
+  // Any other change shows at once; log lines share a redraw, which always reads
+  // the newest status.
+  const wait = lastNotified + LOG_REDRAW_MS - performance.now();
+  if (!logOnly || wait <= 0) notifyListeners();
+  else pendingNotify ??= setTimeout(notifyListeners, wait);
 }
 
 export function getBackendStatusSnapshot(): BackendStatus {
@@ -105,6 +143,8 @@ export function subscribeBackendStatus(listener: () => void): () => void {
     if (listeners.size === 0 && bridgeUnsubscribe) {
       bridgeUnsubscribe();
       bridgeUnsubscribe = null;
+      if (pendingNotify !== null) clearTimeout(pendingNotify);
+      pendingNotify = null;
       revision++;
     }
   };

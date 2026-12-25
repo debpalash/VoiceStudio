@@ -96,7 +96,8 @@ while True:
         sr = 24000
         pcm = array.array("h", (int(32767 * math.sin(2 * math.pi * 440 * i / sr)) for i in range(sr)))
         _send({"op": "audio", "audio_pcm_b64": base64.b64encode(pcm.tobytes()).decode(),
-               "sample_rate": sr, "n_samples": sr})
+               "sample_rate": sr, "n_samples": sr,
+               **({"model_proof": {"folder": "/m", "digest": "d"}} if t.startswith("PROOF") else {})})
     else:
         _send({"op": "error", "stage": "dispatch", "message": "unknown op %r" % op})
 '''
@@ -1265,3 +1266,92 @@ def test_timeout_quarantine_does_not_clear_or_kill_replacement():
         original.wait.side_effect = None
         backend._proc = None
         backend.shutdown()
+
+
+def test_model_proof_belongs_to_the_process_that_spoke(monkeypatch, stub_sidecar):
+    """A restarted sidecar may load other files, so an old proof must not outlive it."""
+    _use_stub(monkeypatch, stub_sidecar)
+    backend = OmniVoiceSubprocessBackend()
+    try:
+        assert backend.loaded_model_proof() is None
+        backend.generate("PROOF please")
+        assert backend.loaded_model_proof() == {"folder": "/m", "digest": "d"}
+        backend.generate("no proof in this reply")
+        assert backend.loaded_model_proof() == {}
+        earlier = backend.last_model_proof
+        backend.generate("PROOF again")
+        backend.shutdown()
+        # Speech made since then keeps its proof; older speech says nothing
+        # about what the next process will load.
+        assert backend.loaded_model_proof(earlier) == {"folder": "/m", "digest": "d"}
+        assert backend.loaded_model_proof(backend.last_model_proof) is None
+    finally:
+        backend.shutdown()
+
+
+def test_model_proof_is_recorded_before_the_next_request_can_start(monkeypatch, stub_sidecar):
+    """Outside the lock, a delayed older reply could replace a newer proof."""
+    held = []
+
+    class Watched(OmniVoiceSubprocessBackend):
+        def __setattr__(self, name, value):
+            if name == "last_model_proof" and value is not None:
+                held.append(self._lock.locked())
+            super().__setattr__(name, value)
+
+    _use_stub(monkeypatch, stub_sidecar)
+    backend = Watched()
+    try:
+        backend.generate("PROOF please")
+        assert held == [True]
+    finally:
+        backend.shutdown()
+
+
+@pytest.mark.parametrize("changed_while_loading", [False, True])
+def test_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_while_loading):
+    import contextlib
+    import io
+    import types
+
+    from core.model_fingerprint import fingerprint_digest, tree_fingerprint
+    from engines.omnivoice_subprocess import main as sidecar
+    from services import model_manager, omnivoice_checkpoint
+
+    (tmp_path / "audio_tokenizer").mkdir()
+    weights = tmp_path / "model.safetensors"
+    weights.write_bytes(b"weights")
+
+    class Model:
+        sampling_rate = 24000
+
+        @classmethod
+        def from_pretrained(cls, *_a, **_kw):
+            if changed_while_loading:
+                weights.write_bytes(b"replaced during the load")
+            return cls()
+
+        def generate(self, **_kw):
+            return [None]
+
+    sent = []
+    monkeypatch.setattr(sidecar, "_model", None)
+    monkeypatch.setattr(sidecar, "_loaded_proof", {})
+    monkeypatch.setattr(sidecar, "_send", lambda _stream, frame: sent.append(frame))
+    monkeypatch.setattr(sidecar, "_prefetch_weights", lambda *_: None)
+    monkeypatch.setattr(sidecar, "_skip_unused_heavy_imports", contextlib.nullcontext)
+    monkeypatch.setattr(sidecar, "_tensor_to_pcm_b64", lambda *_: ("", 24000, 0))
+    monkeypatch.setattr(model_manager, "_lazy_omnivoice", lambda: Model)
+    monkeypatch.setattr(model_manager, "_lazy_torch", lambda: types.SimpleNamespace(float32=0, float16=0, bfloat16=0))
+    monkeypatch.setattr(model_manager, "get_best_device", lambda: "cpu")
+    monkeypatch.setattr(model_manager, "should_preload_tts_asr", lambda: False)
+    monkeypatch.setattr(model_manager, "resolve_omnivoice_checkpoint", lambda: str(tmp_path))
+    monkeypatch.setattr(omnivoice_checkpoint, "omnivoice_asr_pin_kwargs", dict)
+
+    sidecar._handle_synthesize({"text": "hello"}, io.BytesIO())
+
+    folder = os.path.realpath(tmp_path)
+    expected = {} if changed_while_loading else {
+        "folder": folder, "digest": fingerprint_digest(tree_fingerprint(folder)),
+    }
+    assert sent[-1]["op"] == "audio" and sent[-1]["model_proof"] == expected

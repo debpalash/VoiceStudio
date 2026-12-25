@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 import uuid
 import time
 import random
@@ -8,15 +9,16 @@ import asyncio
 import tempfile
 import contextlib
 import logging
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 import weakref
 
+from core.client_disconnect import ClientGone, NoResponse, run_while_connected
 from core.upload_copy import copy_upload
 from core.render_trace import timed as _render_timed
 import threading
 import traceback
 from pathlib import Path
-from typing import Annotated, Optional, Literal
+from typing import Annotated, Iterable, Optional, Literal
 from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Depends, Request, Query
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
@@ -46,6 +48,7 @@ from services.reference_transcript import (
 )
 from services.binary_preflight import InvalidBinaryError
 from services.model_acceptance import ModelLicenceNotAccepted
+from services.mlx_batch_broker import BrokerQueueFull, executor_for as _broker_executor_for
 from core import event_bus
 from core.failure import ReferenceTranscriptRequiredError
 from core.render_trace import call as trace_call
@@ -270,10 +273,11 @@ def _ref_upload_suffix(filename: Optional[str]) -> str:
 
 
 class _TempReferenceLease:
-    """Delete a request-owned reference once every abandoned reader drains."""
+    """Release request-owned references once every abandoned reader drains."""
 
-    def __init__(self, path: str):
+    def __init__(self, path: str | None, *, on_cleanup=None):
         self.path = path
+        self._on_cleanup = on_cleanup
         self._lock = threading.Lock()
         self._active = 0
         self._request_done = False
@@ -307,8 +311,7 @@ class _TempReferenceLease:
                 self._deleted = True
                 delete = True
         if delete:
-            with contextlib.suppress(OSError):
-                os.remove(self.path)
+            self._cleanup()
 
     def finish_request(self) -> None:
         delete = False
@@ -318,8 +321,15 @@ class _TempReferenceLease:
                 self._deleted = True
                 delete = True
         if delete:
+            self._cleanup()
+
+
+    def _cleanup(self):
+        if self.path:
             with contextlib.suppress(OSError):
                 os.remove(self.path)
+        if self._on_cleanup:
+            self._on_cleanup()
 
 
 async def _run_with_reference_lease(lease, factory):
@@ -461,6 +471,9 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
       ``ref_audio``, so re-rendering a saved voice there would silently use
       a preset voice instead.
 
+    An engine that can't clone is never told to: the message points at its
+    preset voices instead.
+
     Plain preset-voice TTS (no reference, no description) stays allowed, and
     a model-dependent ``supports_cloning`` property is judged by the loaded
     model later, not here. Refusing before any model load turns both into an
@@ -488,14 +501,20 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
             design_profile = cond["kind"] == "design"
             designing = designing or design_profile
     name = getattr(backend_cls, "display_name", None) or getattr(backend_cls, "id", "This engine")
+    # What a preset-voice engine can do instead, on the same engine (#4907).
+    pick_preset = (
+        "Pick one of its voices in the preset voice picker"
+        if preset_voices_of(backend_cls) else None
+    )
     if reference:
         if getattr(backend_cls, "supports_cloning", True) is False:
-            return (
-                f"{name} can't use reference audio: it only speaks with its own "
-                "preset voices, so it can't render this voice from its sample. "
-                "Choose an engine that supports voice cloning (for example "
-                "OmniVoice)."
-            )
+            other = "an engine that supports voice cloning (for example OmniVoice)"
+            if pick_preset:
+                return (
+                    f"{name} can't use reference audio: it speaks only with its "
+                    f"built-in preset voices. {pick_preset}, or choose {other}."
+                )
+            return f"{name} can't use reference audio. Choose {other}."
         # Model-dependent engines (MLX-Audio) expose ``supports_cloning`` as
         # a property: judge the model the request would load, before any
         # synthesis, so a saved profile is never silently dropped for a
@@ -529,6 +548,15 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
             return None
         if getattr(backend_cls, "id", None) == "qwen3-tts":
             return "This CustomVoice checkpoint cannot apply a delivery direction. Clear the direction or use the 1.7B checkpoint."
+    if getattr(backend_cls, "supports_cloning", True) is False:
+        design = "choose an engine that supports Voice Design (for example OmniVoice)"
+        if pick_preset:
+            return (
+                f"{name} can't design a voice from a description: it speaks only "
+                f"with its built-in preset voices. {pick_preset} and clear the "
+                f"voice description, or {design}."
+            )
+        return f"{name} can't design a voice from a description. {design[0].upper()}{design[1:]}."
     return (
         f"{name} can't design a voice from a description: it needs a reference "
         "clip for the timbre. Choose an engine that supports Voice Design "
@@ -1196,13 +1224,17 @@ def _abandoned_render_refusal() -> HTTPException:
 def _oom_friendly_reraise(e):
     """Best-effort cache flush + the user-facing OOM hint shared by both
     inference paths."""
-    # Neither is an engine fault: the pool is full, or an abandoned render
-    # still holds the compile thread (#4705). Each has its own owned reply.
-    # By name too: model_manager can load under two module names (two classes).
+    # Not an engine fault: the pool is full, the MLX runner's queue is full, or
+    # an abandoned render still holds the compile thread (#4705). Each has its
+    # own owned reply. By name too: model_manager can load under two module
+    # names (two classes).
     from core.failure import is_compiled_inference_abandoned
 
-    if isinstance(e, GpuPoolBusyError) or is_compiled_inference_abandoned(e):
+    if isinstance(e, (GpuPoolBusyError, BrokerQueueFull)) or is_compiled_inference_abandoned(e):
         raise e
+    from services.inference_cancellation import InferenceCancelled
+    if isinstance(e, InferenceCancelled):
+        raise e  # stopped on request, not an engine failure
 
     import gc
     from services.model_manager import release_device_cache
@@ -1464,6 +1496,7 @@ def _generate_timeout_s(
     min_vram_gb=0.0,
     hardware_family=None,
     vram_gb=None,
+    verify_speech=False,
 ) -> float:
     """Wall-clock budget for one generate, scaled to the request.
 
@@ -1477,8 +1510,10 @@ def _generate_timeout_s(
     budgeted as fast hardware (#1804) — the same figure the dispatch already
     hands the guard so a timeout message can name the card (#1226/#1222).
     """
+    from core.generate_budget import speech_review_budget_s
     from services.model_manager import generate_timeout_s
-    return generate_timeout_s(
+
+    budget = generate_timeout_s(
         text,
         engine=engine,
         execution_device=execution_device,
@@ -1486,6 +1521,7 @@ def _generate_timeout_s(
         hardware_family=hardware_family,
         vram_gb=vram_gb,
     )
+    return speech_review_budget_s(budget) if verify_speech else budget
 
 
 def _run_inference(
@@ -1494,7 +1530,7 @@ def _run_inference(
     postprocess_output, layer_penalty_factor, position_temperature,
     class_temperature, used_seed, effect_preset="broadcast",
     max_chunk_chars=None, crossfade_ms=None, *, dropped_sink=None,
-    joins=None,
+    joins=None, review=None,
 ):
     import torch
     try:
@@ -1521,13 +1557,26 @@ def _run_inference(
                 postprocess_output=postprocess_output, **kwargs
             )
 
+        def render(chunk, length, pace=speed):
+            def generate(seed):
+                seed_engine_call(seed)
+                return _gen(chunk, length, pace)[0]
+
+            if review is None:
+                return retry_empty_take(_gen(chunk, length, pace)[0],
+                                        lambda: generate(next_seed(used_seed)),
+                                        voice_is_fixed=bool(ref_audio_path))
+            return review.render(chunk, sr, ref_audio_path, used_seed, pace, recovering_generate(
+                generate, used_seed, voice_is_fixed=bool(ref_audio_path)))
+
         # Inline [pause Nms] markers (issue #276), SSML-lite tags and the
         # opt-in paragraph gaps: split the text and stitch silence
         # between independently-synthesized spans. Plain text with default
         # joins takes the unchanged single-shot path below.
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
-            concatenate_audio_chunks, split_text_into_chunks,
+            concatenate_audio_chunks, next_seed, recovering_generate,
+            retry_empty_take, split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
@@ -1541,7 +1590,7 @@ def _run_inference(
                 # span and chunk restarts from the take's seed (#3730).
                 seed_engine_call(used_seed)
                 span_duration = _span_duration(segments, duration, chunk_index, speed_factor)
-                return _gen(span_text, span_duration, _span_speed(speed, speed_factor))[0]
+                return render(span_text, span_duration, _span_speed(speed, speed_factor))
             audio_out = _render_with_pauses(
                 _gen_span, segments, sr, trim_spans=trim_spans,
                 max_chunk_chars=_max_chars, crossfade_ms=_xfade_ms, dropped_sink=dropped_sink,
@@ -1558,13 +1607,13 @@ def _run_inference(
                     # One take, one voice: each chunk restarts from the take's
                     # seed instead of an advancing one (#3730).
                     seed_engine_call(used_seed)
-                    parts.append(_gen(chunk_text, None)[0])
+                    parts.append(render(chunk_text, None))
                     _note_generate_progress()
                 audio_out = concatenate_audio_chunks(parts, sr, _xfade_ms,
                                                      texts=text_chunks,
                                                      sink=dropped_sink)
             else:
-                audio_out = _gen(text, duration)[0]
+                audio_out = render(text, duration)
 
         # Apply DSP effect preset. The VoiceStudio model never masters its own
         # output, so mastering always runs here (unchanged behavior).
@@ -1596,7 +1645,7 @@ def _run_backend_inference(
     max_chunk_chars=None, crossfade_ms=None, *, t_shift=None,
     layer_penalty_factor=None, position_temperature=None,
     class_temperature=None, dropped_sink=None, preset_voice=None,
-    emotion_kwargs=None, joins=None,
+    emotion_kwargs=None, joins=None, review=None, blend_kwargs=None,
 ):
     """Engine-aware twin of :func:`_run_inference` (issue #312).
 
@@ -1607,7 +1656,7 @@ def _run_backend_inference(
     narrower protocol unchanged.
     """
     import torch
-    from services.tts_backend import seed_engine_call
+    from services.tts_backend import seed_engine_call, speaks_in_default_voice
     try:
         if used_seed is not None:
             torch.manual_seed(used_seed)
@@ -1624,6 +1673,8 @@ def _run_backend_inference(
             gen_kwargs["voice"] = preset_voice
         if emotion_kwargs and (getattr(backend, "supports_emotion", False) or getattr(backend, "emotion_presets", ())):
             gen_kwargs.update(emotion_kwargs)
+        if blend_kwargs:
+            gen_kwargs.update(blend_kwargs)
         native_proxy = bool(
             getattr(backend, "supports_native_omnivoice_controls", False)
         )
@@ -1642,24 +1693,30 @@ def _run_backend_inference(
         # opt-in gaps work for every engine — the silence stitching is model-free.
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
-            concatenate_audio_chunks, split_text_into_chunks,
+            concatenate_audio_chunks, recovering_generate,
+            split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
         segments, has_pause, trim_spans = _plan_generate(
             text, joins, effect_preset, duration, _max_chars)
 
+        def render(chunk, length, pace=speed):
+            def generate(seed):
+                params = {**gen_kwargs, **seed_engine_call(seed, backend), "speed": pace}
+                return trace_call("synthesis", backend.generate, chunk, duration=length, **params)
+
+            attempt = recovering_generate(
+                generate, used_seed, voice_is_fixed=bool(
+                    ref_audio_path or preset_voice or blend_kwargs or speaks_in_default_voice(backend)))
+            if review is None:
+                return attempt(used_seed)
+            return review.render(chunk, sr, None if blend_kwargs else ref_audio_path, used_seed, pace, attempt)
+
         if has_pause:
             def _gen_span(span_text, chunk_index=None, speed_factor=None):
-                # An explicit overall `duration` can't be split across spans, so
-                # it only applies to a take that is one unsplit span. Every
-                # span and chunk gets the take's seed, forwarded to engines
-                # that accept one on every call, not only the first (#3730).
-                span_kwargs = {**gen_kwargs, **seed_engine_call(used_seed, backend)}
-                span_kwargs["speed"] = _span_speed(speed, speed_factor)
                 span_duration = _span_duration(segments, duration, chunk_index, speed_factor)
-                return trace_call("synthesis", backend.generate, span_text,
-                                  duration=span_duration, **span_kwargs)
+                return render(span_text, span_duration, _span_speed(speed, speed_factor))
             audio_out = _render_with_pauses(
                 _gen_span, segments, sr, trim_spans=trim_spans,
                 max_chunk_chars=_max_chars, crossfade_ms=_xfade_ms, dropped_sink=dropped_sink,
@@ -1671,17 +1728,13 @@ def _run_backend_inference(
             if len(text_chunks) > 1:
                 parts = []
                 for chunk_text in text_chunks:
-                    chunk_kwargs = {**gen_kwargs, **seed_engine_call(used_seed, backend)}
-                    parts.append(trace_call("synthesis", backend.generate,
-                        chunk_text, duration=None, **chunk_kwargs
-                    ))
+                    parts.append(render(chunk_text, None))
                     _note_generate_progress()
                 audio_out = concatenate_audio_chunks(parts, sr, _xfade_ms,
                                                      texts=text_chunks,
                                                      sink=dropped_sink)
             else:
-                gen_kwargs.update(seed_engine_call(used_seed, backend))
-                audio_out = trace_call("synthesis", backend.generate, text, duration=duration, **gen_kwargs)
+                audio_out = render(text, duration)
 
         return _apply_effect_chain(
             audio_out, sr, effect_preset,
@@ -2151,6 +2204,7 @@ async def generate_speech(
     class_temperature: Optional[float] = Form(None),
     # IndexTTS2 cloning: emotion timbre is independent of the speaker reference.
     # Optional; existing engines and requests retain their previous behavior.
+    emo_profile_id: Optional[str] = Form(None, max_length=128),
     emo_text: Optional[str] = Form(None, max_length=500),
     emo_alpha: Optional[float] = Form(None, ge=0.0, le=1.0),
     emo_vector: Optional[str] = Form(None),
@@ -2158,6 +2212,8 @@ async def generate_speech(
     # exactly as the full render applies it; ignored by engines without emotion.
     emotion: Optional[str] = Form(None, max_length=200),
     profile_id: Optional[str] = Form(None),
+    blend_profile_id: Optional[str] = Form(None, max_length=128),
+    blend_weight: Optional[float] = Form(None, gt=0, lt=1),
     seed: Optional[int] = Form(None),
     effect_preset: str = Form("broadcast"),
     wav_bits: Literal["16", "24", "32"] = Form("16"),
@@ -2180,6 +2236,7 @@ async def generate_speech(
     # OMNIVOICE_PRONUNCIATION env var can disable it for power users. Omitting it
     # with an empty dictionary is byte-identical to legacy behavior.
     pronounce: bool = Form(True),
+    spell_initialisms: bool = Form(False),
     # Streaming preview: when true, the response is application/x-ndjson —
     # one JSON event per line ("start" → N × "chunk" (base64 PCM16 preview of
     # each text chunk, playable the moment it arrives) → "done" with the saved
@@ -2188,6 +2245,8 @@ async def generate_speech(
     # classic flow, so streaming is purely a delivery channel — engine-agnostic
     # (text-level chunking, no per-engine token streaming).
     stream: bool = Form(False),
+    verify_speech: bool = Form(False),
+    request: Request = None,
 ):
     """Generate a voice take through the selected TTS engine.
 
@@ -2195,6 +2254,8 @@ async def generate_speech(
     resolve saved voice references, and send the same controls through
     classic WAV and streaming generation.
     """
+    if stream and verify_speech is True:
+        raise HTTPException(status_code=422, detail="Speech review requires whole-file generation.")
     # #502: NFC-normalize the input text so decomposed (NFD) diacritics — common
     # in pasted Vietnamese and other Latin-with-marks text — are composed to the
     # single codepoints the tokenizer/model expect, instead of base-letter +
@@ -2223,7 +2284,11 @@ async def generate_speech(
         OmniVoiceBackend, _mask_hf_tokens, active_backend_id, get_backend_class,
     )
 
-    engine_id = engine or active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    # With the MLX runner chosen, `omnivoice` is served by `omnivoice-mlx`
+    # (no-op for any other id and for the default PyTorch runner).
+    engine_id = effective_engine_id(engine or active_backend_id())
     from services.performance_profiles import tts_defaults
 
     sampling_defaults = tts_defaults(engine_id)
@@ -2248,20 +2313,23 @@ async def generate_speech(
     # without this capability, or send conflicting emotion sources.
     import math
 
+    emo_profile_id = emo_profile_id if isinstance(emo_profile_id, str) else None
     emotion_vector = _parse_emotion_vector(emo_vector)
     emotion_text = (emo_text or "").strip() or None
     if emo_alpha is not None and not math.isfinite(emo_alpha):
         raise HTTPException(status_code=422, detail="Emotion strength must be finite.")
+    if emo_profile_id and (emotion_text or emotion_vector is not None or (emotion or "").strip()):
+        raise HTTPException(status_code=422, detail="Choose a single emotion source.")
     if emotion_text and emotion_vector is not None:
         raise HTTPException(
             status_code=422, detail="Choose an emotion description OR an emotion vector."
         )
     # A line's emotion (#3422) takes the strength just as a description does.
-    if emo_alpha is not None and not emotion_text and not (emotion or "").strip():
+    if emo_alpha is not None and not (emotion_text or emo_profile_id or (emotion or "").strip()):
         raise HTTPException(
-            status_code=422, detail="Emotion strength requires an emotion description."
+            status_code=422, detail="Emotion strength requires a description or recording."
         )
-    if (emotion_text or emotion_vector is not None) and not getattr(
+    if (emo_profile_id or emotion_text or emotion_vector is not None) and not getattr(
         backend_cls, "supports_emotion", False
     ):
         raise HTTPException(
@@ -2275,12 +2343,50 @@ async def generate_speech(
         if not 2 <= num_step <= 64:
             raise HTTPException(status_code=422, detail="Caramel-2 requires 2 to 64 steps.")
         emotion_kwargs.update(best_of=caramel_best_of, schedule=caramel_schedule)
-    if emotion_vector is not None:
+    if emo_profile_id:
+        with db_conn() as conn:
+            source = conn.execute(
+                "SELECT is_locked, locked_audio_path, ref_audio_path FROM voice_profiles WHERE id=?",
+                (emo_profile_id,),
+            ).fetchone()
+        clip = None
+        if source:
+            locked = source["is_locked"] and source["locked_audio_path"]
+            clip = contained_join(VOICES_DIR, locked or source["ref_audio_path"])
+        if not clip or not os.path.isfile(clip):
+            raise HTTPException(status_code=422, detail="Choose a saved voice with a recording.")
+        emotion_kwargs["emo_audio"] = clip
+        if emo_alpha is not None:
+            emotion_kwargs["emo_alpha"] = emo_alpha
+    elif emotion_vector is not None:
         emotion_kwargs["emo_vector"] = emotion_vector
     elif emotion_text:
         emotion_kwargs["emo_text"] = emotion_text
         if emo_alpha is not None:
             emotion_kwargs["emo_alpha"] = emo_alpha
+
+    blend_kwargs = {}
+    if isinstance(blend_profile_id, str) and blend_profile_id:
+        if engine_id != "qwen3-tts" or not getattr(backend_cls, "supports_cloning", False):
+            raise HTTPException(status_code=422, detail="Voice blending requires Qwen3-TTS Base.")
+        if not profile_id or profile_id == blend_profile_id or ref_audio is not None:
+            raise HTTPException(status_code=422, detail="Choose two different saved voices.")
+        if not isinstance(blend_weight, (float, int)) or not math.isfinite(blend_weight) or not 0 < blend_weight < 1:
+            raise HTTPException(status_code=422, detail="Voice blend strength must be between zero and one.")
+        with db_conn() as conn:
+            rows = [conn.execute(
+                "SELECT is_locked, locked_audio_path, ref_audio_path FROM voice_profiles WHERE id=?", (key,),
+            ).fetchone() for key in (profile_id, blend_profile_id)]
+        paths = []
+        for row in rows:
+            path = contained_join(VOICES_DIR, (row["locked_audio_path"] if row["is_locked"] else None)
+                                  or row["ref_audio_path"]) if row else None
+            if not path or not os.path.isfile(path):
+                raise HTTPException(status_code=422, detail="Both saved voices need a recording.")
+            paths.append(path)
+        blend_kwargs = {"blend_ref_audio": paths[1], "blend_weight": float(blend_weight)}
+    elif isinstance(blend_weight, (float, int)):
+        raise HTTPException(status_code=422, detail="Choose a second saved voice to blend.")
 
     # Before any routing, eviction or load, and for remote renders too: the
     # licence is accepted by the user asking for the audio. Raises the 403.
@@ -2366,9 +2472,11 @@ async def generate_speech(
         if not _presets:
             preset_voice = None  # engine has no presets: ignore, like other engine-specific fields
         elif preset_voice not in _presets:
+            # An engine can list hundreds of speakers; show the first few.
+            shown = ", ".join(_presets[:40]) + (", …" if len(_presets) > 40 else "")
             raise HTTPException(
                 status_code=422,
-                detail=f"Unknown preset voice {preset_voice!r}. Valid: {', '.join(_presets)}",
+                detail=f"Unknown preset voice {preset_voice!r}. Valid: {shown}",
             )
 
     # ── Routing gate (#21 — no silent CPU fallback). Computed ONCE per
@@ -2403,7 +2511,13 @@ async def generate_speech(
     if _backend is not None:
         from services import gpu_gateway
         try:
-            await gpu_gateway.prewarm(backend=_backend, engine=engine_id)
+            # A folder of Sherpa-ONNX models loads the one the voice names.
+            await gpu_gateway.prewarm(
+                backend=_backend, engine=engine_id,
+                executor=_broker_executor_for(_backend),
+                request={"voice": preset_voice, "language": language}
+                if engine_id == "sherpa-onnx" else None,
+            )
         # Builtin TimeoutError base, not GpuJobTimeoutError — reload-proof
         # class identity (see the twin catch in openai_compat.py).
         except (TimeoutError, gpu_gateway.ModelLoadTimeout) as exc:
@@ -2431,13 +2545,17 @@ async def generate_speech(
         except Exception as exc:
             if type(exc).__name__ == "ModelLoadInterruptedByShutdown":
                 raise
+            from core import diagnostic_reports
             from core.public_errors import model_load_failure
 
             logger.error("engine model load failed")
             return JSONResponse(
                 status_code=503,
                 content=model_load_failure(engine_id, exc),
-                headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
+                headers={
+                    "Retry-After": "30", "X-OmniVoice-Retryable": "true",
+                    **diagnostic_reports.handled_headers(exc),
+                },
             )
 
     ref_audio_path = None
@@ -2499,127 +2617,151 @@ async def generate_speech(
                 ref_lease = _TempReferenceLease(ref_audio_path)
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
-    # Script markup is never spoken, so it is never part of a transcript (#3062).
-    ref_text = strip_script_markup(ref_text) or None
-    # After the profile settles the voice's instruct, so a direction engine adds
-    # the emotion to it, as the render does.
-    if emotion and emotion.strip():
-        from services.expression import apply_span_emotion
-        instruct = apply_span_emotion(backend_cls, emotion_kwargs, instruct,
-                                      emotion.strip(), emo_alpha)
-
-    # #2281: an engine that picks the best passage of a long clip itself
-    # (OmniVoice) cannot align a whole-clip transcript. A transcript typed on
-    # this request gets the actionable error before any work starts; a missing
-    # one is left missing, because transcribing the full clip here produced
-    # exactly the transcript the engine then rejected — and persisted it.
-    ref_picks_own_passage = False
-    if ref_audio_path:
-        from services.tts_backend import reference_duration_s
-
-        _ref_max = getattr(backend_cls, "max_ref_seconds", None)
-        if getattr(backend_cls, "ref_strategy", None) == "best_window" and _ref_max:
-            # Off the event loop: non-WAV clips decode through ffmpeg.
-            _ref_seconds = await asyncio.to_thread(reference_duration_s, ref_audio_path)
-            ref_picks_own_passage = _ref_seconds is not None and _ref_seconds > _ref_max
-            if ref_picks_own_passage and request_ref_text:
-                from omnivoice.utils.audio import clone_ref_transcript_too_long_message
-
-                if cleanup_ref and ref_lease is not None:
-                    ref_lease.finish_request()
-                raise HTTPException(
-                    status_code=400,
-                    detail=clone_ref_transcript_too_long_message(_ref_seconds),
-                )
-
-    # #308: a transcript-less reference is transcribed with the active ASR
-    # backend (whisperx / faster-whisper / mlx-whisper) instead of the model's
-    # built-in transformers pipeline, which cannot load whisper-large-v3-turbo
-    # on transformers 5.3. On failure ref_text stays None and the model's
-    # installed-only fallback can try without downloading another ASR model.
-    if ref_audio_path and not ref_text and not ref_picks_own_passage:
-        from services.asr_backend import transcribe_reference
-        # Same #730 hang risk as any whisperx transcribe — bound + reset the pool
-        # so a wedged reference transcribe can't brick the backend. This path is
-        # best-effort (transcribe_reference returns None on failure → the model's
-        # built-in ASR fallback), so a timeout degrades to None rather than
-        # failing the whole generate.
-        try:
-            ref_text = await _run_with_reference_lease(
-                ref_lease,
-                lambda release: run_on_gpu_pool_guarded(
-                    functools.partial(transcribe_reference, ref_audio_path),
-                    what="Reference transcribe",
-                    # Floor budget (#1190): a reference clip is seconds of audio,
-                    # so the length-scaled bonus never applies — but the timeout is
-                    # explicit here too, so no dispatch relies on a hidden default.
-                    timeout=_generate_timeout_s(
-                        "", execution_device=_routing["effective_device"]
-                    ),
-                    on_abandon=release,
-                )
-            )
-        # TimeoutError covers both the execution bound and pool saturation:
-        # this path is best-effort either way.
-        except TimeoutError as e:
-            logger.warning("reference transcribe hung (%s); using model ASR fallback", e)
-            ref_text = None
-        # #1032: cache the transcript onto its clone profile so the ASR model
-        # load + transcribe above happens once per profile, not per generate.
-        # Only fills an empty column — a user-entered transcript always wins.
-        if ref_text and persist_ref_text_profile_id:
-            _persist_profile_ref_text(
-                persist_ref_text_profile_id, ref_text, replace=persist_replace_ref_text,
-                ref_audio_file=persist_ref_audio_file,
-            )
-
-    # #2764: choosing the best 15 s window of a long reference runs the
-    # installed recognizer over several windows — minutes on a CPU. Inside the
-    # engine call that time was billed to the generate budget and the job was
-    # abandoned ("exceeded 300s") before synthesis began. Do it here, on its own
-    # floor-scaled budget; the engine then recalls the remembered choice. Best
-    # effort: a timeout leaves the engine to rank inline exactly as before.
-    if ref_audio_path and ref_picks_own_passage and backend_cls is OmniVoiceBackend:
-        from services.tts_backend import prepare_reference_passage
-
-        try:
-            from omnivoice.utils.audio import CLONE_REF_MAX_WINDOWS
-
-            await _run_with_reference_lease(
-                ref_lease,
-                lambda release: run_on_gpu_pool_guarded(
-                    functools.partial(prepare_reference_passage, ref_audio_path),
-                    what="Reference passage selection",
-                    timeout=CLONE_REF_MAX_WINDOWS * _generate_timeout_s(
-                        "", execution_device=_routing["effective_device"]
-                    ),
-                    on_abandon=release,
-                )
-            )
-        except TimeoutError as e:
-            logger.warning("reference passage selection hung (%s); engine will rank inline", e)
-
-    # #526: materialize a concrete seed when none was supplied (and no profile
-    # pinned one) so the take is reproducible and we can hand it back via the
-    # X-Seed header for the "keep this seed" control. An explicit request seed
-    # or a profile's stored seed still wins — used_seed is only filled when it
-    # is still None here, never overwritten.
-    if used_seed is None:
-        used_seed = random.randint(0, 2**31 - 1)
-
-    # Auto is a UI/API choice, not a language token for engines.
-    if isinstance(language, str) and language.strip().lower() == "auto":
-        language = None
-
-    # Resolve the final language and voice first; prepare spoken text once
-    # before native/streaming inference and chunking. Inline choices remain
-    # active even when the request disables saved dictionary entries.
     try:
-        from services.pronunciation import prepare_speech_text
-        text = await asyncio.to_thread(
+        if blend_kwargs:
+            # A blended take becomes its own voice and may be saved as a profile.
+            resolved_profile_id = None
+            history_mode = "clone"
+            if ref_audio_path != paths[0]:
+                raise HTTPException(status_code=422, detail="A saved voice changed. Generate the blend again.")
+        if blend_kwargs or emotion_kwargs.get("emo_audio"):
+            from core.voice_leases import VoiceFileLease
+
+            saved_lease = VoiceFileLease()
+            references = (ref_audio_path, blend_kwargs.get("blend_ref_audio"), emotion_kwargs.get("emo_audio"))
+            # An uploaded speaker reference can coexist with a saved performance.
+            # Its cleanup and release of saved recordings share the same worker lifetime.
+            upload = ref_lease.path if ref_lease else None
+            ref_lease = _TempReferenceLease(upload, on_cleanup=saved_lease.release)
+            cleanup_ref = True
+            for reference in references:
+                if not reference or reference == upload:
+                    continue
+                saved_lease.hold(reference)
+                if not os.path.isfile(reference):
+                    raise HTTPException(status_code=422, detail="A saved recording changed. Generate again.")
+        # Script markup is never spoken, so it is never part of a transcript (#3062).
+        ref_text = strip_script_markup(ref_text) or None
+        # After the profile settles the voice's instruct, so a direction engine adds
+        # the emotion to it, as the render does.
+        if emotion and emotion.strip():
+            from services.expression import apply_span_emotion
+            instruct = apply_span_emotion(backend_cls, emotion_kwargs, instruct,
+                                          emotion.strip(), emo_alpha)
+
+        # #2281: an engine that picks the best passage of a long clip itself
+        # (OmniVoice) cannot align a whole-clip transcript. A transcript typed on
+        # this request gets the actionable error before any work starts; a missing
+        # one is left missing, because transcribing the full clip here produced
+        # exactly the transcript the engine then rejected — and persisted it.
+        ref_picks_own_passage = False
+        if ref_audio_path:
+            from services.tts_backend import reference_duration_s
+
+            _ref_max = getattr(backend_cls, "max_ref_seconds", None)
+            if getattr(backend_cls, "ref_strategy", None) == "best_window" and _ref_max:
+                # Off the event loop: non-WAV clips decode through ffmpeg.
+                _ref_seconds = await asyncio.to_thread(reference_duration_s, ref_audio_path)
+                ref_picks_own_passage = _ref_seconds is not None and _ref_seconds > _ref_max
+                if ref_picks_own_passage and request_ref_text:
+                    from omnivoice.utils.audio import clone_ref_transcript_too_long_message
+
+                    raise HTTPException(
+                        status_code=400,
+                        detail=clone_ref_transcript_too_long_message(_ref_seconds),
+                    )
+
+        # #308: a transcript-less reference is transcribed with the active ASR
+        # backend (whisperx / faster-whisper / mlx-whisper) instead of the model's
+        # built-in transformers pipeline, which cannot load whisper-large-v3-turbo
+        # on transformers 5.3. On failure ref_text stays None and the model's
+        # installed-only fallback can try without downloading another ASR model.
+        if ref_audio_path and not ref_text and not ref_picks_own_passage and not blend_kwargs:
+            from services.asr_backend import transcribe_reference
+            # Same #730 hang risk as any whisperx transcribe — bound + reset the pool
+            # so a wedged reference transcribe can't brick the backend. This path is
+            # best-effort (transcribe_reference returns None on failure → the model's
+            # built-in ASR fallback), so a timeout degrades to None rather than
+            # failing the whole generate.
+            try:
+                ref_text = await _run_with_reference_lease(
+                    ref_lease,
+                    lambda release: run_on_gpu_pool_guarded(
+                        functools.partial(transcribe_reference, ref_audio_path),
+                        what="Reference transcribe",
+                        # Floor budget (#1190): a reference clip is seconds of audio,
+                        # so the length-scaled bonus never applies — but the timeout is
+                        # explicit here too, so no dispatch relies on a hidden default.
+                        timeout=_generate_timeout_s(
+                            "", execution_device=_routing["effective_device"]
+                        ),
+                        on_abandon=release,
+                    )
+                )
+            # TimeoutError covers both the execution bound and pool saturation:
+            # this path is best-effort either way.
+            except TimeoutError as e:
+                logger.warning("reference transcribe hung (%s); using model ASR fallback", e)
+                ref_text = None
+            # #1032: cache the transcript onto its clone profile so the ASR model
+            # load + transcribe above happens once per profile, not per generate.
+            # Only fills an empty column — a user-entered transcript always wins.
+            if ref_text and persist_ref_text_profile_id:
+                _persist_profile_ref_text(
+                    persist_ref_text_profile_id, ref_text, replace=persist_replace_ref_text,
+                    ref_audio_file=persist_ref_audio_file,
+                )
+
+        # #2764: choosing the best 15 s window of a long reference runs the
+        # installed recognizer over several windows — minutes on a CPU. Inside the
+        # engine call that time was billed to the generate budget and the job was
+        # abandoned ("exceeded 300s") before synthesis began. Do it here, on its own
+        # floor-scaled budget; the engine then recalls the remembered choice. Best
+        # effort: a timeout leaves the engine to rank inline exactly as before.
+        if ref_audio_path and ref_picks_own_passage and backend_cls is OmniVoiceBackend:
+            from services.tts_backend import prepare_reference_passage
+
+            try:
+                from omnivoice.utils.audio import CLONE_REF_MAX_WINDOWS
+
+                await _run_with_reference_lease(
+                    ref_lease,
+                    lambda release: run_on_gpu_pool_guarded(
+                        functools.partial(prepare_reference_passage, ref_audio_path),
+                        what="Reference passage selection",
+                        timeout=CLONE_REF_MAX_WINDOWS * _generate_timeout_s(
+                            "", execution_device=_routing["effective_device"]
+                        ),
+                        on_abandon=release,
+                    )
+                )
+            except TimeoutError as e:
+                logger.warning("reference passage selection hung (%s); engine will rank inline", e)
+
+        # #526: materialize a concrete seed when none was supplied (and no profile
+        # pinned one) so the take is reproducible and we can hand it back via the
+        # X-Seed header for the "keep this seed" control. An explicit request seed
+        # or a profile's stored seed still wins — used_seed is only filled when it
+        # is still None here, never overwritten.
+        if used_seed is None:
+            used_seed = random.randint(0, 2**31 - 1)
+
+        # Auto is a UI/API choice, not a language token for engines.
+        if isinstance(language, str) and language.strip().lower() == "auto":
+            language = None
+
+        # Resolve the final language and voice first; prepare spoken text once
+        # before native/streaming inference and chunking. Inline choices remain
+        # active even when the request disables saved dictionary entries.
+        from services.pronunciation import prepare_speech_text, transcript_of
+        prepared = await asyncio.to_thread(
             prepare_speech_text, text, language, profile_id=resolved_profile_id,
             dictionary=pronounce and pronunciation_enabled(),
+            **({"spell_initialisms": True} if spell_initialisms is True else {}),
+            engine=backend_cls,
         )
+        # The engine input may hold phoneme markup; history keeps the words.
+        text, history_text = str(prepared), transcript_of(prepared)
         # Respellings can add blank lines: re-check the silence budget on the
         # text the engine will get, so an over-long plan is a 400, not a 500.
         try:
@@ -2627,8 +2769,8 @@ async def generate_speech(
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
     except BaseException:
-        # Preparation precedes the classic/streaming cleanup scopes. It never
-        # reads the uploaded reference, so cancellation can release it now.
+        # Request preparation precedes both render cleanup scopes. Abandoned
+        # readers keep their own lease token until their worker drains.
         if cleanup_ref and ref_lease is not None:
             ref_lease.finish_request()
         raise
@@ -2645,7 +2787,8 @@ async def generate_speech(
     # begin after the first chunk. The final file is then assembled through
     # the SAME concat → effect-chain → watermark → save → history pipeline as
     # the classic path, so the on-disk take is identical to a non-streamed
-    # one. [pause]-marker inputs and single-chunk (short) texts keep their
+    # one that was split the same way (long streamed text starts with shorter
+    # pieces, see split_text_for_streaming). [pause]-marker inputs and single-chunk (short) texts keep their
     # unchanged single-shot pipeline and stream as one chunk (that pipeline
     # still splits each long [pause] span into sentence chunks). All prep above
     # (engine warm under the #1039 model-load budget, routing gate, profile /
@@ -2653,10 +2796,19 @@ async def generate_speech(
     # budget on generation only — and each chunk gets its own budget, so a
     # long script can't time out merely for being long.
     if stream:
-        from services.chunked_tts import split_text_into_chunks
+        from services.chunked_tts import split_text_for_streaming, split_text_into_chunks
+        from services.tts_backend import speaks_in_default_voice
 
         _segments, _has_pause, _ = _plan_generate(text, joins, effect_preset, duration)
-        _text_chunks = [] if _has_pause else split_text_into_chunks(text, max_chunk_chars)
+        # Short first pieces start playback sooner. Not for a voice that only its
+        # seed defines (more pieces, more drift) nor for a take that must fill an
+        # explicit duration, which only an unsplit text can.
+        _voice_is_fixed = bool(ref_audio_path or preset_voice or blend_kwargs or (
+            _backend is not None and speaks_in_default_voice(_backend)))
+        _split = (split_text_for_streaming
+                  if duration is None and _voice_is_fixed
+                  else split_text_into_chunks)
+        _text_chunks = [] if _has_pause else _split(text, max_chunk_chars)
         # #1330 — see the non-streaming path: chunks the engine rendered to
         # nothing land here so the stream can say the take is missing text
         # instead of quietly handing back a short one.
@@ -2672,13 +2824,14 @@ async def generate_speech(
             preview copy gets the same effect chain the final file will get,
             so what the user hears mid-stream matches the saved take.
             """
+            from services.chunked_tts import next_seed, retry_empty_take
             from services.tts_backend import seed_engine_call
-            try:
-                # Same seed for every chunk of the take (#3730).
-                seed_kwargs = seed_engine_call(used_seed, _backend)
+
+            def synthesize(seed):
+                seed_kwargs = seed_engine_call(seed, _backend)
                 if _backend is not None:
                     _lang = None if (language and language.lower() == "auto") else language
-                    raw = trace_call("synthesis", _backend.generate,
+                    return trace_call("synthesis", _backend.generate,
                         chunk_text, duration=None, language=_lang,
                         ref_audio=ref_audio_path, ref_text=ref_text,
                         instruct=instruct, num_step=num_step,
@@ -2686,6 +2839,7 @@ async def generate_speech(
                         denoise=denoise, postprocess_output=postprocess_output,
                         **({"voice": preset_voice} if preset_voice else {}),
                         **emotion_kwargs,
+                        **blend_kwargs,
                         **({
                             key: value for key, value in {
                                 "t_shift": t_shift,
@@ -2698,24 +2852,31 @@ async def generate_speech(
                         ) else {}),
                         **seed_kwargs,
                     )
+                kwargs = {}
+                if t_shift is not None: kwargs["t_shift"] = t_shift
+                if layer_penalty_factor is not None: kwargs["layer_penalty_factor"] = layer_penalty_factor
+                if position_temperature is not None: kwargs["position_temperature"] = position_temperature
+                if class_temperature is not None: kwargs["class_temperature"] = class_temperature
+                # Same cached-reference path as _run_inference: chunk 0 encodes
+                # the reference, chunks 1..N hit the cache instead of re-encoding.
+                from services.tts_backend import generate_with_cached_ref
+                return trace_call("synthesis", generate_with_cached_ref,
+                    _model, ref_audio=ref_audio_path, ref_text=ref_text,
+                    text=chunk_text, language=language, instruct=instruct,
+                    duration=None, num_step=num_step,
+                    guidance_scale=guidance_scale, speed=speed, denoise=denoise,
+                    postprocess_output=postprocess_output, **kwargs
+                )[0]
+
+            try:
+                # Same seed for every chunk of the take (#3730).
+                raw = retry_empty_take(
+                    synthesize(used_seed), lambda: synthesize(next_seed(used_seed)),
+                    voice_is_fixed=_voice_is_fixed)
+                if _backend is not None:
                     sr = _backend.sample_rate
                     skip = getattr(_backend, "applies_own_mastering", False)
                 else:
-                    kwargs = {}
-                    if t_shift is not None: kwargs["t_shift"] = t_shift
-                    if layer_penalty_factor is not None: kwargs["layer_penalty_factor"] = layer_penalty_factor
-                    if position_temperature is not None: kwargs["position_temperature"] = position_temperature
-                    if class_temperature is not None: kwargs["class_temperature"] = class_temperature
-                    # Same cached-reference path as _run_inference: chunk 0 encodes
-                    # the reference, chunks 1..N hit the cache instead of re-encoding.
-                    from services.tts_backend import generate_with_cached_ref
-                    raw = trace_call("synthesis", generate_with_cached_ref,
-                        _model, ref_audio=ref_audio_path, ref_text=ref_text,
-                        text=chunk_text, language=language, instruct=instruct,
-                        duration=None, num_step=num_step,
-                        guidance_scale=guidance_scale, speed=speed, denoise=denoise,
-                        postprocess_output=postprocess_output, **kwargs
-                    )[0]
                     sr = _model.sampling_rate if hasattr(_model, "sampling_rate") else 24000
                     skip = False
                 preview = _apply_effect_chain(raw, sr, effect_preset, skip_mastering=skip)
@@ -2760,6 +2921,9 @@ async def generate_speech(
                 if obj.get("type") == "error":
                     from core.api_activity import mark_error_current
                     mark_error_current()
+                    from core import diagnostic_reports
+                    # Called from the except branch whose failure it describes.
+                    obj = {**obj, **diagnostic_reports.handled_fields(sys.exc_info()[1])}
                 return (json.dumps(obj, separators=(",", ":")) + "\n").encode("utf-8")
 
             try:
@@ -2781,6 +2945,7 @@ async def generate_speech(
                                     dropped_sink=_dropped_sink,
                                     preset_voice=preset_voice,
                                     emotion_kwargs=emotion_kwargs,
+                                    **({"blend_kwargs": blend_kwargs} if blend_kwargs else {}),
                                     joins=joins,
                                 ),
                                 what="TTS generate",
@@ -2794,6 +2959,7 @@ async def generate_speech(
                                     vram_gb=_routing_vram_gb,
                                 ),
                                 on_abandon=release,
+                                executor=_broker_executor_for(_backend),
                             )
                         )
                         sample_rate = _backend.sample_rate
@@ -2869,6 +3035,7 @@ async def generate_speech(
                                     vram_gb=_routing_vram_gb,
                                 ),
                                 on_abandon=release,
+                                executor=_broker_executor_for(_backend),
                             )
                         )
                         parts.append(raw)
@@ -2897,7 +3064,7 @@ async def generate_speech(
                     )
 
                 _, meta = await _finalize_generation(
-                    audio_tensor, sample_rate, text=text, history_mode=history_mode,
+                    audio_tensor, sample_rate, text=history_text, history_mode=history_mode,
                     ref_audio_path=ref_audio_path, language=language,
                     instruct=instruct, resolved_profile_id=resolved_profile_id,
                     used_seed=used_seed, start_time=start_time, wav_bits=int(wav_bits),
@@ -2923,7 +3090,7 @@ async def generate_speech(
                 # Client went away mid-stream — same semantics as aborting a
                 # classic /generate mid-render: nothing is saved.
                 raise
-            except GpuPoolBusyError as e:
+            except (GpuPoolBusyError, BrokerQueueFull) as e:
                 # In-band error frame carries the machine-readable retryable
                 # marker (#1190) — an NDJSON consumer can back off instead of
                 # guessing from the prose.
@@ -3009,6 +3176,10 @@ async def generate_speech(
     # sentence — so the render collects what it lost here and the response says
     # so. A warning in a log the user never opens is a record of the bug, not a
     # fix for it.
+    review = None
+    if verify_speech is True:
+        from services.narration_check import GenerationReview
+        review = GenerationReview(prepared)
     _dropped_text: list = []
     try:
         # The gateway owns the dispatch on both branches. Locally it still
@@ -3028,7 +3199,8 @@ async def generate_speech(
                 dropped_sink=_dropped_text,
                 preset_voice=preset_voice,
                 emotion_kwargs=emotion_kwargs,
-                joins=joins,
+                **({"blend_kwargs": blend_kwargs} if blend_kwargs else {}),
+                joins=joins, **({"review": review} if review else {}),
             )
         else:
             _local_render = functools.partial(
@@ -3038,9 +3210,10 @@ async def generate_speech(
                 postprocess_output, layer_penalty_factor, position_temperature,
                 class_temperature, used_seed, effect_preset,
                 max_chunk_chars, crossfade_ms, dropped_sink=_dropped_text,
-                joins=joins,
+                joins=joins, **({"review": review} if review else {}),
             )
-        audio_tensor = await _run_with_reference_lease(
+        # Only the render stops when the client leaves. A finished one is saved.
+        audio_tensor = await run_while_connected(request, _run_with_reference_lease(
             ref_lease,
                 lambda release: gpu_gateway.run(
                 local=gpu_gateway.LocalCall(
@@ -3052,12 +3225,15 @@ async def generate_speech(
                         min_vram_gb=_engine_min_vram_gb,
                         hardware_family=_routing_hardware_family,
                         vram_gb=_routing_vram_gb,
+                        verify_speech=review is not None,
                     ),
                     min_vram_gb=_engine_min_vram_gb,
                     on_abandon=release,
                     ),
+                # MLX waits on its broker, not on a shared GPU worker.
+                executor=_broker_executor_for(_backend),
             )
-        )
+        ))
         # Read after generation: engines with lazy model loading report
         # their real rate only once weights are up.
         sample_rate = (_backend.sample_rate if _backend is not None
@@ -3065,7 +3241,7 @@ async def generate_speech(
         # Watermark → save → history → prune → emit, shared with the streaming
         # path (see _finalize_generation) so both flows produce identical takes.
         audio_tensor, _meta = await _finalize_generation(
-            audio_tensor, sample_rate, text=text, history_mode=history_mode,
+            audio_tensor, sample_rate, text=history_text, history_mode=history_mode,
             ref_audio_path=ref_audio_path, language=language, instruct=instruct,
             resolved_profile_id=resolved_profile_id, used_seed=used_seed,
             start_time=start_time, already_marked=False, wav_bits=int(wav_bits), include_wav_bytes=True,
@@ -3092,6 +3268,8 @@ async def generate_speech(
             "X-Audio-Duration": str(audio_dur),
             "Content-Length": str(len(wav_bytes)),
         }
+        if review is not None:
+            _resp_headers["X-Speech-Review"] = json.dumps(review.summary(), separators=(",", ":"))
         # #1330: the body is a WAV, so the header channel carries the notice
         # that some of the text produced no audio. Count first (always exact),
         # then as much of the lost text as a header can safely hold.
@@ -3110,7 +3288,11 @@ async def generate_speech(
             media_type="audio/wav",
             headers=_resp_headers,
         )
-    except (HTTPException, ModelLicenceNotAccepted):
+    except ClientGone:
+        logger.info("Generate stopped: the client disconnected before it finished.")
+        return NoResponse()
+    except (HTTPException, ModelLicenceNotAccepted, BrokerQueueFull):
+        # BrokerQueueFull: the app-wide handler answers 429 + Retry-After.
         raise
     except GpuPoolBusyError as e:
         # Saturation, not failure (#1190): the job never started, so the caller
@@ -3287,39 +3469,89 @@ def _history_cap() -> int:
     return max(0, cap)
 
 
+# Music extensions and soundtrack exports temporarily protect their inputs from
+# automatic retention. Reference counts support overlapping exports.
+_history_retention_lock = threading.Lock()
+_history_retention_holds: Counter[str] = Counter()
+
+
+@contextlib.contextmanager
+def reserve_history_takes(takes: Iterable[tuple[str, str]]):
+    """Hold existing audio of the requested mode until the caller finishes.
+
+    Validate against the library while serialized with pruning. The caller
+    still resolves its inputs and reports any missing or invalid source.
+    """
+    # A recovery-only music file has no history row to prune. Preserve its
+    # existing direct-file recovery path even if history storage is broken.
+    requested = {
+        (track_id, mode) for track_id, mode in takes
+        if not (mode == "music" and recovery_path(track_id) is not None)
+    }
+    held: set[str] = set()
+    with _history_retention_lock:
+        if requested:
+            with db_conn() as conn:
+                for track_id, mode in requested:
+                    row = conn.execute(
+                        "SELECT audio_path FROM generation_history WHERE id=? AND mode=?",
+                        (track_id, mode),
+                    ).fetchone()
+                    if not row:
+                        continue
+                    audio_path = row["audio_path"]
+                    path = _safe_output_path(audio_path)
+                    if path and os.path.isfile(path) and (mode != "music" or audio_path.endswith(".wav")):
+                        held.add(track_id)
+        _history_retention_holds.update(held)
+    try:
+        yield
+    finally:
+        with _history_retention_lock:
+            _history_retention_holds.subtract(held)
+            for track_id in held:
+                if _history_retention_holds[track_id] <= 0:
+                    del _history_retention_holds[track_id]
+
+
 def _prune_history_over_cap(*, keep_id: str | None = None) -> int:
     """Retention: keep the newest ``_history_cap()`` takes; delete the oldest
     UNstarred rows over the cap plus their WAVs (via the unreferenced guard).
     Starred takes are never pruned — even when they alone exceed the cap.
-    The currently generated take is retained until a later generation.
+    The currently generated take is retained until a later generation. Held
+    victims are deferred until a later prune instead of evicting newer rows.
     Returns the number of rows pruned."""
     cap = _history_cap()
     if cap <= 0:
         return 0  # 0 = unlimited
     doomed: list[str] = []
-    with db_conn() as conn:
-        total = conn.execute("SELECT COUNT(*) FROM generation_history").fetchone()[0]
-        excess = total - cap
-        if excess <= 0:
-            return 0
-        victims = conn.execute(
-            "SELECT id, audio_path FROM generation_history "
-            "WHERE COALESCE(starred, 0)=0 AND (? IS NULL OR id != ?) "
-            "ORDER BY created_at ASC LIMIT ?",
-            (keep_id, keep_id, excess),
-        ).fetchall()
-        if not victims:
-            return 0
-        victim_ids = [r["id"] for r in victims]
-        conn.executemany(
-            "DELETE FROM generation_history WHERE id=?", [(i,) for i in victim_ids]
-        )
-        for r in victims:
-            _remove_wav_if_unreferenced(
-                conn, r["audio_path"], exclude_ids=victim_ids, defer=doomed
+    with _history_retention_lock:
+        with db_conn() as conn:
+            total = conn.execute("SELECT COUNT(*) FROM generation_history").fetchone()[0]
+            excess = total - cap
+            if excess <= 0:
+                return 0
+            # Select the same oldest unstarred victims as ordinary retention,
+            # then defer held ones. A hold must not redirect eviction to a
+            # newer take that otherwise would have survived.
+            candidates = conn.execute(
+                "SELECT id, audio_path FROM generation_history "
+                "WHERE COALESCE(starred, 0)=0 AND (? IS NULL OR id != ?) "
+                "ORDER BY created_at ASC LIMIT ?",
+                (keep_id, keep_id, excess),
+            ).fetchall()
+            victims = [row for row in candidates if row["id"] not in _history_retention_holds]
+            if not victims:
+                return 0
+            victim_ids = [r["id"] for r in victims]
+            conn.executemany(
+                "DELETE FROM generation_history WHERE id=?", [(i,) for i in victim_ids]
             )
-    # Files go only after the row deletion has committed.
-    _remove_deferred_wavs(doomed)
+            # These rows have already been deleted in this transaction.
+            for r in victims:
+                _remove_wav_if_unreferenced(conn, r["audio_path"], defer=doomed)
+        # Files go only after the row deletion has committed.
+        _remove_deferred_wavs(doomed)
     logger.info("history retention: pruned %d takes over the %d cap", len(victims), cap)
     return len(victims)
 

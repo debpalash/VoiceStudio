@@ -60,6 +60,15 @@ actor MemoryVault: CredentialVault {
     await host.setResponse(HTTPReply(data: Data(), status: 302, headers: ["location":"https://evil.example"]))
     do { _ = try await client.health(); Issue.record("Expected rejected redirect") } catch let e as ClientError { #expect(e.key == "mobile.errors.redirect") }
 }
+@Test func onlySilentWorkWaitsLongerThanTheSession() async throws {
+    let client = APIClient(address: try PairingAddress("http://127.0.0.1"), transport: MockHost())
+    for path in ["/generate", "/dub/transcribe/job-1", "/dub/translate"] {
+        #expect(try client.request(path, method: "POST").timeoutInterval == 600)
+    }
+    for path in ["/api/auth/session", "/tasks/cancel/task-1", "/dub/abort/job-1", "/dub/generate/job-1"] {
+        #expect(try client.request(path, method: "POST").timeoutInterval < 600)
+    }
+}
 @Test func generateUsesContractMultipartAndReceivesWave() async throws {
     let host = MockHost()
     let client = APIClient(address: try PairingAddress("http://127.0.0.1"), transport: host)
@@ -70,6 +79,7 @@ actor MemoryVault: CredentialVault {
     let body = String(decoding: request.httpBody!, as: UTF8.self)
     for field in ["text", "profile_id", "engine", "language", "stream"] { #expect(body.contains("name=\"\(field)\"")) }
     #expect(request.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)
+    #expect(request.timeoutInterval == 600) // longer than the session's 120 silent seconds
 }
 @Test func dubUploadProgressAndTicketShape() async throws {
     let host = MockHost()

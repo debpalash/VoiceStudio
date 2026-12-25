@@ -120,6 +120,41 @@ def test_sh_ignores_damaged_or_unverified_runtime_records(tmp_path, make_file):
     assert (root / "keep-me").exists()
 
 
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="bash script is macOS/Linux-only")
+@pytest.mark.parametrize("existing", [None, [], ["tmp"], ["project", "tmp"]])
+def test_sh_removes_only_the_runtime_from_a_location_chosen_in_setup(tmp_path, existing):
+    """It also holds the user's data, and may have held other files before (#4962)."""
+    home, user_data, _, _ = _layout(tmp_path)
+    root = tmp_path / "my drive" / "VoiceStudio"
+    for name in ("project", ".uv-cache", "tmp", "data", "models", "My recordings"):
+        (root / name).mkdir(parents=True)
+    record = {"root": str(root), "owned": True, "scoped": True}
+    if existing is not None:
+        record["existing"] = existing
+    # As the app writes it: no spaces.
+    (user_data / "runtime-location.json").write_text(json.dumps(record, separators=(",", ":")))
+
+    applied = _run(tmp_path, home, "--yes")
+    assert applied.returncode == 0, applied.stderr
+    left = {entry.name for entry in root.iterdir()}
+    assert left == {"data", "models", "My recordings", *(existing or [])}
+    assert f"Anything else in {root} is kept" in applied.stdout
+
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="bash script is macOS/Linux-only")
+@pytest.mark.parametrize("existing", ["1", "[project]", '["project"', '["project" "tmp"]', '["project",]'])
+def test_sh_keeps_everything_when_the_list_of_earlier_folders_is_damaged(tmp_path, existing):
+    home, user_data, _, _ = _layout(tmp_path)
+    root = tmp_path / "drive" / "VoiceStudio"
+    (root / "project").mkdir(parents=True)
+    (user_data / "runtime-location.json").write_text(
+        '{"root":"%s","owned":true,"scoped":true,"existing":%s}' % (root, existing))
+
+    applied = _run(tmp_path, home, "--yes")
+    assert applied.returncode == 0, applied.stderr
+    assert (root / "project").exists()
+
+
 def test_scripts_no_longer_cite_the_removed_tauri_backend():
     for path in (SH, PS1):
         with open(path, encoding="utf-8-sig") as handle:

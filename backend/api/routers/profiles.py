@@ -104,7 +104,10 @@ async def _auto_transcribe_reference(audio_path: str, vocabulary=None) -> str:
     """
     timeout = _reference_transcribe_timeout()
     try:
-        from services.asr_backend import transcribe_reference
+        from services.asr_backend import asr_enabled, transcribe_reference
+
+        if not asr_enabled():
+            return ""  # nothing will transcribe: leave the TTS model where it is
         from services.model_manager import offload_tts_for_asr, restore_tts_after_asr
 
         # Clone uploads auto-transcribe a reference while the TTS model is
@@ -163,9 +166,16 @@ def _clean_instruct(value: str) -> str:
 
 
 def _clean_description(value: str) -> str:
-    """A user's note about a saved voice (#4701), cleaned by the same rule as
-    Style. Empty clears it. Unlike Style it is never sent to an engine."""
-    return _clean_instruct(value)
+    """A user's note about a saved voice (#4701). Control characters out, as for
+    Style, but the zero-width (non-)joiners stay: Persian and Indic words are
+    misspelled without them, and it is never sent to an engine. Empty clears it."""
+    cleaned = "".join(ch for ch in value if ch.isprintable() or ch in "\n\t\u200c\u200d")
+    return cleaned.strip()[:_MAX_INSTRUCT_CHARS]
+
+
+def imported_description(value) -> str:
+    """The description in an untrusted bundle; anything but text means none."""
+    return _clean_description(value) if isinstance(value, str) else ""
 
 
 class ProfileUpdate(BaseModel):

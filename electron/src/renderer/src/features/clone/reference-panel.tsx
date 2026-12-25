@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/react-router';
+import { SpeechToTextOff } from '@/components/speech-to-text-off';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import type { useReferenceTranscript } from '@/hooks/use-reference-transcript';
 import { useReferenceAsrInstall } from '@/hooks/use-reference-asr-install';
 import { InstallProgress } from '@/components/model-install-progress';
+import { ReferenceCleanup } from './reference-cleanup';
 import { profileAudioUrl } from '@/lib/api/client';
 import { PortraitSearch } from './portrait-search';
 import { ProfileImageEditor } from './profile-image-editor';
@@ -39,6 +41,7 @@ import { revokeObjectUrl } from '@/lib/audio/object-url';
 interface SaveProfileFormProps {
   metadata?: { refText: string; instruct: string; language: string; seed: number | null };
   selectOnSave?: boolean;
+  pending?: boolean;
   transcribing?: boolean;
   file: File;
   onDone: () => void;
@@ -47,6 +50,7 @@ interface SaveProfileFormProps {
 export function SaveProfileForm({
   file,
   onDone,
+  pending = false,
   transcribing = false,
   metadata,
   selectOnSave = true,
@@ -68,12 +72,13 @@ export function SaveProfileForm({
     return () => revokeObjectUrl(url);
   }, [image]);
   const nameId = useId();
+  const descriptionId = useId();
   const errorId = useId();
 
   const form = useForm({
-    defaultValues: { name: '' },
+    defaultValues: { name: '', description: '' },
     onSubmit: async ({ value }) => {
-      if (transcribing || create.isPending) return;
+      if (pending || transcribing || create.isPending) return;
       try {
         const created = await create.mutateAsync({
           name: value.name.trim(),
@@ -84,6 +89,7 @@ export function SaveProfileForm({
           instruct: metadata?.instruct ?? instruct,
           language: metadata?.language ?? language,
           seed: metadata?.seed,
+          description: value.description.trim() || undefined,
         });
         if (selectOnSave) {
           // A saved profile becomes the one identity source. Release the raw
@@ -167,10 +173,31 @@ export function SaveProfileForm({
         <form.Subscribe selector={(state) => state.values.name}>
           {(name) => <PortraitSearch name={name} onSelect={setImage} />}
         </form.Subscribe>
+        <form.Field name="description">
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={descriptionId}>{t('clone.profile_description')}</Label>
+              <Textarea
+                id={descriptionId}
+                rows={2}
+                maxLength={2000}
+                value={field.state.value}
+                disabled={create.isPending}
+                className="min-h-14 resize-y"
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+              />
+            </div>
+          )}
+        </form.Field>
         <div className="flex items-center justify-end gap-2">
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
-              <Button type="submit" size="default" disabled={isSubmitting || transcribing}>
+              <Button
+                type="submit"
+                size="default"
+                disabled={pending || isSubmitting || transcribing}
+              >
                 {isSubmitting || transcribing ? (
                   <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
                 ) : (
@@ -186,7 +213,12 @@ export function SaveProfileForm({
               </Button>
             )}
           </form.Subscribe>
-          <Button type="button" variant="ghost" disabled={create.isPending} onClick={onDone}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={pending || create.isPending}
+            onClick={onDone}
+          >
             {t(selectOnSave ? 'profileIdentity.use_once' : 'common.cancel')}
           </Button>
         </div>
@@ -250,6 +282,7 @@ export function OptionalDetails({
       refText ||
       transcription?.state === 'busy' ||
       transcription?.state === 'failed' ||
+      transcription?.state === 'off' ||
       transcription?.state === 'unavailable'
     )
       setOpen(true);
@@ -303,6 +336,7 @@ export function OptionalDetails({
                     : 'clone.transcript_hint',
               )}
             </p>
+            {transcription?.state === 'off' && <SpeechToTextOff onEnabled={transcription.retry} />}
             {transcription?.state === 'unavailable' && (
               <div className="space-y-1 text-xs text-muted-foreground">
                 <p>{t('asr_missing.message')}</p>
@@ -416,6 +450,7 @@ export function ReferencePanel({
                 compact
               />
             ) : null}
+            <ReferenceCleanup />
             <ReferenceUsageNote durationSeconds={reference.durationSeconds} />
           </div>
         ) : null}
@@ -450,6 +485,7 @@ export function ReferencePanel({
           saving ? (
             <SaveProfileForm
               file={file}
+              pending={reference.pending}
               transcribing={transcription?.state === 'busy'}
               onDone={() => setSaving(false)}
             />

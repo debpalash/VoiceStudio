@@ -1,19 +1,20 @@
 # MCP server — let agents speak in your voice
 
 VoiceStudio ships an [MCP](https://modelcontextprotocol.io/) server so AI agents
-(Claude Code, Cursor, …) can synthesize speech, clone voices, transcribe audio,
-and list your voices — locally, in a voice you choose per agent. The server is
-**mounted on the running backend** at `/mcp`, so there's nothing extra to
-start once VoiceStudio is open.
+(Claude Code, Cursor, …) can synthesize speech, generate songs, clone voices,
+transcribe audio, and list your voices — locally, in a voice you choose per
+agent. The server is **mounted on the running backend** at `/mcp`, so there's
+nothing extra to start once VoiceStudio is open.
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
 | `generate_speech` | Turns text into WAV by default, using the agent-bound voice unless `profile_id` is supplied. An omitted `language` uses the profile language; explicit `Auto` overrides it. In `files` or `both` mode, `format="opus"` or `"ogg"` provides Ogg/Opus at both `audio_url` and `output_path`; ffmpeg must be installed. Optional `paragraph_gap_ms` (0–5000) and `trim_engine_silence` add narration pauses ([Paragraph gaps](expressive-speech.md#paragraph-gaps)); `[pause 800ms]`, `[slow]`, `[fast]`, `[emphasis]` and `[spell]` in the text work too. |
+| `generate_music` | Generates a complete 48 kHz stereo song or instrumental locally with ACE Music v1 Flash from `prompt` and optional `lyrics`; `duration` is 1–600 s, `seed` repeats a take, `score` plans an ABC score first and `direction` adds genre, mood, instruments, bpm, key, language or singer direction. The WAV is returned in the configured output mode. Requires ACE Music installed and its model terms accepted in the Music workspace; a call waits for the render and can take minutes on a small GPU. |
 | `clone_voice` | reference audio (base64, or a `ref_audio_path` under the base path) → new voice profile. Returns a `profile_id` for use with `generate_speech`. |
 | `describe_voice` | Maps free text to design attributes (gender, age, pitch, style, accent) and reports words it could not map, without saving anything. |
-| `design_voice` | Creates a **design** profile from a matching description and returns its `profile_id` for `generate_speech`. Its stable, fixed-seed identity sample renders while saving, or on first use if the engine is not ready. Descriptions mapping to no attribute are refused. |
+| `design_voice` | Creates a **design** profile from a matching description, saves that description on the profile, and returns its `profile_id` for `generate_speech`. Its stable, fixed-seed identity sample renders while saving, or on first use if the engine is not ready. Descriptions mapping to no attribute are refused. |
 | `transcribe` | audio (base64, or an `audio_path` under the base path) → text (646 languages). |
 | `list_voices` / `list_personalities` / `list_languages` | enumerate what's available. |
 | `check_health` | backend status + active GPU device. |
@@ -28,8 +29,8 @@ start once VoiceStudio is open.
 Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`,
 `idempotentHint`, `openWorldHint`) and a title, so clients can auto-approve the
 read-only ones. No tool is destructive, and all stay on the local backend
-(`openWorldHint: false`). `generate_speech`, `clone_voice`, `design_voice` and
-`start_dub_prep` create data and are not read-only.
+(`openWorldHint: false`). `generate_speech`, `generate_music`, `clone_voice`,
+`design_voice` and `start_dub_prep` create data and are not read-only.
 
 There is no MCP translate tool: the backend's translate route defaults to an
 online provider, which would break local-first, so translation stays in the app.
@@ -71,7 +72,7 @@ tool by path:
 | Variable | Values | Effect |
 |---|---|---|
 | `OMNIVOICE_MCP_OUTPUT_MODE` | `resources` (default) · `files` · `both` | `resources` returns `wav_base64` inline (the original contract). `files` returns `audio_url` (the render served at `/audio/<audio_id>.<format>`) and, when a base path is set, `output_path` — the requested format written into that directory. `both` returns everything (the inline data is always WAV). |
-| `OMNIVOICE_MCP_TIMEOUT_S` | seconds (default: follows the backend) | How long a tool waits on the backend. Unset, each tool waits as long as the backend itself would, plus 30 s, and never less than 120 s. `transcribe` follows the larger of `OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S` (300 s by default) and the uploaded audio duration times `OMNIVOICE_ASR_TIMEOUT_REALTIME_FACTOR` (default 2, 0 disables scaling), with queue time included. Both file and base64 uploads are probed locally; unknown duration uses the floor. Remote MCP hosts should have ffprobe installed and matching ASR settings; an explicit MCP timeout remains authoritative. `generate_speech` follows the backend's queue wait (`OMNIVOICE_GPU_QUEUE_TIMEOUT_S`, 1,800 s by default) plus the larger of `OMNIVOICE_GENERATE_TIMEOUT_S` and `OMNIVOICE_CPU_GENERATE_TIMEOUT_S`, plus 1 s per 40 characters past 1,200. The agent then gets the backend's own timeout error instead of an empty one. Set this to use one fixed wait for every tool. On a machine that hasn't downloaded the OmniVoice model yet, the first `generate_speech` also downloads it (about 2.3 GB) inside the backend's budget: install the model first (first-run setup, or Model Catalogue) or raise `OMNIVOICE_GENERATE_TIMEOUT_S` before the first call. |
+| `OMNIVOICE_MCP_TIMEOUT_S` | seconds (default: follows the backend) | How long a tool waits on the backend. Unset, each tool waits as long as the backend itself would, plus 30 s, and never less than 120 s. `transcribe` follows the larger of `OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S` (300 s by default) and the uploaded audio duration times `OMNIVOICE_ASR_TIMEOUT_REALTIME_FACTOR` (default 2, 0 disables scaling), with queue time included. Both file and base64 uploads are probed locally; unknown duration uses the floor. Remote MCP hosts should have ffprobe installed and matching ASR settings; an explicit MCP timeout remains authoritative. `generate_speech` follows the backend's queue wait (`OMNIVOICE_GPU_QUEUE_TIMEOUT_S`, 1,800 s by default) plus the larger of `OMNIVOICE_GENERATE_TIMEOUT_S` and `OMNIVOICE_CPU_GENERATE_TIMEOUT_S`, plus 1 s per 40 characters past 1,200. `generate_music` waits for the same queue timeout plus the music route's 900 s render budget and 15 s per requested second. The agent then gets the backend's own timeout error instead of an empty one. Set this to use one fixed wait for every tool. On a machine that hasn't downloaded the OmniVoice model yet, the first `generate_speech` also downloads it (about 2.3 GB) inside the backend's budget: install the model first (first-run setup, or Model Catalogue) or raise `OMNIVOICE_GENERATE_TIMEOUT_S` before the first call. |
 | `OMNIVOICE_MCP_BASE_PATH` | a directory | The **security boundary** for file-shaped traffic. `transcribe(audio_path=…)`, `clone_voice(ref_audio_path=…)` and `start_dub_prep(media_path=…)` read only from inside it (relative paths resolve against it, absolute paths must already lie within it, symlinks are resolved before the check), and files mode writes only into it. With no base path configured, path arguments are refused with a reason. |
 
 `generate_speech(format="wav")` remains the default; `format="ogg"` and
@@ -162,7 +163,15 @@ To bind this agent to a specific voice, send an
 `X-OmniVoice-Client-Id` header (e.g. `claude-code`). See
 [per-agent voices](#per-agent-voices).
 
-**Agents on another machine:** turn on **Settings → Sharing → Local network**.
+### Sharing with other devices
+
+Open **Settings → Sharing & Remote Access** on the host. Each MCP switch
+takes effect on the running share and persists across restarts. Neither
+switch starts a share or changes its startup preference. Turn both off to
+keep sharing the web UI while using MCP only locally on these listeners.
+
+**Offer MCP over LAN share** is on by default for existing clients.
+Turn on **Local network** to start the PIN-protected share.
 Use the displayed LAN address and share port with `/mcp/`, and send the shown
 access PIN as `X-OmniVoice-Pin`. Use the following HTTP example **only on a
 trusted LAN**: HTTP sends the PIN and MCP traffic without encryption, so a
@@ -181,8 +190,13 @@ url = "http://192.168.1.50:3901/mcp/"
 http_headers = { "X-OmniVoice-Pin" = "123456", "X-OmniVoice-Client-Id" = "codex-cli" }
 ```
 
+If you see several addresses, use one on the same network as your MCP client.
+VoiceStudio lists detected VPN tunnels last, even when a VPN owns the default
+route. The first QR code follows that order. All listed addresses remain available.
+
 VoiceStudio admits its current LAN addresses to the MCP DNS-rebinding guard
-only while PIN-gated sharing is enabled, and removes them when sharing stops.
+only while both LAN sharing and its MCP switch are on. Turning MCP off
+blocks MCP on the share port without changing the PIN or closing the web UI.
 Overlapping enable/disable requests are serialized so a listener or temporary
 MCP allowlist cannot be left behind by competing lifecycle changes.
 The same PIN protects both ordinary API requests and MCP sessions.
@@ -205,12 +219,28 @@ Keep this on a trusted LAN or behind TLS (Tailscale Serve, a reverse proxy
 with HTTPS) — the MCP transport has no additional authentication by default,
 so don't expose it on the open internet.
 
-**Tailscale Serve:** sharing through Tailscale Serve (Settings → Network)
-reaches `/mcp` with this machine's MagicDNS name as the Host, which the guard
-rejects with 421 Invalid Host. Set `OMNIVOICE_MCP_OVER_TAILSCALE=1` to admit
-that name while VoiceStudio's Serve share is on; it is removed when you stop
-the share. It is off by default. Pair it with `OMNIVOICE_MCP_REQUIRE_API_KEY=1`
-(below) so tailnet callers also need the API key.
+**Offer MCP over Tailscale** is off by default. Start private Tailscale Serve
+and enable the switch to use the displayed HTTPS address followed by `/mcp`.
+VoiceStudio admits this node's MagicDNS name while its Serve share is active
+and removes its temporary entries when you stop sharing. A background share
+is detected again at startup. Use private HTTPS and restrict access to
+trusted devices. Never publish MCP through Funnel. VoiceStudio skips
+automatic registration if it detects Funnel on that hostname.
+
+If VoiceStudio cannot read Tailscale status, enabling MCP leaves your
+previous choices intact. Retry once Tailscale responds. You can still turn
+MCP off. Stopping VoiceStudio's background share leaves private foreground
+sessions started outside VoiceStudio under their original owner's control.
+
+If you previously set `OMNIVOICE_MCP_OVER_TAILSCALE=1`, it remains the
+default until you save a Tailscale choice. The switch also recognizes an
+active Serve address already allowed by `OMNIVOICE_MCP_ALLOWED_HOSTS`.
+Turning it off blocks MCP requests to `.ts.net` hosts and leaves the file
+intact. You can remove the old MagicDNS entries after enabling the switch.
+
+For remote clients, configure `OMNIVOICE_API_KEY` and
+[`OMNIVOICE_MCP_REQUIRE_API_KEY=1`](#require-a-bearer-key-for-remote-mounted-mcp),
+then send the key as a Bearer header. Sharing alone does not require that key.
 
 ### stdio (clients that only speak stdio)
 

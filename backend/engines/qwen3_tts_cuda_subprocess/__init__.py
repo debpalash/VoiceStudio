@@ -143,13 +143,17 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
 
         return list(QwenCUDABackend.languages)
 
+    def model_folder(self) -> "str | None":
+        return local_model_dir()
+
     def generate(self, text: str, **kw) -> "torch.Tensor":
         from services.tts_backend import TTSInputError
 
         if kw.get("speed", 1.0) != 1.0 or kw.get("duration") is not None:
             raise TTSInputError("Qwen3-TTS Base requires default speed and duration.")
         ref_audio, ref_text = kw.get("ref_audio"), kw.get("ref_text")
-        if not ref_audio or not ref_text:
+        blend_ref = kw.get("blend_ref_audio")
+        if not ref_audio or (not ref_text and not blend_ref):
             raise TTSInputError("Qwen3-TTS Base requires a voice reference and transcript.")
         # Same 400 as the in-process engine, before the child loads 4 GB.
         if not os.path.isfile(os.fspath(ref_audio)) or not os.access(os.fspath(ref_audio), os.R_OK):
@@ -161,6 +165,19 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
         from core.voice_leases import VoiceFileLease
         from services.reference_wav import sidecar_reference_wav
 
+        if blend_ref:
+            for path in (ref_audio, blend_ref):
+                try:
+                    if os.path.getsize(path) > 128 * 1024 * 1024:
+                        raise ValueError("oversized reference")
+                    with sf.SoundFile(path) as clip:
+                        if (not 8000 <= clip.samplerate <= 192000 or not 1 <= clip.channels <= 8
+                                or not clip.samplerate <= len(clip) <= 75 * clip.samplerate
+                                or len(clip) * clip.channels * 4 > 128 * 1024 * 1024):
+                            raise ValueError("invalid reference duration or format")
+                except (OSError, RuntimeError, ValueError) as exc:
+                    raise TTSInputError("Voice blending needs two readable recordings of 1–75 seconds.") from exc
+
         with VoiceFileLease() as lease:
             ref_audio = sidecar_reference_wav(os.path.abspath(os.fspath(ref_audio)), lease=lease)
             try:
@@ -168,7 +185,9 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
                     if not len(clip.read(1, dtype="float32")):
                         raise ValueError("empty reference")
             except (OSError, RuntimeError, ValueError) as exc:
-                raise TTSInputError("The reference audio file could not be decoded.") from exc
+                from services.tts_backend import reference_error
+
+                raise reference_error("The reference audio file could not be decoded.", exc) from exc
             model_dir = local_model_dir()
             if model_dir is None:
                 raise RuntimeError(self.is_available()[1])
@@ -180,6 +199,9 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
                 # sends the declared code; the sidecar maps it to Qwen's name.
                 "language": kw.get("language"),
             }
+            if blend_ref:
+                blend_wav = sidecar_reference_wav(os.path.abspath(os.fspath(blend_ref)), lease=lease)
+                forwarded.update(blend_ref_audio=blend_wav, blend_weight=float(kw["blend_weight"]))
             if kw.get("seed") is not None:
                 forwarded["seed"] = int(kw["seed"])
             return super().generate(text, **forwarded)

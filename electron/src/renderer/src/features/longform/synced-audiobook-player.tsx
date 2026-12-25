@@ -12,10 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { formatClock } from '@/components/media-clock';
 import { cn } from '@/lib/utils';
-import {
-  activeWordIndex,
-  buildLyricsTimeline,
-} from '@shared/utils/audiobookLyrics';
+import { activeWordIndex, buildLyricsTimeline } from '@shared/utils/audiobookLyrics';
 import type { AudiobookRenderChapter } from './longform-session';
 
 interface TimelineWord {
@@ -39,15 +36,18 @@ interface LyricsTimeline {
 }
 
 export function SyncedAudiobookPlayer({
+  playerRef,
   src,
   script,
   chapters,
 }: {
+  playerRef?: React.RefObject<MediaPlayerInstance | null>;
   src: string;
   script: string;
   chapters: AudiobookRenderChapter[];
 }) {
-  const player = useRef<MediaPlayerInstance>(null);
+  const fallbackPlayer = useRef<MediaPlayerInstance>(null);
+  const player = playerRef ?? fallbackPlayer;
 
   return (
     <StudioMediaPlayer

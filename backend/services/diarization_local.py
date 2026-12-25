@@ -4,20 +4,22 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-@contextmanager
-def local_pipeline_config():
-    import yaml
+def cached(repo: str, filename: str) -> str:
     from huggingface_hub import hf_hub_download
     from huggingface_hub.constants import HF_HUB_CACHE
     from services.hf_revisions import installed_revision
 
-    def cached(repo: str, filename: str) -> str:
-        return hf_hub_download(
-            repo_id=repo,
-            filename=filename,
-            revision=installed_revision(repo, HF_HUB_CACHE),
-            local_files_only=True,
-        )
+    return hf_hub_download(
+        repo_id=repo,
+        filename=filename,
+        revision=installed_revision(repo, HF_HUB_CACHE),
+        local_files_only=True,
+    )
+
+
+@contextmanager
+def local_pipeline_config():
+    import yaml
 
     config_path = cached("pyannote/speaker-diarization-3.1", "config.yaml")
     config = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))

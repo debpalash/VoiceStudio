@@ -165,8 +165,8 @@ export function CaptureWidget() {
       ? t('common.error')
       : delivery === 'copied'
         ? t('transcriptions.copied')
-        : state.issue === 'model'
-          ? t('transcriptions.missing_model')
+        : state.issue === 'model' || state.issue === 'off'
+          ? t(state.issue === 'off' ? 'asr_missing.off' : 'transcriptions.missing_model')
           : state.stage === 'error'
             ? t('transcriptions.capture_failed')
             : state.modelStage === 'loading'

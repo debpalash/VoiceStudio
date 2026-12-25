@@ -108,6 +108,8 @@ export interface EngineBackend {
   setup_snippet?: string | null;
   docs_url?: string | null;
   one_click_install?: boolean;
+  /** Torch device the one-click sidecar install pins. Null when it does not force one. */
+  install_device?: string | null;
   local_install_required?: boolean;
   license_required?: boolean;
   license_accepted?: boolean;
@@ -122,6 +124,8 @@ export interface EngineFamilyState {
   backends: EngineBackend[];
   active: string | null;
   env_override?: string | null;
+  /** Speech to text only: false while the user has it turned off. */
+  enabled?: boolean;
 }
 
 export interface EnginesResponse {
@@ -181,6 +185,8 @@ export interface CloneGenerateInput {
   /** Built-in voice id for engines that ship presets. */
   presetVoice?: string;
   caramel?: { tone: string; bestOf: number; schedule: string };
+  verifySpeech?: boolean;
+  spellInitialisms?: boolean;
   wavBits?: 16 | 24 | 32;
   effectPreset?: 'broadcast' | 'raw';
   seed?: number;
@@ -189,6 +195,8 @@ export interface CloneGenerateInput {
   language: string;
   /** Exactly one of these is set. */
   profileId?: string | null;
+  blendProfileId?: string;
+  blendWeight?: number;
   refAudio?: File | Blob | null;
   refAudioName?: string;
   refText?: string;
@@ -201,6 +209,7 @@ export interface CloneGenerateInput {
   designRecipe?: DesignRecipe;
   /** IndexTTS2 independent emotion conditioning (text or eight weights). */
   emoText?: string;
+  emoProfileId?: string;
   emoAlpha?: number;
   emoVector?: number[];
   /** Sampling steps; null = the active engine's best quality. Clamped to its range. */
@@ -225,6 +234,7 @@ export interface CloneGenerateInput {
 }
 
 export interface GenerateResult {
+  verification?: unknown;
   blob: Blob;
   /** X-Audio-Id */
   id: string | null;

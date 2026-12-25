@@ -13,6 +13,7 @@ import importlib
 import io
 import json
 import os
+import uuid
 import zipfile
 from pathlib import Path
 
@@ -299,3 +300,83 @@ def test_persona_import_refuses_bundle_audio_that_is_not_audio(iso, member):
     assert err.value.status_code == 400, err.value.detail
     assert "could not be read" in err.value.detail
     assert _voice_files(cfg) == before
+
+
+def test_persona_round_trip_keeps_the_profile_description(iso):
+    _, db, _ = iso
+    from fastapi import UploadFile
+    from api.routers import personas
+    from services.persona_bundle import build_manifest
+
+    manifest = build_manifest(
+        {"name": "Noted", "description": "Warm narrator, French, studio mic\x07"},
+        license_spdx="CC-BY-4.0",
+        tags=[],
+        members={"ref_audio": "ref_audio.wav", "locked_audio": None, "consent_audio": None},
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("manifest.json", json.dumps(manifest))
+        zf.writestr("ref_audio.wav", _wav_bytes())
+    file = UploadFile(filename="noted.ovsvoice", file=io.BytesIO(buf.getvalue()))
+    result = asyncio.run(personas.import_persona(file))
+    with db.db_conn() as conn:
+        row = conn.execute(
+            "SELECT description FROM voice_profiles WHERE id=?", (result["profile_id"],)
+        ).fetchone()
+
+    assert row["description"] == "Warm narrator, French, studio mic"
+
+
+@pytest.mark.parametrize("bundle", ["voice", "project"])
+@pytest.mark.parametrize("stored, expected", [
+    ("Warm narrator\x07", "Warm narrator"), (["not", "text"], ""), (None, ""),
+])
+def test_voice_and_project_bundles_keep_the_description(
+    iso, tmp_path, monkeypatch, bundle, stored, expected,
+):
+    _, db, marketplace = iso
+    from api.routers import project_bundles
+
+    metadata = marketplace._bundle_metadata({"name": "Noted", "description": stored})
+    if bundle == "voice":
+        profile_id = uuid.uuid4().hex[:12]
+        marketplace._insert_bundle_profile(metadata, profile_id, "noted.wav", None, default_name="Voice")
+    else:
+        monkeypatch.setattr(project_bundles, "VOICES_DIR", str(tmp_path))
+        clip = tmp_path / "ref.wav"
+        clip.write_bytes(_wav_bytes())
+        manifest = {"title": "Project", "voices": [
+            {"id": "old", "metadata": metadata, "reference": "voices/ref.wav"}]}
+        with db.db_conn() as conn:
+            mapping = project_bundles._install_voices(manifest, {"voices/ref.wav": clip}, conn, [])
+        profile_id = mapping["old"]
+    with db.db_conn() as conn:
+        row = conn.execute("SELECT description FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
+    assert row["description"] == expected
+
+
+def test_a_description_keeps_the_joiners_persian_and_indic_words_need():
+    from api.routers.profiles import _clean_description
+
+    assert _clean_description(" \u0645\u06cc\u200c\u0631\u0648\u0645\x07\u202e ") == "\u0645\u06cc\u200c\u0631\u0648\u0645"
+
+
+def test_the_apps_importer_keeps_a_voice_bundles_description(iso):
+    """The app imports ``.omnivoice`` files through /personas/import."""
+    _, db, marketplace = iso
+    from fastapi import UploadFile
+    from api.routers import personas
+
+    metadata = marketplace._bundle_metadata({"name": "Noted", "description": "Warm narrator"})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("metadata.json", json.dumps(metadata))
+        zf.writestr("ref_audio.wav", _wav_bytes())
+    file = UploadFile(filename="noted.omnivoice", file=io.BytesIO(buf.getvalue()))
+    result = asyncio.run(personas.import_persona(file))
+    with db.db_conn() as conn:
+        row = conn.execute(
+            "SELECT description FROM voice_profiles WHERE id=?", (result["profile_id"],)
+        ).fetchone()
+    assert row["description"] == "Warm narrator"

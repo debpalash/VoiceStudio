@@ -23,13 +23,13 @@ import { isBackendReachable } from '@shared/utils/backendStage';
 
 const HISTORY_STALE_MS = 10_000;
 
-export function useHistory(scope?: 'music'): UseQueryResult<HistoryItem[]> {
+export function useHistory(scope?: 'music', enabled = true): UseQueryResult<HistoryItem[]> {
   const status = useBackendStatus();
   return useQuery({
     queryKey: scope ? [...queryKeys.history, scope] : queryKeys.history,
     queryFn: scope ? listMusicHistory : listHistory,
     staleTime: HISTORY_STALE_MS,
-    enabled: isBackendReachable(status.stage),
+    enabled: enabled && isBackendReachable(status.stage),
   });
 }
 

@@ -41,6 +41,8 @@ LANGUAGES = {
 }
 
 _MODEL = None
+#: Identity of the files the loaded model came from; {} when unproven.
+_LOADED_PROOF: dict = {}
 _MODEL_DIR = None
 _PROMPTS: "OrderedDict[tuple, object]" = OrderedDict()
 _send_lock = threading.Lock()
@@ -99,8 +101,27 @@ def _heartbeating(stdout, stage: str):
         thread.join(timeout=_HEARTBEAT_S + 1)
 
 
+def _model_proof(folder: str) -> dict:
+    """Which model files are on disk now, or {} when that cannot be proven.
+
+    Uses the app's own fingerprint code, a standard-library file loaded by path:
+    this process runs in the engine's environment and imports nothing from the app.
+    """
+    try:
+        from importlib.util import module_from_spec, spec_from_file_location  # noqa: PLC0415
+
+        backend = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        spec = spec_from_file_location(
+            "_voicestudio_model_fingerprint", os.path.join(backend, "core", "model_fingerprint.py"))
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.model_proof(folder)
+    except Exception:  # noqa: BLE001 - optional proof; speech works without it
+        return {}
+
+
 def _load_model(model_dir: str, stdout):
-    global _MODEL, _MODEL_DIR
+    global _MODEL, _MODEL_DIR, _LOADED_PROOF
     if _MODEL is not None and _MODEL_DIR == model_dir:
         return _MODEL
     if not os.path.isfile(os.path.join(model_dir, "config.json")):
@@ -113,11 +134,14 @@ def _load_model(model_dir: str, stdout):
     with _heartbeating(stdout, "loading_model"):
         from faster_qwen3_tts import FasterQwen3TTS  # type: ignore[import-not-found]  # noqa: PLC0415
 
+        before = _model_proof(model_dir)
         engine = FasterQwen3TTS.from_pretrained(model_dir, local_files_only=True)
         model = engine.model.model
         # The prompt encoder receives mel features in the main model dtype.
         model.speaker_encoder.to(dtype=model.dtype)
     _MODEL, _MODEL_DIR = engine, model_dir
+    # Files that changed while they were being read prove nothing.
+    _LOADED_PROOF = before if before == _model_proof(model_dir) else {}
     _PROMPTS.clear()
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 100})
     return _MODEL
@@ -136,6 +160,57 @@ def _to_pcm_b64(samples, audio_format: str) -> tuple[str, int]:
     return base64.b64encode(pcm).decode("ascii"), int(arr.shape[0])
 
 
+def blended_speaker_prompt(engine, first_path: str, second_path: str, weight: float,
+                           cache: OrderedDict):
+    """Interpolate native Qwen speaker embeddings without mixing waveforms."""
+    import math
+    import soundfile as sf
+    import torch
+
+    if not math.isfinite(weight) or not 0 < weight < 1:
+        raise ValueError("Voice blend strength must be between zero and one.")
+
+    def embedding(path):
+        if not path or _URL_RE.match(str(path)):
+            raise ValueError("Voice blending requires two local recordings.")
+        with open(path, "rb") as handle:
+            if os.fstat(handle.fileno()).st_size > 128 * 1024 * 1024:
+                raise ValueError("Voice blend reference is too large.")
+            digest = hashlib.sha256()
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(block)
+            key = ("speaker-embedding", digest.digest())
+            if key not in cache:
+                handle.seek(0)
+                with sf.SoundFile(handle) as source:
+                    rate, frames = source.samplerate, len(source)
+                    if (not 8000 <= rate <= 192000 or not 1 <= source.channels <= 8
+                            or not rate <= frames <= 75 * rate
+                            or frames * source.channels * 4 > 128 * 1024 * 1024):
+                        raise ValueError("Each voice blend reference must be between 1 and 75 seconds at a supported sample rate.")
+                    samples = source.read(frames, dtype="float32", always_2d=True)
+                    if len(samples) != frames:
+                        raise ValueError("Voice blend reference is truncated.")
+                with torch.inference_mode():
+                    prompts = engine.model.create_voice_clone_prompt(
+                        ref_audio=(samples.mean(axis=1), rate), x_vector_only_mode=True,
+                    )
+                cache[key] = prompts[0].ref_spk_embedding
+                if len(cache) > 8:
+                    cache.popitem(last=False)
+        cache.move_to_end(key)
+        return cache[key]
+
+    left, right = embedding(first_path), embedding(second_path)
+    if left.shape != right.shape or not (left.isfinite().all() and right.isfinite().all()):
+        raise ValueError("The two speaker embeddings are incompatible.")
+    vector = torch.lerp(left.float(), right.float(), weight).to(left)
+    if not vector.isfinite().all() or vector.norm() == 0:
+        raise ValueError("The blended speaker embedding is invalid.")
+    return {"ref_spk_embedding": [vector], "x_vector_only_mode": [True],
+            "icl_mode": [False], "ref_code": [None]}
+
+
 def _handle_synthesize(msg: dict, stdout) -> None:
     import numpy as np  # noqa: PLC0415
     import soundfile as sf  # noqa: PLC0415
@@ -145,7 +220,8 @@ def _handle_synthesize(msg: dict, stdout) -> None:
     if not text or not isinstance(text, str):
         raise ValueError("synthesize: missing or non-string 'text'")
     ref_audio, ref_text = msg.get("ref_audio"), msg.get("ref_text")
-    if not ref_audio or not ref_text:
+    secondary = msg.get("blend_ref_audio")
+    if not ref_audio or (not ref_text and not secondary):
         raise ValueError("Qwen3-TTS Base requires a voice reference and transcript.")
     if _URL_RE.match(str(ref_audio)):
         raise ValueError("ref_audio must be a local file path; URLs are not accepted (local-first).")
@@ -153,19 +229,24 @@ def _handle_synthesize(msg: dict, stdout) -> None:
     if not model_dir or not isinstance(model_dir, str):
         raise ValueError("synthesize: missing 'model_dir'")
     engine = _load_model(model_dir, stdout)
-    with open(ref_audio, "rb") as handle:
-        audio_bytes = handle.read()
-    key = (hashlib.sha256(audio_bytes).digest(), ref_text)
-    if key not in _PROMPTS:
-        import io  # noqa: PLC0415
+    if secondary:
+        with _heartbeating(stdout, "generating"):
+            prompt = blended_speaker_prompt(engine, ref_audio, secondary, float(msg["blend_weight"]), _PROMPTS)
+    else:
+        with open(ref_audio, "rb") as handle:
+            audio_bytes = handle.read()
+        key = (hashlib.sha256(audio_bytes).digest(), ref_text)
+        if key not in _PROMPTS:
+            import io  # noqa: PLC0415
 
-        samples, rate = sf.read(io.BytesIO(audio_bytes), dtype="float32", always_2d=True)
-        _PROMPTS[key] = engine.model.create_voice_clone_prompt(
-            ref_audio=(samples.mean(axis=1), rate), ref_text=ref_text,
-        )
-        if len(_PROMPTS) > 8:
-            _PROMPTS.popitem(last=False)
-    _PROMPTS.move_to_end(key)
+            samples, rate = sf.read(io.BytesIO(audio_bytes), dtype="float32", always_2d=True)
+            _PROMPTS[key] = engine.model.create_voice_clone_prompt(
+                ref_audio=(samples.mean(axis=1), rate), ref_text=ref_text,
+            )
+            if len(_PROMPTS) > 8:
+                _PROMPTS.popitem(last=False)
+        _PROMPTS.move_to_end(key)
+        prompt = _PROMPTS[key]
     seed = msg.get("seed")
     parts = []
     with _heartbeating(stdout, "generating"), torch.random.fork_rng(devices=[0], enabled=seed is not None):
@@ -173,14 +254,15 @@ def _handle_synthesize(msg: dict, stdout) -> None:
             torch.manual_seed(int(seed))
         chunks = engine.generate_voice_clone_streaming(
             text=text, language=LANGUAGES.get(str(msg.get("language") or ""), "Auto"),
-            voice_clone_prompt=_PROMPTS[key], chunk_size=8, non_streaming_mode=True,
+            voice_clone_prompt=prompt, chunk_size=8, non_streaming_mode=True,
         )
         with contextlib.closing(chunks):
             for audio, rate, _ in chunks:
                 if rate != SAMPLE_RATE:
                     raise RuntimeError(f"Unexpected Qwen sample rate {rate}")
                 if len(audio):
-                    parts.append(np.asarray(audio, dtype=np.float32).reshape(-1))
+                    # A copy: the runtime may reuse its buffer for the next chunk.
+                    parts.append(np.array(audio, dtype=np.float32).reshape(-1))
     if not parts:
         raise RuntimeError("Qwen3-TTS Base produced no audio.")
     audio_format = msg.get("audio_format", "s16le")
@@ -191,6 +273,7 @@ def _handle_synthesize(msg: dict, stdout) -> None:
         "audio_format": audio_format,
         "sample_rate": SAMPLE_RATE,
         "n_samples": n_samples,
+        "model_proof": _LOADED_PROOF,
     })
 
 

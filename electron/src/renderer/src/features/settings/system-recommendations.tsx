@@ -1,3 +1,4 @@
+import { MemoryEstimate } from './model-list/model-line';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -205,6 +206,7 @@ export function SystemRecommendations() {
                       {t('models.req_tag')}
                     </span>
                   )}
+                  <MemoryEstimate memory={model.memory_estimate} />
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {fmtGb(model.size_gb)}
                   </span>

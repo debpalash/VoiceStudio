@@ -14,6 +14,31 @@ _counts: dict[str, int] = {}
 _lock = threading.Lock()
 
 
+_in_use: dict[str, int] = {}
+
+
+@contextlib.contextmanager
+def using(engine_id: str):
+    """Hold off a delete while a process outside ``SubprocessBackend`` runs from
+    the engine's files. Refused once a delete has started."""
+    with _lock:
+        if engine_id in _counts:
+            raise RuntimeError(f"{engine_id} is being deleted; install it again to use it")
+        _in_use[engine_id] = _in_use.get(engine_id, 0) + 1
+    try:
+        yield
+    finally:
+        with _lock:
+            _in_use[engine_id] -= 1
+            if not _in_use[engine_id]:
+                del _in_use[engine_id]
+
+
+def in_use(engine_id: str) -> bool:
+    with _lock:
+        return engine_id in _in_use
+
+
 @contextlib.contextmanager
 def removing(engine_id: str):
     """Mark ``engine_id`` as being deleted for the duration of the block."""

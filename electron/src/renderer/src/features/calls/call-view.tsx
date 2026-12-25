@@ -189,7 +189,7 @@ export function CallView({
             <StatusTimeline status={state.status} failed={failed} />
             <AgentStateIndicator state={active ? state.agentState : null} />
             <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
-              <span className="sr-only">{t('calls.elapsed')} </span>
+              <span className="sr-only">{t('calls.elapsed')}: </span>
               {formatDuration(live.elapsed)}
               {maxMinutes ? ` / ${formatDuration(maxMinutes * 60)}` : ''}
             </span>

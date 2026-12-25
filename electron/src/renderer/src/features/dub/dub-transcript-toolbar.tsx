@@ -20,6 +20,7 @@ import {
   XIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { describeError } from '@/lib/api/client';
@@ -210,21 +211,31 @@ export function DubTranscriptToolbar({
           <Redo2Icon />
         </Button>
         {failedTranslationCount > 0 && code && (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={busy || Boolean(session.recovery) || !retryTranslationReady}
-            onClick={() =>
-              void translateDub(code, provider?.id || 'argos', {
-                retryFailed: true,
-              })
-            }
+          <DisabledReason
+            reason={firstReason([
+              [Boolean(session.recovery), t('disabledReason.recovery_pending')],
+              [!retryTranslationReady, t('disabledReason.translation_not_ready')],
+            ])}
           >
-            <RotateCcwIcon />
-            {t('dub.retry_failed', {
-              count: failedTranslationCount,
-            })}
-          </Button>
+            {(describedBy) => (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy || Boolean(session.recovery) || !retryTranslationReady}
+                aria-describedby={describedBy}
+                onClick={() =>
+                  void translateDub(code, provider?.id || 'argos', {
+                    retryFailed: true,
+                  })
+                }
+              >
+                <RotateCcwIcon />
+                {t('dub.retry_failed', {
+                  count: failedTranslationCount,
+                })}
+              </Button>
+            )}
+          </DisabledReason>
         )}
         <Menu.Root>
           <Menu.Trigger

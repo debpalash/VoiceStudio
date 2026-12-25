@@ -125,7 +125,7 @@ def calibration_from_job(job: dict, lang: str) -> Optional[Calibration]:
         return calibrate_cps(
             (r.get("chars", 0), r.get("dur", 0))
             for r in recs.values()
-            if isinstance(r, dict)
+            if isinstance(r, dict) and not r.get("forced")
         )
     except Exception as e:  # noqa: BLE001 — calibration is best-effort by design
         logger.debug("calibration_from_job skipped: %s", e)

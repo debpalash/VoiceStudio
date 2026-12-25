@@ -6,6 +6,7 @@ import { urlFor } from '@shared/utils/errorDocsMap';
 import { FAILURE_CATALOG, failureTopicOf } from '@shared/utils/failureCatalog';
 import type { PublicFailure } from '@/lib/api/failure';
 import { classifyFailure, looksLikeHtml } from '@/lib/api/failure-cause';
+import { useBackendStatus } from '@/hooks/use-backend-status';
 import { cn } from '@/lib/utils';
 import { ExternalLink } from './external-link';
 import { licenceFailureModels } from '@/features/settings/model-license-contract';
@@ -51,6 +52,9 @@ export function PipelineFailure({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const backend = useBackendStatus();
+  // A web page or a shell that has not reported yet has no base URL.
+  const localDesktop = Boolean(backend.baseUrl) && !backend.remote;
   const fallbackSummary = fallback
     .split(/\s+(?:See Settings\b|Underlying error:)|\r?\n/, 1)[0]
     ?.trim();
@@ -89,7 +93,11 @@ export function PipelineFailure({
     : cause
       ? t(`failureCause.${cause}.title`)
       : rawText;
-  const fixes = cause ? [1, 2].map((n) => t(`failureCause.${cause}.fix${n}`)) : [];
+  // Proxy advice fits wherever a proxy can be in the way: anything but a desktop's
+  // own local backend, or a gateway's own page.
+  const behindProxy = !localDesktop || htmlBody || looksLikeHtml(visibleFailure?.diagnostic ?? '');
+  const fixKey = cause === 'timeout' && !behindProxy ? 'localFix' : 'fix';
+  const fixes = cause ? [1, 2].map((n) => t(`failureCause.${cause}.${fixKey}${n}`)) : [];
   const rawDetail = (topic || cause) && rawText !== title ? rawText : '';
   const hint = topic ? undefined : visibleFailure?.hint;
   const licenceModels = failure?.licenceModels ?? licenceFailureModels(rawText);
