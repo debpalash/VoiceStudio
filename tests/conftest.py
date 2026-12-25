@@ -55,6 +55,11 @@ if not os.environ.get("OMNIVOICE_ENV_FILE"):
     os.environ["OMNIVOICE_ENV_FILE"] = os.path.join(
         os.environ["OMNIVOICE_DATA_DIR"], "user-env"
     )
+# And for the Hugging Face model cache: an install test writes markers there, and
+# one left in the developer's real cache makes the app treat a finished model as
+# an interrupted download. Set before anything imports huggingface_hub, which
+# reads it once.
+os.environ["HF_HUB_CACHE"] = os.path.join(os.environ["OMNIVOICE_DATA_DIR"], "hf-hub")
 # The TTS checkpoint sentinel, suite-wide. Individual modules used to opt in
 # (`OMNIVOICE_MODEL=test`), but any module that boots the real app lifespan
 # (`with TestClient(main.app)`) without it lets `preload_model()` resolve the

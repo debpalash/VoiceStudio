@@ -63,6 +63,8 @@ if not os.environ.get("OMNIVOICE_ENV_FILE"):
     os.environ["OMNIVOICE_ENV_FILE"] = os.path.join(
         os.environ["OMNIVOICE_DATA_DIR"], "user-env"
     )
+# Never the real Hugging Face model cache; see tests/conftest.py.
+os.environ["HF_HUB_CACHE"] = os.path.join(os.environ["OMNIVOICE_DATA_DIR"], "hf-hub")
 # TestClient's "http://testserver" host must pass the DNS-rebinding guard
 # (core.browser_guard); mirrors tests/conftest.py.
 os.environ.setdefault("OMNIVOICE_ALLOWED_HOSTS", "testserver")

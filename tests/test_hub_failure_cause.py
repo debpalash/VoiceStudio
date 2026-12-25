@@ -87,11 +87,12 @@ def test_nothing_is_added_when_the_error_already_speaks_for_itself():
     assert hub_failure_cause(LocalEntryNotFoundError("offline")) == ""
 
 
-def test_a_model_install_shows_the_cause(monkeypatch):
+def test_a_model_install_shows_the_cause(monkeypatch, tmp_path):
     import asyncio
     import importlib
 
     import huggingface_hub
+    from huggingface_hub import constants
 
     download = importlib.import_module("api.routers.setup.download")
     from services import endpoint_race
@@ -100,6 +101,9 @@ def test_a_model_install_shows_the_cause(monkeypatch):
     def refuse(**kwargs):
         raise _wrapped(httpx.ProxyError("x"))
 
+    # Never the real cache or network: whichever path the install takes fails here.
+    monkeypatch.setattr(constants, "HF_HUB_CACHE", str(tmp_path / "hub"))
+    monkeypatch.setattr(download, "_segmented_enabled", lambda: False)
     monkeypatch.setattr(huggingface_hub, "snapshot_download", refuse)
     monkeypatch.setattr(download, "_is_retryable_download_error", lambda exc: False)
     monkeypatch.setattr(endpoint_race, "reselect_after_failure", lambda *a: False)
