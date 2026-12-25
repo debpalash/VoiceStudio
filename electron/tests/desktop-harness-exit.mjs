@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 
 export async function forceAndWaitForExit(child, app, kill, signal) {
   const stopped = Promise.all([
@@ -24,4 +25,16 @@ export function releaseClosedApp(child) {
   }
   for (const stream of child.stdio ?? []) stream?.destroy();
   child.unref();
+}
+
+/** Closes the app, then lets go of it even when closing never finishes. */
+export async function closeAndRelease(app, child, limitMs = 30_000) {
+  const timer = new AbortController();
+  // Closing waits for the app's output to end, which a helper left behind prevents.
+  await Promise.race([
+    app.close().catch(() => {}),
+    delay(limitMs, undefined, { signal: timer.signal }).catch(() => {}),
+  ]);
+  timer.abort();
+  releaseClosedApp(child);
 }

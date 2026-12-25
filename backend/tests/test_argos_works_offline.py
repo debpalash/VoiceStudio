@@ -140,6 +140,49 @@ def test_a_slow_download_does_not_hold_up_the_translation(argos, monkeypatch):
     assert argos.splitter.split_sentences(TEXT) == ["from the pack"]
 
 
+def test_one_packs_download_does_not_hold_up_another(argos, monkeypatch, tmp_path):
+    started, release = threading.Event(), threading.Event()
+
+    def slow():
+        started.set()
+        release.wait(10)
+
+    argos.on_disk, argos.online = False, slow
+    installing = threading.Thread(target=argos_sentences.prepare, args=(argos.splitter, 10))
+    installing.start()
+    assert started.wait(10)
+    argos.on_disk = True
+    other = type(argos.splitter)(SimpleNamespace(package_path=tmp_path / "other"))
+    split = []
+    translating = threading.Thread(target=lambda: split.extend(other.split_sentences(TEXT)))
+    translating.start()
+    translating.join(2)
+    waited = translating.is_alive()
+    release.set()
+    installing.join(10)
+    translating.join(10)
+    assert not waited and split == ["from the pack"]
+
+
+def test_the_download_is_tried_again_once_the_network_is_back(argos, monkeypatch):
+    argos.on_disk = argos.online = False
+    argos.splitter.split_sentences(TEXT)
+    argos.online = True
+    assert argos.splitter.split_sentences(TEXT) != ["from the pack"]  # not on every line
+    later = argos_sentences.time.monotonic() + argos_sentences.RETRY_AFTER_S + 1
+    monkeypatch.setattr(argos_sentences.time, "monotonic", lambda: later)
+    assert argos.splitter.split_sentences(TEXT) == ["from the pack"]
+
+
+def test_an_old_catalogue_does_not_decide_that_a_language_is_unknown(argos, monkeypatch):
+    monkeypatch.setattr(type(argos.splitter), "stanza_lang_code", "ms")
+    _catalogue(argos, '{"en": {"packages": {}}}')
+    argos.on_disk = argos.online = False
+    argos.splitter.split_sentences(TEXT)
+    argos.online = True
+    assert type(argos.splitter)(argos.package).split_sentences(TEXT) == ["from the pack"]
+
+
 def test_a_splitter_that_breaks_does_not_lose_the_line(argos, caplog):
     argos.splits = False
     assert argos.splitter.split_sentences(TEXT) == ["Good evening.", "Dr. Smith is here."]

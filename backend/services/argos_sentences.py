@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 
 logger = logging.getLogger("omnivoice.translate")
 
@@ -26,6 +27,9 @@ logger = logging.getLogger("omnivoice.translate")
 #: download carries on, and later lines use it once it is ready.
 TRANSLATE_WAIT_S = 20.0
 INSTALL_WAIT_S = 120.0
+#: After a failed download, lines are split by our rules this long before it is
+#: tried again. Argos keeps its splitters for as long as the app runs.
+RETRY_AFTER_S = 300.0
 
 #: Left in a pack whose language the splitter does not know, holding the splitter's
 #: version, so that it is not looked for again until that changes.
@@ -71,8 +75,17 @@ def _is_unknown(sentencizer) -> bool:
         return False
 
 
+def _catalogue_id(sentencizer) -> tuple[int, int] | None:
+    """Changes when a new catalogue replaces the one on disk."""
+    try:
+        stat = (sentencizer.pkg.package_path / "stanza" / "resources.json").stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_ino
+
+
 def _catalogue_lacks(sentencizer) -> bool:
-    """Whether a current catalogue arrived and has no splitter for this language.
+    """Whether the catalogue on disk is readable and has no splitter for this language.
 
     Asked of the file, not guessed from the error: a damaged download or a Wi-Fi
     login page fails in the same ways and must be tried again.
@@ -96,36 +109,48 @@ def _mark_unknown(sentencizer) -> None:
         logger.debug("Could not mark an Argos pack", exc_info=True)
 
 
+def _fetch(sentencizer) -> None:
+    before = _catalogue_id(sentencizer)
+    try:
+        sentencizer.stanza_pipeline = _open(sentencizer, online=True)
+    except Exception as exc:  # noqa: BLE001 - offline, blocked, busy or unsupported
+        logger.warning(
+            "Could not fetch the Argos sentence splitter (%s); using VoiceStudio's own rules",
+            type(exc).__name__,
+        )
+        # Only a catalogue that arrived just now can say so; an older one may
+        # come from before the splitter learned this language.
+        if _catalogue_id(sentencizer) != before and _catalogue_lacks(sentencizer):
+            _mark_unknown(sentencizer)
+        sentencizer._voicestudio_retry_at = time.monotonic() + RETRY_AFTER_S
+
+
 def prepare(sentencizer, wait_s: float):
     """The pack's splitter, or None to use our own rules for now."""
+    if sentencizer.stanza_pipeline is not None:
+        return sentencizer.stanza_pipeline
     with _lock:
         if sentencizer.stanza_pipeline is not None:
             return sentencizer.stanza_pipeline
-        # Still being fetched, or failed: do not wait again.
-        if getattr(sentencizer, "_voicestudio_fetch", None) is not None or _is_unknown(sentencizer):
+        running = getattr(sentencizer, "_voicestudio_fetch", None)
+        if running is not None and running.is_alive():  # already waited for
+            return None
+        if time.monotonic() < getattr(sentencizer, "_voicestudio_retry_at", float("-inf")):
+            return None
+        if _is_unknown(sentencizer):
             return None
         try:
             sentencizer.stanza_pipeline = _open(sentencizer, online=False)
             return sentencizer.stanza_pipeline
         except Exception as exc:  # noqa: BLE001 - never prepared, or damaged
             logger.info("The Argos sentence splitter is not ready offline (%s)", type(exc).__name__)
-
-        def fetch():
-            try:
-                sentencizer.stanza_pipeline = _open(sentencizer, online=True)
-            except Exception as exc:  # noqa: BLE001 - offline, blocked, busy or unsupported
-                logger.warning(
-                    "Could not fetch the Argos sentence splitter (%s); using VoiceStudio's own rules",
-                    type(exc).__name__,
-                )
-                if _catalogue_lacks(sentencizer):
-                    _mark_unknown(sentencizer)
-
-        fetching = threading.Thread(target=fetch, name="argos-sentences", daemon=True)
+        fetching = threading.Thread(
+            target=_fetch, args=(sentencizer,), name="argos-sentences", daemon=True)
         sentencizer._voicestudio_fetch = fetching
         fetching.start()
-        fetching.join(wait_s)
-        return sentencizer.stanza_pipeline
+    # Not under the lock: other packs must not wait for this one's download.
+    fetching.join(wait_s)
+    return sentencizer.stanza_pipeline
 
 
 def _split(sentencizer, text: str) -> list[str]:

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { forceAndWaitForExit } from './desktop-harness-exit.mjs';
+import { closeAndRelease, forceAndWaitForExit } from './desktop-harness-exit.mjs';
 
 test('a tree-kill error is harmless only after both wrapper and Electron stop', async () => {
   const child = new EventEmitter(), app = new EventEmitter();
@@ -55,4 +55,11 @@ test('a helper left behind by a closed app does not keep the test run alive', ()
   });
   assert.equal(result.error, undefined);
   assert.equal(result.status, 0, result.stderr);
+});
+
+test('an app that never finishes closing is still let go', { timeout: 10_000 }, async () => {
+  let destroyed = 0;
+  const child = { pid: 2 ** 30, stdio: [null, { destroy: () => destroyed++ }], unref() {} };
+  await closeAndRelease({ close: () => new Promise(() => {}) }, child, 50);
+  assert.equal(destroyed, 1);
 });
