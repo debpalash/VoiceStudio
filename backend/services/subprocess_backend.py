@@ -1189,6 +1189,8 @@ class SubprocessBackend(TTSBackend):
                     if reply.get("op") == "error" and not endpoint_retried \
                             and self._retry_changed_download_endpoint(proc, reply):
                         endpoint_retried = True
+                        # Not back to the offline mode that has already failed.
+                        self._retry_with_hub = offline_retried
                         continue
                     break
                 if reply.get("op") == "audio":

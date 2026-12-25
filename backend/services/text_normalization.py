@@ -777,7 +777,7 @@ _ORDINAL_MARK_RE = {
     code: re.compile(
         r"(?<![\w.,:/$%*+–-])(\d{1,2})(?:\.?(ª)|\.º" + (r"|\.?(er)" if code == "es" else "")
         + r"|[º°](?=[^\S\n]+(?i:" + nouns + r")(?!\w)))"
-        r"(?:(?=-(?i:feira)(?!\w))|(?![\w:/%*+–-])(?![.,]\d))",
+        r"(?:(?=-(?i:feira)(?!\w))|(?![\w:/%*+–-])(?![.,]\d)(?![^\S\n]+[–-]\d))",
     )
     for code, nouns in _ORDINAL_NOUNS.items()
 }
@@ -802,6 +802,8 @@ _PT_THIRD_RE = re.compile(
     r"|geração|posição|colocação|rodada|guerra|idade|via)(?!\w)", re.IGNORECASE)
 # The integer rule must not speak the number and leave the mark ("cien.º").
 _DOTTED_ORDINAL_RE = re.compile(r"\.(?:[ºª]|er(?!\w))")
+# The end of a range ("1.º-2.º", "1.º– 2.º"): both numbers stay as written.
+_ORDINAL_RANGE_RE = re.compile(r"(?:[ºª°]|er)(?:[–-][^\S\n]*|[^\S\n]+[–-])$")
 # num2words' own forms are misspelled ("décimoprimero", "quadragésimo").
 _ES_ORDINAL_FIXES = {"décimoprimero": "undécimo", "décimosegundo": "duodécimo"}
 # Space-grouped thousands ("1 234", "10 000", "1 234,5", "12 500 %") in the
@@ -1069,8 +1071,13 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
         text = _FIRST_OF_MONTH_RE[lang].sub(
             lambda m: _safe(m, lambda _: _FIRST_WORD[lang]), text)
 
+    def _ends_ordinal_range(m: re.Match) -> bool:
+        return bool(_ORDINAL_RANGE_RE.search(m.string[max(0, m.start() - 8):m.start()]))
+
     def _marked_ordinal(m: re.Match) -> str:
         n = int(m.group(1))
+        if _ends_ordinal_range(m):
+            return m.group(0)
         feminine, short = m.group(2), lang == "es" and m.group(3)
         if n == 0 or (short and n % 10 not in (1, 3)) or (short and n == 11):
             return m.group(0)
@@ -1106,7 +1113,9 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
             return m.group(0)
         if _in_span(m, grouped):
             return m.group(0)
-        if lang in _ORDINAL_MARK_RE and _DOTTED_ORDINAL_RE.match(m.string, m.end()):
+        if lang in _ORDINAL_MARK_RE and (
+                _DOTTED_ORDINAL_RE.match(m.string, m.end())
+                or (m.string[m.end():m.end() + 1] in tuple("ºª°") and _ends_ordinal_range(m))):
             return m.group(0)
         n = int(raw)
         if month_re and 1 <= n <= 31 and month_re.match(text, m.end()):

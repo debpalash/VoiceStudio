@@ -93,7 +93,6 @@ def test_a_working_mirror_is_still_tried_after_the_offline_start(engine, monkeyp
     def switch(self, proc, reply):
         asked.append(reply["message"])
         self._reap_unusable_process(proc)
-        self._retry_with_hub = True
         return True
 
     monkeypatch.setattr(type(engine), "_retry_changed_download_endpoint", switch)
