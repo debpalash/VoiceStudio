@@ -104,6 +104,27 @@ SPAWN_READY_TIMEOUT_S = 30.0
 _STDERR_TAIL_LINES = 12
 _STDERR_TAIL_CHARS = 800
 
+# How a process that printed nothing about its end was stopped.
+_KILLED = "the system stopped it, usually because memory ran out"
+_CRASHED = "it crashed in its own native code"
+_UNSUPPORTED = "it uses instructions this processor does not have"
+_EXIT_MEANINGS = {
+    -9: _KILLED,  # SIGKILL
+    137: _KILLED,  # the same, reported by a container or shell
+    -11: _CRASHED,  # SIGSEGV
+    -7: _CRASHED,  # SIGBUS on Linux
+    -10: _CRASHED,  # SIGBUS on macOS
+    -6: _CRASHED,  # SIGABRT
+    -4: _UNSUPPORTED,  # SIGILL
+    0xC0000005: _CRASHED,  # access violation
+    0xC0000409: _CRASHED,  # fail-fast
+    0xC00000FD: _CRASHED,  # stack overflow
+    0xC0000374: _CRASHED,  # heap corruption
+    0xC000001D: _UNSUPPORTED,  # illegal instruction
+    0xC0000017: _KILLED,  # no memory
+    0xC000012D: _KILLED,  # commitment limit
+}
+
 # Silence budget for ping/health-check reads (header only, best effort). It
 # bounds a hung sidecar in health_check(), so it has to stay short; generate()
 # uses GENERATE_RECV_TIMEOUT_S instead.
@@ -776,13 +797,7 @@ class SubprocessBackend(TTSBackend):
                 f"no ready frame within {self.spawn_ready_timeout_s:g}s, so it was stopped"
             )
         else:
-            code = None
-            proc = self._proc
-            if proc is not None:
-                try:
-                    code = proc.wait(timeout=2)
-                except Exception:
-                    code = proc.poll()
+            code = self._exit_code()
             reason = (
                 f"it exited with code {code} before signalling ready"
                 if code is not None
@@ -829,10 +844,24 @@ class SubprocessBackend(TTSBackend):
             )
         else:
             head = f"{self.id} sidecar closed pipe mid-generate"
+            code = self._exit_code()
+            if code is not None:
+                meaning = _EXIT_MEANINGS.get(code)
+                head += f" (exit code {code}{f': {meaning}' if meaning else ''})"
         stderr_tail = self._stderr_tail_text()
         if stderr_tail:
             head += f". Last stderr: {stderr_tail}"
         return head
+
+    def _exit_code(self) -> Optional[int]:
+        """How the sidecar ended, or None while it is still closing down."""
+        proc = self._proc
+        if proc is None:
+            return None
+        try:
+            return proc.wait(timeout=2)
+        except Exception:
+            return proc.poll()
 
     def _stderr_tail_text(self) -> str:
         """The sidecar's last stderr lines, scrubbed for a user-visible error."""
