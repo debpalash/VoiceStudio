@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { apiFetch, describeError } from '@/lib/api/client';
 import { renderStoryStems } from './story-preview';
-import { storyVoicesReady } from './story-inputs';
-import { isChapterLine } from '@shared/utils/storyExport';
+import { storyHasSpeech, storyVoicesReady } from './story-inputs';
 import { saveLocalFile } from '@/lib/local-export';
 import type { Draft } from './longform-session';
 import { revokeObjectUrl } from '@/lib/audio/object-url';
@@ -46,7 +45,6 @@ export function StoryStems({
     draft.globalSpeed,
     draft.format,
   ]);
-  const hasLines = draft.lines.some((line) => line.text.trim() && !isChapterLine(line.text));
   const voicesReady = storyVoicesReady(draft, profiles);
   const render = async () => {
     if (disabled || controller.current) return;
@@ -129,7 +127,7 @@ export function StoryStems({
           reason={
             voicesReady
               ? null
-              : t(hasLines ? 'audiobook.blocked.voice' : 'audiobook.blocked.no_lines')
+              : t(storyHasSpeech(draft) ? 'audiobook.blocked.voice' : 'audiobook.blocked.no_lines')
           }
         >
           {(describedBy) => (

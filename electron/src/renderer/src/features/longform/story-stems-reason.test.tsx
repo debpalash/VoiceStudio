@@ -21,6 +21,8 @@ it.each([
   ['Hello', '', 'audiobook.blocked.voice'],
   ['  ', 'v1', 'audiobook.blocked.no_lines'],
   ['# Chapter one', 'v1', 'audiobook.blocked.no_lines'],
+  ['[pause 1s]', 'v1', 'audiobook.blocked.no_lines'],
+  ['[voice:v1]', 'v1', 'audiobook.blocked.no_lines'],
 ])('says why stems cannot be made for %j with voice %j', (text, voice, reason) => {
   const button = stems(text, voice);
   expect(button).toBeDisabled();
