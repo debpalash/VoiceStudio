@@ -517,10 +517,29 @@ def install_argos_packs(source_lang: str, target_langs: list[str]) -> dict:
                     pair = (package.from_code, package.to_code)
                     if pair not in installed:
                         argostranslate.package.install_from_path(package.download())
+                        _forget_loaded_argos_packs()
                         installed.add(pair)
                         added.add(pair)
             _prepare_argos_packs(added)
         return argos_pack_status(source, targets)
+
+
+def _forget_loaded_argos_packs() -> None:
+    """Let packs already in use chain to the one just installed.
+
+    Argos keeps every pack it has loaded, tied to the languages known at that
+    time. After zh → en was used, a new en → es pack was not reachable from it,
+    so zh → es failed until the app was restarted. Packs load again on next use.
+    """
+    translate = sys.modules.get("argostranslate.translate")
+    if translate is None:
+        return
+    loaded = getattr(translate, "installed_translates", None)
+    if isinstance(loaded, list):
+        loaded.clear()
+    refresh = getattr(getattr(translate, "get_installed_languages", None), "cache_clear", None)
+    if refresh is not None:
+        refresh()
 
 
 def _prepare_argos_packs(pairs: set[tuple[str, str]]) -> None:
