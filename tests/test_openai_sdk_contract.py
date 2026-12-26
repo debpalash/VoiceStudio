@@ -202,7 +202,8 @@ def test_omnivoice_family_gets_only_design_tags(client, engine, monkeypatch, ins
     assert engine.calls[-1][1].get("instruct") == expected
 
 
-def test_voice_object_is_unwrapped(client, engine):
+def test_voice_object_is_unwrapped(client, engine, monkeypatch):
+    monkeypatch.setattr(engine, "PRESET_VOICES", ["preset-x"], raising=False)
     client.audio.speech.create(
         model="tts-1", voice={"id": "preset-x"}, input="Hi.", response_format="wav",
     )

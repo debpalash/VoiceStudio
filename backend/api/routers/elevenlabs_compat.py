@@ -111,6 +111,8 @@ def _error_response(exc: StarletteHTTPException, method: str) -> JSONResponse:
     # the second answer ("field required") hid the real reason. A missing model
     # stays missing, so answer with a status they show at once.
     status = 400 if exc.status_code == 409 and method == "POST" else exc.status_code
+    if detail["status"] == "voice_not_found":
+        status = 404
     return JSONResponse(status_code=status, content={"detail": detail},
                         headers=getattr(exc, "headers", None))
 

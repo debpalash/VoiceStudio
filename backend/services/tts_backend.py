@@ -4957,6 +4957,16 @@ def speaks_in_default_voice(backend) -> bool:
         return False
 
 
+def built_in_voices(backend) -> Optional[list[str]]:
+    """The voice names this engine speaks right now, or None when they cannot
+    be known: a custom MLX model may bring voices of its own."""
+    active = getattr(backend, "active_preset_voices", None)
+    if callable(active):
+        curated = getattr(backend, "_curated_key", None)
+        return None if callable(curated) and curated() is None else active()
+    return preset_voices_of(type(backend))
+
+
 def preset_voices_of(cls) -> list[str]:
     """Built-in voice ids an engine class exposes for selection (empty if none)."""
     voices = getattr(cls, "PRESET_VOICES", None)

@@ -98,8 +98,9 @@ def test_voice_profile_id_resolves_for_agent_binding(client, monkeypatch, tmp_pa
     fake = _make_fake_engine("fake-agent-voice")
     monkeypatch.setitem(_tts_mod()._REGISTRY, "fake-agent-voice", fake)
 
-    # Unknown id falls through to the engine as a preset name (no DB row) —
-    # the contract is that a non-alias voice is forwarded, not rejected.
+    # One of the engine's own voices is forwarded; a name nobody knows is
+    # refused rather than spoken in another voice.
+    monkeypatch.setattr(fake, "PRESET_VOICES", ["some-profile-id"], raising=False)
     res = client.post("/v1/audio/speech", json={
         "model": "fake-agent-voice",
         "input": "In my voice.",
@@ -107,6 +108,10 @@ def test_voice_profile_id_resolves_for_agent_binding(client, monkeypatch, tmp_pa
     })
     assert res.status_code == 200, res.text
     assert fake.calls[0][1].get("voice") == "some-profile-id"
+    unknown = client.post("/v1/audio/speech", json={
+        "model": "fake-agent-voice", "input": "In my voice.", "voice": "nobody",
+    })
+    assert unknown.status_code == 400 and len(fake.calls) == 1
 
 
 def test_speed_passthrough(client, monkeypatch):

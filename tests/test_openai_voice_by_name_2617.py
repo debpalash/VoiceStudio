@@ -11,7 +11,8 @@ preset (the engine's default voice). Contract pinned here:
   the matching ids (never an arbitrary pick);
 * OpenAI voice names and ``default`` keep their built-in meaning even if a
   profile is named that way;
-* an unknown string is still forwarded as an engine preset;
+* the engine's own voice names are forwarded, in any case; any other name is a 400,
+  because engines ignored it and spoke in another voice;
 * GET /v1/audio/voices says which profile names are usable as ``voice``.
 """
 from __future__ import annotations
@@ -38,6 +39,7 @@ def engine(monkeypatch):
         id = "voice-by-name-engine"
         display_name = "Voice-by-name engine (test)"
         gpu_compat = ("cpu",)
+        PRESET_VOICES = ["Jasper", "af_heart"]
         calls: list = []
 
         @property
@@ -268,11 +270,39 @@ def test_openai_alias_and_default_keep_their_meaning(client, engine, profiles):
         assert "voice" not in kw, voice
 
 
-def test_unknown_voice_still_forwards_as_engine_preset(client, engine, profiles):
-    res = _speak(client, f"preset-{profiles.stem}")
+@pytest.mark.parametrize("sent", ["Jasper", " jasper "])
+def test_the_engines_own_voice_is_forwarded(client, engine, profiles, sent):
+    res = _speak(client, sent)
     assert res.status_code == 200, res.text
-    assert engine.calls[-1]["voice"] == f"preset-{profiles.stem}"
+    assert engine.calls[-1]["voice"] == "Jasper"
     assert "ref_audio" not in engine.calls[-1]
+
+
+def test_an_unknown_voice_is_refused_instead_of_replaced(client, engine, profiles):
+    profiles(f"Narrator {profiles.stem}")
+    for path, status in (("/v1/audio/speech", 400), ("/elevenlabs", 404)):
+        typo = f"Narator {profiles.stem}"
+        if path == "/elevenlabs":
+            res = client.post(f"/elevenlabs/v1/text-to-speech/{typo}?output_format=pcm_16000", json={"text": "Hi."})
+            assert res.json()["detail"]["status"] == "voice_not_found"
+        else:
+            res = _speak(client, typo)
+            assert res.json()["error"]["code"] == "voice_not_found"
+            assert res.json()["error"]["param"] == "voice"
+            assert "Jasper" in res.json()["error"]["message"]
+        assert res.status_code == status, res.text
+    assert not engine.calls
+
+
+def test_a_custom_mlx_model_keeps_its_own_voice_names(client, engine, monkeypatch):
+    """Nobody can list the voices of a model the user chose themselves."""
+    monkeypatch.setattr(engine, "active_preset_voices", lambda self: [], raising=False)
+    monkeypatch.setattr(engine, "_curated_key", lambda self: None, raising=False)
+    assert _speak(client, "narrator_7").status_code == 200
+    assert engine.calls[-1]["voice"] == "narrator_7"
+    # A known model without voices of its own has nothing by that name.
+    monkeypatch.setattr(engine, "_curated_key", lambda self: "csm")
+    assert _speak(client, "narrator_7").status_code == 400
 
 
 def test_voice_list_marks_name_addressable_profiles(client, profiles):
