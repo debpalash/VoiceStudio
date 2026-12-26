@@ -254,14 +254,15 @@ describe('segmented download (#3411)', () => {
     expect(calls.filter((call) => call.url.includes('mirror')).length).toBeGreaterThan(0);
   });
 
-  it('does not move to another source when a server fails its certificate check', async () => {
+  it.each([
+    'DEPTH_ZERO_SELF_SIGNED_CERT',
+    'INVALID_CA',
+    'UNABLE_TO_DECRYPT_CERT_SIGNATURE',
+    'ERR_TLS_CERT_ALTNAME_INVALID',
+  ])('does not move to another source on the certificate error %s', async (code) => {
     const dir = await scratch();
     const { transport, calls } = memoryTransport(data, (url) =>
-      url.includes('forged')
-        ? Object.assign(new Error('self-signed certificate'), {
-            code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
-          })
-        : undefined,
+      url.includes('forged') ? Object.assign(new Error('bad certificate'), { code }) : undefined,
     );
     await expect(
       downloadSegmented(join(dir, 'w.whl'), {
@@ -273,8 +274,31 @@ describe('segmented download (#3411)', () => {
         transport,
         signal: new AbortController().signal,
       }),
-    ).rejects.toThrow('self-signed certificate');
+    ).rejects.toThrow('bad certificate');
     expect(calls).toHaveLength(1);
+  });
+
+  it('names the new source before it sends anything', async () => {
+    const dir = await scratch();
+    const stop = new AbortController();
+    const hosts: string[] = [];
+    await expect(
+      downloadSegmented(join(dir, 'w.whl'), {
+        urls: ['https://blocked.test/w.whl', 'https://silent.test/w.whl'],
+        sha256: sha(data),
+        size: data.length,
+        connections: 1,
+        retryDelayMs: 1,
+        transport: async (url) => {
+          if (url.includes('blocked')) throw new HttpStatusError(404, 'blocked.test');
+          stop.abort(new Error('still silent'));
+          throw new Error('still silent');
+        },
+        signal: stop.signal,
+        onProgress: (_received, host) => hosts.push(host),
+      }),
+    ).rejects.toThrow('still silent');
+    expect(hosts).toEqual(['blocked.test', 'silent.test']);
   });
 
   it('gives a connection its full tries on the source another one moved to', async () => {

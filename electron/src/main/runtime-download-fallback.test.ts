@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
-import { syncLockedWithMirror } from './runtime-project';
+import { runtimeDownloadEnv, syncLockedWithMirror } from './runtime-project';
 import {
   AUTO_PYPI_INDEX,
   AUTO_PYPI_MIRROR,
@@ -108,6 +108,28 @@ it('does not go back to a mirror that failed when the other server fails next', 
   expect(seen.map(({ index }) => index)).toEqual([AUTO_PYPI_INDEX, undefined, undefined]);
   expect(seen[2]!.lock).toContain(`${PYPI_FILES_ORIGIN}${artifact}`);
   expect(seen[2]!.lock).toContain(`${PYTORCH_FILES_MIRROR}${wheel}`);
+});
+
+it('takes the China region index back out when its mirror fails', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
+  roots.push(root);
+  await writeFile(join(root, 'uv.lock'), source);
+  vi.stubEnv('UV_DEFAULT_INDEX', '');
+  vi.stubEnv('UV_INDEX_URL', '');
+  const env = runtimeDownloadEnv('china');
+  expect(env.UV_DEFAULT_INDEX).toBe(AUTO_PYPI_INDEX);
+  const seen: Array<string | undefined> = [];
+  await syncLockedWithMirror(
+    root,
+    AUTO_PYPI_MIRROR,
+    async (index) => {
+      seen.push({ ...env, ...index }.UV_DEFAULT_INDEX);
+      if (seen.length === 1) throw new Error('mirror is down');
+    },
+    new AbortController().signal,
+  );
+  vi.unstubAllEnvs();
+  expect(seen).toEqual([AUTO_PYPI_INDEX, undefined]);
 });
 
 it('keeps an index the user chose', async () => {

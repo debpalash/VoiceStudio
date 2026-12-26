@@ -536,7 +536,7 @@ export function runtimeDownloadEnv(effective: RuntimeRegion): NodeJS.ProcessEnv 
     UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT || '900',
     UV_HTTP_CONNECT_TIMEOUT: process.env.UV_HTTP_CONNECT_TIMEOUT || '30',
     UV_HTTP_RETRIES: process.env.UV_HTTP_RETRIES || '5',
-    ...(effective === 'china' ? mirrorIndexEnv() : {}),
+    ...(effective === 'china' ? mirrorIndexEnv(true) : {}),
     ...(['china', 'russia', 'restricted'].includes(effective) &&
     !process.env.UV_PYTHON_INSTALL_MIRROR
       ? { UV_PYTHON_INSTALL_MIRROR: PYTHON_DOWNLOAD_MIRROR }
@@ -1632,7 +1632,7 @@ export async function syncLockedWithMirror(
       await writeFile(lockPath, lockNow());
       signal.throwIfAborted();
       try {
-        await sync(use.pypi ? mirrorIndexEnv() : {});
+        await sync(mirrorIndexEnv(Boolean(use.pypi)));
         return;
       } catch (error) {
         if (signal.aborted) throw error;
@@ -1690,10 +1690,12 @@ const UNMIRRORABLE_RE =
  * Only `UV_DEFAULT_INDEX` replaces the default index named in pyproject.toml;
  * uv ignores `UV_INDEX_URL` for a project that names one.
  */
-function mirrorIndexEnv(): NodeJS.ProcessEnv {
-  return process.env.UV_DEFAULT_INDEX
-    ? {}
-    : { UV_DEFAULT_INDEX: process.env.UV_INDEX_URL || AUTO_PYPI_INDEX };
+function mirrorIndexEnv(mirrored: boolean): NodeJS.ProcessEnv {
+  if (process.env.UV_DEFAULT_INDEX) return {};
+  // `undefined` takes the mirror back out of the China region's environment.
+  return {
+    UV_DEFAULT_INDEX: mirrored ? process.env.UV_INDEX_URL || AUTO_PYPI_INDEX : undefined,
+  };
 }
 
 /** Where verified wheels wait for uv between attempts; outside the replaceable project. */

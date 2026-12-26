@@ -254,7 +254,7 @@ export class HttpStatusError extends Error {
 /** The server is not who it claims to be: neither a retry nor another server answers that. */
 function isCertificateError(error: unknown): boolean {
   const code = String((error as { code?: unknown } | null)?.code ?? '');
-  return /^(?:ERR_TLS_|CERT_|UNABLE_TO_(?:GET_ISSUER|VERIFY_LEAF)|SELF_SIGNED|DEPTH_ZERO_SELF|HOSTNAME_MISMATCH)/.test(
+  return /^(?:ERR_TLS_CERT|CERT_|CRL_|ERROR_IN_C|UNABLE_TO_|SELF_SIGNED|DEPTH_ZERO|INVALID_(?:CA|PURPOSE)|PATH_LENGTH|HOSTNAME_MISMATCH)/.test(
     code,
   );
 }
@@ -486,6 +486,8 @@ export async function downloadSegmented(
     source = new AbortController();
     previous.abort(new Error(`${from}: ${why}`));
     options.onSourceSwitch?.(from, new URL(options.urls[urlIndex]!).host);
+    // Name the new server now: it may not send a byte for a while.
+    report(true);
   };
   let saving = Promise.resolve();
   const saveState = () => {
