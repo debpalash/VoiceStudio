@@ -115,7 +115,8 @@ def run(dub, monkeypatch, tmp_path):
     def go(rows):
         spoken = []
 
-        def post(_api, path, body, files=None):
+        def post(api, path, body, files=None):
+            go.asked.add(api)
             if files:
                 return {"job_id": "j", "task_id": "prep"}
             if path.startswith("/dub/transcribe"):
@@ -131,7 +132,17 @@ def run(dub, monkeypatch, tmp_path):
         monkeypatch.setattr(sys, "argv", ["omnivoice-dub", str(video), "--target", "es"])
         return dub.main(), spoken
 
+    go.asked = set()
     return go
+
+
+def test_the_default_api_is_where_the_app_listens(run, monkeypatch):
+    from services.network_endpoints import backend_port
+
+    monkeypatch.delenv("OMNIVOICE_API", raising=False)
+    monkeypatch.delenv("OMNIVOICE_PORT", raising=False)
+    run([])
+    assert run.asked == {f"http://localhost:{backend_port()}"}
 
 
 def test_translated_lines_are_spoken(run):

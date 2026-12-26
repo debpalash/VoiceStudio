@@ -6,7 +6,7 @@ translate → generate → export. Uses the HTTP API under the hood so the same
 orchestration logic that powers the UI runs here.
 
 Requires the backend to be running (`uv run uvicorn main:app --app-dir backend`).
-Auto-starts against `http://localhost:8000` unless `--api` is given. `--api`
+Auto-starts against `http://localhost:3900` unless `--api` is given. `--api`
 follows the URL's scheme, so an `https://` backend is reached over TLS.
 
 Examples
@@ -142,7 +142,7 @@ def main(argv=None):
              "diarization so distinct voices don't blend; omit to auto-detect.",
     )
     ap.add_argument("--glossary", help="Path to a JSON glossary: [{source,target,note}]")
-    ap.add_argument("--api", default=os.environ.get("OMNIVOICE_API", "http://localhost:8000"))
+    ap.add_argument("--api", default=os.environ.get("OMNIVOICE_API", "http://localhost:3900"))
     args = ap.parse_args(argv)
 
     api = args.api.rstrip("/")
