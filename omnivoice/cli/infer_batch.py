@@ -296,10 +296,15 @@ def prepare_samples(
         if not name:
             problems.append((label, 'it has no "id"'))
             continue
-        if name in seen:
+        # The id becomes a file name in the results folder.
+        if any(char in name for char in '/\\:') or "\0" in name:
+            problems.append((label, 'its "id" cannot be used as a file name'))
+            continue
+        # Windows and macOS do not tell "A.wav" from "a.wav".
+        if name.casefold() in seen:
             problems.append((label, 'its "id" is used more than once'))
             continue
-        seen.add(name)
+        seen.add(name.casefold())
         if not isinstance(text, str) or not text.strip():
             problems.append((label, 'it has no "text"'))
             continue
@@ -448,7 +453,12 @@ def _speak_batch(
     results = []
     for save_name, audio in zip(save_names, audios):
         save_path = os.path.join(res_dir, save_name + ".wav")
-        save_audio(save_path, audio, worker_model.sampling_rate)
+        try:
+            save_audio(save_path, audio, worker_model.sampling_rate)
+        except Exception as e:
+            # Only this line: the batch's other files are already complete.
+            results.append((save_name, 0.0, 0.0, f"it could not be saved: {e}"))
+            continue
         audio_duration = audio.shape[-1] / worker_model.sampling_rate
         results.append(
             (

@@ -111,6 +111,29 @@ def test_bad_lines_are_named_and_the_others_are_still_made(batch, capsys):
         assert part in said, part
 
 
+def test_results_stay_in_their_folder_and_never_replace_each_other(batch, tmp_path):
+    line = {"text": "Hello.", **batch.ref}
+    code, made = batch.run(*({"id": name, **line} for name in
+                             ("A", "a", "../out2", "x\\y", "c:z")))
+    assert (code, made) == (1, ["A"])
+    assert [path.name for path in tmp_path.glob("*.wav")] == ["ref.wav"]
+
+
+def test_one_file_that_cannot_be_saved_does_not_redo_the_others(batch, monkeypatch, capsys):
+    save = infer_batch.save_audio
+
+    def failing(target, *args, **kwargs):
+        if target.endswith("b.wav"):
+            raise OSError("disk trouble")
+        return save(target, *args, **kwargs)
+
+    monkeypatch.setattr(infer_batch, "save_audio", failing)
+    code, made = batch.run(*({"id": name, "text": "Hello.", **batch.ref} for name in "abc"))
+    assert (code, made) == (1, ["a", "c"])
+    assert len(batch.model.calls) == 1
+    assert "Not made: b: it could not be saved: disk trouble" in capsys.readouterr().err
+
+
 def test_a_list_saved_by_windows_tools_keeps_its_first_line(batch):
     assert batch.run({"id": "a", "text": "Hello.", **batch.ref}, encoding="utf-8-sig") == (0, ["a"])
 

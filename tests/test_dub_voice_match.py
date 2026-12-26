@@ -1394,15 +1394,18 @@ def test_a_voice_deleted_during_the_dub_never_becomes_the_default(
 ):
     """Its later lines stop the dub, whether or not the voice was already in use."""
     original = _RefCapturingModel.generate
+    remove_file = True
 
     def generate(self, *args, **kwargs):
         out = original(self, *args, **kwargs)
         saved_voices.execute("DELETE FROM voice_profiles")
-        (tmp_path / "voices" / "kept.wav").unlink(missing_ok=True)
+        if remove_file:
+            (tmp_path / "voices" / "kept.wav").unlink(missing_ok=True)
         return out
 
     monkeypatch.setattr(_RefCapturingModel, "generate", generate)
-    for first in ("auto-seg:0", "kept"):
+    # Windows can refuse to remove a recording that is in use.
+    for first, remove_file in (("auto-seg:0", True), ("kept", True), ("kept", False)):
         saved_voices.execute("DELETE FROM voice_profiles")
         saved_voices.execute("INSERT INTO voice_profiles VALUES "
                              "('kept', 'clone', '', 0, NULL, 'kept.wav', 'hi', 1, '{}')")
@@ -1413,6 +1416,18 @@ def test_a_voice_deleted_during_the_dub_never_becomes_the_default(
         assert error["error_code"] == "dub_voice_missing"
         assert [issue["cue"] for issue in error["issues"]] == [2]
         assert not _events(model, "done")
+
+
+def test_a_dub_that_stops_early_leaves_no_scratch_audio(patched_generate, monkeypatch, tmp_path):
+    def generate(self, *args, **kwargs):
+        raise RuntimeError("engine stopped")
+
+    monkeypatch.setattr(_RefCapturingModel, "generate", generate)
+    body = _heuristic_body()
+    body["segments"][0]["text"] = ""  # writes a silent stretch before the failure
+    model = patched_generate(_HEURISTIC_JOB, body)
+    assert _events(model, "error")
+    assert not list((tmp_path / "jobX").rglob("*mix_*"))
 
 
 def test_a_deleted_voice_on_a_line_without_words_does_not_matter(patched_generate, saved_voices):
@@ -1466,3 +1481,27 @@ def test_listening_to_one_line_refuses_a_deleted_voice(run_dub_async, saved_voic
         asyncio.run(dg.preview_segment("jobX", request))
     assert refused.value.status_code == 422
     assert refused.value.detail["code"] == "dub_voice_missing"
+
+
+def test_listening_to_one_line_uses_its_own_clip_from_the_video(
+    run_dub_async, saved_voices, monkeypatch, tmp_path,
+):
+    from api.routers import dub_generate as dg
+
+    clip = tmp_path / "seg_ref_1.wav"
+    _write_source_slice(clip)
+    job = {**_HEURISTIC_JOB, "segment_clones": {
+        "1": {"ref_audio": str(clip), "ref_text": "own words", "duration": 3.0}}}
+    monkeypatch.setattr(dg, "_get_job", lambda _job_id: job)
+    seen = []
+    original = _RefCapturingModel.generate
+
+    def generate(self, *args, **kwargs):
+        seen.append((kwargs.get("ref_audio"), kwargs.get("ref_text")))
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(_RefCapturingModel, "generate", generate)
+    request = dg.SegmentPreviewRequest(
+        text="hola", language="es", profile_id="auto-seg:1", segment_id="1")
+    asyncio.run(dg.preview_segment("jobX", request))
+    assert seen == [(str(clip), "own words")]

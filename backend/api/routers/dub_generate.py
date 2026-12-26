@@ -1256,18 +1256,6 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             except Exception as err:  # noqa: BLE001
                 logger.debug("device cache release skipped: %s", err)
 
-        mix_temp_paths: list[str] = []
-
-        def _segment_storage_path(seg_key: str) -> str:
-            path = dub_seg_path(job_id, seg_key)
-            parent = os.path.dirname(path)
-            os.makedirs(parent, exist_ok=True)
-            return path
-
-        def _remember_mix_scratch(seg_key: str, path: str) -> None:
-            if str(seg_key).startswith("mix_"):
-                mix_temp_paths.append(path)
-
         def _store_mix_wav(
             start: float,
             end: float,
@@ -1278,13 +1266,13 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             if wav.shape[-1] == 0:
                 return (start, end, wav.new_empty((1, 0)), sr)
 
-            path = _segment_storage_path(seg_key)
+            # Staging is discarded however the render ends, so a dub that stops
+            # early leaves no scratch audio in the project.
+            path = os.path.join(stage_dir, os.path.basename(dub_seg_path(job_id, seg_key)))
             disk_audio = wav.detach().cpu()
             atomic_save_wav(path, disk_audio, sr)
             _release_audio_tensors(wav)
-            entry = (start, end, path, sr)
-            _remember_mix_scratch(seg_key, entry[2])
-            return entry
+            return (start, end, path, sr)
 
         def _entry_num_samples(entry) -> int:
             source = entry[2]
@@ -2185,10 +2173,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                             except (KeyError, IndexError):
                                 _vd = None
                             instruct_str = heal_design_instruct(row["instruct"], _vd)
-                    # Deleting a voice removes its recording too, so a row read
-                    # earlier in this dub may name a file that is gone.
-                    if (ref_audio and not planning and not os.path.exists(ref_audio)
-                            and _deleted_voices({profile_id})):
+                    # The row may have been read earlier in this dub: its settings
+                    # stay fixed, but a voice deleted since must not speak again.
+                    if not planning and _deleted_voices({profile_id}):
                         raise _SavedVoiceDeleted
 
                 if used_seed is not None and not prepare_only:
@@ -3385,11 +3372,6 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 os.unlink(mix_file)
             except OSError:
                 pass
-            for path in mix_temp_paths:
-                try:
-                    os.unlink(path)
-                except OSError:
-                    pass
         # ── Publication ───────────────────────────────────────────────
         # The finished track and its segment speech replace the previous ones
         # only if nothing has cancelled or superseded this render; otherwise
@@ -3617,6 +3599,12 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
                 ref_audio = info.get("ref_audio")
                 ref_text = info.get("ref_text")
             pid = None
+        elif pid and pid.startswith("auto-seg:"):
+            info = (job.get("segment_clones") or {}).get(pid[len("auto-seg:"):])
+            if _ref_within_limit(info):
+                ref_audio = info.get("ref_audio")
+                ref_text = info.get("ref_text")
+            pid = None
 
         instruct_str = req.instruct
         if pid:
@@ -3626,7 +3614,7 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
                 ).fetchone()
             if row is None:  # deleted while this waited for its turn
                 raise _voice_missing_refusal()
-            if row:
+            else:
                 if row["is_locked"] and row["locked_audio_path"]:
                     ref_audio = contained_join(VOICES_DIR, row["locked_audio_path"])
                     ref_text = stored_reference_transcript(row)
