@@ -39,20 +39,38 @@ export function dubErrorRevision(session: DubSession, id: string, code: string) 
   return segment ? dubGenerationKey({ ...session, segments: [segment] }, session.target, code) : '';
 }
 
+/**
+ * Reads the keys of many lines of one session, looking each line up by id.
+ *
+ * ``dubErrorRevision`` searches the whole list for its one line, so asking for
+ * several reads the list once each. A failure that names even one line makes
+ * the issue list ask for every line it draws, on every edit (#5033).
+ */
+export function dubErrorRevisionReader(session: DubSession, code: string) {
+  const byId = new Map(session.segments.map((row) => [row.id, row]));
+  return (id: string) => {
+    const segment = byId.get(id);
+    return segment
+      ? dubGenerationKey({ ...session, segments: [segment] }, session.target, code)
+      : '';
+  };
+}
+
 export function dubSegmentIssues(session: DubSession) {
   const short = new Map(dubCueIssues(session).map((issue) => [issue.segment.id, issue]));
   const failure = session.lastGenerationError;
+  const revisionOf = failure ? dubErrorRevisionReader(session, failure.language) : undefined;
   return session.segments
     .flatMap((segment, index) => {
       const cue = short.get(segment.id);
       const failed =
         failure?.segment_id === segment.id &&
         failure.language === session.target &&
-        failure.revision === dubErrorRevision(session, segment.id, failure.language);
+        failure.revision === revisionOf?.(segment.id);
       const listed =
         failure?.lines !== undefined &&
         failure.language === session.target &&
-        failure.lines?.[segment.id] === dubErrorRevision(session, segment.id, failure.language);
+        failure.lines?.[segment.id] === revisionOf?.(segment.id);
       const kind = cue
         ? 'short'
         : listed

@@ -4,7 +4,7 @@ import {
   narrationSourceKey,
   type DubNarration,
 } from './dub-narration';
-import { dubErrorRevision } from './dub-issue-state';
+import { dubErrorRevisionReader } from './dub-issue-state';
 import {
   dubGenerationRequest,
   dubGenerationKey,
@@ -2593,24 +2593,19 @@ async function watchGeneration(
       Array.isArray(event.issues)
         ? (event.issues as Array<{ segment_id?: unknown }>).map((issue) => String(issue.segment_id))
         : undefined;
+    // One index for the list: a failure can name every line of the dub (#5033).
+    const revisionOf = dubErrorRevisionReader(errorSnapshot, errorLanguage);
     patch({
       lastGenerationError: {
         ...(affectedLines
-          ? {
-              lines: Object.fromEntries(
-                affectedLines.map((line) => [
-                  line,
-                  dubErrorRevision(errorSnapshot, line, errorLanguage),
-                ]),
-              ),
-            }
+          ? { lines: Object.fromEntries(affectedLines.map((line) => [line, revisionOf(line)])) }
           : {}),
         segment_id: id,
         code,
         // The same actionable text a failed task shows: known codes, then the event's own words.
         reason: publicFailureFromEvent(event, 'Generation failed').reason,
         language: errorLanguage,
-        revision: id ? dubErrorRevision(errorSnapshot, id, errorLanguage) : '',
+        revision: id ? revisionOf(id) : '',
       },
     });
   };
