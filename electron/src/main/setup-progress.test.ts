@@ -287,6 +287,12 @@ describe('SetupProgressTracker', () => {
     // A failed fast download is withdrawn: uv announces its own download next.
     tracker.observeTransfer('torch', 0, 0, 90_000);
     expect(tracker.snapshot(90_000 + DOWNLOAD_STALL_MS).stalled).toBeUndefined();
+    // uv downloads it from the planned server, not from where the shell last tried.
+    tracker.ingest('Downloading torch (2.8GiB)', 91_000);
+    expect(tracker.snapshot(91_000).downloadHost).toBe('download-r2.pytorch.org');
+    tracker.observeTransfer('torch', 1, 3_000_000_000, 92_000, 'mirrors.aliyun.com');
+    tracker.setDownloadHosts(new Map([['torch', 'download-r2.pytorch.org']]));
+    expect(tracker.snapshot(92_000).downloadHost).toBe('download-r2.pytorch.org');
   });
 });
 

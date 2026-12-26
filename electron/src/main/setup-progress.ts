@@ -90,6 +90,8 @@ export class SetupProgressTracker {
   private readonly samples: Array<{ at: number; bytes: number }> = [];
   private progress: SetupProgress = { completedDownloads: 0 };
   private hosts = new Map<string, string>();
+  /** Where the shell's own download of a package comes from, while it runs. */
+  private transferHosts = new Map<string, string>();
   /** Last time any download made progress: an announcement, a completion, or in-flight bytes. */
   private advancedAt: number | undefined;
   private inFlightBytes = 0;
@@ -98,6 +100,7 @@ export class SetupProgressTracker {
 
   reset(): void {
     this.planned.clear();
+    this.transferHosts.clear();
     this.labels.clear();
     this.received.clear();
     this.completed.clear();
@@ -110,6 +113,8 @@ export class SetupProgressTracker {
 
   /** Package (any spelling) to the host its locked wheel downloads from. */
   setDownloadHosts(hosts: ReadonlyMap<string, string>): void {
+    // A new plan; a download still running names its own server again at once.
+    this.transferHosts.clear();
     this.hosts = new Map([...hosts].map(([name, host]) => [normalizePackageName(name), host]));
   }
 
@@ -208,9 +213,10 @@ export class SetupProgressTracker {
     host?: string,
   ): SetupProgress {
     const key = normalizePackageName(name);
-    if (host) this.hosts.set(key, host);
+    if (host) this.transferHosts.set(key, host);
     this.progress.activityUpdatedAt = now;
     if (total <= 0) {
+      this.transferHosts.delete(key);
       this.planned.delete(key);
       this.received.delete(key);
       this.completed.delete(key);
@@ -301,9 +307,8 @@ export class SetupProgressTracker {
       delete snapshot.bytesPerSecond;
       delete snapshot.etaSeconds;
     }
-    const host = snapshot.activePackage
-      ? this.hosts.get(normalizePackageName(snapshot.activePackage))
-      : undefined;
+    const active = snapshot.activePackage && normalizePackageName(snapshot.activePackage);
+    const host = active ? (this.transferHosts.get(active) ?? this.hosts.get(active)) : undefined;
     if (host) snapshot.downloadHost = host;
     const pending = this.planned.size > 0 && snapshot.downloadsComplete === false;
     const idleMs = this.advancedAt === undefined ? 0 : now - this.advancedAt;
