@@ -3,6 +3,7 @@
 No real git, uv or network: the process runner and ``httpx.stream`` are faked.
 """
 import dataclasses
+import gzip
 import io
 import tarfile
 import time
@@ -523,6 +524,42 @@ def test_a_changed_source_is_never_installed(monkeypatch, tmp_path, pinned):
         _download_pinned(tmp_path)
     assert calls == list(pinned)  # asking again would not change the answer
     assert not (tmp_path / "out").exists()
+
+
+def _bad_checksum_tarball() -> bytes:
+    # One header and one data block, no end mark: tarfile reads on to gzip's checksum.
+    data = bytearray(gzip.compress(gzip.decompress(_tarball())[:1024]))
+    data[-8] ^= 0xFF
+    return bytes(data)
+
+
+def _scattered_tarball() -> bytes:
+    """The reviewed files, one of them outside the folder that gets installed."""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=io.BytesIO(_tarball()), mode="r:gz") as src, \
+            tarfile.open(fileobj=buf, mode="w:gz") as out:
+        members = [m for m in src.getmembers() if m.isreg()]
+        for i, member in enumerate(members):
+            data = src.extractfile(member)
+            if i == 0:
+                member.name = "./" + member.name.partition("/")[2]
+            out.addfile(member, data)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("first", [_bad_checksum_tarball(), _scattered_tarball()],
+                         ids=["bad-checksum", "scattered"])
+def test_a_corrupt_or_rearranged_archive_moves_on(monkeypatch, tmp_path, pinned, first):
+    calls = _stream(monkeypatch, [first, _tarball()])
+    _download_pinned(tmp_path)
+    assert calls == list(pinned)
+
+
+def test_a_source_that_never_ends_is_cut_off(monkeypatch, tmp_path, pinned):
+    monkeypatch.setattr(si, "_SOURCE_MAX_BYTES", len(_tarball()))
+    calls = _stream(monkeypatch, [b"x" * (len(_tarball()) + 1), _tarball()])
+    _download_pinned(tmp_path)
+    assert calls == list(pinned)
 
 
 def test_a_crawling_source_is_left_for_the_second_server(monkeypatch, tmp_path, pinned):

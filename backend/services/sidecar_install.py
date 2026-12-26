@@ -92,6 +92,8 @@ _TARBALL_TIMEOUT_S = 600
 _SOURCE_CONNECT_S = 20
 _SOURCE_IDLE_S = 30
 _SOURCE_MIN_BYTES_PER_S = 20 * 1024
+# The largest engine archive is 33 MB: a server that sends this much is not sending it.
+_SOURCE_MAX_BYTES = 300 * 1024 * 1024
 _UV_VENV_TIMEOUT_S = 300
 _UV_PIP_INSTALL_TIMEOUT_S = 3600
 _IMPORT_PROBE_TIMEOUT_S = 120
@@ -2423,11 +2425,15 @@ def _source_digest(url: str) -> Optional[str]:
 def _archive_digest(tf: "tarfile.TarFile") -> str:
     """SHA-256 over every file's path (below the top folder) and content."""
     files = []
+    tops = set()
     for member in tf.getmembers():
         if member.isreg():
+            tops.add(member.name.partition("/")[0])
             data = tf.extractfile(member)
             assert data is not None  # a regular file always has data
             files.append((member.name.partition("/")[2], hashlib.file_digest(data, "sha256").hexdigest()))
+    if len(tops) != 1 or tops & {"", ".", ".."}:
+        raise _WrongSource("its files are not in one folder")  # some would be unpacked elsewhere
     digest = hashlib.sha256()
     for path, content in sorted(files):
         digest.update(f"{path}\0{content}\n".encode())
@@ -2440,6 +2446,7 @@ def _download_and_extract(job: dict, url: str, dest: Path, work_root: Path, env_
     A source with a pinned digest also has a second server. It is asked as soon
     as GitHub fails, refuses or crawls, and trusted only for the same files.
     """
+    import gzip
     import zlib
     from urllib.parse import urlsplit
 
@@ -2462,7 +2469,7 @@ def _download_and_extract(job: dict, url: str, dest: Path, work_root: Path, env_
                     and (exc.response.status_code == 429 or exc.response.status_code >= 500)
                 )
                 # A truncated archive, or a freshly unpacked file still being scanned.
-                damaged = isinstance(exc, (tarfile.ReadError, EOFError, zlib.error))
+                damaged = isinstance(exc, (tarfile.ReadError, gzip.BadGzipFile, EOFError, zlib.error))
                 locked = sys.platform == "win32" and isinstance(exc, PermissionError)
                 if isinstance(exc, (_WrongSource, httpx.HTTPStatusError)) and not network:
                     # This server's answer will not change; another's may differ.
@@ -2523,6 +2530,8 @@ def _download_and_extract_once(
                 for chunk in resp.iter_bytes():
                     out.write(chunk)
                     received += len(chunk)
+                    if expected and received > _SOURCE_MAX_BYTES:
+                        raise _WrongSource("it sends far more than the source")
                     elapsed = time.monotonic() - started
                     if impatient and elapsed > _SOURCE_IDLE_S and received / elapsed < _SOURCE_MIN_BYTES_PER_S:
                         raise httpx.ReadTimeout(f"only {received / elapsed / 1024:.0f} KB/s")
