@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useStore } from '@tanstack/react-store';
 import type { useNavigate } from '@tanstack/react-router';
 import type { useLongformSession } from '../longform/longform-session';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
@@ -5,6 +7,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { Profile } from '@/lib/api/types';
 import type { DubSession } from './dub-session';
 import { dubInputSelection } from './dub-input-selection';
+import { dubNewProjectRequest } from './dub-new-project';
 import { DubSaveProject } from './dub-save-project';
 import { DubProjectSwitcher } from './dub-project-switcher';
 import { DubLayoutMenu } from './dub-layout-menu';
@@ -77,6 +80,14 @@ export function DubProjectNavigation({
   switchProjectToggle,
 }: DubProjectNavigationProps) {
   const { t } = useTranslation();
+  const requested = useStore(dubNewProjectRequest);
+  useEffect(() => {
+    if (!requested) return;
+    dubNewProjectRequest.setState(() => false);
+    const staged = dubInputSelection.state;
+    if (projectLocked || staged.submitting) return;
+    if (session.jobId || staged.media || staged.captions) setNewProjectOpen(true);
+  }, [requested, projectLocked, session.jobId, setNewProjectOpen]);
   const setupOpen = !(landing ? launchControlsCollapsed : sidebarCollapsed);
   return (
     <>
@@ -135,10 +146,9 @@ export function DubProjectNavigation({
             }
           />
           <Button
-            size="icon-sm"
+            size="sm"
             variant="ghost"
             className="shrink-0"
-            aria-label={t('projectActions.new')}
             title={t('projectActions.new')}
             disabled={projectLocked}
             onClick={() => {
@@ -149,6 +159,7 @@ export function DubProjectNavigation({
             }}
           >
             <PlusIcon />
+            <span className="@max-5xl:sr-only">{t('projectActions.new')}</span>
           </Button>
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">
