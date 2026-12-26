@@ -8,8 +8,6 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
-Offline dubs lose far less speech. The two offline translators could drop sentences without an error; NLLB no longer does, and neither does Argos for Arabic and Chinese. Interrupted dubs now continue where they stopped on more engines, and batch dubbing tells you which lines need a second look.
-
 **Highlights**
 
 - NLLB translates every sentence of a line, and Argos no longer drops sentences from Arabic and Chinese
