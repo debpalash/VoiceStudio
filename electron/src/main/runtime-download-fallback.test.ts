@@ -90,7 +90,10 @@ it('does not go back to a mirror that failed when the other server fails next', 
     Object.assign(new Error('failed'), { stderr: `error sending request for url (${url})` });
   const seen: Array<{ lock: string; index?: string }> = [];
   const sync = vi.fn(async (index: NodeJS.ProcessEnv) => {
-    seen.push({ lock: await readFile(join(root, 'uv.lock'), 'utf8'), index: index.UV_INDEX_URL });
+    seen.push({
+      lock: await readFile(join(root, 'uv.lock'), 'utf8'),
+      index: index.UV_DEFAULT_INDEX,
+    });
     if (seen.length === 1) throw failing(`${AUTO_PYPI_MIRROR}${artifact}`);
     if (seen.length === 2) throw failing(`${PYTORCH_FILES_ORIGIN}${wheel}`);
   });
@@ -114,8 +117,13 @@ it('keeps an index the user chose', async () => {
   vi.stubEnv('UV_DEFAULT_INDEX', 'https://packages.example/simple');
   const sync = vi.fn(async (_index: NodeJS.ProcessEnv) => undefined);
   await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal);
-  vi.unstubAllEnvs();
   expect(sync).toHaveBeenCalledWith({});
+  // uv ignores this one where pyproject.toml names a default index.
+  vi.stubEnv('UV_DEFAULT_INDEX', '');
+  vi.stubEnv('UV_INDEX_URL', 'https://packages.example/simple');
+  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal);
+  expect(sync).toHaveBeenLastCalledWith({ UV_DEFAULT_INDEX: 'https://packages.example/simple' });
+  vi.unstubAllEnvs();
 });
 
 it('keeps an explicit origin choice and restores its lock on failure', async () => {

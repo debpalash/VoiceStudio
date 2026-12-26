@@ -161,7 +161,9 @@ class _Servers:
             raise URLError("connection refused")
         if step == "sign-in page":
             return _FakeResponse(b"<html>please sign in</html>")
-        body = b"x" * len(self.payload) if step == "other file" else self.payload
+        body = b"x" * len(self.payload) if step in ("other file", "other half") else self.payload
+        if step == "other half":
+            step = 4
         response = _FakeResponse(body[start:])
         response.status = 206 if start else 200
         if isinstance(step, int):  # drops after this many bytes
@@ -178,6 +180,8 @@ class _Servers:
     ({"github": "other file", "proxy": "ok"}, [("github", 0), ("proxy", 0)]),
     # Dropped half way: the next source goes on from there.
     ({"github": 4, "proxy": "ok"}, [("github", 0), ("proxy", 4)]),
+    # The first half was not the pinned file: the mirror sends all of it at once.
+    ({"github": "other half", "proxy": "ok"}, [("github", 0), ("proxy", 4), ("proxy", 0)]),
     # Only one source works, and it keeps dropping.
     ({"github": [4, 3, "ok"], "proxy": "blocked"},
      [("github", 0), ("proxy", 4), ("github", 4), ("proxy", 7), ("github", 7)]),

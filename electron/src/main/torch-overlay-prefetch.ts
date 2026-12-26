@@ -102,7 +102,8 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
   };
   const local = new Map<string, string>();
   const mirrorable = Boolean(options.torchMirror || options.torchFallbackMirror);
-  let pinCount = 0;
+  /** Every PyTorch package is installed already or downloaded here. */
+  let complete = () => false;
   // PyTorch's server did not answer or crawls: do not wait for it at all.
   let direct = false;
   try {
@@ -114,7 +115,6 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
       return match ? [{ arg, name: match[1]!, version: match[2]! }] : [];
     });
     if (connections >= 2 && !env.UV_OFFLINE && !process.env.UV_OFFLINE && index && pins.length) {
-      pinCount = pins.length;
       const minor = /^version(?:_info)?\s*=\s*3\.(\d+)/m.exec(
         await readFile(join(project, '.venv', 'pyvenv.cfg'), 'utf8'),
       )?.[1];
@@ -146,7 +146,7 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
       const everyKnown = pins.every(({ name, version }) => knownWheel(name, version));
       direct = Boolean(options.torchMirror) && everyKnown;
       const missing = async () => {
-        const absent = await Promise.all(
+        const names = await Promise.all(
           pins.map(async ({ name, version }) =>
             options.repair.includes(name) ||
             !(await stat(join(site, `${name}-${version}.dist-info`)).catch(() => null))
@@ -154,7 +154,7 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
               : null,
           ),
         );
-        return new Set(absent.filter((pin) => pin !== null));
+        return new Set(names.filter((pin) => pin !== null));
       };
       // Without the reinstall flags, the dry run lists only what is neither
       // installed nor cached, i.e. what uv would really download.
@@ -183,6 +183,14 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
             if (!everyKnown) throw error;
             return missing();
           });
+      const absent = await missing();
+      complete = () =>
+        pins.every(
+          ({ arg, name }) =>
+            local.has(arg) ||
+            (!absent.has(arg) &&
+              !args.some((a, i) => a === name && args[i - 1] === '--reinstall-package')),
+        );
       const wheels: LockedWheel[] = [];
       for (const { name, version } of pins) {
         if (!uncached.has(`${name}==${version}`)) continue;
@@ -238,15 +246,13 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
     );
   }
   signal.throwIfAborted();
-  if (local.size) {
+  if (local.size || (direct && complete())) {
     const files = args.map((arg) => local.get(arg) ?? arg);
     // With every PyTorch wheel here only their dependencies are missing, and
     // those are on PyPI: PyTorch's index, which may be blocked, is not needed.
     const at = files.indexOf('--extra-index-url');
     const withoutIndex =
-      mirrorable && local.size === pinCount && at >= 0
-        ? [...files.slice(0, at), ...files.slice(at + 2)]
-        : null;
+      mirrorable && complete() && at >= 0 ? [...files.slice(0, at), ...files.slice(at + 2)] : null;
     try {
       if (direct && withoutIndex) await install(withoutIndex);
       else

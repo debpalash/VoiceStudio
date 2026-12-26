@@ -536,9 +536,7 @@ export function runtimeDownloadEnv(effective: RuntimeRegion): NodeJS.ProcessEnv 
     UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT || '900',
     UV_HTTP_CONNECT_TIMEOUT: process.env.UV_HTTP_CONNECT_TIMEOUT || '30',
     UV_HTTP_RETRIES: process.env.UV_HTTP_RETRIES || '5',
-    ...(effective === 'china' && !process.env.UV_INDEX_URL
-      ? { UV_INDEX_URL: AUTO_PYPI_INDEX }
-      : {}),
+    ...(effective === 'china' ? mirrorIndexEnv() : {}),
     ...(['china', 'russia', 'restricted'].includes(effective) &&
     !process.env.UV_PYTHON_INSTALL_MIRROR
       ? { UV_PYTHON_INSTALL_MIRROR: PYTHON_DOWNLOAD_MIRROR }
@@ -1687,11 +1685,15 @@ export async function syncLockedWithMirror(
 const UNMIRRORABLE_RE =
   /\b(?:HTTP|status(?: code)?)\b[^\n]{0,40}\b(?:401|403)\b|hash mismatch|hashes (?:do|did) not match|invalid peer certificate|certificate[_ ]verify[_ ]failed|unknown ?issuer|unable to get local issuer|certificate (?:has expired|is not yet valid)|hostname mismatch/i;
 
-/** Send uv's index lookups to the mirror too, unless the user chose an index. */
+/**
+ * Send uv's index lookups to the mirror too, or to the index the user chose.
+ * Only `UV_DEFAULT_INDEX` replaces the default index named in pyproject.toml;
+ * uv ignores `UV_INDEX_URL` for a project that names one.
+ */
 function mirrorIndexEnv(): NodeJS.ProcessEnv {
-  return process.env.UV_INDEX_URL || process.env.UV_DEFAULT_INDEX
+  return process.env.UV_DEFAULT_INDEX
     ? {}
-    : { UV_INDEX_URL: AUTO_PYPI_INDEX };
+    : { UV_DEFAULT_INDEX: process.env.UV_INDEX_URL || AUTO_PYPI_INDEX };
 }
 
 /** Where verified wheels wait for uv between attempts; outside the replaceable project. */

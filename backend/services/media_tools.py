@@ -250,8 +250,9 @@ def _fetch(url: str, dest_path: str, expected_size: int | None, op: str, *, pati
                     _set_op(op, progress=min(have / total, 1.0))
                 elapsed = time.monotonic() - window_start
                 if elapsed >= _SLOW_WINDOW_S:
-                    if not patient and window_bytes / elapsed < _MIN_BYTES_PER_S:
-                        raise _SourceTooSlow(f"only {window_bytes / elapsed / 1024:.0f} KB/s")
+                    speed = window_bytes / max(elapsed, 0.001)
+                    if not patient and speed < _MIN_BYTES_PER_S:
+                        raise _SourceTooSlow(f"only {speed / 1024:.0f} KB/s")
                     window_start, window_bytes = time.monotonic(), 0
     return start
 
@@ -275,7 +276,9 @@ def _download(url: str, dest_path: str, expected_sha256: str,
     for attempt in range(_DOWNLOAD_ROUNDS):
         if attempt:
             time.sleep(_RETRY_PAUSE_S * attempt)
-        for source in list(sources):
+        queue = list(sources)
+        while queue:
+            source = queue.pop(0)
             host = urlsplit(source).hostname
             try:
                 # Only the first look at a source with another one left is impatient.
@@ -300,7 +303,9 @@ def _download(url: str, dest_path: str, expected_sha256: str,
             if digest == expected_sha256:
                 return
             os.remove(dest_path)
-            if not start:
+            if start:
+                queue.insert(0, source)  # the first part may be another source's: all of it from here
+            else:
                 sources.remove(source)  # all of it came from here: never the right file
             failure = RuntimeError("download checksum mismatch — refusing to install")
             logger.warning("media-tools: %s sent a file that is not the pinned one", host)

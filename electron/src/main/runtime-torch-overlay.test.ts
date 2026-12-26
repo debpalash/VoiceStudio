@@ -127,7 +127,7 @@ async function setup(region: 'global' | 'auto' = 'global', lock = 'version = 1\n
   await writeFile(join(bundle, 'uv.lock'), lock);
   /** Every real (not dry-run) `uv pip install`, with whether its local wheel existed. */
   const installs: Array<{ args: string[]; present: boolean }> = [];
-  const uv = { failInstall: false, failProbe: '' };
+  const uv = { failInstall: false, failProbe: '', installed: [] as string[] };
   const syncs: string[][] = [];
   let indexTries = 0;
   const run = vi.fn(async (_command: string, args: string[]) => {
@@ -137,7 +137,14 @@ async function setup(region: 'global' | 'auto' = 'global', lock = 'version = 1\n
       join(project, '.venv', 'pyvenv.cfg'),
       'home = managed\nversion_info = 3.11.9\n',
     );
-    if (args[0] === 'sync') syncs.push(args);
+    if (args[0] === 'sync') {
+      syncs.push(args);
+      for (const name of uv.installed)
+        await mkdir(
+          join(project, '.venv', 'lib', 'python3.11', 'site-packages', `${name}.dist-info`),
+          { recursive: true },
+        );
+    }
     if (uv.failProbe && args[0] === '-c' && args[1]!.includes(uv.failProbe) && installs.length)
       throw new Error('check failed');
     // uv cannot resolve anything while an index it was given is unreachable.
@@ -209,6 +216,22 @@ describe('PyTorch from the regional mirror', () => {
     expect(
       requested.every((url) => url.startsWith('/mirrors.aliyun.com/pytorch-wheels/cpu/')),
     ).toBe(true);
+  }, 60_000);
+
+  it('leaves the blocked index out when some PyTorch packages are installed already', async () => {
+    pytorchBlocked = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('pytorch.org')) throw new Error('ECONNREFUSED');
+        return new Response(new Uint8Array(256 * 1024), { status: 206 });
+      }),
+    );
+    const host = await setup('auto', CPU_LOCK);
+    host.uv.installed = ['torchaudio-2.10.0+cpu', 'torchvision-0.25.0+cpu'];
+    await host.install();
+    expect(host.installs[0]!.args.filter((arg) => arg.startsWith('file:'))).toHaveLength(1);
+    expect(host.indexTries()).toBe(0);
   }, 60_000);
 
   it('moves to the mirror when PyTorch stops answering after the check', async () => {
