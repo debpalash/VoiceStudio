@@ -1969,7 +1969,7 @@ export class BackendSupervisor extends EventEmitter<{
             this.child = child;
             this.setupProgress.restartStallClock();
             let stallError: Error | undefined;
-            // uv waits 900 s on a silent socket; stop it sooner so the retry can start (#3950).
+            // uv's own retries did not help, or the user raised its timeout: start over (#3950).
             const stallWatch = setInterval(() => {
               const snapshot = this.setupProgress.snapshot();
               if (stallError || !downloadStallExceeded(snapshot)) return;

@@ -613,7 +613,7 @@ Russia, sometimes on corporate proxies.
 
 **Fix:** see [linux.md#restricted-networks-china--russia](linux.md#restricted-networks-china--russia)
 (same env vars work on macOS and Windows — `UV_PYTHON_INSTALL_MIRROR`,
-`UV_HTTP_TIMEOUT=900`, `UV_HTTP_RETRIES=5`, `UV_PYTHON_PREFERENCE=only-system`).
+`UV_HTTP_TIMEOUT=60`, `UV_HTTP_RETRIES=5`, `UV_PYTHON_PREFERENCE=only-system`).
 
 **Linked issues:**
 [#57](https://github.com/debpalash/VoiceStudio/issues/57),
@@ -1450,7 +1450,7 @@ fail:
    setup uses your system proxy, or `HTTPS_PROXY` when it is set. See
    [First-run setup is slow or stalls on a download](#first-run-setup-is-slow-or-stalls-on-a-download).
 5. The bootstrap already raises the network budget for you
-   (`UV_HTTP_TIMEOUT=900`, `UV_HTTP_CONNECT_TIMEOUT=30`, `UV_HTTP_RETRIES=5`);
+   (`UV_HTTP_TIMEOUT=60`, `UV_HTTP_CONNECT_TIMEOUT=30`, `UV_HTTP_RETRIES=5`);
    you can raise them further in the environment if a mirror is very slow.
 
 **Linked issues:** [#130](https://github.com/debpalash/VoiceStudio/issues/130), [#60](https://github.com/debpalash/VoiceStudio/issues/60), [#57](https://github.com/debpalash/VoiceStudio/issues/57)
@@ -1617,11 +1617,12 @@ the check reports that it is unavailable instead of testing an unrelated host.
 The existing Auto region speed check only compares PyPI and its regional mirror;
 it does not choose a mirror for PyTorch's own servers.
 
-Setup defaults to `UV_HTTP_TIMEOUT=900` (15 minutes),
+Setup defaults to `UV_HTTP_TIMEOUT=60` (seconds without any data),
 `UV_HTTP_CONNECT_TIMEOUT=30`, and `UV_HTTP_RETRIES=5` for uv commands, including
 sync retries and fallbacks. Explicit environment overrides are preserved.
-The five-minute support prompt is independent of these timeouts. A large file
-may take longer than 15 minutes in total while continuing to make progress.
+The five-minute support prompt is independent of these timeouts. The timeout
+counts silence, not total time: a slow download that keeps moving is never cut
+off, and a dead connection is retried after a minute.
 
 If the error chain ends with `cannot decrypt peer's message`, the package
 connection failed while reading encrypted data. The preceding cache-write error

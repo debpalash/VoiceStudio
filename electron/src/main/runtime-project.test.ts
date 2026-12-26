@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DOWNLOAD_ABORT_MS } from './setup-progress';
 import { RuntimeLaunchRefusedError } from './runtime-launch-refusal';
 import { runtimeProjectReady } from './runtime-readiness';
 import { existsSync } from 'node:fs';
@@ -393,16 +394,18 @@ it('estimates disk space without accepting unsupported Windows ARM64 ROCm instal
 });
 
 describe('packaged runtime setup', () => {
-  it('gives large downloads 900 seconds while preserving explicit timeout overrides', () => {
+  it('lets uv retry a dead connection before the stall guard, and keeps explicit timeouts', () => {
     vi.stubEnv('UV_HTTP_TIMEOUT', '');
     vi.stubEnv('UV_HTTP_CONNECT_TIMEOUT', '');
     vi.stubEnv('UV_HTTP_RETRIES', '');
     for (const region of ['auto', 'global', 'china', 'russia', 'restricted'] as const) {
       expect(runtimeDownloadEnv(region)).toMatchObject({
-        UV_HTTP_TIMEOUT: '900',
+        UV_HTTP_TIMEOUT: '60',
         UV_HTTP_CONNECT_TIMEOUT: '30',
         UV_HTTP_RETRIES: '5',
       });
+      const timeoutMs = Number(runtimeDownloadEnv(region).UV_HTTP_TIMEOUT) * 1000;
+      expect(timeoutMs).toBeLessThan(DOWNLOAD_ABORT_MS);
     }
     vi.stubEnv('UV_HTTP_TIMEOUT', '1800');
     expect(runtimeDownloadEnv('global').UV_HTTP_TIMEOUT).toBe('1800');
@@ -434,7 +437,7 @@ describe('packaged runtime setup', () => {
       'china',
     );
     expect(environments).toHaveLength(2);
-    for (const env of environments) expect(env.UV_HTTP_TIMEOUT).toBe('900');
+    for (const env of environments) expect(env.UV_HTTP_TIMEOUT).toBe('60');
   });
   it.each(['win32', 'linux'] as const)(
     'does not import torch for the CUDA compatibility probe on a %s CPU runtime',
@@ -1829,7 +1832,7 @@ describe('packaged runtime setup', () => {
     30_000,
   );
 
-  it('asks uv for the pin when a proxy strips byte ranges, without its 900 s timeout', async () => {
+  it('asks uv for the pin when a proxy strips byte ranges, without a long timeout', async () => {
     fakeCudnnWheel(async () => Promise.reject(new RangeUnsupportedError('https://proxy.test/x')));
     const host = await cudaHost();
     await host.install();

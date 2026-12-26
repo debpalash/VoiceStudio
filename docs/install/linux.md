@@ -328,8 +328,8 @@ export UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple
 # Or skip the download entirely if you have a compatible system Python
 export UV_PYTHON_PREFERENCE=only-system
 
-# Be tolerant of slow links
-export UV_HTTP_TIMEOUT=900
+# Retry a connection that sends nothing for a minute (slow but moving is fine)
+export UV_HTTP_TIMEOUT=60
 export UV_HTTP_RETRIES=5
 ```
 

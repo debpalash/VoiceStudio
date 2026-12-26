@@ -27,8 +27,8 @@ export interface SetupProgress {
  */
 export const DOWNLOAD_STALL_MS = 45_000;
 /**
- * A download with no new bytes this long is stopped and retried: uv's own
- * timeout (900 s) would leave setup frozen for a quarter of an hour (#3950).
+ * No new bytes from any download for this long: uv is stopped and started
+ * again. uv first retries a single silent connection itself (#3950).
  */
 export const DOWNLOAD_ABORT_MS = 120_000;
 
