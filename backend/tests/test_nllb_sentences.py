@@ -6,7 +6,6 @@ import pytest
 from api.routers import dub_translate
 from schemas.requests import TranslateRequest
 from services import translation_engines
-from services.translation_pieces import join_sentences, split_sentences
 
 LINE = "The train leaves in 14 minutes. We sold 385 tickets yesterday. The bridge was built in 1967."
 
@@ -78,14 +77,12 @@ def test_a_dash_the_line_has_itself_is_kept(translate):
     assert translate("- Please come in now.")[0]["text"].startswith("- ")
 
 
-@pytest.mark.parametrize("line, sentences", [
-    ("Good evening. The meeting lasted 14 hours.", ["Good evening. The meeting lasted 14 hours."]),
-    ("\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1 \u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968", ["\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1", "\u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968"]),
-])
-def test_how_a_line_is_cut(line, sentences):
-    assert split_sentences(line) == sentences
+def test_short_sentences_are_translated_on_their_own(translate):
+    """Kept with a neighbour, NLLB dropped "Stop!" and "Thanks!"."""
+    translate("Stop! Come here now. Thanks!")
+    assert translate.model.seen == ["Stop!", "Come here now.", "Thanks!"]
 
 
-def test_sentences_are_joined_as_their_script_does():
-    assert join_sentences(["One.", "Two."]) == "One. Two."
-    assert join_sentences(["\u4e00\u3002", "\u4e8c\u3002"]) == "\u4e00\u3002\u4e8c\u3002"
+def test_no_space_after_a_full_width_stop(translate, monkeypatch):
+    monkeypatch.setattr(translate.model, "generate", lambda *, input_ids, **_: ["\u597d\u3002"] * len(input_ids))
+    assert translate("One is here. Two is here.")[0]["text"] == "\u597d\u3002\u597d\u3002"

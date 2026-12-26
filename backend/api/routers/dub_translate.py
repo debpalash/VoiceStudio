@@ -266,6 +266,7 @@ _nllb_state = types.SimpleNamespace(fp16=False)
 _nllb_lock = threading.RLock()
 _NLLB_BATCH_SIZE_ENV = "OMNIVOICE_NLLB_BATCH_SIZE"
 _NLLB_MAX_BATCH_SIZE = 32
+_FULL_WIDTH_STOPS = ("\u3002", "\uff01", "\uff1f")
 
 
 def _nllb_batch_size() -> int:
@@ -701,12 +702,14 @@ async def _translate_dub(req: TranslateRequest):
                 # A target-language BOS token is shared by a forward pass, so
                 # group mixed-language rows first. Preserve request order in
                 # the final response even though groups render independently.
-                from services.translation_pieces import join_sentences, split_sentences
+                # NLLB knows single sentences. Given three or four it often stops
+                # after the first ones, with no error: speech missing from the dub.
+                from services.argos_sentences import sentences
 
                 pieces: list[types.SimpleNamespace] = []
                 spans: list[range] = []  # each segment's pieces
                 for seg in req.segments:
-                    texts = split_sentences(seg.text) if seg.text and seg.text.strip() else [seg.text]
+                    texts = sentences(seg.text) if seg.text and seg.text.strip() else [seg.text]
                     spans.append(range(len(pieces), len(pieces) + len(texts)))
                     pieces.extend(
                         types.SimpleNamespace(id=seg.id, text=text, target_lang=seg.target_lang)
@@ -777,8 +780,10 @@ async def _translate_dub(req: TranslateRequest):
                     failed = next((row for row in rows if row.get("error")), None)
                     if failed is not None:  # never a line with a sentence missing
                         return {**failed, "text": seg.text}
-                    return {"id": seg.id, "text": join_sentences([row["text"] for row in rows])
-                            if len(rows) > 1 else rows[0]["text"]}
+                    line = rows[0]["text"]
+                    for row in rows[1:]:  # no space after a full-width stop
+                        line += row["text"] if line.endswith(_FULL_WIDTH_STOPS) else " " + row["text"]
+                    return {"id": seg.id, "text": line}
 
                 return [_whole_line(seg, span) for seg, span in zip(req.segments, spans)]
 
