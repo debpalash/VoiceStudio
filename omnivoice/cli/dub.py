@@ -217,7 +217,7 @@ def _run(argv=None):
         if etype == "cancelled":
             _log("  ✗ cancelled"); return 1
     else:
-        _log("  ✗ the app stopped before the video was ready"); return 1
+        _log("  ✗ the app did not confirm that the video was ready"); return 1
 
     # 3. Transcribe (sync).
     _log("→ transcribing…")
@@ -299,7 +299,7 @@ def _run(argv=None):
         if etype == "cancelled":
             _log("  ✗ generation cancelled"); return 1
     else:
-        _log("  ✗ the app stopped before the dub was finished"); return 1
+        _log("  ✗ the app did not confirm that the dub was finished; look for it in the app"); return 1
 
     shown = re.sub(r"//[^/]*@", "//", api)  # a name and password in the address stay out of logs
     _log(f"✓ job {job_id} complete. Download: {shown}/dub/download/{job_id}")
