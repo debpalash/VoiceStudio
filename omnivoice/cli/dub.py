@@ -146,7 +146,7 @@ def main(argv=None):
         return _run(argv)
     except ConnectionRefusedError:
         _log("✗ VoiceStudio is not answering. Open the app, or give its address with --api.")
-    except (OSError, http.client.HTTPException, RuntimeError) as exc:
+    except (OSError, http.client.HTTPException, RuntimeError, ValueError) as exc:
         _log(f"✗ {exc or type(exc).__name__}")
     return 1
 
@@ -174,6 +174,15 @@ def _run(argv=None):
     if args.voice and args.voice not in {v["id"] for v in _get(api, "/profiles")}:
         _log(f"✗ There is no voice with the ID {args.voice} in the app.")
         return 1
+
+    glossary = None
+    if args.glossary:
+        with open(args.glossary, "r", encoding="utf-8") as f:
+            try:
+                glossary = json.load(f)
+            except ValueError as exc:
+                _log(f"✗ {args.glossary} is not a JSON glossary: {exc}")
+                return 1
 
     # 1. Ingest — upload or URL.
     if args.url:
@@ -217,10 +226,6 @@ def _run(argv=None):
     _log(f"  ✓ {len(segs)} segment(s), source={tx.get('source_lang')}")
 
     # 4. Translate.
-    glossary = None
-    if args.glossary:
-        with open(args.glossary, "r", encoding="utf-8") as f:
-            glossary = json.load(f)
     _log(f"→ translating to {args.target} ({args.quality})…")
     tr = _post(api, "/dub/translate", {
         # The job knows which language was detected in the video.

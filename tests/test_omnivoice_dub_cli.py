@@ -258,3 +258,14 @@ def test_a_voice_that_does_not_exist_is_refused_before_the_upload(run, dub, monk
     assert run(_ROWS)[0] == code
     err = "".join(capfd.readouterr())
     assert ("no voice with the ID gone" in err and "uploading" not in err) if code else "complete" in err
+
+
+def test_a_mistyped_address_or_glossary_is_said_in_one_line(dub, tmp_path, capfd):
+    video, glossary = tmp_path / "clip.mp4", tmp_path / "terms.json"
+    video.write_bytes(b"video")
+    glossary.write_text("[{", encoding="utf-8")
+    for extra, said in ((["--api", "localhost:3900"], "http"), (["--glossary", str(glossary)], "not a JSON glossary")):
+        assert dub.main([str(video), "--target", "es", *extra]) == 1
+        err = "".join(capfd.readouterr())
+        assert said in err and "Traceback" not in err
+    assert "uploading" not in err
