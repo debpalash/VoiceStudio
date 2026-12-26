@@ -343,7 +343,7 @@ def test_voice_list_entries_carry_an_openai_style_id(client, profiles):
 def test_engines_that_cannot_clone_use_the_same_voice_rules(client, engine, profiles, monkeypatch, engine_id):
     monkeypatch.setattr(engine, "id", engine_id)
     monkeypatch.setattr(engine, "ensure_ready", lambda self, **kw: None)
-    saved = profiles("jasper")  # the engine's own voice wins over a saved one of that name
+    saved = profiles(f"Saved {profiles.stem}")
     assert _speak(client, " jasper ").status_code == 200
     assert engine.calls[-1]["voice"] == "Jasper" and "ref_audio" not in engine.calls[-1]
     refused = _speak(client, f"nobody-{profiles.stem}")
@@ -353,6 +353,41 @@ def test_engines_that_cannot_clone_use_the_same_voice_rules(client, engine, prof
 
 
 def test_engine_voices_that_differ_only_in_case_need_the_exact_name(client, engine, profiles, monkeypatch):
-    monkeypatch.setattr(engine, "PRESET_VOICES", ["Anna", "anna"])
-    assert _speak(client, "anna").status_code == 200 and engine.calls[-1]["voice"] == "anna"
-    assert _speak(client, "ANNA").status_code == 400
+    name = f"anna-{profiles.stem}"
+    monkeypatch.setattr(engine, "PRESET_VOICES", [name.title(), name])
+    assert _speak(client, name).status_code == 200 and engine.calls[-1]["voice"] == name
+    assert _speak(client, name.upper()).status_code == 400
+
+
+def test_a_saved_voice_wins_over_a_sherpa_voice_spelled_differently(client, engine, profiles, monkeypatch):
+    """Its pronunciation entries belong to the saved voice."""
+    monkeypatch.setattr(engine, "id", "sherpa-onnx")
+    monkeypatch.setattr(engine, "ensure_ready", lambda self, **kw: None)
+    name = f"Ryan {profiles.stem}"
+    monkeypatch.setattr(engine, "PRESET_VOICES", [name.lower()])
+    profiles(name)
+    assert _speak(client, name).status_code == 200
+    assert "voice" not in engine.calls[-1]
+    assert _speak(client, name.lower()).status_code == 200
+    assert engine.calls[-1]["voice"] == name.lower()
+
+
+def test_kokoro_keeps_blends_and_the_voices_of_a_users_own_folder(tmp_path):
+    from fastapi import HTTPException
+
+    from api.routers.openai_compat import _engine_voice
+    from services.tts_backend import MLXAudioBackend
+
+    def kokoro(model_id):
+        backend = object.__new__(MLXAudioBackend)
+        backend._model_id = model_id
+        return backend
+
+    stock = kokoro(MLXAudioBackend.CURATED_MODELS["kokoro"])
+    for voice in ("af_heart", "af_heart,af_bella"):
+        assert _engine_voice(stock, voice) == voice
+    for voice in ("af_hart", "af_heart,af_bela"):
+        with pytest.raises(HTTPException):
+            _engine_voice(stock, voice)
+    (tmp_path / "config.json").write_text('{"model_type": "kokoro"}', encoding="utf-8")
+    assert _engine_voice(kokoro(str(tmp_path)), "my_voice") == "my_voice"

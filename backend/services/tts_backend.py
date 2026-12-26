@@ -3658,6 +3658,9 @@ class MLXAudioBackend(TTSBackend):
                 return "qwen3-tts"
         return None
 
+    #: Kokoro mixes voices named together: "af_heart,af_bella".
+    blends_voices = True
+
     def active_preset_voices(self) -> list[str]:
         """Preset voices of the selected model: only Kokoro ships voice packs.
 
@@ -4959,11 +4962,14 @@ def speaks_in_default_voice(backend) -> bool:
 
 def built_in_voices(backend) -> Optional[list[str]]:
     """The voice names this engine speaks right now, or None when they cannot
-    be known: a custom MLX model may bring voices of its own."""
+    be known: a custom MLX model, or a Kokoro folder the user chose, may bring
+    voices of its own."""
     active = getattr(backend, "active_preset_voices", None)
     if callable(active):
         curated = getattr(backend, "_curated_key", None)
-        return None if callable(curated) and curated() is None else active()
+        key = curated() if callable(curated) else ""
+        own_folder = key == "kokoro" and os.path.isabs(str(backend.model_identity() or ""))
+        return None if key is None or own_folder else active()
     return preset_voices_of(type(backend))
 
 

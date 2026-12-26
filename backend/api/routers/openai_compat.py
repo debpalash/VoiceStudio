@@ -257,6 +257,9 @@ def _engine_voice(backend, voice: str) -> str:
     names = built_in_voices(backend)
     if names is None or voice in names:
         return voice
+    if getattr(backend, "blends_voices", False) and "," in voice \
+            and all(part in names for part in voice.split(",")):
+        return voice
     key = _voice_name_key(voice)
     same = [name for name in names if _voice_name_key(name) == key]
     if len(same) == 1:  # two that differ only in case: do not guess
@@ -1181,7 +1184,7 @@ async def _create_speech(req: SpeechRequest, backend, lease_box):
         # Sherpa-ONNX cannot clone: a listed preset must not lose to a saved
         # profile that happens to share its name. A profile id still wins.
         sherpa = backend.id == "sherpa-onnx"
-        preset = sherpa and _voice_name_key(voice) in map(_voice_name_key, backend.PRESET_VOICES)
+        preset = sherpa and voice.strip() in backend.PRESET_VOICES
         row = _resolve_voice_profile(voice)
         if row and not (preset and row["id"] != voice):
             pronunciation_profile_id = row["id"]
