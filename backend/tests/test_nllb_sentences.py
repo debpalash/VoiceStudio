@@ -73,6 +73,19 @@ def test_a_line_with_a_failed_sentence_is_reported_whole(translate):
     assert bad["text"] == line and bad["error"] == "no memory"
 
 
+@pytest.mark.parametrize("answer, error", [("- ", "empty translation"), ("-", "empty translation"),
+                                           (MemoryError(), "MemoryError")])
+def test_a_sentence_that_came_back_empty_or_failed_without_a_message(translate, monkeypatch, answer, error):
+    def generate(*, input_ids, **_):
+        if any("385" in text for text in input_ids) and isinstance(answer, Exception):
+            raise answer
+        return [answer if "385" in text else "Good." for text in input_ids]
+
+    monkeypatch.setattr(translate.model, "generate", generate)
+    row, = translate(LINE)
+    assert row["text"] == LINE and row["error"] == error
+
+
 def test_a_dash_the_line_has_itself_is_kept(translate):
     assert translate("- Please come in now.")[0]["text"].startswith("- ")
 

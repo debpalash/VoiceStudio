@@ -692,11 +692,12 @@ async def _translate_dub(req: TranslateRequest):
                     return decoded
 
                 def _nllb_result(seg, text):
+                    # A subtitle dash NLLB adds to short sentences.
+                    if isinstance(text, str) and not seg.text.lstrip().startswith("-"):
+                        text = re.sub(r"^\s*-(?=\s|$)\s*", "", text)
                     if not isinstance(text, str) or not text.strip():
                         return {"id": seg.id, "text": seg.text, "error": "empty translation",
                                 "error_cause": "empty"}
-                    if text.startswith("- ") and not seg.text.lstrip().startswith("-"):
-                        text = text[2:]  # a subtitle dash NLLB adds to short sentences
                     return {"id": seg.id, "text": text}
 
                 # A target-language BOS token is shared by a forward pass, so
@@ -744,7 +745,7 @@ async def _translate_dub(req: TranslateRequest):
                                 results_by_index[index] = {
                                     "id": seg.id,
                                     "text": seg.text,
-                                    "error": str(batch_error),
+                                    "error": str(batch_error) or type(batch_error).__name__,
                                     "error_cause": translation_failure_cause(batch_error),
                                 }
                                 continue
@@ -768,7 +769,7 @@ async def _translate_dub(req: TranslateRequest):
                                     results_by_index[index] = {
                                         "id": seg.id,
                                         "text": seg.text,
-                                        "error": str(row_error),
+                                        "error": str(row_error) or type(row_error).__name__,
                                         "error_cause": translation_failure_cause(row_error),
                                     }
                             continue
@@ -777,7 +778,7 @@ async def _translate_dub(req: TranslateRequest):
 
                 def _whole_line(seg, span):
                     rows = [results_by_index[index] for index in span]
-                    failed = next((row for row in rows if row.get("error")), None)
+                    failed = next((row for row in rows if "error" in row), None)
                     if failed is not None:  # never a line with a sentence missing
                         return {**failed, "text": seg.text}
                     line = rows[0]["text"]
