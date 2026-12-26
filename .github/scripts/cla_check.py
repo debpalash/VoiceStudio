@@ -740,8 +740,17 @@ def rerun_skipped_ci(gh: GitHub, sha: str) -> tuple[list[int], bool]:
             newest[name] = item
     restarted, done = [], True
     for item in newest.values():
-        if int(item.get("run_attempt") or 1) > 1:
-            continue  # already re-run (by an earlier check or a maintainer)
+        attempt = int(item.get("run_attempt") or 1)
+        if attempt > 1:
+            # Approving a first-time contributor's run also counts as an attempt.
+            # That one may have skipped the tests, so it is not a restart.
+            status, first, _ = gh.request("GET", f"/repos/{gh.repo}/actions/runs/{item['id']}/attempts/1")
+            if status != 200 or not isinstance(first, dict):
+                print(f"CLA: could not read how CI run {item['id']} started ({status})")
+                done = False
+                continue
+            if attempt > (2 if first.get("conclusion") == "action_required" else 1):
+                continue  # already re-run (by an earlier check or a maintainer)
         if item.get("status") != "completed":
             print(f"CLA: CI run {item['id']} has not finished; restart it later")
             done = False
