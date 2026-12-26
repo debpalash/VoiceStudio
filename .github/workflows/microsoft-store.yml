@@ -175,7 +175,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $currentVersion = [version](Get-Content package.json | ConvertFrom-Json).version
+          # [version] cannot read the "-beta.N" of a version on main between releases.
+          $currentVersion = [version]((Get-Content package.json | ConvertFrom-Json).version -replace '-.*$')
           $previous = @(
             gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName,isDraft |
               ConvertFrom-Json |
@@ -198,7 +199,7 @@ jobs:
           if ($result.ExitCode -ne 0) { throw "Store upgrade failed: $($result.ExitCode)" }
           $entry = @(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -eq 'VoiceStudio')
           if ($entry.Count -ne 1) { throw "Upgrade left $($entry.Count) VoiceStudio uninstall entries" }
-          if ([version]$entry[0].DisplayVersion -ne $currentVersion) { throw "Upgrade retained version $($entry[0].DisplayVersion)" }
+          if ([version]($entry[0].DisplayVersion -replace '-.*$') -ne $currentVersion) { throw "Upgrade retained version $($entry[0].DisplayVersion)" }
           $publisher = (Get-Content store/metadata.json | ConvertFrom-Json).identity.publisherLegalName
           if ($entry[0].Publisher -ne $publisher) { throw "Upgrade retained publisher $($entry[0].Publisher)" }
           $executable = Join-Path $env:LOCALAPPDATA 'Programs\VoiceStudio\VoiceStudio.exe'

@@ -86,3 +86,11 @@ def test_store_package_records_authenticode_and_provenance_evidence():
     handoff = workflow["jobs"]["handoff"]
     assert any(step.get("name") == "Create Partner Center handoff" for step in handoff["steps"])
     assert any(step.get("name") == "Add canonical listing assets" for step in handoff["steps"])
+
+
+def test_the_upgrade_check_reads_a_beta_version():
+    """[version] throws on "0.6.4-beta.1": cut the suffix before every cast that can hold one."""
+    text = (ROOT / ".github/workflows/microsoft-store.yml").read_text(encoding="utf-8")
+    casts = [line for line in text.splitlines() if "[version]" in line and "#" not in line]
+    ours = [line for line in casts if "package.json" in line or "DisplayVersion" in line]
+    assert len(ours) == 2 and all("-replace '-.*$'" in line for line in ours)
