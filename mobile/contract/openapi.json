@@ -2801,7 +2801,6 @@
    "DialogueInput": {
     "properties": {
      "text": {
-      "minLength": 1,
       "title": "Text",
       "type": "string"
      },
@@ -5951,7 +5950,7 @@
        }
       ],
       "default": "default",
-      "description": "Voice to use. For VoiceStudio: pass a voice profile ID, a voice profile name (case-insensitive; an ID wins, and a name shared by several profiles is a 409 listing their IDs), 'default', or a KittenTTS preset name (also accepted as OpenAI's {\"id\": ...} object). OpenAI voice names (alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse, marin, cedar) are accepted and mapped to the engine default.",
+      "description": "Voice to use. For VoiceStudio: pass a voice profile ID, a voice profile name (case-insensitive; an ID wins, and a name shared by several profiles is a 409 listing their IDs), 'default', or one of the engine's own voice names (also accepted as OpenAI's {\"id\": ...} object). Any other name is a 400. OpenAI voice names (alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse, marin, cedar) are accepted and mapped to the engine default.",
       "title": "Voice"
      }
     },
@@ -6541,7 +6540,6 @@
       "title": "Seed"
      },
      "text": {
-      "minLength": 1,
       "title": "Text",
       "type": "string"
      },

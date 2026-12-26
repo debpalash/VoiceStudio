@@ -815,7 +815,7 @@ def test_joined_mp3_pieces_decode_without_a_break(client, engine):
         ws.send_json({"text": ""})
         while not (message := ws.receive_json()).get("isFinal"):
             joined += base64.b64decode(message["audio"])
-    assert len(engine.calls) == 2
+    assert len(engine.calls) == 2 and b"ID3" not in joined
     out = subprocess.run(
         [ffmpeg, "-v", "error", "-xerror", "-f", "mp3", "-i", "pipe:0", "-ac", "1", "-f", "s16le", "pipe:1"],
         input=joined, capture_output=True, timeout=60, check=False,
@@ -829,6 +829,41 @@ def test_a_listed_voice_names_the_model_of_its_language():
     entry = _el()._voice_entry("v1", "Narrator", "cloned", language="en")
     assert all({"language", "model_id"} <= set(item) for item in entry["verified_languages"])
     assert entry["verified_languages"]
+
+
+def test_refused_text_and_media_use_elevenlabs_error_shape(client, engine, monkeypatch):
+    from core.failure import InvalidMediaFileError
+
+    # Before the encoder check: installing FFmpeg would not help.
+    ffmpeg_utils = importlib.import_module("services.ffmpeg_utils")
+    with monkeypatch.context() as missing:
+        missing.setattr(ffmpeg_utils, "find_ffmpeg", lambda: None)
+        for text in ("", " "):
+            lines = [{"text": "Hello.", "voice_id": "default"}, {"text": text, "voice_id": "default"}]
+            for path, body in (("text-to-speech/default", {"text": text}),
+                               ("text-to-speech/default/with-timestamps", {"text": text}),
+                               ("text-to-dialogue", {"inputs": lines})):
+                empty = client.post(f"/elevenlabs/v1/{path}", json=body)
+                assert empty.status_code == 400, path
+                assert empty.json()["detail"]["status"] == "empty_input", path
+    assert not engine.calls
+
+    async def refuse(**kw):
+        raise InvalidMediaFileError()
+
+    monkeypatch.setattr(importlib.import_module("api.routers.profiles"), "create_profile", refuse)
+    playlist = client.post("/elevenlabs/v1/voices/add", data={"name": "X"},
+                           files=[("files", ("a.wav", b"x", "audio/wav"))])
+    assert playlist.status_code == 422
+    assert playlist.json()["detail"]["status"] == "invalid_media_file"
+
+
+@pytest.mark.parametrize("code", ["no_audio_track", "invalid_media_file"])
+def test_unusable_media_is_a_422_wherever_it_is_found(code):
+    """Speech to text reports it with OpenAI's 400."""
+    from api.routers.openai_compat import OpenAIError
+
+    assert _el()._error_response(OpenAIError(400, "No sound.", code=code), "POST").status_code == 422
 
 
 @pytest.mark.parametrize("method, status", [("POST", 400), ("DELETE", 409), ("GET", 409)])

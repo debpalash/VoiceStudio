@@ -52,6 +52,7 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from services.model_manager import _cpu_pool, _gpu_pool, run_on_gpu_pool_guarded
+from core.failure import InvalidMediaFileError, NoAudioTrackError, media_error_detail
 from core.http_headers import content_disposition
 from core.path_security import contained_join, upload_suffix
 from services.audio_io import OPUS_CODEC_ARGS, OPUS_SAMPLE_RATE
@@ -147,6 +148,9 @@ class OpenAIErrorRoute(APIRoute):
                 return _validation_error_response(exc)
             except StarletteHTTPException as exc:
                 return _http_error_response(exc)
+            except (NoAudioTrackError, InvalidMediaFileError) as exc:
+                detail = media_error_detail(exc)
+                return _http_error_response(OpenAIError(400, detail, param="file", code=detail["code"]))
 
         return route
 
@@ -207,8 +211,8 @@ def _resolve_voice_profile(voice: str):
     An exact profile id always wins; otherwise a unique case-insensitive
     profile name matches. Several profiles sharing the name is a 409 that
     lists their ids, so the caller can pick one instead of getting a silently
-    arbitrary voice. Returns ``None`` when nothing matches (the caller treats
-    ``voice`` as an engine preset) or the profile store can't be read.
+    arbitrary voice. Returns ``None`` when nothing matches (the caller then
+    looks for an engine voice of that name) or the profile store can't be read.
     """
     try:
         from core.db import db_conn
@@ -245,6 +249,31 @@ def _resolve_voice_profile(voice: str):
     return None
 
 
+def _engine_voice(backend, voice: str) -> str:
+    """The engine's own voice called ``voice``. Engines ignore a name they do
+    not know and speak in another voice, so a typo went unnoticed."""
+    from services.tts_backend import built_in_voices
+
+    names = built_in_voices(backend)
+    if names is None or voice in names:
+        return voice
+    if getattr(backend, "blends_voices", False) and "," in voice \
+            and all(part in names for part in voice.split(",")):
+        return voice
+    key = _voice_name_key(voice)
+    same = [name for name in names if _voice_name_key(name) == key]
+    if len(same) == 1:  # two that differ only in case: do not guess
+        return same[0]
+    own = f" Its own voices are: {', '.join(names)}." if names else ""
+    raise OpenAIError(
+        400,
+        f"There is no voice named '{voice.strip()}'. It is neither a saved voice nor one of "
+        f"{backend.id}'s.{own} GET /v1/audio/voices lists the saved voices; 'default' "
+        "uses the engine's default voice.",
+        param="voice", code="voice_not_found",
+    )
+
+
 # ── Schemas ─────────────────────────────────────────────────────────────────
 
 SpeechFormat = Literal["mp3", "opus", "aac", "flac", "wav", "pcm"]
@@ -273,8 +302,8 @@ class SpeechRequest(BaseModel):
             "Voice to use. For VoiceStudio: pass a voice profile ID, a voice "
             "profile name (case-insensitive; an ID wins, and a name shared by "
             "several profiles is a 409 listing their IDs), 'default', "
-            "or a KittenTTS preset name (also accepted as OpenAI's "
-            "{\"id\": ...} object). OpenAI voice names (alloy, ash, ballad, "
+            "or one of the engine's own voice names (also accepted as OpenAI's "
+            "{\"id\": ...} object). Any other name is a 400. OpenAI voice names (alloy, ash, ballad, "
             "coral, echo, fable, nova, onyx, sage, shimmer, verse, marin, "
             "cedar) are accepted and mapped to the engine default."
         ),
@@ -1030,6 +1059,9 @@ async def _release_after(gen, lease):
 @router.post("/audio/speech")
 async def create_speech(req: SpeechRequest):
     """Generate audio from text. Compatible with OpenAI's POST /v1/audio/speech."""
+    if not req.input.strip():
+        # Engines fail on it, and the SDKs repeat a server error.
+        raise OpenAIError(400, "There is no text to speak.", param="input", code="empty_input")
     backend = _resolve_speech_engine(req.model)
     from services.mlx_batch_broker import uses_broker
     if not uses_broker(backend):
@@ -1144,9 +1176,10 @@ async def _create_speech(req: SpeechRequest, backend, lease_box):
     voice = req.voice
     pronunciation_profile_id = None
     if backend.id == "caramel-2" and not _name_is_reserved(voice):
-        if voice not in backend.PRESET_VOICES:
+        if _voice_name_key(voice) not in map(_voice_name_key, backend.PRESET_VOICES) \
+                and _resolve_voice_profile(voice) is not None:
             raise OpenAIError(400, "Caramel-2 requires a built-in preset voice.", param="voice")
-        kw["voice"] = voice
+        kw["voice"] = _engine_voice(backend, voice)
     elif not _name_is_reserved(voice):
         # Sherpa-ONNX cannot clone: a listed preset must not lose to a saved
         # profile that happens to share its name. A profile id still wins.
@@ -1171,10 +1204,8 @@ async def _create_speech(req: SpeechRequest, backend, lease_box):
             if req.seed is None and row["seed"] is not None:
                 kw["seed"] = row["seed"]
         else:
-            # Not a profile — forward as an engine preset name.
-            if sherpa and not preset:
-                raise OpenAIError(400, "Unknown voice. Use an installed Sherpa-ONNX voice.", param="voice")
-            kw["voice"] = voice
+            # Not a profile, so it must be one of the engine's own voices.
+            kw["voice"] = _engine_voice(backend, voice)
 
     # Normalize, then resolve saved/inline pronunciation before either native
     # streaming or sentence dispatch. Use the resolved profile ID, even when

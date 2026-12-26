@@ -35,6 +35,7 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.dependencies import require_admin, require_consumer
+from core.failure import InvalidMediaFileError, NoAudioTrackError, media_error_detail
 
 logger = logging.getLogger("omnivoice.elevenlabs_compat")
 
@@ -110,6 +111,8 @@ def _error_response(exc: StarletteHTTPException, method: str) -> JSONResponse:
     # the second answer ("field required") hid the real reason. A missing model
     # stays missing, so answer with a status they show at once.
     status = 400 if exc.status_code == 409 and method == "POST" else exc.status_code
+    status = {"voice_not_found": 404, "no_audio_track": 422, "invalid_media_file": 422}.get(
+        detail["status"], status)
     return JSONResponse(status_code=status, content={"detail": detail},
                         headers=getattr(exc, "headers", None))
 
@@ -126,6 +129,8 @@ class ElevenLabsErrorRoute(APIRoute):
                 return await handler(request)
             except StarletteHTTPException as exc:
                 return _error_response(exc, request.method)
+            except (NoAudioTrackError, InvalidMediaFileError) as exc:
+                return _error_response(HTTPException(422, media_error_detail(exc)), request.method)
 
         return route
 
@@ -339,7 +344,7 @@ class TextToSpeechRequest(BaseModel):
     accepted without effect; VoiceStudio's own pronunciation dictionary still
     applies."""
 
-    text: str = Field(..., min_length=1)
+    text: str
     model_id: Optional[str] = Field(default=None, description="'eleven_*' ids use the active engine; a VoiceStudio engine id picks that engine.")
     language_code: Optional[str] = None
     voice_settings: Optional[VoiceSettings] = None
@@ -360,9 +365,15 @@ def _profile_exists(voice_id: str) -> bool:
     return _resolve_voice_profile(voice_id) is not None
 
 
+def _require_text(*texts: str) -> None:
+    if not all(text.strip() for text in texts):
+        raise _error(400, "empty_input", "There is no text to speak.")
+
+
 async def _speech(voice_id: str, body: TextToSpeechRequest, output_format: str, *, stream: bool):
     from api.routers.openai_compat import SpeechRequest, create_speech
 
+    _require_text(body.text)
     family, rate = parse_output_format(output_format)
     if _ELEVENLABS_VOICE_ID_RE.match(voice_id) and not _profile_exists(voice_id):
         raise _error(
@@ -1080,7 +1091,7 @@ _MAX_DIALOGUE_INPUTS = 50
 
 
 class DialogueInput(BaseModel):
-    text: str = Field(..., min_length=1)
+    text: str
     voice_id: str = Field(..., min_length=1)
 
 
@@ -1140,6 +1151,7 @@ async def text_to_dialogue(
     voice profile (or ``default`` / an engine preset)."""
     import numpy as np
 
+    _require_text(*(line.text for line in body.inputs))
     await _ffmpeg_ready(output_format)
     pcm = await _dialogue_pcm(body)
     samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
@@ -1204,6 +1216,7 @@ async def _speech_with_timestamps(voice_id: str, body: TextToSpeechRequest, outp
 
     from services.speech_alignment import character_alignment, speech_bounds
 
+    _require_text(body.text)
     await _ffmpeg_ready(output_format)
     resp = await _speech(voice_id, body, "pcm_24000", stream=False)
     pcm = b"".join([chunk async for chunk in resp.body_iterator])

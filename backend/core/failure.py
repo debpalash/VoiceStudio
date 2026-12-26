@@ -191,6 +191,14 @@ def invalid_media_file_detail() -> dict[str, str]:
         "hint": _HINTS["INVALID_MEDIA_FILE"],
     }
 
+def media_error_detail(exc: BaseException) -> dict[str, str] | None:
+    """The HTTP ``detail`` of an upload that holds no usable media, or None."""
+    if isinstance(exc, NoAudioTrackError):
+        return no_audio_track_detail()
+    if isinstance(exc, InvalidMediaFileError):
+        return invalid_media_file_detail()
+    return None
+
 # One-line "what to do" per docs-taxonomy key. Keys mirror error_docs_map's
 # taxonomy; the docs URL itself stays owned by error_docs_map.
 _HINTS: dict[str, str] = {

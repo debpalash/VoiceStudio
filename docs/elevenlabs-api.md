@@ -67,8 +67,9 @@ Two things the ElevenLabs libraries do on their own:
 ## How requests map
 
 - **Voices:** `voice_id` is a voice-profile id from `GET /v1/voices`, `default`,
-  or an engine preset name. An ElevenLabs voice id (20 letters and digits) that
-  is not one of your profiles returns `404 voice_not_found`.
+  or one of the engine's own voice names. Any other name, including an ElevenLabs
+  voice id, returns `404 voice_not_found`. (A custom MLX model receives other names
+  as sent, because its voices can't be listed.)
 - **Models:** `eleven_*` model ids (`eleven_multilingual_v2`,
   `eleven_flash_v2_5`, `eleven_v3`, …) use the engine that is active in the app.
   A VoiceStudio engine id, such as `voxcpm2`, uses that engine.
