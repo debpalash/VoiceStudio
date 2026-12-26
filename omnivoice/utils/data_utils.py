@@ -38,7 +38,8 @@ def read_test_list(path):
     """
     path = Path(path)
     samples = []
-    with path.open("r", encoding="utf-8") as f:
+    # utf-8-sig: Windows tools may start the file with a byte-order mark.
+    with path.open("r", encoding="utf-8-sig") as f:
         for line_no, line in enumerate(f, 1):
             line = line.strip()
             if not line:
@@ -46,6 +47,8 @@ def read_test_list(path):
             try:
                 obj = json.loads(line)
             except json.JSONDecodeError:
+                obj = None
+            if not isinstance(obj, dict):
                 logging.warning(f"Skipping malformed JSON at line {line_no}: {line}")
                 continue
 

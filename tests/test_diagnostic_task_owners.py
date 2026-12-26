@@ -657,7 +657,7 @@ def test_actual_dub_native_exception_after_cancel_stays_local(reporter, dub, can
     assert len(reporter._files()) == int(not cancelled)
 
 
-@pytest.mark.parametrize("code", ["dub_source_changed", "dub_timing_overflow", "UNKNOWN", "NETWORK_ERROR", ["dub_source_changed"], {"code": "dub_source_changed"}])
+@pytest.mark.parametrize("code", ["dub_source_changed", "dub_timing_overflow", "dub_voice_missing", "UNKNOWN", "NETWORK_ERROR", ["dub_source_changed"], {"code": "dub_source_changed"}])
 @pytest.mark.parametrize("choice", ["current", "off", "regrant"])
 def test_expected_dub_refusal_frames_stay_local_without_changing_task_failure(reporter, monkeypatch, code, choice):
     tasks = importlib.import_module("core.tasks")
@@ -687,5 +687,5 @@ def test_expected_dub_refusal_frames_stay_local_without_changing_task_failure(re
             await asyncio.gather(worker, return_exceptions=True)
     asyncio.run(run())
     reporter._tick()
-    expected = choice == "current" and code not in ("dub_source_changed", "dub_timing_overflow")
+    expected = choice == "current" and code not in ("dub_source_changed", "dub_timing_overflow", "dub_voice_missing")
     assert len(reporter._files()) == int(expected)

@@ -2587,16 +2587,17 @@ async function watchGeneration(
     if (event.type !== 'error') return;
     const id = typeof event.segment_id === 'string' ? event.segment_id : undefined;
     const code = typeof event.error_code === 'string' ? event.error_code : 'dub_generation_failed';
-    const missingClips =
-      code === 'dub_source_slice_missing' && Array.isArray(event.issues)
+    const affectedLines =
+      (code === 'dub_source_slice_missing' || code === 'dub_voice_missing') &&
+      Array.isArray(event.issues)
         ? (event.issues as Array<{ segment_id?: unknown }>).map((issue) => String(issue.segment_id))
         : undefined;
     patch({
       lastGenerationError: {
-        ...(missingClips
+        ...(affectedLines
           ? {
               lines: Object.fromEntries(
-                missingClips.map((line) => [
+                affectedLines.map((line) => [
                   line,
                   dubErrorRevision(errorSnapshot, line, errorLanguage),
                 ]),

@@ -59,3 +59,9 @@ has a usable clip, Generation refuses before synthesizing. Re-prepare the source
 edit the source cue or use a different mode. API clients can set
 `voice_match: "source_slice"` on generation/planning requests and supply
 `segment_id` plus the same mode and the cue start/end for a segment audition.
+
+If a line about to be spoken uses a saved voice that has been deleted, generation
+stops before any speech is made and lists those lines (`dub_voice_missing`)
+instead of using the default voice. Lines that keep their existing audio are not
+affected. A voice deleted while the dub runs stops it at the next line that needs
+that voice. Choose another voice for the listed lines, then generate again.

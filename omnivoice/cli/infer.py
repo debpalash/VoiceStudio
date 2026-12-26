@@ -21,11 +21,12 @@ Usage:
 
 import argparse
 import logging
+import os
 
 import torch
 from omnivoice.utils.audio import save_audio
 
-from omnivoice.models.omnivoice import OmniVoice
+from omnivoice.models.omnivoice import OmniVoice, _ReferenceAsrNotInstalled
 from omnivoice.utils.common import str2bool
 from omnivoice.utils.dtype import tts_dtype_name
 
@@ -123,7 +124,11 @@ def main():
     formatter = "%(asctime)s %(levelname)s [%(filename)s:%(lineno)d] %(message)s"
     logging.basicConfig(format=formatter, level=logging.INFO, force=True)
 
-    args = get_parser().parse_args()
+    parser = get_parser()
+    args = parser.parse_args()
+    if args.ref_audio and not os.path.isfile(args.ref_audio):
+        parser.error(f"reference audio not found: {args.ref_audio}")
+    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
 
     device = args.device or get_best_device()
     logging.info(f"Loading model from {args.model} on {device} ...")
@@ -135,7 +140,19 @@ def main():
     )
 
     logging.info(f"Generating audio for: {args.text[:80]}...")
-    audios = model.generate(
+    try:
+        audios = _speak(model, args)
+    except _ReferenceAsrNotInstalled:
+        raise SystemExit(
+            "omnivoice-infer: give the words spoken in the reference audio with "
+            "--ref_text, or install a speech-to-text model in VoiceStudio."
+        ) from None
+    save_audio(args.output, audios[0], model.sampling_rate)
+    logging.info(f"Saved to {args.output}")
+
+
+def _speak(model, args):
+    return model.generate(
         text=args.text,
         language=args.language,
         ref_audio=args.ref_audio,
@@ -152,9 +169,6 @@ def main():
         position_temperature=args.position_temperature,
         class_temperature=args.class_temperature,
     )
-
-    save_audio(args.output, audios[0], model.sampling_rate)
-    logging.info(f"Saved to {args.output}")
 
 
 if __name__ == "__main__":

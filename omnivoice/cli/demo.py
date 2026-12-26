@@ -30,6 +30,10 @@ from typing import Any, Dict
 
 try:
     import gradio as gr
+
+    # Uninstalling can leave an empty folder that still imports.
+    if not hasattr(gr, "Blocks"):
+        raise ImportError("gradio is only partly installed")
 except ImportError as exc:  # gradio lives in the optional `ui` extra
     raise SystemExit(
         "omnivoice-demo needs Gradio. In a source checkout run: uv sync --extra ui; "

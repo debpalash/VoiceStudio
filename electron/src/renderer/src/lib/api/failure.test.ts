@@ -31,6 +31,11 @@ describe('apiFailureGuidance', () => {
   });
 });
 
+it('says that a saved voice was deleted, and what to do', () => {
+  const event = { error_code: 'dub_voice_missing', error: 'English backend text' };
+  expect(publicFailureFromEvent(event, 'fallback').reason).toBe(i18next.t('dub.voice_deleted'));
+});
+
 it('localizes a line that has no usable source clip', () => {
   const event = { error_code: 'dub_source_slice_missing', error: 'English backend text' };
   expect(publicFailureFromEvent(event, 'fallback').reason).toBe(

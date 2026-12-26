@@ -27,17 +27,19 @@ Usage:
 Test list format (JSONL, one JSON object per line):
     Required fields: "id", "text"
     Voice cloning:   "ref_audio", "ref_text"
-    Voice design:    "instruct"
+    Voice design:    "instruct" (without "ref_audio")
     Optional:        "language_id", "language_name", "duration", "speed"
+
+A line that cannot be spoken is reported and the others are still made. The
+command exits with code 1 when any line failed.
 """
 
 import argparse
 import logging
 import multiprocessing as mp
 import os
-import signal
+import sys
 import time
-import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import List, Optional, Tuple
 
@@ -256,45 +258,106 @@ def process_init(rank_queue, model_checkpoint, warmup=0):
 def estimate_sample_total_duration(
     duration_estimator: RuleDurationEstimator,
     text: str,
-    ref_text: str,
-    ref_audio_path: str,
+    ref_text: Optional[str],
+    ref_audio_path: Optional[str],
     gen_duration: Optional[float] = None,
 ) -> float:
-    ref_wav = load_audio(ref_audio_path, SAMPLING_RATE)
-    ref_duration = ref_wav.shape[-1] / SAMPLING_RATE
+    ref_duration = 0.0
+    if ref_audio_path:
+        ref_wav = load_audio(ref_audio_path, SAMPLING_RATE)
+        ref_duration = ref_wav.shape[-1] / SAMPLING_RATE
 
     if gen_duration is None:
+        # Same stand-in as the model when there is no reference to pace from.
+        pace_text, pace_duration = (
+            (ref_text, ref_duration) if ref_text and ref_duration else ("Nice to meet you.", 1.0)
+        )
         gen_duration = duration_estimator.estimate_duration(
-            text, ref_text, ref_duration, low_threshold=2.0
+            text, pace_text, pace_duration, low_threshold=2.0
         )
 
-    total_duration = ref_duration + gen_duration
-    return total_duration
+    return ref_duration + gen_duration
+
+
+def prepare_samples(
+    rows: List[dict],
+    duration_estimator: RuleDurationEstimator,
+    lang_id: Optional[str] = None,
+) -> Tuple[List[Tuple[Tuple, float]], List[Tuple[str, str]]]:
+    """Split test-list rows into speakable samples and ``(name, reason)`` problems.
+
+    Each sample comes with its estimated total duration, used for batching.
+    """
+    samples, problems, seen = [], [], set()
+    for number, row in enumerate(rows, 1):
+        name = "" if row["id"] is None else str(row["id"])
+        label = name or f"entry {number}"
+        text, ref_audio = row["text"], row["ref_audio"] or None
+        if not name:
+            problems.append((label, 'it has no "id"'))
+            continue
+        # The id becomes a file name in the results folder.
+        if any(char in name for char in '/\\:') or "\0" in name:
+            problems.append((label, 'its "id" cannot be used as a file name'))
+            continue
+        # Windows and macOS do not tell "A.wav" from "a.wav".
+        if name.casefold() in seen:
+            problems.append((label, 'its "id" is used more than once'))
+            continue
+        seen.add(name.casefold())
+        if not isinstance(text, str) or not text.strip():
+            problems.append((label, 'it has no "text"'))
+            continue
+        if ref_audio and not (isinstance(ref_audio, str) and os.path.isfile(ref_audio)):
+            problems.append((label, f"reference audio not found: {ref_audio}"))
+            continue
+        sample = (
+            name,
+            row["ref_text"] if ref_audio else None,
+            ref_audio,
+            text,
+            lang_id or row["language_id"] or row["language_name"],
+            row["duration"],
+            row["speed"],
+            row["instruct"],
+        )
+        try:
+            total = estimate_sample_total_duration(
+                duration_estimator, text, sample[1], ref_audio, gen_duration=row["duration"]
+            )
+        except Exception as e:
+            problems.append((label, f"its reference audio could not be read: {e}"))
+            continue
+        samples.append((sample, total))
+    return samples, problems
+
+
+def make_batches(
+    samples: List[Tuple[Tuple, float]], batch_duration: float, batch_size: int = 0
+) -> List[List[Tuple]]:
+    """Group samples, longest first, by count or by total duration.
+
+    The model takes a reference for every item of a batch or for none, so cloned
+    and designed voices never share one.
+    """
+    batches = []
+    for cloned in (True, False):
+        group = [row for row in samples if bool(row[0][2]) is cloned]
+        group.sort(key=lambda x: x[1], reverse=True)
+        cluster = cluster_samples_by_batch_size if batch_size > 0 else cluster_samples_by_duration
+        batches += cluster(group, batch_size if batch_size > 0 else batch_duration)
+    logging.info(f"Grouped {len(samples)} samples into {len(batches)} batches")
+    return batches
 
 
 def cluster_samples_by_duration(
-    samples: List[Tuple],
-    duration_estimator: RuleDurationEstimator,
-    batch_duration: float,
+    samples: List[Tuple[Tuple, float]], batch_duration: float
 ) -> List[List[Tuple]]:
-    sample_with_duration = []
-    for sample in samples:
-        save_name, ref_text, ref_audio_path, text, lang_id, lang_name, dur, spd, instruct = sample
-        total_duration = estimate_sample_total_duration(
-            duration_estimator,
-            text,
-            ref_text,
-            ref_audio_path,
-            gen_duration=dur,
-        )
-        sample_with_duration.append((sample, total_duration))
-
-    sample_with_duration.sort(key=lambda x: x[1], reverse=True)
     batches = []
     current_batch = []
     current_total_duration = 0.0
 
-    for sample, duration in sample_with_duration:
+    for sample, duration in samples:
         if duration > batch_duration:
             batches.append([sample])
             continue
@@ -309,44 +372,42 @@ def cluster_samples_by_duration(
 
     if current_batch:
         batches.append(current_batch)
-
-    logging.info(f"Clustered {len(samples)} samples into {len(batches)} batches")
     return batches
 
 
 def cluster_samples_by_batch_size(
-    samples: List[Tuple],
-    duration_estimator: RuleDurationEstimator,
-    batch_size: int,
+    samples: List[Tuple[Tuple, float]], batch_size: int
 ) -> List[List[Tuple]]:
-    """Split samples into fixed-size batches, sorted by duration to minimize padding."""
-    sample_with_duration = []
-    for sample in samples:
-        save_name, ref_text, ref_audio_path, text, lang_id, lang_name, dur, spd, instruct = sample
-        total_duration = estimate_sample_total_duration(
-            duration_estimator,
-            text,
-            ref_text,
-            ref_audio_path,
-            gen_duration=dur,
-        )
-        sample_with_duration.append((sample, total_duration))
-
-    sample_with_duration.sort(key=lambda x: x[1], reverse=True)
-    sorted_samples = [s for s, _ in sample_with_duration]
-
-    batches = [
-        sorted_samples[i : i + batch_size]
-        for i in range(0, len(sorted_samples), batch_size)
-    ]
-    logging.info(
-        f"Split {len(samples)} samples into {len(batches)} batches "
-        f"(fixed batch_size={batch_size}, sorted by duration)"
-    )
-    return batches
+    ordered = [sample for sample, _ in samples]
+    return [ordered[i : i + batch_size] for i in range(0, len(ordered), batch_size)]
 
 
 def run_inference_batch(
+    batch_samples: List[Tuple],
+    res_dir: str,
+    **gen_kwargs,
+) -> List[Tuple]:
+    """Speak one batch; if it fails, try its lines one by one.
+
+    Returns ``(name, synthesis time, audio duration, error or None)`` per line.
+    """
+    try:
+        return _speak_batch(batch_samples, res_dir, **gen_kwargs)
+    except Exception as e:
+        logging.debug("Batch failed", exc_info=True)
+        if len(batch_samples) == 1:
+            return [(batch_samples[0][0], 0.0, 0.0, str(e) or type(e).__name__)]
+        logging.warning(f"A batch of {len(batch_samples)} failed ({e}); trying its lines one by one")
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return [
+        result
+        for sample in batch_samples
+        for result in run_inference_batch([sample], res_dir, **gen_kwargs)
+    ]
+
+
+def _speak_batch(
     batch_samples: List[Tuple],
     res_dir: str,
     **gen_kwargs,
@@ -363,24 +424,27 @@ def run_inference_batch(
     instructs = []
 
     for sample in batch_samples:
-        save_name, ref_text, ref_audio_path, text, lang_id, lang_name, dur, spd, instruct = sample
+        save_name, ref_text, ref_audio_path, text, lang, dur, spd, instruct = sample
         save_names.append(save_name)
         ref_texts.append(ref_text)
         ref_audio_paths.append(ref_audio_path)
         texts.append(text)
-        langs.append(lang_id)
+        langs.append(lang)
         durations.append(dur)
         speeds.append(spd)
         instructs.append(instruct)
 
+    cloned = ref_audio_paths[0] is not None
     start_time = time.time()
     audios = worker_model.generate(
         text=texts,
         language=langs,
-        ref_audio=ref_audio_paths,
-        ref_text=ref_texts,
+        ref_audio=ref_audio_paths if cloned else None,
+        ref_text=ref_texts if cloned else None,
         duration=durations if any(d is not None for d in durations) else None,
-        speed=speeds if any(s is not None for s in speeds) else None,
+        speed=[1.0 if s is None else s for s in speeds]
+        if any(s is not None for s in speeds)
+        else None,
         instruct=instructs if any(i is not None for i in instructs) else None,
         **gen_kwargs,
     )
@@ -389,14 +453,19 @@ def run_inference_batch(
     results = []
     for save_name, audio in zip(save_names, audios):
         save_path = os.path.join(res_dir, save_name + ".wav")
-        save_audio(save_path, audio, worker_model.sampling_rate)
+        try:
+            save_audio(save_path, audio, worker_model.sampling_rate)
+        except Exception as e:
+            # Only this line: the batch's other files are already complete.
+            results.append((save_name, 0.0, 0.0, f"it could not be saved: {e}"))
+            continue
         audio_duration = audio.shape[-1] / worker_model.sampling_rate
         results.append(
             (
                 save_name,
                 batch_synth_time / len(batch_samples),
                 audio_duration,
-                "success",
+                None,
             )
         )
 
@@ -408,108 +477,77 @@ def main():
     logging.basicConfig(format=formatter, level=logging.INFO, force=True)
     mp.set_start_method("spawn", force=True)
 
-    args = get_parser().parse_args()
+    parser = get_parser()
+    args = parser.parse_args()
+    if not os.path.isfile(args.test_list):
+        parser.error(f"test list not found: {args.test_list}")
     os.makedirs(args.res_dir, exist_ok=True)
 
-    device_type, num_devices = get_best_device()
-    if device_type == "cpu":
-        logging.warning(
-            "No GPU found. Falling back to CPU inference. This might be slow."
-        )
-
-    num_processes = num_devices * args.nj_per_gpu
-    logging.info(
-        f"Using {device_type} ({num_devices} device(s))."
-        f" Spawning {num_processes} worker processes."
-    )
-
-    manager = mp.Manager()
-    rank_queue = manager.Queue()
-    for rank in list(range(num_devices)) * args.nj_per_gpu:
-        rank_queue.put((device_type, rank))
-
-    samples_raw = read_test_list(args.test_list)
-    samples = []
-    for s in samples_raw:
-        if args.lang_id is not None:
-            lang_id = args.lang_id
-            lang_name = args.lang_id
-        else:
-            lang_id = s.get("language_id")
-            lang_name = s.get("language_name")
-        samples.append(
-            (
-                s["id"],
-                s["ref_text"],
-                s["ref_audio"],
-                s["text"],
-                lang_id,
-                lang_name,
-                s.get("duration"),
-                s.get("speed"),
-                s.get("instruct"),
-            )
-        )
+    with open(args.test_list, encoding="utf-8-sig") as f:
+        listed = sum(1 for line in f if line.strip())
+    rows = read_test_list(args.test_list)
+    samples, problems = prepare_samples(rows, RuleDurationEstimator(), args.lang_id)
+    problems += [("a line of the list", "not a valid JSON object")] * (listed - len(rows))
+    batches = make_batches(samples, args.batch_duration, args.batch_size)
 
     total_synthesis_time = []
     total_audio_duration = []
 
-    try:
-        with ProcessPoolExecutor(
+    if batches:
+        device_type, num_devices = get_best_device()
+        if device_type == "cpu":
+            logging.warning(
+                "No GPU found. Falling back to CPU inference. This might be slow."
+            )
+
+        num_processes = num_devices * args.nj_per_gpu
+        logging.info(
+            f"Using {device_type} ({num_devices} device(s))."
+            f" Spawning {num_processes} worker processes."
+        )
+
+        manager = mp.Manager()
+        rank_queue = manager.Queue()
+        for rank in list(range(num_devices)) * args.nj_per_gpu:
+            rank_queue.put((device_type, rank))
+
+        executor = ProcessPoolExecutor(
             max_workers=num_processes,
             initializer=process_init,
             initargs=(rank_queue, args.model, args.warmup),
-        ) as executor:
-            futures = []
-
-            # parallel_chunk / no chunk
+        )
+        try:
             logging.info("Running batch inference")
-
-            duration_estimator = RuleDurationEstimator()
-            if args.batch_size > 0:
-                batches = cluster_samples_by_batch_size(
-                    samples, duration_estimator, args.batch_size
-                )
-            else:
-                batches = cluster_samples_by_duration(
-                    samples, duration_estimator, args.batch_duration
-                )
-
             args_dict = vars(args)
-
-            for batch in batches:
-                futures.append(
-                    executor.submit(
-                        run_inference_batch, batch_samples=batch, **args_dict
-                    )
-                )
-
+            futures = {
+                executor.submit(run_inference_batch, batch_samples=batch, **args_dict): batch
+                for batch in batches
+            }
             for future in tqdm(
                 as_completed(futures), total=len(futures), desc="Processing samples"
             ):
                 try:
                     result = future.result()
-                    for s_name, synth_time, audio_dur, status in result:
-                        total_synthesis_time.append(synth_time)
-                        total_audio_duration.append(audio_dur)
-                        rtf = synth_time / audio_dur if audio_dur > 0 else float("inf")
-                        logging.debug(
-                            f"Processed {s_name}: Audio Duration={audio_dur:.2f}s, "
-                            f"Synthesis Time={synth_time:.2f}s, RTF={rtf:.4f}"
-                        )
                 except Exception as e:
-                    logging.error(f"Failed to process sample: {e}")
-                    detailed_error = traceback.format_exc()
-                    logging.error(f"Detailed error: {detailed_error}")
+                    problems += [(sample[0], str(e)) for sample in futures[future]]
+                    continue
+                for s_name, synth_time, audio_dur, error in result:
+                    if error:
+                        problems.append((s_name, error))
+                        continue
+                    total_synthesis_time.append(synth_time)
+                    total_audio_duration.append(audio_dur)
+            executor.shutdown()
+        except KeyboardInterrupt:
+            logging.error("Stopped. The lines already finished are in the results folder.")
+            # Only this command's own workers: the process group can include
+            # the script that started it.
+            executor.shutdown(wait=False, cancel_futures=True)
+            for child in mp.active_children():
+                child.kill()
+            return 130
 
-    except (Exception, KeyboardInterrupt) as e:
-        logging.critical(
-            f"An unrecoverable error occurred: {e}. Terminating all processes."
-        )
-        detailed_error_info = traceback.format_exc()
-        logging.error(f"--- DETAILED TRACEBACK ---\n{detailed_error_info}")
-        os.killpg(os.getpgid(os.getpid()), signal.SIGKILL)
-
+    made = len(total_audio_duration)
     total_synthesis_time = sum(total_synthesis_time)
     total_audio_duration = sum(total_audio_duration)
     logging.info("--- Summary ---")
@@ -521,8 +559,17 @@ def main():
     else:
         logging.warning("No speech was generated. RTF cannot be computed.")
 
+    for name, reason in problems:
+        logging.error(f"Not made: {name}: {reason}")
+    if problems:
+        logging.error(f"{made} made, {len(problems)} failed.")
+        return 1
+    if not samples:
+        logging.error("The test list is empty.")
+        return 1
     logging.info("Done!")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
