@@ -170,6 +170,11 @@ def _run(argv=None):
 
     api = args.api.rstrip("/")
 
+    # The app speaks a line with its default voice when the chosen one is gone: say so first.
+    if args.voice and args.voice not in {v["id"] for v in _get(api, "/profiles")}:
+        _log(f"✗ There is no voice with the ID {args.voice} in the app.")
+        return 1
+
     # 1. Ingest — upload or URL.
     if args.url:
         _log(f"→ ingesting URL: {args.url}")

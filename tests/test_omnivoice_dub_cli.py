@@ -248,3 +248,13 @@ def test_a_long_line_is_fitted_as_in_the_app(run):
     request = DubRequest(**run.speech)
     assert f"timingStrategy: '{request.timing_strategy}'," in defaults
     assert request.timing_strategy == "strict_slot" and request.segment_ids == ["a", "b"]
+
+
+@pytest.mark.parametrize("voice, code", [("mine", 0), ("gone", 1)])
+def test_a_voice_that_does_not_exist_is_refused_before_the_upload(run, dub, monkeypatch, capfd, voice, code):
+    monkeypatch.setattr(dub, "_get", lambda _api, path: [{"id": "mine"}] if path == "/profiles" else None)
+    main = dub.main
+    monkeypatch.setattr(dub, "main", lambda: main([*sys.argv[1:], "--voice", voice]))
+    assert run(_ROWS)[0] == code
+    err = "".join(capfd.readouterr())
+    assert ("no voice with the ID gone" in err and "uploading" not in err) if code else "complete" in err
