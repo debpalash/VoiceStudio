@@ -108,7 +108,7 @@ export interface DubPageWorkflowInput {
   setRecoveringAsr: Dispatch<SetStateAction<boolean>>;
   longform: Session;
   setLaunchControlsCollapsed: Dispatch<SetStateAction<boolean>>;
-  setNewProjectOpen: Dispatch<SetStateAction<boolean>>;
+  setNewProjectOpen: (open: boolean) => void;
   expandedSegmentId: string | null;
   hasMonitor: boolean;
   compact: boolean;

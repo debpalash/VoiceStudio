@@ -5,27 +5,37 @@ import { PipelineFailure } from '@/components/pipeline-failure';
 import { Button } from '@/components/ui/button';
 import { useSelection } from '@/features/settings/model-list/use-engine-select';
 import { useTranslationEngines } from '@/features/settings/translation-settings';
-import { apiJson, describeError } from '@/lib/api/client';
+import { ApiError, apiJson, describeError } from '@/lib/api/client';
 import type { EngineSelectionResult } from '@/lib/engine-selection-feedback';
+import { setDubQuality, type DubSession } from './dub-session';
 
-/** The backend answers 422 when Argos itself cannot translate this pair: trying again never helps. */
-const UNSUPPORTED = 422;
+/**
+ * The backend answers 422 when Argos itself cannot translate this pair: trying
+ * again never helps. An unknown source language is a 422 no other engine solves.
+ */
+function unsupportedByArgos(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 422) return false;
+  const detail = error.payload?.detail as { code?: string } | string | null | undefined;
+  return typeof detail !== 'object' || detail?.code !== 'source_language_required';
+}
 
 /** Why Argos is not ready, with the step that fixes it: another try, or NLLB (#5029). */
 export function DubArgosFailure({
   error,
   locked,
+  quality,
   retry,
 }: {
   error: unknown;
   locked: boolean;
+  quality: DubSession['quality'];
   retry: () => void;
 }) {
   const { t } = useTranslation();
   const engines = useTranslationEngines();
   const selection = useSelection('translation', ['translation-engines', 'performance-profile']);
-  const unsupported = (error as { status?: number } | null)?.status === UNSUPPORTED;
-  const nllb = unsupported && engines.data?.engines.find((engine) => engine.id === 'nllb');
+  const nllb =
+    unsupportedByArgos(error) && engines.data?.engines.find((engine) => engine.id === 'nllb');
   let action = (
     <Button size="xs" variant="ghost" onClick={retry}>
       <RotateCcwIcon />
@@ -38,15 +48,17 @@ export function DubArgosFailure({
         size="xs"
         variant="outline"
         disabled={locked || selection.busy}
-        onClick={() =>
+        onClick={() => {
+          // An agent would keep translating instead of the engine chosen here.
+          if (quality === 'agent') setDubQuality('fast');
           void selection.run(() =>
             apiJson<EngineSelectionResult>('/engines/translation/select', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ engine_id: nllb.id }),
             }),
-          )
-        }
+          );
+        }}
       >
         <LanguagesIcon />
         {t('asr_missing.use', { label: 'NLLB' })}

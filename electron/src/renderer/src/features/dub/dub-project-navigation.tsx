@@ -7,7 +7,6 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { Profile } from '@/lib/api/types';
 import type { DubSession } from './dub-session';
 import { dubInputSelection } from './dub-input-selection';
-import { dubNewProjectRequest } from './dub-new-project';
 import { DubSaveProject } from './dub-save-project';
 import { DubProjectSwitcher } from './dub-project-switcher';
 import { DubLayoutMenu } from './dub-layout-menu';
@@ -39,7 +38,7 @@ export interface DubProjectNavigationProps {
   savingBeforeNew: boolean;
   session: DubSession;
   setLaunchControlsCollapsed: Dispatch<SetStateAction<boolean>>;
-  setNewProjectOpen: Dispatch<SetStateAction<boolean>>;
+  setNewProjectOpen: (open: boolean) => void;
   setSavingBeforeNew: Dispatch<SetStateAction<boolean>>;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setStoryOpen: Dispatch<SetStateAction<boolean>>;
@@ -80,14 +79,15 @@ export function DubProjectNavigation({
   switchProjectToggle,
 }: DubProjectNavigationProps) {
   const { t } = useTranslation();
-  const requested = useStore(dubNewProjectRequest);
+  const staged = useStore(dubInputSelection);
+  const replaceable =
+    !projectLocked &&
+    !staged.submitting &&
+    Boolean(session.jobId || staged.media || staged.captions);
+  // The library asks without knowing the page: nothing to replace, nothing to answer.
   useEffect(() => {
-    if (!requested) return;
-    dubNewProjectRequest.setState(() => false);
-    const staged = dubInputSelection.state;
-    if (projectLocked || staged.submitting) return;
-    if (session.jobId || staged.media || staged.captions) setNewProjectOpen(true);
-  }, [requested, projectLocked, session.jobId, setNewProjectOpen]);
+    if (newProjectOpen && !replaceable && !savingBeforeNew) setNewProjectOpen(false);
+  }, [newProjectOpen, replaceable, savingBeforeNew, setNewProjectOpen]);
   const setupOpen = !(landing ? launchControlsCollapsed : sidebarCollapsed);
   return (
     <>
@@ -152,9 +152,8 @@ export function DubProjectNavigation({
             title={t('projectActions.new')}
             disabled={projectLocked}
             onClick={() => {
-              const staged = dubInputSelection.state;
               if (staged.submitting) return;
-              if (session.jobId || staged.media || staged.captions) setNewProjectOpen(true);
+              if (replaceable) setNewProjectOpen(true);
               else startNewProject();
             }}
           >
@@ -168,7 +167,7 @@ export function DubProjectNavigation({
         </div>
       </div>
       <Dialog
-        open={newProjectOpen}
+        open={newProjectOpen && (replaceable || savingBeforeNew)}
         onOpenChange={(open) => {
           if (!savingBeforeNew) setNewProjectOpen(open);
         }}

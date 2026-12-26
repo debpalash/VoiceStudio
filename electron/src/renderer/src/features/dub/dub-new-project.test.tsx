@@ -16,24 +16,27 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }));
-vi.mock('./dub-input-selection', () => ({ dubInputSelection: { state: {} } }));
 vi.mock('./dub-save-project', () => ({ DubSaveProject: () => null }));
 vi.mock('./dub-project-switcher', () => ({ DubProjectSwitcher: () => null }));
 vi.mock('./dub-layout-menu', () => ({ DubLayoutMenu: () => null }));
 vi.mock('../clone/confirm-dialog', () => ({ ConfirmDialog: () => null }));
 
+import { useStore } from '@tanstack/react-store';
 import { ProjectLauncher } from '../projects/project-launcher';
-import { dubNewProjectRequest, requestNewDubProject } from './dub-new-project';
+import { dubNewProjectOpen, setDubNewProjectOpen } from './dub-new-project';
 import { DubProjectNavigation, type DubProjectNavigationProps } from './dub-project-navigation';
 
 afterEach(() => {
   cleanup();
-  dubNewProjectRequest.setState(() => false);
+  setDubNewProjectOpen(false);
 });
 
-function open(props: Partial<Record<keyof DubProjectNavigationProps, unknown>> = {}) {
-  const setNewProjectOpen = vi.fn();
-  render(
+type Props = Partial<Record<keyof DubProjectNavigationProps, unknown>>;
+
+/** The title bar as the page wires it: the question lives outside the page. */
+function Page(props: Props) {
+  const open = useStore(dubNewProjectOpen);
+  return (
     <DubProjectNavigation
       {...({
         session: { jobId: 'job' },
@@ -41,43 +44,53 @@ function open(props: Partial<Record<keyof DubProjectNavigationProps, unknown>> =
         profiles: {},
         projectSetupToggle: { current: null },
         switchProjectToggle: { current: null },
-        newProjectOpen: false,
         projectLocked: false,
-        setNewProjectOpen,
+        savingBeforeNew: false,
+        newProjectOpen: open,
+        setNewProjectOpen: setDubNewProjectOpen,
         ...props,
       } as unknown as DubProjectNavigationProps)}
-    />,
+    />
   );
-  return setNewProjectOpen;
 }
 
-it('asks about a new project when the launcher is used with a dub open', () => {
-  render(<ProjectLauncher />);
+const question = () => screen.queryByText('projectActions.new_confirm');
+
+it('asks about a new project when the launcher is used with a dub open', async () => {
+  const launcher = render(<ProjectLauncher />);
   fireEvent.click(screen.getByRole('link', { name: /nav\.dub/ }));
-  expect(dubNewProjectRequest.state).toBe(true);
-  expect(open()).toHaveBeenCalledWith(true);
-  expect(dubNewProjectRequest.state).toBe(false);
+  launcher.unmount();
+  const page = render(<Page />);
+  expect(await screen.findByText('projectActions.new_confirm')).toBeInTheDocument();
+  // A page rebuilt because its project was deleted keeps the question.
+  page.unmount();
+  render(<Page />);
+  expect(await screen.findByText('projectActions.new_confirm')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+  expect(dubNewProjectOpen.state).toBe(false);
 });
 
-it('asks when the kept dubbing page is already there', () => {
-  const setNewProjectOpen = open();
-  expect(setNewProjectOpen).not.toHaveBeenCalled(); // the sidebar only returns to the dub
-  act(requestNewDubProject);
-  expect(setNewProjectOpen).toHaveBeenCalledWith(true);
+it('leaves this window alone when the click opens another one', () => {
+  render(<ProjectLauncher />);
+  for (const key of ['ctrlKey', 'metaKey', 'shiftKey'])
+    fireEvent.click(screen.getByRole('link', { name: /nav\.dub/ }), { [key]: true });
+  fireEvent.click(screen.getByRole('link', { name: /nav\.stories/ }));
+  expect(dubNewProjectOpen.state).toBe(false);
 });
 
-it.each([
+it.each<[string, Props]>([
   ['nothing is open', { session: { jobId: null } }],
   ['the dub is working', { projectLocked: true }],
-])('does not ask while %s', (_, props) => {
-  const setNewProjectOpen = open(props);
-  act(requestNewDubProject);
-  expect(setNewProjectOpen).not.toHaveBeenCalled();
-  expect(dubNewProjectRequest.state).toBe(false);
+])('drops the question while %s', (_, props) => {
+  render(<Page {...props} />);
+  expect(question()).toBeNull(); // the sidebar only returns to the dub
+  act(() => setDubNewProjectOpen(true));
+  expect(question()).toBeNull();
+  expect(dubNewProjectOpen.state).toBe(false);
 });
 
 it('names the new project button in words', () => {
-  open();
+  render(<Page />);
   expect(screen.getByRole('button', { name: 'projectActions.new' })).toHaveTextContent(
     'projectActions.new',
   );

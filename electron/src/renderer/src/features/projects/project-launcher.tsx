@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRightIcon, AudioLinesIcon, BookOpenIcon, FilmIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { requestNewDubProject } from '../dub/dub-new-project';
+import { setDubNewProjectOpen } from '../dub/dub-new-project';
 
 const workspaces = [
   { to: '/dub', label: 'nav.dub', description: 'homeUi.dub', icon: FilmIcon, color: '#44244a' },
@@ -78,7 +78,11 @@ export function ProjectLauncher() {
             key={to}
             to={to}
             // An open dub stays open until the user answers "New project" there.
-            onClick={to === '/dub' ? requestNewDubProject : undefined}
+            onClick={(event) => {
+              // A modified click opens a new window and leaves this one alone.
+              const here = !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+              if (to === '/dub' && here) setDubNewProjectOpen(true);
+            }}
             aria-label={`${t(label)} — ${t(description)}`}
             className="group relative isolate overflow-hidden rounded-2xl p-4 text-white ring-1 ring-white/10 ring-inset hover:ring-white/40 focus-visible:outline-2 focus-visible:outline-ring"
             style={{ backgroundColor: color }}

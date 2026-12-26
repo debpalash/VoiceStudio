@@ -263,7 +263,12 @@ export function DubTranslationPanel({
           </div>
         )}
         {provider?.id === 'argos' && Boolean(argos.error) && (
-          <DubArgosFailure error={argos.error} locked={locked} retry={argos.retry} />
+          <DubArgosFailure
+            error={argos.error}
+            locked={locked}
+            quality={session.quality}
+            retry={argos.retry}
+          />
         )}
         {provider?.id === 'argos' && argos.missing.length > 0 && !argos.installing && (
           <Button
