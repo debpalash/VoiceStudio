@@ -53,7 +53,13 @@ export function DubClipTakes({
     },
   });
   const save = useMutation({
-    mutationFn: (take: string) => saveExport(apiPath(path + '/' + take), `${cue}_${language}.wav`),
+    // This dialog lists every recent take of ONE cue and language, so those two
+    // do not name a file on their own: every take was offered the same name, so
+    // accepting it twice replaces the take saved first, and in the browser the
+    // downloads differ only by its own "(1)" suffix. The take is the server's
+    // own identity for the recording, so it also ties a saved file to its row.
+    mutationFn: (take: string) =>
+      saveExport(apiPath(path + '/' + take), `${cue}_${language}_${take}.wav`),
     onMutate: () => setFailure(undefined),
     onError: setFailure,
   });
