@@ -200,8 +200,15 @@ export class SetupProgressTracker {
    * wheel prefetch, #3411). `total <= 0` withdraws the package: its download
    * failed over to uv, which announces it again.
    */
-  observeTransfer(name: string, received: number, total: number, now = Date.now()): SetupProgress {
+  observeTransfer(
+    name: string,
+    received: number,
+    total: number,
+    now = Date.now(),
+    host?: string,
+  ): SetupProgress {
     const key = normalizePackageName(name);
+    if (host) this.hosts.set(key, host);
     this.progress.activityUpdatedAt = now;
     if (total <= 0) {
       this.planned.delete(key);

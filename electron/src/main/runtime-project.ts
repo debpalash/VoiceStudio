@@ -1556,7 +1556,7 @@ export interface MirrorReporter {
   /** The hosts PyPI's and PyTorch's wheels download from changed (a mirror or a fallback). */
   pypiHost?: (host: string, torchHost?: string) => void;
   /** Byte progress of a wheel the shell downloads itself (#3411). */
-  transfer?: (name: string, received: number, total: number) => void;
+  transfer?: (name: string, received: number, total: number, host?: string) => void;
   /** Auto may try the sanctioned mirror after a proven transient PyPI-origin failure. */
   allowOriginMirrorFallback?: boolean;
   /** Mirror of PyTorch's file server to try first, chosen apart from PyPI's. */

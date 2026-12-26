@@ -251,6 +251,14 @@ export class HttpStatusError extends Error {
   }
 }
 
+/** The server is not who it claims to be: neither a retry nor another server answers that. */
+function isCertificateError(error: unknown): boolean {
+  const code = String((error as { code?: unknown } | null)?.code ?? '');
+  return /^(?:ERR_TLS_|CERT_|UNABLE_TO_(?:GET_ISSUER|VERIFY_LEAF)|SELF_SIGNED|DEPTH_ZERO_SELF|HOSTNAME_MISMATCH)/.test(
+    code,
+  );
+}
+
 /** HTTPS range requests through the same proxy settings uv receives. */
 export function httpsRangeTransport(
   env: NodeJS.ProcessEnv,
@@ -378,7 +386,7 @@ export interface SegmentedDownloadOptions {
   transport: RangeTransport;
   signal: AbortSignal;
   chunkBytes?: number;
-  onProgress?: (received: number) => void;
+  onProgress?: (received: number, host: string) => void;
   /** Backoff base between chunk retries; tests shorten it. */
   retryDelayMs?: number;
   /** Fail when no byte arrives for this long (default {@link PREFETCH_STALL_MS}). */
@@ -440,6 +448,7 @@ export async function downloadSegmented(
   const inFlight = new Map<number, number>();
   const chunkLength = (index: number) => Math.min(chunkBytes, size - index * chunkBytes);
   let reportedAt = 0;
+  let urlIndex = 0;
   const report = (force = false) => {
     const now = Date.now();
     if (!force && now - reportedAt < PROGRESS_INTERVAL_MS) return;
@@ -447,7 +456,7 @@ export async function downloadSegmented(
     let received = 0;
     for (const index of done) received += chunkLength(index);
     for (const bytes of inFlight.values()) received += bytes;
-    options.onProgress?.(received);
+    options.onProgress?.(received, new URL(options.urls[urlIndex]!).host);
   };
   report(true);
 
@@ -457,7 +466,6 @@ export async function downloadSegmented(
   const queue = Array.from({ length: chunkCount }, (_, index) => index).filter(
     (index) => !done.has(index),
   );
-  let urlIndex = 0;
   // Aborted to move every in-flight request to the next URL at once.
   let source = new AbortController();
   let receivedBytes = 0;
@@ -491,8 +499,14 @@ export async function downloadSegmented(
     const fetchChunk = async (index: number) => {
       const start = index * chunkBytes;
       const end = start + chunkLength(index) - 1;
+      let attemptSource = urlIndex;
       for (let attempt = 1; ; attempt += 1) {
         combined.throwIfAborted();
+        // Another worker moved on while this one waited: tries on the old source do not count.
+        if (attemptSource !== urlIndex) {
+          attemptSource = urlIndex;
+          attempt = 1;
+        }
         const url = options.urls[urlIndex]!;
         const current = source;
         let position = start;
@@ -529,6 +543,7 @@ export async function downloadSegmented(
             attempt -= 1;
             continue;
           }
+          if (isCertificateError(error)) throw error;
           // A mirror that cannot serve this file: move every worker to the next URL.
           // Workers that were already on their way to the old URL retry on the new one.
           const status = error instanceof HttpStatusError ? error.status : 0;
@@ -670,7 +685,7 @@ export interface PrefetchOptions {
   /** Free space the rest of the install still needs after the prefetch. */
   reserveBytes?: number;
   log?: (line: string) => void;
-  transfer?: (name: string, received: number, total: number) => void;
+  transfer?: (name: string, received: number, total: number, host?: string) => void;
   chunkBytes?: number;
   retryDelayMs?: number;
   stallMs?: number;
@@ -841,7 +856,7 @@ export async function prefetchWheels(
         resumeKey: wheel.url,
         onSourceSwitch: (from, to) =>
           log(`${wheel.name} is blocked or too slow from ${from}; switching to ${to}.`),
-        onProgress: (received) => options.transfer?.(wheel.name, received, wheel.size),
+        onProgress: (received, from) => options.transfer?.(wheel.name, received, wheel.size, from),
       });
       const seconds = Math.max(1, (Date.now() - started) / 1000);
       log(

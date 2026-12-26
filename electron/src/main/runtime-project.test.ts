@@ -2303,7 +2303,12 @@ describe('multi-connection download of large locked wheels (#3411)', () => {
       ),
     );
     expect(seen[0]).not.toContain(URL_);
-    expect(transfer).toHaveBeenLastCalledWith('torch', data.length, data.length);
+    expect(transfer).toHaveBeenLastCalledWith(
+      'torch',
+      data.length,
+      data.length,
+      expect.any(String),
+    );
     expect(await readFile(join(project, 'uv.lock'), 'utf8')).toBe(LOCK);
     expect(existsSync(join(project, '..', '.wheel-prefetch'))).toBe(false);
     expect(await runtimeReady(bundle, project)).toBe(true);

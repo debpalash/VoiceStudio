@@ -80,7 +80,7 @@ export interface TorchOverlayOptions {
   run: RuntimeRunner;
   signal: AbortSignal;
   log?: (line: string) => void;
-  transfer?: (name: string, received: number, total: number) => void;
+  transfer?: (name: string, received: number, total: number, host?: string) => void;
   /** PyTorch mirror to use first, or to move to when PyTorch's server fails. */
   torchMirror?: string | null;
   torchFallbackMirror?: string | null;

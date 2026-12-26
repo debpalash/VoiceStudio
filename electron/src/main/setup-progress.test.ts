@@ -98,23 +98,26 @@ describe('SetupProgressTracker', () => {
   it.each([
     ['torch', 'torchvision'],
     ['torchvision', 'torch'],
-  ])('credits concurrent bytes to the right package when %s is announced first', (first, second) => {
-    const tracker = new SetupProgressTracker();
-    const sizes: Record<string, string> = { torch: '20 MiB', torchvision: '10 MiB' };
-    tracker.ingest(`Downloading ${first} (${sizes[first]})`);
-    tracker.ingest(`Downloading ${second} (${sizes[second]})`);
+  ])(
+    'credits concurrent bytes to the right package when %s is announced first',
+    (first, second) => {
+      const tracker = new SetupProgressTracker();
+      const sizes: Record<string, string> = { torch: '20 MiB', torchvision: '10 MiB' };
+      tracker.ingest(`Downloading ${first} (${sizes[first]})`);
+      tracker.ingest(`Downloading ${second} (${sizes[second]})`);
 
-    expect(tracker.ingest('torchvision ------ 5 MiB/10 MiB')).toMatchObject({
-      activePackage: 'torchvision',
-      downloadedBytes: 5 * 1024 ** 2,
-      totalBytes: 30 * 1024 ** 2,
-    });
-    expect(tracker.ingest('torch ------ 4 MiB/20 MiB')).toMatchObject({
-      activePackage: 'torch',
-      downloadedBytes: 9 * 1024 ** 2,
-      totalBytes: 30 * 1024 ** 2,
-    });
-  });
+      expect(tracker.ingest('torchvision ------ 5 MiB/10 MiB')).toMatchObject({
+        activePackage: 'torchvision',
+        downloadedBytes: 5 * 1024 ** 2,
+        totalBytes: 30 * 1024 ** 2,
+      });
+      expect(tracker.ingest('torch ------ 4 MiB/20 MiB')).toMatchObject({
+        activePackage: 'torch',
+        downloadedBytes: 9 * 1024 ** 2,
+        totalBytes: 30 * 1024 ** 2,
+      });
+    },
+  );
 
   it.each([
     ['nvidia-cublas', 'nvidia-cublas-cu12'],
@@ -277,6 +280,10 @@ describe('SetupProgressTracker', () => {
       completedDownloads: 1,
       downloadsComplete: true,
     });
+    // Moved to another server part-way: the screen names the one in use.
+    expect(
+      tracker.observeTransfer('torch', 1, 3_000_000_000, 85_000, 'mirrors.aliyun.com').downloadHost,
+    ).toBe('mirrors.aliyun.com');
     // A failed fast download is withdrawn: uv announces its own download next.
     tracker.observeTransfer('torch', 0, 0, 90_000);
     expect(tracker.snapshot(90_000 + DOWNLOAD_STALL_MS).stalled).toBeUndefined();
