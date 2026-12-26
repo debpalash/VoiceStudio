@@ -200,6 +200,19 @@ def main(argv=None):
     })
     translated_by_id = {t["id"]: t for t in tr.get("translated", [])}
 
+    # A failed line comes back with its original text. Stop here, as batch dubbing
+    # does, instead of speaking that as if it were the translation.
+    failed = [
+        (n, row.get("error") or "no translation returned")
+        for n, row in ((n, translated_by_id.get(s["id"]) or {}) for n, s in enumerate(segs, 1))
+        if "error" in row or not row
+    ]
+    if failed:
+        _log(f"  ✗ {len(failed)} of {len(segs)} line(s) could not be translated; nothing was spoken")
+        for n, error in failed[:5]:
+            _log(f"    line {n}: {error}")
+        return 1
+
     # Apply translations + optional voice to the job's segments.
     merged = []
     for s in segs:

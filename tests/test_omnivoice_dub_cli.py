@@ -102,3 +102,47 @@ def test_a_non_http_api_scheme_is_refused(dub):
         dub._get("ftp://studio.example", "/tasks/1")
 
     assert _FakeConnection.built == []
+
+
+@pytest.fixture
+def run(dub, monkeypatch, tmp_path):
+    """The whole command against a fake backend; returns its exit code and what was spoken."""
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video")
+    lines = [{"id": "a", "start": 0, "end": 1, "text": "Hello."},
+             {"id": "b", "start": 1, "end": 2, "text": "Goodbye."}]
+
+    def go(rows):
+        spoken = []
+
+        def post(_api, path, body, files=None):
+            if files:
+                return {"job_id": "j", "task_id": "prep"}
+            if path.startswith("/dub/transcribe"):
+                return {"segments": lines, "source_lang": "en"}
+            if path == "/dub/translate":
+                return {"translated": rows}
+            spoken.extend(line["text"] for line in body["segments"])
+            return {"task_id": "gen"}
+
+        monkeypatch.setattr(dub, "_post", post)
+        monkeypatch.setattr(dub, "_stream_task", lambda _api, task: iter(
+            [{"type": "done"}] if task == "gen" else [{"type": "ready", "duration": 2}]))
+        monkeypatch.setattr(sys, "argv", ["omnivoice-dub", str(video), "--target", "es"])
+        return dub.main(), spoken
+
+    return go
+
+
+def test_translated_lines_are_spoken(run):
+    assert run([{"id": "a", "text": "Hola."}, {"id": "b", "text": "Adi\u00f3s."}]) == (0, ["Hola.", "Adi\u00f3s."])
+
+
+@pytest.mark.parametrize("rows, reason", [
+    ([{"id": "a", "text": "Hola."}, {"id": "b", "text": "Goodbye.", "error": "no memory"}], "no memory"),
+    ([{"id": "a", "text": "Hola."}, {"id": "b", "text": "Goodbye.", "error": ""}], "no translation returned"),
+    ([{"id": "a", "text": "Hola."}], "no translation returned"),
+])
+def test_a_line_that_was_not_translated_is_not_spoken(run, capfd, rows, reason):
+    assert run(rows) == (1, [])
+    assert f"line 2: {reason}" in "".join(capfd.readouterr())
