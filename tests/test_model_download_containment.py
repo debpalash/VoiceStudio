@@ -129,6 +129,64 @@ def test_a_blob_linked_into_the_shared_store_installs(
     assert blob.is_symlink() and store.read_bytes() == b"data"
 
 
+def test_windows_links_the_real_file_behind_a_linked_blob(download, monkeypatch, tmp_path):
+    """The Windows branch, on any host: a hard link to the blob's own link would
+    carry its relative target into a folder where it leads nowhere."""
+    stored = tmp_path / "hub" / "blobs" / "de95"
+    blob = tmp_path / "hub" / "models--org--model" / "blobs" / GOOD_ETAG
+    pointer = tmp_path / "hub" / "models--org--model" / "snapshots" / REVISION / "model.safetensors"
+    for path in (stored, blob, pointer):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    stored.write_bytes(b"data")
+    try:
+        os.symlink(os.path.join("..", "..", "blobs", "de95"), blob)
+    except OSError:
+        pytest.skip("this account cannot create symlinks")
+    linked = []
+
+    class _WindowsOs:
+        name = "nt"
+
+        def __getattr__(self, attribute):
+            return getattr(os, attribute)
+
+        def link(self, source, target):
+            linked.append(os.fspath(source))
+            os.link(source, target)
+
+    monkeypatch.setattr(download, "os", _WindowsOs())
+    download._create_cache_pointer(str(blob), str(pointer))
+    assert linked == [os.path.realpath(stored)]
+    assert not pointer.is_symlink() and pointer.read_bytes() == b"data"
+
+
+def test_cancelling_removes_a_file_that_replaced_a_broken_link(tmp_path):
+    """Its bytes would otherwise stay on disk after the blob itself is removed.
+    Links the install did not touch stay, even while their drive is away."""
+    from services import hf_cache_rollback
+
+    repo = tmp_path / "models--org--model"
+    snapshot = repo / "snapshots" / REVISION
+    snapshot.mkdir(parents=True)
+    repaired, untouched = snapshot / "model.safetensors", snapshot / "config.json"
+    try:
+        for link in (repaired, untouched):
+            os.symlink(os.path.join("nowhere", link.name), link)
+    except OSError:
+        pytest.skip("this account cannot create symlinks")
+    before = hf_cache_rollback.capture(str(tmp_path), ["org/model"])
+
+    blob = repo / "blobs" / GOOD_ETAG
+    blob.parent.mkdir()
+    blob.write_bytes(b"data")
+    repaired.unlink()
+    os.link(blob, repaired)
+
+    assert hf_cache_rollback.rollback(before, sleep=lambda _s: None) == []
+    assert not os.path.lexists(repaired) and not blob.exists()
+    assert untouched.is_symlink()
+
+
 # ── 1. remote file names and etags ──────────────────────────────────────────
 
 @pytest.mark.parametrize("rfilename", [

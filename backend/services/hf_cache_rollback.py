@@ -45,6 +45,7 @@ def _is_partial(name: str) -> bool:
 class _RepoState:
     roots: dict[str, bool] = field(default_factory=dict)  # root -> existed
     entries: dict[str, set[str]] = field(default_factory=dict)  # root -> rel paths
+    links: dict[str, set[str]] = field(default_factory=dict)  # root -> rel paths of links
     markers: dict[str, bytes] = field(default_factory=dict)  # abs path -> bytes
 
 
@@ -77,6 +78,9 @@ def capture(cache_dir: str, repo_ids: Iterable[str]) -> CacheSnapshot:
             existed = os.path.isdir(root)
             state.roots[root] = existed
             state.entries[root] = _walk(root) if existed else set()
+            state.links[root] = {
+                rel for rel in state.entries[root] if os.path.islink(os.path.join(root, rel))
+            }
         repo_dir = _roots(snapshot.cache_dir, repo_id)[0]
         for rel in state.entries[repo_dir]:
             if rel in ("voicestudio-revision", "voicestudio-installing") or rel.startswith("refs" + os.sep):
@@ -171,8 +175,12 @@ def rollback(
                 dirs[:] = keep_dirs
                 for name in files:
                     rel = os.path.normpath(os.path.join(rel_current, name))
-                    if rel not in before or _is_partial(name):
-                        doomed.append(os.path.join(current, name))
+                    path = os.path.join(current, name)
+                    # An install repairs a link that leads nowhere by putting a
+                    # real file in its place; that file is the download's.
+                    repaired = rel in state.links[root] and not os.path.islink(path)
+                    if rel not in before or repaired or _is_partial(name):
+                        doomed.append(path)
         leftover.extend(_delete_all(doomed, sleep))
         for path, content in state.markers.items():
             try:
