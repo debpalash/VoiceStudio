@@ -66,7 +66,6 @@ import {
   chmod,
   cp,
   lstat,
-  rename,
   mkdir,
   readFile,
   readdir,
@@ -1179,7 +1178,7 @@ export async function discardHalfMadeVenv(project: string, keep = false): Promis
     // Only a file that is not there says so; a locked one may be fine.
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return false;
   }
-  if (keep) await rename(venv, `${venv}-unfinished-${Date.now()}`);
+  if (keep) await renameWithRetry(venv, `${venv}-unfinished-${Date.now()}`);
   else await rm(venv, { recursive: true, force: true, maxRetries: 3 });
   return true;
 }
