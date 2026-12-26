@@ -939,9 +939,22 @@ def create_mcp_server(app=None):
     def _api_base() -> str:
         # Follows the backend's real bind host/port (OMNIVOICE_PORT), not a
         # hard-coded 3900 — Electron moves the port via OMNIVOICE_PORT only.
-        # Also the public base of the `audio_url` returned in files mode.
         from services.network_share import backend_self_url
         return backend_self_url()
+
+    def _public_base() -> str:
+        """The address ``audio_url`` is built on: the one the caller used.
+
+        An agent on another computer cannot open this machine's loopback
+        address. An explicit OMNIVOICE_API_URL still wins, and a server that is
+        not mounted on the backend does not serve ``/audio`` itself.
+        """
+        if app is not None and not os.environ.get("OMNIVOICE_API_URL", "").strip():
+            request = _current_http_request(mcp)
+            if request is not None and request is not _UNAVAILABLE_CALLER:
+                url = request.url
+                return f"{url.scheme}://{url.netloc}"
+        return _api_base()
 
     def _client(timeout: float) -> "httpx.AsyncClient":
         import httpx
@@ -1127,7 +1140,7 @@ def create_mcp_server(app=None):
                     await _raise_for_streamed_status(encoded)
 
         return json.dumps(await _speech_result(
-            audio_id, gen_time, duration, r.content, _api_base(), format
+            audio_id, gen_time, duration, r.content, _public_base(), format
         ))
 
     @mcp.tool(title="Generate music", annotations=creates)
@@ -1227,7 +1240,7 @@ def create_mcp_server(app=None):
             "output_mode": mode,
         }
         if mode in ("files", "both"):
-            out["audio_url"] = f"{_api_base().rstrip('/')}{route}"
+            out["audio_url"] = f"{_public_base().rstrip('/')}{route}"
             if _base_path() is not None:
                 out["output_path"] = await _write_output(audio_id, raw, "wav")
             else:
