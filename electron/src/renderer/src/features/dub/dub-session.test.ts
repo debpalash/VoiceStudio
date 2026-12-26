@@ -2935,6 +2935,50 @@ it('shows usable source-slice lines as ready and each line without a clip as an 
   expect(issues()).toEqual([['short-b', 'source_slice']]);
 });
 
+it('marks every line whose saved voice was deleted until another voice is chosen', async () => {
+  const segments = [
+    { id: 'a', start: 0, end: 4, text: 'One', profile_id: 'gone' },
+    { id: 'b', start: 4, end: 8, text: 'Two', profile_id: 'gone' },
+  ] as typeof dubSession.state.segments;
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'voice-gone',
+    phase: 'editing',
+    recovery: null,
+    quality: 'fast',
+    voiceMatch: 'per_line',
+    speechPreviews: {},
+    segments,
+    tracks: [],
+    target: 'English',
+    targetCode: 'en',
+    lastGenerationError: undefined,
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValueOnce({ task_id: 'voice-gone' });
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({
+        type: 'error',
+        error_code: 'dub_voice_missing',
+        segment_id: 'a',
+        issues: [{ segment_id: 'a' }, { segment_id: 'b' }],
+        error: 'The saved voice was deleted.',
+      });
+    });
+
+  await expect(generateDub('English', 'en')).resolves.toBe(false);
+
+  const issues = () =>
+    dubSegmentIssues(dubSession.state).map((issue) => [issue.segment.id, issue.kind]);
+  expect(issues()).toEqual([
+    ['a', 'voice_missing'],
+    ['b', 'voice_missing'],
+  ]);
+  editDubSegment('a', { profile_id: 'kept' });
+  expect(issues()).toEqual([['b', 'voice_missing']]);
+});
+
 it('marks only a confirmed export of the current project revision as exported', async () => {
   const { recordDubExport } = await import('./dub-session');
   const { dubExportRevision } = await import('./dub-generation-request');

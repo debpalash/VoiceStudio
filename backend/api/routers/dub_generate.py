@@ -531,6 +531,24 @@ def _ref_within_limit(info) -> bool:
     return bool(info) and float(info.get("duration") or 0.0) <= MAX_REF_DURATION_S
 
 
+_VOICE_MISSING = (
+    "The saved voice was deleted. Choose another voice, then generate again."
+)
+
+
+def _deleted_voices(profile_ids) -> set[str]:
+    """The saved voices among ``profile_ids`` that are no longer in the library.
+
+    ``auto:`` and ``auto-seg:`` name a speaker of the video, not a saved voice.
+    """
+    wanted = {pid for pid in profile_ids if pid and not pid.startswith(("auto:", "auto-seg:"))}
+    if not wanted:
+        return set()
+    with db_conn() as conn:
+        return {pid for pid in wanted if conn.execute(
+            "SELECT id FROM voice_profiles WHERE id=?", (pid,)).fetchone() is None}
+
+
 _SOURCE_SLICE_MISSING = (
     "This cue has no usable source slice. Prepare the source again, edit the "
     "cue to include a clean 3–15 second reference, or choose another Voice Match mode."
@@ -1490,6 +1508,34 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         _validate_render_languages(backend, req, seg_ids, regen_only, spoken_texts,
                                    min_spoken_s=0.0 if flexible_timing else None)
 
+        # A line about to be spoken with a deleted voice would get the engine's
+        # default one. Lines that keep their saved audio do not need the voice.
+        voice_gone: dict[int, dict] = {}
+        if voice_match != "source_slice":
+            unspoken = [
+                (index, seg_ids[index] if index < len(seg_ids) else f"seg_{index}", segment)
+                for index, (segment, spoken) in enumerate(zip(req.segments, spoken_texts))
+                if spoken.strip()
+                and (flexible_timing or segment.end - segment.start > MIN_SPOKEN_SEGMENT_S)
+            ]
+            unspoken = [row for row in unspoken if regen_only is None or row[1] in regen_only]
+            deleted = await asyncio.to_thread(
+                _deleted_voices, {segment.profile_id for _, _, segment in unspoken})
+            voice_gone = {
+                index: {"segment": index, "cue": index + 1, "segment_id": str(sid),
+                        "code": "dub_voice_missing"}
+                for index, sid, segment in unspoken if segment.profile_id in deleted
+            }
+        if voice_gone and not planning:
+            failures = list(voice_gone.values())
+            detail = {
+                "type": "error", "error_code": "dub_voice_missing",
+                "segment": failures[0]["segment"], "segment_id": failures[0]["segment_id"],
+                "issues": failures, "error": _VOICE_MISSING,
+            }
+            yield f"data: {json.dumps(detail)}\n\n"
+            return
+
         # Manifest: stable segment id per current index. Per-segment WAVs are
         # named by stable id (dub_seg_path) so regen reuses the right audio after
         # reorder; index-keyed readers (preview/export) resolve via this manifest.
@@ -1851,6 +1897,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     pass
                 _release_audio_tensors()
                 sync_scores.append(1.0)
+                continue
+
+            if i in voice_gone:
+                yield f"data: {json.dumps({'type': 'plan_segment', 'segment_id': str(seg_id), 'action': 'missing', 'issue': 'dub_voice_missing', 'segment': i})}\n\n"
                 continue
 
             if i in missing:
@@ -3508,6 +3558,14 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
         profile_id=None if req.voice_match == "source_slice" else req.profile_id,
         engine=backend,
     )
+
+    if (
+        req.voice_match != "source_slice" and spoken_text.strip()
+        and await asyncio.to_thread(_deleted_voices, {req.profile_id})
+    ):
+        raise HTTPException(status_code=422, detail={
+            "code": "dub_voice_missing", "message": _VOICE_MISSING,
+        })
 
     own_ref = None
 

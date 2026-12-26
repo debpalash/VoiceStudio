@@ -166,6 +166,11 @@ function OpenDubGenerationReview({
   // Lines without a source clip don't block: the others are still generated.
   const noClip = serverIssues.filter((issue) => issue.code === 'dub_source_slice_missing');
   const blocking = serverIssues.find((issue) => issue.code !== 'dub_source_slice_missing');
+  // With nothing else in the way, say which voice problem stops the dub.
+  const voiceGone =
+    localIssues.length === 0 && blocking?.code === 'dub_voice_missing'
+      ? serverIssues.filter((issue) => issue.code === 'dub_voice_missing')
+      : [];
   const blocked = localIssues.length > 0 || Boolean(blocking);
   // Locate opens what blocks generation; a missing clip is only the warning.
   const issueId = localIssues[0]?.segment.id || (blocking ?? noClip[0])?.segment_id;
@@ -212,7 +217,14 @@ function OpenDubGenerationReview({
       </div>
       {blocked && (
         <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          <p>{t('dub.issues_hint')}</p>
+          <p>{t(voiceGone.length > 0 ? 'dub.voice_deleted' : 'dub.issues_hint')}</p>
+          {voiceGone.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {[...new Set(voiceGone.map((issue) => issue.cue))]
+                .map((number) => t('dub.issue_segment', { number }))
+                .join(', ')}
+            </p>
+          )}
           {onFix && issueId && (
             <Button size="sm" variant="outline" onClick={() => onFix(issueId)}>
               {t('dub.issue_locate')}

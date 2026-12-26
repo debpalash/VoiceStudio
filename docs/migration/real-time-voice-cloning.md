@@ -163,6 +163,9 @@ Engines** — the choice applies everywhere synthesis happens.
   code points at it with a one-line `base_url` change.
 * **CLI** — from a source checkout, `omnivoice-infer` (and
   `omnivoice-infer-batch`) run the bundled engine directly.
+  When cloning, give the words spoken in the reference with `--ref_text`.
+  The batch command makes every line it can, names the ones it cannot, and
+  then exits with code 1.
 * **MCP server** — expose your voices to Claude, Cursor, or any MCP
   client; see [docs/mcp.md](../mcp.md).
 

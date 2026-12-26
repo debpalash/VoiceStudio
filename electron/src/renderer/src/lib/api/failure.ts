@@ -40,7 +40,9 @@ export function publicFailureFromEvent(
             ? i18next.t('dubIntegrity.sourceChanged')
             : event.error_code === 'dub_source_slice_missing'
               ? i18next.t('dub.issue_source_slice')
-              : undefined) ||
+              : event.error_code === 'dub_voice_missing'
+                ? i18next.t('dub.voice_deleted')
+                : undefined) ||
       localized ||
       text(event.reason) ||
       text(event.detail) ||

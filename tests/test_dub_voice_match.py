@@ -1342,3 +1342,101 @@ def test_the_halves_of_a_split_cue_use_the_voice_they_came_from(tmp_path):
     # Still never another speaker's audio, nor a cue that came from nowhere.
     assert _source_slice_for_window(job, "7_b", 6.0, 11.0, str(tmp_path)) is None
     assert _source_slice_for_window(job, "new_a", 4.0, 8.0, str(tmp_path)) is None
+
+
+# ── A saved voice that was deleted ─────────────────────────────────────────
+
+
+@pytest.fixture
+def saved_voices(monkeypatch, tmp_path):
+    """A library that holds only the voice ``kept``."""
+    import contextlib
+    import sqlite3
+
+    import api.routers.dub_generate as dg
+
+    voices = tmp_path / "voices"
+    voices.mkdir()
+    _write_source_slice(voices / "kept.wav")
+    monkeypatch.setattr(dg, "VOICES_DIR", str(voices))
+    with contextlib.closing(sqlite3.connect(":memory:", check_same_thread=False)) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.execute(
+            "CREATE TABLE voice_profiles (id TEXT, kind TEXT, instruct TEXT, "
+            "is_locked INTEGER, locked_audio_path TEXT, ref_audio_path TEXT, "
+            "ref_text TEXT, seed INTEGER, vd_states TEXT)"
+        )
+        conn.execute("INSERT INTO voice_profiles VALUES "
+                     "('kept', 'clone', '', 0, NULL, 'kept.wav', 'hi', 1, '{}')")
+        monkeypatch.setattr(dg, "db_conn", lambda: contextlib.nullcontext(conn))
+        yield conn
+
+
+def _voice_body(*profiles, **over):
+    body = _heuristic_body(**over)
+    for row, profile in zip(body["segments"], profiles):
+        row["profile_id"] = profile
+    return body
+
+
+def test_a_deleted_voice_stops_the_dub_before_any_speech(patched_generate, saved_voices):
+    model = patched_generate(_HEURISTIC_JOB, _voice_body("kept", "gone", "auto-seg:2", "gone"))
+    assert model.refs == []
+    [error] = _events(model, "error")
+    assert error["error_code"] == "dub_voice_missing"
+    assert [(i["cue"], i["segment_id"]) for i in error["issues"]] == [(2, "1"), (4, "3")]
+    assert not _events(model, "done")
+    assert model.job["dubbed_tracks"] == {}
+
+
+def test_a_deleted_voice_on_a_line_without_words_does_not_matter(patched_generate, saved_voices):
+    body = _voice_body("kept", "gone", "kept", "kept")
+    body["segments"][1]["text"] = ""
+    model = patched_generate(_HEURISTIC_JOB, body)
+    assert len(model.refs) == 3
+    assert not _events(model, "error")
+
+
+def test_finished_lines_keep_their_audio_after_their_voice_is_deleted(
+    run_dub_async, saved_voices, monkeypatch,
+):
+    from api.routers import dub_generate as dg
+
+    body = _voice_body("kept", "kept", "kept", "auto-seg:3")
+
+    async def scenario():
+        job = (await run_dub_async(_HEURISTIC_JOB, body)).job
+        saved_voices.execute("DELETE FROM voice_profiles")
+        monkeypatch.setattr(dg, "_get_job", lambda _job_id: job)
+        partial = await dg.dub_generation_plan("jobX", DubRequest(**body, regen_only=["3"]))
+        full = await dg.dub_generation_plan("jobX", DubRequest(**body, regen_only=["1"]))
+        model = await run_dub_async(job, {**body, "regen_only": ["3"]})
+        return partial, full, model
+
+    partial, full, model = asyncio.run(scenario())
+    assert (partial["reuse"], partial["synthesize"], partial["issues"]) == (3, 1, [])
+    assert [(i["code"], i["cue"]) for i in full["issues"]] == [("dub_voice_missing", 2)]
+    assert len(model.refs) == 1
+    assert not _events(model, "error")
+
+
+def test_an_own_clip_dub_does_not_need_the_deleted_voice(patched_generate, saved_voices, tmp_path):
+    job, body = _partial_slice_job(tmp_path, usable=("0", "1", "2", "3"))
+    for row in body["segments"]:
+        row["profile_id"] = "gone"
+    model = patched_generate(job, body)
+    assert len(model.refs) == 4
+    assert not _events(model, "error")
+
+
+def test_listening_to_one_line_refuses_a_deleted_voice(run_dub_async, saved_voices, monkeypatch):
+    from fastapi import HTTPException
+
+    from api.routers import dub_generate as dg
+
+    monkeypatch.setattr(dg, "_get_job", lambda _job_id: _HEURISTIC_JOB)
+    request = dg.SegmentPreviewRequest(text="hola", language="es", profile_id="gone")
+    with pytest.raises(HTTPException) as refused:
+        asyncio.run(dg.preview_segment("jobX", request))
+    assert refused.value.status_code == 422
+    assert refused.value.detail["code"] == "dub_voice_missing"
