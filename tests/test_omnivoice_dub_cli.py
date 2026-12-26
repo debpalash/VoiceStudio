@@ -159,3 +159,16 @@ def test_translated_lines_are_spoken(run):
 def test_a_line_that_was_not_translated_is_not_spoken(run, capfd, rows, reason):
     assert run(rows) == (1, [])
     assert f"line 2: {reason}" in "".join(capfd.readouterr())
+
+
+def test_every_failed_line_is_named(dub, monkeypatch, tmp_path, capfd):
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video")
+    lines = [{"id": str(n), "start": n, "end": n + 1, "text": "Hello."} for n in range(8)]
+    monkeypatch.setattr(dub, "_stream_task", lambda *_: iter([{"type": "ready", "duration": 8}]))
+    monkeypatch.setattr(dub, "_post", lambda _api, path, _body, files=None: (
+        {"job_id": "j", "task_id": "prep"} if files else {"segments": lines} if "transcribe" in path else {"translated": []}))
+    monkeypatch.setattr(sys, "argv", ["omnivoice-dub", str(video), "--target", "es"])
+    assert dub.main() == 1
+    err = "".join(capfd.readouterr())
+    assert "line 5: no translation returned" in err and "also line 6, 7, 8" in err

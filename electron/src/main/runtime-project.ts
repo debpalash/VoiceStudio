@@ -1173,7 +1173,7 @@ export async function discardHalfMadeVenv(project: string, keep = false): Promis
   );
   if (!exists) return false;
   try {
-    if (/^\s*home\s*=\s*\S/im.test(await readFile(join(venv, 'pyvenv.cfg'), 'utf8'))) return false;
+    if (/^[ \t]*home[ \t]*=[ \t]*\S/im.test(await readFile(join(venv, 'pyvenv.cfg'), 'utf8'))) return false;
   } catch (error) {
     // Only a file that is not there says so; a locked one may be fine.
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return false;

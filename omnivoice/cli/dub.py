@@ -212,6 +212,8 @@ def main(argv=None):
         _log(f"  ✗ {len(failed)} of {len(segs)} line(s) could not be translated; nothing was spoken")
         for n, error in failed[:5]:
             _log(f"    line {n}: {error}")
+        if failed[5:]:
+            _log(f"    also line {', '.join(str(n) for n, _ in failed[5:])}")
         return 1
 
     # Apply translations + optional voice to the job's segments.

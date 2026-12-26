@@ -1030,6 +1030,7 @@ describe('packaged runtime setup', () => {
     ['is missing', null],
     ['is empty', ''],
     ['was cut off', 'implementation = CPython\n'],
+    ['has no value for home', 'home = \nversion_info = 3.11.9\n'],
   ])('makes the environment again when its pyvenv.cfg %s', async (_name, config) => {
     vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'cpu');
     const { bundle, project } = await fixture();
@@ -1043,7 +1044,7 @@ describe('packaged runtime setup', () => {
     else await writeFile(cfg, config);
     const environment = () =>
       readFile(cfg, 'utf8').then(
-        (text) => text.includes('home ='),
+        (text) => text.includes('home = managed'),
         () => false,
       );
     const run = vi.fn(async (_command: string, args: string[]) => {
