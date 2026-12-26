@@ -64,6 +64,15 @@ ADJACENT_TURN_GUARD_S = 0.3
 # MIN_SEGMENT_REF_DURATION_S, the same floor a single-line reference needs.
 FALLBACK_MIN_SLICE_S = 0.8
 
+# Speech recognition often ends a line before its last word does. The slice
+# then stops mid-word while its transcript names the whole word, and the engine
+# speaks the missing part in the dub. A slice that ends in speech runs on to the
+# next pause: a stretch of END_PAUSE_S at least END_PAUSE_DROP_DB below the
+# slice's own loud frames, looked for up to MAX_END_EXTENSION_S past the end.
+MAX_END_EXTENSION_S = 0.6
+END_PAUSE_S = 0.08
+END_PAUSE_DROP_DB = 35.0
+
 
 def extract_speaker_clones(
     vocals_path: str,
@@ -145,7 +154,7 @@ def extract_speaker_clones(
             )
             continue
 
-        ref_audio_np = _concat_slices(audio, sr, chosen)
+        ref_audio_np = _concat_slices(audio, sr, chosen, segments)
         if ref_audio_np.size == 0:
             continue
 
@@ -229,7 +238,8 @@ def extract_segment_refs(
             # its speaker's pooled reference instead.
             continue
         s = max(0, int(start * sr))
-        e = min(audio.size, int(end * sr))
+        room = MAX_REF_DURATION_S - (end - start)
+        e = min(audio.size, int(_speech_end(audio, sr, seg, segments, room) * sr))
         if e <= s:
             continue
         clip = audio[s:e].astype(np.float32, copy=False)
@@ -347,6 +357,42 @@ def _overlaps_other_speaker(seg: dict, all_segments: list[dict]) -> bool:
         if min(s1, float(other.get("end", 0.0))) - max(s0, float(other.get("start", 0.0))) > 1e-3:
             return True
     return False
+
+
+def _speech_end(
+    audio: np.ndarray, sr: int, seg: dict, all_segments: list[dict] | None, room: float
+) -> float:
+    """``seg``'s end, moved to the next pause when it falls inside a word.
+
+    Never moves more than ``room`` seconds, into the next line, or within
+    ADJACENT_TURN_GUARD_S of another speaker. Without a pause in reach the end
+    stays put: a longer cut would only stop inside a different word.
+    """
+    start, end = float(seg.get("start", 0.0)), float(seg.get("end", 0.0))
+    speaker_id = seg.get("speaker_id") or "Speaker 1"
+    limit = end + min(MAX_END_EXTENSION_S, room)
+    for other in all_segments or []:
+        if other is seg or float(other.get("end", 0.0)) <= end:
+            continue
+        same = (other.get("speaker_id") or "Speaker 1") == speaker_id
+        limit = min(limit, float(other.get("start", 0.0)) - (0.0 if same else ADJACENT_TURN_GUARD_S))
+    frame = max(1, int(0.02 * sr))
+    first, cut = max(0, int(start * sr)), int(end * sr)
+    if limit <= end or cut - first < frame or cut >= audio.size:
+        return end
+
+    def _levels(chunk: np.ndarray) -> np.ndarray:
+        frames = chunk[: chunk.size // frame * frame].reshape(-1, frame)
+        return np.sqrt(np.mean(np.square(frames, dtype=np.float64), axis=1))
+
+    quiet_below = np.percentile(_levels(audio[first:cut]), 95) * 10 ** (-END_PAUSE_DROP_DB / 20)
+    pause = max(1, round(END_PAUSE_S * sr / frame))
+    # Read past the limit so a pause that starts right at it is still seen.
+    quiet = _levels(audio[cut:int(limit * sr) + pause * frame]) <= quiet_below
+    for i in range(quiet.size - pause + 1):
+        if quiet[i:i + pause].all():
+            return min(limit, end + i * frame / sr)
+    return end
 
 
 def _pick_reference_slices(
@@ -504,12 +550,19 @@ def _pick_short_turn_slices(
     return picked
 
 
-def _concat_slices(audio: np.ndarray, sr: int, picked: list[tuple[int, dict]]) -> np.ndarray:
+def _concat_slices(
+    audio: np.ndarray, sr: int, picked: list[tuple[int, dict]], all_segments: list[dict] | None = None
+) -> np.ndarray:
     """Concatenate the picked segment audio slices into one reference array."""
     parts: list[np.ndarray] = []
+    # What the slices and the pads between them leave free under the cap.
+    room = MAX_REF_DURATION_S - 0.02 * (len(picked) - 1) - sum(
+        float(seg.get("end", 0.0)) - float(seg.get("start", 0.0)) for _, seg in picked)
     for _, seg in picked:
+        speech_end = _speech_end(audio, sr, seg, all_segments, room)
+        room -= speech_end - float(seg.get("end", 0.0))
         start = int(float(seg.get("start", 0.0)) * sr)
-        end = int(float(seg.get("end", 0.0)) * sr)
+        end = int(speech_end * sr)
         if start < 0:
             start = 0
         if end > audio.size:
