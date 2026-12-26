@@ -412,7 +412,7 @@ def maybe_refine(transcript: str, *, timeout_s: float | None = None) -> str | No
         _note_refine_status(ok=True)
         return refined
     except Exception as e:  # noqa: BLE001 — pass-through is the contract
-        logger.warning("Dictation refinement skipped: %s", e)
+        logger.warning("Dictation refinement skipped: %s", type(e).__name__)
         _note_refine_status(ok=False, reason=_short_reason(e))
         return None
 
@@ -448,6 +448,6 @@ async def maybe_refine_async(
         _note_refine_status(ok=False, reason="timeout")
         return None
     except Exception as e:  # noqa: BLE001 — best-effort; the raw final stands
-        logger.warning("Dictation refinement failed: %s", e)
+        logger.warning("Dictation refinement failed: %s", type(e).__name__)
         _note_refine_status(ok=False, reason=_short_reason(e))
         return None

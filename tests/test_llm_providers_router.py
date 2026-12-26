@@ -332,7 +332,10 @@ def test_probe_unconfigured_is_kind_config(settings_mod):
 @pytest.mark.parametrize("status,kind", [(401, "auth"), (403, "auth"), (429, "rate_limit"), (404, "not_found")])
 def test_cli_bridge_http_failures_keep_their_classification(settings_mod, status, kind):
     from urllib.error import HTTPError
-    assert settings_mod._classify_llm_error(HTTPError("http://127.0.0.1", status, "failed", {}, None)) == kind
+
+    from core.public_errors import provider_failure_kind
+
+    assert provider_failure_kind(HTTPError("http://127.0.0.1", status, "failed", {}, None)) == kind
 
 
 @pytest.mark.parametrize("provider,read_timeout", [("ollama", 120), ("groq", 20)])

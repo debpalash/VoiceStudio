@@ -7,6 +7,7 @@ non-English source dubbed into another non-English language can never start.
 """
 from __future__ import annotations
 
+import functools
 import sys
 import types
 
@@ -78,3 +79,68 @@ def test_install_still_reports_a_pair_argos_cannot_reach(argos):
 
     with pytest.raises(ValueError, match="es → de"):
         translation_engines.install_argos_packs("es", ["de"])
+
+
+@pytest.fixture
+def loaded(argos, monkeypatch):
+    """How Argos 1.11 finds a route: loaded packs keep the languages they were built with."""
+    mod = types.ModuleType("argostranslate.translate")
+    mod.installed_translates = []
+
+    @functools.lru_cache()
+    def get_installed_languages():
+        languages: dict = {}
+        for pair in argos:
+            for code in pair:
+                languages.setdefault(code, types.SimpleNamespace(code=code, to=[]))
+            known = next((t for t in mod.installed_translates if t.pair == pair), None)
+            if known is None:
+                known = types.SimpleNamespace(pair=pair, to_lang=languages[pair[1]])
+                mod.installed_translates.append(known)
+            languages[pair[0]].to.append(known)
+        return languages
+
+    mod.get_installed_languages = get_installed_languages
+    pkg = sys.modules["argostranslate.package"]
+    install = pkg.install_from_path
+
+    def install_and_refresh(pack):
+        install(pack)
+        get_installed_languages.cache_clear()  # all Argos itself does
+
+    monkeypatch.setattr(pkg, "install_from_path", install_and_refresh)
+    monkeypatch.setitem(sys.modules, "argostranslate.translate", mod)
+
+    def routes(source: str) -> set[str]:
+        found, frontier = set(), [get_installed_languages()[source]]
+        while frontier:
+            for step in frontier.pop().to:
+                if step.to_lang.code not in found:
+                    found.add(step.to_lang.code)
+                    frontier.append(step.to_lang)
+        return found
+
+    return routes
+
+
+def test_a_pack_already_in_use_chains_to_one_installed_later(loaded):
+    from services import translation_engines
+
+    translation_engines.install_argos_packs("es", ["en"])
+    assert loaded("es") == {"en"}  # es → en is loaded now
+
+    translation_engines.install_argos_packs("es", ["fr"])
+
+    assert "fr" in loaded("es")
+
+
+def test_packs_installed_before_a_failed_download_still_chain(loaded, monkeypatch):
+    from services import translation_engines
+
+    translation_engines.install_argos_packs("es", ["en"])
+    assert loaded("es") == {"en"}
+
+    with pytest.raises(ValueError, match="es → de"):
+        translation_engines.install_argos_packs("es", ["fr", "de"])
+
+    assert "fr" in loaded("es")

@@ -441,7 +441,7 @@ async def adjust_for_slot_many(
                 out[k] = res
                 continue
             except Exception as e:  # noqa: BLE001 — one slow seg must not sink the pass
-                logger.warning("fit segment %s failed: %s", log_safe(key), log_safe(e))
+                logger.warning("fit segment %s failed: %s", log_safe(key), type(e).__name__)
         else:
             task.cancel()  # stop awaiting; the executor thread is abandoned (#730 pattern)
         out[key] = _degraded(key, text, slot, tgt)

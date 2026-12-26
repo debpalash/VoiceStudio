@@ -28,6 +28,9 @@ directory handle and stream multipart uploads directly to the selected local or
 HTTPS remote backend. Remote uploads receive the scoped session from Electron main;
 the renderer never handles it.
 
+When the translator fails, **More info** on the job says how many lines it failed on
+and its most common reason.
+
 Verification: node electron/tests/batch-smoke.mjs uses mocked jobs to check file
 selection, enqueue, progress, renderer reload, cancellation, export availability
 and confirmed deletion. The enqueue unit regression covers partial failure and

@@ -220,6 +220,11 @@ _CURRENCY_SYMBOLS = "$€£¥₹₩"
 # rather than every call to ``_split_sentences``.
 _HONORIFICS_REGEX = "|".join(re.escape(p) for p in HONORIFICS_ALL)
 
+# An Arabic letter on its own before a period is a title: Dr., Prof. Dr. A vowel
+# mark is not a word character to ``re``, but the letter after it (as in "thank
+# you") still ends a word.
+_ARABIC_TITLE_RE = re.compile(r"(?<![\w\u064b-\u065f\u0670])([\u0621-\u064a])[.]")
+
 
 def _split_sentences(
     text: str,
@@ -258,7 +263,7 @@ def _split_sentences(
     )
     acronyms = r"([A-Z][.][A-Z][.](?:[A-Z][.])?)"
     websites = r"[.](com|net|org|io|gov|edu|me)"
-    digits = r"([0-9])"
+    digits = r"(\d)"
     multiple_dots = r"\.{2,}"
 
     text = text.replace("\n", " ")
@@ -284,10 +289,11 @@ def _split_sentences(
     text = re.sub(r" " + suffixes + r"[.] " + starters, rf" \1.{stop} \2", text)
     text = re.sub(r" " + suffixes + r"[.]", rf" \1{prd}", text)
     text = re.sub(r" " + alphabets + r"[.]", rf" \1{prd}", text)
+    text = _ARABIC_TITLE_RE.sub(rf"\1{prd}", text)
 
     # A period right before a lowercase letter or a digit is inside a name
     # ("report.pdf", "www.example.dev", "1.2.3"), not at the end of a sentence.
-    text = re.sub(r"[.](?=[a-z0-9])", prd, text)
+    text = re.sub(r"[.](?=[a-z\d])", prd, text)
 
     # Mark sentence-ending punctuation (Latin + CJK + non-Latin scripts), after
     # the whole run ("?!") and the quotes or brackets that close with it.
@@ -464,6 +470,11 @@ class SentenceChunker:
         # Word count: ``"Hi there!".split()`` -> 2.
         word_count = len(stripped.split())
         if word_count < self._min_words_for_short_flush:
+            return []
+
+        # Nor on an Arabic title: its name follows.
+        title = _ARABIC_TITLE_RE.search(stripped)
+        if title and title.end() == len(stripped):
             return []
 
         # Don't flush on potential decimals.

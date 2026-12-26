@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 
@@ -35,6 +36,13 @@ RETRY_AFTER_S = 300.0
 #: version, so that it is not looked for again until that changes.
 _UNKNOWN = "voicestudio-own-rules.txt"
 
+_ARABIC_SCRIPT = re.compile(r"[\u0600-\u06ff]")
+_HAN = re.compile(r"[\u3400-\u9fff]")
+_KANA = re.compile(r"[\u3040-\u30ff]")
+_HAN_GAP = re.compile(r"(?<=[\u3400-\u9fff])\s+(?=[\u3400-\u9fff])")
+#: A shorter piece is a name or a word set apart, not a phrase of its own.
+_SHORT_PHRASE = 4
+
 _lock = threading.Lock()
 
 
@@ -42,6 +50,32 @@ def _own_rules(text: str) -> list[str]:
     from services.sentence_chunker import _split_sentences
 
     return [sentence for sentence, _, _ in _split_sentences(text, min_sentence_len=1)] or [text]
+
+
+def _recut(sentence: str) -> list[str]:
+    """Cut again what the splitter left joined in Arabic script or Chinese.
+
+    Argos's Arabic model returns several sentences as one, and so does its Chinese
+    one when they end in "." or a space instead of "\u3002", as transcripts can. The
+    pack then translates only some of them: speech was missing from the dub with
+    no error.
+    """
+    if _ARABIC_SCRIPT.search(sentence):
+        return _own_rules(sentence)
+    if _HAN.search(sentence) and not _KANA.search(sentence):
+        return [part for whole in _own_rules(sentence) for part in _cut_at_spaces(whole)]
+    return [sentence]
+
+
+def _cut_at_spaces(sentence: str) -> list[str]:
+    """Chinese has no spaces between words: one between two phrases ends the first."""
+    parts: list[str] = []
+    for phrase in _HAN_GAP.split(sentence):
+        if parts and min(len(parts[-1]), len(phrase)) < _SHORT_PHRASE:
+            parts[-1] += " " + phrase
+        else:
+            parts.append(phrase)
+    return parts
 
 
 def _open(sentencizer, online: bool):
@@ -157,10 +191,10 @@ def _split(sentencizer, text: str) -> list[str]:
     pipeline = prepare(sentencizer, TRANSLATE_WAIT_S)
     if pipeline is not None:
         try:
-            return [sentence.text for sentence in pipeline(text).sentences]
+            return [part for sentence in pipeline(text).sentences for part in _recut(sentence.text)]
         except Exception as exc:  # noqa: BLE001 - never lose a translation to its splitter
             logger.warning("The Argos sentence splitter failed (%s)", type(exc).__name__)
-    return _own_rules(text)
+    return [part for sentence in _own_rules(text) for part in _recut(sentence)]
 
 
 def install() -> None:
