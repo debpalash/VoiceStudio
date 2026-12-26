@@ -112,7 +112,7 @@ def run(dub, monkeypatch, tmp_path):
     lines = [{"id": "a", "start": 0, "end": 1, "text": "Hello."},
              {"id": "b", "start": 1, "end": 2, "text": "Goodbye."}]
 
-    def go(rows):
+    def go(rows, prep=({"type": "ready", "duration": 2},), speech=({"type": "done"},)):
         spoken = []
 
         def post(api, path, body, files=None):
@@ -122,13 +122,14 @@ def run(dub, monkeypatch, tmp_path):
             if path.startswith("/dub/transcribe"):
                 return {"segments": lines, "source_lang": "en"}
             if path == "/dub/translate":
+                go.translate = body
                 return {"translated": rows}
             spoken.extend(line["text"] for line in body["segments"])
             return {"task_id": "gen"}
 
         monkeypatch.setattr(dub, "_post", post)
         monkeypatch.setattr(dub, "_stream_task", lambda _api, task: iter(
-            [{"type": "done"}] if task == "gen" else [{"type": "ready", "duration": 2}]))
+            speech if task == "gen" else prep))
         monkeypatch.setattr(sys, "argv", ["omnivoice-dub", str(video), "--target", "es"])
         return dub.main(), spoken
 
@@ -172,3 +173,55 @@ def test_every_failed_line_is_named(dub, monkeypatch, tmp_path, capfd):
     assert dub.main() == 1
     err = "".join(capfd.readouterr())
     assert "line 5: no translation returned" in err and "also line 6, 7, 8" in err
+
+
+_ROWS = [{"id": "a", "text": "Hola."}, {"id": "b", "text": "Adios."}]
+
+
+def test_the_translator_is_told_which_job_so_it_knows_the_source_language(run):
+    run(_ROWS)
+    assert run.translate["job_id"] == "j"
+
+
+@pytest.mark.parametrize("speech, said", [
+    ([{"type": "progress", "current": 0}, {"type": "error", "segment": 1, "error": "no memory"}], "at line 2: no memory"),
+    ([{"type": "error", "reason": "disk full"}], "stopped: disk full"),
+    ([{"type": "progress", "current": 1}], "before the dub was finished"),
+])
+def test_a_dub_that_failed_is_not_reported_as_complete(run, capfd, speech, said):
+    assert run(_ROWS, speech=speech)[0] == 1
+    err = "".join(capfd.readouterr())
+    assert said in err and "complete" not in err
+
+
+def test_a_video_that_was_never_ready_is_not_transcribed(run):
+    assert run(_ROWS, prep=[{"type": "extract_start"}]) == (1, [])
+
+
+def test_the_printed_download_link_is_one_the_app_serves(run, capfd):
+    import re
+
+    from api.routers import dub_export
+
+    run(_ROWS)
+    link = re.search(r"http://localhost:\d+(/dub/download/\S+)", "".join(capfd.readouterr()))
+    assert link, "a full address, so it can be opened as printed"
+    job = link[1].removeprefix("/dub/download/")
+    assert dub_export._job_dir_or_400(job)
+
+
+@pytest.mark.parametrize("error, said", [
+    (ConnectionRefusedError(61, "refused"), "not answering"),
+    (RuntimeError("POST /dub/upload \u2192 413: too large"), "too large"),
+])
+def test_a_problem_is_said_in_one_line(dub, monkeypatch, tmp_path, capfd, error, said):
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video")
+
+    def refuse(*_args, **_kwargs):
+        raise error
+
+    monkeypatch.setattr(dub, "_post", refuse)
+    assert dub.main([str(video), "--target", "es"]) == 1
+    err = "".join(capfd.readouterr())
+    assert said in err and "Traceback" not in err

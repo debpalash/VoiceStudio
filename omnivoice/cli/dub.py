@@ -129,6 +129,16 @@ def _stream_task(api: str, task_id: str):
 
 
 def main(argv=None):
+    try:
+        return _run(argv)
+    except ConnectionRefusedError:
+        _log("✗ VoiceStudio is not answering. Open the app, or give its address with --api.")
+    except (OSError, http.client.HTTPException, RuntimeError) as exc:
+        _log(f"✗ {exc or type(exc).__name__}")
+    return 1
+
+
+def _run(argv=None):
     ap = argparse.ArgumentParser(prog="omnivoice-dub", description="Headless dubbing pipeline driver.")
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("file", nargs="?", help="Local video file to dub.")
@@ -171,13 +181,15 @@ def main(argv=None):
         if etype in {"download_start", "extract_start", "demucs_start", "scene_start"}:
             _log(f"  ... {etype}")
         if etype == "error":
-            _log(f"  ✗ error at {evt.get('stage')}: {evt.get('error')}")
+            _log(f"  ✗ error at {evt.get('stage')}: {evt.get('error') or evt.get('reason')}")
             return 1
         if etype == "ready":
             _log(f"  ✓ ready (duration {evt.get('duration')}s)")
             break
         if etype == "cancelled":
             _log("  ✗ cancelled"); return 1
+    else:
+        _log("  ✗ the app stopped before the video was ready"); return 1
 
     # 3. Transcribe (sync).
     _log("→ transcribing…")
@@ -193,6 +205,8 @@ def main(argv=None):
             glossary = json.load(f)
     _log(f"→ translating to {args.target} ({args.quality})…")
     tr = _post(api, "/dub/translate", {
+        # The job knows which language was detected in the video.
+        "job_id": job_id,
         "segments": [{"id": s["id"], "text": s.get("text_original") or s["text"], "target_lang": args.target} for s in segs],
         "target_lang": args.target,
         "quality": args.quality,
@@ -250,14 +264,17 @@ def main(argv=None):
                 _log(f"  seg {n}/{evt.get('total')}")
                 n_done = n
         if etype == "error":
-            _log(f"  ! seg {evt.get('segment')}: {evt.get('error')}")
+            where = f" at line {evt['segment'] + 1}" if isinstance(evt.get("segment"), int) else ""
+            _log(f"  ✗ stopped{where}: {evt.get('error') or evt.get('reason')}"); return 1
         if etype == "done":
             _log(f"  ✓ done — tracks: {evt.get('tracks')}")
             break
         if etype == "cancelled":
             _log("  ✗ generation cancelled"); return 1
+    else:
+        _log("  ✗ the app stopped before the dub was finished"); return 1
 
-    _log(f"✓ job {job_id} complete. Download via /dub/download/{job_id}.mp4")
+    _log(f"✓ job {job_id} complete. Download: {api}/dub/download/{job_id}")
     return 0
 
 
