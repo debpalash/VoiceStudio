@@ -62,14 +62,30 @@ it('leaves a named line alone once it has been edited since the failure', () => 
 
 // A failure that names even one line makes the list ask for the key of every
 // line, and the issue list runs again on every edit, so the lines have to be
-// looked up by id rather than searched for one at a time (#5033).
-it('lists the issues of a very long dub quickly', () => {
-  const segments = Array.from({ length: 64_000 }, (_, index) => line(`s${index}`, index * 3));
-  const named = segments[segments.length - 1];
-  const lines = { [named.id]: dubErrorRevision(session(segments), named.id, 'es') };
-  const started = performance.now();
+// looked up by id rather than searched for one at a time (#5033). Counts the
+// work instead of timing it, so a slow or busy computer cannot fail it.
+it('reads each line a few times, however long the dub is', () => {
+  let reads = 0;
+  const segments = Array.from({ length: 2_000 }, (_, index) => {
+    const segment = line('', index * 3);
+    Object.defineProperty(segment, 'id', {
+      enumerable: true,
+      get: () => {
+        reads += 1;
+        return `s${index}`;
+      },
+    });
+    return segment;
+  });
+  const lines = { s1999: dubErrorRevision(session(segments), 's1999', 'es') };
+  reads = 0;
   expect(dubSegmentIssues(failing(segments, lines)).map((issue) => issue.segment.id)).toEqual([
-    named.id,
+    's1999',
   ]);
-  expect(performance.now() - started).toBeLessThan(2000);
+  expect(reads).toBeLessThan(segments.length * 50);
+});
+
+it('reads the first line when two share an id, as a single lookup does', () => {
+  const dub = session([line('a', 0), line('a', 3, { text: 'Another line' })]);
+  expect(dubErrorRevisionReader(dub, 'es')('a')).toBe(dubErrorRevision(dub, 'a', 'es'));
 });

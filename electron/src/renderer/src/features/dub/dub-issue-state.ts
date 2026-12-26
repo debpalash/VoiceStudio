@@ -47,7 +47,8 @@ export function dubErrorRevision(session: DubSession, id: string, code: string) 
  * the issue list ask for every line it draws, on every edit (#5033).
  */
 export function dubErrorRevisionReader(session: DubSession, code: string) {
-  const byId = new Map(session.segments.map((row) => [row.id, row]));
+  const byId = new Map<string, DubSession['segments'][number]>();
+  for (const row of session.segments) if (!byId.has(row.id)) byId.set(row.id, row);
   return (id: string) => {
     const segment = byId.get(id);
     return segment
