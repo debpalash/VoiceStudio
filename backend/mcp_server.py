@@ -831,6 +831,45 @@ def _http_backend_headers(request, base_url: str) -> dict[str, str]:
     return result
 
 
+# What an agent needs to choose an engine or explain a failed call. The full
+# inventory (disk use, runtime evidence, every language name) is about 86 KB,
+# all of it paid for in the agent's context.
+_ENGINE_FIELDS = (
+    "id", "display_name", "reason", "hint", "last_error",
+    "license_required", "license_accepted", "effective_device", "routing_reason",
+    "supports_cloning", "supports_voice_design", "supports_emotion",
+    "supports_voice_conversion", "max_ref_seconds", "preset_voices", "default_voice",
+)
+
+
+def _engine_inventory(data):
+    """The backend's ``/engines`` answer, reduced to ``_ENGINE_FIELDS``."""
+    def _row(engine: dict) -> dict:
+        row = {key: engine[key] for key in _ENGINE_FIELDS
+               if engine.get(key) not in (None, "", [], False)}
+        row["available"] = bool(engine.get("available"))
+        if engine.get("license_required") and not engine.get("license_accepted"):
+            row["license_accepted"] = False
+        tags = (engine.get("expression_caps") or {}).get("tags")
+        if tags:
+            row["expression_tags"] = tags
+        capabilities = engine.get("capabilities") or {}
+        if capabilities.get("modes"):
+            row["modes"] = capabilities["modes"]
+        codes = capabilities.get("language_codes") or []
+        if codes:
+            row["languages"] = codes if len(codes) <= 40 else f"{len(codes)} languages"
+        return row
+
+    if not isinstance(data, dict):
+        return data
+    return {
+        kind: {**group, "backends": [_row(engine) for engine in group["backends"]]}
+        if isinstance(group, dict) and isinstance(group.get("backends"), list) else group
+        for kind, group in data.items()
+    }
+
+
 def create_mcp_server(app=None):
     """Build and return the FastMCP server instance.
 
@@ -857,6 +896,13 @@ def create_mcp_server(app=None):
         ),
     )
     from mcp.types import ToolAnnotations
+
+    from core.version import APP_VERSION
+
+    # Without this, clients are told the MCP library's version.
+    lowlevel = getattr(mcp, "_mcp_server", None)  # private: a label must never stop the server
+    if lowlevel is not None:
+        lowlevel.version = APP_VERSION
 
     # Every tool talks only to the local VoiceStudio backend (openWorld false).
     read_only = ToolAnnotations(
@@ -898,9 +944,25 @@ def create_mcp_server(app=None):
     def _api_base() -> str:
         # Follows the backend's real bind host/port (OMNIVOICE_PORT), not a
         # hard-coded 3900 — Electron moves the port via OMNIVOICE_PORT only.
-        # Also the public base of the `audio_url` returned in files mode.
         from services.network_share import backend_self_url
         return backend_self_url()
+
+    def _public_base() -> str:
+        """The address ``audio_url`` is built on: the one the caller used.
+
+        An agent on another computer cannot open this machine's loopback
+        address. An explicit OMNIVOICE_API_URL still wins, and a server that is
+        not mounted on the backend does not serve ``/audio`` itself.
+        """
+        if app is not None and not os.environ.get("OMNIVOICE_API_URL", "").strip():
+            request = _current_http_request(mcp)
+            if request is not None and request is not _UNAVAILABLE_CALLER:
+                from core.csrf import effective_scheme
+
+                # The mount adds its own /mcp to the path the app is served under.
+                prefix = str(request.scope.get("root_path") or "").rstrip("/").removesuffix("/mcp")
+                return f"{effective_scheme(request)}://{request.url.netloc}{prefix}"
+        return _api_base()
 
     def _client(timeout: float) -> "httpx.AsyncClient":
         import httpx
@@ -1086,7 +1148,7 @@ def create_mcp_server(app=None):
                     await _raise_for_streamed_status(encoded)
 
         return json.dumps(await _speech_result(
-            audio_id, gen_time, duration, r.content, _api_base(), format
+            audio_id, gen_time, duration, r.content, _public_base(), format
         ))
 
     @mcp.tool(title="Generate music", annotations=creates)
@@ -1186,7 +1248,7 @@ def create_mcp_server(app=None):
             "output_mode": mode,
         }
         if mode in ("files", "both"):
-            out["audio_url"] = f"{_api_base().rstrip('/')}{route}"
+            out["audio_url"] = f"{_public_base().rstrip('/')}{route}"
             if _base_path() is not None:
                 out["output_path"] = await _write_output(audio_id, raw, "wav")
             else:
@@ -1497,11 +1559,12 @@ def create_mcp_server(app=None):
         """List the TTS, ASR and LLM engines with install/availability state.
 
         Use it to see which engines are installed and which one is active
-        before blaming a failed generation on the model. Read-only; installing
-        or switching engines is done in the VoiceStudio app.
+        before blaming a failed generation on the model. A capability that is
+        not listed for an engine is not supported. Read-only; installing or
+        switching engines is done in the VoiceStudio app.
         """
         data, err = await _read_json("/engines")
-        return err or json.dumps(_scrubbed(data))
+        return err or json.dumps(_scrubbed(_engine_inventory(data)))
 
     @mcp.tool(title="Search voice gallery", annotations=read_only)
     async def search_gallery_voices(
@@ -1732,7 +1795,7 @@ def create_mcp_server(app=None):
     @mcp.resource("engines://installed", mime_type="application/json")
     async def engines_resource() -> str:
         """TTS / ASR / LLM engine inventory (same data as list_engines)."""
-        return json.dumps(_scrubbed(await _api_get("/engines")))
+        return json.dumps(_scrubbed(_engine_inventory(await _api_get("/engines"))))
 
     @mcp.resource("projects://recent", mime_type="application/json")
     async def projects_resource() -> str:

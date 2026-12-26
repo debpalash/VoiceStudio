@@ -249,6 +249,55 @@ def test_file_paths_refuse_a_fifo_without_blocking(stub, monkeypatch, tmp_path):
     assert seen["uploads"] == []
 
 
+def test_engine_list_is_short_enough_for_an_agent():
+    """The full inventory was about 86 KB in every ``list_engines`` answer."""
+    import mcp_server
+
+    engine = {
+        "id": "omnivoice", "display_name": "OmniVoice", "available": False,
+        "reason": "Not installed.", "hint": None, "supports_cloning": True,
+        "supports_emotion": False, "license_required": True, "license_accepted": False,
+        "install_hint": "pip install omnivoice",
+        "expression_caps": {"emotion": "none", "tags": ["[sigh]"]},
+        "capabilities": {"language_codes": ["en", "zh"], "modes": ["clone", "instruct"], "platforms": ["cpu"]},
+        "disk_usage": {"estimate": {"model_download_bytes": 1}},
+        "execution_evidence": {"runtime_versions": {"python": "3.11"}},
+        "supported_language_names": ["English"] * 600,
+    }
+    many = {"id": "b", "available": True,
+            "capabilities": {"language_codes": [str(n) for n in range(600)]}}
+    short = mcp_server._engine_inventory({
+        "tts": {"active": "omnivoice", "active_model": "m", "backends": [engine, many]},
+        "llm": {"active": None, "backends": []},
+    })
+    assert short["tts"]["active"] == "omnivoice" and short["tts"]["active_model"] == "m"
+    assert short["tts"]["backends"] == [
+        {"id": "omnivoice", "display_name": "OmniVoice", "available": False,
+         "reason": "Not installed.", "supports_cloning": True, "license_required": True,
+         "license_accepted": False, "expression_tags": ["[sigh]"],
+         "modes": ["clone", "instruct"], "languages": ["en", "zh"]},
+        {"id": "b", "available": True, "languages": "600 languages"},
+    ]
+    assert short["llm"] == {"active": None, "backends": []}
+
+
+def test_list_engines_and_its_resource_send_the_short_list(stub, monkeypatch):
+    import mcp_server
+
+    server, _ = stub
+    monkeypatch.setattr(mcp_server, "_engine_inventory", lambda data: {"short": sorted(data)})
+    assert "short" in _call(server, "list_engines")
+    contents = asyncio.run(server.read_resource("engines://installed"))
+    assert "short" in json.loads(next(iter(contents)).content)
+
+
+def test_the_server_reports_the_apps_version(stub):
+    from core.version import APP_VERSION
+
+    server, _ = stub
+    assert server._mcp_server.create_initialization_options().server_version == APP_VERSION
+
+
 def test_resources_return_json(stub):
     server, _ = stub
 

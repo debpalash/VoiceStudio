@@ -24,7 +24,7 @@ def stub(monkeypatch):
     import mcp_server
 
     backend = FastAPI()
-    seen = {"body": None, "audio_paths": [], "status": 200, "detail": None}
+    seen = {"body": None, "audio_paths": [], "status": 200, "detail": None, "backend": backend}
 
     # The music router is mounted under /api/music, unlike the speech routes
     # that MCP calls at the app root. Registering the real path catches a
@@ -93,6 +93,63 @@ def test_generate_music_shapes_request_and_returns_wav(stub):
     assert result["format"] == "wav" and result["output_mode"] == "resources"
     assert base64.b64decode(result["wav_base64"]) == WAV
     assert "audio_url" not in result and "output_path" not in result
+
+
+@pytest.mark.parametrize("override, proxy, prefix, base", [
+    (None, {}, "", "http://192.168.1.50:3901"),
+    ("https://gpu.example/voicestudio", {}, "", "https://gpu.example/voicestudio"),
+    # An HTTPS proxy reaching Docker over plain HTTP, and one serving a sub-path.
+    (None, {"X-Forwarded-Proto": "https"}, "", "https://192.168.1.50:3901"),
+    (None, {}, "/studio", "http://192.168.1.50:3901/studio"),
+])
+def test_the_audio_link_opens_from_the_agents_own_computer(
+    stub, monkeypatch, override, proxy, prefix, base,
+):
+    """It was always built on 127.0.0.1, which on another computer is that computer."""
+    from contextlib import asynccontextmanager
+
+    import mcp_server
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    _, seen = stub
+    monkeypatch.setenv("OMNIVOICE_MCP_OUTPUT_MODE", "files")
+    monkeypatch.setenv("OMNIVOICE_MCP_ALLOWED_HOSTS", "192.168.1.50:3901")
+    server = mcp_server.create_mcp_server(app=seen["backend"])
+    transport = server.streamable_http_app()
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        async with server.session_manager.run():
+            yield
+
+    app = FastAPI(lifespan=lifespan)
+    app.mount("/mcp", transport)
+    headers = {"Accept": "application/json, text/event-stream", **proxy}
+
+    def send(client, method, params, number=None):
+        body = {"jsonrpc": "2.0", "method": method, "params": params}
+        reply = client.post(prefix + "/mcp/", headers=headers, json=body if number is None else {**body, "id": number})
+        headers.setdefault("Mcp-Session-Id", reply.headers.get("mcp-session-id", ""))
+        data = [line[5:] for line in reply.text.splitlines() if line.startswith("data:")]
+        return json.loads(data[-1])["result"] if data else None
+
+    with TestClient(app, base_url="http://192.168.1.50:3901",
+                    client=("192.168.1.7", 50000), root_path=prefix) as client:
+        send(client, "initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
+                                    "clientInfo": {"name": "agent", "version": "1"}}, 1)
+        send(client, "notifications/initialized", {})
+        if override:
+            # The operator's own address wins; the calls it redirects are not under test.
+            monkeypatch.setenv("OMNIVOICE_API_URL", override)
+            import httpx
+            real = httpx.AsyncClient
+            monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: real(
+                transport=httpx.ASGITransport(app=seen["backend"]), base_url="http://backend"))
+        reply = send(client, "tools/call",
+                     {"name": "generate_music", "arguments": {"prompt": "Ambient", "duration": 5}}, 2)
+    result = json.loads(reply["content"][0]["text"])
+    assert result["audio_url"] == base + "/audio/music-take-abc123.wav"
 
 
 def test_generate_music_files_and_both_modes(stub, monkeypatch, tmp_path):
