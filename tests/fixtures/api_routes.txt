@@ -450,6 +450,7 @@ PUT /projects/{project_id}
 PUT /pronunciation/{entry_id}
 PUT /system/sharing/auto-enable
 PUT /system/sharing/mcp
+WS /elevenlabs/v1/text-to-speech/{voice_id}/multi-stream-input
 WS /elevenlabs/v1/text-to-speech/{voice_id}/stream-input
 WS /v1/audio/transcriptions/stream
 WS /ws/events

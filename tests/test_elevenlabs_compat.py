@@ -915,6 +915,217 @@ def test_stream_input_rejects_a_bad_format(client):
         assert ws.receive_json()["error"] == "invalid_output_format"
 
 
+_MULTI = "/elevenlabs/v1/text-to-speech/{}/multi-stream-input?output_format=pcm_16000"
+
+
+def _until_final(ws, context_id):
+    """The texts spoken for ``context_id`` until its reply ends."""
+    spoken = []
+    while True:
+        message = ws.receive_json()
+        assert message["contextId"] == context_id
+        if message.get("isFinal"):
+            return spoken
+        assert message["audio"]
+        spoken.append("".join(message["normalizedAlignment"]["chars"]))
+
+
+def test_multi_stream_speaks_replies_as_livekit_and_pipecat_send_them(client, engine):
+    """One connection for the conversation; each reply names its context."""
+    with client.websocket_connect(_MULTI.format("default")) as ws:
+        # LiveKit: context_id, a flush after each sentence, then close_context.
+        ws.send_json({"text": " ", "voice_settings": {"speed": 1.1}, "context_id": "a"})
+        ws.send_json({"text": "Hello there. ", "context_id": "a", "flush": True})
+        ws.send_json({"text": "How are you ", "context_id": "a"})
+        ws.send_json({"context_id": "a", "close_context": True})
+        assert _until_final(ws, "a") == ["Hello there.", "How are you"]
+        # Pipecat: a keep-alive without a context, a flush without text.
+        ws.send_json({"text": ""})
+        ws.send_json({"text": " ", "context_id": "b"})
+        ws.send_json({"text": "It is late", "context_id": "b"})
+        ws.send_json({"context_id": "b", "flush": True})
+        ws.send_json({"context_id": "b", "close_context": True})
+        assert _until_final(ws, "b") == ["It is late"]
+        # The end of the connection speaks what is left.
+        ws.send_json({"text": "Good", "context_id": "c"})
+        ws.send_json({"text": " night", "context_id": "c", "close_socket": True})
+        assert _until_final(ws, "c") == ["Good night"]
+    with client.websocket_connect(_MULTI.format("default")) as ws:
+        ws.send_json({"text": "Only this", "context_id": "d", "close_socket": True})
+        assert _until_final(ws, "d") == ["Only this"]
+    assert [call.get("speed") for call in engine.calls][:2] == [pytest.approx(1.1)] * 2
+
+
+def test_multi_stream_auto_mode_speaks_a_whole_sentence_at_once(client, engine):
+    with client.websocket_connect(_MULTI.format("default") + "&auto_mode=true") as ws:
+        ws.send_json({"text": "Is it open?", "context_id": "a"})
+        assert "".join(ws.receive_json()["normalizedAlignment"]["chars"]) == "Is it open?"
+
+
+def test_multi_stream_failure_ends_one_reply_and_keeps_the_connection(client, engine, monkeypatch):
+    with client.websocket_connect(_MULTI.format("nobody")) as ws:
+        for _ in range(2):
+            ws.send_json({"text": "Hello. ", "context_id": "a", "flush": True})
+            failed = ws.receive_json()
+            assert (failed["error"], failed["contextId"]) == ("voice_not_found", "a")
+            assert ws.receive_json() == {"isFinal": True, "contextId": "a"}
+
+    async def broken(*_a):
+        raise ValueError("C:/private/path")
+
+    monkeypatch.setattr(_el(), "_ws_segment", broken)
+    with client.websocket_connect(_MULTI.format("default")) as ws:
+        ws.send_json({"text": "Hello. ", "context_id": "a", "flush": True})
+        failed = ws.receive_json()
+        assert failed["error"] == "internal_error" and "private" not in str(failed)
+
+
+def test_multi_stream_says_what_is_left_when_the_client_goes_quiet(client, engine, monkeypatch):
+    monkeypatch.setattr(_el(), "_WS_MIN_IDLE_S", 0.2)
+    with client.websocket_connect(_MULTI.format("default") + "&inactivity_timeout=0.2") as ws:
+        ws.send_json({"text": "Still here", "context_id": "a"})
+        assert _until_final(ws, "a") == ["Still here"]
+        assert ws.receive()["type"] == "websocket.close"
+
+
+def test_multi_stream_limits_refuse_new_text_and_keep_accepted_replies(client, engine, monkeypatch):
+    monkeypatch.setattr(_el(), "_WS_MAX_CONTEXTS", 1)
+    monkeypatch.setattr(_el(), "_WS_MAX_PENDING_CHARS", 20)
+    with client.websocket_connect(_MULTI.format("default")) as ws:
+        ws.send_json({"text": "Hello there", "context_id": "a"})
+        for extra in ({}, {"close_socket": True}):
+            ws.send_json({"text": "word", "context_id": "b", **extra})
+            refused = ws.receive_json()
+            assert (refused["error"], refused["contextId"]) == ("max_active_contexts_exceeded", "b")
+            assert ws.receive_json() == {"isFinal": True, "contextId": "b"}
+        # Refused as a whole: the reply stays open, so the client can go on.
+        for close in ("close_context", "close_socket"):
+            ws.send_json({"text": "far too much text", "context_id": "a", close: True})
+            assert ws.receive_json()["error"] == "text_too_long"
+        ws.send_json({"text": "far too much text", "context_id": "new"})
+        assert ws.receive_json()["error"] == "text_too_long"
+        assert ws.receive_json() == {"isFinal": True, "contextId": "new"}
+        ws.send_json({"text": " friend", "context_id": "a", "close_context": True})
+        assert _until_final(ws, "a") == ["Hello there friend"]
+
+
+def _held_segment(monkeypatch):
+    """Speech that takes until the test sets ``release``."""
+    import asyncio
+    import threading
+
+    log, started, release = [], threading.Event(), threading.Event()
+
+    async def segment(_voice, text, *_a):
+        started.set()
+        try:
+            while not release.is_set():
+                await asyncio.sleep(0.01)
+        except asyncio.CancelledError:
+            log.append("cancelled")
+            raise
+        log.append(text)
+        return {"audio": "AAA=", "normalizedAlignment": {"chars": list(text)}}
+
+    monkeypatch.setattr(_el(), "_ws_segment", segment)
+    return log, started, release
+
+
+def test_multi_stream_a_slow_sentence_is_not_a_quiet_client(client, monkeypatch):
+    import time
+
+    monkeypatch.setattr(_el(), "_WS_MIN_IDLE_S", 0.1)
+    _, started, release = _held_segment(monkeypatch)
+    with client.websocket_connect(_MULTI.format("default") + "&inactivity_timeout=0.1") as ws:
+        ws.send_json({"text": "One. ", "context_id": "a"})
+        assert started.wait(10)
+        time.sleep(0.5)  # several idle limits
+        ws.send_json({"text": "Two. ", "context_id": "a", "close_context": True})
+        time.sleep(0.2)
+        release.set()
+        assert _until_final(ws, "a") == ["One.", "Two."]
+
+
+def test_multi_stream_refuses_text_for_a_closing_reply(client, monkeypatch):
+    _, started, release = _held_segment(monkeypatch)
+    with client.websocket_connect(_MULTI.format("default")) as ws:
+        ws.send_json({"text": "One.", "context_id": "a", "close_context": True})
+        assert started.wait(10)
+        ws.send_json({"text": "Two.", "context_id": "a", "close_socket": True})
+        refused = ws.receive_json()
+        assert (refused["error"], refused["contextId"]) == ("context_closing", "a")
+        release.set()
+        assert _until_final(ws, "a") == ["One."]
+        ws.send_json({"text": "Two.", "context_id": "a", "close_context": True})
+        assert _until_final(ws, "a") == ["Two."]
+
+
+def test_multi_stream_a_reply_that_ends_during_a_refusal_ends_once(client, monkeypatch):
+    import asyncio
+
+    from starlette.websockets import WebSocket
+
+    _, started, release = _held_segment(monkeypatch)
+    send, finals = WebSocket.send_json, []
+
+    async def slow_refusal(self, data, *a, **k):
+        await send(self, data, *a, **k)
+        if data.get("isFinal"):
+            finals.append(data["contextId"])
+        if data.get("error"):  # the accepted reply finishes before this returns
+            release.set()
+            while not finals:
+                await asyncio.sleep(0.01)
+            await asyncio.sleep(0.05)
+
+    monkeypatch.setattr(WebSocket, "send_json", slow_refusal)
+    with client.websocket_connect(_MULTI.format("default")) as ws:
+        ws.send_json({"text": "One.", "context_id": "a", "close_context": True})
+        assert started.wait(10)
+        ws.send_json({"text": "Two.", "context_id": "a"})
+        assert ws.receive_json()["error"] == "context_closing"
+        assert _until_final(ws, "a") == ["One."]
+        ws.send_json({"text": "Next.", "context_id": "b", "close_context": True})
+        assert _until_final(ws, "b") == ["Next."]
+    assert finals == ["a", "b"]
+
+
+@pytest.mark.parametrize("closing", [{}, {"close_socket": True}])
+def test_multi_stream_a_client_that_leaves_does_not_stop_the_engine(monkeypatch, closing):
+    """Stopping a separate-process engine mid-sentence makes the next one wait
+    for it to load; LiveKit reconnects after ten seconds and never got sound."""
+    import time
+
+    from fastapi import FastAPI
+
+    log, started, release = _held_segment(monkeypatch)
+    app = FastAPI()
+    app.include_router(_el().router)
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        with client.websocket_connect(_MULTI.format("default")) as ws:
+            ws.send_json({"text": "One. Two. ", "context_id": "a", **closing})
+            assert started.wait(10)
+        time.sleep(0.2)
+        release.set()
+        deadline = time.monotonic() + 10
+        while _el()._leaving_speakers and time.monotonic() < deadline:
+            time.sleep(0.02)
+    assert log == ["One."]  # finished, and nothing more was started
+
+
+def test_a_new_reply_does_not_wait_for_an_interrupted_one():
+    ec = _el()
+    old, new = ec._SpeechContext(), ec._SpeechContext()
+    old.ready, old.closing, old.served = ["two", "three"], True, 1
+    new.ready = ["hello"]
+    contexts = {"old": old, "new": new}
+    assert ec._next_context(contexts) == "new"
+    new.served, new.ready = 2, ["again"]
+    assert ec._next_context(contexts) == "old"  # nothing is lost either
+    new.ready, new.closing = [], True
+    assert ec._next_context(contexts) == "new"  # its end is reported at once
+
+
 @pytest.fixture()
 def history(profile):
     """Three takes in generation history (two by the profile), plus one whose
