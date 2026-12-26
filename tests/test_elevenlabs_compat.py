@@ -815,7 +815,7 @@ def test_joined_mp3_pieces_decode_without_a_break(client, engine):
         ws.send_json({"text": ""})
         while not (message := ws.receive_json()).get("isFinal"):
             joined += base64.b64decode(message["audio"])
-    assert len(engine.calls) == 2
+    assert len(engine.calls) == 2 and b"ID3" not in joined
     out = subprocess.run(
         [ffmpeg, "-v", "error", "-xerror", "-f", "mp3", "-i", "pipe:0", "-ac", "1", "-f", "s16le", "pipe:1"],
         input=joined, capture_output=True, timeout=60, check=False,
