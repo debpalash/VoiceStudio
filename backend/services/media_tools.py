@@ -241,7 +241,8 @@ def _fetch(url: str, dest_path: str, expected_size: int | None, op: str, *, pati
         start, total = have, expected_size or length
         window_start, window_bytes = time.monotonic(), 0
         with open(dest_path, "ab" if have else "wb") as f:
-            while chunk := resp.read(_CHUNK):
+            # read1: what has arrived, so a trickle cannot hide inside one read.
+            while chunk := resp.read1(_CHUNK):
                 f.write(chunk)
                 have += len(chunk)
                 window_bytes += len(chunk)

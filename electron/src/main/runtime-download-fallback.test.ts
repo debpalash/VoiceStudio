@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
 import { syncLockedWithMirror } from './runtime-project';
 import {
+  AUTO_PYPI_INDEX,
   AUTO_PYPI_MIRROR,
   PYPI_FILES_ORIGIN,
   PYTORCH_FILES_MIRROR,
@@ -54,15 +55,17 @@ it('Auto retries a PyTorch wheel at the mirror after PyTorch cannot be reached',
   const pypiHost = vi.fn();
   const sync = vi.fn(async () => {
     locks.push(await readFile(join(root, 'uv.lock'), 'utf8'));
-    if (locks.length <= 2) throw failure;
+    if (locks.length === 1) throw failure;
   });
   // PyPI's mirror was chosen earlier; PyTorch's was not needed until now.
   await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal, {
     allowOriginMirrorFallback: true,
     pypiHost,
   });
-  expect(locks).toHaveLength(3);
-  expect(locks[2]).toContain(`${PYTORCH_FILES_MIRROR}${wheel}", hash = "sha256:torch"`);
+  expect(locks).toHaveLength(2);
+  // Only PyTorch moves; what was already on a mirror stays there.
+  expect(locks[1]).toContain(`${AUTO_PYPI_MIRROR}${artifact}`);
+  expect(locks[1]).toContain(`${PYTORCH_FILES_MIRROR}${wheel}", hash = "sha256:torch"`);
   expect(pypiHost).toHaveBeenLastCalledWith('mirrors.aliyun.com', 'mirrors.aliyun.com');
   expect(await readFile(join(root, 'uv.lock'), 'utf8')).toBe(lock);
 
@@ -75,6 +78,44 @@ it('Auto retries a PyTorch wheel at the mirror after PyTorch cannot be reached',
     }),
   ).rejects.toBe(failure);
   expect(again).toHaveBeenCalledTimes(2);
+});
+
+it('does not go back to a mirror that failed when the other server fails next', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
+  roots.push(root);
+  const wheel = 'cu128/torch-2.10.0%2Bcu128-cp311-cp311-win_amd64.whl';
+  const lock = `${source}[[package]]\nname = "torch"\nwheels = [{ url = "${PYTORCH_FILES_ORIGIN}${wheel}", hash = "sha256:torch" }]\n`;
+  await writeFile(join(root, 'uv.lock'), lock);
+  const failing = (url: string) =>
+    Object.assign(new Error('failed'), { stderr: `error sending request for url (${url})` });
+  const seen: Array<{ lock: string; index?: string }> = [];
+  const sync = vi.fn(async (index: NodeJS.ProcessEnv) => {
+    seen.push({ lock: await readFile(join(root, 'uv.lock'), 'utf8'), index: index.UV_INDEX_URL });
+    if (seen.length === 1) throw failing(`${AUTO_PYPI_MIRROR}${artifact}`);
+    if (seen.length === 2) throw failing(`${PYTORCH_FILES_ORIGIN}${wheel}`);
+  });
+  vi.stubEnv('UV_INDEX_URL', '');
+  vi.stubEnv('UV_DEFAULT_INDEX', '');
+  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal, {
+    allowOriginMirrorFallback: true,
+  });
+  vi.unstubAllEnvs();
+  expect(seen).toHaveLength(3);
+  // Build tools come through the index, so it follows PyPI's files.
+  expect(seen.map(({ index }) => index)).toEqual([AUTO_PYPI_INDEX, undefined, undefined]);
+  expect(seen[2]!.lock).toContain(`${PYPI_FILES_ORIGIN}${artifact}`);
+  expect(seen[2]!.lock).toContain(`${PYTORCH_FILES_MIRROR}${wheel}`);
+});
+
+it('keeps an index the user chose', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
+  roots.push(root);
+  await writeFile(join(root, 'uv.lock'), source);
+  vi.stubEnv('UV_DEFAULT_INDEX', 'https://packages.example/simple');
+  const sync = vi.fn(async (_index: NodeJS.ProcessEnv) => undefined);
+  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal);
+  vi.unstubAllEnvs();
+  expect(sync).toHaveBeenCalledWith({});
 });
 
 it('keeps an explicit origin choice and restores its lock on failure', async () => {

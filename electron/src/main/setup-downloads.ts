@@ -1,5 +1,6 @@
 import { readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { AUTO_PYPI_MIRROR, PYTORCH_FILES_MIRROR } from './pypi-mirror';
 
 /**
  * First-run download observability (#3411).
@@ -13,11 +14,18 @@ import { join } from 'node:path';
 
 const PYPI_FILES = 'files.pythonhosted.org';
 
+export interface FailedDownload {
+  host: string;
+  pypiArchive: boolean;
+  /** Whose files these are, when a mirror that carries both served them. */
+  mirrorOf?: 'pypi' | 'pytorch';
+}
+
 /** Only the URL adjacent to uv's failed-request marker, never a progress URL.
  * Return host metadata only: credentials, paths and query tokens stay out of reports.
  */
-export function failedDownloadSource(text: string): { host: string; pypiArchive: boolean } | null {
-  let source: { host: string; pypiArchive: boolean } | null = null;
+export function failedDownloadSource(text: string): FailedDownload | null {
+  let source: FailedDownload | null = null;
   for (const marker of text.matchAll(/Failed to fetch:|error sending request for url/gi)) {
     source = null;
     const following = text.slice(
@@ -33,6 +41,8 @@ export function failedDownloadSource(text: string): { host: string; pypiArchive:
         pypiArchive:
           url.origin === 'https://files.pythonhosted.org' && url.pathname.startsWith('/packages/'),
       };
+      if (url.href.startsWith(PYTORCH_FILES_MIRROR)) source.mirrorOf = 'pytorch';
+      else if (url.origin === new URL(AUTO_PYPI_MIRROR).origin) source.mirrorOf = 'pypi';
     } catch {
       // An incomplete diagnostic is not proof of a failed download source.
     }

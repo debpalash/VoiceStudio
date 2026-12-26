@@ -2092,7 +2092,8 @@ describe('regional PyPI mirror for the frozen sync (#3444)', () => {
     expect(seen[1]).toContain(
       `https://mirrors.aliyun.com/pypi/${archive}", hash = "sha256:archive"`,
     );
-    expect(seen[1]).toContain('https://mirrors.aliyun.com/pytorch-wheels/cu128/torch.whl');
+    // PyTorch's server did not fail, so its wheels stay there.
+    expect(seen[1]).toContain('https://download-r2.pytorch.org/whl/cu128/torch.whl');
     expect(await readFile(join(project, 'uv.lock'), 'utf8')).toBe(lock);
     expect(await runtimeReady(bundle, project)).toBe(true);
   });
@@ -2180,7 +2181,7 @@ describe('regional PyPI mirror for the frozen sync (#3444)', () => {
     expect(seen).toHaveLength(2);
     expect(seen[0]).toContain('mirrors.aliyun.com');
     expect(seen[1]).toBe(LOCK);
-    expect(pypiHost).toHaveBeenCalledWith('files.pythonhosted.org');
+    expect(pypiHost).toHaveBeenLastCalledWith('files.pythonhosted.org', undefined);
     expect(log).toHaveBeenCalledWith(
       expect.stringContaining('retrying from files.pythonhosted.org'),
     );

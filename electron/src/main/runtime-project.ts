@@ -40,6 +40,7 @@ import {
   setupDownloadHosts,
 } from './setup-downloads';
 import {
+  AUTO_PYPI_INDEX,
   AUTO_PYPI_MIRROR,
   PYPI_FILES_ORIGIN,
   PYTORCH_FILES_MIRROR,
@@ -536,7 +537,7 @@ export function runtimeDownloadEnv(effective: RuntimeRegion): NodeJS.ProcessEnv 
     UV_HTTP_CONNECT_TIMEOUT: process.env.UV_HTTP_CONNECT_TIMEOUT || '30',
     UV_HTTP_RETRIES: process.env.UV_HTTP_RETRIES || '5',
     ...(effective === 'china' && !process.env.UV_INDEX_URL
-      ? { UV_INDEX_URL: 'https://mirrors.aliyun.com/pypi/simple/' }
+      ? { UV_INDEX_URL: AUTO_PYPI_INDEX }
       : {}),
     ...(['china', 'russia', 'restricted'].includes(effective) &&
     !process.env.UV_PYTHON_INSTALL_MIRROR
@@ -1569,7 +1570,8 @@ export interface MirrorReporter {
 export async function syncLockedWithMirror(
   project: string,
   mirror: string | null,
-  sync: () => Promise<unknown>,
+  /** Runs uv with the given extra environment. */
+  sync: (index: NodeJS.ProcessEnv) => Promise<unknown>,
   signal: AbortSignal,
   {
     log = () => {},
@@ -1584,7 +1586,7 @@ export async function syncLockedWithMirror(
 ): Promise<void> {
   const lockPath = join(project, 'uv.lock');
   if (!mirror && !torchMirror && !localUrls.size && !allowOriginMirrorFallback && !githubProxy) {
-    await sync();
+    await sync({});
     return;
   }
   const original = await readFile(lockPath, 'utf8');
@@ -1596,93 +1598,100 @@ export async function syncLockedWithMirror(
       `GitHub-hosted wheels: ${new URL(githubProxy!).host} (proxy of github.com); hashes stay pinned.`,
     );
   }
-  const local = localizeLockUrls(base, localUrls);
-  const mirrored = mirrorLockUrls(local, mirror, torchMirror);
-  if (mirrored === original && !allowOriginMirrorFallback) {
-    await sync();
+  const origins = {
+    pypi: new URL(PYPI_FILES_ORIGIN).host,
+    pytorch: new URL(PYTORCH_FILES_ORIGIN).host,
+  };
+  const mirrors = { pypi: AUTO_PYPI_MIRROR, pytorch: PYTORCH_FILES_MIRROR };
+  type Family = keyof typeof origins;
+  const families = ['pypi', 'pytorch'] as const;
+  /** Where each family downloads from now: a mirror prefix, or null for its own server. */
+  const use: Record<Family, string | null> = { pypi: mirror, pytorch: torchMirror };
+  const tried: Record<Family, Set<string | null>> = {
+    pypi: new Set([mirror]),
+    pytorch: new Set([torchMirror]),
+  };
+  const hostOf = (family: Family) => (use[family] ? new URL(use[family]).host : origins[family]);
+  let wheels = localUrls;
+  const lockNow = () => mirrorLockUrls(localizeLockUrls(base, wheels), use.pypi, use.pytorch);
+  if (lockNow() === original && !allowOriginMirrorFallback) {
+    await sync({});
     return;
   }
-  const origin = new URL(PYPI_FILES_ORIGIN).host;
-  const torchOrigin = new URL(PYTORCH_FILES_ORIGIN).host;
   try {
-    await writeFile(lockPath, mirrored);
-    if (mirrored !== local) {
-      const uses = [
-        ...(mirror
-          ? [`PyPI downloads: ${new URL(mirror).host} (regional mirror of ${origin}).`]
-          : []),
-        ...(torchMirror
-          ? [`PyTorch downloads: ${new URL(torchMirror).host} (regional mirror of ${torchOrigin}).`]
-          : []),
-      ];
-      log(uses.join(' '));
-      pypiHost(
-        mirror ? new URL(mirror).host : origin,
-        torchMirror ? new URL(torchMirror).host : undefined,
-      );
+    const uses = [
+      ...(mirror
+        ? [`PyPI downloads: ${hostOf('pypi')} (regional mirror of ${origins.pypi}).`]
+        : []),
+      ...(torchMirror
+        ? [`PyTorch downloads: ${hostOf('pytorch')} (regional mirror of ${origins.pytorch}).`]
+        : []),
+    ];
+    if (uses.length) log(uses.join(' '));
+    for (;;) {
+      if (use.pypi || use.pytorch || tried.pypi.size + tried.pytorch.size > 2)
+        pypiHost(hostOf('pypi'), use.pytorch ? hostOf('pytorch') : undefined);
+      await writeFile(lockPath, lockNow());
+      signal.throwIfAborted();
       try {
-        await sync();
+        await sync(use.pypi ? mirrorIndexEnv() : {});
         return;
       } catch (error) {
         if (signal.aborted) throw error;
-        log(
-          `Mirror download failed (${errorSummary(error)}); retrying from ` +
-            `${[...(mirror ? [origin] : []), ...(torchMirror ? [torchOrigin] : [])].join(' and ')}.`,
+        const detail = `${(error as { stderr?: unknown } | null)?.stderr ?? ''}\n${error instanceof Error ? error.message : String(error)}`;
+        const failed = failedDownloadSource(detail);
+        const family: Family | null =
+          failed?.mirrorOf ??
+          (failed?.pypiArchive ? 'pypi' : failed?.host === origins.pytorch ? 'pytorch' : null);
+        // Back to a family's own server: only that family, or, when uv does not
+        // say what failed, every family on a mirror.
+        const back = families.filter(
+          (name) => use[name] && !tried[name].has(null) && (!family || family === name),
         );
-        pypiHost(origin);
-      }
-      await writeFile(lockPath, local);
-    }
-    try {
-      await sync();
-    } catch (error) {
-      // uv could not use a prefetched copy (removed or locked by an antivirus
-      // after it was verified): let uv download everything itself (#3411).
-      let failure = error;
-      if (signal.aborted) throw failure;
-      if (localUrls.size) {
+        if (back.length) {
+          for (const name of back) tried[name].add((use[name] = null));
+          log(
+            `Mirror download failed (${errorSummary(error)}); retrying from ` +
+              `${back.map((name) => origins[name]).join(' and ')}.`,
+          );
+          continue;
+        }
+        if (
+          family &&
+          allowOriginMirrorFallback &&
+          !tried[family].has(mirrors[family]) &&
+          isTransientDownloadFailure(error) &&
+          !UNMIRRORABLE_RE.test(detail)
+        ) {
+          tried[family].add((use[family] = mirrors[family]));
+          log(
+            `Download failed at ${failed!.host}; retrying the same hash-pinned files from ${hostOf(family)}. Finished downloads are kept.`,
+          );
+          continue;
+        }
+        // uv could not use a prefetched copy (removed or locked by an antivirus
+        // after it was verified): let uv download everything itself (#3411).
+        if (!wheels.size) throw error;
         log(
           `Install from the pre-downloaded wheels failed (${errorSummary(error)}); letting uv download them.`,
         );
-        await writeFile(lockPath, base);
-        try {
-          await sync();
-          return;
-        } catch (retryError) {
-          failure = retryError;
-        }
+        wheels = new Map();
       }
-      const detail = `${(failure as { stderr?: unknown } | null)?.stderr ?? ''}\n${failure instanceof Error ? failure.message : String(failure)}`;
-      const failed = failedDownloadSource(detail);
-      // A mirror that already failed above is not tried again.
-      const untried =
-        (failed?.pypiArchive === true && !mirror) || (failed?.host === torchOrigin && !torchMirror);
-      if (
-        signal.aborted ||
-        !allowOriginMirrorFallback ||
-        !isTransientDownloadFailure(failure) ||
-        /\b(?:HTTP|status(?: code)?)\b[^\n]{0,40}\b(?:401|403)\b|hash mismatch|hashes (?:do|did) not match/i.test(
-          detail,
-        ) ||
-        /invalid peer certificate|certificate[_ ]verify[_ ]failed|unknown ?issuer|unable to get local issuer|certificate (?:has expired|is not yet valid)|hostname mismatch/i.test(
-          detail,
-        ) ||
-        !untried
-      )
-        throw failure;
-      const fallback = mirrorLockUrls(base, AUTO_PYPI_MIRROR, PYTORCH_FILES_MIRROR);
-      if (fallback === base) throw failure;
-      log(
-        `Download failed at ${failed!.host}; retrying the same hash-pinned files from ${new URL(AUTO_PYPI_MIRROR).host}. Finished downloads are kept.`,
-      );
-      pypiHost(new URL(AUTO_PYPI_MIRROR).host, new URL(PYTORCH_FILES_MIRROR).host);
-      await writeFile(lockPath, fallback);
-      signal.throwIfAborted();
-      await sync();
     }
   } finally {
     await writeFile(lockPath, original);
   }
+}
+
+/** A refusal, a wrong file or an untrusted certificate: another server is no answer to those. */
+const UNMIRRORABLE_RE =
+  /\b(?:HTTP|status(?: code)?)\b[^\n]{0,40}\b(?:401|403)\b|hash mismatch|hashes (?:do|did) not match|invalid peer certificate|certificate[_ ]verify[_ ]failed|unknown ?issuer|unable to get local issuer|certificate (?:has expired|is not yet valid)|hostname mismatch/i;
+
+/** Send uv's index lookups to the mirror too, unless the user chose an index. */
+function mirrorIndexEnv(): NodeJS.ProcessEnv {
+  return process.env.UV_INDEX_URL || process.env.UV_DEFAULT_INDEX
+    ? {}
+    : { UV_INDEX_URL: AUTO_PYPI_INDEX };
 }
 
 /** Where verified wheels wait for uv between attempts; outside the replaceable project. */
@@ -2374,6 +2383,7 @@ export async function installRuntime(
     region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
     torchFallbackMirror,
   );
+  let pypiIndex: NodeJS.ProcessEnv = {};
   // A mirror failure falls back to the origin first; only when that also hits a
   // temporary server or network fault does the whole sync repeat.
   await retryTransientDownload(
@@ -2383,7 +2393,11 @@ export async function installRuntime(
       await syncLockedWithMirror(
         project,
         mirror,
-        () => run(uv!, syncArgs, project, env),
+        async (index) => {
+          await run(uv!, syncArgs, project, { ...env, ...index });
+          // The steps after this one need the same index.
+          pypiIndex = index;
+        },
         signal,
         { ...downloads, torchMirror, allowOriginMirrorFallback: region === 'auto' },
         localUrls,
@@ -2395,6 +2409,7 @@ export async function installRuntime(
     downloads.log,
   );
   signal.throwIfAborted();
+  Object.assign(env, pypiIndex);
   // The sync succeeded, so uv has every wheel now: prefetched copies and any
   // resume parts left by a failed segmented fetch only take space.
   await clearPrefetchedWheels(runtimeWheelPrefetchDir(project));

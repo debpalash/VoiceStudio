@@ -208,6 +208,23 @@ def test_download_leaves_a_crawling_source_for_the_mirror(mt, tmp_path, monkeypa
     assert dest.read_bytes() == payload
 
 
+def test_download_notices_a_trickle_before_a_whole_chunk_arrived(mt, tmp_path, monkeypatch):
+    payload = b"0123456789"
+
+    class Trickle(_FakeResponse):
+        def read(self, size=-1):
+            raise AssertionError("waits for a whole chunk, however long that takes")
+
+        def read1(self, size=-1):
+            return super().read1(1)
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_k: Trickle(payload))
+    dest = tmp_path / "x.zip"
+    mt._download("https://github.test/x.zip", str(dest), hashlib.sha256(payload).hexdigest(),
+                 len(payload), op="acquire")
+    assert dest.read_bytes() == payload
+
+
 def test_download_gives_up_with_the_reason_when_nothing_answers(mt, tmp_path, monkeypatch):
     servers = _Servers(b"0123456789", github="blocked", proxy="blocked")
     monkeypatch.setattr("urllib.request.urlopen", servers)

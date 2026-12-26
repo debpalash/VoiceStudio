@@ -61,6 +61,13 @@ const PYPI_SPEED_TIMEOUT_MS = 6_000;
 export const AUTO_PYPI_MIRROR = PYPI_FILES_MIRRORS.china!;
 
 /**
+ * The same mirror's package index. A few locked packages (and the app itself)
+ * are built during setup, and uv fetches their build tools through the index,
+ * not the lock, so mirroring the lock alone still needs files.pythonhosted.org.
+ */
+export const AUTO_PYPI_INDEX = 'https://mirrors.aliyun.com/pypi/simple/';
+
+/**
  * A locked wheel on files.pythonhosted.org big enough to time a
  * {@link PYPI_SPEED_SAMPLE_BYTES} read, or null. The same lock always gives
  * the same wheel, so both hosts serve the same file.
