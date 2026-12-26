@@ -830,7 +830,13 @@ def restore_ytdlp() -> dict:
     with _ytdlp_swap:
         with _lock:
             _ytdlp_run["id"] += 1  # an update still running may no longer install
+            if _ops["ytdlp_update"]["state"] == "running":
+                # Nor report: its state ends here, even if the restore fails below.
+                _ops["ytdlp_update"].update(state="idle", progress=0.0, error=None, version=None)
         if _tool_path_exists(overlay):
             _retry_tool_filesystem(lambda: shutil.rmtree(overlay))
-    _set_op("ytdlp_update", state="idle", progress=0.0, error=None, version=None)
+    # Not over a newer update that started meanwhile.
+    with _lock:
+        if _ops["ytdlp_update"]["state"] != "running":
+            _ops["ytdlp_update"].update(state="idle", progress=0.0, error=None, version=None)
     return _ytdlp_status()

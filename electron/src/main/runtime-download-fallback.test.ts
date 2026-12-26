@@ -130,6 +130,7 @@ it('takes the China region index back out when its mirror fails', async () => {
       if (seen.length === 1) throw new Error('mirror is down');
     },
     new AbortController().signal,
+    { buildTools: async () => ['--no-index'] },
   );
   vi.unstubAllEnvs();
   expect(seen).toEqual([AUTO_PYPI_INDEX, undefined]);
@@ -156,6 +157,25 @@ it('builds with the pinned tools where only the index of PyPI is blocked', async
   );
   vi.unstubAllEnvs();
   expect(seen).toEqual([[], ['--no-index', 'null']]);
+});
+
+it('never lets the China mirror choose build tools when the pinned ones fail', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
+  roots.push(root);
+  await writeFile(join(root, 'uv.lock'), source);
+  vi.stubEnv('UV_DEFAULT_INDEX', '');
+  vi.stubEnv('UV_INDEX_URL', '');
+  const env = runtimeDownloadEnv('china');
+  const sync = vi.fn(async (_index: NodeJS.ProcessEnv, _args: readonly string[]) => undefined);
+  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal, {
+    buildTools: async () => {
+      throw new Error('hash mismatch');
+    },
+  });
+  vi.unstubAllEnvs();
+  const [index, args] = sync.mock.calls[0]!;
+  expect({ ...env, ...index }.UV_DEFAULT_INDEX).toBeUndefined();
+  expect(args).toEqual([]);
 });
 
 it('keeps an index the user chose', async () => {

@@ -830,3 +830,14 @@ def test_restoring_ytdlp_ends_an_update_still_downloading(mt, tmp_path, monkeypa
     state = mt.update_ytdlp(wait=True)
     assert installed == []
     assert (state["state"], state["error"]) == ("idle", None)
+
+
+def test_a_restore_that_fails_does_not_leave_the_update_running(mt, monkeypatch):
+    def locked(_path):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(mt, "_tool_path_exists", locked)
+    mt._set_op("ytdlp_update", state="running")
+    with pytest.raises(PermissionError):
+        mt.restore_ytdlp()
+    assert mt._op_snapshot()["ytdlp_update"]["state"] == "idle"

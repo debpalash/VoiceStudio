@@ -1636,7 +1636,7 @@ export async function syncLockedWithMirror(
       return await buildTools(use.pypi);
     } catch (error) {
       signal.throwIfAborted();
-      log(`Pinned build tools unavailable (${errorSummary(error)}); uv will fetch them.`);
+      log(`Pinned build tools unavailable (${errorSummary(error)}); uv will fetch them from PyPI.`);
       return [];
     }
   };
@@ -1656,7 +1656,9 @@ export async function syncLockedWithMirror(
       await writeFile(lockPath, lockNow());
       signal.throwIfAborted();
       try {
-        await sync(indexEnv(Boolean(use.pypi)), await toolArgs());
+        const tools = await toolArgs();
+        // Without the pinned tools uv picks its own: from PyPI, never from the mirror.
+        await sync(indexEnv(Boolean(use.pypi) && (ownIndex || tools.length > 0)), tools);
         return;
       } catch (error) {
         if (signal.aborted) throw error;
