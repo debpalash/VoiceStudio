@@ -284,6 +284,8 @@ def _split_sentences(
     text = re.sub(r" " + suffixes + r"[.] " + starters, rf" \1.{stop} \2", text)
     text = re.sub(r" " + suffixes + r"[.]", rf" \1{prd}", text)
     text = re.sub(r" " + alphabets + r"[.]", rf" \1{prd}", text)
+    # Arabic titles are single letters too: د. (Dr.), أ.د. (Prof. Dr.).
+    text = re.sub(r"(?<!\w)([\u0621-\u064a])[.]", rf"\1{prd}", text)
 
     # A period right before a lowercase letter or a digit is inside a name
     # ("report.pdf", "www.example.dev", "1.2.3"), not at the end of a sentence.

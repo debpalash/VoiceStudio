@@ -177,3 +177,9 @@ def test_space_at_the_end_of_a_token_is_kept_between_words():
     assert _run_case(tokens) == ["The whole room was silent.", "Nobody answered her."]
     tokens = ["The whole room was silent. Nobody ", "answered her."]
     assert _run_case(tokens) == ["The whole room was silent.", "Nobody answered her."]
+
+
+def test_an_arabic_title_does_not_end_a_sentence():
+    doctor = "\u0642\u0627\u0644 \u0623.\u062f. \u0623\u062d\u0645\u062f \u0646\u0639\u0645 \u0644\u0644\u062c\u0645\u064a\u0639 \u0647\u0646\u0627."
+    after = "\u062b\u0645 \u063a\u0627\u062f\u0631 \u0627\u0644\u0645\u0643\u0627\u0646 \u0645\u0633\u0631\u0639\u0627."
+    assert _run_case([f"{doctor} {after}"]) == [doctor, after]

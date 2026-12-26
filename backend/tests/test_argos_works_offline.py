@@ -32,7 +32,7 @@ class Splitter:
 @pytest.fixture
 def argos(monkeypatch, tmp_path):
     """Fake Argos and Stanza; ``opened`` lists how the splitter was opened."""
-    state = SimpleNamespace(opened=[], on_disk=True, online=True, splits=True)
+    state = SimpleNamespace(opened=[], on_disk=True, online=True, splits=True, sentences=["from the pack"])
 
     class Pipeline:
         def __init__(self, **options):
@@ -49,7 +49,7 @@ def argos(monkeypatch, tmp_path):
         def __call__(self, text):
             if not state.splits:
                 raise RuntimeError(text)
-            return SimpleNamespace(sentences=[SimpleNamespace(text="from the pack")])
+            return SimpleNamespace(sentences=[SimpleNamespace(text=t) for t in state.sentences])
 
     sbd = SimpleNamespace(StanzaSentencizer=type("StanzaSentencizer", (Splitter,), {}))
     settings = SimpleNamespace(device="cpu")
@@ -67,6 +67,23 @@ def test_a_prepared_pack_never_goes_online(argos):
     assert argos.splitter.split_sentences(TEXT) == ["from the pack"]
     assert argos.splitter.split_sentences(TEXT) == ["from the pack"]
     assert argos.opened == [None]
+
+
+@pytest.mark.parametrize("sentences", [
+    # Argos's Arabic splitter returns these as one, and the pack then drops some.
+    ["\u0627\u0646\u062a\u0638\u0631 14 \u062f\u0642\u064a\u0642\u0629.", "\u0647\u0644 \u062a\u0635\u062f\u0642\u061f",
+     "\u0642\u0627\u0644 \u062f. \u0623\u062d\u0645\u062f \u0625\u0646 \u0627\u0644\u0633\u0639\u0631 3.5."],
+    # Urdu, with its own full stop.
+    ["\u0679\u0631\u06cc\u0646 14 \u0645\u0646\u0679\u06d4", "\u06a9\u0644 385 \u0679\u06a9\u0679\u06d4"],
+])
+def test_sentences_the_splitter_left_joined_are_cut(argos, sentences):
+    argos.sentences = [" ".join(sentences)]
+    assert argos.splitter.split_sentences("any") == sentences
+
+
+def test_other_scripts_keep_the_splitters_own_cuts(argos):
+    argos.sentences = ["Wir haben z. B. Karten. Ja."]
+    assert argos.splitter.split_sentences("any") == argos.sentences
 
 
 def test_an_unprepared_pack_is_fetched_once(argos):

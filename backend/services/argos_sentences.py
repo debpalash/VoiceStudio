@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 
@@ -35,6 +36,8 @@ RETRY_AFTER_S = 300.0
 #: version, so that it is not looked for again until that changes.
 _UNKNOWN = "voicestudio-own-rules.txt"
 
+_ARABIC_SCRIPT = re.compile(r"[\u0600-\u06ff]")
+
 _lock = threading.Lock()
 
 
@@ -42,6 +45,15 @@ def _own_rules(text: str) -> list[str]:
     from services.sentence_chunker import _split_sentences
 
     return [sentence for sentence, _, _ in _split_sentences(text, min_sentence_len=1)] or [text]
+
+
+def _recut(sentence: str) -> list[str]:
+    """Cut again what the splitter left joined in Arabic script.
+
+    Its Arabic model returns several sentences as one, and the pack then
+    translates only some of them: speech was missing from the dub with no error.
+    """
+    return _own_rules(sentence) if _ARABIC_SCRIPT.search(sentence) else [sentence]
 
 
 def _open(sentencizer, online: bool):
@@ -157,7 +169,7 @@ def _split(sentencizer, text: str) -> list[str]:
     pipeline = prepare(sentencizer, TRANSLATE_WAIT_S)
     if pipeline is not None:
         try:
-            return [sentence.text for sentence in pipeline(text).sentences]
+            return [part for sentence in pipeline(text).sentences for part in _recut(sentence.text)]
         except Exception as exc:  # noqa: BLE001 - never lose a translation to its splitter
             logger.warning("The Argos sentence splitter failed (%s)", type(exc).__name__)
     return _own_rules(text)
