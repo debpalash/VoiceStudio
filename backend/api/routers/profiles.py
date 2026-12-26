@@ -324,9 +324,8 @@ async def create_profile(
         # A clone needs speech to copy: refuse a reference with no audio
         # stream (a silent screen recording, a video-only WebM) at save time
         # instead of failing every later generation with it.
-        from services.ffmpeg_utils import require_audio_stream
         try:
-            await asyncio.to_thread(require_audio_stream, audio_path)
+            await _require_new_voice_audio(audio_path)
         except BaseException:
             with contextlib.suppress(OSError):
                 os.remove(audio_path)
@@ -538,6 +537,9 @@ _UPLOAD_CHUNK = 1024 * 1024
 _DECODE_TIMEOUT_S = 30.0
 _DECODE_CONCURRENCY = 2
 _DECODE_SEMAPHORE: Optional[asyncio.Semaphore] = None
+# New voices decode in their own slots, so saving many cannot hold up a
+# replacement until its deadline.
+_NEW_VOICE_SEMAPHORE: Optional[asyncio.Semaphore] = None
 # One replacement at a time per profile: overlapping uploads would otherwise
 # read the same previous paths and leave the losing clip unreferenced.
 _replace_locks: "weakref.WeakValueDictionary[str, asyncio.Lock]" = weakref.WeakValueDictionary()
@@ -594,11 +596,18 @@ def _decode_slots() -> asyncio.Semaphore:
     return _DECODE_SEMAPHORE
 
 
-async def _decode_one_second(ffmpeg: str, path: str) -> bool:
+def _new_voice_slots() -> asyncio.Semaphore:
+    global _NEW_VOICE_SEMAPHORE
+    if _NEW_VOICE_SEMAPHORE is None:
+        _NEW_VOICE_SEMAPHORE = asyncio.Semaphore(_DECODE_CONCURRENCY)
+    return _NEW_VOICE_SEMAPHORE
+
+
+async def _decode_one_second(ffmpeg: str, path: str, slots: Optional[asyncio.Semaphore] = None) -> bool:
     """Decode the first second to PCM; the process never outlives this call."""
     from services.ffmpeg_utils import spawn_subprocess
 
-    async with _decode_slots():
+    async with slots or _decode_slots():
         proc = await spawn_subprocess(
             ffmpeg, "-nostdin", "-v", "error", "-i", path, "-map", "0:a:0",
             "-t", "1", "-ac", "1", "-f", "s16le", "pipe:1",
@@ -617,6 +626,50 @@ async def _decode_one_second(ffmpeg: str, path: str) -> bool:
     return proc.returncode == 0 and len(stdout or b"") > 0
 
 
+_UNREADABLE_AUDIO = "That file could not be read as audio. Choose another recording."
+
+
+async def _require_new_voice_audio(path: str) -> None:
+    """Refuse a new voice's recording when nothing can read it, instead of
+    failing every later generation with it.
+
+    Only a decode that ran and found no sound refuses the clip. When FFmpeg is
+    missing, busy or cannot start, nothing can judge a compressed clip, and a new
+    voice replaces nothing, so it is kept.
+    """
+    from services.ffmpeg_utils import find_ffmpeg, refuse_manifest_media, require_audio_stream
+
+    await asyncio.to_thread(refuse_manifest_media, path)  # before anything opens it
+    if await asyncio.to_thread(_sndfile_decodes, path):
+        return
+    ffmpeg = await asyncio.to_thread(find_ffmpeg)
+    decodes = None
+    if ffmpeg:
+        try:
+            decodes = await asyncio.wait_for(
+                _decode_one_second(ffmpeg, path, _new_voice_slots()), _DECODE_TIMEOUT_S)
+        except Exception as exc:  # noqa: BLE001 - not the recording's fault
+            logger.info("Could not check a new voice's recording: %s", type(exc).__name__)
+    if decodes:
+        return
+    await asyncio.to_thread(require_audio_stream, path)  # says so when there is no sound track
+    if decodes is False:
+        raise HTTPException(status_code=422, detail=_UNREADABLE_AUDIO)
+
+
+async def _require_replacement_audio(path: str) -> None:
+    """Refuse a clip that is not proven to decode: it replaces a working one."""
+    from services.ffmpeg_utils import require_audio_stream
+
+    if await _is_decodable_audio(path):
+        return
+    # A video-only WebM decodes to nothing because it has no audio
+    # stream at all, and a playlist is no recording: say that rather than
+    # "could not be read".
+    await asyncio.to_thread(require_audio_stream, path)
+    raise HTTPException(status_code=422, detail=_UNREADABLE_AUDIO)
+
+
 async def _is_decodable_audio(path: str) -> bool:
     """Require a positive decode before a clip replaces a voice's reference.
 
@@ -625,7 +678,14 @@ async def _is_decodable_audio(path: str) -> bool:
     once the replacement commits, so an unverifiable clip is refused rather
     than risk swapping a working voice for one no engine can read.
     """
-    return _sndfile_decodes(path) or await _ffmpeg_decodes(path)
+    from core.failure import InvalidMediaFileError
+    from services.ffmpeg_utils import refuse_manifest_media
+
+    try:  # FFmpeg would follow a playlist's entries to other files
+        await asyncio.to_thread(refuse_manifest_media, path)
+    except InvalidMediaFileError:
+        return False
+    return await asyncio.to_thread(_sndfile_decodes, path) or await _ffmpeg_decodes(path)
 
 
 def _voice_file_referenced(conn, filename: str) -> bool:
@@ -850,15 +910,7 @@ async def replace_profile_audio(
                     status_code=422, detail="The reference recording is empty or too short.",
                 )
             os.replace(tmp_path, new_path)
-            if not await _is_decodable_audio(new_path):
-                # A video-only WebM decodes to nothing because it has no audio
-                # stream at all; say that rather than "could not be read".
-                from services.ffmpeg_utils import require_audio_stream
-                await asyncio.to_thread(require_audio_stream, new_path)
-                raise HTTPException(
-                    status_code=422,
-                    detail="That file could not be read as audio. Choose another recording.",
-                )
+            await _require_replacement_audio(new_path)
             text = (ref_text or "").strip() or await _transcribe_for_caller(new_path, request)
             with db_conn() as conn:
                 # Compare-and-swap on the clip read above, so a writer outside

@@ -101,12 +101,16 @@ def _message(detail: Any) -> str:
     return json.dumps(detail, default=str)
 
 
-def _error_response(exc: StarletteHTTPException) -> JSONResponse:
+def _error_response(exc: StarletteHTTPException, method: str) -> JSONResponse:
     detail = {"status": _status_slug(exc), "message": _message(exc.detail)}
     if isinstance(exc.detail, dict):
         # Keep VoiceStudio's machine fields (e.g. the missing ASR model).
         detail.update({k: v for k, v in exc.detail.items() if k not in detail})
-    return JSONResponse(status_code=exc.status_code, content={"detail": detail},
+    # ElevenLabs' SDKs repeat a 409, and an uploaded file is already read by then:
+    # the second answer ("field required") hid the real reason. A missing model
+    # stays missing, so answer with a status they show at once.
+    status = 400 if exc.status_code == 409 and method == "POST" else exc.status_code
+    return JSONResponse(status_code=status, content={"detail": detail},
                         headers=getattr(exc, "headers", None))
 
 
@@ -121,7 +125,7 @@ class ElevenLabsErrorRoute(APIRoute):
             try:
                 return await handler(request)
             except StarletteHTTPException as exc:
-                return _error_response(exc)
+                return _error_response(exc, request.method)
 
         return route
 
@@ -526,7 +530,8 @@ def _voice_entry(voice_id: str, name: str, category: str, *, language: Optional[
         "fine_tuning": None,
         "available_for_tiers": [],
         "high_quality_base_model_ids": [],
-        "verified_languages": [{"language": language}] if language else [],
+        # The JavaScript library refuses the whole list when model_id is missing.
+        "verified_languages": [{"language": language, "model_id": "eleven_multilingual_v2"}] if language else [],
     }
 
 
@@ -847,7 +852,9 @@ async def _ffmpeg_encode(wav, sr: int, family: str, rate: int, bitrate: int) -> 
     ffmpeg = await asyncio.to_thread(_ffmpeg_or_error, family)
     codec, container = ("libmp3lame", "mp3") if family == "mp3" else ("libopus", "ogg")
     # libopus defaults to VBR, where -b:a is only a target; the format names a bitrate.
-    constant = ["-vbr", "off"] if family == "opus" else []
+    # No ID3 tag on MP3: clients join a stream's pieces into one file, and a
+    # strict decoder stops at a tag in the middle, after the first sentence.
+    constant = ["-vbr", "off"] if family == "opus" else ["-id3v2_version", "0"]
     fd, src = tempfile.mkstemp(suffix=".wav")
     os.close(fd)
     try:
@@ -1258,6 +1265,8 @@ def _label_language(labels: Optional[str]) -> str:
         parsed = json.loads(labels)
     except ValueError:
         raise _error(422, "invalid_labels", "labels must be a JSON object.")
+    if parsed is None:  # what the Python library sends when no labels are given
+        return "Auto"
     if not isinstance(parsed, dict):
         raise _error(422, "invalid_labels", "labels must be a JSON object.")
     language = parsed.get("language")

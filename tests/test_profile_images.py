@@ -1,3 +1,4 @@
+import wave
 import io
 
 import httpx
@@ -5,6 +6,16 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
+
+
+def _wav_bytes() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(2)
+        clip.setframerate(16000)
+        clip.writeframes(b"\x10\x00" * 8000)
+    return buf.getvalue()
 
 
 def portrait_bytes():
@@ -29,7 +40,7 @@ def client(tmp_path, monkeypatch):
 
 def test_portrait_saved_served_replaced_and_deleted(client):
     response = client.post("/profiles", data={"name": "Scarlet"}, files={
-        "ref_audio": ("voice.wav", b"RIFF" + bytes(2000), "audio/wav"),
+        "ref_audio": ("voice.wav", _wav_bytes(), "audio/wav"),
         "image": ("portrait.png", portrait_bytes(), "image/png"),
     })
     assert response.status_code == 200
@@ -48,7 +59,7 @@ def test_portrait_saved_served_replaced_and_deleted(client):
 
 def test_bad_image_does_not_create_partial_profile(client):
     response = client.post("/profiles", data={"name": "Scarlet"}, files={
-        "ref_audio": ("voice.wav", b"RIFF" + bytes(2000), "audio/wav"),
+        "ref_audio": ("voice.wav", _wav_bytes(), "audio/wav"),
         "image": ("portrait.png", b"not an image", "image/png"),
     })
     assert response.status_code == 422
