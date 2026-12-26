@@ -536,6 +536,28 @@ _VOICE_MISSING = (
 )
 
 
+class _SavedVoiceDeleted(Exception):
+    """The saved voice of a line went away after the dub started."""
+
+
+def _voice_missing_refusal() -> HTTPException:
+    return HTTPException(status_code=422, detail={
+        "code": "dub_voice_missing", "message": _VOICE_MISSING,
+    })
+
+
+def _voice_missing_frame(rows) -> str:
+    """The stream's refusal for ``(index, segment id)`` lines with a deleted voice."""
+    issues = [{"segment": index, "cue": index + 1, "segment_id": str(sid),
+               "code": "dub_voice_missing"} for index, sid in rows]
+    detail = {
+        "type": "error", "error_code": "dub_voice_missing",
+        "segment": issues[0]["segment"], "segment_id": issues[0]["segment_id"],
+        "issues": issues, "error": _VOICE_MISSING,
+    }
+    return f"data: {json.dumps(detail)}\n\n"
+
+
 def _deleted_voices(profile_ids) -> set[str]:
     """The saved voices among ``profile_ids`` that are no longer in the library.
 
@@ -1510,7 +1532,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
 
         # A line about to be spoken with a deleted voice would get the engine's
         # default one. Lines that keep their saved audio do not need the voice.
-        voice_gone: dict[int, dict] = {}
+        voice_gone: dict[int, str] = {}
         if voice_match != "source_slice":
             unspoken = [
                 (index, seg_ids[index] if index < len(seg_ids) else f"seg_{index}", segment)
@@ -1521,19 +1543,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             unspoken = [row for row in unspoken if regen_only is None or row[1] in regen_only]
             deleted = await asyncio.to_thread(
                 _deleted_voices, {segment.profile_id for _, _, segment in unspoken})
-            voice_gone = {
-                index: {"segment": index, "cue": index + 1, "segment_id": str(sid),
-                        "code": "dub_voice_missing"}
-                for index, sid, segment in unspoken if segment.profile_id in deleted
-            }
+            voice_gone = {index: sid for index, sid, segment in unspoken
+                          if segment.profile_id in deleted}
         if voice_gone and not planning:
-            failures = list(voice_gone.values())
-            detail = {
-                "type": "error", "error_code": "dub_voice_missing",
-                "segment": failures[0]["segment"], "segment_id": failures[0]["segment_id"],
-                "issues": failures, "error": _VOICE_MISSING,
-            }
-            yield f"data: {json.dumps(detail)}\n\n"
+            yield _voice_missing_frame(voice_gone.items())
             return
 
         # Manifest: stable segment id per current index. Per-segment WAVs are
@@ -2149,6 +2162,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                                 (profile_id,),
                             ).fetchone()
                     row = _profile_row_cache[profile_id]
+                    if row is None and not planning:
+                        raise _SavedVoiceDeleted
                     if row:
                         if row["is_locked"] and row["locked_audio_path"]:
                             ref_audio = contained_join(VOICES_DIR, row["locked_audio_path"])
@@ -2170,6 +2185,11 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                             except (KeyError, IndexError):
                                 _vd = None
                             instruct_str = heal_design_instruct(row["instruct"], _vd)
+                    # Deleting a voice removes its recording too, so a row read
+                    # earlier in this dub may name a file that is gone.
+                    if (ref_audio and not planning and not os.path.exists(ref_audio)
+                            and _deleted_voices({profile_id})):
+                        raise _SavedVoiceDeleted
 
                 if used_seed is not None and not prepare_only:
                     torch.manual_seed(used_seed)
@@ -2953,6 +2973,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 except Exception:  # noqa: BLE001
                     pass
                 _release_audio_tensors()
+            except _SavedVoiceDeleted:
+                yield _voice_missing_frame([(i, seg_id)])
+                return
             except Exception as e:
                 if (isinstance(e, TimeoutError) and hasattr(e, "retry_after")
                         and task_manager.is_cancelled(task_id)):
@@ -3563,9 +3586,7 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
         req.voice_match != "source_slice" and spoken_text.strip()
         and await asyncio.to_thread(_deleted_voices, {req.profile_id})
     ):
-        raise HTTPException(status_code=422, detail={
-            "code": "dub_voice_missing", "message": _VOICE_MISSING,
-        })
+        raise _voice_missing_refusal()
 
     own_ref = None
 
@@ -3603,6 +3624,8 @@ async def preview_segment(job_id: str, req: SegmentPreviewRequest):
                 row = conn.execute(
                     "SELECT * FROM voice_profiles WHERE id=?", (pid,)
                 ).fetchone()
+            if row is None:  # deleted while this waited for its turn
+                raise _voice_missing_refusal()
             if row:
                 if row["is_locked"] and row["locked_audio_path"]:
                     ref_audio = contained_join(VOICES_DIR, row["locked_audio_path"])

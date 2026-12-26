@@ -2936,6 +2936,7 @@ it('shows usable source-slice lines as ready and each line without a clip as an 
 });
 
 it('marks every line whose saved voice was deleted until another voice is chosen', async () => {
+  const { dubSegmentIssues } = await import('./dub-issue-state');
   const segments = [
     { id: 'a', start: 0, end: 4, text: 'One', profile_id: 'gone' },
     { id: 'b', start: 4, end: 8, text: 'Two', profile_id: 'gone' },

@@ -303,7 +303,7 @@ def prepare_samples(
         if not isinstance(text, str) or not text.strip():
             problems.append((label, 'it has no "text"'))
             continue
-        if ref_audio and not os.path.isfile(ref_audio):
+        if ref_audio and not (isinstance(ref_audio, str) and os.path.isfile(ref_audio)):
             problems.append((label, f"reference audio not found: {ref_audio}"))
             continue
         sample = (

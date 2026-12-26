@@ -94,6 +94,7 @@ def test_bad_lines_are_named_and_the_others_are_still_made(batch, capsys):
     code, made = batch.run(
         {"id": "good", "text": "Hello.", **batch.ref},
         {"id": "lost", "text": "Hello.", "ref_audio": "nope.wav", "ref_text": "x"},
+        {"id": "odd", "text": "Hello.", "ref_audio": ["ref.wav"], "ref_text": "x"},
         {"id": "loud", "text": "boom", **batch.ref},
         {"id": "good", "text": "Again.", **batch.ref},
         {"id": "empty", "text": " "},
@@ -105,8 +106,8 @@ def test_bad_lines_are_named_and_the_others_are_still_made(batch, capsys):
     said = capsys.readouterr().err
     for part in ("lost: reference audio not found: nope.wav", "loud: cannot say boom",
                  "good: its \"id\" is used more than once", "empty: it has no \"text\"",
-                 "entry 6: it has no \"id\"", "a line of the list: not a valid JSON object",
-                 "1 made, 7 failed."):
+                 "odd: reference audio not found", "entry 7: it has no \"id\"", "a line of the list: not a valid JSON object",
+                 "1 made, 8 failed."):
         assert part in said, part
 
 

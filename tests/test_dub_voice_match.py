@@ -1389,6 +1389,32 @@ def test_a_deleted_voice_stops_the_dub_before_any_speech(patched_generate, saved
     assert model.job["dubbed_tracks"] == {}
 
 
+def test_a_voice_deleted_during_the_dub_never_becomes_the_default(
+    patched_generate, saved_voices, monkeypatch, tmp_path,
+):
+    """Its later lines stop the dub, whether or not the voice was already in use."""
+    original = _RefCapturingModel.generate
+
+    def generate(self, *args, **kwargs):
+        out = original(self, *args, **kwargs)
+        saved_voices.execute("DELETE FROM voice_profiles")
+        (tmp_path / "voices" / "kept.wav").unlink(missing_ok=True)
+        return out
+
+    monkeypatch.setattr(_RefCapturingModel, "generate", generate)
+    for first in ("auto-seg:0", "kept"):
+        saved_voices.execute("DELETE FROM voice_profiles")
+        saved_voices.execute("INSERT INTO voice_profiles VALUES "
+                             "('kept', 'clone', '', 0, NULL, 'kept.wav', 'hi', 1, '{}')")
+        _write_source_slice(tmp_path / "voices" / "kept.wav")
+        model = patched_generate(_HEURISTIC_JOB, _voice_body(first, "kept", "kept", "kept"))
+        assert len(model.refs) == 1, first
+        [error] = _events(model, "error")
+        assert error["error_code"] == "dub_voice_missing"
+        assert [issue["cue"] for issue in error["issues"]] == [2]
+        assert not _events(model, "done")
+
+
 def test_a_deleted_voice_on_a_line_without_words_does_not_matter(patched_generate, saved_voices):
     body = _voice_body("kept", "gone", "kept", "kept")
     body["segments"][1]["text"] = ""
