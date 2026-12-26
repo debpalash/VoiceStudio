@@ -545,6 +545,25 @@ def test_a_reviewed_source_needs_no_git(monkeypatch, tmp_path, pinned):
     assert si._job_step(job, "fetch_source")["detail"] == "source tarball"
 
 
+@pytest.mark.parametrize("answer", [
+    _tarball()[:20], b"not an archive", httpx.ConnectError("refused"), _other_tarball(),
+], ids=["truncated", "not-an-archive", "blocked", "wrong-files"])
+def test_git_is_tried_when_no_server_delivers_the_archive(monkeypatch, pinned, answer):
+    spec = dataclasses.replace(_spec(), tarball_url=_PINNED, repo_url="https://github.com/example/fake.git")
+    _stream(monkeypatch, [answer])
+    monkeypatch.setattr(si.shutil, "which", lambda _name: "/usr/bin/git")
+
+    def git(_job, argv, **_kw):
+        si.managed_checkout(spec).mkdir(parents=True, exist_ok=True)
+        (si.managed_checkout(spec) / "pyproject.toml").write_text("[project]\n")
+        return 0
+
+    monkeypatch.setattr(si, "_run_logged", git)
+    job = si._new_job(spec.engine_id)
+    si._step_fetch_source(spec, job)
+    assert si._job_step(job, "fetch_source")["detail"] == "git clone"
+
+
 def test_an_unreviewed_source_has_no_second_server(monkeypatch, tmp_path):
     calls = _stream(monkeypatch, [httpx.ConnectError("refused")])
     with pytest.raises(si._StepError):

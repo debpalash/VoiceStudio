@@ -2483,7 +2483,7 @@ def _download_and_extract(job: dict, url: str, dest: Path, work_root: Path, env_
                     _log(job, f"Source download from {host} failed ({type(exc).__name__}); trying another server …")
         assert failure is not None  # every other way out of the round returned or raised
         if attempt == _DOWNLOAD_ATTEMPTS:
-            if not isinstance(failure, (httpx.TransportError, httpx.HTTPStatusError)):
+            if isinstance(failure, PermissionError):
                 raise failure
             raise _StepError(
                 f"Could not download the source from {urlsplit(url).hostname}: "
