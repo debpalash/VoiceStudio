@@ -62,6 +62,19 @@ def _log(msg: str):
     print(msg, file=sys.stderr, flush=True)
 
 
+def _reason(data: bytes) -> str:
+    """The sentence inside the app's JSON error, or the start of whatever it sent."""
+    text = data.decode(errors="replace")
+    try:
+        found = json.loads(text)
+        for key in ("error", "detail", "message"):
+            if isinstance(found, dict) and found.get(key):
+                found = found[key]
+        return found if isinstance(found, str) else text[:400]
+    except ValueError:
+        return text[:400]
+
+
 def _post(api: str, path: str, body=None, files=None):
     """Minimal JSON/multipart POST. Avoids adding requests as a CLI dep."""
     conn, target = _connection(api, path)
@@ -89,7 +102,7 @@ def _post(api: str, path: str, body=None, files=None):
     r = conn.getresponse()
     data = r.read()
     if r.status >= 400:
-        raise RuntimeError(f"POST {path} → {r.status}: {data.decode(errors='replace')[:400]}")
+        raise RuntimeError(f"POST {path} → {r.status}: {_reason(data)}")
     if r.getheader("Content-Type", "").startswith("application/json"):
         return json.loads(data)
     return data
@@ -101,7 +114,7 @@ def _get(api: str, path: str):
     r = conn.getresponse()
     data = r.read()
     if r.status >= 400:
-        raise RuntimeError(f"GET {path} → {r.status}: {data.decode(errors='replace')[:400]}")
+        raise RuntimeError(f"GET {path} → {r.status}: {_reason(data)}")
     return json.loads(data) if r.getheader("Content-Type", "").startswith("application/json") else data
 
 

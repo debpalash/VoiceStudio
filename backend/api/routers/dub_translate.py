@@ -536,8 +536,14 @@ async def _translate_dub(req: TranslateRequest):
             return await start()
 
     try:
-        provider = (req.provider if req.provider else os.environ.get("TRANSLATE_PROVIDER", "google")).lower()
+        from core import prefs
         from services import translation_engines
+
+        # Unnamed means the one chosen in Settings, as in batch dubbing. Never an
+        # online service nobody picked: the text would leave the computer.
+        provider = (
+            req.provider or os.environ.get("TRANSLATE_PROVIDER") or prefs.get("translation_backend", "argos")
+        ).lower()
 
         if not translation_engines.get_engine(provider):
             return JSONResponse(

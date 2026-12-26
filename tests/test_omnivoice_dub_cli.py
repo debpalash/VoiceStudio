@@ -225,3 +225,13 @@ def test_a_problem_is_said_in_one_line(dub, monkeypatch, tmp_path, capfd, error,
     assert dub.main([str(video), "--target", "es"]) == 1
     err = "".join(capfd.readouterr())
     assert said in err and "Traceback" not in err
+
+
+@pytest.mark.parametrize("sent, said", [
+    (b'{"error": "Install a translator."}', "Install a translator."),
+    (b'{"detail": {"code": "x", "message": "Too long."}}', "Too long."),
+    (b'{"detail": [{"loc": ["body"]}]}', '{"detail": [{"loc": ["body"]}]}'),
+    (b"Bad gateway", "Bad gateway"),
+])
+def test_an_error_from_the_app_is_shown_as_its_sentence(dub, sent, said):
+    assert dub._reason(sent) == said
