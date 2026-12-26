@@ -187,7 +187,7 @@ def test_the_translator_is_told_which_job_so_it_knows_the_source_language(run):
 @pytest.mark.parametrize("speech, said", [
     ([{"type": "progress", "current": 0}, {"type": "error", "segment": 1, "error": "no memory"}], "at line 2: no memory"),
     ([{"type": "error", "reason": "disk full"}], "stopped: disk full"),
-    ([{"type": "progress", "current": 1}], "before the dub was finished"),
+    ([{"type": "progress", "current": 1}], "did not confirm that the dub was finished"),
 ])
 def test_a_dub_that_failed_is_not_reported_as_complete(run, capfd, speech, said):
     assert run(_ROWS, speech=speech)[0] == 1

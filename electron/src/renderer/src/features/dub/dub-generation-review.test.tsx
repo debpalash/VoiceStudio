@@ -83,6 +83,44 @@ it('still generates the usable lines when some have no source clip', async () =>
   expect(start.hasAttribute('disabled')).toBe(false);
 });
 
+it('stops and lists the lines whose saved voice was deleted', async () => {
+  vi.mocked(apiJson).mockResolvedValueOnce({
+    total: 2,
+    reuse: 0,
+    synthesize: 1,
+    silence: 0,
+    forced: 0,
+    issues: [{ segment_id: 'b', code: 'dub_voice_missing', cue: 2 }],
+  });
+  const onFix = vi.fn();
+  render(<DubGenerationReview {...props} onFix={onFix} />);
+  expect((await screen.findByRole('alert')).textContent).toContain('dub.voice_deleted');
+  expect(screen.queryByText('dub.issues_hint')).toBeNull();
+  expect(
+    screen.getByRole('button', { name: /dub.flow_generate_count/ }).hasAttribute('disabled'),
+  ).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'dub.issue_locate' }));
+  expect(onFix).toHaveBeenCalledWith('b');
+});
+
+it('names a deleted voice and the other blocker together', async () => {
+  vi.mocked(apiJson).mockResolvedValueOnce({
+    total: 2,
+    reuse: 1,
+    synthesize: 0,
+    silence: 0,
+    forced: 0,
+    issues: [
+      { segment_id: 'a', code: 'dub_voice_missing', cue: 1 },
+      { segment_id: 'b', code: 'dub_speech_missing', cue: 2 },
+    ],
+  });
+  render(<DubGenerationReview {...props} />);
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toContain('dub.voice_deleted');
+  expect(alert.textContent).toContain('dub.issues_hint');
+});
+
 it('locates the issue that blocks generation, not an earlier missing clip', async () => {
   vi.mocked(apiJson).mockResolvedValueOnce({
     total: 2,

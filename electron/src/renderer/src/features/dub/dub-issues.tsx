@@ -7,6 +7,9 @@ import { dubSegmentIssues } from './dub-issue-state';
 import { formatTimestamp } from '@shared/utils/timeFormat';
 const formatSegmentTime = (seconds: number) => formatTimestamp(seconds, { decimals: 3 });
 
+/** These need an edit first: regenerating the line unchanged would fail again. */
+const canRegenerate = (kind: string) => !['short', 'source_slice', 'voice_missing'].includes(kind);
+
 export function DubIssuesPanel({
   session,
   disabled,
@@ -30,7 +33,7 @@ export function DubIssuesPanel({
   const blockerId = useId();
   const issues = dubSegmentIssues(session);
   const blocking = issues.some((issue) => issue.severity === 'error');
-  const showRegenerationBlocker = onRegenerate && regenerationBlocked && issues.some((issue) => issue.kind !== 'short' && issue.kind !== 'source_slice');
+  const showRegenerationBlocker = onRegenerate && regenerationBlocked && issues.some((issue) => canRegenerate(issue.kind));
   if (!issues.length) return null;
   return (
     <section
@@ -99,7 +102,7 @@ export function DubIssuesPanel({
                   {t('player.play')}
                 </Button>
               )}
-              {onRegenerate && kind !== 'short' && kind !== 'source_slice' && (
+              {onRegenerate && canRegenerate(kind) && (
                 <Button
                   size="xs"
                   variant="outline"
