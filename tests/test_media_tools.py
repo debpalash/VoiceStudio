@@ -37,6 +37,7 @@ def mt(monkeypatch, tmp_path):
     for op in mt_mod._ops.values():
         op.update(state="idle", progress=0.0, error=None)
     mt_mod._version_cache.clear()
+    monkeypatch.setattr(mt_mod, "_RETRY_PAUSE_S", 0.0)
     # Never let a test inherit a real user override.
     _OVERRIDE_KEYS = ("FFMPEG_PATH", "FFPROBE_PATH", "OMNIVOICE_FFPROBE_PATH")
     for key in _OVERRIDE_KEYS:
@@ -140,6 +141,111 @@ def test_download_rejects_size_mismatch(mt, tmp_path):
         with pytest.raises(RuntimeError, match="size"):
             mt._download("https://example.test/x.zip", str(tmp_path / "x.zip"),
                          hashlib.sha256(payload).hexdigest(), 9999, op="acquire")
+
+
+class _Servers:
+    """Hosts with a behaviour each; answers Range requests like GitHub does."""
+
+    def __init__(self, payload: bytes, **behaviour):
+        self.payload, self.behaviour, self.calls = payload, behaviour, []
+
+    def __call__(self, request, timeout=None):
+        from urllib.error import URLError
+
+        host = request.full_url.split("/")[2].split(".")[0]
+        start = int((request.get_header("Range") or "bytes=0-")[6:-1])
+        self.calls.append((host, start))
+        step = self.behaviour[host]
+        step = step.pop(0) if isinstance(step, list) else step
+        if step == "blocked":
+            raise URLError("connection refused")
+        if step == "sign-in page":
+            return _FakeResponse(b"<html>please sign in</html>")
+        body = b"x" * len(self.payload) if step in ("other file", "other half") else self.payload
+        if step == "other half":
+            step = 4
+        response = _FakeResponse(body[start:])
+        response.status = 206 if start else 200
+        if isinstance(step, int):  # drops after this many bytes
+            response = _FakeResponse(body[start:start + step])
+            response.status, response.headers = 206 if start else 200, {
+                "Content-Length": str(len(body) - start)}
+        return response
+
+
+@pytest.mark.parametrize(("behaviour", "calls"), [
+    # Blocked, or answered by a sign-in page: the mirror delivers at once.
+    ({"github": "blocked", "proxy": "ok"}, [("github", 0), ("proxy", 0)]),
+    ({"github": "sign-in page", "proxy": "ok"}, [("github", 0), ("proxy", 0)]),
+    ({"github": "other file", "proxy": "ok"}, [("github", 0), ("proxy", 0)]),
+    # Dropped half way: the next source goes on from there.
+    ({"github": 4, "proxy": "ok"}, [("github", 0), ("proxy", 4)]),
+    # The first half was not the pinned file: the mirror sends all of it at once.
+    ({"github": "other half", "proxy": "ok"}, [("github", 0), ("proxy", 4), ("proxy", 0)]),
+    # Only one source works, and it keeps dropping.
+    ({"github": [4, 3, "ok"], "proxy": "blocked"},
+     [("github", 0), ("proxy", 4), ("github", 4), ("proxy", 7), ("github", 7)]),
+])
+def test_download_gets_through_a_bad_network(mt, tmp_path, monkeypatch, behaviour, calls):
+    payload = b"0123456789"
+    servers = _Servers(payload, **behaviour)
+    monkeypatch.setattr("urllib.request.urlopen", servers)
+    dest = tmp_path / "x.zip"
+    mt._download("https://github.test/x.zip", str(dest), hashlib.sha256(payload).hexdigest(),
+                 len(payload), op="acquire", mirrors=("https://proxy.test/x.zip",))
+    assert dest.read_bytes() == payload
+    assert servers.calls == calls
+
+
+def test_download_leaves_a_crawling_source_for_the_mirror(mt, tmp_path, monkeypatch):
+    payload = b"0123456789"
+    servers = _Servers(payload, github="ok", proxy="ok")
+    monkeypatch.setattr("urllib.request.urlopen", servers)
+    monkeypatch.setattr(mt, "_CHUNK", 1)
+    monkeypatch.setattr(mt, "_SLOW_WINDOW_S", 0.0)
+    monkeypatch.setattr(mt, "_MIN_BYTES_PER_S", float("inf"))
+    dest = tmp_path / "x.zip"
+    mt._download("https://github.test/x.zip", str(dest), hashlib.sha256(payload).hexdigest(),
+                 len(payload), op="acquire", mirrors=("https://proxy.test/x.zip",))
+    # The last source left is never dropped for being slow.
+    assert servers.calls == [("github", 0), ("proxy", 1)]
+    assert dest.read_bytes() == payload
+
+
+def test_download_notices_a_trickle_before_a_whole_chunk_arrived(mt, tmp_path, monkeypatch):
+    payload = b"0123456789"
+
+    class Trickle(_FakeResponse):
+        def read(self, size=-1):
+            raise AssertionError("waits for a whole chunk, however long that takes")
+
+        def read1(self, size=-1):
+            return super().read1(1)
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_k: Trickle(payload))
+    dest = tmp_path / "x.zip"
+    mt._download("https://github.test/x.zip", str(dest), hashlib.sha256(payload).hexdigest(),
+                 len(payload), op="acquire")
+    assert dest.read_bytes() == payload
+
+
+def test_download_gives_up_with_the_reason_when_nothing_answers(mt, tmp_path, monkeypatch):
+    servers = _Servers(b"0123456789", github="blocked", proxy="blocked")
+    monkeypatch.setattr("urllib.request.urlopen", servers)
+    with pytest.raises(OSError, match="refused"):
+        mt._download("https://github.test/x.zip", str(tmp_path / "x.zip"), "0" * 64, 10,
+                     op="acquire", mirrors=("https://proxy.test/x.zip",))
+    assert len(servers.calls) == 2 * mt._DOWNLOAD_ROUNDS
+
+
+def test_the_pinned_media_tools_have_a_second_source(mt, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(mt, "_download", lambda url, *_a, mirrors=(), **_k: seen.update(
+        url=url, mirrors=mirrors) or (_ for _ in ()).throw(OSError("stop here")))
+    with pytest.raises(OSError, match="stop here"):
+        mt._do_acquire()
+    assert seen["url"].startswith("https://github.com/")
+    assert seen["mirrors"] == ("https://gh-proxy.com/" + seen["url"],)
 
 
 def test_download_refuses_plain_http(mt, tmp_path):
@@ -690,3 +796,48 @@ def test_restore_ytdlp_propagates_overlay_stat_denial(mt, monkeypatch):
     with pytest.raises(PermissionError, match='overlay access denied'):
         mt.restore_ytdlp()
     assert mt._ops['ytdlp_update']['version'] == '2099.01.01'
+
+
+def test_download_stops_a_source_that_sends_more_than_the_pinned_size(mt, tmp_path, monkeypatch):
+    class Endless(_FakeResponse):
+        headers: dict = {}
+        sent = 0
+
+        def read1(self, size=-1):
+            Endless.sent += 1
+            return b"x" * 8
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_k: Endless(b""))
+    dest = tmp_path / "x.zip"
+    with pytest.raises(RuntimeError, match="size mismatch"):
+        mt._download("https://github.test/x.zip", str(dest), "0" * 64, 20, op="acquire")
+    assert Endless.sent == 3
+    assert dest.stat().st_size <= 20
+
+
+def test_restoring_ytdlp_ends_an_update_still_downloading(mt, tmp_path, monkeypatch):
+    installed = []
+    monkeypatch.setattr(mt, "_fetch_pypi_ytdlp", lambda: ("2099.1.1", "https://pypi.test/y.whl", "0" * 64))
+    monkeypatch.setattr(mt, "_install_staged_directory", lambda *_a: installed.append(True))
+    monkeypatch.setattr(mt, "_read_ytdlp_version", lambda _path: "2099.1.1")
+
+    def download(_url, dest, *_a, **_k):
+        with zipfile.ZipFile(dest, "w") as zf:
+            zf.writestr("yt_dlp/version.py", "__version__ = '2099.1.1'")
+        mt.restore_ytdlp()  # the user goes back while the wheel is arriving
+
+    monkeypatch.setattr(mt, "_download", download)
+    state = mt.update_ytdlp(wait=True)
+    assert installed == []
+    assert (state["state"], state["error"]) == ("idle", None)
+
+
+def test_a_restore_that_fails_does_not_leave_the_update_running(mt, monkeypatch):
+    def locked(_path):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(mt, "_tool_path_exists", locked)
+    mt._set_op("ytdlp_update", state="running")
+    with pytest.raises(PermissionError):
+        mt.restore_ytdlp()
+    assert mt._op_snapshot()["ytdlp_update"]["state"] == "idle"

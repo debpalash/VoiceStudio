@@ -6,11 +6,16 @@ import {
   AUTO_PYPI_MIRROR,
   PYPI_FILES_ORIGIN,
   PYPI_SPEED_SAMPLE_BYTES,
+  PYTORCH_FILES_MIRROR,
+  PYTORCH_FILES_ORIGIN,
   mirrorLockUrls,
   normalizeLockHosts,
   pypiFilesHost,
   pypiFilesMirror,
+  pytorchFilesMirror,
+  pytorchMirrorUrl,
   raceAutoPypiMirror,
+  raceAutoPytorchMirror,
   speedSampleUrl,
   timeSample,
 } from './pypi-mirror';
@@ -61,6 +66,53 @@ describe('regional PyPI file mirror for the locked install (#3444)', () => {
   it('normalizes a mirrored lock back to the original', () => {
     expect(normalizeLockHosts(mirrored)).toBe(LOCK);
     expect(normalizeLockHosts(LOCK)).toBe(LOCK);
+  });
+});
+
+describe('PyTorch wheel mirror', () => {
+  it('moves every PyTorch wheel, changes no hash, and turns back exactly', () => {
+    const mirrored = mirrorLockUrls(LOCK, null, PYTORCH_FILES_MIRROR);
+    expect(urls(LOCK).some((url) => url.startsWith(PYTORCH_FILES_ORIGIN))).toBe(true);
+    expect(urls(mirrored).some((url) => url.includes('pytorch.org'))).toBe(false);
+    expect(urls(mirrored).some((url) => url.startsWith(PYPI_FILES_ORIGIN))).toBe(true);
+    expect(hashes(mirrored)).toEqual(hashes(LOCK));
+    expect(normalizeLockHosts(mirrored)).toBe(LOCK);
+    expect(normalizeLockHosts(mirrorLockUrls(LOCK, AUTO_PYPI_MIRROR, PYTORCH_FILES_MIRROR))).toBe(
+      LOCK,
+    );
+  });
+
+  it('offers only what the mirror carries, for the region that has one', () => {
+    expect(pytorchMirrorUrl('https://download.pytorch.org/whl/cu126/a.whl')).toBe(
+      `${PYTORCH_FILES_MIRROR}cu126/a.whl`,
+    );
+    for (const url of [
+      'https://download.pytorch.org/whl/rocm7.1/a.whl',
+      'https://download.pytorch.org/whl/cpu/torch/',
+      'https://download.pytorch.org.example/whl/cpu/a.whl',
+      `${PYPI_FILES_ORIGIN}aa/a.whl`,
+    ])
+      expect(pytorchMirrorUrl(url)).toBeNull();
+    expect(pytorchFilesMirror('china')).toBe(PYTORCH_FILES_MIRROR);
+    for (const region of ['auto', 'global', 'russia', 'restricted'])
+      expect(pytorchFilesMirror(region)).toBeNull();
+  });
+
+  it.each([
+    [null, 500, PYTORCH_FILES_MIRROR],
+    [5_000, 500, PYTORCH_FILES_MIRROR],
+    [500, 450, null],
+    [500, null, null],
+    [null, null, null],
+  ])('origin %s ms, mirror %s ms picks %s', async (origin, mirror, picked) => {
+    const seen: string[] = [];
+    const race = await raceAutoPytorchMirror(LOCK, new AbortController().signal, async (url) => {
+      seen.push(url);
+      return url.startsWith(PYTORCH_FILES_MIRROR) ? mirror : origin;
+    });
+    expect(race.mirror).toBe(picked);
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toBe(pytorchMirrorUrl(seen[0]!));
   });
 });
 

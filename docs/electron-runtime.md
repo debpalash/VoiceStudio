@@ -134,7 +134,7 @@ Simple WinINET bypass hosts and `*.domain` suffix rules are retained. Numeric pr
 rules such as `10.*` or `192.168.*` become CIDR blocks (`10.0.0.0/8`,
 `192.168.0.0/16`) and also bypass IP-literal download targets inside them, so the
 default list Clash and v2rayN write works. `<local>` keeps the dotless hosts of
-configured download endpoints (`UV_INDEX_URL`, `UV_PYTHON_INSTALL_MIRROR`,
+configured download endpoints (`UV_DEFAULT_INDEX`, `UV_INDEX_URL`, `UV_PYTHON_INSTALL_MIRROR`,
 `HF_ENDPOINT` and similar) direct; the pinned public hosts never need it. Other
 Windows-only bypass patterns (for example `172.1?.*` or a prefix with an octet above
 255) stop setup with localized proxy configuration guidance before uv runs; dropping

@@ -82,7 +82,7 @@ The runtime folder is on a drive mounted with `noexec`. Choose a folder on anoth
 
 ### `RUNTIME_DOWNLOAD_STALLED`
 
-A runtime download received no data for a long time. The multi-connection pre-download of large wheels moves to the other PyPI source (the regional mirror or files.pythonhosted.org, when the download region allows one) if a wheel arrives at under 50 KB/s for 60 seconds, and gives up and leaves the rest to uv when the last source is that slow too or sends nothing for 60 seconds; which then downloads them (and shows the stall below if it also gets no data). Setup stops a download that gets no data for 2 minutes, and repeats the install up to twice by itself after a stall or a temporary server error (such as 504 Gateway Timeout) before it shows this. Retry keeps finished packages and resumes large multi-connection downloads, including the separate PyTorch download for CPU, ROCm and older NVIDIA (cu126) setups; other partial downloads start again. Try another network, turn off your VPN or choose another download region.
+A runtime download received no data for a long time. The multi-connection pre-download of large wheels moves to the other source (the regional mirror, or PyPI's or PyTorch's own server, when the download region allows one) if a wheel arrives at under 50 KB/s for 60 seconds or the server refuses every connection, and gives up and leaves the rest to uv when the last source is that slow too or sends nothing for 60 seconds; which then downloads them (and shows the stall below if it also gets no data). Setup stops a download that gets no data for 2 minutes, and repeats the install up to twice by itself after a stall or a temporary server error (such as 504 Gateway Timeout) before it shows this. Retry keeps finished packages and resumes large multi-connection downloads, including the separate PyTorch download for CPU, ROCm and older NVIDIA (cu126) setups; other partial downloads start again. Try another network, turn off your VPN or choose another download region.
 
 Engine installs from Model Catalogue have the same guard: when a package download makes no progress (under 50 KB/s and no new output) for 2 minutes, the install stops it and tries once more — from PyPI if you set a mirror with `UV_INDEX_URL` or `UV_DEFAULT_INDEX` (the retry also drops that mirror from `UV_INDEX`, `UV_EXTRA_INDEX_URL` and `UV_FIND_LINKS`), otherwise from the same source over new connections. If that stalls too, the install fails with an error naming the package and the hosts it was downloading from. Packages that finished downloading are kept for the next attempt. Only the install's own downloads count as progress, so another engine installing at the same time cannot hide a stall; a download whose progress the install cannot see is left to the step's one-hour limit instead of being stopped.
 
@@ -792,8 +792,11 @@ won't launch.
 build (`torch` + `torchaudio`) from PyTorch's own index. That CUDA wheel is
 large (~2.5 GB), so a flaky or restricted network drops it partway. This is a
 download/network problem, **not** a bug in VoiceStudio. The install fetches the
-exact URLs pinned in `uv.lock`, so neither a PyPI mirror (`UV_DEFAULT_INDEX`)
-nor the **China** download region redirects it: PyTorch's index has no mirror.
+exact files pinned in `uv.lock`, so a PyPI mirror setting (`UV_DEFAULT_INDEX`)
+does not redirect it. Setup has its own second source: with **Auto-detect**, it
+moves to the Aliyun mirror (`mirrors.aliyun.com`) when PyTorch's server is
+blocked, very slow or clearly slower; **China** starts there. Every file is
+still checked against its pinned hash.
 
 **Fix, in order:**
 
@@ -1437,8 +1440,8 @@ fail:
 3. **In China, keep Auto-detect or pick the China download region** under
    **Options** on the setup screen. Auto-detect uses the Aliyun mirror when a quick speed check
    finds it faster; China always uses it. Packaged setup then downloads the PyPI wheels pinned in `uv.lock` from the Aliyun
-   PyPI mirror (`mirrors.aliyun.com`). PyTorch wheels still come from
-   `download-r2.pytorch.org`.
+   PyPI mirror (`mirrors.aliyun.com`), and the CPU and CUDA PyTorch wheels from
+   the same host. Linux ROCm wheels still come from `download.pytorch.org`.
 4. **Use a VPN or proxy for the dependency install.** The install downloads
    the exact wheel URLs pinned in `uv.lock`, so a PyPI mirror setting
    (`UV_DEFAULT_INDEX`, `UV_INDEX_URL`) does **not** redirect it. Packaged
@@ -1536,12 +1539,14 @@ against the hash pinned in `uv.lock`. The setup log names the mirror. With
 mirror at the same time (one request each, 6-second limit, no retries) and
 uses the mirror only when it answers and is clearly faster. Any doubt keeps
 `files.pythonhosted.org`; the setup log line `PyPI speed check: ...` shows the
-result. **Global** never runs the check; **China** always uses the mirror. If the
+result. On Windows and Linux the same check runs separately for PyTorch's
+server (`PyTorch speed check: ...`), because one can be blocked while the other
+is fine. **Global** never runs the checks; **China** always uses the mirror. If the
 mirror fails, setup retries once from `files.pythonhosted.org` and keeps every
 file that finished. In **Auto-detect**, a later DNS, connection or temporary server
-failure for a pinned PyPI file also tries the Aliyun mirror once. This covers
+failure for a pinned PyPI or PyTorch file also tries the Aliyun mirror once. This covers
 small source archives as well as wheels; their locked hashes are unchanged.
-The fallback only applies when the failed URL identifies PyPI, and does not
+The fallback only applies when the failed URL identifies PyPI or PyTorch, and does not
 change an explicit **Global** choice or retry authentication/integrity errors
 through another host. If both hosts fail, fix the network/DNS problem and press
 **Retry**. Failure reports name the URL's failed host instead of a previously

@@ -70,6 +70,9 @@ import {
   UV_VERSION,
 } from './runtime-project';
 
+// The real one downloads from PyPI.
+vi.mock('./build-tools', () => ({ pinnedBuildToolArgs: async () => ['--no-index'] }));
+
 vi.mock('./runtime-download', () => ({ downloadRuntimeInstaller: vi.fn() }));
 
 it.each([
@@ -644,7 +647,15 @@ describe('packaged runtime setup', () => {
     const { bundle, project } = await fixture();
     forcePlatform('linux');
     await interpreter(project);
-    await installRuntime(bundle, project, 'uv', async () => {}, new AbortController().signal, undefined, 'global');
+    await installRuntime(
+      bundle,
+      project,
+      'uv',
+      async () => {},
+      new AbortController().signal,
+      undefined,
+      'global',
+    );
     expect(await runtimeReady(bundle, project)).toBe(true);
     // LD_LIBRARY_PATH splits on ':', so use a relative folder: no Windows drive letter.
     const driver = await mkdtemp('vs-driver-');
@@ -654,7 +665,9 @@ describe('packaged runtime setup', () => {
     const marker = join(project, LEGACY_CUDA_FALLBACK_MARKER);
     // An unrelated fallback reason keeps reusing the CPU runtime.
     await writeFile(marker, 'no kernels for sm_61');
-    expect((await runtimeReady(bundle, project)) || (await runtimeCompatible(bundle, project))).toBe(true);
+    expect(
+      (await runtimeReady(bundle, project)) || (await runtimeCompatible(bundle, project)),
+    ).toBe(true);
     // A libcuda fallback that is now resolved fails the shared decision.
     await writeFile(marker, LIBCUDA_NOT_FOUND);
     expect(await runtimeReady(bundle, project)).toBe(false);
@@ -664,7 +677,9 @@ describe('packaged runtime setup', () => {
     expect(why).not.toBe('');
     // Still unresolved: keep the CPU runtime.
     vi.stubEnv('LD_LIBRARY_PATH', '');
-    expect((await runtimeReady(bundle, project)) || (await runtimeCompatible(bundle, project))).toBe(true);
+    expect(
+      (await runtimeReady(bundle, project)) || (await runtimeCompatible(bundle, project)),
+    ).toBe(true);
   });
   it('requires successful installation, a complete venv and the current dependency graph', async () => {
     const { bundle, project } = await fixture();
@@ -1792,19 +1807,27 @@ describe('packaged runtime setup', () => {
           yield Buffer.alloc(end - start + 1);
         })(),
     ],
-  ])('finishes setup and records the reason when %s (#4901)', async (_name, serve) => {
-    vi.useFakeTimers({ toFake: ['setTimeout'], shouldAdvanceTime: true, advanceTimeDelta: 1_000 });
-    fakeCudnnWheel(serve);
-    const host = await cudaHost();
-    try {
-      await host.install();
-    } finally {
-      vi.useRealTimers();
-    }
-    expect(host.pip()).toEqual([]);
-    expect(host.logs.join('\n')).toContain('Setup continues');
-    expect(await runtimeReady(host.bundle, host.project)).toBe(true);
-  }, 30_000);
+  ])(
+    'finishes setup and records the reason when %s (#4901)',
+    async (_name, serve) => {
+      vi.useFakeTimers({
+        toFake: ['setTimeout'],
+        shouldAdvanceTime: true,
+        advanceTimeDelta: 1_000,
+      });
+      fakeCudnnWheel(serve);
+      const host = await cudaHost();
+      try {
+        await host.install();
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(host.pip()).toEqual([]);
+      expect(host.logs.join('\n')).toContain('Setup continues');
+      expect(await runtimeReady(host.bundle, host.project)).toBe(true);
+    },
+    30_000,
+  );
 
   it('asks uv for the pin when a proxy strips byte ranges, without its 900 s timeout', async () => {
     fakeCudnnWheel(async () => Promise.reject(new RangeUnsupportedError('https://proxy.test/x')));
@@ -2033,7 +2056,7 @@ describe('regional PyPI mirror for the frozen sync (#3444)', () => {
     expect(seen[0]).toContain(
       `url = "https://mirrors.aliyun.com/pypi/${WHEEL}", hash = "sha256:e943"`,
     );
-    expect(seen[0]).toContain('https://download-r2.pytorch.org/whl/cu128/torch.whl');
+    expect(seen[0]).toContain('https://mirrors.aliyun.com/pytorch-wheels/cu128/torch.whl');
     expect(seen[0]).not.toContain('files.pythonhosted.org');
     expect(log).toHaveBeenCalledWith(expect.stringContaining('mirrors.aliyun.com'));
     expect(await readFile(join(project, 'uv.lock'), 'utf8')).toBe(LOCK);
@@ -2072,6 +2095,7 @@ describe('regional PyPI mirror for the frozen sync (#3444)', () => {
     expect(seen[1]).toContain(
       `https://mirrors.aliyun.com/pypi/${archive}", hash = "sha256:archive"`,
     );
+    // PyTorch's server did not fail, so its wheels stay there.
     expect(seen[1]).toContain('https://download-r2.pytorch.org/whl/cu128/torch.whl');
     expect(await readFile(join(project, 'uv.lock'), 'utf8')).toBe(lock);
     expect(await runtimeReady(bundle, project)).toBe(true);
@@ -2160,7 +2184,7 @@ describe('regional PyPI mirror for the frozen sync (#3444)', () => {
     expect(seen).toHaveLength(2);
     expect(seen[0]).toContain('mirrors.aliyun.com');
     expect(seen[1]).toBe(LOCK);
-    expect(pypiHost).toHaveBeenCalledWith('files.pythonhosted.org');
+    expect(pypiHost).toHaveBeenLastCalledWith('files.pythonhosted.org', undefined);
     expect(log).toHaveBeenCalledWith(
       expect.stringContaining('retrying from files.pythonhosted.org'),
     );
@@ -2282,7 +2306,12 @@ describe('multi-connection download of large locked wheels (#3411)', () => {
       ),
     );
     expect(seen[0]).not.toContain(URL_);
-    expect(transfer).toHaveBeenLastCalledWith('torch', data.length, data.length);
+    expect(transfer).toHaveBeenLastCalledWith(
+      'torch',
+      data.length,
+      data.length,
+      expect.any(String),
+    );
     expect(await readFile(join(project, 'uv.lock'), 'utf8')).toBe(LOCK);
     expect(existsSync(join(project, '..', '.wheel-prefetch'))).toBe(false);
     expect(await runtimeReady(bundle, project)).toBe(true);

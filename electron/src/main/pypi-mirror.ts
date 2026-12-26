@@ -7,12 +7,17 @@
  * `/packages/<hash path>/<file>` layout, so swapping only the host keeps every
  * pinned sha256 valid: uv still verifies each file against the lock.
  *
- * Only hosts the region picker already sanctions are listed. PyTorch's own
- * index (`download-r2.pytorch.org`, `download.pytorch.org`) has no sanctioned
- * mirror and is left untouched.
+ * The same host also carries PyTorch's CPU and CUDA wheels, the largest files
+ * of a setup, under PyTorch's own file names. Its ROCm folder has no 2.10
+ * builds, so those keep PyTorch's index.
  */
 
 export const PYPI_FILES_ORIGIN = 'https://files.pythonhosted.org/packages/';
+
+/** Where uv.lock and PyTorch's index pages point for PyTorch wheels. */
+export const PYTORCH_FILES_ORIGIN = 'https://download-r2.pytorch.org/whl/';
+const PYTORCH_FILES_ORIGINS = [PYTORCH_FILES_ORIGIN, 'https://download.pytorch.org/whl/'];
+export const PYTORCH_FILES_MIRROR = 'https://mirrors.aliyun.com/pytorch-wheels/';
 
 /** Region to the mirror prefix that replaces {@link PYPI_FILES_ORIGIN}. */
 const PYPI_FILES_MIRRORS: Readonly<Record<string, string>> = {
@@ -29,6 +34,21 @@ export function pypiFilesMirror(region: string): string | null {
   return PYPI_FILES_MIRRORS[region] ?? null;
 }
 
+/** The PyTorch wheel mirror prefix for a resolved download region, or null. */
+export function pytorchFilesMirror(region: string): string | null {
+  return region === 'china' ? PYTORCH_FILES_MIRROR : null;
+}
+
+/** `url` on the PyTorch mirror, or null when it is not a wheel the mirror carries. */
+export function pytorchMirrorUrl(
+  url: string,
+  mirror: string = PYTORCH_FILES_MIRROR,
+): string | null {
+  const origin = PYTORCH_FILES_ORIGINS.find((prefix) => url.startsWith(prefix));
+  const path = origin ? url.slice(origin.length) : '';
+  return /^(?:cpu|cu\d+)\/[^/]+\.whl$/.test(path) ? mirror + path : null;
+}
+
 /** Host that serves the PyPI-hosted wheels for a resolved download region. */
 export function pypiFilesHost(region: string): string {
   return new URL(pypiFilesMirror(region) ?? PYPI_FILES_ORIGIN).host;
@@ -39,6 +59,13 @@ export const PYPI_SPEED_SAMPLE_BYTES = 256 * 1024;
 const PYPI_SPEED_TIMEOUT_MS = 6_000;
 /** The mirror that "Auto" may pick when it is clearly faster than PyPI. */
 export const AUTO_PYPI_MIRROR = PYPI_FILES_MIRRORS.china!;
+
+/**
+ * The same mirror's package index. A few locked packages (and the app itself)
+ * are built during setup, and uv fetches their build tools through the index,
+ * not the lock, so mirroring the lock alone still needs files.pythonhosted.org.
+ */
+export const AUTO_PYPI_INDEX = 'https://mirrors.aliyun.com/pypi/simple/';
 
 /**
  * A locked wheel on files.pythonhosted.org big enough to time a
@@ -108,29 +135,78 @@ export async function raceAutoPypiMirror(
   time: SampleTimer = timeSample,
 ): Promise<MirrorRace> {
   const sample = speedSampleUrl(lock);
-  if (!sample) return { mirror: null, originMs: null, mirrorMs: null };
-  const [originMs, mirrorMs] = await Promise.all([
-    time(sample, signal),
-    time(AUTO_PYPI_MIRROR + sample.slice(PYPI_FILES_ORIGIN.length), signal),
-  ]);
+  if (!sample) return NO_RACE;
+  return raceMirror(
+    sample,
+    AUTO_PYPI_MIRROR + sample.slice(PYPI_FILES_ORIGIN.length),
+    AUTO_PYPI_MIRROR,
+    signal,
+    time,
+  );
+}
+
+const NO_RACE: MirrorRace = { mirror: null, originMs: null, mirrorMs: null };
+
+async function raceMirror(
+  origin: string,
+  mirrored: string,
+  mirror: string,
+  signal: AbortSignal,
+  time: SampleTimer,
+): Promise<MirrorRace> {
+  const [originMs, mirrorMs] = await Promise.all([time(origin, signal), time(mirrored, signal)]);
   const faster = mirrorMs !== null && (originMs === null || mirrorMs * 5 < originMs * 4);
-  return { mirror: faster ? AUTO_PYPI_MIRROR : null, originMs, mirrorMs };
+  return { mirror: faster ? mirror : null, originMs, mirrorMs };
+}
+
+/**
+ * The same check for PyTorch's own file server, which is a different network
+ * from PyPI's: one can be blocked or slow while the other is fine.
+ */
+export async function raceAutoPytorchMirror(
+  lock: string,
+  signal: AbortSignal,
+  time: SampleTimer = timeSample,
+): Promise<MirrorRace> {
+  for (const match of lock.matchAll(/\burl = "([^"]+\/torch-[^"/]+\.whl)"/g)) {
+    const mirrored = pytorchMirrorUrl(match[1]!);
+    if (mirrored) return raceMirror(match[1]!, mirrored, PYTORCH_FILES_MIRROR, signal, time);
+  }
+  return NO_RACE;
 }
 
 /**
  * Point every `url = "https://files.pythonhosted.org/packages/..."` artifact in
  * a lock at `mirror`. Only the host prefix of artifact URLs changes; hashes,
  * sizes, `source` registries and every other host stay byte-identical. A null
- * mirror returns the lock unchanged.
+ * mirror returns the lock unchanged. `torchMirror` does the same for PyTorch's
+ * wheels.
  */
-export function mirrorLockUrls(lock: string, mirror: string | null): string {
-  if (!mirror) return lock;
-  return lock.replace(new RegExp(`(\\burl = ")${escape(PYPI_FILES_ORIGIN)}`, 'g'), `$1${mirror}`);
+export function mirrorLockUrls(
+  lock: string,
+  mirror: string | null,
+  torchMirror: string | null = null,
+): string {
+  let result = lock;
+  if (mirror)
+    result = result.replace(
+      new RegExp(`(\\burl = ")${escape(PYPI_FILES_ORIGIN)}`, 'g'),
+      `$1${mirror}`,
+    );
+  if (torchMirror)
+    result = result.replace(/(\burl = ")(https:\/\/[^"]+)/g, (all, prefix: string, url: string) => {
+      const mirrored = pytorchMirrorUrl(url, torchMirror);
+      return mirrored ? prefix + mirrored : all;
+    });
+  return result;
 }
 
 /** Inverse of {@link mirrorLockUrls} for any known mirror: compare locks by content, not host. */
 export function normalizeLockHosts(lock: string): string {
-  let result = lock;
+  let result = lock.replace(
+    new RegExp(`(\\burl = ")${escape(PYTORCH_FILES_MIRROR)}`, 'g'),
+    `$1${PYTORCH_FILES_ORIGIN}`,
+  );
   for (const mirror of KNOWN_MIRRORS) {
     result = result.replace(
       new RegExp(`(\\burl = ")${escape(mirror)}`, 'g'),

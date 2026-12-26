@@ -3,7 +3,12 @@ import type { IncomingMessage } from 'node:http';
 import { ProxyAgent } from 'proxy-agent';
 import { setupProxyForUrl } from './runtime-download';
 import { lockedWheels, wheelMatchesHost, type WheelHost } from './wheel-prefetch';
-import { AUTO_PYPI_MIRROR, PYPI_FILES_ORIGIN } from './pypi-mirror';
+import {
+  AUTO_PYPI_MIRROR,
+  PYPI_FILES_ORIGIN,
+  PYTORCH_FILES_MIRROR,
+  pytorchMirrorUrl,
+} from './pypi-mirror';
 import { scrubSetupText } from './setup-log';
 import type { SetupProgress } from './setup-progress';
 import type { SetupConnectionCheck } from '../preload/index.d';
@@ -37,16 +42,18 @@ export function setupProbeUrl(
     }
     return (
       url.protocol === 'https:' &&
-      (url.host === progress.downloadHost ||
-        (item.url.startsWith(PYPI_FILES_ORIGIN) &&
-          progress.downloadHost === new URL(AUTO_PYPI_MIRROR).host))
+      (url.host === progress.downloadHost || mirrored(item.url, progress.downloadHost) !== null)
     );
   });
   if (!wheel) return null;
-  return wheel.url.startsWith(PYPI_FILES_ORIGIN) &&
-    progress.downloadHost === new URL(AUTO_PYPI_MIRROR).host
-    ? AUTO_PYPI_MIRROR + wheel.url.slice(PYPI_FILES_ORIGIN.length)
-    : wheel.url;
+  return mirrored(wheel.url, progress.downloadHost) ?? wheel.url;
+}
+
+/** The same locked file on the mirror setup is downloading from, if `host` is one. */
+function mirrored(url: string, host: string | undefined | null): string | null {
+  if (url.startsWith(PYPI_FILES_ORIGIN) && host === new URL(AUTO_PYPI_MIRROR).host)
+    return AUTO_PYPI_MIRROR + url.slice(PYPI_FILES_ORIGIN.length);
+  return host === new URL(PYTORCH_FILES_MIRROR).host ? pytorchMirrorUrl(url) : null;
 }
 
 /** A user-requested sample through setup's proxy; bounded even before a socket connects. */

@@ -52,7 +52,7 @@ export interface Cudnn8FetchOptions {
   mirror?: string | null;
   fallbackMirror?: string | null;
   log?: (line: string) => void;
-  transfer?: (name: string, received: number, total: number) => void;
+  transfer?: (name: string, received: number, total: number, host?: string) => void;
 }
 
 /**
@@ -95,8 +95,8 @@ export async function fetchCudnn8Wheel(
       signal,
       resumeKey: artifact.url,
       onSourceSwitch: (from, to) =>
-        log(`${name} was arriving too slowly from ${from}; switching to ${to}.`),
-      onProgress: (received) => transfer?.(name, received, artifact.size),
+        log(`${name} is blocked or too slow from ${from}; switching to ${to}.`),
+      onProgress: (received, host) => transfer?.(name, received, artifact.size, host),
     });
   } catch (error) {
     // The progress total must not keep waiting on a wheel that will not come.

@@ -70,10 +70,19 @@ def test_history_reference_query_varies_only_placeholder_arity():
 
 def test_media_download_sink_requires_https_size_and_sha256():
     _, body = _function("backend/services/media_tools.py", "_download")
-    assert 'if not url.startswith("https://")' in body
-    assert "done != expected_size" in body
-    assert "digest != expected_sha256" in body
-    assert body.index('url.startswith("https://")') < body.index("urlopen(")
+    # Every source, mirrors included, before the first request.
+    https_only = 'if not all(source.startswith("https://") for source in sources)'
+    assert https_only in body
+    assert body.index(https_only) < body.index("_fetch(")
+    assert "size < expected_size" in body
+    # The one way out of the loop without an error is a matching digest.
+    assert body.count("return\n") == 1
+    assert "if digest == expected_sha256:\n                return\n" in body
+    _, fetch = _function("backend/services/media_tools.py", "_fetch")
+    assert "have + length != expected_size" in fetch
+    assert fetch.index("have + length != expected_size") < fetch.index("open(dest_path")
+    # Nothing else in the module may call the unchecked half.
+    assert _source("backend/services/media_tools.py").count("_fetch(") == 2
 
 
 def test_pypi_metadata_and_wheel_digest_reach_the_verified_download_sink():

@@ -31,6 +31,17 @@ it('checks the current locked artifact and rejects unrelated hosts/platforms', (
   ).toBeNull();
 });
 
+it('checks the PyTorch wheel on the mirror setup downloads it from', () => {
+  const wheel = 'cu128/torch-2.8.0-cp311-cp311-win_amd64.whl';
+  expect(
+    setupProbeUrl(
+      lock.replace('whl/torch-2.8.0-cp311-cp311-win_amd64.whl', `whl/${wheel}`),
+      { activePackage: 'torch', downloadHost: 'mirrors.aliyun.com', completedDownloads: 0 },
+      { platform: 'win32', arch: 'x64', pythonMinor: 11 },
+    ),
+  ).toBe(`https://mirrors.aliyun.com/pytorch-wheels/${wheel}`);
+});
+
 function server(status: number, body: Buffer | Error | null) {
   const response = Object.assign(new PassThrough(), { statusCode: status, headers: {} });
   const req = Object.assign(new EventEmitter(), { destroy: vi.fn() });
@@ -112,8 +123,14 @@ it('does not report HTTP errors or truncated samples as a successful speed test'
 });
 
 it('checks the CUDA wheel rather than the CPU wheel on the same PyTorch host', () => {
-  const both = lock.replace('/whl/torch-', '/whl/cpu/torch-') + lock.replace('/whl/torch-', '/whl/cu128/torch-');
-  const progress = { activePackage: 'torch', downloadHost: 'download-r2.pytorch.org', completedDownloads: 0 };
+  const both =
+    lock.replace('/whl/torch-', '/whl/cpu/torch-') +
+    lock.replace('/whl/torch-', '/whl/cu128/torch-');
+  const progress = {
+    activePackage: 'torch',
+    downloadHost: 'download-r2.pytorch.org',
+    completedDownloads: 0,
+  };
   const host = { platform: 'win32' as const, arch: 'x64', pythonMinor: 11 };
   expect(setupProbeUrl(both, progress, { ...host, torchVariant: 'default' })).toContain('/cu128/');
   expect(setupProbeUrl(both, progress, { ...host, torchVariant: 'cpu' })).toContain('/cpu/');

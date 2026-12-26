@@ -55,6 +55,7 @@ underneath was never touched.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import logging
 import os
 import re
@@ -63,6 +64,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections.abc import Callable
 import zipfile
 
@@ -95,6 +97,14 @@ _PYPI_YTDLP_URL = "https://pypi.org/pypi/yt-dlp/json"
 
 _DOWNLOAD_TIMEOUT_S = 30  # per-read socket timeout; downloads stream in chunks
 _CHUNK = 256 * 1024
+_DOWNLOAD_ROUNDS = 3  # every source gets this many tries, resuming each time
+_RETRY_PAUSE_S = 3.0
+#: Below this for a whole window, a source is left for one not tried yet.
+_MIN_BYTES_PER_S = 50 * 1024
+_SLOW_WINDOW_S = 30.0
+#: The GitHub proxy setup already uses for Python (runtime-project.ts), for
+#: networks where github.com is blocked or crawls.
+_GITHUB_PROXY = "https://gh-proxy.com/"
 
 #: tool → env keys honored by the resolution chain, in precedence order.
 _ENV_KEYS = {
@@ -195,37 +205,115 @@ def _expected_bundle() -> tuple[str, str, int]:
 
 # ── Download helper ─────────────────────────────────────────────────────────
 
-def _download(url: str, dest_path: str, expected_sha256: str,
-              expected_size: int | None, op: str) -> None:
-    """Stream *url* to *dest_path*, hashing on the fly; raise on mismatch.
+class _SourceTooSlow(OSError):
+    """This source crawls while another one has not been tried yet."""
 
-    Progress is reported into ``_ops[op]["progress"]``. urllib honors the
-    HTTP(S)_PROXY env vars, so restricted-network users' proxy settings apply.
+
+class _WrongFile(RuntimeError):
+    """This source does not have the pinned file (a sign-in or block page, say)."""
+
+
+def _size_mismatch(got: int, expected: int) -> str:
+    return f"download size mismatch: got {got}, expected {expected}"
+
+
+def _fetch(url: str, dest_path: str, expected_size: int | None, op: str, *, patient: bool) -> int:
+    """Stream *url* to *dest_path*, going on from the bytes already there.
+
+    Returns how many bytes were there before.
     """
     import urllib.request
 
-    if not url.startswith("https://"):
-        raise ValueError("media-tools downloads must be https")
-    req = urllib.request.Request(url, headers={"User-Agent": "VoiceStudio"})
-    hasher = hashlib.sha256()
-    done = 0
-    with urllib.request.urlopen(req, timeout=_DOWNLOAD_TIMEOUT_S) as resp:
-        total = expected_size or int(resp.headers.get("Content-Length") or 0)
-        with open(dest_path, "wb") as f:
-            while True:
-                chunk = resp.read(_CHUNK)
-                if not chunk:
-                    break
+    have = os.path.getsize(dest_path) if expected_size and os.path.exists(dest_path) else 0
+    if expected_size and have >= expected_size:
+        have = 0  # nothing to go on from: this copy was already checked and refused
+    headers = {"User-Agent": "VoiceStudio"}
+    if have:
+        headers["Range"] = f"bytes={have}-"
+    with urllib.request.urlopen(  # nosec B310 -- _download accepts https only
+            urllib.request.Request(url, headers=headers), timeout=_DOWNLOAD_TIMEOUT_S) as resp:
+        if have and getattr(resp, "status", 200) != 206:
+            have = 0  # the server sent the whole file again
+        length = int(resp.headers.get("Content-Length") or 0)
+        if expected_size and length and have + length != expected_size:
+            # Before writing: another source goes on from these bytes.
+            raise _WrongFile(_size_mismatch(have + length, expected_size))
+        start, total = have, expected_size or length
+        window_start, window_bytes = time.monotonic(), 0
+        with open(dest_path, "ab" if have else "wb") as f:
+            # read1: what has arrived, so a trickle cannot hide inside one read.
+            while chunk := resp.read1(_CHUNK):
+                if expected_size and have + len(chunk) > expected_size:
+                    raise _WrongFile(_size_mismatch(have + len(chunk), expected_size))
                 f.write(chunk)
-                hasher.update(chunk)
-                done += len(chunk)
+                have += len(chunk)
+                window_bytes += len(chunk)
                 if total:
-                    _set_op(op, progress=min(done / total, 1.0))
-    digest = hasher.hexdigest()
-    if expected_size is not None and done != expected_size:
-        raise RuntimeError(f"download size mismatch: got {done}, expected {expected_size}")
-    if digest != expected_sha256:
-        raise RuntimeError("download checksum mismatch — refusing to install")
+                    _set_op(op, progress=min(have / total, 1.0))
+                elapsed = time.monotonic() - window_start
+                if elapsed >= _SLOW_WINDOW_S:
+                    speed = window_bytes / max(elapsed, 0.001)
+                    if not patient and speed < _MIN_BYTES_PER_S:
+                        raise _SourceTooSlow(f"only {speed / 1024:.0f} KB/s")
+                    window_start, window_bytes = time.monotonic(), 0
+    return start
+
+
+def _download(url: str, dest_path: str, expected_sha256: str,
+              expected_size: int | None, op: str, mirrors: tuple[str, ...] = ()) -> None:
+    """Download *url* to *dest_path* and check it; raise when no source delivers.
+
+    A dropped connection goes on where it stopped, and *mirrors* (the same file
+    elsewhere) take over when a source is blocked or crawls. The pinned hash
+    decides what is accepted, whichever source sent it. Progress is reported
+    into ``_ops[op]["progress"]``. urllib honors the HTTP(S)_PROXY env vars, so
+    restricted-network users' proxy settings apply.
+    """
+    from urllib.parse import urlsplit
+
+    sources = [url, *mirrors]
+    if not all(source.startswith("https://") for source in sources):
+        raise ValueError("media-tools downloads must be https")
+    failure: Exception = RuntimeError("download failed")
+    for attempt in range(_DOWNLOAD_ROUNDS):
+        if attempt:
+            time.sleep(_RETRY_PAUSE_S * attempt)
+        queue = list(sources)
+        while queue:
+            source = queue.pop(0)
+            host = urlsplit(source).hostname
+            try:
+                # Only the first look at a source with another one left is impatient.
+                patient = attempt > 0 or source == sources[-1]
+                start = _fetch(source, dest_path, expected_size, op, patient=patient)
+            except _WrongFile as exc:
+                failure = exc
+                sources.remove(source)
+                logger.warning("media-tools: %s does not have the pinned file: %s", host, exc)
+                continue
+            except (OSError, http.client.HTTPException) as exc:  # URLError, timeouts, resets
+                failure = exc
+                logger.warning("media-tools: download from %s stopped: %s", host, exc)
+                continue
+            size = os.path.getsize(dest_path)
+            if expected_size is not None and size < expected_size:
+                failure = RuntimeError(_size_mismatch(size, expected_size))
+                logger.warning("media-tools: %s closed the connection early", host)
+                continue
+            with open(dest_path, "rb") as f:
+                digest = hashlib.file_digest(f, "sha256").hexdigest()
+            if digest == expected_sha256:
+                return
+            os.remove(dest_path)
+            if start:
+                queue.insert(0, source)  # the first part may be another source's: all of it from here
+            else:
+                sources.remove(source)  # all of it came from here: never the right file
+            failure = RuntimeError("download checksum mismatch — refusing to install")
+            logger.warning("media-tools: %s sent a file that is not the pinned one", host)
+        if not sources:
+            break
+    raise failure
 
 
 # ── Bundled acquisition ─────────────────────────────────────────────────────
@@ -332,7 +420,8 @@ def _do_acquire() -> None:
 
     with tempfile.TemporaryDirectory(dir=os.path.dirname(target)) as tmp:
         zip_path = os.path.join(tmp, "bundle.zip")
-        _download(url, zip_path, sha, size, op="acquire")
+        mirrors = (_GITHUB_PROXY + url,) if url.startswith("https://github.com/") else ()
+        _download(url, zip_path, sha, size, op="acquire", mirrors=mirrors)
 
         # Extract only the two binaries, flattened by basename — layout-agnostic
         # and immune to zip-slip (we never honor archive paths).
@@ -581,6 +670,11 @@ def restore_bundled(tool: str) -> dict:
 
 # ── yt-dlp overlay ──────────────────────────────────────────────────────────
 
+# Which update may install and report, and a lock around the overlay folder.
+_ytdlp_run = {"id": 0}
+_ytdlp_swap = threading.Lock()
+
+
 def _ytdlp_overlay_dir() -> str:
     return os.path.join(media_tools_dir(), "ytdlp_overlay")
 
@@ -624,15 +718,21 @@ def update_ytdlp(wait: bool = False) -> dict:
         if _ops["ytdlp_update"]["state"] == "running":
             return dict(_ops["ytdlp_update"])
         _ops["ytdlp_update"].update(state="running", progress=0.0, error=None, version=None)
+        _ytdlp_run["id"] += 1
+        run = _ytdlp_run["id"]
 
     def _worker():
         try:
-            version = _do_update_ytdlp()
-            _set_op("ytdlp_update", state="done", progress=1.0, version=version)
+            version = _do_update_ytdlp(run)
+            result = {"state": "done", "progress": 1.0, "version": version}
             logger.info("media-tools: yt-dlp overlay updated to %s", version)
         except Exception as e:
             logger.warning("media-tools: yt-dlp update failed: %s", e)
-            _set_op("ytdlp_update", state="error", error=str(e)[:300])
+            result = {"state": "error", "error": str(e)[:300]}
+        with _lock:
+            # A restore ended this update; the state belongs to it or to a newer one.
+            if run == _ytdlp_run["id"]:
+                _ops["ytdlp_update"].update(result)
 
     if wait:
         _worker()
@@ -641,7 +741,7 @@ def update_ytdlp(wait: bool = False) -> dict:
     return _op_snapshot()["ytdlp_update"]
 
 
-def _do_update_ytdlp() -> str:
+def _do_update_ytdlp(run: int) -> str:
     version, url, sha = _fetch_pypi_ytdlp()
 
     # Record the locked ("tested") version once, before the first overlay
@@ -668,7 +768,10 @@ def _do_update_ytdlp() -> str:
         got = _read_ytdlp_version(os.path.join(staged, "yt_dlp"))
         if not got:
             raise RuntimeError("downloaded wheel has no readable yt_dlp version")
-        _install_staged_directory(staged, overlay)
+        with _ytdlp_swap:
+            if run != _ytdlp_run["id"]:
+                raise RuntimeError("the tested version was restored during this update")
+            _install_staged_directory(staged, overlay)
     return version
 
 
@@ -724,7 +827,16 @@ def restore_ytdlp() -> dict:
     """Delete the overlay — the locked, tested yt-dlp underneath takes over on
     next start. Always safe: the locked install was never modified."""
     overlay = _ytdlp_overlay_dir()
-    if _tool_path_exists(overlay):
-        _retry_tool_filesystem(lambda: shutil.rmtree(overlay))
-    _set_op("ytdlp_update", state="idle", progress=0.0, error=None, version=None)
+    with _ytdlp_swap:
+        with _lock:
+            _ytdlp_run["id"] += 1  # an update still running may no longer install
+            if _ops["ytdlp_update"]["state"] == "running":
+                # Nor report: its state ends here, even if the restore fails below.
+                _ops["ytdlp_update"].update(state="idle", progress=0.0, error=None, version=None)
+        if _tool_path_exists(overlay):
+            _retry_tool_filesystem(lambda: shutil.rmtree(overlay))
+    # Not over a newer update that started meanwhile.
+    with _lock:
+        if _ops["ytdlp_update"]["state"] != "running":
+            _ops["ytdlp_update"].update(state="idle", progress=0.0, error=None, version=None)
     return _ytdlp_status()

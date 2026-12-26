@@ -10,14 +10,20 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CPU_TORCH_PINS,
+  LEGACY_CUDA_PINS,
+  LEGACY_CUDA_WHEELS,
   installRuntime,
   runtimePython,
   runtimeWheelPrefetchDir,
 } from './runtime-project';
+import { pytorchMirrorUrl } from './pypi-mirror';
 import { torchOverlayDir } from './torch-overlay-prefetch';
 
 // Every https request (index page and wheel) goes to the local fake server.
 const server = vi.hoisted(() => ({ port: 0 }));
+// The real one downloads from PyPI.
+vi.mock('./build-tools', () => ({ pinnedBuildToolArgs: async () => ['--no-index'] }));
+
 vi.mock('node:https', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:https')>()),
   get: (url: string, options: object, done: (response: IncomingMessage) => void) =>
@@ -44,6 +50,9 @@ let starts: number[];
 /** Cut the connection half way through a chunk while this says so. */
 let drop: (start: number) => boolean;
 let onChunk: () => void;
+/** Every requested URL, and whether PyTorch's own servers refuse this network. */
+let requested: string[];
+let pytorchBlocked: boolean;
 const roots: string[] = [];
 
 beforeEach(async () => {
@@ -51,7 +60,12 @@ beforeEach(async () => {
   starts = [];
   drop = () => false;
   onChunk = () => {};
+  requested = [];
+  pytorchBlocked = false;
   http = createServer((request, response) => {
+    requested.push(request.url!);
+    if (pytorchBlocked && /^\/[^/]*pytorch\.org\//.test(request.url!))
+      return void request.socket.destroy();
     if (request.url!.endsWith('/whl/cpu/torch/')) {
       const href = `https://files.test/${encodeURIComponent(NAME)}${hash}`;
       response.end(`<a href="${href}">${NAME}</a>`);
@@ -93,7 +107,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-async function setup() {
+async function setup(region: 'global' | 'auto' = 'global', lock = 'version = 1\n') {
   const root = await mkdtemp(join(tmpdir(), 'vs torch overlay-'));
   roots.push(root);
   const bundle = join(root, 'bundle');
@@ -113,18 +127,36 @@ async function setup() {
     await mkdir(dirname(join(bundle, file)), { recursive: true });
     await writeFile(join(bundle, file), file);
   }
-  await writeFile(join(bundle, 'uv.lock'), 'version = 1\n');
+  await writeFile(join(bundle, 'uv.lock'), lock);
   /** Every real (not dry-run) `uv pip install`, with whether its local wheel existed. */
   const installs: Array<{ args: string[]; present: boolean }> = [];
-  const uv = { failInstall: false, failProbe: '' };
+  const uv = { failInstall: false, failProbe: '', installed: [] as string[] };
   const syncs: string[][] = [];
+  let indexTries = 0;
   const run = vi.fn(async (_command: string, args: string[]) => {
     await mkdir(dirname(runtimePython(project)), { recursive: true });
     await writeFile(runtimePython(project), 'interpreter');
-    await writeFile(join(project, '.venv', 'pyvenv.cfg'), 'home = managed\nversion_info = 3.11.9\n');
-    if (args[0] === 'sync') syncs.push(args);
+    await writeFile(
+      join(project, '.venv', 'pyvenv.cfg'),
+      'home = managed\nversion_info = 3.11.9\n',
+    );
+    if (args[0] === 'sync') {
+      syncs.push(args);
+      for (const name of uv.installed)
+        await mkdir(
+          join(project, '.venv', 'lib', 'python3.11', 'site-packages', `${name}.dist-info`),
+          { recursive: true },
+        );
+    }
     if (uv.failProbe && args[0] === '-c' && args[1]!.includes(uv.failProbe) && installs.length)
       throw new Error('check failed');
+    // uv cannot resolve anything while an index it was given is unreachable.
+    if (pytorchBlocked && args.includes('--extra-index-url')) {
+      indexTries += 1;
+      throw new Error(
+        'error sending request for url (https://download.pytorch.org/whl/cpu/torch/)',
+      );
+    }
     if (args[0] === '-v' && args[1] === 'pip')
       return 'DEBUG Identified uncached distribution: torch==2.10.0+cpu\n';
     if (args[0] === 'pip' && args[1] === 'install') {
@@ -136,11 +168,110 @@ async function setup() {
   });
   const log = vi.fn();
   const install = (signal = new AbortController().signal) =>
-    installRuntime(bundle, project, 'uv', run, signal, undefined, 'global', { log });
+    installRuntime(bundle, project, 'uv', run, signal, undefined, region, { log });
   const logged = () => log.mock.calls.join('\n');
   const leftovers = () => readdir(torchOverlayDir(project)).catch(() => [] as string[]);
-  return { project, install, installs, syncs, uv, logged, leftovers };
+  return {
+    project,
+    install,
+    installs,
+    syncs,
+    uv,
+    logged,
+    leftovers,
+    indexTries: () => indexTries,
+  };
 }
+
+/** A lock naming the CPU builds the way uv.lock does. */
+const CPU_LOCK = CPU_TORCH_PINS.map((pin) => {
+  const [name, version] = pin.split('==') as [string, string];
+  const file = `${name}-${encodeURIComponent(version)}-cp311-cp311-manylinux_2_28_x86_64.whl`;
+  return [
+    '[[package]]',
+    `name = "${name}"`,
+    `version = "${version}"`,
+    'wheels = [',
+    `    { url = "https://download-r2.pytorch.org/whl/cpu/${file}", hash = "sha256:${SHA}" },`,
+    ']',
+  ].join('\n');
+}).join('\n');
+
+describe('PyTorch from the regional mirror', () => {
+  const fromMirror = () => requested.filter((url) => url.startsWith('/mirrors.aliyun.com/'));
+
+  it("installs without PyTorch's servers when the speed check finds them blocked", async () => {
+    pytorchBlocked = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('pytorch.org')) throw new Error('ECONNREFUSED');
+        return new Response(new Uint8Array(256 * 1024), { status: 206 });
+      }),
+    );
+    const host = await setup('auto', CPU_LOCK);
+    await host.install();
+    expect(host.logged()).toContain('PyTorch speed check: download-r2.pytorch.org no answer');
+    expect(host.installs).toHaveLength(1);
+    expect(host.installs[0]!.args).not.toContain('--extra-index-url');
+    expect(host.installs[0]!.args.filter((arg) => arg.startsWith('file:'))).toHaveLength(3);
+    // Nothing but the checked files: no index has a say in what is installed.
+    expect(host.installs[0]!.args).toEqual(expect.arrayContaining(['--no-index', '--no-deps']));
+    expect(host.indexTries()).toBe(0);
+    expect(
+      requested.every((url) => url.startsWith('/mirrors.aliyun.com/pytorch-wheels/cpu/')),
+    ).toBe(true);
+  }, 60_000);
+
+  it('leaves the blocked index out when some PyTorch packages are installed already', async () => {
+    pytorchBlocked = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('pytorch.org')) throw new Error('ECONNREFUSED');
+        return new Response(new Uint8Array(256 * 1024), { status: 206 });
+      }),
+    );
+    const host = await setup('auto', CPU_LOCK);
+    host.uv.installed = ['torchaudio-2.10.0+cpu', 'torchvision-0.25.0+cpu'];
+    await host.install();
+    expect(host.installs[0]!.args.filter((arg) => arg.startsWith('file:'))).toHaveLength(1);
+    expect(host.indexTries()).toBe(0);
+  }, 60_000);
+
+  it('moves to the mirror when PyTorch stops answering after the check', async () => {
+    pytorchBlocked = true;
+    const host = await setup('auto', CPU_LOCK);
+    await host.install();
+    expect(fromMirror().length).toBeGreaterThan(0);
+    expect(host.logged()).toContain('switching to mirrors.aliyun.com');
+    const last = host.installs.at(-1)!;
+    expect(last.args).not.toContain('--extra-index-url');
+    expect(last.args.filter((arg) => arg.startsWith('file:'))).toHaveLength(3);
+  }, 60_000);
+
+  it('never leaves PyTorch when the user chose the global region', async () => {
+    pytorchBlocked = true;
+    const host = await setup('global', CPU_LOCK);
+    await expect(host.install()).rejects.toThrow();
+    expect(fromMirror()).toEqual([]);
+  }, 60_000);
+
+  it('knows each older-NVIDIA wheel by hash, for both systems', () => {
+    for (const system of ['win_amd64', 'manylinux_2_28_x86_64'])
+      expect(
+        LEGACY_CUDA_WHEELS.filter((wheel) => wheel.filename.includes(system)).map(
+          (wheel) => `${wheel.name}==${wheel.version}`,
+        ),
+      ).toEqual([...LEGACY_CUDA_PINS]);
+    for (const wheel of LEGACY_CUDA_WHEELS) {
+      expect(wheel.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(pytorchMirrorUrl(wheel.url)).toBe(
+        `https://mirrors.aliyun.com/pytorch-wheels/cu126/${encodeURIComponent(wheel.filename)}`,
+      );
+    }
+  });
+});
 
 describe('resumable PyTorch overlay download', () => {
   it('resumes a dropped connection by Range and installs the verified file', async () => {
