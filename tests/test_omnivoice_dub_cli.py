@@ -153,6 +153,8 @@ def test_translated_lines_are_spoken(run):
     ([{"id": "a", "text": "Hola."}, {"id": "b", "text": "Goodbye.", "error": "no memory"}], "no memory"),
     ([{"id": "a", "text": "Hola."}, {"id": "b", "text": "Goodbye.", "error": ""}], "no translation returned"),
     ([{"id": "a", "text": "Hola."}], "no translation returned"),
+    ([{"id": "a", "text": "Hola."}, {"id": "b", "text": " "}], "no translation returned"),
+    ([{"id": "a", "text": "Hola."}, {"id": "b"}], "no translation returned"),
 ])
 def test_a_line_that_was_not_translated_is_not_spoken(run, capfd, rows, reason):
     assert run(rows) == (1, [])

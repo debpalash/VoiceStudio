@@ -5,7 +5,7 @@ Drives the full dub pipeline from the command line: ingest → transcribe →
 translate → generate → export. Uses the HTTP API under the hood so the same
 orchestration logic that powers the UI runs here.
 
-Requires the backend to be running (`uv run uvicorn main:app --app-dir backend`).
+Requires the backend to be running (`uv run uvicorn main:app --app-dir backend --port 3900`).
 Auto-starts against `http://localhost:3900` unless `--api` is given. `--api`
 follows the URL's scheme, so an `https://` backend is reached over TLS.
 
@@ -204,8 +204,9 @@ def main(argv=None):
     # does, instead of speaking that as if it were the translation.
     failed = [
         (n, row.get("error") or "no translation returned")
-        for n, row in ((n, translated_by_id.get(s["id"]) or {}) for n, s in enumerate(segs, 1))
-        if "error" in row or not row
+        for n, s in enumerate(segs, 1)
+        for row in [translated_by_id.get(s["id"]) or {}]
+        if "error" in row or ((s.get("text_original") or s["text"]).strip() and not (row.get("text") or "").strip())
     ]
     if failed:
         _log(f"  ✗ {len(failed)} of {len(segs)} line(s) could not be translated; nothing was spoken")

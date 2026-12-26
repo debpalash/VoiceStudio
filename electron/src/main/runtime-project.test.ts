@@ -8,6 +8,7 @@ import {
   mkdtemp,
   mkdir,
   readFile,
+  readdir,
   realpath,
   rm,
   symlink,
@@ -1066,6 +1067,23 @@ describe('packaged runtime setup', () => {
     const sync = run.mock.calls.find(([, args]) => args[0] === 'sync');
     expect(sync?.[1]).toContain('--managed-python');
     expect(await environment()).toBe(true);
+  });
+  it('moves a half-made environment aside in a folder the user already had', async () => {
+    const { project } = await fixture();
+    await interpreter(project);
+    await rm(join(project, '.venv', 'pyvenv.cfg'));
+    await writeFile(join(project, '.venv', 'mine.txt'), 'kept');
+    expect(await discardHalfMadeVenv(project, true)).toBe(true);
+    const [aside, ...others] = await readdir(project);
+    expect(others).toEqual([]);
+    expect(aside).toMatch(/^\.venv-unfinished-/);
+    expect(await readFile(join(project, aside!, 'mine.txt'), 'utf8')).toBe('kept');
+  });
+  it('accepts the key in capitals, as Python does', async () => {
+    const { project } = await fixture();
+    await interpreter(project);
+    await writeFile(join(project, '.venv', 'pyvenv.cfg'), 'HOME = managed');
+    expect(await discardHalfMadeVenv(project)).toBe(false);
   });
   it('leaves an environment alone when its pyvenv.cfg cannot be read', async () => {
     const { project } = await fixture();
