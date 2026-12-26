@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -44,7 +44,17 @@ vi.mock('@/features/settings/translation-settings', () => ({
   }),
 }));
 vi.mock('@/features/settings/model-list/use-engine-select', () => ({
-  useSelection: () => ({ busy: false, failed: null, run: (request: () => unknown) => request() }),
+  useSelection: () => ({
+    busy: false,
+    failed: null,
+    run: async (request: () => Promise<unknown>) => {
+      try {
+        await request();
+      } catch {
+        // The real hook shows the reason.
+      }
+    },
+  }),
 }));
 
 import { DubArgosFailure } from './dub-argos-failure';
@@ -75,10 +85,16 @@ it('switches to NLLB when Argos has no model for the language', () => {
   expect(mocks.quality).not.toHaveBeenCalled();
 });
 
-it('leaves the agent, which would keep translating instead of NLLB', () => {
+it('leaves the agent once NLLB is accepted, and keeps it when it is not', async () => {
+  mocks.api.mockRejectedValueOnce(new Error('refused')).mockResolvedValueOnce({});
   show(422, 'why', 'agent');
-  fireEvent.click(screen.getByRole('button', { name: 'asr_missing.use NLLB' }));
-  expect(mocks.quality).toHaveBeenCalledWith('fast');
+  const use = screen.getByRole('button', { name: 'asr_missing.use NLLB' });
+  fireEvent.click(use);
+  await waitFor(() => expect(mocks.api).toHaveBeenCalledTimes(1));
+  await act(async () => {});
+  expect(mocks.quality).not.toHaveBeenCalled();
+  fireEvent.click(use);
+  await waitFor(() => expect(mocks.quality).toHaveBeenCalledWith('fast'));
 });
 
 it('does not offer NLLB while the source language is unknown', () => {

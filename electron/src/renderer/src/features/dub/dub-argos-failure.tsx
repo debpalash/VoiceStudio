@@ -48,17 +48,18 @@ export function DubArgosFailure({
         size="xs"
         variant="outline"
         disabled={locked || selection.busy}
-        onClick={() => {
-          // An agent would keep translating instead of the engine chosen here.
-          if (quality === 'agent') setDubQuality('fast');
-          void selection.run(() =>
-            apiJson<EngineSelectionResult>('/engines/translation/select', {
+        onClick={() =>
+          void selection.run(async () => {
+            const result = await apiJson<EngineSelectionResult>('/engines/translation/select', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ engine_id: nllb.id }),
-            }),
-          );
-        }}
+            });
+            // An agent would keep translating instead of the engine chosen here.
+            if (quality === 'agent') setDubQuality('fast');
+            return result;
+          })
+        }
       >
         <LanguagesIcon />
         {t('asr_missing.use', { label: 'NLLB' })}

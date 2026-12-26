@@ -6,6 +6,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import { ApiError, apiJson } from '@/lib/api/client';
 import { consumeTaskStream, IncompleteTaskStreamError } from '@/lib/api/event-stream';
+import { dubNewProjectOpen, setDubNewProjectOpen } from './dub-new-project';
 import { dubInputSelection, setDubInputSelection } from './dub-input-selection';
 const diagnosticCapture = vi.hoisted(() => vi.fn());
 const preparedCapture = vi.hoisted(() => vi.fn());
@@ -493,7 +494,9 @@ it('links a completed first save to its edited draft and preserves a different s
     }));
     attachDubProject(oldDraft, saved);
     expect(dubSession.state.project?.id).toBe('another-copy');
+    setDubNewProjectOpen(true);
     expect(openDubProject(saved)).toBe(true);
+    expect(dubNewProjectOpen.state).toBe(false); // it asked about the previous dub
     expect(dubSession.state.playbackDraftId).not.toBe(oldDraft.playbackDraftId);
   } finally {
     dubSession.setState(() => prior);
