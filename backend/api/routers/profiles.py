@@ -324,9 +324,8 @@ async def create_profile(
         # A clone needs speech to copy: refuse a reference with no audio
         # stream (a silent screen recording, a video-only WebM) at save time
         # instead of failing every later generation with it.
-        from services.ffmpeg_utils import require_audio_stream
         try:
-            await asyncio.to_thread(require_audio_stream, audio_path)
+            await _require_voice_audio(audio_path, allow_unverified=True)
         except BaseException:
             with contextlib.suppress(OSError):
                 os.remove(audio_path)
@@ -617,6 +616,28 @@ async def _decode_one_second(ffmpeg: str, path: str) -> bool:
     return proc.returncode == 0 and len(stdout or b"") > 0
 
 
+async def _require_voice_audio(path: str, *, allow_unverified: bool = False) -> None:
+    """Refuse a reference nobody can read, instead of failing every later generation with it.
+
+    *allow_unverified* keeps a clip that cannot be checked because FFmpeg is
+    missing: a new voice replaces nothing, so there is no working clip to lose.
+    """
+    if await _is_decodable_audio(path):
+        return
+    # A video-only WebM decodes to nothing because it has no audio
+    # stream at all; say that rather than "could not be read".
+    from services.ffmpeg_utils import require_audio_stream
+    await asyncio.to_thread(require_audio_stream, path)
+    if allow_unverified:
+        from services.ffmpeg_utils import find_ffmpeg
+        if not find_ffmpeg():
+            return
+    raise HTTPException(
+        status_code=422,
+        detail="That file could not be read as audio. Choose another recording.",
+    )
+
+
 async def _is_decodable_audio(path: str) -> bool:
     """Require a positive decode before a clip replaces a voice's reference.
 
@@ -850,15 +871,7 @@ async def replace_profile_audio(
                     status_code=422, detail="The reference recording is empty or too short.",
                 )
             os.replace(tmp_path, new_path)
-            if not await _is_decodable_audio(new_path):
-                # A video-only WebM decodes to nothing because it has no audio
-                # stream at all; say that rather than "could not be read".
-                from services.ffmpeg_utils import require_audio_stream
-                await asyncio.to_thread(require_audio_stream, new_path)
-                raise HTTPException(
-                    status_code=422,
-                    detail="That file could not be read as audio. Choose another recording.",
-                )
+            await _require_voice_audio(new_path)
             text = (ref_text or "").strip() or await _transcribe_for_caller(new_path, request)
             with db_conn() as conn:
                 # Compare-and-swap on the clip read above, so a writer outside

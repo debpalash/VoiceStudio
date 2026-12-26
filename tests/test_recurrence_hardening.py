@@ -7,6 +7,8 @@ OS-level OOM kill, a scaled-up request). See the PR body for the class map.
 """
 from __future__ import annotations
 
+import io
+import wave
 import errno
 import os
 
@@ -14,7 +16,17 @@ import pytest
 
 os.environ.setdefault("OMNIVOICE_DISABLE_FILE_LOG", "1")
 
-_FAKE_AUDIO = b"RIFF" + b"\x00" * 2000
+def _wav_bytes() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(2)
+        clip.setframerate(16000)
+        clip.writeframes(b"\x10\x00" * 8000)
+    return buf.getvalue()
+
+
+_FAKE_AUDIO = _wav_bytes()
 
 
 # ── Class 3: instruct poisoning via clone-kind saves ─────────────────────────

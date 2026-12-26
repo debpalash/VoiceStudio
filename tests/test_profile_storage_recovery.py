@@ -1,9 +1,21 @@
 """Uploaded profiles recover their storage directory after startup."""
 
+import wave
 import io
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+
+def _wav_bytes() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(2)
+        clip.setframerate(16000)
+        clip.writeframes(b"\x10\x00" * 8000)
+    return buf.getvalue()
 
 
 def test_upload_recreates_missing_voice_directory(tmp_path, monkeypatch):
@@ -16,7 +28,7 @@ def test_upload_recreates_missing_voice_directory(tmp_path, monkeypatch):
     db.init_db()
     app = FastAPI()
     app.include_router(profiles.router)
-    audio = b"RIFF" + b"\x00" * 2000
+    audio = _wav_bytes()
 
     with TestClient(app, client=("127.0.0.1", 50000)) as client:
         response = client.post(
@@ -28,3 +40,33 @@ def test_upload_recreates_missing_voice_directory(tmp_path, monkeypatch):
         profile = client.get(f"/profiles/{response.json()['id']}").json()
         assert profile["name"] == "Scarlet"
         assert (voices / profile["ref_audio_path"]).read_bytes() == audio
+
+
+@pytest.mark.parametrize("ffmpeg", [True, False])
+def test_a_file_nobody_can_read_is_not_saved_as_a_voice(tmp_path, monkeypatch, ffmpeg):
+    """A client that sends a file's path as its content got a voice id, then a
+    failure on every generation with it."""
+    from api.routers import profiles
+    from core import db
+    from services import ffmpeg_utils
+
+    if ffmpeg and not ffmpeg_utils.find_ffmpeg():
+        pytest.skip("needs FFmpeg")
+    if not ffmpeg:  # nothing can judge a compressed clip then: keep accepting it
+        monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: None)
+        monkeypatch.setattr(ffmpeg_utils, "find_ffprobe", lambda: None)
+    voices = tmp_path / "voices"
+    monkeypatch.setattr(profiles, "VOICES_DIR", str(voices))
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "profiles.db"))
+    db.init_db()
+    app = FastAPI()
+    app.include_router(profiles.router)
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.post("/profiles", data={"name": "Path", "ref_text": "hello"},
+                               files={"ref_audio": ("upload", b"/recordings/voice.wav", "audio/wav")})
+    if ffmpeg:
+        assert response.status_code == 422, response.text
+        assert "could not be read as audio" in response.text
+        assert not list(voices.iterdir())
+    else:
+        assert response.status_code == 200, response.text

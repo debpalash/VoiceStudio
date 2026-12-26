@@ -238,7 +238,7 @@ def test_audio_isolation_returns_the_vocal_stem(client, monkeypatch):
     monkeypatch.setattr(_el(), "isolation_weights_cached", lambda: False)
     res = client.post("/elevenlabs/v1/audio-isolation", params={"output_format": "pcm_16000"},
                       files={"audio": ("song.mp3", b"x", "audio/mpeg")})
-    assert res.status_code == 409  # never starts a model download
+    assert res.status_code == 400  # never starts a model download
     assert res.json()["detail"]["status"] == "audio_isolation_model_missing"
     assert "source" not in seen
     monkeypatch.setattr(_el(), "isolation_weights_cached", lambda: True)
@@ -252,7 +252,7 @@ def test_audio_isolation_returns_the_vocal_stem(client, monkeypatch):
     monkeypatch.setattr(vs, "separation_available", lambda: False)
     res = client.post("/elevenlabs/v1/audio-isolation", params={"output_format": "pcm_16000"},
                       files={"audio": ("song.mp3", b"x", "audio/mpeg")})
-    assert res.status_code == 409
+    assert res.status_code == 400
     assert res.json()["detail"]["status"] == "audio_isolation_unavailable"
 
 
@@ -363,7 +363,7 @@ def test_sound_generation_returns_the_saved_effect(client, monkeypatch, saved_ta
 
     err = client.post("/elevenlabs/v1/sound-generation", params={"output_format": "pcm_24000"},
                       json={"text": "missing", "duration_seconds": 2})
-    assert err.status_code == 409
+    assert err.status_code == 400  # a 409 makes ElevenLabs' SDKs retry with an empty body
     detail = err.json()["detail"]
     assert detail["status"] == "sfx_not_installed" and detail["message"] == "Install it."
 

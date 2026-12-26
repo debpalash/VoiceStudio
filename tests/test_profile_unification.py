@@ -5,6 +5,8 @@ render path is monkeypatched (no model in CI). Migration tests drive alembic
 programmatically. Patterns mirror tests/test_profile_consent.py.
 """
 
+import io
+import wave
 import json
 import os
 import sqlite3
@@ -14,7 +16,17 @@ import pytest
 os.environ.setdefault("OMNIVOICE_MODEL", "test")
 os.environ.setdefault("OMNIVOICE_DISABLE_FILE_LOG", "1")
 
-_FAKE_AUDIO = b"RIFF" + b"\x00" * 2000
+def _wav_bytes() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(2)
+        clip.setframerate(16000)
+        clip.writeframes(b"\x10\x00" * 8000)
+    return buf.getvalue()
+
+
+_FAKE_AUDIO = _wav_bytes()
 _VD = {"Gender": "female", "Age": "young adult", "Pitch": "high pitch"}
 
 
