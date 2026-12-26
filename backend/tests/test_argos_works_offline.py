@@ -93,6 +93,12 @@ def test_chinese_without_its_own_full_stop_is_cut(argos, line, cut):
     assert argos.splitter.split_sentences("any") == cut
 
 
+def test_chinese_is_cut_at_spaces_without_a_splitter(argos):
+    argos.on_disk = argos.online = False
+    first, second = "\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1", "\u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968"
+    assert argos.splitter.split_sentences(f"{first} {second}") == [first, second]
+
+
 @pytest.mark.parametrize("line", ["Wir haben z. B. Karten. Ja.", "\u660e\u65e5\u306e\u671d \u99c5\u3067\u4f1a\u3044\u307e\u3057\u3087\u3046"])
 def test_other_scripts_keep_the_splitters_own_cuts(argos, line):
     argos.sentences = [line]

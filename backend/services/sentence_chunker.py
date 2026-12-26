@@ -220,6 +220,11 @@ _CURRENCY_SYMBOLS = "$€£¥₹₩"
 # rather than every call to ``_split_sentences``.
 _HONORIFICS_REGEX = "|".join(re.escape(p) for p in HONORIFICS_ALL)
 
+# An Arabic letter on its own before a period is a title: Dr., Prof. Dr. It has to
+# start the word: the last letter of one that carries a vowel mark (as in "thank
+# you") follows a mark, which is not a word character to ``re``.
+_ARABIC_TITLE_RE = re.compile(r"(?<![^\s.\"'(\[\u00ab])([\u0621-\u064a])[.]")
+
 
 def _split_sentences(
     text: str,
@@ -284,8 +289,7 @@ def _split_sentences(
     text = re.sub(r" " + suffixes + r"[.] " + starters, rf" \1.{stop} \2", text)
     text = re.sub(r" " + suffixes + r"[.]", rf" \1{prd}", text)
     text = re.sub(r" " + alphabets + r"[.]", rf" \1{prd}", text)
-    # Arabic titles are single letters too: د. (Dr.), أ.د. (Prof. Dr.).
-    text = re.sub(r"(?<!\w)([\u0621-\u064a])[.]", rf"\1{prd}", text)
+    text = _ARABIC_TITLE_RE.sub(rf"\1{prd}", text)
 
     # A period right before a lowercase letter or a digit is inside a name
     # ("report.pdf", "www.example.dev", "1.2.3"), not at the end of a sentence.
@@ -466,6 +470,11 @@ class SentenceChunker:
         # Word count: ``"Hi there!".split()`` -> 2.
         word_count = len(stripped.split())
         if word_count < self._min_words_for_short_flush:
+            return []
+
+        # Nor on an Arabic title: its name follows.
+        title = _ARABIC_TITLE_RE.search(stripped)
+        if title and title.end() == len(stripped):
             return []
 
         # Don't flush on potential decimals.

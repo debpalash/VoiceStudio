@@ -183,3 +183,21 @@ def test_an_arabic_title_does_not_end_a_sentence():
     doctor = "\u0642\u0627\u0644 \u0623.\u062f. \u0623\u062d\u0645\u062f \u0646\u0639\u0645 \u0644\u0644\u062c\u0645\u064a\u0639 \u0647\u0646\u0627."
     after = "\u062b\u0645 \u063a\u0627\u062f\u0631 \u0627\u0644\u0645\u0643\u0627\u0646 \u0645\u0633\u0631\u0639\u0627."
     assert _run_case([f"{doctor} {after}"]) == [doctor, after]
+
+
+@pytest.mark.parametrize("tokens", [["\u0642\u0627\u0644 ", "\u062f.", " \u0623\u062d\u0645\u062f \u0646\u0639\u0645."], ["\u062f.", " \u0623\u062d\u0645\u062f \u0646\u0639\u0645."]])
+def test_a_streamed_arabic_title_waits_for_its_name(tokens):
+    chunker = SentenceChunker()
+    for token in tokens:
+        assert chunker.push(token) == []
+    assert chunker.flush() == ["".join(tokens)]
+
+
+def test_an_arabic_word_ending_in_a_marked_letter_ends_its_sentence():
+    from services.sentence_chunker import _split_sentences
+
+    for thanks in ("\u0634\u0643\u0631\u064b\u0627.", "\u0634\u0643\u0631\u0627\u064b."):  # the mark before the last letter, and after it
+        text = f"{thanks} \u0625\u0644\u0649 \u0627\u0644\u0644\u0642\u0627\u0621."
+        assert [s for s, _, _ in _split_sentences(text, min_sentence_len=1)] == [thanks, "\u0625\u0644\u0649 \u0627\u0644\u0644\u0642\u0627\u0621."]
+        chunker = SentenceChunker()
+        assert chunker.push(thanks) == [thanks]

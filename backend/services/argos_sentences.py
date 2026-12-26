@@ -194,7 +194,7 @@ def _split(sentencizer, text: str) -> list[str]:
             return [part for sentence in pipeline(text).sentences for part in _recut(sentence.text)]
         except Exception as exc:  # noqa: BLE001 - never lose a translation to its splitter
             logger.warning("The Argos sentence splitter failed (%s)", type(exc).__name__)
-    return _own_rules(text)
+    return [part for sentence in _own_rules(text) for part in _recut(sentence)]
 
 
 def install() -> None:
