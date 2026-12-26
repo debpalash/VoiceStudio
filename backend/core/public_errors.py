@@ -112,6 +112,9 @@ def translation_cause_detail(cause: str) -> str:
 
     if cause == "empty":
         return "The translator returned no usable text. Try again or choose another one."
+    if cause == "network":
+        # Google or DeepL have no Base URL to check.
+        return "The translator could not be reached. Check the internet connection, or that its server runs."
     if cause in _PROVIDER_DETAILS:
         return _PROVIDER_DETAILS[cause]
     return public_hint_for_topic(cause) or _PROVIDER_DETAILS["error"]
