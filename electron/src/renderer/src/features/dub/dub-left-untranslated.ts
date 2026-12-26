@@ -17,9 +17,10 @@ const RUN = 5;
 const DENSE = '\u3005\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u{20000}-\u{3ffff}';
 const LOOSE = '\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff';
 const UNSPACED = new RegExp(`[${DENSE}${LOOSE}]+`, 'gu');
-const LOOSE_CHAR = new RegExp(`[${LOOSE}]`, 'gu');
+const UNSPACED_ONLY = new RegExp(`^[${DENSE}${LOOSE}]+$`, 'u');
+const LOOSE_CHAR = new RegExp(`[${LOOSE}]`, 'u');
 const KATAKANA = /^[\u30a0-\u30ff]+$/;
-const UNSPACED_LANGS = ['zh', 'cmn', 'yue', 'ja', 'th', 'lo', 'my', 'km'];
+const DENSE_LANGS = ['zh', 'cmn', 'yue', 'ja'];
 const UNSPACED_RUN = 8;
 const UNSPACED_LINE = 4;
 const base = (code: string) => code.toLowerCase().split(/[-_]/)[0];
@@ -29,36 +30,46 @@ const words = (text: string) => text.match(/[\p{L}\p{M}\p{N}'’]+/gu) ?? [];
 const readsAsTitle = (shared: string[]) =>
   shared.filter((word) => /^(?![\p{Lu}\p{Lt}])\p{L}/u.test(word)).length * 2 < shared.length;
 
-const lengthOf = (text: string) =>
-  Array.from(text).length - (text.match(LOOSE_CHAR)?.length ?? 0) / 2;
+const weight = (char: string) => (LOOSE_CHAR.test(char) ? 0.5 : 1);
+
+/** Every stretch just long enough to be a sign, except foreign names in katakana. */
+function stretches(text: string): Set<string> {
+  const found = new Set<string>();
+  for (const part of text.match(UNSPACED) ?? []) {
+    const chars = Array.from(part);
+    let start = 0;
+    let length = 0;
+    chars.forEach((char, index) => {
+      length += weight(char);
+      while (length >= UNSPACED_RUN) {
+        const stretch = chars.slice(start, index + 1).join('');
+        if (!KATAKANA.test(stretch)) found.add(stretch);
+        length -= weight(chars[start]);
+        start += 1;
+      }
+    });
+  }
+  return found;
+}
 
 /**
  * The same sign for scripts without spaces, counted in characters.
  *
- * Text in katakana alone is a foreign name. A whole line kept as it was needs
- * less, unless the target language may write the same word the same way.
+ * A line that is all in such a script and was kept as it was needs less, unless
+ * the target language may write the same word the same way.
  */
 function unspacedLeft(source: string, translated: string, to: string): boolean {
-  const original = (source.match(UNSPACED) ?? []).join(' ');
-  const parts = translated.match(UNSPACED) ?? [];
-  const whole = parts.join(' ');
+  const line = words(translated).join('');
   if (
-    whole === original &&
-    lengthOf(whole.replaceAll(' ', '')) >= UNSPACED_LINE &&
-    !UNSPACED_LANGS.includes(base(to)) &&
-    !KATAKANA.test(whole)
+    line === words(source).join('') &&
+    UNSPACED_ONLY.test(line) &&
+    Array.from(line).reduce((sum, char) => sum + weight(char), 0) >= UNSPACED_LINE &&
+    !KATAKANA.test(line) &&
+    (LOOSE_CHAR.test(line) || !DENSE_LANGS.includes(base(to)))
   )
     return true;
-  return parts.some((part) => {
-    const chars = Array.from(part);
-    return chars.some((_, start) => {
-      let end = start;
-      while (end < chars.length && original.includes(chars.slice(start, end + 1).join('')))
-        end += 1;
-      const shared = chars.slice(start, end).join('');
-      return lengthOf(shared) >= UNSPACED_RUN && !KATAKANA.test(shared);
-    });
-  });
+  const kept = stretches(source);
+  return [...stretches(translated)].some((stretch) => kept.has(stretch));
 }
 
 /**

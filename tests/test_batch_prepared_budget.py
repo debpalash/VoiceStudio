@@ -199,6 +199,7 @@ def test_a_failed_translation_says_why(
     _run_worker(batch, job, monkeypatch)
     assert (job["status"], job["docs_topic"]) == ("failed", topic)
     assert job["error"].startswith(message), job["error"]
+    assert "Base URL" not in job["error"]  # most translators have none
     # Everyone using this backend sees the queue, and bug reports include the log.
     assert "secret" not in job["error"] + caplog.text
 

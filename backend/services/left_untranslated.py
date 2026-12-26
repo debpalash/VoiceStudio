@@ -28,7 +28,7 @@ _LOOSE = "\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff"
 _UNSPACED = re.compile(f"[{_DENSE}{_LOOSE}]+")
 _LOOSE_CHAR = re.compile(f"[{_LOOSE}]")
 _KATAKANA = re.compile("[\u30a0-\u30ff]+")
-_UNSPACED_LANGS = {"zh", "cmn", "yue", "ja", "th", "lo", "my", "km"}
+_DENSE_LANGS = {"zh", "cmn", "yue", "ja"}
 _UNSPACED_RUN = 8
 _UNSPACED_LINE = 4
 
@@ -52,31 +52,37 @@ def _reads_as_title(shared: list[str]) -> bool:
     return plain * 2 < len(shared)
 
 
-def _length(text: str) -> float:
-    return len(text) - len(_LOOSE_CHAR.findall(text)) / 2
+def _weight(char: str) -> float:
+    return 0.5 if _LOOSE_CHAR.match(char) else 1
+
+
+def _stretches(text: str) -> set[str]:
+    """Every stretch just long enough to be a sign, except foreign names in katakana."""
+    found = set()
+    for part in _UNSPACED.findall(text):
+        start, length = 0, 0.0
+        for end, char in enumerate(part, 1):
+            length += _weight(char)
+            while length >= _UNSPACED_RUN:
+                if not _KATAKANA.fullmatch(part, start, end):
+                    found.add(part[start:end])
+                length -= _weight(part[start])
+                start += 1
+    return found
 
 
 def _unspaced_left(source: str, translated: str, to_lang: str) -> bool:
     """The same sign for scripts without spaces, counted in characters.
 
-    Text in katakana alone is a foreign name. A whole line kept as it was needs
-    less, unless the target language may write the same word the same way.
+    A line that is all in such a script and was kept as it was needs less,
+    unless the target language may write the same word the same way.
     """
-    original = " ".join(_UNSPACED.findall(source))
-    parts = _UNSPACED.findall(translated)
-    whole = " ".join(parts)
-    if (whole == original and _length(whole.replace(" ", "")) >= _UNSPACED_LINE
-            and _base(to_lang) not in _UNSPACED_LANGS and not _KATAKANA.fullmatch(whole)):
+    line = "".join(_words(translated))
+    if (line == "".join(_words(source)) and _UNSPACED.fullmatch(line)
+            and sum(map(_weight, line)) >= _UNSPACED_LINE and not _KATAKANA.fullmatch(line)
+            and (_LOOSE_CHAR.search(line) or _base(to_lang) not in _DENSE_LANGS)):
         return True
-    for part in parts:
-        for start in range(len(part)):
-            end = start
-            while end < len(part) and part[start:end + 1] in original:
-                end += 1
-            shared = part[start:end]
-            if _length(shared) >= _UNSPACED_RUN and not _KATAKANA.fullmatch(shared):
-                return True
-    return False
+    return not _stretches(source).isdisjoint(_stretches(translated))
 
 
 def left_untranslated(source: str, translated: str, from_lang: str | None, to_lang: str) -> bool:
