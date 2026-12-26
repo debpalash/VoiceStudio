@@ -379,7 +379,8 @@ def _usable_record(record, job_id: str, root: str, need_upload: bool = True) -> 
     if not isinstance(langs, list) or not langs or not all(isinstance(x, str) and x for x in langs):
         return None
     name = record.get("video_path")
-    if not isinstance(name, str) or not name:
+    # Windows resolves a name with a NUL in it instead of refusing it.
+    if not isinstance(name, str) or not name or "\0" in name:
         return None
     # The upload is found by name in the current batch folder (older records
     # held a full path), confined there and owned by this job.
