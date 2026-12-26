@@ -8,6 +8,188 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+Offline dubs lose far less speech. The two offline translators could drop sentences without an error; NLLB no longer does, and neither does Argos for Arabic and Chinese. Interrupted dubs now continue where they stopped on more engines, and batch dubbing tells you which lines need a second look.
+
+**Highlights**
+
+- NLLB translates every sentence of a line, and Argos no longer drops sentences from Arabic and Chinese
+- Argos, the default translator, works without internet, and a new language pack works without restarting the app
+- Interrupted dubs keep their finished lines with OmniVoice on Apple Silicon Macs, VoxCPM2, Qwen3-TTS, CosyVoice and IndexTTS 2.5
+- Batch dubbing keeps finished videos after a restart and lists lines that were cut off, not spoken or not translated
+- The text you translate or have spoken stays out of the app's log
+
+### Added
+
+- Dubbing: save a single line's recording as a WAV file from the line's More menu (#5003) — thanks @LuisMalhadas!
+
+### Docs
+
+- The speaker detection guide no longer says recordings are split into one track per speaker (#4990)
+- The performance guide gives a measured result for the optional faster OmniVoice kernels on NVIDIA cards (#4987)
+- The Windows guide explains the false "VoiceStudio cannot be closed" message of installers up to 0.6.2 and which version gets past it (#4986)
+
+### Fixed
+
+- NLLB translation no longer drops sentences: about half of the lines with three or four sentences lost one, usually the last (#5020)
+- Offline Argos dubs no longer lose whole sentences from Arabic lines, or from Chinese lines punctuated with "." or spaces (#5019)
+- Offline Argos translation through English (such as Chinese to Spanish) works right after its language pack is installed, without restarting the app (#5018)
+- Batch dubs and the editor also spot lines left untranslated in Chinese, Japanese, Thai, Lao, Burmese and Khmer (#5017)
+- Batch dubs say why a translation failed and on how many lines, and failed translations no longer put your text in the log (#5016)
+- MOSS-TTS-Nano speaks a line once more when it rambled on or stopped early, and keeps the better take (#5015)
+- Batch dubbing lists lines whose speech was longer than their place in the video and lost its end (#5014)
+- Language names on the batch, dubbing, voice and transcription screens follow the language of the app instead of staying in English (#5013)
+- Streaming speech and phone calls no longer pause inside file names, web addresses and version numbers such as "report.pdf", or move a closing quote or bracket to the next sentence (#5012) — thanks @Roshan-w!
+- Uploading an oversized consent recording now fails with a clear message instead of loading the whole file into memory (#5011) — thanks @nikhilxbuild!
+- Importing an oversized subtitle file into a dub now fails with a clear message instead of loading the whole file into memory (#5010) — thanks @nikhilxbuild!
+- Batch dubbing marks a finished video as needing attention, and lists the lines, when some could not be spoken; before, it looked complete (#5009)
+- Without internet, MOSS-TTS-Nano and six other engines start from their own files at once instead of first trying Hugging Face for up to four minutes (#5008)
+- Karaoke captions follow the spoken words in Chinese, Japanese and Thai, and long transcripts in those languages no longer get stray spaces between words (#5007) — thanks @Roshan-w!
+- Ordinals such as "1.º lugar", "2ª vez" and "1° posto" are read as "primer", "segunda" and "primo" in Spanish, Portuguese and Italian (#5006) — thanks @Roshan-w!
+- Argos can translate from Azerbaijani, Bengali, Esperanto, Malay, Swahili and Tagalog; before, every line failed (#5005)
+- Batch dubbing lists the lines its translator left in the original language, so a finished video no longer hides them (#5005)
+- Argos, the default translator, works without internet: it no longer contacts GitHub on every start, and a missing sentence splitter no longer fails the translation (#5005)
+- Batch dubbing: videos that finished, failed or were cancelled stay in the list after a restart, so finished dubs can still be downloaded (#5004)
+- KittenTTS no longer prints the text it speaks, and WhisperX no longer prints lines it cannot align, into the app's log (#5001)
+- When a speech engine stops mid-sentence, the error now says how it ended, such as running out of memory or crashing (#5001)
+- Speech engines that print the text they speak, such as CosyVoice, no longer put it in VoiceStudio's log or error messages (#5001)
+- Speech no longer runs a heading into the next line, or glues two words together, when pasted text uses unusual line breaks (#5000)
+- Dub review: copied German lines are now listed under "Not translated" too (#5000)
+- Offline Argos translation no longer writes your sentences into VoiceStudio's log (#5000)
+- Dates such as "le 1 mai", "il 1 maggio" and "1 de maio" are read as "premier", "primo" and "primeiro" instead of the plain number (#4999) — thanks @Roshan-w!
+- Dub review: the "Not translated" list now includes lines the translator copied instead of translating (#4998)
+- Dub: exporting a text transcript before transcribing now gives a clear message instead of an internal error (#4998)
+- Windows: MOSS-TTS-Nano speech and offline Argos translation no longer fail when their folder or your Windows user name has a non-English letter such as é (#4997)
+- Windows: IndexTTS and other engines can be installed from a folder whose name has Chinese or other non-English characters, and a failed install is repaired on retry (#4997)
+- Engine setup that runs out of time on a slow connection says so and tells you to try again, instead of showing a raw command (#4996)
+- Windows: KittenTTS works from a long install path when VoiceStudio runs as administrator (#4995)
+- An engine whose first setup was interrupted (IndexTTS, MOSS-TTS 1.5, dots.tts, Ming, Confucius4) can be set up again instead of failing with "already exists" (#4995)
+- Temporary copies of voice clips are deleted after use or when the app closes, and VoxCPM2, CosyVoice and MOSS-TTS-Nano copies left by earlier runs are cleared at start (#4994)
+- MOSS-TTS-Nano no longer leaves your last recording in the temp folder after the engine stops (#4993)
+- A failed model or engine download now says what stopped it, such as a refused connection, a proxy sign-in or too many requests, instead of only "check your connection" (#4992)
+- "Retry failed" translations, story stems and the batch watch folder now say why they are unavailable, and a story with only pauses asks for text instead of a voice (#4991)
+- The dub page's buttons for generating several languages or only the changed lines now say why they are unavailable (#4990)
+- The Mac App Store app includes the licence and source details of the FFmpeg tools it ships (#4989)
+- For contributors: `bun run lint:py` and `fix:py` no longer replace a CPU or ROCm PyTorch with the CUDA one (#4989)
+- The iPhone app no longer crashes on Apple silicon Macs when you tap Report on a result (#4989)
+- A voice card's menu in the gallery stays open when you opened it with the keyboard after scrolling (#4989)
+- OmniVoice no longer gives polytonic Greek, Tifinagh, Coptic and other scripts about twice the speaking time they need (#4988) — thanks @thejesh23!
+- Opening the app after an interrupted OmniVoice install no longer continues that download by itself (#4987)
+- Lines split in the dub editor can use the source voice of the line they came from (#4987)
+- Engines that cannot change speed no longer list the slow, fast and emphasis tags in the API, and the guide names them (#4987)
+- Speaker detection works again after its Sortformer model is deleted and downloaded again (#4987)
+- A generation that already timed out no longer starts loading the model afterwards and holds up the next one (#4987)
+- API keys and text for a language model or speech server on your own computer or network no longer pass through a system proxy over plain HTTP (#4987)
+- "Keep original text" in a dub now works for Chinese, clears languages set on single lines, and no longer translates into extra target languages (#4987)
+- On Linux, a replaced NVIDIA card is tested again instead of reusing the old card's result (#4987)
+- ACE Music can no longer be deleted while it is making a song, and the music gallery shows its required credit link (#4987)
+- CosyVoice and IndexTTS 2.5 dubs keep their finished lines after an interruption, and dubbing again speaks only the lines you changed (#4985)
+- VoxCPM2 and Qwen3-TTS dubs keep their finished lines after an interruption, and dubbing again speaks only the lines you changed (#4984)
+- The first setup screen now shows usage statistics and error reports as off until you choose; they looked switched on, although nothing was sent without a yes (#4982) — thanks @LuisMalhadas!
+- On Apple Silicon Macs, an interrupted dub now keeps its finished lines, and dubbing again speaks only the lines you changed, as on Windows and Linux (#4981)
+- A crash or full disk while saving no longer makes the app forget the install folder or Python you chose (#4980)
+- Speech that plays while it is still being generated no longer has a faint click where two parts join (#4979)
+- Live dictation no longer cuts a soft voice or a low microphone mid-sentence, which garbled words and numbers (#4977)
+- First-time setup no longer lags behind on slow computers when an install prints many log lines (#4976)
+- Voice cloning opens the audio trimmer for clips over 15 seconds instead of refusing long ones (#4973)
+
+### CI
+
+- Python test runs delete their temporary data folders when they finish (#4993)
+- The Python tests use a throwaway model folder, so running them no longer marks your own models as unfinished downloads (#4992)
+- App Store submission stops at once when another version is already in review, instead of after waiting for the build (#4990)
+
+## [0.6.4-beta.1] — 2026-12-26
+
+Offline dubs lose far less speech. The two offline translators could drop sentences without an error; NLLB no longer does, and neither does Argos for Arabic and Chinese. Interrupted dubs now continue where they stopped on more engines, and batch dubbing tells you which lines need a second look.
+
+**Highlights**
+
+- NLLB translates every sentence of a line, and Argos no longer drops sentences from Arabic and Chinese
+- Argos, the default translator, works without internet, and a new language pack works without restarting the app
+- Interrupted dubs keep their finished lines with OmniVoice on Apple Silicon Macs, VoxCPM2, Qwen3-TTS, CosyVoice and IndexTTS 2.5
+- Batch dubbing keeps finished videos after a restart and lists lines that were cut off, not spoken or not translated
+- The text you translate or have spoken stays out of the app's log
+
+### Added
+
+- Dubbing: save a single line's recording as a WAV file from the line's More menu (#5003) — thanks @LuisMalhadas!
+
+### Docs
+
+- The speaker detection guide no longer says recordings are split into one track per speaker (#4990)
+- The performance guide gives a measured result for the optional faster OmniVoice kernels on NVIDIA cards (#4987)
+- The Windows guide explains the false "VoiceStudio cannot be closed" message of installers up to 0.6.2 and which version gets past it (#4986)
+
+### Fixed
+
+- NLLB translation no longer drops sentences: about half of the lines with three or four sentences lost one, usually the last (#5020)
+- Offline Argos dubs no longer lose whole sentences from Arabic lines, or from Chinese lines punctuated with "." or spaces (#5019)
+- Offline Argos translation through English (such as Chinese to Spanish) works right after its language pack is installed, without restarting the app (#5018)
+- Batch dubs and the editor also spot lines left untranslated in Chinese, Japanese, Thai, Lao, Burmese and Khmer (#5017)
+- Batch dubs say why a translation failed and on how many lines, and failed translations no longer put your text in the log (#5016)
+- MOSS-TTS-Nano speaks a line once more when it rambled on or stopped early, and keeps the better take (#5015)
+- Batch dubbing lists lines whose speech was longer than their place in the video and lost its end (#5014)
+- Language names on the batch, dubbing, voice and transcription screens follow the language of the app instead of staying in English (#5013)
+- Streaming speech and phone calls no longer pause inside file names, web addresses and version numbers such as "report.pdf", or move a closing quote or bracket to the next sentence (#5012) — thanks @Roshan-w!
+- Uploading an oversized consent recording now fails with a clear message instead of loading the whole file into memory (#5011) — thanks @nikhilxbuild!
+- Importing an oversized subtitle file into a dub now fails with a clear message instead of loading the whole file into memory (#5010) — thanks @nikhilxbuild!
+- Batch dubbing marks a finished video as needing attention, and lists the lines, when some could not be spoken; before, it looked complete (#5009)
+- Without internet, MOSS-TTS-Nano and six other engines start from their own files at once instead of first trying Hugging Face for up to four minutes (#5008)
+- Karaoke captions follow the spoken words in Chinese, Japanese and Thai, and long transcripts in those languages no longer get stray spaces between words (#5007) — thanks @Roshan-w!
+- Ordinals such as "1.º lugar", "2ª vez" and "1° posto" are read as "primer", "segunda" and "primo" in Spanish, Portuguese and Italian (#5006) — thanks @Roshan-w!
+- Argos can translate from Azerbaijani, Bengali, Esperanto, Malay, Swahili and Tagalog; before, every line failed (#5005)
+- Batch dubbing lists the lines its translator left in the original language, so a finished video no longer hides them (#5005)
+- Argos, the default translator, works without internet: it no longer contacts GitHub on every start, and a missing sentence splitter no longer fails the translation (#5005)
+- Batch dubbing: videos that finished, failed or were cancelled stay in the list after a restart, so finished dubs can still be downloaded (#5004)
+- KittenTTS no longer prints the text it speaks, and WhisperX no longer prints lines it cannot align, into the app's log (#5001)
+- When a speech engine stops mid-sentence, the error now says how it ended, such as running out of memory or crashing (#5001)
+- Speech engines that print the text they speak, such as CosyVoice, no longer put it in VoiceStudio's log or error messages (#5001)
+- Speech no longer runs a heading into the next line, or glues two words together, when pasted text uses unusual line breaks (#5000)
+- Dub review: copied German lines are now listed under "Not translated" too (#5000)
+- Offline Argos translation no longer writes your sentences into VoiceStudio's log (#5000)
+- Dates such as "le 1 mai", "il 1 maggio" and "1 de maio" are read as "premier", "primo" and "primeiro" instead of the plain number (#4999) — thanks @Roshan-w!
+- Dub review: the "Not translated" list now includes lines the translator copied instead of translating (#4998)
+- Dub: exporting a text transcript before transcribing now gives a clear message instead of an internal error (#4998)
+- Windows: MOSS-TTS-Nano speech and offline Argos translation no longer fail when their folder or your Windows user name has a non-English letter such as é (#4997)
+- Windows: IndexTTS and other engines can be installed from a folder whose name has Chinese or other non-English characters, and a failed install is repaired on retry (#4997)
+- Engine setup that runs out of time on a slow connection says so and tells you to try again, instead of showing a raw command (#4996)
+- Windows: KittenTTS works from a long install path when VoiceStudio runs as administrator (#4995)
+- An engine whose first setup was interrupted (IndexTTS, MOSS-TTS 1.5, dots.tts, Ming, Confucius4) can be set up again instead of failing with "already exists" (#4995)
+- Temporary copies of voice clips are deleted after use or when the app closes, and VoxCPM2, CosyVoice and MOSS-TTS-Nano copies left by earlier runs are cleared at start (#4994)
+- MOSS-TTS-Nano no longer leaves your last recording in the temp folder after the engine stops (#4993)
+- A failed model or engine download now says what stopped it, such as a refused connection, a proxy sign-in or too many requests, instead of only "check your connection" (#4992)
+- "Retry failed" translations, story stems and the batch watch folder now say why they are unavailable, and a story with only pauses asks for text instead of a voice (#4991)
+- The dub page's buttons for generating several languages or only the changed lines now say why they are unavailable (#4990)
+- The Mac App Store app includes the licence and source details of the FFmpeg tools it ships (#4989)
+- For contributors: `bun run lint:py` and `fix:py` no longer replace a CPU or ROCm PyTorch with the CUDA one (#4989)
+- The iPhone app no longer crashes on Apple silicon Macs when you tap Report on a result (#4989)
+- A voice card's menu in the gallery stays open when you opened it with the keyboard after scrolling (#4989)
+- OmniVoice no longer gives polytonic Greek, Tifinagh, Coptic and other scripts about twice the speaking time they need (#4988) — thanks @thejesh23!
+- Opening the app after an interrupted OmniVoice install no longer continues that download by itself (#4987)
+- Lines split in the dub editor can use the source voice of the line they came from (#4987)
+- Engines that cannot change speed no longer list the slow, fast and emphasis tags in the API, and the guide names them (#4987)
+- Speaker detection works again after its Sortformer model is deleted and downloaded again (#4987)
+- A generation that already timed out no longer starts loading the model afterwards and holds up the next one (#4987)
+- API keys and text for a language model or speech server on your own computer or network no longer pass through a system proxy over plain HTTP (#4987)
+- "Keep original text" in a dub now works for Chinese, clears languages set on single lines, and no longer translates into extra target languages (#4987)
+- On Linux, a replaced NVIDIA card is tested again instead of reusing the old card's result (#4987)
+- ACE Music can no longer be deleted while it is making a song, and the music gallery shows its required credit link (#4987)
+- CosyVoice and IndexTTS 2.5 dubs keep their finished lines after an interruption, and dubbing again speaks only the lines you changed (#4985)
+- VoxCPM2 and Qwen3-TTS dubs keep their finished lines after an interruption, and dubbing again speaks only the lines you changed (#4984)
+- The first setup screen now shows usage statistics and error reports as off until you choose; they looked switched on, although nothing was sent without a yes (#4982) — thanks @LuisMalhadas!
+- On Apple Silicon Macs, an interrupted dub now keeps its finished lines, and dubbing again speaks only the lines you changed, as on Windows and Linux (#4981)
+- A crash or full disk while saving no longer makes the app forget the install folder or Python you chose (#4980)
+- Speech that plays while it is still being generated no longer has a faint click where two parts join (#4979)
+- Live dictation no longer cuts a soft voice or a low microphone mid-sentence, which garbled words and numbers (#4977)
+- First-time setup no longer lags behind on slow computers when an install prints many log lines (#4976)
+- Voice cloning opens the audio trimmer for clips over 15 seconds instead of refusing long ones (#4973)
+
+### CI
+
+- Python test runs delete their temporary data folders when they finish (#4993)
+- The Python tests use a throwaway model folder, so running them no longer marks your own models as unfinished downloads (#4992)
+- App Store submission stops at once when another version is already in review, instead of after waiting for the build (#4990)
+
 ## [0.6.3] — 2026-12-24
 
 Windows updates and uninstalls no longer delete voices, projects and models stored inside the app's install folder. If your data is there, skip 0.6.2 and older versions and update straight to this one. Dictation also picks up quiet speech, long narration recovers more missing sentences, and interrupted downloads can resume.
