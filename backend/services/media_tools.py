@@ -243,6 +243,8 @@ def _fetch(url: str, dest_path: str, expected_size: int | None, op: str, *, pati
         with open(dest_path, "ab" if have else "wb") as f:
             # read1: what has arrived, so a trickle cannot hide inside one read.
             while chunk := resp.read1(_CHUNK):
+                if expected_size and have + len(chunk) > expected_size:
+                    raise _WrongFile(_size_mismatch(have + len(chunk), expected_size))
                 f.write(chunk)
                 have += len(chunk)
                 window_bytes += len(chunk)
@@ -668,6 +670,11 @@ def restore_bundled(tool: str) -> dict:
 
 # ── yt-dlp overlay ──────────────────────────────────────────────────────────
 
+# Which update may install and report, and a lock around the overlay folder.
+_ytdlp_run = {"id": 0}
+_ytdlp_swap = threading.Lock()
+
+
 def _ytdlp_overlay_dir() -> str:
     return os.path.join(media_tools_dir(), "ytdlp_overlay")
 
@@ -711,15 +718,21 @@ def update_ytdlp(wait: bool = False) -> dict:
         if _ops["ytdlp_update"]["state"] == "running":
             return dict(_ops["ytdlp_update"])
         _ops["ytdlp_update"].update(state="running", progress=0.0, error=None, version=None)
+        _ytdlp_run["id"] += 1
+        run = _ytdlp_run["id"]
 
     def _worker():
         try:
-            version = _do_update_ytdlp()
-            _set_op("ytdlp_update", state="done", progress=1.0, version=version)
+            version = _do_update_ytdlp(run)
+            result = {"state": "done", "progress": 1.0, "version": version}
             logger.info("media-tools: yt-dlp overlay updated to %s", version)
         except Exception as e:
             logger.warning("media-tools: yt-dlp update failed: %s", e)
-            _set_op("ytdlp_update", state="error", error=str(e)[:300])
+            result = {"state": "error", "error": str(e)[:300]}
+        with _lock:
+            # A restore ended this update; the state belongs to it or to a newer one.
+            if run == _ytdlp_run["id"]:
+                _ops["ytdlp_update"].update(result)
 
     if wait:
         _worker()
@@ -728,7 +741,7 @@ def update_ytdlp(wait: bool = False) -> dict:
     return _op_snapshot()["ytdlp_update"]
 
 
-def _do_update_ytdlp() -> str:
+def _do_update_ytdlp(run: int) -> str:
     version, url, sha = _fetch_pypi_ytdlp()
 
     # Record the locked ("tested") version once, before the first overlay
@@ -755,7 +768,10 @@ def _do_update_ytdlp() -> str:
         got = _read_ytdlp_version(os.path.join(staged, "yt_dlp"))
         if not got:
             raise RuntimeError("downloaded wheel has no readable yt_dlp version")
-        _install_staged_directory(staged, overlay)
+        with _ytdlp_swap:
+            if run != _ytdlp_run["id"]:
+                raise RuntimeError("the tested version was restored during this update")
+            _install_staged_directory(staged, overlay)
     return version
 
 
@@ -811,7 +827,10 @@ def restore_ytdlp() -> dict:
     """Delete the overlay — the locked, tested yt-dlp underneath takes over on
     next start. Always safe: the locked install was never modified."""
     overlay = _ytdlp_overlay_dir()
-    if _tool_path_exists(overlay):
-        _retry_tool_filesystem(lambda: shutil.rmtree(overlay))
+    with _ytdlp_swap:
+        with _lock:
+            _ytdlp_run["id"] += 1  # an update still running may no longer install
+        if _tool_path_exists(overlay):
+            _retry_tool_filesystem(lambda: shutil.rmtree(overlay))
     _set_op("ytdlp_update", state="idle", progress=0.0, error=None, version=None)
     return _ytdlp_status()

@@ -39,6 +39,7 @@ import {
   pruneInterruptedUvDownloads,
   setupDownloadHosts,
 } from './setup-downloads';
+import { pinnedBuildToolArgs } from './build-tools';
 import {
   AUTO_PYPI_INDEX,
   AUTO_PYPI_MIRROR,
@@ -536,7 +537,9 @@ export function runtimeDownloadEnv(effective: RuntimeRegion): NodeJS.ProcessEnv 
     UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT || '900',
     UV_HTTP_CONNECT_TIMEOUT: process.env.UV_HTTP_CONNECT_TIMEOUT || '30',
     UV_HTTP_RETRIES: process.env.UV_HTTP_RETRIES || '5',
-    ...(effective === 'china' ? mirrorIndexEnv(true) : {}),
+    ...(effective === 'china' && !process.env.UV_DEFAULT_INDEX
+      ? { UV_DEFAULT_INDEX: process.env.UV_INDEX_URL || AUTO_PYPI_INDEX }
+      : {}),
     ...(['china', 'russia', 'restricted'].includes(effective) &&
     !process.env.UV_PYTHON_INSTALL_MIRROR
       ? { UV_PYTHON_INSTALL_MIRROR: PYTHON_DOWNLOAD_MIRROR }
@@ -858,6 +861,10 @@ async function installCudnn8Compat(
     return;
   }
   await install(wheelPath);
+}
+
+function buildToolDir(project: string): string {
+  return join(project, '..', '.tmp', 'build-tools');
 }
 
 /** Beside the runtime so a later attempt resumes it; `.tmp` is already a runtime entry. */
@@ -1561,6 +1568,8 @@ export interface MirrorReporter {
   allowOriginMirrorFallback?: boolean;
   /** Mirror of PyTorch's file server to try first, chosen apart from PyPI's. */
   torchMirror?: string | null;
+  /** uv arguments that build packages with pinned tools instead of an index's (see build-tools.ts). */
+  buildTools?: (mirror: string | null) => Promise<readonly string[]>;
   /** The project folder was there before setup: move a broken environment aside, never delete it. */
   keepExistingFiles?: boolean;
 }
@@ -1568,14 +1577,15 @@ export interface MirrorReporter {
 export async function syncLockedWithMirror(
   project: string,
   mirror: string | null,
-  /** Runs uv with the given extra environment. */
-  sync: (index: NodeJS.ProcessEnv) => Promise<unknown>,
+  /** Runs uv with the given extra environment and arguments. */
+  sync: (index: NodeJS.ProcessEnv, args: readonly string[]) => Promise<unknown>,
   signal: AbortSignal,
   {
     log = () => {},
     pypiHost = () => {},
     allowOriginMirrorFallback = false,
     torchMirror = null,
+    buildTools,
   }: MirrorReporter = {},
   /** Locked artifact URL to the `file://` copy already downloaded and verified (#3411). */
   localUrls: ReadonlyMap<string, string> = new Map(),
@@ -1584,7 +1594,7 @@ export async function syncLockedWithMirror(
 ): Promise<void> {
   const lockPath = join(project, 'uv.lock');
   if (!mirror && !torchMirror && !localUrls.size && !allowOriginMirrorFallback && !githubProxy) {
-    await sync({});
+    await sync({}, []);
     return;
   }
   const original = await readFile(lockPath, 'utf8');
@@ -1613,9 +1623,23 @@ export async function syncLockedWithMirror(
   let wheels = localUrls;
   const lockNow = () => mirrorLockUrls(localizeLockUrls(base, wheels), use.pypi, use.pytorch);
   if (lockNow() === original && !allowOriginMirrorFallback) {
-    await sync({});
+    await sync({}, []);
     return;
   }
+  // Build tools come from an index, outside the lock: a mirror's index would
+  // decide what runs here, so where PyPI's own is not used they are pinned.
+  const ownIndex = Boolean(process.env.UV_DEFAULT_INDEX || process.env.UV_INDEX_URL);
+  let pinTools = false;
+  const toolArgs = async (): Promise<readonly string[]> => {
+    if (!buildTools || ownIndex || !(use.pypi || pinTools)) return [];
+    try {
+      return await buildTools(use.pypi);
+    } catch (error) {
+      signal.throwIfAborted();
+      log(`Pinned build tools unavailable (${errorSummary(error)}); uv will fetch them.`);
+      return [];
+    }
+  };
   try {
     const uses = [
       ...(mirror
@@ -1632,7 +1656,7 @@ export async function syncLockedWithMirror(
       await writeFile(lockPath, lockNow());
       signal.throwIfAborted();
       try {
-        await sync(mirrorIndexEnv(Boolean(use.pypi)));
+        await sync(indexEnv(Boolean(use.pypi)), await toolArgs());
         return;
       } catch (error) {
         if (signal.aborted) throw error;
@@ -1641,6 +1665,12 @@ export async function syncLockedWithMirror(
         const family: Family | null =
           failed?.mirrorOf ??
           (failed?.pypiArchive ? 'pypi' : failed?.host === origins.pytorch ? 'pytorch' : null);
+        // PyPI's file server may work where its index does not.
+        if (failed?.host === 'pypi.org' && buildTools && !ownIndex && !pinTools && !use.pypi) {
+          pinTools = true;
+          log('The package index at pypi.org cannot be reached; continuing without it.');
+          continue;
+        }
         // Back to a family's own server: only that family, or, when uv does not
         // say what failed, every family on a mirror.
         const back = families.filter(
@@ -1686,16 +1716,15 @@ const UNMIRRORABLE_RE =
   /\b(?:HTTP|status(?: code)?)\b[^\n]{0,40}\b(?:401|403)\b|hash mismatch|hashes (?:do|did) not match|invalid peer certificate|certificate[_ ]verify[_ ]failed|unknown ?issuer|unable to get local issuer|certificate (?:has expired|is not yet valid)|hostname mismatch/i;
 
 /**
- * Send uv's index lookups to the mirror too, or to the index the user chose.
+ * While PyPI's files come from the mirror, also use the index the user chose.
  * Only `UV_DEFAULT_INDEX` replaces the default index named in pyproject.toml;
- * uv ignores `UV_INDEX_URL` for a project that names one.
+ * uv ignores `UV_INDEX_URL` for a project that names one. Off the mirror,
+ * `undefined` takes the China region's index back out of the environment.
  */
-function mirrorIndexEnv(mirrored: boolean): NodeJS.ProcessEnv {
+function indexEnv(mirrored: boolean): NodeJS.ProcessEnv {
   if (process.env.UV_DEFAULT_INDEX) return {};
-  // `undefined` takes the mirror back out of the China region's environment.
-  return {
-    UV_DEFAULT_INDEX: mirrored ? process.env.UV_INDEX_URL || AUTO_PYPI_INDEX : undefined,
-  };
+  if (!mirrored) return { UV_DEFAULT_INDEX: undefined };
+  return process.env.UV_INDEX_URL ? { UV_DEFAULT_INDEX: process.env.UV_INDEX_URL } : {};
 }
 
 /** Where verified wheels wait for uv between attempts; outside the replaceable project. */
@@ -2397,13 +2426,25 @@ export async function installRuntime(
       await syncLockedWithMirror(
         project,
         mirror,
-        async (index) => {
-          await run(uv!, syncArgs, project, { ...env, ...index });
+        async (index, args) => {
+          await run(uv!, [...syncArgs, ...args], project, { ...env, ...index });
           // The steps after this one need the same index.
           pypiIndex = index;
         },
         signal,
-        { ...downloads, torchMirror, allowOriginMirrorFallback: region === 'auto' },
+        {
+          ...downloads,
+          torchMirror,
+          allowOriginMirrorFallback: region === 'auto',
+          buildTools: (from) =>
+            pinnedBuildToolArgs({
+              dir: buildToolDir(project),
+              mirror: from,
+              fallbackMirror: region === 'auto' ? AUTO_PYPI_MIRROR : null,
+              env,
+              signal,
+            }),
+        },
         localUrls,
         // The subprocess also inherits the user's own UV_PYTHON_INSTALL_MIRROR.
         githubReleaseProxy({ ...process.env, ...env }),
@@ -2417,6 +2458,7 @@ export async function installRuntime(
   // The sync succeeded, so uv has every wheel now: prefetched copies and any
   // resume parts left by a failed segmented fetch only take space.
   await clearPrefetchedWheels(runtimeWheelPrefetchDir(project));
+  await clearPrefetchedWheels(buildToolDir(project));
   const retryDownload = (step: () => Promise<unknown>) =>
     retryTransientDownload(
       async () => {
@@ -2428,6 +2470,7 @@ export async function installRuntime(
     );
   const lockText = await readFile(join(project, 'uv.lock'), 'utf8').catch(() => '');
   // The PyTorch overlays, fetched resumably where possible before `uv pip install`.
+  let legacyFallback = '';
   const torchOverlay = (args: readonly string[]) =>
     installTorchOverlay({
       uv: uv!,
@@ -2444,6 +2487,8 @@ export async function installRuntime(
       torchMirror,
       torchFallbackMirror,
       known: lockedOverlayWheels(lockText, args),
+      // Only the Linux CUDA 12.6 build needs packages the lock does not hold.
+      depsLocked: cpuTorch || process.platform === 'win32' || Boolean(legacyFallback),
     });
   if (cpuTorch) {
     await retryDownload(() =>
@@ -2457,7 +2502,6 @@ export async function installRuntime(
     );
     signal.throwIfAborted();
   }
-  let legacyFallback = '';
   // A stale reason from an earlier cu126 attempt must not outlive a switch to any other variant.
   await rm(join(project, LEGACY_CUDA_FALLBACK_MARKER), { force: true });
   await rm(join(project, LIBCUDA_FALLBACK_SEEN), { force: true });

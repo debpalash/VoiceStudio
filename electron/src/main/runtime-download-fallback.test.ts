@@ -88,11 +88,12 @@ it('does not go back to a mirror that failed when the other server fails next', 
   await writeFile(join(root, 'uv.lock'), lock);
   const failing = (url: string) =>
     Object.assign(new Error('failed'), { stderr: `error sending request for url (${url})` });
-  const seen: Array<{ lock: string; index?: string }> = [];
-  const sync = vi.fn(async (index: NodeJS.ProcessEnv) => {
+  const seen: Array<{ lock: string; index?: string; args: readonly string[] }> = [];
+  const sync = vi.fn(async (index: NodeJS.ProcessEnv, args: readonly string[]) => {
     seen.push({
       lock: await readFile(join(root, 'uv.lock'), 'utf8'),
       index: index.UV_DEFAULT_INDEX,
+      args,
     });
     if (seen.length === 1) throw failing(`${AUTO_PYPI_MIRROR}${artifact}`);
     if (seen.length === 2) throw failing(`${PYTORCH_FILES_ORIGIN}${wheel}`);
@@ -101,11 +102,13 @@ it('does not go back to a mirror that failed when the other server fails next', 
   vi.stubEnv('UV_DEFAULT_INDEX', '');
   await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal, {
     allowOriginMirrorFallback: true,
+    buildTools: async () => ['--no-index', '--find-links', 'tools'],
   });
   vi.unstubAllEnvs();
   expect(seen).toHaveLength(3);
-  // Build tools come through the index, so it follows PyPI's files.
-  expect(seen.map(({ index }) => index)).toEqual([AUTO_PYPI_INDEX, undefined, undefined]);
+  // The mirror delivers files, but its index never decides what builds packages.
+  expect(seen.map(({ index }) => index)).toEqual([undefined, undefined, undefined]);
+  expect(seen.map(({ args }) => args.length)).toEqual([3, 0, 0]);
   expect(seen[2]!.lock).toContain(`${PYPI_FILES_ORIGIN}${artifact}`);
   expect(seen[2]!.lock).toContain(`${PYTORCH_FILES_MIRROR}${wheel}`);
 });
@@ -132,19 +135,49 @@ it('takes the China region index back out when its mirror fails', async () => {
   expect(seen).toEqual([AUTO_PYPI_INDEX, undefined]);
 });
 
+it('builds with the pinned tools where only the index of PyPI is blocked', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
+  roots.push(root);
+  await writeFile(join(root, 'uv.lock'), source);
+  vi.stubEnv('UV_DEFAULT_INDEX', '');
+  vi.stubEnv('UV_INDEX_URL', '');
+  const stderr =
+    'cause: Failed to fetch: https://pypi.org/simple/hatchling/\ncause: error sending request for url (https://pypi.org/simple/hatchling/)';
+  const seen: Array<readonly string[]> = [];
+  await syncLockedWithMirror(
+    root,
+    null,
+    async (_index, args) => {
+      seen.push(args);
+      if (!args.length) throw Object.assign(new Error('failed'), { stderr });
+    },
+    new AbortController().signal,
+    { allowOriginMirrorFallback: true, buildTools: async (mirror) => ['--no-index', `${mirror}`] },
+  );
+  vi.unstubAllEnvs();
+  expect(seen).toEqual([[], ['--no-index', 'null']]);
+});
+
 it('keeps an index the user chose', async () => {
   const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
   roots.push(root);
   await writeFile(join(root, 'uv.lock'), source);
   vi.stubEnv('UV_DEFAULT_INDEX', 'https://packages.example/simple');
-  const sync = vi.fn(async (_index: NodeJS.ProcessEnv) => undefined);
-  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal);
-  expect(sync).toHaveBeenCalledWith({});
+  const sync = vi.fn(async (_index: NodeJS.ProcessEnv, _args: readonly string[]) => undefined);
+  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal, {
+    buildTools: async () => ['--no-index'],
+  });
+  expect(sync).toHaveBeenCalledWith({}, []);
   // uv ignores this one where pyproject.toml names a default index.
   vi.stubEnv('UV_DEFAULT_INDEX', '');
   vi.stubEnv('UV_INDEX_URL', 'https://packages.example/simple');
-  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal);
-  expect(sync).toHaveBeenLastCalledWith({ UV_DEFAULT_INDEX: 'https://packages.example/simple' });
+  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal, {
+    buildTools: async () => ['--no-index'],
+  });
+  expect(sync).toHaveBeenLastCalledWith(
+    { UV_DEFAULT_INDEX: 'https://packages.example/simple' },
+    [],
+  );
   vi.unstubAllEnvs();
 });
 

@@ -70,6 +70,9 @@ import {
   UV_VERSION,
 } from './runtime-project';
 
+// The real one downloads from PyPI.
+vi.mock('./build-tools', () => ({ pinnedBuildToolArgs: async () => ['--no-index'] }));
+
 vi.mock('./runtime-download', () => ({ downloadRuntimeInstaller: vi.fn() }));
 
 it.each([

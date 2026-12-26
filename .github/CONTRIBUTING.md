@@ -680,7 +680,9 @@ test-only PR. Docker Hub overview edits still publish through the small
     regional mirror the user chose or the Auto region selected (including a
     hash-preserving PyPI or PyTorch failover after a confirmed transient origin failure), including the
     parallel multi-connection wheel prefetch
-    (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27), with the
+    (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27) and the
+    nine hash-pinned build tools that replace a package index on the mirror or
+    where pypi.org is blocked (`electron/src/main/build-tools.ts`), with the
     same prefetch for the CPU, ROCm or cu126 PyTorch wheels, read from the
     PyTorch index page uv uses, or for CPU and cu126 from
     mirrors.aliyun.com/pytorch-wheels, and checked against a sha256 from that

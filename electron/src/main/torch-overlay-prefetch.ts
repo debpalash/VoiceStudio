@@ -66,6 +66,8 @@ export function indexWheel(
   return found.length === 1 ? found[0]! : null;
 }
 
+const REINSTALL = '--reinstall-package';
+
 export interface TorchOverlayOptions {
   uv: string;
   project: string;
@@ -86,6 +88,8 @@ export interface TorchOverlayOptions {
   torchFallbackMirror?: string | null;
   /** `name==version` to its wheel here, with a hash that needs no index page. */
   known?: ReadonlyMap<string, LockedWheel>;
+  /** The locked sync before this step installed everything these wheels depend on. */
+  depsLocked?: boolean;
 }
 
 /** `uv pip install` the overlay, from resumable downloads where that is possible. */
@@ -252,7 +256,21 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
     // those are on PyPI: PyTorch's index, which may be blocked, is not needed.
     const at = files.indexOf('--extra-index-url');
     const withoutIndex =
-      mirrorable && complete() && at >= 0 ? [...files.slice(0, at), ...files.slice(at + 2)] : null;
+      !mirrorable || !complete() || at < 0
+        ? null
+        : options.depsLocked
+          ? // Nothing is left to look up, so no index gets a say in what is installed.
+            [
+              '--no-index',
+              '--no-deps',
+              ...[...local].flatMap(([pin, file]) => {
+                const name = pin.split('==')[0]!;
+                const flag = args.findIndex((a, i) => a === name && args[i - 1] === REINSTALL);
+                return flag > 0 ? [REINSTALL, name, file] : [file];
+              }),
+            ]
+          : [...files.slice(0, at), ...files.slice(at + 2)];
+    if (withoutIndex && !local.size && options.depsLocked) return; // all of it is installed
     try {
       if (direct && withoutIndex) await install(withoutIndex);
       else

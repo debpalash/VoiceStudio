@@ -796,3 +796,37 @@ def test_restore_ytdlp_propagates_overlay_stat_denial(mt, monkeypatch):
     with pytest.raises(PermissionError, match='overlay access denied'):
         mt.restore_ytdlp()
     assert mt._ops['ytdlp_update']['version'] == '2099.01.01'
+
+
+def test_download_stops_a_source_that_sends_more_than_the_pinned_size(mt, tmp_path, monkeypatch):
+    class Endless(_FakeResponse):
+        headers: dict = {}
+        sent = 0
+
+        def read1(self, size=-1):
+            Endless.sent += 1
+            return b"x" * 8
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_k: Endless(b""))
+    dest = tmp_path / "x.zip"
+    with pytest.raises(RuntimeError, match="size mismatch"):
+        mt._download("https://github.test/x.zip", str(dest), "0" * 64, 20, op="acquire")
+    assert Endless.sent == 3
+    assert dest.stat().st_size <= 20
+
+
+def test_restoring_ytdlp_ends_an_update_still_downloading(mt, tmp_path, monkeypatch):
+    installed = []
+    monkeypatch.setattr(mt, "_fetch_pypi_ytdlp", lambda: ("2099.1.1", "https://pypi.test/y.whl", "0" * 64))
+    monkeypatch.setattr(mt, "_install_staged_directory", lambda *_a: installed.append(True))
+    monkeypatch.setattr(mt, "_read_ytdlp_version", lambda _path: "2099.1.1")
+
+    def download(_url, dest, *_a, **_k):
+        with zipfile.ZipFile(dest, "w") as zf:
+            zf.writestr("yt_dlp/version.py", "__version__ = '2099.1.1'")
+        mt.restore_ytdlp()  # the user goes back while the wheel is arriving
+
+    monkeypatch.setattr(mt, "_download", download)
+    state = mt.update_ytdlp(wait=True)
+    assert installed == []
+    assert (state["state"], state["error"]) == ("idle", None)
