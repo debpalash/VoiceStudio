@@ -14,6 +14,7 @@ import {
   writeFile,
   statfs,
   utimes,
+  stat,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -33,6 +34,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   installManagedPython,
   recoverMinorVersionLink,
+  discardHalfMadeVenv,
   installRuntime,
   runtimeDownloadEnv,
   runtimeRequiredGib,
@@ -1021,6 +1023,57 @@ describe('packaged runtime setup', () => {
     expect(sync?.[1]).not.toContain('--managed-python');
     expect(sync?.[1]).not.toContain('--reinstall-package');
     expect(sync?.[1]).toContain(runtimePython(project));
+  });
+  // #5022: its Python still starts, as the shared one uv refuses to change.
+  it.each([
+    ['is missing', null],
+    ['is empty', ''],
+    ['was cut off', 'implementation = CPython\n'],
+  ])('makes the environment again when its pyvenv.cfg %s', async (_name, config) => {
+    vi.stubEnv('OMNIVOICE_TORCH_VARIANT', 'cpu');
+    const { bundle, project } = await fixture();
+    await writeFile(
+      join(bundle, 'uv.lock'),
+      '[[package]]\nname = "torch"\nversion = "1.0.0"\n\n[[package]]\nname = "nvidia-cublas-cu12"\nversion = "1.0.0"\n',
+    );
+    await interpreter(project);
+    const cfg = join(project, '.venv', 'pyvenv.cfg');
+    if (config === null) await rm(cfg);
+    else await writeFile(cfg, config);
+    const environment = () =>
+      readFile(cfg, 'utf8').then(
+        (text) => text.includes('home ='),
+        () => false,
+      );
+    const run = vi.fn(async (_command: string, args: string[]) => {
+      if (args[0] === 'sync') {
+        // uv would install into the shared Python if the folder were still there.
+        await expect(stat(join(project, '.venv'))).rejects.toThrow('ENOENT');
+        await interpreter(project);
+      }
+      if (args[0] === 'pip' && !(await environment()))
+        throw new Error('The interpreter is externally managed');
+    });
+    await installRuntime(
+      bundle,
+      project,
+      'uv',
+      run,
+      new AbortController().signal,
+      undefined,
+      'global',
+    );
+    const sync = run.mock.calls.find(([, args]) => args[0] === 'sync');
+    expect(sync?.[1]).toContain('--managed-python');
+    expect(await environment()).toBe(true);
+  });
+  it('leaves an environment alone when its pyvenv.cfg cannot be read', async () => {
+    const { project } = await fixture();
+    await interpreter(project);
+    await rm(join(project, '.venv', 'pyvenv.cfg'));
+    await mkdir(join(project, '.venv', 'pyvenv.cfg')); // EISDIR, as good as locked
+    expect(await discardHalfMadeVenv(project)).toBe(false);
+    expect((await stat(runtimePython(project))).isFile()).toBe(true);
   });
   it('does not reuse an existing interpreter with the wrong Python version', async () => {
     const { bundle, project } = await fixture();
