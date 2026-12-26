@@ -337,3 +337,16 @@ def test_voice_list_entries_carry_an_openai_style_id(client, profiles):
     by_id = {v["id"]: v["name"] for v in voices}
     assert by_id[profile] == f"Listed {profiles.stem}"
     assert by_id["nova"] == "Nova"
+
+
+@pytest.mark.parametrize("engine_id", ["caramel-2", "sherpa-onnx"])
+def test_engines_that_cannot_clone_use_the_same_voice_rules(client, engine, profiles, monkeypatch, engine_id):
+    monkeypatch.setattr(engine, "id", engine_id)
+    monkeypatch.setattr(engine, "ensure_ready", lambda self, **kw: None)
+    saved = profiles("jasper")  # the engine's own voice wins over a saved one of that name
+    assert _speak(client, " jasper ").status_code == 200
+    assert engine.calls[-1]["voice"] == "Jasper" and "ref_audio" not in engine.calls[-1]
+    refused = _speak(client, f"nobody-{profiles.stem}")
+    assert refused.status_code == 400 and refused.json()["error"]["code"] == "voice_not_found"
+    if engine_id == "caramel-2":
+        assert "built-in preset" in _speak(client, saved).json()["error"]["message"]

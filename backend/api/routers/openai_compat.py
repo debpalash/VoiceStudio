@@ -1173,14 +1173,15 @@ async def _create_speech(req: SpeechRequest, backend, lease_box):
     voice = req.voice
     pronunciation_profile_id = None
     if backend.id == "caramel-2" and not _name_is_reserved(voice):
-        if voice not in backend.PRESET_VOICES:
+        if _voice_name_key(voice) not in map(_voice_name_key, backend.PRESET_VOICES) \
+                and _resolve_voice_profile(voice) is not None:
             raise OpenAIError(400, "Caramel-2 requires a built-in preset voice.", param="voice")
-        kw["voice"] = voice
+        kw["voice"] = _engine_voice(backend, voice)
     elif not _name_is_reserved(voice):
         # Sherpa-ONNX cannot clone: a listed preset must not lose to a saved
         # profile that happens to share its name. A profile id still wins.
         sherpa = backend.id == "sherpa-onnx"
-        preset = sherpa and voice.strip() in backend.PRESET_VOICES
+        preset = sherpa and _voice_name_key(voice) in map(_voice_name_key, backend.PRESET_VOICES)
         row = _resolve_voice_profile(voice)
         if row and not (preset and row["id"] != voice):
             pronunciation_profile_id = row["id"]
@@ -1201,8 +1202,6 @@ async def _create_speech(req: SpeechRequest, backend, lease_box):
                 kw["seed"] = row["seed"]
         else:
             # Not a profile, so it must be one of the engine's own voices.
-            if sherpa and not preset:
-                raise OpenAIError(400, "Unknown voice. Use an installed Sherpa-ONNX voice.", param="voice")
             kw["voice"] = _engine_voice(backend, voice)
 
     # Normalize, then resolve saved/inline pronunciation before either native

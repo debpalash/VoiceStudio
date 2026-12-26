@@ -111,8 +111,8 @@ def _error_response(exc: StarletteHTTPException, method: str) -> JSONResponse:
     # the second answer ("field required") hid the real reason. A missing model
     # stays missing, so answer with a status they show at once.
     status = 400 if exc.status_code == 409 and method == "POST" else exc.status_code
-    if detail["status"] == "voice_not_found":
-        status = 404
+    status = {"voice_not_found": 404, "no_audio_track": 422, "invalid_media_file": 422}.get(
+        detail["status"], status)
     return JSONResponse(status_code=status, content={"detail": detail},
                         headers=getattr(exc, "headers", None))
 
@@ -344,7 +344,7 @@ class TextToSpeechRequest(BaseModel):
     accepted without effect; VoiceStudio's own pronunciation dictionary still
     applies."""
 
-    text: str = Field(..., min_length=1)
+    text: str
     model_id: Optional[str] = Field(default=None, description="'eleven_*' ids use the active engine; a VoiceStudio engine id picks that engine.")
     language_code: Optional[str] = None
     voice_settings: Optional[VoiceSettings] = None
@@ -1085,7 +1085,7 @@ _MAX_DIALOGUE_INPUTS = 50
 
 
 class DialogueInput(BaseModel):
-    text: str = Field(..., min_length=1)
+    text: str
     voice_id: str = Field(..., min_length=1)
 
 
@@ -1114,6 +1114,8 @@ async def _dialogue_pcm(body: TextToDialogueRequest) -> bytes:
             400, "text_too_long",
             "A dialogue can have up to 4,096 characters in total. Split it into several requests.",
         )
+    if not all(item.text.strip() for item in body.inputs):
+        raise _error(400, "empty_input", "Every line of a dialogue needs text to speak.")
     for item in body.inputs:
         if _ELEVENLABS_VOICE_ID_RE.match(item.voice_id) and not _profile_exists(item.voice_id):
             raise _error(

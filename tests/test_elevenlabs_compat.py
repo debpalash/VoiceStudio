@@ -834,8 +834,12 @@ def test_a_listed_voice_names_the_model_of_its_language():
 def test_refused_text_and_media_use_elevenlabs_error_shape(client, engine, monkeypatch):
     from core.failure import InvalidMediaFileError
 
-    empty = client.post("/elevenlabs/v1/text-to-speech/default?output_format=pcm_16000", json={"text": " "})
-    assert empty.status_code == 400 and empty.json()["detail"]["status"] == "empty_input"
+    for text in ("", " "):
+        empty = client.post("/elevenlabs/v1/text-to-speech/default?output_format=pcm_16000", json={"text": text})
+        assert empty.status_code == 400 and empty.json()["detail"]["status"] == "empty_input"
+        lines = [{"text": "Hello.", "voice_id": "default"}, {"text": text, "voice_id": "default"}]
+        empty = client.post("/elevenlabs/v1/text-to-dialogue?output_format=pcm_16000", json={"inputs": lines})
+        assert empty.status_code == 400 and empty.json()["detail"]["status"] == "empty_input"
     assert not engine.calls
 
     async def refuse(**kw):
@@ -846,6 +850,14 @@ def test_refused_text_and_media_use_elevenlabs_error_shape(client, engine, monke
                            files=[("files", ("a.wav", b"x", "audio/wav"))])
     assert playlist.status_code == 422
     assert playlist.json()["detail"]["status"] == "invalid_media_file"
+
+
+@pytest.mark.parametrize("code", ["no_audio_track", "invalid_media_file"])
+def test_unusable_media_is_a_422_wherever_it_is_found(code):
+    """Speech to text reports it with OpenAI's 400."""
+    from api.routers.openai_compat import OpenAIError
+
+    assert _el()._error_response(OpenAIError(400, "No sound.", code=code), "POST").status_code == 422
 
 
 @pytest.mark.parametrize("method, status", [("POST", 400), ("DELETE", 409), ("GET", 409)])
