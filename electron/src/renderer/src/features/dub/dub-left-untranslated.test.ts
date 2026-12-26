@@ -14,3 +14,14 @@ it('judges a very long copied line quickly', () => {
   expect(leftUntranslated(name, name, 'ja', 'en')).toBe(false);
   expect(performance.now() - started).toBeLessThan(2000);
 });
+
+// Every edit runs this for every line; one long copied line slowed typing (#5032).
+it.each([
+  ['a long copied title', Array.from({ length: 40_000 }, (_, index) => `Word${index}`)],
+  ['two words repeated', Array.from({ length: 40_000 }, (_, index) => (index % 3 ? 'Ba' : 'Du'))],
+])('reads %s once', (_, line) => {
+  const text = line.join(' ');
+  const started = performance.now();
+  expect(leftUntranslated(text, text, 'en', 'fr')).toBe(false);
+  expect(performance.now() - started).toBeLessThan(2000);
+});
