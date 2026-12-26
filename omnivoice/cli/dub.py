@@ -182,7 +182,7 @@ def _run(argv=None):
             try:
                 glossary = json.load(f)
             except ValueError as exc:
-                _log(f"✗ {args.glossary} is not a JSON glossary: {exc}")
+                _log(f"✗ {os.path.basename(args.glossary)} is not a JSON glossary: {exc}")
                 return 1
 
     # 1. Ingest — upload or URL.
