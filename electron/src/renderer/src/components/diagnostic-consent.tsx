@@ -17,9 +17,7 @@ function choose(enabled: boolean): void {
   void setDiagnosticConsent(enabled).catch(() => {});
 }
 
-export function DiagnosticConsent({
-  preselectUnanswered = false,
-}: { preselectUnanswered?: boolean } = {}) {
+export function DiagnosticConsent({ askUnanswered = false }: { askUnanswered?: boolean } = {}) {
   const { t } = useTranslation();
   const { status, loading, saving, error } = useDiagnostics();
   if (!status && error)
@@ -43,7 +41,7 @@ export function DiagnosticConsent({
   const managed = Boolean(status.externally_managed && !getBridge()?.diagnostics);
   if (!status.prompted && !status.opted_in && (!status.available || managed)) return null;
   const pending =
-    preselectUnanswered &&
+    askUnanswered &&
     !status.prompted &&
     !status.opted_in &&
     status.available &&
@@ -57,7 +55,7 @@ export function DiagnosticConsent({
       title={t('diagnostics.title')}
       summary={t('setup.reports_summary')}
       details={t('diagnostics.body')}
-      checked={pending || status.opted_in}
+      checked={status.opted_in}
       declineLabel={t('diagnostics.keep_off')}
       confirmLabel={pending ? t('diagnostics.allow') : undefined}
       disabled={saving || managed || (!status.available && !status.opted_in)}

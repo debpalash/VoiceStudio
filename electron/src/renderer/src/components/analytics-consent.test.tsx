@@ -124,18 +124,19 @@ it('keeps setup analytics off until enabled and lets the user withdraw before in
   expect(readSetupAnalytics()).toEqual({ enabled: false, settled: false });
 });
 
-it('preselects unanswered welcome analytics without enabling it or overriding a saved decline', () => {
-  const view = render(<SetupAnalyticsConsent preselectUnanswered />);
-  expect(screen.getByRole('switch')).toBeChecked();
+it('shows unanswered welcome analytics as off, with an equal yes and no', () => {
+  const view = render(<SetupAnalyticsConsent askUnanswered />);
+  expect(screen.getByRole('switch')).not.toBeChecked();
   expect(readSetupAnalytics()).toBeNull();
   expect(enableAnalytics).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'consent.no' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'consent.yes' }));
   expect(readSetupAnalytics()).toEqual({ enabled: true, settled: false });
+  expect(screen.getByRole('switch')).toBeChecked();
   expect(enableAnalytics).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('switch'));
   view.unmount();
-  render(<SetupAnalyticsConsent preselectUnanswered />);
+  render(<SetupAnalyticsConsent askUnanswered />);
   expect(screen.getByRole('switch')).not.toBeChecked();
 });
 
