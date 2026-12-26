@@ -853,7 +853,10 @@ def _engine_inventory(data):
         tags = (engine.get("expression_caps") or {}).get("tags")
         if tags:
             row["expression_tags"] = tags
-        codes = (engine.get("capabilities") or {}).get("language_codes") or []
+        capabilities = engine.get("capabilities") or {}
+        if capabilities.get("modes"):
+            row["modes"] = capabilities["modes"]
+        codes = capabilities.get("language_codes") or []
         if codes:
             row["languages"] = codes if len(codes) <= 40 else f"{len(codes)} languages"
         return row
@@ -897,7 +900,9 @@ def create_mcp_server(app=None):
     from core.version import APP_VERSION
 
     # Without this, clients are told the MCP library's version.
-    mcp._mcp_server.version = APP_VERSION
+    lowlevel = getattr(mcp, "_mcp_server", None)  # private: a label must never stop the server
+    if lowlevel is not None:
+        lowlevel.version = APP_VERSION
 
     # Every tool talks only to the local VoiceStudio backend (openWorld false).
     read_only = ToolAnnotations(
@@ -952,8 +957,11 @@ def create_mcp_server(app=None):
         if app is not None and not os.environ.get("OMNIVOICE_API_URL", "").strip():
             request = _current_http_request(mcp)
             if request is not None and request is not _UNAVAILABLE_CALLER:
-                url = request.url
-                return f"{url.scheme}://{url.netloc}"
+                from core.csrf import effective_scheme
+
+                # The mount adds its own /mcp to the path the app is served under.
+                prefix = str(request.scope.get("root_path") or "").rstrip("/").removesuffix("/mcp")
+                return f"{effective_scheme(request)}://{request.url.netloc}{prefix}"
         return _api_base()
 
     def _client(timeout: float) -> "httpx.AsyncClient":

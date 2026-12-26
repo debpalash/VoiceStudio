@@ -95,8 +95,16 @@ def test_generate_music_shapes_request_and_returns_wav(stub):
     assert "audio_url" not in result and "output_path" not in result
 
 
-@pytest.mark.parametrize("override", [None, "https://gpu.example/voicestudio"])
-def test_the_audio_link_opens_from_the_agents_own_computer(stub, monkeypatch, override):
+@pytest.mark.parametrize("override, proxy, prefix, base", [
+    (None, {}, "", "http://192.168.1.50:3901"),
+    ("https://gpu.example/voicestudio", {}, "", "https://gpu.example/voicestudio"),
+    # An HTTPS proxy reaching Docker over plain HTTP, and one serving a sub-path.
+    (None, {"X-Forwarded-Proto": "https"}, "", "https://192.168.1.50:3901"),
+    (None, {}, "/studio", "http://192.168.1.50:3901/studio"),
+])
+def test_the_audio_link_opens_from_the_agents_own_computer(
+    stub, monkeypatch, override, proxy, prefix, base,
+):
     """It was always built on 127.0.0.1, which on another computer is that computer."""
     from contextlib import asynccontextmanager
 
@@ -117,16 +125,17 @@ def test_the_audio_link_opens_from_the_agents_own_computer(stub, monkeypatch, ov
 
     app = FastAPI(lifespan=lifespan)
     app.mount("/mcp", transport)
-    headers = {"Accept": "application/json, text/event-stream"}
+    headers = {"Accept": "application/json, text/event-stream", **proxy}
 
     def send(client, method, params, number=None):
         body = {"jsonrpc": "2.0", "method": method, "params": params}
-        reply = client.post("/mcp/", headers=headers, json=body if number is None else {**body, "id": number})
+        reply = client.post(prefix + "/mcp/", headers=headers, json=body if number is None else {**body, "id": number})
         headers.setdefault("Mcp-Session-Id", reply.headers.get("mcp-session-id", ""))
         data = [line[5:] for line in reply.text.splitlines() if line.startswith("data:")]
         return json.loads(data[-1])["result"] if data else None
 
-    with TestClient(app, base_url="http://192.168.1.50:3901", client=("192.168.1.7", 50000)) as client:
+    with TestClient(app, base_url="http://192.168.1.50:3901",
+                    client=("192.168.1.7", 50000), root_path=prefix) as client:
         send(client, "initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
                                     "clientInfo": {"name": "agent", "version": "1"}}, 1)
         send(client, "notifications/initialized", {})
@@ -140,7 +149,6 @@ def test_the_audio_link_opens_from_the_agents_own_computer(stub, monkeypatch, ov
         reply = send(client, "tools/call",
                      {"name": "generate_music", "arguments": {"prompt": "Ambient", "duration": 5}}, 2)
     result = json.loads(reply["content"][0]["text"])
-    base = override or "http://192.168.1.50:3901"
     assert result["audio_url"] == base + "/audio/music-take-abc123.wav"
 
 

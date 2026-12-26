@@ -285,7 +285,8 @@ retains HTTP authentication requirements.
 Hermes can read replies aloud through VoiceStudio's [speech API](agentic-voice.md).
 This works independently of MCP and its per-agent voice settings.
 
-1. Keep VoiceStudio running with OmniVoice installed and a saved voice.
+1. Keep VoiceStudio running with a speech engine set up and a saved voice.
+   `tts-1` below uses the engine that is active in the app.
 2. In **Edit voice profile**, click **Copy voice ID**. Alternatively, open
    [the local voice list](http://localhost:3900/v1/audio/voices), find your
    profile by name and copy its `voice_id`. Skip entries marked `openai_alias`.
@@ -296,7 +297,7 @@ This works independently of MCP and its per-agent voice settings.
 tts:
   provider: "openai"
   openai:
-    model: "omnivoice"
+    model: "tts-1"
     voice: "<your VoiceStudio voice id>"
     base_url: "http://localhost:3900/v1"
     api_key: "not-needed-locally"
@@ -319,7 +320,8 @@ assistant message after each turn, including any code and sensitive text in
 that message. It sends the message to your local VoiceStudio instance. Use
 headphones if others are nearby. No MCP connection is required.
 
-Keep VoiceStudio running with OmniVoice installed. Install Python 3 and put
+Keep VoiceStudio running with a speech engine set up; the script (`tts-1`) uses
+the engine that is active in the app. Install Python 3 and put
 `ffplay` on your PATH. Save the following as `~/.claude/speak.py` and replace
 the [voice ID](#hermes-speak-every-reply). The script uses only Python's
 standard library. It shares a lock file beside the script across sessions so
@@ -349,7 +351,7 @@ if os.environ.get("OMNIVOICE_API_KEY"):
 
 def speak(chunk):
     body = json.dumps({
-        "model": "omnivoice", "voice": "<your VoiceStudio voice id>",
+        "model": "tts-1", "voice": "<your VoiceStudio voice id>",
         "input": chunk, "response_format": "wav"
     })
     # Allow for model loading, queueing and synthesis. Never follow redirects.
@@ -357,7 +359,8 @@ def speak(chunk):
         client.request("POST", "/v1/audio/speech", body, headers)
         response = client.getresponse()
         if response.status != 200:
-            raise RuntimeError(f"VoiceStudio HTTP {response.status}")
+            detail = response.read(2000).decode("utf-8", "replace")
+            raise RuntimeError(f"VoiceStudio HTTP {response.status}: {detail}")
         audio = response.read()
     with wave.open(io.BytesIO(audio), "rb") as wav:
         duration = wav.getnframes() / wav.getframerate()

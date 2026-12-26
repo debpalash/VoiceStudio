@@ -259,7 +259,7 @@ def test_engine_list_is_short_enough_for_an_agent():
         "supports_emotion": False, "license_required": True, "license_accepted": False,
         "install_hint": "pip install omnivoice",
         "expression_caps": {"emotion": "none", "tags": ["[sigh]"]},
-        "capabilities": {"language_codes": ["en", "zh"], "platforms": ["cpu"]},
+        "capabilities": {"language_codes": ["en", "zh"], "modes": ["clone", "instruct"], "platforms": ["cpu"]},
         "disk_usage": {"estimate": {"model_download_bytes": 1}},
         "execution_evidence": {"runtime_versions": {"python": "3.11"}},
         "supported_language_names": ["English"] * 600,
@@ -274,7 +274,8 @@ def test_engine_list_is_short_enough_for_an_agent():
     assert short["tts"]["backends"] == [
         {"id": "omnivoice", "display_name": "OmniVoice", "available": False,
          "reason": "Not installed.", "supports_cloning": True, "license_required": True,
-         "license_accepted": False, "expression_tags": ["[sigh]"], "languages": ["en", "zh"]},
+         "license_accepted": False, "expression_tags": ["[sigh]"],
+         "modes": ["clone", "instruct"], "languages": ["en", "zh"]},
         {"id": "b", "available": True, "languages": "600 languages"},
     ]
     assert short["llm"] == {"active": None, "backends": []}
