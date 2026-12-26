@@ -55,6 +55,10 @@ def _watermark(monkeypatch, embed):
     monkeypatch.setattr(wm, "_check_available", lambda: True)
     monkeypatch.setattr(wm, "_get_generator", lambda *a, **k: object())
     monkeypatch.setattr(wm, "_embed_chunk", lambda gen, seg, sr, msg: embed(seg))
+    # The first use imports AudioSeal. Do it before the clock starts: that import
+    # alone can use up these budgets of tenths of a second (always on Windows CI).
+    with wm._eager_audioseal():
+        pass
     return wm
 
 
