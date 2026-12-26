@@ -834,12 +834,18 @@ def test_a_listed_voice_names_the_model_of_its_language():
 def test_refused_text_and_media_use_elevenlabs_error_shape(client, engine, monkeypatch):
     from core.failure import InvalidMediaFileError
 
-    for text in ("", " "):
-        empty = client.post("/elevenlabs/v1/text-to-speech/default?output_format=pcm_16000", json={"text": text})
-        assert empty.status_code == 400 and empty.json()["detail"]["status"] == "empty_input"
-        lines = [{"text": "Hello.", "voice_id": "default"}, {"text": text, "voice_id": "default"}]
-        empty = client.post("/elevenlabs/v1/text-to-dialogue?output_format=pcm_16000", json={"inputs": lines})
-        assert empty.status_code == 400 and empty.json()["detail"]["status"] == "empty_input"
+    # Before the encoder check: installing FFmpeg would not help.
+    ffmpeg_utils = importlib.import_module("services.ffmpeg_utils")
+    with monkeypatch.context() as missing:
+        missing.setattr(ffmpeg_utils, "find_ffmpeg", lambda: None)
+        for text in ("", " "):
+            lines = [{"text": "Hello.", "voice_id": "default"}, {"text": text, "voice_id": "default"}]
+            for path, body in (("text-to-speech/default", {"text": text}),
+                               ("text-to-speech/default/with-timestamps", {"text": text}),
+                               ("text-to-dialogue", {"inputs": lines})):
+                empty = client.post(f"/elevenlabs/v1/{path}", json=body)
+                assert empty.status_code == 400, path
+                assert empty.json()["detail"]["status"] == "empty_input", path
     assert not engine.calls
 
     async def refuse(**kw):

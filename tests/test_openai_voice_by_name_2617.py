@@ -350,3 +350,9 @@ def test_engines_that_cannot_clone_use_the_same_voice_rules(client, engine, prof
     assert refused.status_code == 400 and refused.json()["error"]["code"] == "voice_not_found"
     if engine_id == "caramel-2":
         assert "built-in preset" in _speak(client, saved).json()["error"]["message"]
+
+
+def test_engine_voices_that_differ_only_in_case_need_the_exact_name(client, engine, profiles, monkeypatch):
+    monkeypatch.setattr(engine, "PRESET_VOICES", ["Anna", "anna"])
+    assert _speak(client, "anna").status_code == 200 and engine.calls[-1]["voice"] == "anna"
+    assert _speak(client, "ANNA").status_code == 400

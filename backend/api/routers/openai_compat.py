@@ -258,9 +258,9 @@ def _engine_voice(backend, voice: str) -> str:
     if names is None or voice in names:
         return voice
     key = _voice_name_key(voice)
-    for name in names:
-        if _voice_name_key(name) == key:
-            return name
+    same = [name for name in names if _voice_name_key(name) == key]
+    if len(same) == 1:  # two that differ only in case: do not guess
+        return same[0]
     own = f" Its own voices are: {', '.join(names)}." if names else ""
     raise OpenAIError(
         400,

@@ -365,9 +365,15 @@ def _profile_exists(voice_id: str) -> bool:
     return _resolve_voice_profile(voice_id) is not None
 
 
+def _require_text(*texts: str) -> None:
+    if not all(text.strip() for text in texts):
+        raise _error(400, "empty_input", "There is no text to speak.")
+
+
 async def _speech(voice_id: str, body: TextToSpeechRequest, output_format: str, *, stream: bool):
     from api.routers.openai_compat import SpeechRequest, create_speech
 
+    _require_text(body.text)
     family, rate = parse_output_format(output_format)
     if _ELEVENLABS_VOICE_ID_RE.match(voice_id) and not _profile_exists(voice_id):
         raise _error(
@@ -1114,8 +1120,6 @@ async def _dialogue_pcm(body: TextToDialogueRequest) -> bytes:
             400, "text_too_long",
             "A dialogue can have up to 4,096 characters in total. Split it into several requests.",
         )
-    if not all(item.text.strip() for item in body.inputs):
-        raise _error(400, "empty_input", "Every line of a dialogue needs text to speak.")
     for item in body.inputs:
         if _ELEVENLABS_VOICE_ID_RE.match(item.voice_id) and not _profile_exists(item.voice_id):
             raise _error(
@@ -1147,6 +1151,7 @@ async def text_to_dialogue(
     voice profile (or ``default`` / an engine preset)."""
     import numpy as np
 
+    _require_text(*(line.text for line in body.inputs))
     await _ffmpeg_ready(output_format)
     pcm = await _dialogue_pcm(body)
     samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
@@ -1211,6 +1216,7 @@ async def _speech_with_timestamps(voice_id: str, body: TextToSpeechRequest, outp
 
     from services.speech_alignment import character_alignment, speech_bounds
 
+    _require_text(body.text)
     await _ffmpeg_ready(output_format)
     resp = await _speech(voice_id, body, "pcm_24000", stream=False)
     pcm = b"".join([chunk async for chunk in resp.body_iterator])
