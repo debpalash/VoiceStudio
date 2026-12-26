@@ -631,7 +631,7 @@ async def _require_new_voice_audio(path: str) -> None:
     from services.ffmpeg_utils import find_ffmpeg, has_audio_stream, refuse_manifest_media
 
     await asyncio.to_thread(refuse_manifest_media, path)  # before anything opens it
-    if _sndfile_decodes(path):
+    if await asyncio.to_thread(_sndfile_decodes, path):
         return
     audio = await asyncio.to_thread(has_audio_stream, path)
     if audio is False:
@@ -668,7 +668,7 @@ async def _is_decodable_audio(path: str) -> bool:
         await asyncio.to_thread(refuse_manifest_media, path)
     except InvalidMediaFileError:
         return False
-    return _sndfile_decodes(path) or await _ffmpeg_decodes(path)
+    return await asyncio.to_thread(_sndfile_decodes, path) or await _ffmpeg_decodes(path)
 
 
 def _voice_file_referenced(conn, filename: str) -> bool:
