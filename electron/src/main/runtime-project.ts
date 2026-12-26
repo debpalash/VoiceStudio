@@ -42,20 +42,28 @@ import {
 import {
   AUTO_PYPI_MIRROR,
   PYPI_FILES_ORIGIN,
+  PYTORCH_FILES_MIRROR,
+  PYTORCH_FILES_ORIGIN,
   mirrorLockUrls,
   normalizeLockHosts,
   pypiFilesMirror,
+  pytorchFilesMirror,
+  pytorchMirrorUrl,
   raceAutoPypiMirror,
+  raceAutoPytorchMirror,
 } from './pypi-mirror';
 import { scrubText } from '../shared/utils/scrub';
 import {
   clearPrefetchedWheels,
   httpsRangeTransport,
   localizeLockUrls,
+  lockedWheels,
   planWheelPrefetch,
   prefetchConnections,
   prefetchWheels,
   RangeUnsupportedError,
+  wheelMatchesHost,
+  type LockedWheel,
 } from './wheel-prefetch';
 import { installTorchOverlay, torchOverlayDir } from './torch-overlay-prefetch';
 import { CUDNN8_WHEELS, fetchCudnn8Wheel } from './cudnn8-wheel';
@@ -187,6 +195,47 @@ export const LEGACY_CUDA_ARGS = [
   '--index-strategy',
   'unsafe-best-match',
 ] as const;
+/**
+ * The same builds by hash, from PyTorch's index page. uv.lock has no cu126
+ * entries, and where PyTorch's server is blocked that page cannot be read, so
+ * a mirrored copy could not be checked without these.
+ */
+export const LEGACY_CUDA_WHEELS: readonly LockedWheel[] = [
+  [
+    'torch-2.10.0+cu126-cp311-cp311-manylinux_2_28_x86_64.whl',
+    'a9a9ba3b2baf23c044499ffbcbed88e04b6e38b94189c7dc42dd2cfcdd8c55c0',
+  ],
+  [
+    'torch-2.10.0+cu126-cp311-cp311-win_amd64.whl',
+    '4749cd32e32ed55179ff2ff0407e0ae5077fe4d332bfa49258f4578d09eccb40',
+  ],
+  [
+    'torchaudio-2.10.0+cu126-cp311-cp311-manylinux_2_28_x86_64.whl',
+    '74e7a11f8f4bf2d13c32d99d277f79b68fd0f9ed6add64ed5ba5a19e9d28159a',
+  ],
+  [
+    'torchaudio-2.10.0+cu126-cp311-cp311-win_amd64.whl',
+    'd56484cdf67a6edd7b2c9d3411a0239207d467b9ebe1660c43c21597125b3dd1',
+  ],
+  [
+    'torchvision-0.25.0+cu126-cp311-cp311-manylinux_2_28_x86_64.whl',
+    '09a1c80106b4cbf750af8af4ef0cde98a03ddd963dcf0f843b89e03a061959ae',
+  ],
+  [
+    'torchvision-0.25.0+cu126-cp311-cp311-win_amd64.whl',
+    '3476ee36355960b9559beee84491b8bd3d062e63ef612dd84a54b3c127eaa5d8',
+  ],
+].map(([file, sha256]) => {
+  const [name, version] = file!.split('-');
+  return {
+    name: name!,
+    version: version!,
+    filename: file!,
+    sha256: sha256!,
+    size: 0,
+    url: `${LEGACY_CUDA_INDEX}/${encodeURIComponent(file!)}`,
+  };
+});
 /** Why the last legacy-CUDA install fell back to CPU; read by the backend's GPU report. */
 export const LEGACY_CUDA_FALLBACK_MARKER = '.runtime-torch-fallback';
 export const LEGACY_CUDA_PROBE_PREFIX = 'VOICESTUDIO_LEGACY_CUDA_PROBE=';
@@ -559,6 +608,8 @@ export async function runtimeDownloadHosts(
   arch: string = process.arch,
   /** Host serving the PyPI-hosted wheels: a regional mirror (#3444) or the origin. */
   pypiHost: string = new URL(PYPI_FILES_ORIGIN).host,
+  /** Host serving the PyTorch wheels when it is not PyTorch's own server. */
+  torchHost?: string,
 ): Promise<Map<string, string>> {
   const lock = await readFile(join(bundle, 'uv.lock'), 'utf8');
   const rocm = resolveTorchVariant(process.env, platform, arch).variant === 'rocm';
@@ -578,6 +629,10 @@ export async function runtimeDownloadHosts(
   const origin = new URL(PYPI_FILES_ORIGIN).host;
   if (pypiHost !== origin) {
     for (const [name, host] of hosts) if (host === origin) hosts.set(name, pypiHost);
+  }
+  if (torchHost) {
+    const own = new URL(PYTORCH_FILES_ORIGIN).host;
+    for (const [name, host] of hosts) if (host === own) hosts.set(name, torchHost);
   }
   return hosts;
 }
@@ -1173,7 +1228,8 @@ export async function discardHalfMadeVenv(project: string, keep = false): Promis
   );
   if (!exists) return false;
   try {
-    if (/^[ \t]*home[ \t]*=[ \t]*\S/im.test(await readFile(join(venv, 'pyvenv.cfg'), 'utf8'))) return false;
+    if (/^[ \t]*home[ \t]*=[ \t]*\S/im.test(await readFile(join(venv, 'pyvenv.cfg'), 'utf8')))
+      return false;
   } catch (error) {
     // Only a file that is not there says so; a locked one may be fine.
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return false;
@@ -1498,12 +1554,14 @@ export async function stageRuntimeSources(
 export interface MirrorReporter {
   /** A setup log line. */
   log?: (line: string) => void;
-  /** The host PyPI-hosted wheels download from changed (fallback to the origin). */
-  pypiHost?: (host: string) => void;
+  /** The hosts PyPI's and PyTorch's wheels download from changed (a mirror or a fallback). */
+  pypiHost?: (host: string, torchHost?: string) => void;
   /** Byte progress of a wheel the shell downloads itself (#3411). */
   transfer?: (name: string, received: number, total: number) => void;
   /** Auto may try the sanctioned mirror after a proven transient PyPI-origin failure. */
   allowOriginMirrorFallback?: boolean;
+  /** Mirror of PyTorch's file server to try first, chosen apart from PyPI's. */
+  torchMirror?: string | null;
   /** The project folder was there before setup: move a broken environment aside, never delete it. */
   keepExistingFiles?: boolean;
 }
@@ -1513,14 +1571,19 @@ export async function syncLockedWithMirror(
   mirror: string | null,
   sync: () => Promise<unknown>,
   signal: AbortSignal,
-  { log = () => {}, pypiHost = () => {}, allowOriginMirrorFallback = false }: MirrorReporter = {},
+  {
+    log = () => {},
+    pypiHost = () => {},
+    allowOriginMirrorFallback = false,
+    torchMirror = null,
+  }: MirrorReporter = {},
   /** Locked artifact URL to the `file://` copy already downloaded and verified (#3411). */
   localUrls: ReadonlyMap<string, string> = new Map(),
   /** Proxy prefix for GitHub release-asset wheels where github.com is blocked (#4502). */
   githubProxy: string | null = null,
 ): Promise<void> {
   const lockPath = join(project, 'uv.lock');
-  if (!mirror && !localUrls.size && !allowOriginMirrorFallback && !githubProxy) {
+  if (!mirror && !torchMirror && !localUrls.size && !allowOriginMirrorFallback && !githubProxy) {
     await sync();
     return;
   }
@@ -1534,26 +1597,38 @@ export async function syncLockedWithMirror(
     );
   }
   const local = localizeLockUrls(base, localUrls);
-  const mirrored = mirror ? mirrorLockUrls(local, mirror) : local;
+  const mirrored = mirrorLockUrls(local, mirror, torchMirror);
   if (mirrored === original && !allowOriginMirrorFallback) {
     await sync();
     return;
   }
   const origin = new URL(PYPI_FILES_ORIGIN).host;
+  const torchOrigin = new URL(PYTORCH_FILES_ORIGIN).host;
   try {
     await writeFile(lockPath, mirrored);
-    if (mirror && mirrored !== local) {
-      log(
-        `PyPI downloads: ${new URL(mirror).host} (regional mirror of ${origin}). ` +
-          'PyTorch wheels still download from their own index; it has no mirror.',
+    if (mirrored !== local) {
+      const uses = [
+        ...(mirror
+          ? [`PyPI downloads: ${new URL(mirror).host} (regional mirror of ${origin}).`]
+          : []),
+        ...(torchMirror
+          ? [`PyTorch downloads: ${new URL(torchMirror).host} (regional mirror of ${torchOrigin}).`]
+          : []),
+      ];
+      log(uses.join(' '));
+      pypiHost(
+        mirror ? new URL(mirror).host : origin,
+        torchMirror ? new URL(torchMirror).host : undefined,
       );
-      pypiHost(new URL(mirror).host);
       try {
         await sync();
         return;
       } catch (error) {
         if (signal.aborted) throw error;
-        log(`Mirror download failed (${errorSummary(error)}); retrying from ${origin}.`);
+        log(
+          `Mirror download failed (${errorSummary(error)}); retrying from ` +
+            `${[...(mirror ? [origin] : []), ...(torchMirror ? [torchOrigin] : [])].join(' and ')}.`,
+        );
         pypiHost(origin);
       }
       await writeFile(lockPath, local);
@@ -1578,9 +1653,12 @@ export async function syncLockedWithMirror(
         }
       }
       const detail = `${(failure as { stderr?: unknown } | null)?.stderr ?? ''}\n${failure instanceof Error ? failure.message : String(failure)}`;
+      const failed = failedDownloadSource(detail);
+      // A mirror that already failed above is not tried again.
+      const untried =
+        (failed?.pypiArchive === true && !mirror) || (failed?.host === torchOrigin && !torchMirror);
       if (
         signal.aborted ||
-        mirror ||
         !allowOriginMirrorFallback ||
         !isTransientDownloadFailure(failure) ||
         /\b(?:HTTP|status(?: code)?)\b[^\n]{0,40}\b(?:401|403)\b|hash mismatch|hashes (?:do|did) not match/i.test(
@@ -1589,15 +1667,15 @@ export async function syncLockedWithMirror(
         /invalid peer certificate|certificate[_ ]verify[_ ]failed|unknown ?issuer|unable to get local issuer|certificate (?:has expired|is not yet valid)|hostname mismatch/i.test(
           detail,
         ) ||
-        !failedDownloadSource(detail)?.pypiArchive
+        !untried
       )
         throw failure;
-      const fallback = mirrorLockUrls(base, AUTO_PYPI_MIRROR);
+      const fallback = mirrorLockUrls(base, AUTO_PYPI_MIRROR, PYTORCH_FILES_MIRROR);
       if (fallback === base) throw failure;
       log(
-        `PyPI download failed at ${origin}; retrying the same hash-pinned files from ${new URL(AUTO_PYPI_MIRROR).host}. Finished downloads are kept.`,
+        `Download failed at ${failed!.host}; retrying the same hash-pinned files from ${new URL(AUTO_PYPI_MIRROR).host}. Finished downloads are kept.`,
       );
-      pypiHost(new URL(AUTO_PYPI_MIRROR).host);
+      pypiHost(new URL(AUTO_PYPI_MIRROR).host, new URL(PYTORCH_FILES_MIRROR).host);
       await writeFile(lockPath, fallback);
       signal.throwIfAborted();
       await sync();
@@ -1627,8 +1705,9 @@ async function prefetchLockedWheels(
   signal: AbortSignal,
   mirror: string | null,
   reserveBytes: number,
-  { log = () => {}, transfer }: MirrorReporter,
+  { log = () => {}, transfer, torchMirror = null }: MirrorReporter,
   fallbackMirror: string | null = null,
+  torchFallbackMirror: string | null = null,
 ): Promise<Map<string, string>> {
   const connections = prefetchConnections();
   if (connections < 2) return new Map();
@@ -1664,6 +1743,8 @@ async function prefetchLockedWheels(
       signal,
       mirror,
       fallbackMirror,
+      torchMirror,
+      torchFallbackMirror,
       reserveBytes,
       log,
       transfer,
@@ -1694,6 +1775,37 @@ async function autoPypiMirror(
     );
   }
   return race.mirror;
+}
+
+/** The same for PyTorch's file server, asked only when this install uses it. */
+async function autoPytorchMirror(
+  project: string,
+  signal: AbortSignal,
+  { log = () => {} }: MirrorReporter,
+): Promise<string | null> {
+  const lock = await readFile(join(project, 'uv.lock'), 'utf8').catch(() => '');
+  const race = await raceAutoPytorchMirror(lock, signal);
+  signal.throwIfAborted();
+  if (race.mirror) {
+    const ms = race.originMs === null ? 'no answer' : `${Math.round(race.originMs)} ms`;
+    log(
+      `PyTorch speed check: ${new URL(PYTORCH_FILES_ORIGIN).host} ${ms}, ` +
+        `${new URL(race.mirror).host} ${Math.round(race.mirrorMs!)} ms; using the mirror.`,
+    );
+  }
+  return race.mirror;
+}
+
+/** The wheels of `pins` this app's lock already names, by package, with their hashes. */
+function lockedOverlayWheels(lock: string, pins: readonly string[]): Map<string, LockedWheel> {
+  const found = new Map<string, LockedWheel>();
+  const host = { platform: process.platform, arch: process.arch, pythonMinor: 11 };
+  for (const wheel of [...lockedWheels(lock), ...LEGACY_CUDA_WHEELS]) {
+    const pin = `${wheel.name}==${wheel.version}`;
+    if (pins.includes(pin) && pytorchMirrorUrl(wheel.url) && wheelMatchesHost(wheel.filename, host))
+      found.set(pin, wheel);
+  }
+  return found;
 }
 
 function errorSummary(error: unknown): string {
@@ -2237,6 +2349,17 @@ export async function installRuntime(
     region === 'auto'
       ? await autoPypiMirror(project, signal, downloads)
       : pypiFilesMirror(downloadRegion);
+  const usesPytorchServer =
+    cpuTorchApplies(process.platform, process.arch) && !windowsRocm && !linuxRocm;
+  const torchMirror =
+    region !== 'auto'
+      ? pytorchFilesMirror(downloadRegion)
+      : usesPytorchServer
+        ? await autoPytorchMirror(project, signal, downloads)
+        : null;
+  // Auto may still move to it when PyTorch's server turns out blocked or crawling.
+  const torchFallbackMirror =
+    usesPytorchServer && region === 'auto' && !torchMirror ? PYTORCH_FILES_MIRROR : null;
   const localUrls = await prefetchLockedWheels(
     uv,
     project,
@@ -2246,9 +2369,10 @@ export async function installRuntime(
     signal,
     mirror,
     requiredBytes,
-    downloads,
+    { ...downloads, torchMirror },
     // Auto may leave a crawling PyPI link for the mirror, as the sync does.
     region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
+    torchFallbackMirror,
   );
   // A mirror failure falls back to the origin first; only when that also hits a
   // temporary server or network fault does the whole sync repeat.
@@ -2261,7 +2385,7 @@ export async function installRuntime(
         mirror,
         () => run(uv!, syncArgs, project, env),
         signal,
-        { ...downloads, allowOriginMirrorFallback: region === 'auto' },
+        { ...downloads, torchMirror, allowOriginMirrorFallback: region === 'auto' },
         localUrls,
         // The subprocess also inherits the user's own UV_PYTHON_INSTALL_MIRROR.
         githubReleaseProxy({ ...process.env, ...env }),
@@ -2283,6 +2407,7 @@ export async function installRuntime(
       signal,
       downloads.log,
     );
+  const lockText = await readFile(join(project, 'uv.lock'), 'utf8').catch(() => '');
   // The PyTorch overlays, fetched resumably where possible before `uv pip install`.
   const torchOverlay = (args: readonly string[]) =>
     installTorchOverlay({
@@ -2297,6 +2422,9 @@ export async function installRuntime(
       signal,
       log: downloads.log,
       transfer: downloads.transfer,
+      torchMirror,
+      torchFallbackMirror,
+      known: lockedOverlayWheels(lockText, args),
     });
   if (cpuTorch) {
     await retryDownload(() =>

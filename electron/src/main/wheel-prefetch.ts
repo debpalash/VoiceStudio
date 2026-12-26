@@ -18,8 +18,9 @@
  * unexpected dry-run format or any download error falls back to uv's own
  * download of that wheel. Unfinished downloads are kept beside the runtime
  * and resumed by the next attempt; Cancel and Retry no longer start a 3 GB
- * wheel from zero. No new hosts are contacted: the URLs come from uv.lock
- * (or the regional mirror the user chose or the Auto speed check picked).
+ * wheel from zero. The URLs come from uv.lock or the regional mirror of the
+ * same file: chosen by the user, by the Auto speed check, or, in Auto, because
+ * the first source is blocked or too slow.
  */
 
 import { createHash } from 'node:crypto';
@@ -31,7 +32,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ProxyAgent } from 'proxy-agent';
 import { setupProxyForUrl } from './runtime-download';
-import { PYPI_FILES_ORIGIN } from './pypi-mirror';
+import { PYPI_FILES_ORIGIN, pytorchMirrorUrl } from './pypi-mirror';
 import { FILE_RENAME, renameWithRetry } from './rename-retry';
 
 /** Wheels smaller than this gain little from extra connections; uv fetches them. */
@@ -386,7 +387,7 @@ export interface SegmentedDownloadOptions {
   minBytesPerSecond?: number;
   /** How long throughput must stay below the floor (default {@link PREFETCH_SLOW_WINDOW_MS}). */
   slowWindowMs?: number;
-  /** Called when a too-slow source is abandoned for the next URL. */
+  /** Called when a blocked or too-slow source is abandoned for the next URL. */
   onSourceSwitch?: (from: string, to: string) => void;
   /** Identity of the file for resuming across attempts (default: the last URL). */
   resumeKey?: string;
@@ -476,7 +477,7 @@ export async function downloadSegmented(
     const previous = source;
     source = new AbortController();
     previous.abort(new Error(`${from}: ${why}`));
-    return from;
+    options.onSourceSwitch?.(from, new URL(options.urls[urlIndex]!).host);
   };
   let saving = Promise.resolve();
   const saveState = () => {
@@ -543,7 +544,14 @@ export async function downloadSegmented(
           }
           if (error instanceof RangeUnsupportedError) throw error;
           if (status >= 400 && status < 500 && status !== 408 && status !== 429) throw error;
-          if (attempt >= CHUNK_ATTEMPTS) throw error;
+          if (attempt >= CHUNK_ATTEMPTS) {
+            // Refused, unresolvable, reset or HTTP 5xx every time: this source
+            // is blocked or down here, and the next one may not be.
+            if (failedAt >= options.urls.length - 1) throw error;
+            switchSource(failedAt + 1, reason(error));
+            attempt = 0;
+            continue;
+          }
           await pause(retryDelayMs * 2 ** (attempt - 1), combined);
         }
       }
@@ -584,8 +592,7 @@ export async function downloadSegmented(
           minBytesPerSecond,
         );
       }
-      const from = switchSource(urlIndex + 1, `below ${minBytesPerSecond} B/s`);
-      if (from) options.onSourceSwitch?.(from, new URL(options.urls[urlIndex]!).host);
+      switchSource(urlIndex + 1, `below ${minBytesPerSecond} B/s`);
       return null;
     };
     let watchdog: ReturnType<typeof setInterval> | undefined;
@@ -655,6 +662,11 @@ export interface PrefetchOptions {
    * chosen (Auto region only, the same fallback the locked sync makes).
    */
   fallbackMirror?: string | null;
+  /** The same two choices for PyTorch's own file server. */
+  torchMirror?: string | null;
+  torchFallbackMirror?: string | null;
+  /** Leave wheels below this to uv (default {@link PREFETCH_MIN_BYTES}). */
+  minBytes?: number;
   /** Free space the rest of the install still needs after the prefetch. */
   reserveBytes?: number;
   log?: (line: string) => void;
@@ -700,13 +712,19 @@ async function defaultFreeBytes(dir: string): Promise<number> {
 
 /**
  * Where to fetch a locked URL, in order: a chosen mirror then PyPI, or PyPI
- * then the mirror Auto may fall back to. Other hosts are used as written.
+ * then the mirror Auto may fall back to; the same for PyTorch wheels. Other
+ * hosts are used as written.
  */
 export function pypiCandidateUrls(
   url: string,
   mirror?: string | null,
   fallbackMirror?: string | null,
+  torchMirror?: string | null,
+  torchFallbackMirror?: string | null,
 ): string[] {
+  const torch = pytorchMirrorUrl(url, torchMirror || torchFallbackMirror || '');
+  if (torch && torchMirror) return [torch, url];
+  if (torch && torchFallbackMirror) return [url, torch];
   if (!url.startsWith(PYPI_FILES_ORIGIN)) return [url];
   const mirrored = (prefix: string) => prefix + url.slice(PYPI_FILES_ORIGIN.length);
   if (mirror) return [mirrored(mirror), url];
@@ -725,23 +743,35 @@ export async function prefetchWheels(
   const local = new Map<string, string>();
   const log = options.log ?? (() => {});
   if (!planned.length || options.connections < 2) return local;
+  const candidates = (url: string) =>
+    pypiCandidateUrls(
+      url,
+      options.mirror,
+      options.fallbackMirror,
+      options.torchMirror,
+      options.torchFallbackMirror,
+    );
   const wheels: LockedWheel[] = [];
   for (const wheel of planned) {
     if (wheel.size > 0) {
       wheels.push(wheel);
       continue;
     }
-    // Its own signal, so a probe stalled before it has a socket is torn down at
-    // the deadline instead of lingering until the shared signal ends.
-    const probe = new AbortController();
-    const stallMs = options.stallMs ?? PREFETCH_STALL_MS;
-    const size = await withDeadline(
-      options.probeSize?.(wheel.url, AbortSignal.any([options.signal, probe.signal])),
-      stallMs,
-      () => probe.abort(new DownloadStalledError(wheel.filename, Math.round(stallMs / 1000))),
-    ).catch(() => 0);
-    options.signal.throwIfAborted();
-    if (size && size >= PREFETCH_MIN_BYTES) wheels.push({ ...wheel, size });
+    let size: number | undefined = 0;
+    for (const url of candidates(wheel.url)) {
+      // Its own signal, so a probe stalled before it has a socket is torn down at
+      // the deadline instead of lingering until the shared signal ends.
+      const probe = new AbortController();
+      const stallMs = options.stallMs ?? PREFETCH_STALL_MS;
+      size = await withDeadline(
+        options.probeSize?.(url, AbortSignal.any([options.signal, probe.signal])),
+        stallMs,
+        () => probe.abort(new DownloadStalledError(wheel.filename, Math.round(stallMs / 1000))),
+      ).catch(() => 0);
+      options.signal.throwIfAborted();
+      if (size) break; // a blocked server cannot say: ask the next one
+    }
+    if (size && size >= (options.minBytes ?? PREFETCH_MIN_BYTES)) wheels.push({ ...wheel, size });
   }
   if (!wheels.length) return local;
   await mkdir(options.dir, { recursive: true });
@@ -787,7 +817,7 @@ export async function prefetchWheels(
     const target = join(options.dir, folder(wheel));
     await mkdir(target, { recursive: true });
     const dest = join(target, wheel.filename);
-    const urls = pypiCandidateUrls(wheel.url, options.mirror, options.fallbackMirror);
+    const urls = candidates(wheel.url);
     const fileUrl = `${pathToFileURL(target).href}/${encodeURIComponent(wheel.filename)}`;
     const host = new URL(urls[0]!).host;
     // Never start a line with uv's `Downloading`/`Downloaded`: the progress tracker parses those.
@@ -810,7 +840,7 @@ export async function prefetchWheels(
         slowWindowMs: options.slowWindowMs,
         resumeKey: wheel.url,
         onSourceSwitch: (from, to) =>
-          log(`${wheel.name} was arriving too slowly from ${from}; switching to ${to}.`),
+          log(`${wheel.name} is blocked or too slow from ${from}; switching to ${to}.`),
         onProgress: (received) => options.transfer?.(wheel.name, received, wheel.size),
       });
       const seconds = Math.max(1, (Date.now() - started) / 1000);

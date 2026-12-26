@@ -95,7 +95,7 @@ export async function fetchCudnn8Wheel(
       signal,
       resumeKey: artifact.url,
       onSourceSwitch: (from, to) =>
-        log(`${name} was arriving too slowly from ${from}; switching to ${to}.`),
+        log(`${name} is blocked or too slow from ${from}; switching to ${to}.`),
       onProgress: (received) => transfer?.(name, received, artifact.size),
     });
   } catch (error) {

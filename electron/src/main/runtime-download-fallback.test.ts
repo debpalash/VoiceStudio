@@ -3,7 +3,12 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
 import { syncLockedWithMirror } from './runtime-project';
-import { AUTO_PYPI_MIRROR, PYPI_FILES_ORIGIN } from './pypi-mirror';
+import {
+  AUTO_PYPI_MIRROR,
+  PYPI_FILES_ORIGIN,
+  PYTORCH_FILES_MIRROR,
+  PYTORCH_FILES_ORIGIN,
+} from './pypi-mirror';
 import { failedDownloadSource } from './setup-downloads';
 
 const roots: string[] = [];
@@ -36,6 +41,42 @@ it('Auto retries the actual failed PyPI source archive at the hash-pinned mirror
   expect(await readFile(join(root, 'uv.lock'), 'utf8')).toBe(source);
 });
 
+it('Auto retries a PyTorch wheel at the mirror after PyTorch cannot be reached', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
+  roots.push(root);
+  const wheel = 'cu128/torch-2.10.0%2Bcu128-cp311-cp311-win_amd64.whl';
+  const lock = `${source}[[package]]\nname = "torch"\nwheels = [{ url = "${PYTORCH_FILES_ORIGIN}${wheel}", hash = "sha256:torch" }]\n`;
+  await writeFile(join(root, 'uv.lock'), lock);
+  const failure = Object.assign(new Error('dns error'), {
+    stderr: `error sending request for url (${PYTORCH_FILES_ORIGIN}${wheel})\ndns error`,
+  });
+  const locks: string[] = [];
+  const pypiHost = vi.fn();
+  const sync = vi.fn(async () => {
+    locks.push(await readFile(join(root, 'uv.lock'), 'utf8'));
+    if (locks.length <= 2) throw failure;
+  });
+  // PyPI's mirror was chosen earlier; PyTorch's was not needed until now.
+  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal, {
+    allowOriginMirrorFallback: true,
+    pypiHost,
+  });
+  expect(locks).toHaveLength(3);
+  expect(locks[2]).toContain(`${PYTORCH_FILES_MIRROR}${wheel}", hash = "sha256:torch"`);
+  expect(pypiHost).toHaveBeenLastCalledWith('mirrors.aliyun.com', 'mirrors.aliyun.com');
+  expect(await readFile(join(root, 'uv.lock'), 'utf8')).toBe(lock);
+
+  // Tried first and failed: it is not tried again.
+  const again = vi.fn().mockRejectedValue(failure);
+  await expect(
+    syncLockedWithMirror(root, null, again, new AbortController().signal, {
+      allowOriginMirrorFallback: true,
+      torchMirror: PYTORCH_FILES_MIRROR,
+    }),
+  ).rejects.toBe(failure);
+  expect(again).toHaveBeenCalledTimes(2);
+});
+
 it('keeps an explicit origin choice and restores its lock on failure', async () => {
   const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
   roots.push(root);
@@ -49,13 +90,6 @@ it('keeps an explicit origin choice and restores its lock on failure', async () 
 });
 
 it.each([
-  [
-    'Torch DNS failure',
-    Object.assign(new Error('dns error'), {
-      stderr:
-        'error sending request for url (https://download-r2.pytorch.org/whl/torch.whl)\ndns error',
-    }),
-  ],
   [
     'lookalike host',
     Object.assign(new Error('dns error'), {

@@ -231,6 +231,28 @@ describe('segmented download (#3411)', () => {
     expect((await readFile(join(dir, 'w.whl'))).equals(data)).toBe(true);
   });
 
+  it('moves on from a source that refuses every connection', async () => {
+    const dir = await scratch();
+    const { transport, calls } = memoryTransport(data, (url) =>
+      url.includes('blocked') ? new Error('connect ECONNREFUSED') : undefined,
+    );
+    const onSourceSwitch = vi.fn();
+    await downloadSegmented(join(dir, 'w.whl'), {
+      urls: ['https://blocked.test/w.whl', 'https://mirror.test/w.whl'],
+      sha256: sha(data),
+      size: data.length,
+      connections: 3,
+      chunkBytes: 2_500,
+      retryDelayMs: 1,
+      transport,
+      signal: new AbortController().signal,
+      onSourceSwitch,
+    });
+    expect((await readFile(join(dir, 'w.whl'))).equals(data)).toBe(true);
+    expect(onSourceSwitch.mock.calls).toEqual([['blocked.test', 'mirror.test']]);
+    expect(calls.filter((call) => call.url.includes('mirror')).length).toBeGreaterThan(0);
+  });
+
   it('deletes a file that does not match the lock instead of handing it to uv', async () => {
     const dir = await scratch();
     const { transport } = memoryTransport(data);

@@ -2032,9 +2032,15 @@ export class BackendSupervisor extends EventEmitter<{
             this.setupProgress.observeTransfer(name, received, total);
             this.emitStatus();
           },
-          pypiHost: (host) => {
+          pypiHost: (host, torchHost) => {
             if (gen !== this.generation) return;
-            void runtimeDownloadHosts(backendRoot(), process.platform, process.arch, host)
+            void runtimeDownloadHosts(
+              backendRoot(),
+              process.platform,
+              process.arch,
+              host,
+              torchHost,
+            )
               .then((hosts) => this.setupProgress.setDownloadHosts(hosts))
               .catch(() => undefined);
           },

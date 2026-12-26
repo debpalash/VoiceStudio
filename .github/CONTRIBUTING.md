@@ -670,25 +670,30 @@ test-only PR. Docker Hub overview edits still publish through the small
 - **Local-first:** no new outbound calls, and the app must work fully offline
   with every prompt declined. The only sanctioned ones are:
   - **First-run setup the user starts:** the pinned, SHA-256-verified
-    ffmpeg/ffprobe download from GitHub (`zackees/ffmpeg_bins`) when no usable
+    ffmpeg/ffprobe download from GitHub (`zackees/ffmpeg_bins`, or the same
+    hash-pinned file through gh-proxy.com when GitHub fails or crawls) when no usable
     copy is found (`backend/services/media_tools.py`); the huggingface.co vs
     hf-mirror.com reachability probe that picks a download endpoint on
     restricted networks, skipped when the user set an endpoint
     (`backend/services/endpoint_race.py`); the dependency install's download
     of the packages pinned in `uv.lock`, from their locked URLs or the
     regional mirror the user chose or the Auto region selected (including a
-    hash-preserving PyPI failover after a confirmed transient origin failure), including the
+    hash-preserving PyPI or PyTorch failover after a confirmed transient origin failure), including the
     parallel multi-connection wheel prefetch
     (`electron/src/main/wheel-prefetch.ts`; owner-approved 2026-10-27), with the
     same prefetch for the CPU, ROCm or cu126 PyTorch wheels, read from the
-    PyTorch index page uv uses and checked against its sha256
+    PyTorch index page uv uses, or for CPU and cu126 from
+    mirrors.aliyun.com/pytorch-wheels, and checked against a sha256 from that
+    page, `uv.lock` or the app
     (`electron/src/main/torch-overlay-prefetch.ts`), and on
     NVIDIA hosts the one cuDNN 8 wheel outside the lock, fetched the same way
     from its pinned PyPI URL or that mirror
     (`electron/src/main/cudnn8-wheel.ts`, only during setup or repair); the
     Auto region's speed check, which reads the start of one locked wheel from
-    files.pythonhosted.org and mirrors.aliyun.com (one ranged request each,
-    timed out, no retries) and keeps PyPI on any doubt
+    files.pythonhosted.org and mirrors.aliyun.com, and on Windows and Linux of
+    one PyTorch wheel from download-r2.pytorch.org and mirrors.aliyun.com
+    (owner-requested 2026-12-27; one ranged request each,
+    timed out, no retries) and keeps the original server on any doubt
     (`electron/src/main/pypi-mirror.ts`); a user-clicked setup connection check
     requesting 256 KiB from the affected package's pinned URL through the setup
     proxy, bounded to 15 seconds, with no upload; and Hugging Face model downloads

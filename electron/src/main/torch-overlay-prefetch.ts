@@ -5,12 +5,13 @@
  * pinned uv restarts a dropped 2 GB+ wheel from zero. The wheels uv would
  * download are fetched first with the locked-wheel prefetch, checked against
  * the sha256 on the index page it came from, and given to uv as `file://`
- * requirements. No new hosts: uv reads the same index page and file.
+ * requirements. Where PyTorch's server is blocked or crawling, the same files
+ * come from its regional mirror, checked against hashes shipped with the app.
  *
  * Only an optimisation: anything unexpected ends in the ordinary install.
  */
 
-import { readFile, statfs } from 'node:fs/promises';
+import { readFile, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { downloadRuntimeInstaller } from './runtime-download';
 import type { RuntimeRunner } from './runtime-project';
@@ -80,6 +81,11 @@ export interface TorchOverlayOptions {
   signal: AbortSignal;
   log?: (line: string) => void;
   transfer?: (name: string, received: number, total: number) => void;
+  /** PyTorch mirror to use first, or to move to when PyTorch's server fails. */
+  torchMirror?: string | null;
+  torchFallbackMirror?: string | null;
+  /** `name==version` to its wheel here, with a hash that needs no index page. */
+  known?: ReadonlyMap<string, LockedWheel>;
 }
 
 /** `uv pip install` the overlay, from resumable downloads where that is possible. */
@@ -95,6 +101,10 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
     if (info && info.bavail * info.bsize < UNPACK_RESERVE_BYTES) await clearPrefetchedWheels(dir);
   };
   const local = new Map<string, string>();
+  const mirrorable = Boolean(options.torchMirror || options.torchFallbackMirror);
+  let pinCount = 0;
+  // PyTorch's server did not answer or crawls: do not wait for it at all.
+  let direct = false;
   try {
     const connections = prefetchConnections();
     const index = args[args.indexOf('--extra-index-url') + 1];
@@ -104,6 +114,7 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
       return match ? [{ arg, name: match[1]!, version: match[2]! }] : [];
     });
     if (connections >= 2 && !env.UV_OFFLINE && !process.env.UV_OFFLINE && index && pins.length) {
+      pinCount = pins.length;
       const minor = /^version(?:_info)?\s*=\s*3\.(\d+)/m.exec(
         await readFile(join(project, '.venv', 'pyvenv.cfg'), 'utf8'),
       )?.[1];
@@ -128,26 +139,58 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
           if (at > 0) args.splice(at - 1, 2);
         }
       }
+      const knownWheel = (name: string, version: string) => {
+        const wheel = mirrorable ? options.known?.get(`${name}==${version}`) : undefined;
+        return wheel && wheelMatchesHost(wheel.filename, host) ? wheel : undefined;
+      };
+      const everyKnown = pins.every(({ name, version }) => knownWheel(name, version));
+      direct = Boolean(options.torchMirror) && everyKnown;
+      const missing = async () => {
+        const absent = await Promise.all(
+          pins.map(async ({ name, version }) =>
+            options.repair.includes(name) ||
+            !(await stat(join(site, `${name}-${version}.dist-info`)).catch(() => null))
+              ? `${name}==${version}`
+              : null,
+          ),
+        );
+        return new Set(absent.filter((pin) => pin !== null));
+      };
       // Without the reinstall flags, the dry run lists only what is neither
       // installed nor cached, i.e. what uv would really download.
       const plain = args.filter(
         (arg, i) => arg !== '--reinstall-package' && args[i - 1] !== '--reinstall-package',
       );
-      const output = await run(
-        uv,
-        ['-v', 'pip', 'install', '--python', python, ...plain, '--dry-run'],
-        project,
-        env,
-        { timeoutMs: 300_000, quiet: true },
-      );
-      const uncached = new Set(
-        parseDryRun(String(output ?? '')).uncached.map(
-          ({ name, version }) => `${name}==${version}`,
-        ),
-      );
+      const dryRun = async () => {
+        const output = await run(
+          uv,
+          ['-v', 'pip', 'install', '--python', python, ...plain, '--dry-run'],
+          project,
+          env,
+          { timeoutMs: 300_000, quiet: true },
+        );
+        return new Set(
+          parseDryRun(String(output ?? '')).uncached.map(
+            ({ name, version }) => `${name}==${version}`,
+          ),
+        );
+      };
+      const uncached = direct
+        ? await missing()
+        : await dryRun().catch((error: unknown) => {
+            // uv cannot read a blocked index, but the mirrored files need none.
+            signal.throwIfAborted();
+            if (!everyKnown) throw error;
+            return missing();
+          });
       const wheels: LockedWheel[] = [];
       for (const { name, version } of pins) {
         if (!uncached.has(`${name}==${version}`)) continue;
+        const known = knownWheel(name, version);
+        if (known) {
+          wheels.push(known);
+          continue;
+        }
         const pageUrl = `${index.replace(/\/+$/, '')}/${name}/`;
         const page = await downloadRuntimeInstaller(
           pageUrl,
@@ -172,6 +215,10 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
             reserveBytes: UNPACK_RESERVE_BYTES,
             log,
             transfer,
+            torchMirror: options.torchMirror,
+            torchFallbackMirror: options.torchFallbackMirror,
+            // The small wheels too: uv has no other way to a blocked server's files.
+            minBytes: mirrorable ? 1 : undefined,
           });
           for (const wheel of wheels) {
             const file = files.get(wheel.url);
@@ -192,8 +239,22 @@ export async function installTorchOverlay(options: TorchOverlayOptions): Promise
   }
   signal.throwIfAborted();
   if (local.size) {
+    const files = args.map((arg) => local.get(arg) ?? arg);
+    // With every PyTorch wheel here only their dependencies are missing, and
+    // those are on PyPI: PyTorch's index, which may be blocked, is not needed.
+    const at = files.indexOf('--extra-index-url');
+    const withoutIndex =
+      mirrorable && local.size === pinCount && at >= 0
+        ? [...files.slice(0, at), ...files.slice(at + 2)]
+        : null;
     try {
-      await install(args.map((arg) => local.get(arg) ?? arg));
+      if (direct && withoutIndex) await install(withoutIndex);
+      else
+        await install(files).catch(async (error: unknown) => {
+          signal.throwIfAborted();
+          if (!withoutIndex) throw error;
+          await install(withoutIndex);
+        });
       await clearPrefetchedWheels(dir);
       return;
     } catch (error) {
