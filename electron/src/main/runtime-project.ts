@@ -1156,6 +1156,33 @@ export function outdatedSystemLibraryError(
   );
 }
 
+/**
+ * Remove a `.venv` whose Python starts but that is no environment of its own.
+ *
+ * An interrupted setup or a cleanup tool can leave it without a usable
+ * `pyvenv.cfg`. Its Python then acts as the shared one it was made from: uv
+ * refuses to change that ("externally managed", exit code 2) on every retry
+ * (#5022). Resolves true when it cleared one away. `keep` renames the folder
+ * instead, for a project folder the user already had.
+ */
+export async function discardHalfMadeVenv(project: string, keep = false): Promise<boolean> {
+  const venv = join(project, '.venv');
+  const exists = await lstat(venv).then(
+    () => true,
+    () => false,
+  );
+  if (!exists) return false;
+  try {
+    if (/^[ \t]*home[ \t]*=[ \t]*\S/im.test(await readFile(join(venv, 'pyvenv.cfg'), 'utf8'))) return false;
+  } catch (error) {
+    // Only a file that is not there says so; a locked one may be fine.
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return false;
+  }
+  if (keep) await renameWithRetry(venv, `${venv}-unfinished-${Date.now()}`);
+  else await rm(venv, { recursive: true, force: true, maxRetries: 3 });
+  return true;
+}
+
 export async function runtimeReady(bundle: string, project: string): Promise<boolean> {
   await primeTorchVariantProbe();
   if (await runtimeIncomplete(project)) return false;
@@ -1477,6 +1504,8 @@ export interface MirrorReporter {
   transfer?: (name: string, received: number, total: number) => void;
   /** Auto may try the sanctioned mirror after a proven transient PyPI-origin failure. */
   allowOriginMirrorFallback?: boolean;
+  /** The project folder was there before setup: move a broken environment aside, never delete it. */
+  keepExistingFiles?: boolean;
 }
 
 export async function syncLockedWithMirror(
@@ -2089,6 +2118,11 @@ export async function installRuntime(
   // below (and uv's own interpreter query) instead of dying in `site` (#1783).
   // Repair is best-effort; the interpreter/import probes remain authoritative.
   await asciiSafePthFiles(join(project, '.venv')).catch(() => []);
+  if (await discardHalfMadeVenv(project, downloads.keepExistingFiles)) {
+    downloads.log?.(
+      'The Python environment was left unfinished; making it again. Downloaded packages are reused.',
+    );
+  }
   const interpreterExists = await stat(runtimePython(project)).then(
     (info) => info.isFile(),
     () => false,

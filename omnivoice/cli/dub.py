@@ -5,8 +5,8 @@ Drives the full dub pipeline from the command line: ingest → transcribe →
 translate → generate → export. Uses the HTTP API under the hood so the same
 orchestration logic that powers the UI runs here.
 
-Requires the backend to be running (`uv run uvicorn main:app --app-dir backend`).
-Auto-starts against `http://localhost:8000` unless `--api` is given. `--api`
+Requires the backend to be running (`uv run uvicorn main:app --app-dir backend --port 3900`).
+Auto-starts against `http://localhost:3900` unless `--api` is given. `--api`
 follows the URL's scheme, so an `https://` backend is reached over TLS.
 
 Examples
@@ -142,7 +142,7 @@ def main(argv=None):
              "diarization so distinct voices don't blend; omit to auto-detect.",
     )
     ap.add_argument("--glossary", help="Path to a JSON glossary: [{source,target,note}]")
-    ap.add_argument("--api", default=os.environ.get("OMNIVOICE_API", "http://localhost:8000"))
+    ap.add_argument("--api", default=os.environ.get("OMNIVOICE_API", "http://localhost:3900"))
     args = ap.parse_args(argv)
 
     api = args.api.rstrip("/")
@@ -199,6 +199,22 @@ def main(argv=None):
         "glossary": glossary,
     })
     translated_by_id = {t["id"]: t for t in tr.get("translated", [])}
+
+    # A failed line comes back with its original text. Stop here, as batch dubbing
+    # does, instead of speaking that as if it were the translation.
+    failed = [
+        (n, row.get("error") or "no translation returned")
+        for n, s in enumerate(segs, 1)
+        for row in [translated_by_id.get(s["id"]) or {}]
+        if "error" in row or ((s.get("text_original") or s["text"]).strip() and not (row.get("text") or "").strip())
+    ]
+    if failed:
+        _log(f"  ✗ {len(failed)} of {len(segs)} line(s) could not be translated; nothing was spoken")
+        for n, error in failed[:5]:
+            _log(f"    line {n}: {error}")
+        if failed[5:]:
+            _log(f"    also line {', '.join(str(n) for n, _ in failed[5:])}")
+        return 1
 
     # Apply translations + optional voice to the job's segments.
     merged = []

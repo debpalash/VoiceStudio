@@ -47,6 +47,9 @@ jobs:
         run: |
           node scripts/validate_store_foundation.mjs --distribution=microsoft-store
           VERSION=$(node -p "require('./package.json').version")
+          case "$VERSION" in *-*)
+            echo "::error::$VERSION is a beta. Microsoft Store packages need a release version; pass its tag as release_tag."; exit 1;;
+          esac
           if [ "$STAGE_PACKAGE_URLS" = true ]; then
             test "$DISPATCH_ACTOR" = "$OWNER" && test "$RERUN_ACTOR" = "$OWNER" || {
               echo "Only the repository owner may stage Store package URLs"; exit 1;

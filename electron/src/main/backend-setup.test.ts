@@ -1067,6 +1067,7 @@ it('never removes folders a chosen location already held', async () => {
   await supervisor.cleanSetupRuntime();
   expect(mocks.rm).not.toHaveBeenCalled();
   expect(mocks.install).toHaveBeenCalledOnce();
+  expect(mocks.install.mock.calls[0][7]).toMatchObject({ keepExistingFiles: true });
   await supervisor.shutdown();
 });
 
@@ -1074,6 +1075,7 @@ it('still cleans up the folders setup created in a chosen location', async () =>
   const { join } = await import('node:path');
   const { supervisor, selected } = await pickLocationAndSetUp(['Music']);
   expect(supervisor.ownedRuntimeEntries).toContain(join(selected, 'project'));
+  expect(mocks.install.mock.calls[0][7]).toMatchObject({ keepExistingFiles: false });
   // Picking the same folder after a failed attempt must not disown setup's own files.
   mocks.rootEntries = ['Music', 'project'];
   supervisor.setRuntimeLocation(selected);

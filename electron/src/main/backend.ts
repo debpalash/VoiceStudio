@@ -2023,6 +2023,7 @@ export class BackendSupervisor extends EventEmitter<{
         },
         this.runtimeRegion,
         {
+          keepExistingFiles: sameStoredRoot(runtimeRoot)?.existing?.includes('project') === true,
           log: (line) => {
             if (gen === this.generation) this.pushLog('out', line);
           },

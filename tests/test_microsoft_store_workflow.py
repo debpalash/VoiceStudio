@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -86,3 +87,13 @@ def test_store_package_records_authenticode_and_provenance_evidence():
     handoff = workflow["jobs"]["handoff"]
     assert any(step.get("name") == "Create Partner Center handoff" for step in handoff["steps"])
     assert any(step.get("name") == "Add canonical listing assets" for step in handoff["steps"])
+
+
+
+def test_a_beta_is_refused_before_anything_is_built():
+    """The package and handoff steps only take X.Y.Z: say so at once, not after a long build."""
+    steps = load_workflow()["jobs"]["validate"]["steps"]
+    script = next(s["run"] for s in steps if s.get("name") == "Validate target and publication authority")
+    refusal = script[script.index('case "$VERSION"'):script.index("esac") + 4]
+    for version, code in (("0.6.4-beta.1", 1), ("0.6.4", 0)):
+        assert subprocess.run(["bash", "-c", f"VERSION={version}\n{refusal}"], check=False).returncode == code

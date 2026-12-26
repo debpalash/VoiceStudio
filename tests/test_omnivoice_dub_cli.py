@@ -102,3 +102,73 @@ def test_a_non_http_api_scheme_is_refused(dub):
         dub._get("ftp://studio.example", "/tasks/1")
 
     assert _FakeConnection.built == []
+
+
+@pytest.fixture
+def run(dub, monkeypatch, tmp_path):
+    """The whole command against a fake backend; returns its exit code and what was spoken."""
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video")
+    lines = [{"id": "a", "start": 0, "end": 1, "text": "Hello."},
+             {"id": "b", "start": 1, "end": 2, "text": "Goodbye."}]
+
+    def go(rows):
+        spoken = []
+
+        def post(api, path, body, files=None):
+            go.asked.add(api)
+            if files:
+                return {"job_id": "j", "task_id": "prep"}
+            if path.startswith("/dub/transcribe"):
+                return {"segments": lines, "source_lang": "en"}
+            if path == "/dub/translate":
+                return {"translated": rows}
+            spoken.extend(line["text"] for line in body["segments"])
+            return {"task_id": "gen"}
+
+        monkeypatch.setattr(dub, "_post", post)
+        monkeypatch.setattr(dub, "_stream_task", lambda _api, task: iter(
+            [{"type": "done"}] if task == "gen" else [{"type": "ready", "duration": 2}]))
+        monkeypatch.setattr(sys, "argv", ["omnivoice-dub", str(video), "--target", "es"])
+        return dub.main(), spoken
+
+    go.asked = set()
+    return go
+
+
+def test_the_default_api_is_where_the_app_listens(run, monkeypatch):
+    from services.network_endpoints import backend_port
+
+    monkeypatch.delenv("OMNIVOICE_API", raising=False)
+    monkeypatch.delenv("OMNIVOICE_PORT", raising=False)
+    run([])
+    assert run.asked == {f"http://localhost:{backend_port()}"}
+
+
+def test_translated_lines_are_spoken(run):
+    assert run([{"id": "a", "text": "Hola."}, {"id": "b", "text": "Adi\u00f3s."}]) == (0, ["Hola.", "Adi\u00f3s."])
+
+
+@pytest.mark.parametrize("rows, reason", [
+    ([{"id": "a", "text": "Hola."}, {"id": "b", "text": "Goodbye.", "error": "no memory"}], "no memory"),
+    ([{"id": "a", "text": "Hola."}, {"id": "b", "text": "Goodbye.", "error": ""}], "no translation returned"),
+    ([{"id": "a", "text": "Hola."}], "no translation returned"),
+    ([{"id": "a", "text": "Hola."}, {"id": "b", "text": " "}], "no translation returned"),
+    ([{"id": "a", "text": "Hola."}, {"id": "b"}], "no translation returned"),
+])
+def test_a_line_that_was_not_translated_is_not_spoken(run, capfd, rows, reason):
+    assert run(rows) == (1, [])
+    assert f"line 2: {reason}" in "".join(capfd.readouterr())
+
+
+def test_every_failed_line_is_named(dub, monkeypatch, tmp_path, capfd):
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video")
+    lines = [{"id": str(n), "start": n, "end": n + 1, "text": "Hello."} for n in range(8)]
+    monkeypatch.setattr(dub, "_stream_task", lambda *_: iter([{"type": "ready", "duration": 8}]))
+    monkeypatch.setattr(dub, "_post", lambda _api, path, _body, files=None: (
+        {"job_id": "j", "task_id": "prep"} if files else {"segments": lines} if "transcribe" in path else {"translated": []}))
+    monkeypatch.setattr(sys, "argv", ["omnivoice-dub", str(video), "--target", "es"])
+    assert dub.main() == 1
+    err = "".join(capfd.readouterr())
+    assert "line 5: no translation returned" in err and "also line 6, 7, 8" in err
