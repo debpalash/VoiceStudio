@@ -831,6 +831,14 @@ def test_a_listed_voice_names_the_model_of_its_language():
     assert entry["verified_languages"]
 
 
+@pytest.mark.parametrize("method, status", [("POST", 400), ("DELETE", 409), ("GET", 409)])
+def test_only_a_post_conflict_becomes_a_400(method, status):
+    """A dub that is still stopping can be deleted later: 409 keeps saying so."""
+    from fastapi import HTTPException
+
+    assert _el()._error_response(HTTPException(409, "busy"), method).status_code == status
+
+
 def test_stream_input_rejects_a_bad_format(client):
     with client.websocket_connect("/elevenlabs/v1/text-to-speech/default/stream-input?output_format=flac_1") as ws:
         assert ws.receive_json()["error"] == "invalid_output_format"

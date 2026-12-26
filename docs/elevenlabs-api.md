@@ -59,7 +59,7 @@ Two things the ElevenLabs libraries do on their own:
 | `POST /v1/dubbing`, `GET /v1/dubbing/{dubbing_id}`, `GET /v1/dubbing/{dubbing_id}/audio/{language_code}`, `DELETE /v1/dubbing/{dubbing_id}` | Dubs an uploaded video into `target_lang` on the app's batch queue, where it also appears on the Batch page. Poll until `status` is `dubbed`, then download the video. Upload the video as `file`; `source_url` links are not fetched. `drop_background_audio=true` replaces the soundtrack instead of keeping the music. Deleting needs administrator access. |
 | `GET /v1/history`, `GET /v1/history/{id}`, `GET /v1/history/{id}/audio`, `DELETE /v1/history/{id}` | The takes saved in the app's generation history (newest first, paged with `page_size` and `start_after_history_item_id`, filtered by `voice_id`), their WAV audio, and deletion (administrator access). |
 | `GET /v1/voices`, `GET /v2/voices`, `GET /v1/voices/{voice_id}` | Your voice profiles (`cloned`) plus `default`, the active engine's own voice. |
-| `POST /v1/voices/add` | Instant voice cloning: saves the recording as a new cloned voice, as adding a voice in the app does, and returns its `voice_id`. VoiceStudio clones from one reference recording, the first file sent; a file that cannot be read as audio is refused with 422 (without FFmpeg, compressed files can't be checked and are kept). In Python pass an open file (`open("voice.wav", "rb")`), not its path. `labels.language` sets the voice's language. |
+| `POST /v1/voices/add` | Instant voice cloning: saves the recording as a new cloned voice, as adding a voice in the app does, and returns its `voice_id`. VoiceStudio clones from one reference recording, the first file sent; a file that cannot be read as audio is refused with 422 (a compressed file that can't be checked, for example without FFmpeg, is kept). In Python pass an open file (`open("voice.wav", "rb")`), not its path. `labels.language` sets the voice's language. |
 | `DELETE /v1/voices/{voice_id}` | Deletes a voice. Remote callers need the API key (administrator access), as in the app. |
 | `GET /v1/voices/settings/default`, `GET /v1/voices/{voice_id}/settings` | ElevenLabs' default values, for clients that read them first. |
 | `GET /v1/models` | The ElevenLabs model ids below, plus every installed VoiceStudio engine. |
@@ -91,7 +91,8 @@ Two things the ElevenLabs libraries do on their own:
   before it is saved.
 - **Errors** use ElevenLabs' shape, `{"detail": {"status": "...", "message": "..."}}`.
   Something that is not installed yet (a speech-recognition model, sound effects)
-  answers 400, because ElevenLabs' libraries retry a 409 without the uploaded file.
+  answers a `POST` with 400, because ElevenLabs' libraries retry a 409 without the
+  uploaded file.
 
 Generated audio carries VoiceStudio's AI watermark, as on every other route.
 

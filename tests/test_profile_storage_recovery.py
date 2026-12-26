@@ -103,3 +103,32 @@ def test_a_playlist_is_refused_before_anything_opens_it(tmp_path, monkeypatch, r
             else:
                 client.post("/profiles", data={"name": "B", "ref_text": "hello"}, files=playlist)
     assert sorted(voices.iterdir()) == before
+
+
+@pytest.mark.parametrize("outcome, status", [(False, 422), (True, 200), (TimeoutError(), 200)])
+def test_a_new_voice_is_refused_only_when_a_decode_found_no_sound(tmp_path, monkeypatch, outcome, status):
+    """A damaged clip can keep an intact header, so its sound must decode; a
+    check that could not run says nothing about the recording."""
+    from api.routers import profiles
+    from core import db
+    from services import ffmpeg_utils
+
+    async def decode(ffmpeg, path, slots=None):
+        assert slots is not None and slots is not profiles._decode_slots()
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(profiles, "VOICES_DIR", str(tmp_path / "voices"))
+    monkeypatch.setattr(profiles, "_NEW_VOICE_SEMAPHORE", None)
+    monkeypatch.setattr(profiles, "_decode_one_second", decode)
+    monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr(ffmpeg_utils, "has_audio_stream", lambda path: True)
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "profiles.db"))
+    db.init_db()
+    app = FastAPI()
+    app.include_router(profiles.router)
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.post("/profiles", data={"name": "A", "ref_text": "hello"},
+                               files={"ref_audio": ("a.m4a", b"\x00\x00\x00\x20ftypM4A " + b"x" * 2000, "audio/mp4")})
+    assert response.status_code == status, response.text

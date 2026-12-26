@@ -537,6 +537,9 @@ _UPLOAD_CHUNK = 1024 * 1024
 _DECODE_TIMEOUT_S = 30.0
 _DECODE_CONCURRENCY = 2
 _DECODE_SEMAPHORE: Optional[asyncio.Semaphore] = None
+# New voices decode in their own slots, so saving many cannot hold up a
+# replacement until its deadline.
+_NEW_VOICE_SEMAPHORE: Optional[asyncio.Semaphore] = None
 # One replacement at a time per profile: overlapping uploads would otherwise
 # read the same previous paths and leave the losing clip unreferenced.
 _replace_locks: "weakref.WeakValueDictionary[str, asyncio.Lock]" = weakref.WeakValueDictionary()
@@ -593,11 +596,18 @@ def _decode_slots() -> asyncio.Semaphore:
     return _DECODE_SEMAPHORE
 
 
-async def _decode_one_second(ffmpeg: str, path: str) -> bool:
+def _new_voice_slots() -> asyncio.Semaphore:
+    global _NEW_VOICE_SEMAPHORE
+    if _NEW_VOICE_SEMAPHORE is None:
+        _NEW_VOICE_SEMAPHORE = asyncio.Semaphore(_DECODE_CONCURRENCY)
+    return _NEW_VOICE_SEMAPHORE
+
+
+async def _decode_one_second(ffmpeg: str, path: str, slots: Optional[asyncio.Semaphore] = None) -> bool:
     """Decode the first second to PCM; the process never outlives this call."""
     from services.ffmpeg_utils import spawn_subprocess
 
-    async with _decode_slots():
+    async with slots or _decode_slots():
         proc = await spawn_subprocess(
             ffmpeg, "-nostdin", "-v", "error", "-i", path, "-map", "0:a:0",
             "-t", "1", "-ac", "1", "-f", "s16le", "pipe:1",
@@ -623,20 +633,27 @@ async def _require_new_voice_audio(path: str) -> None:
     """Refuse a new voice's recording when nothing can read it, instead of
     failing every later generation with it.
 
-    Probes rather than decodes, so saving voices never queues in the slots that
-    replacing a recording needs. Without FFmpeg nothing can judge a compressed
-    clip, and a new voice replaces nothing, so it is kept.
+    Only a decode that ran and found no sound refuses the clip. When FFmpeg is
+    missing, busy or cannot start, nothing can judge a compressed clip, and a new
+    voice replaces nothing, so it is kept.
     """
-    from core.failure import NoAudioTrackError
-    from services.ffmpeg_utils import find_ffmpeg, has_audio_stream, refuse_manifest_media
+    from services.ffmpeg_utils import find_ffmpeg, refuse_manifest_media, require_audio_stream
 
     await asyncio.to_thread(refuse_manifest_media, path)  # before anything opens it
     if await asyncio.to_thread(_sndfile_decodes, path):
         return
-    audio = await asyncio.to_thread(has_audio_stream, path)
-    if audio is False:
-        raise NoAudioTrackError()
-    if audio is None and await asyncio.to_thread(find_ffmpeg):
+    ffmpeg = await asyncio.to_thread(find_ffmpeg)
+    decodes = None
+    if ffmpeg:
+        try:
+            decodes = await asyncio.wait_for(
+                _decode_one_second(ffmpeg, path, _new_voice_slots()), _DECODE_TIMEOUT_S)
+        except Exception as exc:  # noqa: BLE001 - not the recording's fault
+            logger.info("Could not check a new voice's recording: %s", type(exc).__name__)
+    if decodes:
+        return
+    await asyncio.to_thread(require_audio_stream, path)  # says so when there is no sound track
+    if decodes is False:
         raise HTTPException(status_code=422, detail=_UNREADABLE_AUDIO)
 
 

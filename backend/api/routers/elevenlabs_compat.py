@@ -101,7 +101,7 @@ def _message(detail: Any) -> str:
     return json.dumps(detail, default=str)
 
 
-def _error_response(exc: StarletteHTTPException) -> JSONResponse:
+def _error_response(exc: StarletteHTTPException, method: str) -> JSONResponse:
     detail = {"status": _status_slug(exc), "message": _message(exc.detail)}
     if isinstance(exc.detail, dict):
         # Keep VoiceStudio's machine fields (e.g. the missing ASR model).
@@ -109,7 +109,7 @@ def _error_response(exc: StarletteHTTPException) -> JSONResponse:
     # ElevenLabs' SDKs repeat a 409, and an uploaded file is already read by then:
     # the second answer ("field required") hid the real reason. A missing model
     # stays missing, so answer with a status they show at once.
-    status = 400 if exc.status_code == 409 else exc.status_code
+    status = 400 if exc.status_code == 409 and method == "POST" else exc.status_code
     return JSONResponse(status_code=status, content={"detail": detail},
                         headers=getattr(exc, "headers", None))
 
@@ -125,7 +125,7 @@ class ElevenLabsErrorRoute(APIRoute):
             try:
                 return await handler(request)
             except StarletteHTTPException as exc:
-                return _error_response(exc)
+                return _error_response(exc, request.method)
 
         return route
 
