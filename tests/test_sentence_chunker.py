@@ -177,3 +177,38 @@ def test_space_at_the_end_of_a_token_is_kept_between_words():
     assert _run_case(tokens) == ["The whole room was silent.", "Nobody answered her."]
     tokens = ["The whole room was silent. Nobody ", "answered her."]
     assert _run_case(tokens) == ["The whole room was silent.", "Nobody answered her."]
+
+
+def test_an_arabic_title_does_not_end_a_sentence():
+    doctor = "\u0642\u0627\u0644 \u0623.\u062f. \u0623\u062d\u0645\u062f \u0646\u0639\u0645 \u0644\u0644\u062c\u0645\u064a\u0639 \u0647\u0646\u0627."
+    after = "\u062b\u0645 \u063a\u0627\u062f\u0631 \u0627\u0644\u0645\u0643\u0627\u0646 \u0645\u0633\u0631\u0639\u0627."
+    assert _run_case([f"{doctor} {after}"]) == [doctor, after]
+
+
+@pytest.mark.parametrize("tokens", [["\u0642\u0627\u0644 ", "\u062f.", " \u0623\u062d\u0645\u062f \u0646\u0639\u0645."], ["\u062f.", " \u0623\u062d\u0645\u062f \u0646\u0639\u0645."]])
+def test_a_streamed_arabic_title_waits_for_its_name(tokens):
+    chunker = SentenceChunker()
+    for token in tokens:
+        assert chunker.push(token) == []
+    assert chunker.flush() == ["".join(tokens)]
+
+
+def test_an_arabic_word_ending_in_a_marked_letter_ends_its_sentence():
+    from services.sentence_chunker import _split_sentences
+
+    for thanks in ("\u0634\u0643\u0631\u064b\u0627.", "\u0634\u0643\u0631\u0627\u064b."):  # the mark before the last letter, and after it
+        text = f"{thanks} \u0625\u0644\u0649 \u0627\u0644\u0644\u0642\u0627\u0621."
+        assert [s for s, _, _ in _split_sentences(text, min_sentence_len=1)] == [thanks, "\u0625\u0644\u0649 \u0627\u0644\u0644\u0642\u0627\u0621."]
+        chunker = SentenceChunker()
+        assert chunker.push(thanks) == [thanks]
+
+
+@pytest.mark.parametrize("sentence", [
+    "\u201c\u062f. \u0623\u062d\u0645\u062f \u0633\u064a\u0635\u0644 \u0642\u0631\u064a\u0628\u0627\u064b.\u201d",  # a title after a curly quote
+    "\u0627\u0644\u0633\u0639\u0631 \u0663.\u0665 \u0648\u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0661.\u0662.\u0663 \u062c\u062f\u064a\u062f.",  # a decimal and a version in Arabic digits
+])
+def test_an_arabic_sentence_is_not_cut_at_a_title_or_a_number(sentence):
+    from services.sentence_chunker import _split_sentences
+
+    text = f"{sentence} \u0646\u0639\u0645 \u0644\u0644\u062c\u0645\u064a\u0639."
+    assert [s for s, _, _ in _split_sentences(text, min_sentence_len=1)] == [sentence, "\u0646\u0639\u0645 \u0644\u0644\u062c\u0645\u064a\u0639."]

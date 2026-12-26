@@ -32,7 +32,7 @@ class Splitter:
 @pytest.fixture
 def argos(monkeypatch, tmp_path):
     """Fake Argos and Stanza; ``opened`` lists how the splitter was opened."""
-    state = SimpleNamespace(opened=[], on_disk=True, online=True, splits=True)
+    state = SimpleNamespace(opened=[], on_disk=True, online=True, splits=True, sentences=["from the pack"])
 
     class Pipeline:
         def __init__(self, **options):
@@ -49,7 +49,7 @@ def argos(monkeypatch, tmp_path):
         def __call__(self, text):
             if not state.splits:
                 raise RuntimeError(text)
-            return SimpleNamespace(sentences=[SimpleNamespace(text="from the pack")])
+            return SimpleNamespace(sentences=[SimpleNamespace(text=t) for t in state.sentences])
 
     sbd = SimpleNamespace(StanzaSentencizer=type("StanzaSentencizer", (Splitter,), {}))
     settings = SimpleNamespace(device="cpu")
@@ -67,6 +67,42 @@ def test_a_prepared_pack_never_goes_online(argos):
     assert argos.splitter.split_sentences(TEXT) == ["from the pack"]
     assert argos.splitter.split_sentences(TEXT) == ["from the pack"]
     assert argos.opened == [None]
+
+
+@pytest.mark.parametrize("sentences", [
+    # Argos's Arabic splitter returns these as one, and the pack then drops some.
+    ["\u0627\u0646\u062a\u0638\u0631 14 \u062f\u0642\u064a\u0642\u0629.", "\u0647\u0644 \u062a\u0635\u062f\u0642\u061f",
+     "\u0642\u0627\u0644 \u062f. \u0623\u062d\u0645\u062f \u0625\u0646 \u0627\u0644\u0633\u0639\u0631 3.5."],
+    # Urdu, with its own full stop.
+    ["\u0679\u0631\u06cc\u0646 14 \u0645\u0646\u0679\u06d4", "\u06a9\u0644 385 \u0679\u06a9\u0679\u06d4"],
+])
+def test_sentences_the_splitter_left_joined_are_cut(argos, sentences):
+    argos.sentences = [" ".join(sentences)]
+    assert argos.splitter.split_sentences("any") == sentences
+
+
+@pytest.mark.parametrize("line, cut", [
+    ("\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1. \u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968.", ["\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1.", "\u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968."]),
+    ("\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1 \u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968", ["\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1", "\u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968"]),
+    # A number, or a name set apart, stays with its phrase.
+    ("\u5de5\u5382\u91cc\u4e00\u5171\u6709 385 \u540d\u5de5\u4eba\u5728\u5de5\u4f5c", ["\u5de5\u5382\u91cc\u4e00\u5171\u6709 385 \u540d\u5de5\u4eba\u5728\u5de5\u4f5c"]),
+    ("\u6628\u5929\u6211\u89c1\u5230\u4e86 \u738b\u4f1f \u4ed6\u5f88\u9ad8\u5174", ["\u6628\u5929\u6211\u89c1\u5230\u4e86 \u738b\u4f1f", "\u4ed6\u5f88\u9ad8\u5174"]),
+])
+def test_chinese_without_its_own_full_stop_is_cut(argos, line, cut):
+    argos.sentences = [line]
+    assert argos.splitter.split_sentences("any") == cut
+
+
+def test_chinese_is_cut_at_spaces_without_a_splitter(argos):
+    argos.on_disk = argos.online = False
+    first, second = "\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1", "\u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968"
+    assert argos.splitter.split_sentences(f"{first} {second}") == [first, second]
+
+
+@pytest.mark.parametrize("line", ["Wir haben z. B. Karten. Ja.", "\u660e\u65e5\u306e\u671d \u99c5\u3067\u4f1a\u3044\u307e\u3057\u3087\u3046"])
+def test_other_scripts_keep_the_splitters_own_cuts(argos, line):
+    argos.sentences = [line]
+    assert argos.splitter.split_sentences("any") == [line]
 
 
 def test_an_unprepared_pack_is_fetched_once(argos):
