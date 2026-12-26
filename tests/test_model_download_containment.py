@@ -94,6 +94,41 @@ def _files_outside(root, tmp_path):
     return out
 
 
+# ── 0. blobs another program put in the cache's shared store ────────────────
+
+@pytest.mark.parametrize("left_by_an_earlier_install", [False, True])
+def test_a_blob_linked_into_the_shared_store_installs(
+    download, monkeypatch, tmp_path, left_by_an_earlier_install,
+):
+    """huggingface_hub 2 can keep a blob as a relative link into ``hub/blobs``.
+    Its copy in the snapshot must open, also over a broken one from before."""
+    cache = tmp_path / "hub"
+    store = cache / "blobs" / "de" / "de95"
+    blob = cache / "models--org--model" / "blobs" / GOOD_ETAG
+    names = ["model.safetensors", "sub/model.safetensors"]
+    store.parent.mkdir(parents=True)
+    blob.parent.mkdir(parents=True)
+    store.write_bytes(b"data")
+    target = os.path.join("..", "..", "blobs", "de", "de95")
+    snapshot = cache / "models--org--model" / "snapshots" / REVISION
+    try:
+        os.symlink(target, blob)
+        if left_by_an_earlier_install:
+            for name in names:
+                (snapshot / name).parent.mkdir(parents=True, exist_ok=True)
+                os.symlink(os.path.join("nowhere", "de95"), snapshot / name)
+    except OSError:
+        pytest.skip("this account cannot create symlinks")
+
+    _cache, seen, result = _drive_segmented(download, monkeypatch, tmp_path, names)
+
+    for name in names:
+        with open(os.path.join(result, name), "rb") as fh:
+            assert fh.read() == b"data"
+    assert "segmented" not in seen, "the weights were already here"
+    assert blob.is_symlink() and store.read_bytes() == b"data"
+
+
 # ── 1. remote file names and etags ──────────────────────────────────────────
 
 @pytest.mark.parametrize("rfilename", [

@@ -268,12 +268,16 @@ def _create_cache_pointer(blob_path: str, pointer: str) -> None:
     sees a missing blob and downloads the same multi-gigabyte weight again.
     NTFS hardlinks preserve both cache paths without doubling disk usage; other
     filesystems fall back to Hugging Face's copy/symlink path.
+
+    The blob can itself be a relative link into the cache's shared ``blobs/``
+    store, written by another program. Hard-linking that link would copy its
+    relative target into a folder where it leads nowhere, so link the real file.
     """
     from huggingface_hub.file_download import _create_symlink
 
     if os.name == "nt":
         try:
-            os.link(blob_path, pointer)
+            os.link(os.path.realpath(blob_path), pointer)
             return
         except FileExistsError:
             return
@@ -420,7 +424,9 @@ def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) 
                 # snapshot_download and downloads the whole model anyway.
                 raise _InstallCancelled() from exc
             _unfinished_file.pop(repo_id, None)
-        if not os.path.lexists(pointer):
+        if not os.path.exists(pointer):
+            if os.path.lexists(pointer):
+                os.remove(pointer)  # a link to nowhere, left by an earlier install
             _create_cache_pointer(blob_path, pointer)
 
     # refs/main → commit so scan_cache_dir maps the revision correctly.
