@@ -945,6 +945,32 @@ def test_an_approved_first_run_is_not_mistaken_for_a_restart(attempt, first, rer
     assert cla.gate_state({"body": gh.patched[-1]}) == state
 
 
+def test_one_unreadable_run_does_not_strand_the_other_restarts(monkeypatch):
+    gh = FakeGitHub([_held_comment("drafted"), _comment()], [actor("alice", 1001)],
+                    store=cla.empty_store(), pr={"draft": True})
+    gh.runs = [{**_run(41, "ci.yml"), "run_attempt": 2}, _run(42, "security.yml")]
+    original = gh.request
+
+    def request(method, path, body=None):
+        if path.endswith("/runs/41/attempts/1"):
+            raise TimeoutError("timed out")
+        return original(method, path, body)
+
+    monkeypatch.setattr(gh, "request", request)
+    cla.run(gh, "issue_comment", {"issue": {"number": 7}})
+    assert gh.reruns == [42]
+    assert cla.gate_state({"body": gh.patched[-1]}) == "restarting"  # 41 is still owed
+
+
+def test_a_push_during_the_check_is_not_cancelled_by_the_old_runs_restart():
+    gh = FakeGitHub([], [actor("alice", 1001)], store=cla.empty_store(), pr={"head": {"sha": "new"}})
+    gh.runs = [_run(43, "ci.yml")]
+    written = []
+    old = {"number": 7, "node_id": "PR_7", "draft": False, "head": {"sha": "abc"}}
+    state = cla.apply_gate(gh, old, False, "drafted", lambda state: written.append(state) or True)
+    assert not gh.reruns and state == "restarting" and written == ["restarting"]
+
+
 def _signed_and_restarting(monkeypatch, runs):
     gh = FakeGitHub([_held_comment("drafted"), _comment()], [actor("alice", 1001)],
                     store=cla.empty_store(), pr={"draft": True})
