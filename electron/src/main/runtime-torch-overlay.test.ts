@@ -21,6 +21,9 @@ import { torchOverlayDir } from './torch-overlay-prefetch';
 
 // Every https request (index page and wheel) goes to the local fake server.
 const server = vi.hoisted(() => ({ port: 0 }));
+// The real one downloads from PyPI.
+vi.mock('./build-tools', () => ({ pinnedBuildToolArgs: async () => ['--no-index'] }));
+
 vi.mock('node:https', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:https')>()),
   get: (url: string, options: object, done: (response: IncomingMessage) => void) =>
@@ -212,6 +215,8 @@ describe('PyTorch from the regional mirror', () => {
     expect(host.installs).toHaveLength(1);
     expect(host.installs[0]!.args).not.toContain('--extra-index-url');
     expect(host.installs[0]!.args.filter((arg) => arg.startsWith('file:'))).toHaveLength(3);
+    // Nothing but the checked files: no index has a say in what is installed.
+    expect(host.installs[0]!.args).toEqual(expect.arrayContaining(['--no-index', '--no-deps']));
     expect(host.indexTries()).toBe(0);
     expect(
       requested.every((url) => url.startsWith('/mirrors.aliyun.com/pytorch-wheels/cpu/')),
