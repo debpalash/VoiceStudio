@@ -37,6 +37,11 @@ RETRY_AFTER_S = 300.0
 _UNKNOWN = "voicestudio-own-rules.txt"
 
 _ARABIC_SCRIPT = re.compile(r"[\u0600-\u06ff]")
+_HAN = re.compile(r"[\u3400-\u9fff]")
+_KANA = re.compile(r"[\u3040-\u30ff]")
+_HAN_GAP = re.compile(r"(?<=[\u3400-\u9fff])\s+(?=[\u3400-\u9fff])")
+#: A shorter piece is a name or a word set apart, not a phrase of its own.
+_SHORT_PHRASE = 4
 
 _lock = threading.Lock()
 
@@ -48,12 +53,29 @@ def _own_rules(text: str) -> list[str]:
 
 
 def _recut(sentence: str) -> list[str]:
-    """Cut again what the splitter left joined in Arabic script.
+    """Cut again what the splitter left joined in Arabic script or Chinese.
 
-    Its Arabic model returns several sentences as one, and the pack then
-    translates only some of them: speech was missing from the dub with no error.
+    Argos's Arabic model returns several sentences as one, and so does its Chinese
+    one when they end in "." or a space instead of "\u3002", as transcripts can. The
+    pack then translates only some of them: speech was missing from the dub with
+    no error.
     """
-    return _own_rules(sentence) if _ARABIC_SCRIPT.search(sentence) else [sentence]
+    if _ARABIC_SCRIPT.search(sentence):
+        return _own_rules(sentence)
+    if _HAN.search(sentence) and not _KANA.search(sentence):
+        return [part for whole in _own_rules(sentence) for part in _cut_at_spaces(whole)]
+    return [sentence]
+
+
+def _cut_at_spaces(sentence: str) -> list[str]:
+    """Chinese has no spaces between words: one between two phrases ends the first."""
+    parts: list[str] = []
+    for phrase in _HAN_GAP.split(sentence):
+        if parts and min(len(parts[-1]), len(phrase)) < _SHORT_PHRASE:
+            parts[-1] += " " + phrase
+        else:
+            parts.append(phrase)
+    return parts
 
 
 def _open(sentencizer, online: bool):

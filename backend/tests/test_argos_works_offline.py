@@ -81,9 +81,22 @@ def test_sentences_the_splitter_left_joined_are_cut(argos, sentences):
     assert argos.splitter.split_sentences("any") == sentences
 
 
-def test_other_scripts_keep_the_splitters_own_cuts(argos):
-    argos.sentences = ["Wir haben z. B. Karten. Ja."]
-    assert argos.splitter.split_sentences("any") == argos.sentences
+@pytest.mark.parametrize("line, cut", [
+    ("\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1. \u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968.", ["\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1.", "\u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968."]),
+    ("\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1 \u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968", ["\u706b\u8f6614\u5206\u949f\u540e\u51fa\u53d1", "\u6628\u5929\u6211\u4eec\u5356\u4e86385\u5f20\u7968"]),
+    # Beside a number, or around a name: one phrase.
+    ("\u5de5\u5382\u91cc\u4e00\u5171\u6709 385 \u540d\u5de5\u4eba\u5728\u5de5\u4f5c", ["\u5de5\u5382\u91cc\u4e00\u5171\u6709 385 \u540d\u5de5\u4eba\u5728\u5de5\u4f5c"]),
+    ("\u6628\u5929\u6211\u89c1\u5230\u4e86 \u738b\u4f1f \u4ed6\u5f88\u9ad8\u5174", ["\u6628\u5929\u6211\u89c1\u5230\u4e86 \u738b\u4f1f \u4ed6\u5f88\u9ad8\u5174"]),
+])
+def test_chinese_without_its_own_full_stop_is_cut(argos, line, cut):
+    argos.sentences = [line]
+    assert argos.splitter.split_sentences("any") == cut
+
+
+@pytest.mark.parametrize("line", ["Wir haben z. B. Karten. Ja.", "\u660e\u65e5\u306e\u671d \u99c5\u3067\u4f1a\u3044\u307e\u3057\u3087\u3046"])
+def test_other_scripts_keep_the_splitters_own_cuts(argos, line):
+    argos.sentences = [line]
+    assert argos.splitter.split_sentences("any") == [line]
 
 
 def test_an_unprepared_pack_is_fetched_once(argos):
