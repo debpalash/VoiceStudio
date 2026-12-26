@@ -5,6 +5,7 @@ import { useDubSession, useDubCancelling, useDubEditHistory } from './dub-sessio
 import { useQueryClient } from '@tanstack/react-query';
 import { usePerformanceProfile } from '@/hooks/use-performance-profile';
 import { useRef, useState, useLayoutEffect } from 'react';
+import { dubNewProjectOpen, setDubNewProjectOpen } from './dub-new-project';
 import { type DubGuideStep } from './dub-project-guide';
 import { type DubGenerationOptions } from './dub-generation-request';
 import { translationTargetCode } from '@/lib/translation-targets';
@@ -30,7 +31,7 @@ export function useDubSessionState({ t }: DubSessionStateInput) {
   const cancelling = useDubCancelling();
   const editHistory = useDubEditHistory();
   const input = useRef<HTMLInputElement>(null);
-  const [newProjectOpen, setNewProjectOpen] = useState(false);
+  const newProjectOpen = useStore(dubNewProjectOpen);
   const [savingBeforeNew, setSavingBeforeNew] = useState(false);
   const [paneChoice, setPaneChoice] = useState<{ jobId: string | null; collapsed: boolean }>();
   const [launchControlsCollapsed, setLaunchControlsCollapsed] = useState(true);
@@ -143,7 +144,7 @@ export function useDubSessionState({ t }: DubSessionStateInput) {
     editHistory,
     input,
     newProjectOpen,
-    setNewProjectOpen,
+    setNewProjectOpen: setDubNewProjectOpen,
     savingBeforeNew,
     setSavingBeforeNew,
     paneChoice,

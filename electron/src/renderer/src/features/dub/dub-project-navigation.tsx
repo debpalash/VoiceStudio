@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useStore } from '@tanstack/react-store';
 import type { useNavigate } from '@tanstack/react-router';
 import type { useLongformSession } from '../longform/longform-session';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
@@ -36,7 +38,7 @@ export interface DubProjectNavigationProps {
   savingBeforeNew: boolean;
   session: DubSession;
   setLaunchControlsCollapsed: Dispatch<SetStateAction<boolean>>;
-  setNewProjectOpen: Dispatch<SetStateAction<boolean>>;
+  setNewProjectOpen: (open: boolean) => void;
   setSavingBeforeNew: Dispatch<SetStateAction<boolean>>;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setStoryOpen: Dispatch<SetStateAction<boolean>>;
@@ -77,6 +79,15 @@ export function DubProjectNavigation({
   switchProjectToggle,
 }: DubProjectNavigationProps) {
   const { t } = useTranslation();
+  const staged = useStore(dubInputSelection);
+  const replaceable =
+    !projectLocked &&
+    !staged.submitting &&
+    Boolean(session.jobId || staged.media || staged.captions);
+  // The library asks without knowing the page: nothing to replace, nothing to answer.
+  useEffect(() => {
+    if (newProjectOpen && !replaceable && !savingBeforeNew) setNewProjectOpen(false);
+  }, [newProjectOpen, replaceable, savingBeforeNew, setNewProjectOpen]);
   const setupOpen = !(landing ? launchControlsCollapsed : sidebarCollapsed);
   return (
     <>
@@ -135,20 +146,19 @@ export function DubProjectNavigation({
             }
           />
           <Button
-            size="icon-sm"
+            size="sm"
             variant="ghost"
             className="shrink-0"
-            aria-label={t('projectActions.new')}
             title={t('projectActions.new')}
             disabled={projectLocked}
             onClick={() => {
-              const staged = dubInputSelection.state;
               if (staged.submitting) return;
-              if (session.jobId || staged.media || staged.captions) setNewProjectOpen(true);
+              if (replaceable) setNewProjectOpen(true);
               else startNewProject();
             }}
           >
             <PlusIcon />
+            <span className="@max-5xl:sr-only">{t('projectActions.new')}</span>
           </Button>
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">
@@ -157,7 +167,7 @@ export function DubProjectNavigation({
         </div>
       </div>
       <Dialog
-        open={newProjectOpen}
+        open={newProjectOpen && (replaceable || savingBeforeNew)}
         onOpenChange={(open) => {
           if (!savingBeforeNew) setNewProjectOpen(open);
         }}

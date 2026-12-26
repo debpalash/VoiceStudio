@@ -63,7 +63,7 @@ it('saves one take of one line, and says why when it cannot', async () => {
   const [, older] = await screen.findAllByRole('button', { name: /clone.download/ });
   fireEvent.click(older);
   await waitFor(() =>
-    expect(saveExport).toHaveBeenCalledWith('/dub/clip-takes/project/fr/a/old', 'a_fr.wav'),
+    expect(saveExport).toHaveBeenCalledWith('/dub/clip-takes/project/fr/a/old', 'a_fr_old.wav'),
   );
   await waitFor(() => expect(older).toBeEnabled());
   expect(screen.queryByRole('alert')).toBeNull();
@@ -131,4 +131,28 @@ it('keeps a running save locked while a take is chosen', async () => {
   await waitFor(() => expect(request.mock.calls.length).toBeGreaterThan(before));
   await waitFor(() => expect(latest).toBeEnabled());
   expect(save).toBeDisabled();
+});
+
+it('gives each take of one line its own name, so a second save cannot replace the first', async () => {
+  request.mockResolvedValue({
+    revision: 9,
+    selected: null,
+    takes: ['new', 'old'],
+    times: { new: 20, old: 10 },
+  });
+  // Earlier tests leave a never-settling implementation behind, and nothing in
+  // the Vite config clears mocks between tests.
+  saveExport.mockReset();
+  saveExport.mockResolvedValue({ canceled: false });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DubClipTakes job="project" cue="a" language="fr" close={() => {}} />
+    </QueryClientProvider>,
+  );
+  const [newer, older] = await screen.findAllByRole('button', { name: /clone.download/ });
+  fireEvent.click(newer);
+  await waitFor(() => expect(newer).toBeEnabled());
+  fireEvent.click(older);
+  await waitFor(() => expect(saveExport).toHaveBeenCalledTimes(2));
+  expect(saveExport.mock.calls.map((call) => call[1])).toEqual(['a_fr_new.wav', 'a_fr_old.wav']);
 });

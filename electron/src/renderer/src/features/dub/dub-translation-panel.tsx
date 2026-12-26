@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLanguageName } from '@/lib/use-language-name';
 import { Link } from '@tanstack/react-router';
-import { LanguagesIcon, RotateCcwIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
+import { LanguagesIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/select';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
-import { describeError } from '@/lib/api/client';
 import {
   LANGUAGE_VARIANTS,
   hasVariantChoices,
@@ -24,6 +23,7 @@ import {
 } from '@/lib/language-variants';
 import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
 import { dialectLabel, dialectMatchesLang, dialectOptionsFor } from '@shared/api/dialects';
+import { DubArgosFailure } from './dub-argos-failure';
 import { DubFieldRow } from './dub-section';
 import { DubInspectorSection } from './dub-inspector';
 import { DubInfoTip } from './dub-info-tip';
@@ -263,15 +263,11 @@ export function DubTranslationPanel({
           </div>
         )}
         {provider?.id === 'argos' && Boolean(argos.error) && (
-          <PipelineFailure
-            className="text-xs"
-            fallback={describeError(argos.error)}
-            action={
-              <Button size="xs" variant="ghost" onClick={argos.retry}>
-                <RotateCcwIcon />
-                {t('backend.retry')}
-              </Button>
-            }
+          <DubArgosFailure
+            error={argos.error}
+            locked={locked}
+            quality={session.quality}
+            retry={argos.retry}
           />
         )}
         {provider?.id === 'argos' && argos.missing.length > 0 && !argos.installing && (

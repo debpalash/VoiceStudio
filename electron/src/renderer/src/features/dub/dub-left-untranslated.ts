@@ -73,6 +73,62 @@ function unspacedLeft(source: string, translated: string, to: string): boolean {
 }
 
 /**
+ * For every word of `result`, how many words from there on appear in a row in
+ * `source`. An index of the source (a suffix automaton) reads each line once;
+ * searching for every longer phrase took 0.3 s on a copied 8,000-word line (#5032).
+ */
+function sharedRuns(source: string[], result: string[]): number[] {
+  // Both are read backwards: the index finds the longest run ENDING at a word.
+  const next: Map<string, number>[] = [new Map()];
+  const link = [-1];
+  const length = [0];
+  let last = 0;
+  for (let index = source.length - 1; index >= 0; index -= 1) {
+    const word = source[index];
+    const added = next.push(new Map()) - 1;
+    length[added] = length[last] + 1;
+    link[added] = 0;
+    let state = last;
+    while (state >= 0 && !next[state].has(word)) {
+      next[state].set(word, added);
+      state = link[state];
+    }
+    if (state >= 0) {
+      const target = next[state].get(word)!;
+      if (length[target] === length[state] + 1) link[added] = target;
+      else {
+        const copy = next.push(new Map(next[target])) - 1;
+        length[copy] = length[state] + 1;
+        link[copy] = link[target];
+        link[target] = copy;
+        link[added] = copy;
+        while (state >= 0 && next[state].get(word) === target) {
+          next[state].set(word, copy);
+          state = link[state];
+        }
+      }
+    }
+    last = added;
+  }
+  const runs = new Array<number>(result.length).fill(0);
+  let state = 0;
+  let run = 0;
+  for (let index = result.length - 1; index >= 0; index -= 1) {
+    while (state > 0 && !next[state].has(result[index])) {
+      state = link[state];
+      run = length[state];
+    }
+    const target = next[state].get(result[index]);
+    if (target !== undefined) {
+      state = target;
+      run += 1;
+    }
+    runs[index] = run;
+  }
+  return runs;
+}
+
+/**
  * True when a "translation" still carries a stretch of the source.
  *
  * Small offline models copy sentences they do not know instead of translating
@@ -88,20 +144,11 @@ export function leftUntranslated(
   if (from && NEAR_TWINS.some((near) => near.includes(base(from)) && near.includes(base(to))))
     return false;
   if (unspacedLeft(source, translated, to)) return true;
-  const original = ` ${words(source).join(' ').toLowerCase()} `;
+  const lower = (list: string[]) => list.map((word) => word.toLowerCase());
   const result = words(translated);
+  const runs = sharedRuns(lower(words(source)), lower(result));
   for (let start = 0; start < result.length; start += 1) {
-    let end = start;
-    while (
-      end < result.length &&
-      original.includes(
-        ` ${result
-          .slice(start, end + 1)
-          .join(' ')
-          .toLowerCase()} `,
-      )
-    )
-      end += 1;
+    const end = start + runs[start];
     const shared = result.slice(start, end);
     if (shared.length < RUN) continue;
     if (!readsAsTitle(shared)) return true;

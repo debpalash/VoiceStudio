@@ -281,6 +281,17 @@ def test_engine_list_is_short_enough_for_an_agent():
     assert short["llm"] == {"active": None, "backends": []}
 
 
+def test_an_engine_that_only_takes_directions_says_so():
+    import mcp_server
+    from api.public_engine_metadata import tts_engine_capabilities
+
+    engine = {"id": "voxcpm2", "available": True,
+              "expression_caps": {"emotion": "direction", "tags": []}}
+    engine["capabilities"] = tts_engine_capabilities(engine)
+    short = mcp_server._engine_inventory({"tts": {"backends": [engine]}})
+    assert short["tts"]["backends"][0]["modes"] == ["instruct"]
+
+
 def test_list_engines_and_its_resource_send_the_short_list(stub, monkeypatch):
     import mcp_server
 

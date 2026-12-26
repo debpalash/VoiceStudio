@@ -84,6 +84,7 @@ import {
 } from '@shared/utils/segmentParts';
 import { commitMoveResize } from '@shared/utils/timeline';
 import type { PasteTranslationRow } from '@shared/utils/pasteTranslations';
+import { setDubNewProjectOpen } from './dub-new-project';
 import { getDubTranslationError } from './transcript-issues';
 import { TRANSLATION_TARGETS, translationTargetCode } from '@/lib/translation-targets';
 import type {
@@ -3556,6 +3557,7 @@ export function openDubProject(project: DubProject): boolean {
     ...projectSession(project, initial),
     playbackDraftId: ++latestPlaybackDraftId,
   }));
+  setDubNewProjectOpen(false); // an unanswered question was about the previous dub
   clearDubInputFiles();
   persist();
   return true;

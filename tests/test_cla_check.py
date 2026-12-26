@@ -157,6 +157,7 @@ class FakeGitHub:
         self.signature_commits = {}
         self.commits = [{"sha": "rec1", "commit": {"message": "chore(cla): record signature for @alice (#2586)"}}]
         self.mutations, self.runs, self.reruns = [], [], []
+        self.first_attempts = {}  # run ID -> how its first attempt ended; None: GitHub fails
 
     def get(self, path):
         assert path.endswith(f"/pulls/{self.pr.get('number', 7)}")
@@ -192,6 +193,9 @@ class FakeGitHub:
             return 200, [{"sha": "d0c"}], {}
         if method == "GET" and "/actions/runs?" in path:
             return 200, {"workflow_runs": self.runs}, {}
+        if method == "GET" and path.endswith("/attempts/1"):
+            first = self.first_attempts.get(int(path.split("/")[-3]), "success")
+            return (200, {"conclusion": first}, {}) if first else (502, None, {})
         if method == "POST" and path.endswith("/rerun"):
             self.reruns.append(int(path.split("/")[-2]))
             return 201, None, {}
@@ -923,6 +927,48 @@ def test_signing_later_marks_ready_and_restarts_only_the_skipped_ci():
     body = gh.patched[-1]
     assert cla.gate_state({"body": body}) == "lifted" and "Using an AI coding agent?" not in body
     assert body.count(cla.GATE_PREFIX) == 1
+
+
+@pytest.mark.parametrize("attempt,first,reruns,state", [
+    (2, "action_required", [31], "lifted"),  # approved before signing: its tests were skipped (#5027)
+    (3, "action_required", [], "lifted"),  # approved, then restarted
+    (2, "success", [], "lifted"),  # restarted
+    (2, None, [], "restarting"),  # unknown: stays owed
+])
+def test_an_approved_first_run_is_not_mistaken_for_a_restart(attempt, first, reruns, state):
+    gh = FakeGitHub([_held_comment("drafted"), _comment()], [actor("alice", 1001)],
+                    store=cla.empty_store(), pr={"draft": True})
+    gh.runs = [{**_run(31, "ci.yml"), "run_attempt": attempt}]
+    gh.first_attempts = {31: first}
+    cla.run(gh, "issue_comment", {"issue": {"number": 7}})
+    assert gh.reruns == reruns
+    assert cla.gate_state({"body": gh.patched[-1]}) == state
+
+
+def test_one_unreadable_run_does_not_strand_the_other_restarts(monkeypatch):
+    gh = FakeGitHub([_held_comment("drafted"), _comment()], [actor("alice", 1001)],
+                    store=cla.empty_store(), pr={"draft": True})
+    gh.runs = [{**_run(41, "ci.yml"), "run_attempt": 2}, _run(42, "security.yml")]
+    original = gh.request
+
+    def request(method, path, body=None):
+        if path.endswith("/runs/41/attempts/1"):
+            raise TimeoutError("timed out")
+        return original(method, path, body)
+
+    monkeypatch.setattr(gh, "request", request)
+    cla.run(gh, "issue_comment", {"issue": {"number": 7}})
+    assert gh.reruns == [42]
+    assert cla.gate_state({"body": gh.patched[-1]}) == "restarting"  # 41 is still owed
+
+
+def test_a_push_during_the_check_is_not_cancelled_by_the_old_runs_restart():
+    gh = FakeGitHub([], [actor("alice", 1001)], store=cla.empty_store(), pr={"head": {"sha": "new"}})
+    gh.runs = [_run(43, "ci.yml")]
+    written = []
+    old = {"number": 7, "node_id": "PR_7", "draft": False, "head": {"sha": "abc"}}
+    state = cla.apply_gate(gh, old, False, "drafted", lambda state: written.append(state) or True)
+    assert not gh.reruns and state == "restarting" and written == ["restarting"]
 
 
 def _signed_and_restarting(monkeypatch, runs):

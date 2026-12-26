@@ -701,7 +701,10 @@ def apply_gate(gh: GitHub, pr: dict, held: bool, previous: str | None, write_com
         return previous  # still `drafted`: the next run marks it ready, then restarts CI
     if "restart" in steps:
         try:
-            restarted_all = rerun_skipped_ci(gh, pr["head"]["sha"])[1]
+            # A push since this check began has its own CI, and restarting the old
+            # head's run would cancel it: they share one concurrency group.
+            current = gh.get(f"/repos/{gh.repo}/pulls/{pr['number']}")["head"]["sha"]
+            restarted_all = current == pr["head"]["sha"] and rerun_skipped_ci(gh, current)[1]
         except (OSError, RuntimeError, KeyError, TypeError, ValueError) as err:
             print(f"CLA: could not restart CI: {err}")
             restarted_all = False  # stays owed; the next run retries
@@ -740,8 +743,20 @@ def rerun_skipped_ci(gh: GitHub, sha: str) -> tuple[list[int], bool]:
             newest[name] = item
     restarted, done = [], True
     for item in newest.values():
-        if int(item.get("run_attempt") or 1) > 1:
-            continue  # already re-run (by an earlier check or a maintainer)
+        attempt = int(item.get("run_attempt") or 1)
+        if attempt > 1:
+            # Approving a first-time contributor's run also counts as an attempt.
+            # That one may have skipped the tests, so it is not a restart.
+            try:
+                status, first, _ = gh.request("GET", f"/repos/{gh.repo}/actions/runs/{item['id']}/attempts/1")
+            except (OSError, ValueError) as err:  # one unreadable run must not strand the others
+                status, first = err, None
+            if status != 200 or not isinstance(first, dict):
+                print(f"CLA: could not read how CI run {item['id']} started ({status})")
+                done = False
+                continue
+            if attempt > (2 if first.get("conclusion") == "action_required" else 1):
+                continue  # already re-run (by an earlier check or a maintainer)
         if item.get("status") != "completed":
             print(f"CLA: CI run {item['id']} has not finished; restart it later")
             done = False
