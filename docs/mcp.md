@@ -18,7 +18,7 @@ nothing extra to start once VoiceStudio is open.
 | `transcribe` | audio (base64, or an `audio_path` under the base path) → text (646 languages). |
 | `list_voices` / `list_personalities` / `list_languages` | enumerate what's available. |
 | `check_health` | backend status + active GPU device. |
-| `list_engines` | Installed TTS / ASR / LLM engines and which is active. |
+| `list_engines` | TTS / ASR / LLM engines: which are available, which is active, why one is not, and what each can do. A capability that is not listed is not supported. The full inventory with disk use and diagnostics stays at `GET /engines`. |
 | `search_gallery_voices` | Search the local voice gallery by `query` / `category` (`limit` 1–100). Gallery entries are not profiles; save one as a profile in the app to speak with it. |
 | `list_projects` / `get_project` | Saved studio projects (`limit` 1–200) and one project's detail. A `state` over about 20 KB is replaced by `state_omitted`. |
 | `list_history` / `get_generation` | Recent generations (no audio bytes; text clipped to 500 characters, `limit` 1–50) and one take with its full text. |
