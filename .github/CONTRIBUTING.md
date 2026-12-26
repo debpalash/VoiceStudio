@@ -717,10 +717,12 @@ test-only PR. Docker Hub overview edits still publish through the small
     interpreter (`electron/src/main/ipc.ts`).
   - **Optional engine installs the user starts** (owner-approved 2026-11-07):
     clicking Install or Repair on an optional engine fetches its upstream
-    source from GitHub (a shallow clone of the branch tip, then the reviewed
-    commit, or that commit's source archive when the clone or checkout fails),
-    plus any helper sources the engine needs as GitHub archives at pinned
-    commits (CosyVoice: Matcha-TTS, PyWorld and World); a uv-managed Python from
+    source from GitHub (the archive of the reviewed commit, plus any helper
+    sources it needs, such as CosyVoice's Matcha-TTS, PyWorld and World). Each
+    archive must match a pinned SHA-256 of its files (`_SOURCE_DIGESTS` in
+    `backend/services/sidecar_install.py`; update it with the commit), so it may
+    come through `gh-proxy.com` when GitHub fails or crawls (owner-requested
+    2026-12-27); a shallow git clone is the last resort. A uv-managed Python from
     `astral-sh/python-build-standalone` GitHub Releases (or the regional mirror)
     when the engine needs a version that is not installed; its Python packages
     from PyPI or the user's chosen mirror; the host's PyTorch build from

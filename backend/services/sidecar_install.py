@@ -45,6 +45,7 @@ layout resolved per-OS (``Scripts/python.exe`` vs ``bin/python``).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -86,6 +87,11 @@ _LOG_MAX_LINES = 200
 
 _GIT_CLONE_TIMEOUT_S = 600
 _TARBALL_TIMEOUT_S = 600
+# While another server is left to ask: give up on one that does not connect,
+# goes silent, or stays under this speed.
+_SOURCE_CONNECT_S = 20
+_SOURCE_IDLE_S = 30
+_SOURCE_MIN_BYTES_PER_S = 20 * 1024
 _UV_VENV_TIMEOUT_S = 300
 _UV_PIP_INSTALL_TIMEOUT_S = 3600
 _IMPORT_PROBE_TIMEOUT_S = 120
@@ -105,6 +111,39 @@ _RC_STALLED = -2
 
 
 # ── Spec ───────────────────────────────────────────────────────────────────
+
+
+# Reviewed commit -> SHA-256 over the paths and contents of the files in its
+# GitHub archive (:func:`_archive_digest`; not over the archive itself, whose
+# compression GitHub may change). An archive that matches is the reviewed
+# source whichever server sent it, so these may also come from the proxy.
+_SOURCE_DIGESTS = {
+    "929bfb7546387d5b4a5ef3135612af0c768a3977":  # ACE-Music
+        "ad9fc98b5e1e6d54bbfc9e438095b4b63d3d3c2fd92bb5abcb51942cf8986b03",
+    "074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc":  # CosyVoice
+        "491c20a6a0568f0ceca11ab2a8e5d27c3ade3965dea9c65aa88a3992cce8c82d",
+    "f31ad88d543fdaebbda2d0c9a5e4d4f991ae0b6c":  # PyWorld
+        "4b91a340f65063b45404838e7139417fb02b6bf6953cf650aa37959334724bf2",
+    "8b7bcc9341b3b4ef3a3a58ba1338a7d85ff133eb":  # MOSS-TTS-Nano
+        "69c685f21ca33a958a050107a388093fb59d95fa4ecd77dbe9c8cdb0f61addb5",
+    "934d6826b084c46a0d033402174d5f8ac4ed2519":  # MOSS-TTS
+        "70997c6cc4df2759d04d35ea9ab09e0139381ad1ef17271a707cf6edbdc0d544",
+    "c302cc23438b1d43b7c1b492f33b5b85ce422bee":  # mlx-audio
+        "2f3a8279b982bc7d18f94cd40f96e535b76f784a50e4b4c57ae11c70e55eb78b",
+    "a39b80660bdc5a4394d5e1d41af6dbfd9c443a54":  # Ming-3.0-tts
+        "e29e55c11dd48549c8b6ffd135b196ef77f7fbaf3c2d8ecad4e2813b301e7b63",
+    "bf2e967fac7933197143b017a60820b1ad40c448":  # index-tts
+        "aec93d4233a968df658d0ba91d6490e57a908514601d058fbab5a73b394047ca",
+    "d625e7608ca23a870018f01e7c562ac683d9847f":  # World
+        "4b138c573e9525ec4b6cff0f60956ece4648f7951528d8d595443fa1d19af742",
+    "4fb32c481302d8858c3aec6a1c2a8b4cea8894c0":  # Confucius4-TTS
+        "99f3d2e7eb5560055b96aca20c5a6f899da358661fa0251bdfe299f4cbbf8e47",
+    "32407a55228630475c48ecdb2c4e2c0f9c09e030":  # dots.tts
+        "16df849cd52a7a101d8fa1ff899a3bc8f394b52813514eab7f75340be7097dc6",
+    "dd9105b34bf2be2230f4aa1e4769fb586a3c824e":  # Matcha-TTS
+        "84fe3d1fbc027db9862cb1a9b1fcabc961e69775d6595cc9a9cda6c8747741f1",
+}
+_GITHUB_PROXY = "https://gh-proxy.com/"
 
 
 class ExtraSource(NamedTuple):
@@ -128,8 +167,8 @@ class SidecarSpec:
 
     engine_id: str
     display_name: str
-    repo_url: str                      # git clone URL (primary fetch path)
-    tarball_url: str                   # source tarball (fallback when git is absent)
+    repo_url: str                      # git clone URL (when no pinned archive arrives)
+    tarball_url: str                   # source tarball (first choice when its digest is pinned)
     checkout_dirname: str              # directory name of the checkout under the managed root
     env_var: str                       # env var the engine's bootstrap reads (install dir)
     probe_module: str                  # python -c "import <probe_module>" proves the venv works
@@ -1185,7 +1224,6 @@ def _venv_fingerprint(venv_dir: Path) -> Optional[str]:
     Equal digests prove no installed package changed. None when that cannot be
     told (no venv, unreadable entry).
     """
-    import hashlib
 
     def fail(exc: OSError) -> None:
         raise exc
@@ -2260,6 +2298,36 @@ def _step_fetch_source(spec: SidecarSpec, job: dict) -> None:
         _ensure_extra_sources(spec, job, managed_checkout(spec))
 
 
+def _clone_source(spec: SidecarSpec, job: dict, checkout: Path) -> bool:
+    """Shallow-clone the engine's branch at the reviewed commit; False if that failed."""
+    if not spec.repo_url:
+        return False
+    git = shutil.which("git")
+    if not git:
+        _log(job, "git not found — cannot clone the source.")
+        return False
+    _log(job, f"Cloning {spec.repo_url} (git, depth 1) …")
+    clone_argv = [git, "clone", "--depth", "1"]
+    if spec.repo_ref:
+        clone_argv.extend(["--branch", spec.repo_ref])
+    clone_argv.extend([spec.repo_url, str(checkout)])
+    rc = _run_logged(job, clone_argv, timeout=_GIT_CLONE_TIMEOUT_S)
+    if rc == 0 and spec.source_revision:
+        rc = _run_logged(
+            job,
+            [git, "-C", str(checkout), "checkout", "--detach", spec.source_revision],
+            timeout=_GIT_CLONE_TIMEOUT_S,
+        )
+    if rc == 0 and _source_layout_ok(spec, checkout):
+        _write_source_marker(spec, checkout)
+        return True
+    _log(job, f"git clone failed (exit {rc}).")
+    # Windows leaves a failed clone's .git packs read-only; ignore_errors
+    # kept them, and the tarball then landed one folder too deep.
+    _remove_tree(checkout)
+    return False
+
+
 def _fetch_main_source(spec: SidecarSpec, job: dict) -> None:
     step = _job_step(job, "fetch_source")
     checkout = managed_checkout(spec)
@@ -2280,32 +2348,19 @@ def _fetch_main_source(spec: SidecarSpec, job: dict) -> None:
         _log(job, f"Removing incomplete or outdated checkout at {checkout} …")
         _remove_tree(checkout)
 
-    git = shutil.which("git") if spec.repo_url else None
-    if git:
-        _log(job, f"Cloning {spec.repo_url} (git, depth 1) …")
-        clone_argv = [git, "clone", "--depth", "1"]
-        if spec.repo_ref:
-            clone_argv.extend(["--branch", spec.repo_ref])
-        clone_argv.extend([spec.repo_url, str(checkout)])
-        rc = _run_logged(job, clone_argv, timeout=_GIT_CLONE_TIMEOUT_S)
-        if rc == 0 and spec.source_revision:
-            rc = _run_logged(
-                job,
-                [git, "-C", str(checkout), "checkout", "--detach", spec.source_revision],
-                timeout=_GIT_CLONE_TIMEOUT_S,
-            )
-        if rc == 0 and _source_layout_ok(spec, checkout):
-            _write_source_marker(spec, checkout)
-            step["detail"] = "git clone"
-            return
-        _log(job, f"git clone failed (exit {rc}) — falling back to source tarball.")
-        # Windows leaves a failed clone's .git packs read-only; ignore_errors
-        # kept them, and the tarball then landed one folder too deep.
-        _remove_tree(checkout)
-    elif spec.repo_url:
-        _log(job, "git not found — using the source-tarball fallback.")
-
-    _fetch_tarball(spec, job, checkout)
+    # A pinned archive is smaller, checked, and needs neither git nor a branch
+    # that still ends at the reviewed commit; a clone is then the last resort.
+    pinned = _source_digest(spec.tarball_url) is not None
+    if not pinned and _clone_source(spec, job, checkout):
+        step["detail"] = "git clone"
+        return
+    try:
+        _fetch_tarball(spec, job, checkout)
+    except _StepError:
+        if not pinned or not _clone_source(spec, job, checkout):
+            raise
+        step["detail"] = "git clone"
+        return
     if not _source_layout_ok(spec, checkout):
         raise _StepError(
             f"Fetched source at {checkout} has no {spec.source_manifest} — the download "
@@ -2356,40 +2411,94 @@ def _source_present(spec: SidecarSpec, checkout: Path) -> bool:
 _DOWNLOAD_ATTEMPTS = 3
 
 
+class _WrongSource(Exception):
+    """An archive arrived whole but does not hold the reviewed files."""
+
+
+def _source_digest(url: str) -> Optional[str]:
+    commit = url.rsplit("/", 1)[-1].removesuffix(".tar.gz")
+    return _SOURCE_DIGESTS.get(commit) if url.startswith("https://github.com/") else None
+
+
+def _archive_digest(tf: "tarfile.TarFile") -> str:
+    """SHA-256 over every file's path (below the top folder) and content."""
+    files = []
+    for member in tf.getmembers():
+        if member.isreg():
+            data = tf.extractfile(member)
+            assert data is not None  # a regular file always has data
+            files.append((member.name.partition("/")[2], hashlib.file_digest(data, "sha256").hexdigest()))
+    digest = hashlib.sha256()
+    for path, content in sorted(files):
+        digest.update(f"{path}\0{content}\n".encode())
+    return digest.hexdigest()
+
+
 def _download_and_extract(job: dict, url: str, dest: Path, work_root: Path, env_var: str) -> None:
-    """:func:`_download_and_extract_once`, retried for transient failures."""
+    """:func:`_download_and_extract_once`, retried for transient failures.
+
+    A source with a pinned digest also has a second server. It is asked as soon
+    as GitHub fails, refuses or crawls, and trusted only for the same files.
+    """
     import zlib
     from urllib.parse import urlsplit
 
     import httpx
 
+    expected = _source_digest(url)
+    sources = [url, _GITHUB_PROXY + url] if expected else [url]
     for attempt in range(1, _DOWNLOAD_ATTEMPTS + 1):
-        try:
-            return _download_and_extract_once(job, url, dest, work_root, env_var)
-        except Exception as exc:
-            network = isinstance(exc, httpx.TransportError) or (
-                isinstance(exc, httpx.HTTPStatusError)
-                and (exc.response.status_code == 429 or exc.response.status_code >= 500)
-            )
-            # A truncated archive, or a freshly unpacked file still being scanned.
-            damaged = isinstance(exc, (tarfile.ReadError, EOFError, zlib.error))
-            locked = sys.platform == "win32" and isinstance(exc, PermissionError)
-            if not (network or damaged or locked):
-                raise
-            if attempt == _DOWNLOAD_ATTEMPTS:
-                if not network:
+        failure: Optional[Exception] = None
+        for source in list(sources):
+            host = urlsplit(source).hostname
+            # The last round takes a slow server rather than none.
+            impatient = len(sources) > 1 and attempt < _DOWNLOAD_ATTEMPTS
+            try:
+                return _download_and_extract_once(
+                    job, source, dest, work_root, env_var, expected=expected, impatient=impatient)
+            except Exception as exc:
+                network = isinstance(exc, httpx.TransportError) or (
+                    isinstance(exc, httpx.HTTPStatusError)
+                    and (exc.response.status_code == 429 or exc.response.status_code >= 500)
+                )
+                # A truncated archive, or a freshly unpacked file still being scanned.
+                damaged = isinstance(exc, (tarfile.ReadError, EOFError, zlib.error))
+                locked = sys.platform == "win32" and isinstance(exc, PermissionError)
+                if isinstance(exc, (_WrongSource, httpx.HTTPStatusError)) and not network:
+                    # This server's answer will not change; another's may differ.
+                    sources.remove(source)
+                    if not sources:
+                        if not expected:
+                            raise
+                        raise _StepError(
+                            f"Could not get the source from {host}: {_redact(exc)}",
+                            _NETWORK_REMEDIATION,
+                        ) from exc
+                    _log(job, f"{host} cannot provide the source ({_redact(exc)}); trying another server …")
+                    continue
+                if not (network or damaged or locked):
                     raise
-                raise _StepError(
-                    f"Could not download the source from {urlsplit(url).hostname}: "
-                    f"{type(exc).__name__}: {_redact(exc)}",
-                    _NETWORK_REMEDIATION,
-                ) from exc
-            _log(job, f"Source download failed ({type(exc).__name__}); "
-                      f"retry {attempt} of {_DOWNLOAD_ATTEMPTS - 1} …")
-            time.sleep(_RETRY_DELAY_S * attempt)
+                failure = exc
+                if source != sources[-1]:
+                    _log(job, f"Source download from {host} failed ({type(exc).__name__}); trying another server …")
+        assert failure is not None  # every other way out of the round returned or raised
+        if attempt == _DOWNLOAD_ATTEMPTS:
+            if not isinstance(failure, (httpx.TransportError, httpx.HTTPStatusError)):
+                raise failure
+            raise _StepError(
+                f"Could not download the source from {urlsplit(url).hostname}: "
+                f"{type(failure).__name__}: {_redact(failure)}",
+                _NETWORK_REMEDIATION,
+            ) from failure
+        _log(job, f"Source download failed ({type(failure).__name__}); "
+                  f"retry {attempt} of {_DOWNLOAD_ATTEMPTS - 1} …")
+        time.sleep(_RETRY_DELAY_S * attempt)
 
 
-def _download_and_extract_once(job: dict, url: str, dest: Path, work_root: Path, env_var: str) -> None:
+def _download_and_extract_once(
+    job: dict, url: str, dest: Path, work_root: Path, env_var: str,
+    *, expected: Optional[str] = None, impatient: bool = False,
+) -> None:
     """Download a GitHub source tarball and move its one top-level directory
     to *dest* (no git required).
 
@@ -2406,14 +2515,22 @@ def _download_and_extract_once(job: dict, url: str, dest: Path, work_root: Path,
         with os.fdopen(fd, "wb") as out:
             with httpx.stream(
                 "GET", url, follow_redirects=True,
-                timeout=_TARBALL_TIMEOUT_S,
+                timeout=httpx.Timeout(
+                    _SOURCE_IDLE_S if impatient else _TARBALL_TIMEOUT_S, connect=_SOURCE_CONNECT_S),
             ) as resp:
                 resp.raise_for_status()
+                started, received = time.monotonic(), 0
                 for chunk in resp.iter_bytes():
                     out.write(chunk)
+                    received += len(chunk)
+                    elapsed = time.monotonic() - started
+                    if impatient and elapsed > _SOURCE_IDLE_S and received / elapsed < _SOURCE_MIN_BYTES_PER_S:
+                        raise httpx.ReadTimeout(f"only {received / elapsed / 1024:.0f} KB/s")
         _log(job, "Extracting source tarball …")
         with tempfile.TemporaryDirectory(dir=str(root)) as tmp_dir:
             with tarfile.open(tmp_tar, "r:gz") as tf:
+                if expected and _archive_digest(tf) != expected:
+                    raise _WrongSource("the files do not match the reviewed version")
                 try:
                     tf.extractall(tmp_dir, members=_members_without_links(tf), filter="data")
                 except TypeError:  # pragma: no cover — pre-filter= interpreters
