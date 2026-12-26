@@ -694,14 +694,28 @@ async def _translate_dub(req: TranslateRequest):
                     if not isinstance(text, str) or not text.strip():
                         return {"id": seg.id, "text": seg.text, "error": "empty translation",
                                 "error_cause": "empty"}
+                    if text.startswith("- ") and not seg.text.lstrip().startswith("-"):
+                        text = text[2:]  # a subtitle dash NLLB adds to short sentences
                     return {"id": seg.id, "text": text}
 
                 # A target-language BOS token is shared by a forward pass, so
                 # group mixed-language rows first. Preserve request order in
                 # the final response even though groups render independently.
+                from services.translation_pieces import join_sentences, split_sentences
+
+                pieces: list[types.SimpleNamespace] = []
+                spans: list[range] = []  # each segment's pieces
+                for seg in req.segments:
+                    texts = split_sentences(seg.text) if seg.text and seg.text.strip() else [seg.text]
+                    spans.append(range(len(pieces), len(pieces) + len(texts)))
+                    pieces.extend(
+                        types.SimpleNamespace(id=seg.id, text=text, target_lang=seg.target_lang)
+                        for text in texts
+                    )
+
                 grouped: dict[str, list[tuple[int, object]]] = {}
                 results_by_index: dict[int, dict] = {}
-                for index, seg in enumerate(req.segments):
+                for index, seg in enumerate(pieces):
                     if not seg.text or not seg.text.strip():
                         results_by_index[index] = {"id": seg.id, "text": seg.text}
                         continue
@@ -758,7 +772,15 @@ async def _translate_dub(req: TranslateRequest):
                         for (index, seg), translated_text in zip(batch, translated_texts):
                             results_by_index[index] = _nllb_result(seg, translated_text)
 
-                return [results_by_index[index] for index in range(len(req.segments))]
+                def _whole_line(seg, span):
+                    rows = [results_by_index[index] for index in span]
+                    failed = next((row for row in rows if row.get("error")), None)
+                    if failed is not None:  # never a line with a sentence missing
+                        return {**failed, "text": seg.text}
+                    return {"id": seg.id, "text": join_sentences([row["text"] for row in rows])
+                            if len(rows) > 1 else rows[0]["text"]}
+
+                return [_whole_line(seg, span) for seg, span in zip(req.segments, spans)]
 
             translated = await _await_unit(lambda: loop.run_in_executor(_gpu_pool, _locked_nllb(_translate_nllb)))
             if _should_unload_nllb():

@@ -78,6 +78,11 @@ def _cut_at_spaces(sentence: str) -> list[str]:
     return parts
 
 
+def sentences(text: str) -> list[str]:
+    """The sentences of ``text`` by our own rules, for any script."""
+    return [part for sentence in _own_rules(text) for part in _recut(sentence)]
+
+
 def _open(sentencizer, online: bool):
     """The splitter Argos would open, from disk only unless ``online``."""
     import stanza
@@ -194,7 +199,7 @@ def _split(sentencizer, text: str) -> list[str]:
             return [part for sentence in pipeline(text).sentences for part in _recut(sentence.text)]
         except Exception as exc:  # noqa: BLE001 - never lose a translation to its splitter
             logger.warning("The Argos sentence splitter failed (%s)", type(exc).__name__)
-    return [part for sentence in _own_rules(text) for part in _recut(sentence)]
+    return sentences(text)
 
 
 def install() -> None:
