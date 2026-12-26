@@ -27,6 +27,7 @@ import argparse
 import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -62,6 +63,19 @@ def _log(msg: str):
     print(msg, file=sys.stderr, flush=True)
 
 
+def _reason(data: bytes) -> str:
+    """The sentence inside the app's JSON error, or the start of whatever it sent."""
+    text = data.decode(errors="replace")
+    try:
+        found = json.loads(text)
+        for key in ("error", "detail", "message"):
+            if isinstance(found, dict) and found.get(key):
+                found = found[key]
+        return found if isinstance(found, str) else text[:400]
+    except ValueError:
+        return text[:400]
+
+
 def _post(api: str, path: str, body=None, files=None):
     """Minimal JSON/multipart POST. Avoids adding requests as a CLI dep."""
     conn, target = _connection(api, path)
@@ -89,7 +103,7 @@ def _post(api: str, path: str, body=None, files=None):
     r = conn.getresponse()
     data = r.read()
     if r.status >= 400:
-        raise RuntimeError(f"POST {path} → {r.status}: {data.decode(errors='replace')[:400]}")
+        raise RuntimeError(f"POST {path} → {r.status}: {_reason(data)}")
     if r.getheader("Content-Type", "").startswith("application/json"):
         return json.loads(data)
     return data
@@ -101,7 +115,7 @@ def _get(api: str, path: str):
     r = conn.getresponse()
     data = r.read()
     if r.status >= 400:
-        raise RuntimeError(f"GET {path} → {r.status}: {data.decode(errors='replace')[:400]}")
+        raise RuntimeError(f"GET {path} → {r.status}: {_reason(data)}")
     return json.loads(data) if r.getheader("Content-Type", "").startswith("application/json") else data
 
 
@@ -129,6 +143,16 @@ def _stream_task(api: str, task_id: str):
 
 
 def main(argv=None):
+    try:
+        return _run(argv)
+    except ConnectionRefusedError:
+        _log("✗ VoiceStudio is not answering. Open the app, or give its address with --api.")
+    except (OSError, http.client.HTTPException, RuntimeError, ValueError) as exc:
+        _log(f"✗ {exc or type(exc).__name__}")
+    return 1
+
+
+def _run(argv=None):
     ap = argparse.ArgumentParser(prog="omnivoice-dub", description="Headless dubbing pipeline driver.")
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("file", nargs="?", help="Local video file to dub.")
@@ -146,6 +170,20 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     api = args.api.rstrip("/")
+
+    # The app speaks a line with its default voice when the chosen one is gone: say so first.
+    if args.voice and args.voice not in {v["id"] for v in _get(api, "/profiles")}:
+        _log(f"✗ There is no voice with the ID {args.voice} in the app.")
+        return 1
+
+    glossary = None
+    if args.glossary:
+        with open(args.glossary, "r", encoding="utf-8") as f:
+            try:
+                glossary = json.load(f)
+            except ValueError as exc:
+                _log(f"✗ {os.path.basename(args.glossary)} is not a JSON glossary: {exc}")
+                return 1
 
     # 1. Ingest — upload or URL.
     if args.url:
@@ -171,13 +209,15 @@ def main(argv=None):
         if etype in {"download_start", "extract_start", "demucs_start", "scene_start"}:
             _log(f"  ... {etype}")
         if etype == "error":
-            _log(f"  ✗ error at {evt.get('stage')}: {evt.get('error')}")
+            _log(f"  ✗ error at {evt.get('stage')}: {evt.get('error') or evt.get('reason')}")
             return 1
         if etype == "ready":
             _log(f"  ✓ ready (duration {evt.get('duration')}s)")
             break
         if etype == "cancelled":
             _log("  ✗ cancelled"); return 1
+    else:
+        _log("  ✗ the app stopped before the video was ready"); return 1
 
     # 3. Transcribe (sync).
     _log("→ transcribing…")
@@ -187,12 +227,10 @@ def main(argv=None):
     _log(f"  ✓ {len(segs)} segment(s), source={tx.get('source_lang')}")
 
     # 4. Translate.
-    glossary = None
-    if args.glossary:
-        with open(args.glossary, "r", encoding="utf-8") as f:
-            glossary = json.load(f)
     _log(f"→ translating to {args.target} ({args.quality})…")
     tr = _post(api, "/dub/translate", {
+        # The job knows which language was detected in the video.
+        "job_id": job_id,
         "segments": [{"id": s["id"], "text": s.get("text_original") or s["text"], "target_lang": args.target} for s in segs],
         "target_lang": args.target,
         "quality": args.quality,
@@ -237,6 +275,9 @@ def main(argv=None):
             "instruct": s.get("instruct", ""),
             "speed": s.get("speed"), "gain": s.get("gain"),
         } for s in merged],
+        "segment_ids": [str(s["id"]) for s in merged],
+        # The app's own default: fit each line to its time, never stop because one is long.
+        "timing_strategy": "strict_slot",
         "language": tr.get("target_lang", args.target),
         "language_code": args.target,
     })
@@ -250,14 +291,18 @@ def main(argv=None):
                 _log(f"  seg {n}/{evt.get('total')}")
                 n_done = n
         if etype == "error":
-            _log(f"  ! seg {evt.get('segment')}: {evt.get('error')}")
+            where = f" at line {evt['segment'] + 1}" if isinstance(evt.get("segment"), int) else ""
+            _log(f"  ✗ stopped{where}: {evt.get('error') or evt.get('reason')}"); return 1
         if etype == "done":
             _log(f"  ✓ done — tracks: {evt.get('tracks')}")
             break
         if etype == "cancelled":
             _log("  ✗ generation cancelled"); return 1
+    else:
+        _log("  ✗ the app stopped before the dub was finished"); return 1
 
-    _log(f"✓ job {job_id} complete. Download via /dub/download/{job_id}.mp4")
+    shown = re.sub(r"//[^/]*@", "//", api)  # a name and password in the address stay out of logs
+    _log(f"✓ job {job_id} complete. Download: {shown}/dub/download/{job_id}")
     return 0
 
 

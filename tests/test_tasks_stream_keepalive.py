@@ -72,3 +72,36 @@ def test_queued_events_survive_keepalives_and_none_ends_stream(quiet_stream):
 
     assert asyncio.run(asyncio.wait_for(run(), 5)) == ["data: one\n\n", "data: two\n\n"]
     assert quiet_stream.queues == []
+
+
+def test_events_sent_during_the_replay_are_not_lost(monkeypatch):
+    """A client that joined while the work was finishing never learned that it finished."""
+    from core import job_store
+    from core.tasks import TaskManager
+
+    saved = []
+    monkeypatch.setattr(job_store, "get", lambda _id: None)
+    monkeypatch.setattr(job_store, "append_event", lambda _id, payload: saved.append(payload) or len(saved))
+    monkeypatch.setattr(job_store, "events_since", lambda _id, after_seq=0: [
+        {"seq": n, "payload": p} for n, p in enumerate(saved, 1) if n > after_seq])
+
+    async def run():
+        manager = TaskManager()
+        manager.active_tasks["job-1"] = task = {
+            "status": "running", "history": [], "listeners": [], "listeners_lock": asyncio.Lock()}
+        monkeypatch.setattr(export_router, "task_manager", manager)
+        for name in ("one", "two"):
+            await manager._push_event("job-1", name)
+        frames = (await export_router.stream_task("job-1")).body_iterator
+        seen = [await _next_frame(frames)]
+        # The rest arrives while "two" is still to be replayed.
+        await manager._push_event("job-1", "done")
+        task["status"] = "done"
+        await manager._push_event("job-1", None)
+        async for frame in frames:
+            seen.append(frame)
+        return seen, task["listeners"]
+
+    seen, listeners = asyncio.run(asyncio.wait_for(run(), 5))
+    assert seen == ["one", "two", "done"]
+    assert listeners == []

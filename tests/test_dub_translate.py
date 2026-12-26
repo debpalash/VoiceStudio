@@ -1319,3 +1319,29 @@ async def test_failed_cuda_reload_placement_is_moved_fully_to_cpu(monkeypatch):
     assert response["translated"][0]["text"] == "t:hello"
     assert mod._nllb_device == "cpu" and mod._nllb_model.place == "cpu"
     assert mod._nllb_state.fp16 is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("env, chosen, used", [
+    (None, None, "argos"),
+    (None, "nllb", "nllb"),
+    ("openai", "nllb", "openai"),
+])
+async def test_a_request_without_a_translator_uses_the_chosen_one(monkeypatch, env, chosen, used):
+    """It used Google, whatever Settings said: the text would leave the computer unasked."""
+    from api.routers import dub_translate
+    from core import prefs
+    from schemas.requests import TranslateRequest
+    from services import translation_engines
+
+    asked = []
+    monkeypatch.setattr(translation_engines, "get_engine", lambda name: asked.append(name))
+    monkeypatch.setattr(prefs, "get", lambda key, default=None: chosen or default)
+    monkeypatch.delenv("TRANSLATE_PROVIDER", raising=False)
+    if env:
+        monkeypatch.setenv("TRANSLATE_PROVIDER", env)
+
+    await dub_translate.dub_translate(TranslateRequest(
+        source_lang="en", target_lang="es", segments=[{"id": "1", "text": "one"}]))
+
+    assert asked[0] == used

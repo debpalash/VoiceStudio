@@ -331,27 +331,30 @@ async def stream_task(task_id: str, after_seq: int = 0):
         )
 
     async def _reader():
-        # 1) Replay any persisted events after the client's last-seen seq.
-        try:
-            persisted = job_store.events_since(task_id, after_seq=after_seq)
-        except Exception:
-            persisted = []
-        for evt in persisted:
-            yield evt["payload"]
-
-        # 2) If the job has finished (whether in-memory or persisted-only), done.
-        if not live:
-            closing = closing_event(job_row)
-            if closing is not None:
-                yield closing
-            return
-        if live["status"] in ("done", "failed", "cancelled"):
-            return
-
-        # 3) Attach to the in-memory listener for live updates.
+        # Listen before reading the history: an event sent while the history is
+        # being replayed, the final one included, would otherwise reach nobody.
+        # Nothing yields to the event loop between the two, so none comes twice.
         q = asyncio.Queue()
-        await task_manager.add_listener(task_id, q)
+        ended = not live or live["status"] in ("done", "failed", "cancelled")
+        if not ended:
+            await task_manager.add_listener(task_id, q)
         try:
+            # 1) Replay any persisted events after the client's last-seen seq.
+            try:
+                persisted = job_store.events_since(task_id, after_seq=after_seq)
+            except Exception:
+                persisted = []
+            for evt in persisted:
+                yield evt["payload"]
+
+            # 2) If the job has finished (whether in-memory or persisted-only), done.
+            if ended:
+                closing = None if live else closing_event(job_row)
+                if closing is not None:
+                    yield closing
+                return
+
+            # 3) Live updates, from the moment the history was read.
             while True:
                 try:
                     evt = await asyncio.wait_for(q.get(), timeout=TASK_STREAM_KEEPALIVE_S)
@@ -363,7 +366,8 @@ async def stream_task(task_id: str, after_seq: int = 0):
                     break
                 yield evt
         finally:
-            await task_manager.remove_listener(task_id, q)
+            if not ended:
+                await task_manager.remove_listener(task_id, q)
 
     return StreamingResponse(
         _reader(), media_type="text/event-stream",
