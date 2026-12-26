@@ -199,16 +199,17 @@ def test_a_video_that_was_never_ready_is_not_transcribed(run):
     assert run(_ROWS, prep=[{"type": "extract_start"}]) == (1, [])
 
 
-def test_the_printed_download_link_is_one_the_app_serves(run, capfd):
+def test_the_printed_download_link_is_one_the_app_serves(run, monkeypatch, capfd):
     import re
 
     from api.routers import dub_export
 
+    monkeypatch.setenv("OMNIVOICE_API", "http://me:secret@localhost:3900")
     run(_ROWS)
     link = re.search(r"http://localhost:\d+(/dub/download/\S+)", "".join(capfd.readouterr()))
     assert link, "a full address, so it can be opened as printed"
     job = link[1].removeprefix("/dub/download/")
-    assert dub_export._job_dir_or_400(job)
+    assert job == "j" and dub_export._job_dir_or_400(job)
 
 
 @pytest.mark.parametrize("error, said", [

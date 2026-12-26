@@ -27,6 +27,7 @@ import argparse
 import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -300,7 +301,8 @@ def _run(argv=None):
     else:
         _log("  ✗ the app stopped before the dub was finished"); return 1
 
-    _log(f"✓ job {job_id} complete. Download: {api}/dub/download/{job_id}")
+    shown = re.sub(r"//[^/]*@", "//", api)  # a name and password in the address stay out of logs
+    _log(f"✓ job {job_id} complete. Download: {shown}/dub/download/{job_id}")
     return 0
 
 
