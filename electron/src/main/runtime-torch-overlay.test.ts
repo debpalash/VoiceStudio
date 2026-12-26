@@ -121,7 +121,7 @@ async function setup() {
   const run = vi.fn(async (_command: string, args: string[]) => {
     await mkdir(dirname(runtimePython(project)), { recursive: true });
     await writeFile(runtimePython(project), 'interpreter');
-    await writeFile(join(project, '.venv', 'pyvenv.cfg'), 'version_info = 3.11.9\n');
+    await writeFile(join(project, '.venv', 'pyvenv.cfg'), 'home = managed\nversion_info = 3.11.9\n');
     if (args[0] === 'sync') syncs.push(args);
     if (uv.failProbe && args[0] === '-c' && args[1]!.includes(uv.failProbe) && installs.length)
       throw new Error('check failed');
