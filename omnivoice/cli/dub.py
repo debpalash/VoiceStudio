@@ -264,6 +264,9 @@ def _run(argv=None):
             "instruct": s.get("instruct", ""),
             "speed": s.get("speed"), "gain": s.get("gain"),
         } for s in merged],
+        "segment_ids": [str(s["id"]) for s in merged],
+        # The app's own default: fit each line to its time, never stop because one is long.
+        "timing_strategy": "strict_slot",
         "language": tr.get("target_lang", args.target),
         "language_code": args.target,
     })

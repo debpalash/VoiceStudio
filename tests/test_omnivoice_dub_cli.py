@@ -124,6 +124,7 @@ def run(dub, monkeypatch, tmp_path):
             if path == "/dub/translate":
                 go.translate = body
                 return {"translated": rows}
+            go.speech = body
             spoken.extend(line["text"] for line in body["segments"])
             return {"task_id": "gen"}
 
@@ -235,3 +236,15 @@ def test_a_problem_is_said_in_one_line(dub, monkeypatch, tmp_path, capfd, error,
 ])
 def test_an_error_from_the_app_is_shown_as_its_sentence(dub, sent, said):
     assert dub._reason(sent) == said
+
+
+def test_a_long_line_is_fitted_as_in_the_app(run):
+    """Without a choice the backend stops the whole dub at the first line that is too long."""
+    from schemas.requests import DubRequest
+
+    run(_ROWS)
+    screen = (ROOT / "electron/src/renderer/src/features/dub/dub-session.ts").read_text(encoding="utf-8")
+    defaults = screen.split("const initial: DubSession = {")[1]
+    request = DubRequest(**run.speech)
+    assert f"timingStrategy: '{request.timing_strategy}'," in defaults
+    assert request.timing_strategy == "strict_slot" and request.segment_ids == ["a", "b"]
