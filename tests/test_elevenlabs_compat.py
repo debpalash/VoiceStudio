@@ -697,6 +697,11 @@ def test_add_voice_creates_a_clone_profile(client, monkeypatch):
     assert seen["name"] == "Narrator" and seen["kind"] == "clone"
     assert seen["language"] == "en" and seen["audio"] == b"first"
 
+    # The Python library sends "null" when no labels are given.
+    plain = client.post("/elevenlabs/v1/voices/add", data={"name": "Y", "labels": "null"},
+                        files=[("files", ("a.wav", b"x", "audio/wav"))])
+    assert plain.status_code == 200 and seen["language"] == "Auto"
+
     bad = client.post("/elevenlabs/v1/voices/add", data={"name": "X", "labels": "[1]"},
                       files=[("files", ("a.wav", b"x", "audio/wav"))])
     assert bad.status_code == 422 and bad.json()["detail"]["status"] == "invalid_labels"
@@ -790,6 +795,40 @@ def test_stream_input_speaks_each_sentence_then_finishes(client, engine):
         assert ws.receive_json() == {"isFinal": True}
     assert engine.calls[0]["speed"] == pytest.approx(1.1)
     assert len(engine.calls) == 2
+
+
+def test_joined_mp3_pieces_decode_without_a_break(client, engine):
+    """The SDKs join the pieces into one file; the tag at the start of each
+    one was a broken packet there, and strict decoders stopped at it."""
+    import base64
+    import subprocess
+
+    from services.ffmpeg_utils import find_ffmpeg
+
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        pytest.skip("needs FFmpeg")
+    path = "/elevenlabs/v1/text-to-speech/default/stream-input?output_format=mp3_44100_128"
+    joined = b""
+    with client.websocket_connect(path) as ws:
+        ws.send_json({"text": "Hello there. It is late. "})
+        ws.send_json({"text": ""})
+        while not (message := ws.receive_json()).get("isFinal"):
+            joined += base64.b64decode(message["audio"])
+    assert len(engine.calls) == 2
+    out = subprocess.run(
+        [ffmpeg, "-v", "error", "-xerror", "-f", "mp3", "-i", "pipe:0", "-ac", "1", "-f", "s16le", "pipe:1"],
+        input=joined, capture_output=True, timeout=60, check=False,
+    )
+    assert out.returncode == 0 and not out.stderr, out.stderr
+    assert len(out.stdout) / 2 / 44100 == pytest.approx(2 * SECONDS, abs=0.3)
+
+
+def test_a_listed_voice_names_the_model_of_its_language():
+    """ElevenLabs' JavaScript library rejects the whole list without it."""
+    entry = _el()._voice_entry("v1", "Narrator", "cloned", language="en")
+    assert all({"language", "model_id"} <= set(item) for item in entry["verified_languages"])
+    assert entry["verified_languages"]
 
 
 def test_stream_input_rejects_a_bad_format(client):

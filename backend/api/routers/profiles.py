@@ -325,7 +325,7 @@ async def create_profile(
         # stream (a silent screen recording, a video-only WebM) at save time
         # instead of failing every later generation with it.
         try:
-            await _require_voice_audio(audio_path, allow_unverified=True)
+            await _require_new_voice_audio(audio_path)
         except BaseException:
             with contextlib.suppress(OSError):
                 os.remove(audio_path)
@@ -616,26 +616,41 @@ async def _decode_one_second(ffmpeg: str, path: str) -> bool:
     return proc.returncode == 0 and len(stdout or b"") > 0
 
 
-async def _require_voice_audio(path: str, *, allow_unverified: bool = False) -> None:
-    """Refuse a reference nobody can read, instead of failing every later generation with it.
+_UNREADABLE_AUDIO = "That file could not be read as audio. Choose another recording."
 
-    *allow_unverified* keeps a clip that cannot be checked because FFmpeg is
-    missing: a new voice replaces nothing, so there is no working clip to lose.
+
+async def _require_new_voice_audio(path: str) -> None:
+    """Refuse a new voice's recording when nothing can read it, instead of
+    failing every later generation with it.
+
+    Probes rather than decodes, so saving voices never queues in the slots that
+    replacing a recording needs. Without FFmpeg nothing can judge a compressed
+    clip, and a new voice replaces nothing, so it is kept.
     """
+    from core.failure import NoAudioTrackError
+    from services.ffmpeg_utils import find_ffmpeg, has_audio_stream, refuse_manifest_media
+
+    await asyncio.to_thread(refuse_manifest_media, path)  # before anything opens it
+    if _sndfile_decodes(path):
+        return
+    audio = await asyncio.to_thread(has_audio_stream, path)
+    if audio is False:
+        raise NoAudioTrackError()
+    if audio is None and await asyncio.to_thread(find_ffmpeg):
+        raise HTTPException(status_code=422, detail=_UNREADABLE_AUDIO)
+
+
+async def _require_replacement_audio(path: str) -> None:
+    """Refuse a clip that is not proven to decode: it replaces a working one."""
+    from services.ffmpeg_utils import require_audio_stream
+
     if await _is_decodable_audio(path):
         return
     # A video-only WebM decodes to nothing because it has no audio
-    # stream at all; say that rather than "could not be read".
-    from services.ffmpeg_utils import require_audio_stream
+    # stream at all, and a playlist is no recording: say that rather than
+    # "could not be read".
     await asyncio.to_thread(require_audio_stream, path)
-    if allow_unverified:
-        from services.ffmpeg_utils import find_ffmpeg
-        if not find_ffmpeg():
-            return
-    raise HTTPException(
-        status_code=422,
-        detail="That file could not be read as audio. Choose another recording.",
-    )
+    raise HTTPException(status_code=422, detail=_UNREADABLE_AUDIO)
 
 
 async def _is_decodable_audio(path: str) -> bool:
@@ -646,6 +661,13 @@ async def _is_decodable_audio(path: str) -> bool:
     once the replacement commits, so an unverifiable clip is refused rather
     than risk swapping a working voice for one no engine can read.
     """
+    from core.failure import InvalidMediaFileError
+    from services.ffmpeg_utils import refuse_manifest_media
+
+    try:  # FFmpeg would follow a playlist's entries to other files
+        await asyncio.to_thread(refuse_manifest_media, path)
+    except InvalidMediaFileError:
+        return False
     return _sndfile_decodes(path) or await _ffmpeg_decodes(path)
 
 
@@ -871,7 +893,7 @@ async def replace_profile_audio(
                     status_code=422, detail="The reference recording is empty or too short.",
                 )
             os.replace(tmp_path, new_path)
-            await _require_voice_audio(new_path)
+            await _require_replacement_audio(new_path)
             text = (ref_text or "").strip() or await _transcribe_for_caller(new_path, request)
             with db_conn() as conn:
                 # Compare-and-swap on the clip read above, so a writer outside

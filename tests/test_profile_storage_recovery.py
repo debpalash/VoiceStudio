@@ -4,6 +4,7 @@ import wave
 import io
 
 import pytest
+from core.failure import InvalidMediaFileError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -70,3 +71,35 @@ def test_a_file_nobody_can_read_is_not_saved_as_a_voice(tmp_path, monkeypatch, f
         assert not list(voices.iterdir())
     else:
         assert response.status_code == 200, response.text
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_a_playlist_is_refused_before_anything_opens_it(tmp_path, monkeypatch, replace):
+    """FFmpeg follows a playlist's entries, so a "recording" naming another
+    file on this computer would be read as the voice."""
+    from api.routers import profiles
+    from core import db
+
+    voices = tmp_path / "voices"
+    monkeypatch.setattr(profiles, "VOICES_DIR", str(voices))
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "profiles.db"))
+    db.init_db()
+
+    async def opened(path):
+        raise AssertionError("the playlist was opened")
+
+    app = FastAPI()
+    app.include_router(profiles.router)
+    playlist = {"ref_audio": ("a.wav", b"ffconcat version 1.0\nfile 'other.wav'\n" + b"#" * 4000, "audio/wav")}
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        if replace:
+            made = client.post("/profiles", data={"name": "A", "ref_text": "hello"},
+                               files={"ref_audio": ("a.wav", _wav_bytes(), "audio/wav")}).json()
+        monkeypatch.setattr(profiles, "_ffmpeg_decodes", opened)
+        before = sorted(voices.iterdir()) if voices.exists() else []
+        with pytest.raises(InvalidMediaFileError):
+            if replace:
+                client.put(f"/profiles/{made['id']}/audio", files=playlist)
+            else:
+                client.post("/profiles", data={"name": "B", "ref_text": "hello"}, files=playlist)
+    assert sorted(voices.iterdir()) == before
