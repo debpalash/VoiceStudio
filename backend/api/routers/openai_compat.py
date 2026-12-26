@@ -52,6 +52,7 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from services.model_manager import _cpu_pool, _gpu_pool, run_on_gpu_pool_guarded
+from core.failure import InvalidMediaFileError, NoAudioTrackError, media_error_detail
 from core.http_headers import content_disposition
 from core.path_security import contained_join, upload_suffix
 from services.audio_io import OPUS_CODEC_ARGS, OPUS_SAMPLE_RATE
@@ -147,6 +148,9 @@ class OpenAIErrorRoute(APIRoute):
                 return _validation_error_response(exc)
             except StarletteHTTPException as exc:
                 return _http_error_response(exc)
+            except (NoAudioTrackError, InvalidMediaFileError) as exc:
+                detail = media_error_detail(exc)
+                return _http_error_response(OpenAIError(400, detail, param="file", code=detail["code"]))
 
         return route
 
@@ -1030,6 +1034,9 @@ async def _release_after(gen, lease):
 @router.post("/audio/speech")
 async def create_speech(req: SpeechRequest):
     """Generate audio from text. Compatible with OpenAI's POST /v1/audio/speech."""
+    if not req.input.strip():
+        # Engines fail on it, and the SDKs repeat a server error.
+        raise OpenAIError(400, "There is no text to speak.", param="input", code="empty_input")
     backend = _resolve_speech_engine(req.model)
     from services.mlx_batch_broker import uses_broker
     if not uses_broker(backend):

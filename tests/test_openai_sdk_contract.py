@@ -548,6 +548,32 @@ def test_validation_error_is_openai_400(client, engine):
     assert ei.value.body["param"] == "response_format"
 
 
+@pytest.mark.parametrize("text", ["", "  \n"])
+def test_empty_text_is_a_400_the_sdk_does_not_repeat(client, engine, text):
+    with pytest.raises(openai.BadRequestError) as ei:
+        client.audio.speech.create(model="tts-1", voice="alloy", input=text)
+    assert ei.value.body["param"] == "input" and ei.value.body["code"] == "empty_input"
+    assert not engine.calls
+
+
+@pytest.mark.parametrize("failure, code", [
+    ("InvalidMediaFileError", "invalid_media_file"), ("NoAudioTrackError", "no_audio_track"),
+])
+def test_a_file_without_usable_audio_is_an_openai_error(client, monkeypatch, failure, code):
+    """The app-wide handler answered first, in a shape the SDK cannot read."""
+    from api.routers import openai_compat
+    from core import failure as failures
+
+    async def refuse(**kw):
+        raise getattr(failures, failure)()
+
+    monkeypatch.setattr(openai_compat, "_transcribe_request", refuse)
+    with pytest.raises(openai.BadRequestError) as ei:
+        client.audio.transcriptions.create(model="whisper-1", file=("a.wav", b"hello"))
+    assert ei.value.body["param"] == "file" and ei.value.body["code"] == code
+    assert ei.value.body["message"]
+
+
 def test_missing_encoder_is_a_clear_400_not_a_wav(client, engine, monkeypatch):
     from services import ffmpeg_utils
 

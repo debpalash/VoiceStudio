@@ -83,7 +83,8 @@ generated; `wav`, `flac` and `pcm` need no encoder.
 
 Errors on these routes use OpenAI's shape — `{"error": {"message", "type",
 "param", "code"}}` — so the SDK raises a typed exception with a readable
-message. Invalid requests are `400`, as with OpenAI. The body also keeps the
+message. Invalid requests are `400`, as with OpenAI. That includes empty text (`empty_input`) and a
+file that holds no readable audio (`invalid_media_file`, `no_audio_track`). The body also keeps the
 `detail` field existing VoiceStudio clients read.
 
 Contract tests pin this surface in CI: `tests/test_agentic_provider_contract.py`

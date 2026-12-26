@@ -35,6 +35,7 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.dependencies import require_admin, require_consumer
+from core.failure import InvalidMediaFileError, NoAudioTrackError, media_error_detail
 
 logger = logging.getLogger("omnivoice.elevenlabs_compat")
 
@@ -126,6 +127,8 @@ class ElevenLabsErrorRoute(APIRoute):
                 return await handler(request)
             except StarletteHTTPException as exc:
                 return _error_response(exc, request.method)
+            except (NoAudioTrackError, InvalidMediaFileError) as exc:
+                return _error_response(HTTPException(422, media_error_detail(exc)), request.method)
 
         return route
 

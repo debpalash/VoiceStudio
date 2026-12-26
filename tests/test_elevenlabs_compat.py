@@ -831,6 +831,23 @@ def test_a_listed_voice_names_the_model_of_its_language():
     assert entry["verified_languages"]
 
 
+def test_refused_text_and_media_use_elevenlabs_error_shape(client, engine, monkeypatch):
+    from core.failure import InvalidMediaFileError
+
+    empty = client.post("/elevenlabs/v1/text-to-speech/default?output_format=pcm_16000", json={"text": " "})
+    assert empty.status_code == 400 and empty.json()["detail"]["status"] == "empty_input"
+    assert not engine.calls
+
+    async def refuse(**kw):
+        raise InvalidMediaFileError()
+
+    monkeypatch.setattr(importlib.import_module("api.routers.profiles"), "create_profile", refuse)
+    playlist = client.post("/elevenlabs/v1/voices/add", data={"name": "X"},
+                           files=[("files", ("a.wav", b"x", "audio/wav"))])
+    assert playlist.status_code == 422
+    assert playlist.json()["detail"]["status"] == "invalid_media_file"
+
+
 @pytest.mark.parametrize("method, status", [("POST", 400), ("DELETE", 409), ("GET", 409)])
 def test_only_a_post_conflict_becomes_a_400(method, status):
     """A dub that is still stopping can be deleted later: 409 keeps saying so."""
