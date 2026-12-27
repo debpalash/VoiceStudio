@@ -19,7 +19,9 @@ from services import pinned_download
 
 logger = logging.getLogger("omnivoice.audiocpp.install")
 _lock = threading.Lock()
-_job = {"state": "idle", "progress": 0.0, "error": None}
+_job = {"state": "idle", "progress": 0.0, "error": None, "cancelling": False}
+#: Set while the finished runtime is put in place: too late to cancel.
+_publishing = False
 
 from core import activity as _activity  # noqa: E402
 
@@ -49,6 +51,20 @@ def _runtime_paths() -> tuple[Path | None, Path | None]:
 
 class RuntimeInstallError(RuntimeError):
     """An install failure whose message is written for the user."""
+
+
+class _Cancelled(Exception):
+    """The user cancelled this install. Nothing in use was changed."""
+
+
+def _stop_if_cancelled() -> None:
+    if _job["cancelling"]:
+        raise _Cancelled
+
+
+def _downloaded(fraction: float) -> None:
+    _stop_if_cancelled()
+    _update(progress=min(fraction, 0.9))
 
 
 class RuntimeSelfCheckError(RuntimeInstallError):
@@ -95,10 +111,11 @@ def _download(url: str, destination: Path, digest: str, expected_size: int) -> N
     try:
         pinned_download.download(
             url, str(destination), digest, expected_size,
-            lambda fraction: _update(progress=min(fraction, 0.9)),
+            _downloaded,
             mirrors=pinned_download.github_mirrors(url),
         )
     except (OSError, http.client.HTTPException, RuntimeError, ValueError) as exc:
+        _stop_if_cancelled()
         if pinned_download.disk_is_full(exc):
             raise RuntimeInstallError(
                 "The disk is full. Free some space, then install the audio.cpp runtime again."
@@ -124,6 +141,7 @@ def _extract(archive: Path, destination: Path) -> None:
     if archive.suffix.lower() == ".zip":
         with zipfile.ZipFile(archive) as bundle:
             for member in bundle.infolist():
+                _stop_if_cancelled()
                 target = _safe_destination(root, member.filename)
                 if member.is_dir():
                     target.mkdir(parents=True, exist_ok=True)
@@ -134,6 +152,7 @@ def _extract(archive: Path, destination: Path) -> None:
         return
     with tarfile.open(archive, "r:*") as bundle:
         for member in bundle.getmembers():
+            _stop_if_cancelled()
             target = _safe_destination(root, member.name)
             if member.isdir():
                 target.mkdir(parents=True, exist_ok=True)
@@ -196,6 +215,7 @@ def _install() -> None:
             failure = "device check timed out"
         except OSError as exc:
             failure = f"device check could not start: {type(exc).__name__}"
+        _stop_if_cancelled()
         if failure:
             # Raised before anything is published: a runtime already in use
             # (including an earlier pin) stays in place and keeps working.
@@ -205,6 +225,10 @@ def _install() -> None:
                 "replaced; any audio.cpp runtime already installed stays in "
                 "use. See docs/engines/audio-cpp.md."
             )
+        global _publishing
+        with _lock:
+            _stop_if_cancelled()
+            _publishing = True
         # Windows antivirus scans the binary the device probe just ran and
         # holds it for a moment, so publishing the folder at once failed with
         # WinError 5 (#2685). Wait that lock out instead of failing the install.
@@ -220,24 +244,29 @@ def start_install(*, wait: bool = False) -> dict:
         return {"status": "already_installed", **current}
     if not current["supported"]:
         raise RuntimeError("No audio.cpp runtime is published for this platform")
+    global _publishing
     with _lock:
         running = _job["state"] == "running"
         if not running:
-            _job.update(state="running", progress=0.0, error=None)
+            _job.update(state="running", progress=0.0, error=None, cancelling=False)
+            _publishing = False
     if running:
         return {"status": "already_running", **status()}
 
     def worker() -> None:
         try:
             _install()
-            _update(state="done", progress=1.0, error=None)
+            _update(state="done", progress=1.0, error=None, cancelling=False)
+        except _Cancelled:
+            logger.info("audio.cpp runtime installation cancelled")
+            _update(state="cancelled", progress=0.0, error=None, cancelling=False)
         except RuntimeInstallError as exc:
             logger.error("audio.cpp runtime installation failed: %s", exc)
-            _update(state="error", error=str(exc))
+            _update(state="error", error=str(exc), cancelling=False)
         except Exception:
             logger.exception("audio.cpp runtime installation failed")
             _update(
-                state="error",
+                state="error", cancelling=False,
                 error="The audio.cpp runtime could not be installed. Check the backend log.",
             )
 
@@ -248,5 +277,14 @@ def start_install(*, wait: bool = False) -> dict:
     return {"status": "started", **status()}
 
 
+def cancel_install() -> dict:
+    """Stop a running install. A runtime already in use stays as it is."""
+    with _lock:
+        if _job["state"] != "running" or _publishing:
+            return {"status": "not_running"}
+        _job["cancelling"] = True
+    return {"status": "cancelling"}
+
+
 def reset_job_for_tests() -> None:
-    _update(state="idle", progress=0.0, error=None)
+    _update(state="idle", progress=0.0, error=None, cancelling=False)

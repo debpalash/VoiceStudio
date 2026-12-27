@@ -2,8 +2,8 @@ import { trackEngine, engineInstallQuery } from '@/lib/install-activity';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CancelInstallButton } from './cancel-install-button';
 import { Link } from '@tanstack/react-router';
-import { toast } from 'sonner';
 import { Trash2Icon, HardDriveIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { apiJson, describeError } from '@/lib/api/client';
@@ -39,7 +39,6 @@ export function EngineInstall({
   const { t } = useTranslation();
   const client = useQueryClient();
   const [starting, setStarting] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [dismissedFailure, setDismissedFailure] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
@@ -60,7 +59,6 @@ export function EngineInstall({
     if (status.data?.job?.state === 'running') trackEngine(id, name);
   }, [id, name, status.data?.job?.state]);
   const running = starting || status.data?.job?.state === 'running';
-  const stopping = cancelling || Boolean(status.data?.job?.cancelling);
   // Every app-installed engine can be deleted again (#4490): its folder holds
   // the venv and often gigabytes of weights that nothing else lists. Based on
   // the managed folder, not install health, so leftovers of an incomplete
@@ -78,19 +76,6 @@ export function EngineInstall({
     Boolean(failed) ||
     status.data?.job?.state === 'failed';
   if (!installShown && !removable && !removeFailed) return null;
-  const cancel = async () => {
-    setCancelling(true);
-    try {
-      await apiJson(`/engines/sidecar/${encodeURIComponent(id)}/install/cancel`, {
-        method: 'POST',
-      });
-      await status.refetch();
-    } catch (error) {
-      toast.error(describeError(error));
-    } finally {
-      setCancelling(false);
-    }
-  };
   const remove = async () => {
     if (removeInFlight.current) return;
     removeInFlight.current = true;
@@ -157,10 +142,11 @@ export function EngineInstall({
           {!starting &&
             status.data?.job?.state === 'running' &&
             status.data.install_allowed !== false && (
-              <Button size="sm" variant="ghost" disabled={stopping} onClick={cancel}>
-                <XIcon />
-                {t(stopping ? 'modelInstall.cancelling' : 'common.cancel')}
-              </Button>
+              <CancelInstallButton
+                path={`/engines/sidecar/${encodeURIComponent(id)}/install`}
+                cancelling={status.data.job.cancelling}
+                onRequested={status.refetch}
+              />
             )}
           {removable && (
             <Button

@@ -318,6 +318,7 @@ POST /elevenlabs/v1/voice-changer/{voice_id}/stream
 POST /elevenlabs/v1/voices/add
 POST /engines/asr/enabled
 POST /engines/audiocpp/runtime/install
+POST /engines/audiocpp/runtime/install/cancel
 POST /engines/diarisation/select
 POST /engines/omnivoice-gguf/gpu-offer
 POST /engines/omnivoice-gguf/quants/download

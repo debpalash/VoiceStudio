@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -63,4 +63,33 @@ it('offers nothing where the runtime is installed or has no prebuilt', async () 
   renderInstall();
   await waitFor(() => expect(mock.api).toHaveBeenCalled());
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+it('cancels a running install and offers Install again once it stopped', async () => {
+  let job = { state: 'running', cancelling: false, progress: 0.2 };
+  mock.api.mockImplementation(async (path: string) => {
+    if (path.endsWith('/cancel')) {
+      job = { ...job, cancelling: true };
+      return { status: 'cancelling' };
+    }
+    return { installed: false, supported: true, job };
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <AudioCppRuntimeInstall />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'common.cancel' }));
+  const stopping = await screen.findByRole('button', { name: 'modelInstall.cancelling' });
+  expect(stopping.hasAttribute('disabled')).toBe(true);
+  expect(mock.api).toHaveBeenCalledWith('/engines/audiocpp/runtime/install/cancel', {
+    method: 'POST',
+  });
+
+  job = { state: 'cancelled', cancelling: false, progress: 0 };
+  await act(async () => client.invalidateQueries({ queryKey: ['audiocpp-runtime-install'] }));
+  const install = await screen.findByRole('button', { name: 'modelMaintenance.install' });
+  expect(install.hasAttribute('disabled')).toBe(false);
+  expect(screen.queryByRole('button', { name: 'common.cancel' })).toBeNull();
 });

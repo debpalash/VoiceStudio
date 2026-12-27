@@ -18837,6 +18837,23 @@
     "summary": "Install Audiocpp Runtime"
    }
   },
+  "/engines/audiocpp/runtime/install/cancel": {
+   "post": {
+    "description": "Stop a running install. Returns ``{status: \"cancelling\"|\"not_running\"}``;\nthe status route shows ``cancelled`` once it has stopped.",
+    "operationId": "cancel_audiocpp_runtime_install_engines_audiocpp_runtime_install_cancel_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Cancel Audiocpp Runtime Install"
+   }
+  },
   "/engines/audiocpp/runtime/install/status": {
    "get": {
     "operationId": "audiocpp_runtime_install_status_engines_audiocpp_runtime_install_status_get",
