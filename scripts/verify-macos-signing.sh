@@ -71,7 +71,7 @@ resolve_app() {
     *.dmg)
       MOUNT="$(hdiutil attach -nobrowse -readonly "$t" | tail -1 | grep -oE '/Volumes/.*$')"
       [ -z "$MOUNT" ] && { echo "ERROR: failed to mount DMG: $t" >&2; exit 2; }
-      APP="$(find "$MOUNT" -maxdepth 2 -name '*.app' | head -1)"
+      APP="$(find "$MOUNT" -maxdepth 2 -type d -name '*.app' | head -1)"
       [ -z "$APP" ] && { echo "ERROR: no .app inside DMG: $t" >&2; exit 2; }
       return 0 ;;
     *.app)

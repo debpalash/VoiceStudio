@@ -1,4 +1,5 @@
 """Exercise the verifier's shell control flow without Apple tools or a real mount."""
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -22,7 +23,7 @@ find() {
         echo "$1/VoiceStudio.app"
     fi
 }
-codesign() { echo "checked $*" >&2; [[ "$scenario" != rejected && "$scenario" != unsigned ]]; }
+codesign() { echo "checked $*" >>codesign.log; [[ "$scenario" != rejected && "$scenario" != unsigned ]]; }
 spctl() { [[ "$scenario" != unsigned ]]; }
 xcrun() { [[ "$scenario" != unsigned ]]; }
 xattr() { return 1; }
@@ -46,12 +47,13 @@ def test_verifier_resolves_target_and_detaches_dmg(tmp_path, scenario, target, s
     args = ["bash", "-c", STUBS, "verify", scenario, str(SCRIPT), target]
     if scenario == "rejected":
         args.append("--require-signed")
-    result = subprocess.run(args, cwd=tmp_path, encoding="utf-8", capture_output=True)
+    env = {k: v for k, v in os.environ.items() if k != "REQUIRE_SIGNED"}
+    result = subprocess.run(args, cwd=tmp_path, env=env, encoding="utf-8", capture_output=True)
     assert result.returncode == status, result.stdout
     if scenario == "unsigned":
         assert "RESULT: PASS (report-only)" in result.stdout
     if status == 2:
         assert "RESULT:" not in result.stdout
-        assert "checked" not in result.stdout
+    assert (tmp_path / "codesign.log").exists() is (status != 2)
     if target.endswith(".dmg"):
         assert (tmp_path / "mount.log").read_text(encoding="utf-8").splitlines() == ["detach /Volumes/Test Image"]
