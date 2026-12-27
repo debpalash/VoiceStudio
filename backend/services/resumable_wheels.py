@@ -167,13 +167,16 @@ def project_indexes(argv: list[str]) -> list[str]:
 
 
 def fetch(wheel: Wheel, folder: Path, checkpoint: Callable[[], None],
-          on_progress: Callable[[float], None]) -> None:
-    """Put *wheel* into *folder*; a later call goes on from what a failed one left."""
-    ready = folder / wheel.filename
+          on_progress: Callable[[float], None]) -> Path:
+    """The folder inside *folder* that holds *wheel* and nothing else.
+
+    A later call goes on from what a failed one left.
+    """
+    ready = folder / wheel.sha256[:16] / wheel.filename
     if ready.is_file() and ready.stat().st_size == wheel.size:
         with open(ready, "rb") as f:
             if hashlib.file_digest(f, "sha256").hexdigest() == wheel.sha256:
-                return
+                return ready.parent
     parts = folder / ".parts" / wheel.sha256[:16]
     parts.mkdir(parents=True, exist_ok=True)
     window = [time.monotonic(), -1.0]
@@ -197,4 +200,6 @@ def fetch(wheel: Wheel, folder: Path, checkpoint: Callable[[], None],
 
     with pinned_download.unfinished_file(parts, wheel.sha256, wheel.size) as part:
         pinned_download.download(wheel.url, str(part), wheel.sha256, wheel.size, progress, checkpoint=wait)
+        ready.parent.mkdir(exist_ok=True)
         os.replace(part, ready)
+    return ready.parent

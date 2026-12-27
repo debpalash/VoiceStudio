@@ -2906,7 +2906,8 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     if stalled or (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
         settled = 0 if _install_locked_packages(spec, job, py, env) else None
         if settled is None and stalled:
-            settled = _install_with_fetched_wheels(job, argv, env)
+            mirror = _user_index_mirror(env)  # the second stalled try went without it
+            settled = _install_with_fetched_wheels(job, argv, _env_without_host(env, mirror) if mirror else env)
         if settled is None:
             settled = _install_from_slow_source(job)
         if settled is not None:
@@ -3193,6 +3194,7 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
     versions: dict = {}
     python: Optional[tuple[int, int]] = None
     tried: set[str] = set()
+    ready: list[str] = []  # checked in this run; older files are never offered
     indexes = [*resumable_wheels.project_indexes(argv), *_index_urls(argv, env)]
     rc: Optional[int] = None
     while True:
@@ -3227,7 +3229,7 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
 
             try:
                 folder.mkdir(parents=True, exist_ok=True)
-                resumable_wheels.fetch(wheel, folder, lambda: _check_cancelled(job), progress)
+                ready.append(str(resumable_wheels.fetch(wheel, folder, lambda: _check_cancelled(job), progress)))
                 fetched = True
             except (OSError, RuntimeError, ValueError, http.client.HTTPException) as exc:
                 if pinned_download.disk_is_full(exc):
@@ -3236,9 +3238,10 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
                 _log(job, f"{name}: could not be fetched either ({_redact(exc)}).")
         if not fetched:
             break
-        links = [env.get("UV_FIND_LINKS", "").strip(), str(folder)]
-        rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S,
-                         env={**env, "UV_FIND_LINKS": ",".join(filter(None, links))},
+        # As arguments: the variable splits its value at commas, also inside a path.
+        links = [*filter(None, map(str.strip, env.get("UV_FIND_LINKS", "").split(","))), *ready]
+        rc = _run_logged(job, [*argv, *(part for link in links for part in ("--find-links", link))],
+                         timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
                          stall_watch=_UvStallWatch(_uv_cache_dir(env)))
         if rc == 0:
             return 0

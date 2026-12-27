@@ -144,8 +144,10 @@ def _install(si, index, tmp_path, *packages, **settings):
     subprocess.run([uv, "venv", "--python", sys.executable, str(venv)], check=True, env=env, capture_output=True)
     python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     job = si._new_job("fake-side")
+    # In the environment it counts as the user's own mirror.
+    source = [] if "UV_DEFAULT_INDEX" in settings else ["--index-url", f"{index.url}/simple"]
     rc = si._run_uv_install(
-        job, [uv, "pip", "install", "--python", str(python), "--index-url", f"{index.url}/simple", *packages], env)
+        job, [uv, "pip", "install", "--python", str(python), *source, *packages], env)
     return rc, job, python
 
 
@@ -186,7 +188,7 @@ def test_the_next_install_goes_on_from_what_arrived(si, tmp_path, monkeypatch):
         rw.fetch(wheel, tmp_path, lambda: None, lambda _share: None)
     rw.fetch(wheel, tmp_path, lambda: None, lambda _share: None)
     assert starts == [0, 900, 900, 900]
-    assert (tmp_path / "a.whl").read_bytes() == data
+    assert (tmp_path / wheel.sha256[:16] / "a.whl").read_bytes() == data
 
 
 def test_a_cancel_keeps_finished_packages_and_drops_the_unfinished_one(si, serve, tmp_path, monkeypatch):
@@ -280,11 +282,20 @@ def test_a_server_that_only_trickles_is_given_up(monkeypatch, tmp_path):
 
 def test_mirror_users_get_it_after_pypi_dropped_too(si, serve, tmp_path, monkeypatch):
     index = serve({"bigpkg": _wheel("bigpkg", 6_000_000)})
-    monkeypatch.setattr(si, "_env_without_host", lambda env, _host: {**env, "UV_DEFAULT_INDEX": f"{index.url}/simple"})
-    monkeypatch.setattr(si, "_user_index_mirror", lambda env: "mirror" if "/m/" in env["UV_DEFAULT_INDEX"] else None)
-    rc, job, _python = _install(si, index, tmp_path, "bigpkg", UV_DEFAULT_INDEX=f"{index.url}/m/simple")
-    assert any("from PyPI instead of mirror" in line for line in job["log"])
+    chosen, real = [], si._run_logged
+
+    def run(job, argv, *, env, **kwargs):
+        chosen.append(env.get("UV_DEFAULT_INDEX"))
+        # The test index stands in for PyPI once the mirror is dropped.
+        return real(job, argv, env={**env, "UV_DEFAULT_INDEX": f"{index.url}/simple"}, **kwargs)
+
+    monkeypatch.setattr(si, "_run_logged", run)
+    mirror = f"{index.url}/m/simple"
+    rc, job, _python = _install(si, index, tmp_path, "bigpkg", UV_DEFAULT_INDEX=mirror)
     assert rc == 0, "\n".join(job["log"])
+    # mirror, PyPI, the dry run, the run with the fetched file
+    assert chosen == [mirror, None, None, None]
+    assert any("from PyPI instead of 127.0.0.1" in line for line in job["log"])
 
 
 def test_a_big_package_announced_long_ago_is_not_forgotten(si, tmp_path):
@@ -319,14 +330,25 @@ def test_an_index_may_not_redirect_to_an_open_connection(target):
     assert any(isinstance(h, rw._SafeRedirects) for h in rw._opener().handlers)
 
 
-def test_a_finished_file_with_other_bytes_is_not_reused(tmp_path, monkeypatch):
-    rw = importlib.import_module("services.resumable_wheels")
-    (tmp_path / "a.whl").write_bytes(b"old!")
-    monkeypatch.setattr(rw.pinned_download, "download",
-                        lambda _u, dest, *_a, **_k: open(dest, "wb").write(b"new!") and None)
-    rw.fetch(rw.Wheel("https://a.test/a.whl", "a.whl", hashlib.sha256(b"new!").hexdigest(), 4),
-             tmp_path, lambda: None, lambda _s: None)
-    assert (tmp_path / "a.whl").read_bytes() == b"new!"
+def test_only_files_checked_in_this_run_are_offered(si, serve, tmp_path, monkeypatch):
+    index = serve({"bigpkg": _wheel("bigpkg", 6_000_000)})
+    digest = hashlib.sha256(index.packages["bigpkg"]).hexdigest()
+    folder = tmp_path / "engines" / "fake-side" / ".fetched-wheels"
+    # Left by an earlier try: one damaged, one of a package not asked for now.
+    for name, file in ((digest[:16], "bigpkg-1.0-py3-none-any.whl"), ("0" * 16, "other-1.0-py3-none-any.whl")):
+        (folder / name).mkdir(parents=True)
+        (folder / name / file).write_bytes(b"x" * len(index.packages["bigpkg"]))
+    offered, real = [], si._run_logged
+
+    def run(job, argv, **kwargs):
+        offered.extend(v for flag, v in zip(argv, argv[1:]) if flag == "--find-links")
+        return real(job, argv, **kwargs)
+
+    monkeypatch.setattr(si, "_run_logged", run)
+    rc, job, _python = _install(si, index, tmp_path, "bigpkg", UV_FIND_LINKS=str(tmp_path))
+    assert rc == 0, "\n".join(job["log"])
+    assert offered == [str(tmp_path), str(folder / digest[:16])]
+    assert hashlib.sha256((folder / digest[:16] / "bigpkg-1.0-py3-none-any.whl").read_bytes()).hexdigest() == digest
 
 
 def test_an_engines_own_project_file_names_its_indexes(tmp_path):
