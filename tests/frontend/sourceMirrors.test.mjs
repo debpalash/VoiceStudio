@@ -35,6 +35,11 @@ test("only servers that do not answer are replaced", async () => {
     ["pypi"],
   );
   assert.deepEqual([...(await blockedFamilies(lock, network().get))], [], "no internet at all");
+  assert.deepEqual(
+    [...(await blockedFamilies(lock, network("mirrors.aliyun.com").get))].sort(),
+    ["github", "pypi", "pytorch"],
+    "a mirror too slow for the check still beats a blocked server",
+  );
 });
 
 const attempt = (get, options = {}) => {

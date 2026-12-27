@@ -66,7 +66,11 @@ async function answers(url, get) {
   }
 }
 
-/** Server families that do not answer while their mirror does. */
+/**
+ * Server families that do not answer. Empty when no mirror answers either: then
+ * the internet itself is gone. A mirror that is only slow is still used, as its
+ * file's own server is no choice.
+ */
 export async function blockedFamilies(lock, get = fetch) {
   const samples = new Map();
   for (const [, url, size] of lock.matchAll(/\burl = "([^"]+\.whl)"(?:[^}\n]*?\bsize = (\d+))?/g)) {
@@ -75,13 +79,14 @@ export async function blockedFamilies(lock, get = fetch) {
     if (size && Number(size) < SAMPLE_BYTES) continue;
     samples.set(mirrored[0], [url, mirrored[1]]);
   }
-  const blocked = await Promise.all(
-    [...samples].map(async ([family, [url, mirror]]) => {
-      const [own, other] = await Promise.all([answers(url, get), answers(mirror, get)]);
-      return !own && other ? family : null;
+  const checked = await Promise.all(
+    [...samples].map(async ([family, urls]) => {
+      const [own, mirror] = await Promise.all(urls.map((url) => answers(url, get)));
+      return { family, own, mirror };
     }),
   );
-  return new Set(blocked.filter(Boolean));
+  if (!checked.some(({ mirror }) => mirror)) return new Set();
+  return new Set(checked.filter(({ own }) => !own).map(({ family }) => family));
 }
 
 /**
@@ -144,7 +149,14 @@ export async function syncFromMirrors({
     cpSync(resolve(root, 'vendor/wheels'), join(copy, 'vendor/wheels'), { recursive: true });
     writeFileSync(join(copy, 'uv.lock'), mirrorLock(lock, families));
     const venv = resolve(root, env.UV_PROJECT_ENVIRONMENT || '.venv');
-    const mirrored = { ...env, UV_PROJECT_ENVIRONMENT: venv };
+    const mirrored = {
+      // As in packaged setup: a slow connection is not a dead one.
+      UV_HTTP_TIMEOUT: '60',
+      UV_HTTP_CONNECT_TIMEOUT: '30',
+      UV_HTTP_RETRIES: '5',
+      ...env,
+      UV_PROJECT_ENVIRONMENT: venv,
+    };
     if (families.has('github') && !env.UV_PYTHON_INSTALL_MIRROR)
       mirrored.UV_PYTHON_INSTALL_MIRROR = GITHUB_PROXY + PYTHON_RELEASES;
     const tools = await buildToolArgs(join(copy, 'tools'), families, get);
