@@ -186,15 +186,41 @@ def test_only_github_files_get_the_github_proxy():
 def test_a_refused_local_file_is_not_hidden_by_a_later_network_error(tmp_path, monkeypatch, caplog):
     from urllib.error import URLError
 
-    dest = tmp_path / "x.zip"
+    dest, asked = tmp_path / "x.zip", []
 
     def urlopen(request, timeout=None):
+        asked.append(request.full_url)
         if "proxy" in request.full_url:
+            return _FakeResponse(b"wrong size")
+        if len(asked) > 1:
             raise URLError("blocked")
         raise PermissionError(errno.EACCES, "denied", "/Users/someone/x.zip")
 
     monkeypatch.setattr("urllib.request.urlopen", urlopen)
     with pytest.raises(PermissionError):
-        pd.download("https://github.test/x.zip", str(dest), "0" * 64, 10, _ignore,
+        pd.download("https://github.test/x.zip", str(dest), "0" * 64, 11, _ignore,
                     mirrors=("https://proxy.test/x.zip",))
+    assert len(asked) > 2
     assert "someone" not in caplog.text
+
+
+@pytest.mark.parametrize("broken", ["no space left on device", "bad length"])
+def test_a_server_that_answers_nonsense_does_not_stop_the_mirror(tmp_path, monkeypatch, broken):
+    from urllib.error import HTTPError
+
+    payload = b"0123456789"
+
+    def urlopen(request, timeout=None):
+        if "proxy" in request.full_url:
+            return _FakeResponse(payload)
+        if broken == "bad length":
+            response = _FakeResponse(payload)
+            response.headers = {"Content-Length": "ten"}
+            return response
+        raise HTTPError(request.full_url, 507, broken, {}, None)
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    dest = tmp_path / "x.zip"
+    pd.download("https://github.test/x.zip", str(dest), hashlib.sha256(payload).hexdigest(), 10, _ignore,
+                mirrors=("https://proxy.test/x.zip",))
+    assert dest.read_bytes() == payload

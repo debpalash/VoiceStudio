@@ -11,6 +11,7 @@ import logging
 import os
 import time
 from collections.abc import Callable
+from urllib.error import URLError
 
 from core.failure import is_disk_full_error
 from core.scrub import scrub_text
@@ -27,6 +28,9 @@ _SLOW_WINDOW_S = 30.0
 #: The GitHub proxy setup already uses for Python (runtime-project.ts), for
 #: networks where github.com is blocked or crawls.
 _GITHUB_PROXY = "https://gh-proxy.com/"
+
+
+_LOCAL_ERRORS = (PermissionError, FileNotFoundError)
 
 
 def github_mirrors(url: str) -> tuple[str, ...]:
@@ -117,16 +121,19 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
                 patient = attempt > 0 or source == sources[-1]
                 start = _fetch(source, dest_path, expected_size, on_progress, patient=patient)
             except _WrongFile as exc:
-                failure = exc
+                if not isinstance(failure, _LOCAL_ERRORS):
+                    failure = exc
                 sources.remove(source)
                 logger.warning("pinned download: %s does not have the pinned file: %s", host, exc)
                 continue
-            except (OSError, http.client.HTTPException) as exc:  # URLError, timeouts, resets
-                if is_disk_full_error(exc):
+            except (OSError, http.client.HTTPException, ValueError) as exc:
+                # URLError, timeouts, resets, headers that make no sense. What a
+                # server words like a full disk says nothing about this one.
+                if not isinstance(exc, (URLError, http.client.HTTPException)) and is_disk_full_error(exc):
                     raise
                 # A file this computer refuses may only be scanned right now, so go
                 # on trying, but a later network error must not hide it.
-                if not isinstance(failure, (PermissionError, FileNotFoundError)):
+                if not isinstance(failure, _LOCAL_ERRORS):
                     failure = exc
                 logger.warning("pinned download: %s stopped: %s", host, scrub_text(str(exc)))
                 continue
