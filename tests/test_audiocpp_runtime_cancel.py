@@ -131,8 +131,8 @@ def test_a_slow_first_start_does_not_hold_up_a_cancel(world, monkeypatch, tmp_pa
     worker = threading.Thread(target=installer.start_install, kwargs={"wait": True}, daemon=True)
     worker.start()
     worker.join(15)
-    stopped = not worker.is_alive()
-    started[0].kill()
+    stopped = not worker.is_alive() and started[0].poll() is not None
+    started[0].kill()  # only after a failure
     worker.join(15)
     assert stopped and installer._snapshot()["state"] == "cancelled"
 

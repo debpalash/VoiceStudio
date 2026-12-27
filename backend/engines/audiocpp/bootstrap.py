@@ -28,7 +28,6 @@ VoiceStudio never downloads executable code for this engine.
 from __future__ import annotations
 
 import errno
-import functools
 import logging
 import os
 import uuid
@@ -485,9 +484,10 @@ def resolve_server_binary() -> Path:
 PROBE_SECONDS = 30
 _PROBE_RETRY_SECONDS = 300
 _probe_lock = threading.Lock()
+_outcomes: dict[str, _ProbeOutcome] = {}
+_probing_again: set[str] = set()
 
 
-@functools.lru_cache(maxsize=4)
 def _probe_device_outcome(binary: str) -> _ProbeOutcome:
     try:
         proc = subprocess.run(  # nosec B603 -- executable is the resolved engine binary
@@ -525,14 +525,29 @@ def _probe_device_outcome(binary: str) -> _ProbeOutcome:
         return _ProbeOutcome(error=str(exc))
 
 
+def _probe_again(binary: str, timed_out: _ProbeOutcome) -> None:
+    outcome = _probe_device_outcome(binary)
+    with _probe_lock:
+        _probing_again.discard(binary)
+        # An install may have replaced the runtime in the meantime.
+        if _outcomes.get(binary) is timed_out:
+            _outcomes[binary] = outcome
+
+
 def _probe_devices(binary: str) -> tuple[AudioCPPDevice, ...]:
     # One at a time: several screens ask at once, and each start slows the others.
     with _probe_lock:
-        outcome = _probe_device_outcome(binary)
-        if outcome.retry_at is not None and time.monotonic() >= outcome.retry_at:
-            # Remembering a timeout would keep the engine off the GPU until a restart.
-            _probe_device_outcome.cache_clear()
-            outcome = _probe_device_outcome(binary)
+        outcome = _outcomes.get(binary)
+        if outcome is None:
+            outcome = _outcomes[binary] = _probe_device_outcome(binary)
+        elif (outcome.retry_at is not None and time.monotonic() >= outcome.retry_at
+              and binary not in _probing_again):
+            # Remembering a timeout would keep the engine off the GPU until a
+            # restart. In the background: speech on the CPU goes on meanwhile.
+            _probing_again.add(binary)
+            threading.Thread(
+                target=_probe_again, args=(binary, outcome), name="audiocpp-probe", daemon=True
+            ).start()
     if outcome.error:
         raise RuntimeError(outcome.error)
     return outcome.devices
@@ -729,7 +744,7 @@ def runtime_targets(devices: tuple[AudioCPPDevice, ...] | None = None) -> tuple[
 
 def invalidate() -> None:
     """Forget cached binary capability discovery after an install change."""
-    _probe_device_outcome.cache_clear()
+    _outcomes.clear()
 
 
 def default_asset() -> tuple[str, str] | None:
