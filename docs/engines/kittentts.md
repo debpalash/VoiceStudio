@@ -34,7 +34,8 @@ expr-voice-4-m  expr-voice-4-f
 expr-voice-5-m  expr-voice-5-f
 ```
 
-An unknown voice id logs an info message and falls back to the default.
+The app and the speech API refuse any other name with a message that lists
+these eight.
 
 ## Model selection
 

@@ -41,9 +41,8 @@ against. See [downloading-models.md](../downloading-models.md).
 ## Voices
 
 Seven preset voices are surfaced: `M1` (default), `M3`, `M4`, `M5`, `F3`,
-`F4`, `F5`. The SDK itself accepts the full `M1`–`M5` / `F1`–`F5` set if a
-caller passes one explicitly; unknown ids fall back to the default with a
-log line.
+`F4`, `F5`. The app and the speech API refuse any other name, including the
+SDK's `M2`, `F1` and `F2`, with a message that lists these seven.
 
 In the Clone composer, choose a voice from the searchable **Preset voice** menu.
 The current voice remains selected when you open the menu and press Enter;
