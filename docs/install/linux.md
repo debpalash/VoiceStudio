@@ -315,7 +315,14 @@ sudo apt install --reinstall ffmpeg
 
 ## Restricted networks (China / Russia)
 
-If `uv` times out fetching the python-build-standalone tarball or PyPI:
+When `bun run setup:api` fails, it reads the start of one pinned file from each
+download server (PyPI, PyTorch and GitHub) and from its mirror. Servers that do
+not answer are replaced by `mirrors.aliyun.com` and `gh-proxy.com`, and the
+install goes on. Every file is still checked against `uv.lock`, which is not
+changed. A server that answers but is slow is kept. Set `UV_OFFLINE=1` to keep
+setup off the network.
+
+If that is not enough:
 
 ```bash
 # Use a faster Python source mirror (China only — verify a current mirror)

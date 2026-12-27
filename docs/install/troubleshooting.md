@@ -138,6 +138,10 @@ This computer cannot run the local engine, or this is the wrong download for it.
 
 ### `SOURCE_ENV_INCOMPLETE`
 
+If setup stopped at a download, run it again: finished downloads are kept, and
+where PyPI, PyTorch or GitHub is blocked it goes on from mirrors with the same
+files ([details](linux.md#restricted-networks-china--russia)).
+
 This source checkout's `.venv` is missing or incomplete. Run `bun run setup:api` in the checkout, let it finish without errors, then press Retry. If it stops with an error, that error is the cause: include its last lines in a report. `bun run dev`, `bun run dev:desktop`, `bun run desktop` and `bun run desktop-prod` prepare a fresh local environment. They skip Python setup for a saved remote backend or selected interpreter. With automatic PyTorch selection, they also leave an installed ROCm environment in place. `bun run start` skips setup.
 
 If you only want to use VoiceStudio, the [release installer](https://github.com/debpalash/VoiceStudio/releases/latest) needs none of this.
