@@ -1051,6 +1051,40 @@ class SubprocessBackend(TTSBackend):
         self._reap_unusable_process(proc)
         return True
 
+    def first_use_models(self) -> list[tuple[str, str]]:
+        """(repository, revision) of the models this engine downloads by itself on
+        first use; none when the user chose another model."""
+        return []
+
+    def _retry_with_modelscope_files(self, proc, reply: dict) -> bool:
+        """Get the engine's own models from ModelScope when it could not reach
+        Hugging Face. Caller holds _lock."""
+        from core.failure import is_disk_full_error, is_hf_connectivity_error
+        from core.scrub import scrub_text
+        from services import modelscope_source
+        from services.inference_cancellation import current_cancellation, raise_if_cancelled
+        from services.model_manager import report_model_load_activity, running_on_gpu_pool
+
+        reason = f"{reply.get('message') or ''}\n{reply.get('traceback') or ''}"
+        if not is_hf_connectivity_error(reason):
+            return False
+        # The download keeps the request alive, as the engine's own one would.
+        beat = report_model_load_activity if running_on_gpu_pool() else (lambda: None)
+        scope = current_cancellation()
+        cancelled = scope.cancelled.is_set if scope else (lambda: False)
+        try:
+            if not modelscope_source.fill_missing(self.first_use_models(), beat, cancelled):
+                return False
+        except Exception as exc:  # noqa: BLE001 -- the engine's own error is reported
+            raise_if_cancelled()
+            if is_disk_full_error(exc):
+                raise  # the thing to act on
+            logger.warning("[%s] ModelScope could not deliver the model: %s", self.id, scrub_text(str(exc)))
+            return False
+        raise_if_cancelled()
+        self._reap_unusable_process(proc)
+        return True
+
     @contextlib.contextmanager
     def _hub_retry_scope(self):
         """An abandoned retry must not decide how a later start behaves."""
@@ -1147,7 +1181,7 @@ class SubprocessBackend(TTSBackend):
                     slot_future.cancel()
                 raise TimeoutError("timed out waiting for a free GPU worker")
             with self._turn(), self._hub_retry_scope():
-                offline_retried = endpoint_retried = False
+                offline_retried = endpoint_retried = modelscope_retried = False
                 while True:
                     self._validate_generate_authorization()
                     self._spawn()
@@ -1218,6 +1252,10 @@ class SubprocessBackend(TTSBackend):
                         endpoint_retried = True
                         # Not back to the offline mode that has already failed.
                         self._retry_with_hub = offline_retried
+                        continue
+                    if reply.get("op") == "error" and not modelscope_retried \
+                            and self._retry_with_modelscope_files(proc, reply):
+                        modelscope_retried = True
                         continue
                     break
                 if reply.get("op") == "audio":

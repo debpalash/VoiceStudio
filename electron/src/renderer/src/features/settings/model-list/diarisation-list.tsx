@@ -1,3 +1,4 @@
+import { CancelInstallButton } from '../cancel-install-button';
 import { audioRuntimeId, engineInstallQuery, trackEngine } from '@/lib/install-activity';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -149,6 +150,16 @@ export function DiarisationSettings() {
               {runtimeRunning ? t('backend.installing') : t('modelMaintenance.install')}
             </Button>
           )}
+          {runtimeMissing &&
+            !starting &&
+            runtime.data?.job?.state === 'running' &&
+            runtime.data.install_allowed !== false && (
+              <CancelInstallButton
+                path="/engines/audiocpp/runtime/install"
+                cancelling={runtime.data.job.cancelling}
+                onRequested={runtime.refetch}
+              />
+            )}
           {controls?.header}
         </>
       ),

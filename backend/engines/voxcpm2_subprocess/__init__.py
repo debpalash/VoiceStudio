@@ -113,6 +113,15 @@ class VoxCPM2SubprocessBackend(SubprocessBackend):
 
         return cached_checkpoint(os.environ.get("OMNIVOICE_VOXCPM_MODEL", _DEFAULT_CHECKPOINT))
 
+    def first_use_models(self):
+        from services.hf_revisions import revision_for
+        from .main import _DEFAULT_CHECKPOINT
+
+        if os.environ.get("OMNIVOICE_VOXCPM_MODEL", _DEFAULT_CHECKPOINT) != _DEFAULT_CHECKPOINT:
+            return []
+        # The catalogue's copy, which cached_checkpoint() accepts too.
+        return [(_DEFAULT_CHECKPOINT, revision_for(_DEFAULT_CHECKPOINT))]
+
     def generate(self, text: str, **kw) -> "torch.Tensor":
         # The same preparation and finishing as VoxCPM2Backend.generate: the
         # reference clip is trimmed and capped here (the model no longer does

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { InstallControl, type WeightDownload } from './model-list/install-control';
 import { apiJson, describeError } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query';
+import { CancelInstallButton } from './cancel-install-button';
 import { SettingsActionError } from './settings-action-error';
 
 /** TTS engines served by the managed audio.cpp runtime. */
@@ -74,6 +75,13 @@ export function AudioCppRuntimeInstall({
           },
         }}
       />
+      {!starting && status.data?.job?.state === 'running' && !blocked && (
+        <CancelInstallButton
+          path="/engines/audiocpp/runtime/install"
+          cancelling={status.data.job.cancelling}
+          onRequested={status.refetch}
+        />
+      )}
       {blocked && (
         <p className="max-w-sm text-xs text-muted-foreground">
           {t('engines.localInstallRequired')}

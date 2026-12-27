@@ -108,3 +108,24 @@ def test_the_file_list_covers_what_the_loader_reads():
     for checkpoint in watermark._KNOWN_CHECKPOINTS.values():
         assert len(ms.files_for(watermark.AUDIOSEAL_REPO, watermark.AUDIOSEAL_REVISION,
                                 checkpoint.rsplit("/", 1)[-1])) == 1
+
+
+def test_two_running_copies_of_the_app_download_it_once(wm, monkeypatch):
+    """Both wrote to one partial file, and the second found it gone."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    wm.up[HUB] = CONTENT
+    real, both = pinned_download.download, threading.Barrier(2)
+
+    def slow(*args, **kwargs):
+        try:
+            both.wait(timeout=0.5)  # two at once only if nothing keeps them apart
+        except threading.BrokenBarrierError:
+            pass
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(pinned_download, "download", slow)
+    with ThreadPoolExecutor(2) as copies:
+        list(copies.map(wm._fetch_checkpoint, [wm._GENERATOR_CARD] * 2))
+    assert wm.asked == [HUB]

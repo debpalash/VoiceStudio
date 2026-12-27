@@ -47,6 +47,8 @@ def _reset_models(monkeypatch, watermark):
 def _install_online_fake(monkeypatch, fake):
     # Only simulated loads exercise concurrency and network errors on offline CI.
     monkeypatch.setitem(sys.modules, "audioseal", fake)
+    # The real one downloads the model, on CI from several test processes at once.
+    monkeypatch.setattr(importlib.import_module("services.watermark"), "_fetch_checkpoint", lambda _card: None)
     monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
     monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
 

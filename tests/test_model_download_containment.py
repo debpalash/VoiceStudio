@@ -129,7 +129,7 @@ def test_a_blob_linked_into_the_shared_store_installs(
     assert blob.is_symlink() and store.read_bytes() == b"data"
 
 
-def test_windows_links_the_real_file_behind_a_linked_blob(download, monkeypatch, tmp_path):
+def test_windows_links_the_real_file_behind_a_linked_blob(monkeypatch, tmp_path):
     """The Windows branch, on any host: a hard link to the blob's own link would
     carry its relative target into a folder where it leads nowhere."""
     stored = tmp_path / "hub" / "blobs" / "de95"
@@ -154,8 +154,10 @@ def test_windows_links_the_real_file_behind_a_linked_blob(download, monkeypatch,
             linked.append(os.fspath(source))
             os.link(source, target)
 
-    monkeypatch.setattr(download, "os", _WindowsOs())
-    download._create_cache_pointer(str(blob), str(pointer))
+    import services.hf_cache_repair as cache
+
+    monkeypatch.setattr(cache, "os", _WindowsOs())
+    cache.create_cache_pointer(str(blob), str(pointer))
     assert linked == [os.path.realpath(stored)]
     assert not pointer.is_symlink() and pointer.read_bytes() == b"data"
 

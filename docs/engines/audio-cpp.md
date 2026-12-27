@@ -68,6 +68,9 @@ download, verifies the published size and SHA-256, rejects unsafe archive paths,
 app-data engine directory. The action is explicit; generation never downloads
 or updates executable code.
 
+**Cancel** next to a running runtime install stops it. An audio.cpp runtime
+already in use stays as it is; the next install downloads the file again.
+
 **Linux system libraries.** The v0.9.7 Linux prebuilts need GLIBC 2.38 or newer,
 which includes the Ubuntu 24.04 base of the VoiceStudio Docker image. On an older
 system the install stops at its self-check and names the missing version. Use

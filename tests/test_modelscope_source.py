@@ -216,7 +216,11 @@ def test_files_can_be_limited_to_the_ones_an_entry_needs(monkeypatch, tmp_path):
 def test_the_committed_list_matches_the_pinned_revisions():
     listed = json.loads(ms.FILES_PATH.read_text(encoding="utf-8"))
     assert {"k2-fsa/OmniVoice", "openbmb/VoxCPM2", "Systran/faster-whisper-large-v3"} <= set(listed)
-    pins = {watermark.AUDIOSEAL_REPO: watermark.AUDIOSEAL_REVISION}  # not a catalogue model
+    from engines.supertonic3 import constants as supertonic
+
+    # Not catalogue models.
+    pins = {watermark.AUDIOSEAL_REPO: watermark.AUDIOSEAL_REVISION,
+            supertonic.MODEL_REPO_ID: supertonic.PINNED_REVISION_SHA}
     for repo, entry in listed.items():
         assert entry["revision"] == (pins.get(repo) or hf_revisions.revision_for(repo)), (
             f"{repo}: run scripts/export_model_files.py {repo}")
@@ -228,7 +232,9 @@ def test_the_committed_list_matches_the_pinned_revisions():
 def test_a_cancel_also_stops_before_a_file_written_from_its_hash(tmp_path):
     body = b"{}"
     digest = hashlib.sha256(body).hexdigest()
-    with pytest.raises(segmented_download.DownloadCancelled):
+    # By name: another suite may re-import ``services``, and with it the class.
+    with pytest.raises(Exception, match="") as stopped:
         ms.fetch("a/b", [ms.ModelFile("config.json", 2, digest, digest)],
                  lambda f: str(tmp_path / f.path), cancelled=lambda: True)
+    assert type(stopped.value).__name__ == "DownloadCancelled"
     assert not list(tmp_path.iterdir())

@@ -504,6 +504,18 @@ def install_audiocpp_runtime():
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
+@router.post(
+    "/engines/audiocpp/runtime/install/cancel",
+    dependencies=[Depends(require_admin), Depends(require_desktop)],
+)
+def cancel_audiocpp_runtime_install():
+    """Stop a running install. Returns ``{status: "cancelling"|"not_running"}``;
+    the status route shows ``cancelled`` once it has stopped."""
+    from services import audiocpp_runtime_install
+
+    return audiocpp_runtime_install.cancel_install()
+
+
 # ── OmniVoice GGUF quant picker + weight prefetch ──────────────────────────
 #
 # The engine sizes its quant on the verified native GPU (Vulkan) and fetches

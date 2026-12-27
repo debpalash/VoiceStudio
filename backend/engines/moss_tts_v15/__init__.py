@@ -56,6 +56,10 @@ logger = logging.getLogger("omnivoice.moss_tts_v15")
 #: duration-control argument.
 TOKENS_PER_SECOND: float = 12.5
 
+#: What the sidecar downloads on first use (``main.py``, same pinned revisions).
+MODEL_REPO = "OpenMOSS-Team/MOSS-TTS-v1.5"
+CODEC_REPO = "OpenMOSS-Team/MOSS-Audio-Tokenizer"
+
 
 class MossTTSV15Backend(SubprocessBackend):
     """MOSS-TTS-v1.5 (OpenMOSS) — 8B, 31 langs, zero-shot clone, CUDA/CPU.
@@ -155,6 +159,12 @@ class MossTTSV15Backend(SubprocessBackend):
         if not math.isfinite(v):
             return 900.0
         return max(30.0, v)
+
+    def first_use_models(self):
+        if os.environ.get("OMNIVOICE_MOSS_TTS_V15_MODEL", MODEL_REPO) != MODEL_REPO:
+            return []
+        from services.hf_revisions import revision_for
+        return [(repo, revision_for(repo)) for repo in (MODEL_REPO, CODEC_REPO)]
 
     # ── TTSBackend protocol ────────────────────────────────────────────────
 

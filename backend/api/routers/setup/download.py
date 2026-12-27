@@ -27,6 +27,8 @@ from core import prefs
 from core.failure import is_disk_full_error, is_hf_connectivity_error
 from core.path_security import UnsafePath, contained_child, safe_relative_path
 from services.hf_auth import token_for_endpoint
+from services import modelscope_source as _modelscope
+from services.hf_cache_repair import create_cache_pointer as _create_cache_pointer
 from services.hf_revisions import revision_for
 from services.segmented_download import AcceleratorUnavailable, DownloadIntegrityError
 from core.url_safety import UnsafeURLError
@@ -95,7 +97,7 @@ def clear_install_cooldowns() -> None:
 # tqdm class whose update() raises once the flag is set, so an in-flight file
 # stops at its next chunk instead of running to completion. A cancelled
 # install then rolls the cache back (services.hf_cache_rollback).
-_cancelled: set[str] = set()
+_cancelled = _modelscope.cancel_requested
 
 # Bytes the segmented downloader has checkpointed per repo. An attempt that
 # raises this and then loses the network is not counted against the install.
@@ -107,8 +109,9 @@ _unfinished_file: dict[str, str] = {}
 # One worker per repo. Repeated clicks and feature-level recovery can converge
 # on the same install; starting a second snapshot_download against the same HF
 # cache is wasteful and can corrupt the user-visible progress stream.
-_active_installs: set[str] = set()
-_active_installs_lock = threading.Lock()
+# Shared with the download an engine asks for on first use.
+_active_installs = _modelscope.writing
+_active_installs_lock = _modelscope.writing_lock
 _install_tasks: set[asyncio.Task] = set()
 _install_tasks_by_repo: dict[str, asyncio.Task] = {}
 
@@ -259,32 +262,6 @@ def _sleep_unless_cancelled(repo_id: str, seconds: float) -> None:
         if remaining <= 0:
             return
         time.sleep(min(0.25, remaining))
-
-
-def _create_cache_pointer(blob_path: str, pointer: str) -> None:
-    """Keep the canonical blob while exposing it from the snapshot tree.
-
-    huggingface_hub's ``new_blob=True`` fallback moves the blob into the
-    snapshot when Windows symlinks are unavailable. The next model load then
-    sees a missing blob and downloads the same multi-gigabyte weight again.
-    NTFS hardlinks preserve both cache paths without doubling disk usage; other
-    filesystems fall back to Hugging Face's copy/symlink path.
-
-    The blob can itself be a relative link into the cache's shared ``blobs/``
-    store, written by another program. Hard-linking that link would copy its
-    relative target into a folder where it leads nowhere, so link the real file.
-    """
-    from huggingface_hub.file_download import _create_symlink
-
-    if os.name == "nt":
-        try:
-            os.link(os.path.realpath(blob_path), pointer)
-            return
-        except FileExistsError:
-            return
-        except OSError:
-            pass
-    _create_symlink(blob_path, pointer, new_blob=False)
 
 
 # Hub etags name blob files: a git blob SHA-1 or an LFS SHA-256, nothing else.
@@ -466,35 +443,15 @@ def _modelscope_snapshot(repo_id: str, revision: str, files: list, *, cancel_id:
     the segmented downloader left there are used. (Its partial files are gone
     once the plain Hugging Face downloader took over from it.)
     """
-    from huggingface_hub import constants as _C
-    from huggingface_hub.file_download import repo_folder_name
     from services import modelscope_source
     from services.segmented_download import DownloadCancelled
 
-    repo_dir = os.path.join(_C.HF_HUB_CACHE, repo_folder_name(repo_id=repo_id, repo_type="model"))
-    blobs_dir = os.path.join(repo_dir, "blobs")
-    snap_dir = os.path.join(repo_dir, "snapshots", revision)
-    refs_dir = os.path.join(repo_dir, "refs")
-    for d in (blobs_dir, snap_dir, refs_dir):
-        os.makedirs(d, exist_ok=True)
     try:
-        modelscope_source.fetch(
-            repo_id, files, lambda f: str(contained_child(blobs_dir, f.etag)),
+        return modelscope_source.fill_snapshot(
+            repo_id, revision, files,
             cancelled=lambda: _repo_cancelled(cancel_id), on_bytes=on_bytes, on_resume=on_resume)
     except DownloadCancelled as exc:
         raise _InstallCancelled() from exc
-    for file in files:
-        pointer = str(contained_child(snap_dir, file.path))
-        os.makedirs(os.path.dirname(pointer), exist_ok=True)
-        if not os.path.exists(pointer):
-            if os.path.lexists(pointer):
-                os.remove(pointer)  # a link to nowhere, left by an earlier install
-            _create_cache_pointer(str(contained_child(blobs_dir, file.etag)), pointer)
-    ref_path = os.path.join(refs_dir, "main")
-    with open(ref_path + ".tmp", "w", encoding="ascii") as f:
-        f.write(revision)
-    os.replace(ref_path + ".tmp", ref_path)
-    return snap_dir
 
 
 def _discard_segmented_leftovers(repo_id: str) -> None:
