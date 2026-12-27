@@ -2,8 +2,11 @@
 
 No real git, uv or network: the process runner and ``httpx.stream`` are faked.
 """
+import dataclasses
+import gzip
 import io
 import tarfile
+import time
 import types
 from collections import deque
 
@@ -474,3 +477,140 @@ def test_failed_smoke_check_voids_the_old_marker(monkeypatch):
         si._step_verify(spec, si._new_job(spec.engine_id))
 
     assert si.engine_venv_python(spec.env_var) is None
+
+
+# ── Engine sources with a pinned digest and a second server ─────────────
+
+_COMMIT = "c" * 40
+_PINNED = f"https://github.com/example/fake/archive/{_COMMIT}.tar.gz"
+
+
+@pytest.fixture
+def pinned(monkeypatch):
+    """The fake source is a reviewed one; returns its URL here and on the proxy."""
+    with tarfile.open(fileobj=io.BytesIO(_tarball()), mode="r:gz") as tf:
+        monkeypatch.setitem(si._SOURCE_DIGESTS, _COMMIT, si._archive_digest(tf))
+    return _PINNED, si._GITHUB_PROXY + _PINNED
+
+
+def _download_pinned(tmp_path):
+    si._download_and_extract(
+        si._new_job("fake-side"), _PINNED, tmp_path / "out", tmp_path, "OMNIVOICE_FAKE_SIDE_DIR")
+
+
+def _other_tarball() -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        info = tarfile.TarInfo("fake-main/pyproject.toml")
+        data = b"[project]\nname='not-reviewed'\n"
+        info.size = len(data)
+        tf.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("first", [
+    httpx.ConnectError("refused"), 503, 403, 451, _tarball()[:20], _other_tarball(),
+], ids=["blocked", "server-error", "forbidden", "legal-block", "truncated", "block-page"])
+def test_a_reviewed_source_comes_from_the_second_server(monkeypatch, tmp_path, pinned, first):
+    calls = _stream(monkeypatch, [first, _tarball()])
+    _download_pinned(tmp_path)
+    assert calls == list(pinned)
+    assert (tmp_path / "out" / "pyproject.toml").is_file()
+
+
+def test_a_changed_source_is_never_installed(monkeypatch, tmp_path, pinned):
+    calls = _stream(monkeypatch, [_other_tarball()])
+    with pytest.raises(si._StepError, match="do not match the reviewed version"):
+        _download_pinned(tmp_path)
+    assert calls == list(pinned)  # asking again would not change the answer
+    assert not (tmp_path / "out").exists()
+
+
+def _bad_checksum_tarball() -> bytes:
+    # One header and one data block, no end mark: tarfile reads on to gzip's checksum.
+    data = bytearray(gzip.compress(gzip.decompress(_tarball())[:1024]))
+    data[-8] ^= 0xFF
+    return bytes(data)
+
+
+def _scattered_tarball() -> bytes:
+    """The reviewed files, one of them outside the folder that gets installed."""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=io.BytesIO(_tarball()), mode="r:gz") as src, \
+            tarfile.open(fileobj=buf, mode="w:gz") as out:
+        members = [m for m in src.getmembers() if m.isreg()]
+        for i, member in enumerate(members):
+            data = src.extractfile(member)
+            if i == 0:
+                member.name = "./" + member.name.partition("/")[2]
+            out.addfile(member, data)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("first", [_bad_checksum_tarball(), _scattered_tarball()],
+                         ids=["bad-checksum", "scattered"])
+def test_a_corrupt_or_rearranged_archive_moves_on(monkeypatch, tmp_path, pinned, first):
+    calls = _stream(monkeypatch, [first, _tarball()])
+    _download_pinned(tmp_path)
+    assert calls == list(pinned)
+
+
+def test_a_source_that_never_ends_is_cut_off(monkeypatch, tmp_path, pinned):
+    monkeypatch.setattr(si, "_SOURCE_MAX_BYTES", len(_tarball()))
+    # Padding gzip ignores: without the limit this answer would be accepted.
+    calls = _stream(monkeypatch, [_tarball() + b"\0" * 512, _tarball()])
+    _download_pinned(tmp_path)
+    assert calls == list(pinned)
+
+
+def test_a_crawling_source_is_left_for_the_second_server(monkeypatch, tmp_path, pinned):
+    clock = iter(range(0, 100_000, si._SOURCE_IDLE_S + 1))
+    monkeypatch.setattr(si, "time", types.SimpleNamespace(
+        monotonic=lambda: next(clock), sleep=lambda _s: None, time=time.time))
+    calls = _stream(monkeypatch, [_tarball()])
+    # Every server crawls: the last round takes what it gets instead of failing.
+    _download_pinned(tmp_path)
+    assert calls == [*pinned, *pinned, pinned[0]]
+
+
+def test_a_reviewed_source_needs_no_git(monkeypatch, tmp_path, pinned):
+    spec = dataclasses.replace(_spec(), tarball_url=_PINNED, repo_url="https://github.com/example/fake.git")
+    monkeypatch.setattr(si, "_run_logged", lambda *_a, **_k: pytest.fail("ran git"))
+    monkeypatch.setattr(si.shutil, "which", lambda _name: "/usr/bin/git")
+    _stream(monkeypatch, [_tarball()])
+    job = si._new_job(spec.engine_id)
+    si._step_fetch_source(spec, job)
+    assert si._job_step(job, "fetch_source")["detail"] == "source tarball"
+
+
+@pytest.mark.parametrize("answer", [
+    _tarball()[:20], b"not an archive", httpx.ConnectError("refused"), _other_tarball(),
+], ids=["truncated", "not-an-archive", "blocked", "wrong-files"])
+def test_git_is_tried_when_no_server_delivers_the_archive(monkeypatch, pinned, answer):
+    spec = dataclasses.replace(_spec(), tarball_url=_PINNED, repo_url="https://github.com/example/fake.git")
+    _stream(monkeypatch, [answer])
+    monkeypatch.setattr(si.shutil, "which", lambda _name: "/usr/bin/git")
+
+    def git(_job, argv, **_kw):
+        si.managed_checkout(spec).mkdir(parents=True, exist_ok=True)
+        (si.managed_checkout(spec) / "pyproject.toml").write_text("[project]\n")
+        return 0
+
+    monkeypatch.setattr(si, "_run_logged", git)
+    job = si._new_job(spec.engine_id)
+    si._step_fetch_source(spec, job)
+    assert si._job_step(job, "fetch_source")["detail"] == "git clone"
+
+
+def test_an_unreviewed_source_has_no_second_server(monkeypatch, tmp_path):
+    calls = _stream(monkeypatch, [httpx.ConnectError("refused")])
+    with pytest.raises(si._StepError):
+        _download(tmp_path)
+    assert set(calls) == {"https://github.com/example/a.tar.gz"}
+
+
+def test_every_engine_source_has_a_pinned_digest():
+    urls = [spec.tarball_url for spec in si.SPECS.values() if spec.tarball_url]
+    urls += [extra.tarball_url for spec in si.SPECS.values() for extra in spec.extra_sources]
+    assert urls
+    assert [url for url in urls if not si._source_digest(url)] == []

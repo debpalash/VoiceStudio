@@ -84,6 +84,8 @@ The runtime folder is on a drive mounted with `noexec`. Choose a folder on anoth
 
 A runtime download received no data for a long time. The multi-connection pre-download of large wheels moves to the other source (the regional mirror, or PyPI's or PyTorch's own server, when the download region allows one) if a wheel arrives at under 50 KB/s for 60 seconds or the server refuses every connection, and gives up and leaves the rest to uv when the last source is that slow too or sends nothing for 60 seconds; which then downloads them (and shows the stall below if it also gets no data). Setup stops a download that gets no data for 2 minutes, and repeats the install up to twice by itself after a stall or a temporary server error (such as 504 Gateway Timeout) before it shows this. Retry keeps finished packages and resumes large multi-connection downloads, including the separate PyTorch download for CPU, ROCm and older NVIDIA (cu126) setups; other partial downloads start again. Try another network, turn off your VPN or choose another download region.
 
+Engine source code comes from GitHub. If GitHub is blocked or very slow, the install fetches the same files through `gh-proxy.com` and checks every file against a fixed fingerprint before using them. Python packages still come from PyPI, or from the mirror you set, and PyTorch from its own server.
+
 Engine installs from Model Catalogue have the same guard: when a package download makes no progress (under 50 KB/s and no new output) for 2 minutes, the install stops it and tries once more — from PyPI if you set a mirror with `UV_INDEX_URL` or `UV_DEFAULT_INDEX` (the retry also drops that mirror from `UV_INDEX`, `UV_EXTRA_INDEX_URL` and `UV_FIND_LINKS`), otherwise from the same source over new connections. If that stalls too, the install fails with an error naming the package and the hosts it was downloading from. Packages that finished downloading are kept for the next attempt. Only the install's own downloads count as progress, so another engine installing at the same time cannot hide a stall; a download whose progress the install cannot see is left to the step's one-hour limit instead of being stopped.
 
 Cancel and Restart on CPU interrupt the automatic retry countdown immediately;
@@ -611,7 +613,7 @@ Russia, sometimes on corporate proxies.
 
 **Fix:** see [linux.md#restricted-networks-china--russia](linux.md#restricted-networks-china--russia)
 (same env vars work on macOS and Windows — `UV_PYTHON_INSTALL_MIRROR`,
-`UV_HTTP_TIMEOUT=900`, `UV_HTTP_RETRIES=5`, `UV_PYTHON_PREFERENCE=only-system`).
+`UV_HTTP_TIMEOUT=60`, `UV_HTTP_RETRIES=5`, `UV_PYTHON_PREFERENCE=only-system`).
 
 **Linked issues:**
 [#57](https://github.com/debpalash/VoiceStudio/issues/57),
@@ -1448,7 +1450,7 @@ fail:
    setup uses your system proxy, or `HTTPS_PROXY` when it is set. See
    [First-run setup is slow or stalls on a download](#first-run-setup-is-slow-or-stalls-on-a-download).
 5. The bootstrap already raises the network budget for you
-   (`UV_HTTP_TIMEOUT=900`, `UV_HTTP_CONNECT_TIMEOUT=30`, `UV_HTTP_RETRIES=5`);
+   (`UV_HTTP_TIMEOUT=60`, `UV_HTTP_CONNECT_TIMEOUT=30`, `UV_HTTP_RETRIES=5`);
    you can raise them further in the environment if a mirror is very slow.
 
 **Linked issues:** [#130](https://github.com/debpalash/VoiceStudio/issues/130), [#60](https://github.com/debpalash/VoiceStudio/issues/60), [#57](https://github.com/debpalash/VoiceStudio/issues/57)
@@ -1615,11 +1617,12 @@ the check reports that it is unavailable instead of testing an unrelated host.
 The existing Auto region speed check only compares PyPI and its regional mirror;
 it does not choose a mirror for PyTorch's own servers.
 
-Setup defaults to `UV_HTTP_TIMEOUT=900` (15 minutes),
+Setup defaults to `UV_HTTP_TIMEOUT=60` (seconds without any data),
 `UV_HTTP_CONNECT_TIMEOUT=30`, and `UV_HTTP_RETRIES=5` for uv commands, including
 sync retries and fallbacks. Explicit environment overrides are preserved.
-The five-minute support prompt is independent of these timeouts. A large file
-may take longer than 15 minutes in total while continuing to make progress.
+The five-minute support prompt is independent of these timeouts. The timeout
+counts silence, not total time: a slow download that keeps moving is never cut
+off, and a dead connection is retried after a minute.
 
 If the error chain ends with `cannot decrypt peer's message`, the package
 connection failed while reading encrypted data. The preceding cache-write error

@@ -534,7 +534,10 @@ async function effectiveRegion(region: RuntimeRegion, signal: AbortSignal): Prom
 
 export function runtimeDownloadEnv(effective: RuntimeRegion): NodeJS.ProcessEnv {
   return {
-    UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT || '900',
+    // Silence, not total time: a slow download that keeps moving never hits it.
+    // Below DOWNLOAD_ABORT_MS, so uv retries the one dead connection before
+    // the stall guard stops every download.
+    UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT || '60',
     UV_HTTP_CONNECT_TIMEOUT: process.env.UV_HTTP_CONNECT_TIMEOUT || '30',
     UV_HTTP_RETRIES: process.env.UV_HTTP_RETRIES || '5',
     ...(effective === 'china' && !process.env.UV_DEFAULT_INDEX
@@ -850,7 +853,7 @@ async function installCudnn8Compat(
   } catch (error) {
     signal.throwIfAborted();
     // A proxy that strips byte ranges, or a user's own index, can still deliver
-    // it through uv. Its default 900 s read timeout is what hid the stall.
+    // it through uv. A long read timeout is what hid the stall.
     if (
       !(error instanceof RangeUnsupportedError) &&
       !process.env.UV_INDEX_URL &&

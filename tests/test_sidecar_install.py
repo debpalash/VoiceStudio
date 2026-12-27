@@ -128,6 +128,11 @@ def _fake_run_logged(created: list):
     return run
 
 
+def _no_archive(*_args, **_kwargs):
+    """Neither server had the pinned archive: a git clone is the last resort."""
+    raise si._StepError("Could not download the source", "")
+
+
 def _stub_verify_ok(monkeypatch):
     monkeypatch.setattr(
         si.subprocess, "run",
@@ -1183,6 +1188,7 @@ def test_managed_indextts2_source_is_preserved_during_25_install(monkeypatch):
 
     monkeypatch.setattr(si.shutil, "which", lambda n: "/usr/bin/git")
     monkeypatch.setattr(si, "_run_logged", fake_run)
+    monkeypatch.setattr(si, "_fetch_tarball", _no_archive)
     job = si._new_job(spec.engine_id)
     si._job_step(job, "fetch_source")["state"] = "running"
     si._step_fetch_source(spec, job)
@@ -1619,12 +1625,9 @@ def test_a_real_upstream_layout_passes_source_validation(monkeypatch, engine_id)
                 (checkout / rel).write_text("x\n")
         return 0
 
-    def no_tarball(*args, **kwargs):
-        pytest.fail("a valid clone fell back to the source tarball")
-
     monkeypatch.setattr(si.shutil, "which", lambda n: "/usr/bin/git" if n == "git" else None)
     monkeypatch.setattr(si, "_run_logged", fake_git)
-    monkeypatch.setattr(si, "_fetch_tarball", no_tarball)
+    monkeypatch.setattr(si, "_fetch_tarball", _no_archive)
     # Submodule trees come from their own tarballs; not what this test covers.
     monkeypatch.setattr(si, "_ensure_extra_sources", lambda spec, job, checkout: None)
 
