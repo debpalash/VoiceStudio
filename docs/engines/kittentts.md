@@ -40,7 +40,9 @@ these eight.
 The speech API ignores upper and lower case in these names. It also accepts the
 name of a saved voice, `default` and OpenAI's own voice names (such as `alloy`);
 all of those speak in the default voice, because this engine cannot clone.
-`preset_voice` on `/generate` does not accept them.
+When several saved voices share the name, the request is refused with HTTP 409
+and `ambiguous_voice`; send the voice's ID instead.
+`preset_voice` on `/generate` accepts only the listed names.
 
 ## Model selection
 

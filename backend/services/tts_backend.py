@@ -1056,10 +1056,14 @@ def required_reference_transcript(ref_audio, ref_text):
         return ref_text
     if not isinstance(ref_audio, str) or not ref_audio:
         return None
+    from services.inference_cancellation import InferenceCancelled
+
     try:
         from services.asr_backend import transcribe_reference
 
         return transcribe_reference(ref_audio) or None
+    except InferenceCancelled:
+        raise  # a stopped job must not go on to the engine
     except Exception as exc:  # noqa: BLE001 - the engine names the missing transcript
         logger.warning("reference transcript for a cloning engine failed: %s", exc)
         return None
@@ -1392,6 +1396,8 @@ def _omnivoice_installed_passage(ref_audio: str) -> Optional[tuple[str, str]]:
     if len(audio) > window * CLONE_REF_MAX_WINDOWS:
         _remember_passage(ref_audio, _NO_PASSAGE, "")
         return None
+    from services.inference_cancellation import InferenceCancelled
+
     try:
         import soundfile as sf
         from services.asr_backend import transcribe_reference
@@ -1414,6 +1420,14 @@ def _omnivoice_installed_passage(ref_audio: str) -> Optional[tuple[str, str]]:
         try:
             sf.write(path, chunk, sr)
             text = (transcribe_reference(path) or "").strip()
+        except InferenceCancelled:
+            # Not "no words": that would be remembered for this voice.
+            for leftover in filter(None, (path, best_path)):
+                try:
+                    os.remove(leftover)
+                except OSError:
+                    pass
+            raise
         except Exception:
             logger.warning("window transcription failed")
             text = ""
@@ -1696,11 +1710,15 @@ def _get_clone_prompt(
                 # the same audio again cannot help and costs a full ASR load.
                 recognition_found_nothing = reference_asr == "empty"
             else:
+                from services.inference_cancellation import InferenceCancelled
+
                 try:
                     from services.asr_backend import transcribe_reference
 
                     ref_text = transcribe_reference(ref_audio)
                     recognition_found_nothing = not ref_text
+                except InferenceCancelled:
+                    raise
                 except Exception as e:  # noqa: BLE001 — model fallback remains available
                     logger.warning("reference transcript resolution failed: %s", e)
             if ref_text and unresolved_key is not None:
@@ -4380,6 +4398,9 @@ class GPTSoVITSBackend(TTSBackend):
         if speed != 1.0:
             body["speed_factor"] = float(speed)
 
+        from services.inference_cancellation import raise_if_cancelled
+
+        raise_if_cancelled()  # cutting and transcribing a long clip takes a while
         try:
             with open_trusted_endpoint(
                 self._url,
@@ -4408,7 +4429,7 @@ class GPTSoVITSBackend(TTSBackend):
             reason = scrub_text(reason)  # it can name files in the user's folders
             raise RuntimeError(
                 "The GPT-SoVITS server refused the request: "
-                + (" ".join(reason.split())[:300] or "it gave no reason; see its own window or log"))
+                + (" ".join(reason.split())[:300] or "it gave no readable reason; see its own window or log"))
 
         # Parse the WAV response
         import io

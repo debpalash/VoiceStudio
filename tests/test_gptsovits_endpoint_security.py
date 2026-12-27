@@ -578,6 +578,27 @@ def test_a_long_clip_that_is_mostly_silence_is_named_too(posted, tmp_path):
     assert posted == []
 
 
+@pytest.mark.parametrize("recognizer_notices", [True, False])
+def test_a_job_cancelled_while_the_clip_is_transcribed_sends_nothing(
+        posted, tmp_path, monkeypatch, recognizer_notices):
+    from services import asr_backend
+    from services.inference_cancellation import InferenceCancellation, InferenceCancelled
+    from services.tts_backend import GPTSoVITSBackend
+
+    scope = InferenceCancellation()
+
+    def transcribe(_path):
+        scope.cancelled.set()
+        if recognizer_notices:
+            raise InferenceCancelled("stopped")
+        return "hello"
+
+    monkeypatch.setattr(asr_backend, "transcribe_reference", transcribe)
+    with scope.activate(), pytest.raises(InferenceCancelled):
+        GPTSoVITSBackend().generate("Hello", language="en", ref_audio=_voice(tmp_path / "l.wav", 14))
+    assert posted == []
+
+
 def test_a_long_silent_clip_is_never_sent(posted, tmp_path):
     import numpy as np
     import soundfile as sf
@@ -594,7 +615,7 @@ def test_a_long_silent_clip_is_never_sent(posted, tmp_path):
 @pytest.mark.parametrize("answer,shown", [
     (b'{"message": "tts failed", "Exception": "CUDA out of memory"}', "CUDA out of memory"),
     (b'{"message": "text_lang: yue is not supported in version v1"}', "yue is not supported in version v1"),
-    (b"<html>", "gave no reason"),
+    (b"<html>", "gave no readable reason"),
     (b'{"Exception": "no such file: /Users/someone/voices/a.wav"}', "no such file"),
 ])
 def test_the_servers_own_reason_reaches_the_user(monkeypatch, answer, shown):
