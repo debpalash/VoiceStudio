@@ -1,7 +1,7 @@
 """Checksummed, user-triggered installer for the native audio.cpp runtime."""
 from __future__ import annotations
 
-import hashlib
+import http.client
 import logging
 import os
 from pathlib import Path
@@ -11,14 +11,13 @@ import subprocess
 import tarfile
 import tempfile
 import threading
-import urllib.request
 import zipfile
 
 from core.fs_retry import retry_on_lock
 from engines.audiocpp import bootstrap
+from services import pinned_download
 
 logger = logging.getLogger("omnivoice.audiocpp.install")
-_CHUNK = 256 * 1024
 _lock = threading.Lock()
 _job = {"state": "idle", "progress": 0.0, "error": None}
 
@@ -48,7 +47,11 @@ def _runtime_paths() -> tuple[Path | None, Path | None]:
     return server, cli
 
 
-class RuntimeSelfCheckError(RuntimeError):
+class RuntimeInstallError(RuntimeError):
+    """An install failure whose message is written for the user."""
+
+
+class RuntimeSelfCheckError(RuntimeInstallError):
     """The downloaded runtime cannot start on this host."""
 
 
@@ -89,23 +92,23 @@ def status() -> dict:
 
 
 def _download(url: str, destination: Path, digest: str, expected_size: int) -> None:
-    if not url.startswith("https://github.com/"):
-        raise ValueError("audio.cpp downloads require the pinned GitHub release")
-    request = urllib.request.Request(url, headers={"User-Agent": "VoiceStudio"})
-    hasher = hashlib.sha256()
-    received = 0
-    with urllib.request.urlopen(request, timeout=30) as response, destination.open("wb") as out:
-        total = expected_size or int(response.headers.get("Content-Length") or 0)
-        while chunk := response.read(_CHUNK):
-            out.write(chunk)
-            hasher.update(chunk)
-            received += len(chunk)
-            if total:
-                _update(progress=min(received / total, 0.9))
-    if received != expected_size:
-        raise RuntimeError("The audio.cpp runtime download size did not match the release")
-    if hasher.hexdigest() != digest:
-        raise RuntimeError("The audio.cpp runtime checksum did not match the release")
+    try:
+        pinned_download.download(
+            url, str(destination), digest, expected_size,
+            lambda fraction: _update(progress=min(fraction, 0.9)),
+            mirrors=pinned_download.github_mirrors(url),
+        )
+    except (OSError, http.client.HTTPException, RuntimeError, ValueError) as exc:
+        if pinned_download.disk_is_full(exc):
+            raise RuntimeInstallError(
+                "The disk is full. Free some space, then install the audio.cpp runtime again."
+            ) from exc
+        if isinstance(exc, (PermissionError, FileNotFoundError)):
+            raise  # the file on this computer; network errors arrive as URLError
+        raise RuntimeInstallError(
+            "The audio.cpp runtime could not be downloaded from github.com or gh-proxy.com. "
+            "Check your internet connection, VPN or firewall, then try again."
+        ) from exc
 
 
 def _safe_destination(root: Path, name: str) -> Path:
@@ -228,8 +231,8 @@ def start_install(*, wait: bool = False) -> dict:
         try:
             _install()
             _update(state="done", progress=1.0, error=None)
-        except RuntimeSelfCheckError as exc:
-            logger.error("audio.cpp runtime self-check failed: %s", exc)
+        except RuntimeInstallError as exc:
+            logger.error("audio.cpp runtime installation failed: %s", exc)
             _update(state="error", error=str(exc))
         except Exception:
             logger.exception("audio.cpp runtime installation failed")
