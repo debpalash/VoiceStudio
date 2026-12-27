@@ -259,6 +259,8 @@ class AudioCPPSelection:
     device: AudioCPPDevice
     fallback_reason: str | None = None
     verified_vram_gb: float = 0.0
+    #: The devices could not be listed, so this is a stand-in and may improve.
+    provisional: bool = False
 
 
 @dataclass(frozen=True)
@@ -282,6 +284,7 @@ def _cpu_probe_fallback(error: RuntimeError) -> AudioCPPSelection:
             hardware_family="cpu",
         ),
         f"{error}; running on CPU",
+        provisional=True,
     )
 
 

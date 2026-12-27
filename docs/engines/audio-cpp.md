@@ -101,9 +101,10 @@ For a user-managed runtime:
 1. Download the v0.9.7 prebuilt for your platform from
    [audio.cpp releases](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7)
    and extract it. Use the `vulkan-portable` archive on Windows and Linux for broad GPU
-   support; it also runs without a graphics driver, on the CPU (the plain builds
-   need newer processors, and the plain Windows one does not start without a
-   Vulkan driver). Use the CPU archive to never use the GPU, or the matching CUDA
+   support (the plain builds need newer processors). On Windows it also runs
+   without a graphics driver, on the CPU; on Linux, install a Vulkan driver
+   such as Mesa's software one if it crashes at start (see **Docker** above). Use the CPU archive to
+   never use the GPU, or the matching CUDA
    archive on Windows for NVIDIA. A Windows CUDA install needs both the
    `bin-…-cuda…` and matching `cudart-…-cuda…` archives extracted into the
    same directory, as required by upstream. Linux archives do not preserve the

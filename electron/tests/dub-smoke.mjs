@@ -1810,7 +1810,7 @@ try {
           focused: document.activeElement?.outerHTML.slice(0, 160),
           window: [innerWidth, innerHeight],
         };
-      }, id);
+      }, id).catch((failure) => failure.message);
       throw new Error(`${id} was not revealed: ${JSON.stringify(seen)}`, { cause: error });
     });
     const height = await page.evaluate(() =>

@@ -816,6 +816,41 @@ def test_server_spawn_uses_contained_owner(tmp_path, monkeypatch, app_modules):
     backend._proc = None
 
 
+@pytest.mark.parametrize(("later", "restarted"), [("vulkan", True), ("cpu", False), (None, False)])
+def test_a_server_on_a_stand_in_device_moves_to_the_gpu_once_it_answers(
+    monkeypatch, app_modules, later, restarted
+):
+    """A slow first start hides the GPU; speech then begins on the CPU."""
+    bootstrap = app_modules.bootstrap
+    backend = app_modules.audiocpp.AudioCPPBackend()
+    package = backend._package()
+    stand_in = bootstrap._cpu_probe_fallback(RuntimeError("timed out"))
+    found = stand_in if later is None else bootstrap.AudioCPPSelection(
+        bootstrap.AudioCPPDevice(registry=later, backend=later, index=0, name="x", kind="GPU",
+                                 target=later, hardware_family=later))
+    backend._proc = SimpleNamespace(poll=lambda: None)
+    backend._loaded_package, backend._selection = package, stand_in
+    monkeypatch.setattr(backend, "_package", lambda: package)
+    monkeypatch.setattr(backend, "_runtime", lambda: (package, found, {}))
+    stopped = []
+    monkeypatch.setattr(backend, "_terminate_server", lambda: stopped.append(1))
+
+    class Restarting(Exception):
+        pass
+
+    def server_binary():
+        raise Restarting
+
+    monkeypatch.setattr(backend, "_server_binary", server_binary)
+    if restarted:
+        with pytest.raises(Restarting):
+            backend._ensure_loaded()
+    else:
+        backend._ensure_loaded()
+        assert backend._selection is found
+    assert bool(stopped) is restarted
+
+
 def test_generate_timeout_terminates_owned_server(monkeypatch, app_modules):
     backend = app_modules.audiocpp.AudioCPPBackend()
     devices = app_modules.bootstrap.parse_device_list(
