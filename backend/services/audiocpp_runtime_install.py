@@ -79,7 +79,6 @@ _NO_SYSTEM_LIBRARY = re.compile(rb"error while loading shared libraries: ([\w.+-
 #: Windows' own exit codes, as subprocess reports them.
 _DLL_NOT_FOUND = 0xC0000135
 _ILLEGAL_INSTRUCTION = (0xC000001D, -4)
-_PROBE_SECONDS = 20.0
 
 
 def _run_probe(server: Path) -> subprocess.CompletedProcess:
@@ -88,7 +87,7 @@ def _run_probe(server: Path) -> subprocess.CompletedProcess:
     command = [str(server), "--list-devices"]
     process = subprocess.Popen(  # nosec B603 -- checksummed fixed release binary
         command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    deadline = time.monotonic() + _PROBE_SECONDS
+    deadline = time.monotonic() + bootstrap.PROBE_SECONDS
     try:
         while True:
             try:

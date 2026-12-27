@@ -35,6 +35,8 @@ import uuid
 import platform
 import subprocess  # nosec B404 -- fixed argv probes a user-selected executable
 import sys
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -263,6 +265,8 @@ class AudioCPPSelection:
 class _ProbeOutcome:
     devices: tuple[AudioCPPDevice, ...] = ()
     error: str | None = None
+    #: When a slow start may be tried again; other failures stay until a change.
+    retry_at: float | None = None
 
 
 def _cpu_probe_fallback(error: RuntimeError) -> AudioCPPSelection:
@@ -473,6 +477,13 @@ def resolve_server_binary() -> Path:
     )
 
 
+#: The first start can take this long: the system scans a new program, and a GPU
+#: driver may prepare itself (16 seconds on one Mac).
+PROBE_SECONDS = 30
+_PROBE_RETRY_SECONDS = 300
+_probe_lock = threading.Lock()
+
+
 @functools.lru_cache(maxsize=4)
 def _probe_device_outcome(binary: str) -> _ProbeOutcome:
     try:
@@ -482,12 +493,13 @@ def _probe_device_outcome(binary: str) -> _ProbeOutcome:
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=10,
+            timeout=PROBE_SECONDS,
             check=False,
         )
     except subprocess.TimeoutExpired:
         return _ProbeOutcome(
-            error="audiocpp_server device discovery timed out after 10 seconds"
+            error=f"audiocpp_server device discovery timed out after {PROBE_SECONDS} seconds",
+            retry_at=time.monotonic() + _PROBE_RETRY_SECONDS,
         )
     except OSError as exc:
         return _ProbeOutcome(
@@ -511,7 +523,13 @@ def _probe_device_outcome(binary: str) -> _ProbeOutcome:
 
 
 def _probe_devices(binary: str) -> tuple[AudioCPPDevice, ...]:
-    outcome = _probe_device_outcome(binary)
+    # One at a time: several screens ask at once, and each start slows the others.
+    with _probe_lock:
+        outcome = _probe_device_outcome(binary)
+        if outcome.retry_at is not None and time.monotonic() >= outcome.retry_at:
+            # Remembering a timeout would keep the engine off the GPU until a restart.
+            _probe_device_outcome.cache_clear()
+            outcome = _probe_device_outcome(binary)
     if outcome.error:
         raise RuntimeError(outcome.error)
     return outcome.devices

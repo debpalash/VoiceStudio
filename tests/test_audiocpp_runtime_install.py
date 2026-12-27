@@ -375,3 +375,30 @@ def test_install_does_not_retry_errors_that_are_not_locks(monkeypatch, tmp_path)
         installer._install()
 
     assert len(attempts) == 1
+
+
+def test_a_slow_first_start_is_tried_again_instead_of_remembered(monkeypatch, tmp_path):
+    clock, results = [1000.0], [bootstrap.subprocess.TimeoutExpired("x", 1), "ok"]
+    waited = []
+
+    def run(command, **kwargs):
+        waited.append(kwargs["timeout"])
+        result = results.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return bootstrap.subprocess.CompletedProcess(command, 0, result, "")
+
+    monkeypatch.setattr(bootstrap.subprocess, "run", run)
+    monkeypatch.setattr(bootstrap.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(bootstrap, "parse_device_list", lambda text: (text,))
+    bootstrap.invalidate()
+    try:
+        for _ in range(2):  # the second one does not start it again at once
+            with pytest.raises(RuntimeError, match="timed out"):
+                bootstrap._probe_devices("server")
+        clock[0] += 301
+        assert bootstrap._probe_devices("server") == ("ok",)
+        assert bootstrap._probe_devices("server") == ("ok",)
+        assert len(waited) == 2 and min(waited) >= 30
+    finally:
+        bootstrap.invalidate()
