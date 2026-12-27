@@ -367,6 +367,26 @@ def test_a_killed_program_keeps_what_was_recorded_on_the_way(tmp_path, monkeypat
     assert sum(end - start + 1 for start, end in asked) == len(UNSTEADY) - kept
 
 
+def test_bytes_of_a_failed_record_are_reported_with_the_next_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(sd, "_CHECKPOINT_S", 0)
+    kept, saves, real = [], [], sd._save_done
+
+    def save(*args):
+        saves.append(args)
+        return False if len(saves) == 1 else real(*args)
+
+    monkeypatch.setattr(sd, "_save_done", save)
+
+    async def attempt():
+        async with _dropping_client(10**9, []) as client:
+            await segmented_download("https://origin.invalid/m", str(tmp_path / "m.bin"),
+                                     expected_size=len(UNSTEADY), num_connections=1, client=client,
+                                     on_kept=kept.append)
+
+    asyncio.run(attempt())
+    assert sum(kept) == len(UNSTEADY)
+
+
 def test_a_failed_disk_write_is_not_recorded_as_kept(tmp_path, monkeypatch):
     import builtins
 

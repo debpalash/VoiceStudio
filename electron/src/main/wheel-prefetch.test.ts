@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import type { get as httpsGet } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -279,6 +279,35 @@ describe('segmented download (#3411)', () => {
       signal: new AbortController().signal,
     });
     expect(resumed.calls.map((call) => call.start)).toEqual([1_234, 5_000]);
+    expect((await readFile(join(dir, 'w.whl'))).equals(data)).toBe(true);
+  });
+
+  it('stores the rest when the disk takes only part of a write', async () => {
+    const dir = await scratch();
+    const probe = await open(join(dir, 'probe'), 'w');
+    const prototype = Object.getPrototypeOf(probe) as typeof probe;
+    await probe.close();
+    const write = prototype.write as (...args: unknown[]) => Promise<{ bytesWritten: number }>;
+    const short = vi
+      .spyOn(prototype, 'write')
+      .mockImplementation(function (this: unknown, ...args: unknown[]) {
+        const [buffer, offset, length, position] = args as [Buffer, number, number, number];
+        return write.call(this, buffer, offset, Math.min(length, 700), position);
+      } as never);
+    try {
+      await downloadSegmented(join(dir, 'w.whl'), {
+        urls: ['https://example.test/w.whl'],
+        sha256: sha(data),
+        size: data.length,
+        connections: 2,
+        chunkBytes: 5_000,
+        transport: memoryTransport(data).transport,
+        signal: new AbortController().signal,
+      });
+      expect(short).toHaveBeenCalled();
+    } finally {
+      short.mockRestore();
+    }
     expect((await readFile(join(dir, 'w.whl'))).equals(data)).toBe(true);
   });
 

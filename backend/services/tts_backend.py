@@ -4390,8 +4390,8 @@ class GPTSoVITSBackend(TTSBackend):
                 timeout=120,
                 allowed_statuses={400},  # its body says what was wrong
             ) as resp:
-                audio_bytes = resp.read()
                 refused = getattr(resp, "status", 200) == 400
+                audio_bytes = resp.read(65536) if refused else resp.read()
         except Exception as e:
             raise RuntimeError(
                 f"GPT-SoVITS API call failed: {e}. "

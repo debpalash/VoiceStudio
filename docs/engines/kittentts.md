@@ -35,8 +35,12 @@ expr-voice-5-m  expr-voice-5-f
 ```
 
 The app and the speech API refuse any other name with a message that lists
-these eight. The speech API also accepts
-`default` and OpenAI's own voice names (such as `alloy`) and uses the default voice for them; `preset_voice` on `/generate` does not.
+these eight.
+
+The speech API ignores upper and lower case in these names. It also accepts the
+name of a saved voice, `default` and OpenAI's own voice names (such as `alloy`);
+all of those speak in the default voice, because this engine cannot clone.
+`preset_voice` on `/generate` does not accept them.
 
 ## Model selection
 

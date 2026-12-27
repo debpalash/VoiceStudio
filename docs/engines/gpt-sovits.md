@@ -72,7 +72,9 @@ system trusts.
   transcript avoids that.
 - When the server refuses a request, the error shows the reason it gave.
 - The reference path is opened by the GPT-SoVITS server process, not by
-  VoiceStudio, so a remote server needs the clip on its own disk. A clip that
+  VoiceStudio, so a remote server needs the clip on its own disk. A cut clip is a new
+  file in VoiceStudio's temporary folder, which a remote server cannot see:
+  use a recording of 3 to 10 seconds there. A clip that
   ends in silence, or a transcript that does not match it, gives
   near-silent output.
 - Speed control is forwarded as the server's `speed_factor`.

@@ -20,10 +20,10 @@ standard progress reporter and gives accurate downloaded/remaining/speed.
 To keep that path **fast** despite Xet being off, the app runs a built-in
 **multi-connection (segmented) downloader on by default**. It keeps up to eight
 byte ranges in flight, caps each range at 16 MB, and records in a resume manifest
-what has arrived: every two seconds while a range is running, and when it ends or
+what has arrived: about every two seconds while a range receives data, and when it ends or
 its connection drops. The next attempt continues inside an unfinished range, so a
 line too slow or unsteady to carry a whole range between two drops still
-finishes, and closing or killing the app costs about the last two seconds. A
+finishes, and killing the app costs only what arrived after the last record. A
 network or temporary server failure that comes after new recorded bytes does not count towards the install's five attempts, so an
 unstable connection keeps resuming; failures with nothing new still hand over to
 the plain downloader. An origin without range support remains a single stream within the

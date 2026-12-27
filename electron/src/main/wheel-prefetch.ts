@@ -25,16 +25,8 @@
 
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import {
-  mkdir,
-  open,
-  readFile,
-  readdir,
-  rm,
-  stat,
-  statfs,
-  writeFile,
-} from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { get as httpsGet } from 'node:https';
 import type { IncomingMessage } from 'node:http';
 import { join } from 'node:path';
@@ -396,6 +388,21 @@ export async function fileSha256(path: string): Promise<string> {
   });
 }
 
+/** One write may store only part of the buffer (a full disk, a size limit). */
+async function writeFully(handle: FileHandle, buffer: Buffer, position: number): Promise<void> {
+  let written = 0;
+  while (written < buffer.length) {
+    const { bytesWritten } = await handle.write(
+      buffer,
+      written,
+      buffer.length - written,
+      position + written,
+    );
+    if (bytesWritten <= 0) throw new Error('The disk did not take the downloaded data');
+    written += bytesWritten;
+  }
+}
+
 export interface SegmentedDownloadOptions {
   /** Candidate URLs for the same file, tried in order (a mirror, then the origin). */
   urls: readonly string[];
@@ -572,7 +579,7 @@ export async function downloadSegmented(
           for await (const piece of body) {
             const buffer = Buffer.isBuffer(piece) ? piece : Buffer.from(piece);
             if (position + buffer.length > end + 1) throw new Error('Server sent too many bytes');
-            await handle.write(buffer, 0, buffer.length, position);
+            await writeFully(handle, buffer, position);
             position += buffer.length;
             receivedBytes += buffer.length;
             partial.set(index, position - start);

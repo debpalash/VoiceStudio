@@ -350,16 +350,21 @@ async def segmented_download(
             if on_resume:
                 on_resume(sum(end - start + 1 for start, end in done))
             segments = _missing(_plan_segments(size, num_connections), done)
+            unreported = 0
 
             def _keep(start: int, stop: int) -> None:
                 """Record that bytes ``start`` up to ``stop`` are in the file."""
+                nonlocal unreported
                 if stop <= start:
                     return
                 merged = _merge_ranges([*done, (start, stop - 1)])
                 done.clear()
                 done.update(merged)
-                if _save_done(part, size, done) and on_kept:
-                    on_kept(stop - start)
+                unreported += stop - start
+                if _save_done(part, size, done):  # also holds what an earlier failed save left out
+                    kept_now, unreported = unreported, 0
+                    if on_kept:
+                        on_kept(kept_now)
 
             semaphore = asyncio.Semaphore(max(1, num_connections))
 

@@ -43,8 +43,11 @@ against. See [downloading-models.md](../downloading-models.md).
 Seven preset voices are surfaced: `M1` (default), `M3`, `M4`, `M5`, `F3`,
 `F4`, `F5`. The app and the speech API refuse any other name, including the
 SDK's `M2`, `F1` and `F2`, with a message that lists these seven.
-The speech API also accepts
-`default` and OpenAI's own voice names (such as `alloy`) and uses the default voice for them; `preset_voice` on `/generate` does not.
+
+The speech API ignores upper and lower case in these names. It also accepts the
+name of a saved voice, `default` and OpenAI's own voice names (such as `alloy`);
+all of those speak in the default voice, because this engine cannot clone.
+`preset_voice` on `/generate` does not accept them.
 
 In the Clone composer, choose a voice from the searchable **Preset voice** menu.
 The current voice remains selected when you open the menu and press Enter;
