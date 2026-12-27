@@ -91,6 +91,40 @@ def test_long_audio_is_heard_in_pieces_and_silence_is_not(tmp_path, monkeypatch)
         assert backend.transcribe(quiet)["segments"] == []
 
 
+def test_a_cancelled_job_stops_between_pieces_as_a_cancellation(tmp_path, monkeypatch):
+    """Any other error would make callers try the next recognizer."""
+    import threading
+
+    from services import inference_cancellation as ic
+
+    scope = SimpleNamespace(cancelled=threading.Event())
+    monkeypatch.setattr(ic, "current_cancellation", lambda: scope)
+    heard = []
+
+    def hear(_samples):
+        heard.append(1)
+        scope.cancelled.set()
+        return "text"
+
+    monkeypatch.setattr(asr.MoonshineASRBackend, "_load", lambda self: hear)
+    with pytest.raises(ic.InferenceCancelled):
+        asr.MoonshineASRBackend().transcribe(_wav(tmp_path / "long.wav", 70))
+    assert len(heard) == 1
+
+
+def test_a_model_deleted_after_the_check_is_never_fetched(tmp_path, monkeypatch):
+    monkeypatch.setenv("ASR_MODEL_MOONSHINE", "moonshine/tiny")
+    folder = _model_folder(tmp_path)
+    monkeypatch.setattr(asr, "_resolve_model_source", lambda _repo: str(folder))
+    backend = asr.MoonshineASRBackend()
+    assert asr._bind_installed_asr(backend)
+    (folder / "model.safetensors").unlink()
+    monkeypatch.setattr("transformers.AutoProcessor.from_pretrained",
+                        lambda *_a, **_k: pytest.fail("loaded by name"))
+    with pytest.raises(FileNotFoundError, match="no longer complete"):
+        backend.ensure_loaded()
+
+
 def test_an_onnx_setup_of_the_users_own_keeps_working(tmp_path, monkeypatch):
     import importlib.util
 

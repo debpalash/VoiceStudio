@@ -380,6 +380,8 @@ def test_omnivoice_declares_its_load_set_without_strict_mode(catalogue):
 
 def test_the_older_known_weights_key_is_still_read(revisions):
     assert revisions.declared_assets({"known_weights": ["a.safetensors"]}) == ["a.safetensors"]
+    # A file asked for by name is one the engine needs; a pattern may match nothing.
+    assert revisions.declared_assets({"allow_patterns": ["decoder.onnx", "*.json", "llm/"]}) == ["decoder.onnx"]
 
 
 def test_fallback_needs_the_tokenizer_settings_too(revisions, catalogue, cache):

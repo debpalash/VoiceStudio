@@ -285,7 +285,8 @@ until cleanup finishes. Cleanup removes what that download wrote: partial
 Files that were already in the cache before you started (an earlier revision
 or another model's files) are kept, so the model returns to its previous state.
 On Windows, a file still held open is retried for a few seconds before it is
-left in place. Cancelling also clears the failure cooldown, so you can start
+left in place, and nothing is removed while another install writes to the same
+repository. Cancelling also clears the failure cooldown, so you can start
 the download again immediately.
 
 ## Troubleshooting

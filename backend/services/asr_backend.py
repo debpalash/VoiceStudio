@@ -2755,6 +2755,8 @@ class MoonshineASRBackend(ASRBackend):
 
         if folder:
             source, where = folder, {"local_files_only": True}
+        elif getattr(self, "_installed_only", False):
+            raise FileNotFoundError("The installed Moonshine model is no longer complete")
         else:
             source = _local_model_source(_licence_repo(self._model_name) or self._model_name)
             from services.hf_revisions import CURATED_REVISIONS
@@ -2777,14 +2779,12 @@ class MoonshineASRBackend(ASRBackend):
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True) -> dict:
         self.ensure_loaded()
         logger.info("Moonshine transcribing %s (model=%s)", audio_path, self._model_name)
-        from services.inference_cancellation import current_cancellation
+        from services.inference_cancellation import raise_if_cancelled
 
         samples, sr = _load_audio_16k_mono_f32(audio_path)
-        scope = current_cancellation()
         segments, start = [], 0
         for chunk in _split_sherpa_offline_chunks(samples, sr, _MOONSHINE_MAX_CHUNK_S):
-            if scope is not None and scope.cancelled.is_set():
-                raise RuntimeError("Inference request was cancelled")
+            raise_if_cancelled()
             end = start + len(chunk)
             # Under 0.1 s is too short for the model, and it invents a word for
             # digital silence.
@@ -3010,13 +3010,11 @@ class SherpaDictationBackend(ASRBackend):
                 "sherpa-onnx offline decode split %.1fs audio into %d chunks (max=%.0fs)",
                 len(samples) / float(sr), len(chunks), max_chunk_s,
             )
-        from services.inference_cancellation import current_cancellation
+        from services.inference_cancellation import raise_if_cancelled
 
-        scope = current_cancellation()
         parts = []
         for chunk in chunks:
-            if scope is not None and scope.cancelled.is_set():
-                raise RuntimeError("Inference request was cancelled")
+            raise_if_cancelled()
             s = self._rec.create_stream()
             s.accept_waveform(sr, chunk)
             self._rec.decode_stream(s)
