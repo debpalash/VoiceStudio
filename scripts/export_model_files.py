@@ -94,9 +94,11 @@ def main() -> int:
     from services.hf_revisions import CURATED_REVISIONS
     from services.sidecar_install import SPECS
     from services.watermark import AUDIOSEAL_REPO, AUDIOSEAL_REVISION
+    from engines.supertonic3.constants import MODEL_REPO_ID, PINNED_REVISION_SHA
 
     pins = dict(CURATED_REVISIONS)
     pins[AUDIOSEAL_REPO] = AUDIOSEAL_REVISION
+    pins[MODEL_REPO_ID] = PINNED_REVISION_SHA
     for spec in SPECS.values():
         if spec.weights_repo_id and spec.weights_revision:
             pins[spec.weights_repo_id] = spec.weights_revision

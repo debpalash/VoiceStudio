@@ -76,6 +76,32 @@ def repo_cache_dir(repo_id: str, cache_dir: str | None = None) -> str:
                         "models--" + repo_id.replace("/", "--"))
 
 
+def create_cache_pointer(blob_path: str, pointer: str) -> None:
+    """Keep the canonical blob while exposing it from the snapshot tree.
+
+    huggingface_hub's ``new_blob=True`` fallback moves the blob into the
+    snapshot when Windows symlinks are unavailable. The next model load then
+    sees a missing blob and downloads the same multi-gigabyte weight again.
+    NTFS hardlinks preserve both cache paths without doubling disk usage; other
+    filesystems fall back to Hugging Face's copy/symlink path.
+
+    The blob can itself be a relative link into the cache's shared ``blobs/``
+    store, written by another program. Hard-linking that link would copy its
+    relative target into a folder where it leads nowhere, so link the real file.
+    """
+    from huggingface_hub.file_download import _create_symlink
+
+    if os.name == "nt":
+        try:
+            os.link(os.path.realpath(blob_path), pointer)
+            return
+        except FileExistsError:
+            return
+        except OSError:
+            pass
+    _create_symlink(blob_path, pointer, new_blob=False)
+
+
 def _is_dangling_symlink(path: str) -> bool:
     # islink() uses lstat (True even when the target is gone); exists()
     # resolves the link — False for a dangling one. Never raises for a path

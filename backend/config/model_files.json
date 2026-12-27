@@ -999,6 +999,126 @@
    ]
   }
  },
+ "Supertone/supertonic-3": {
+  "revision": "724fb5abbf5502583fb520898d45929e62f02c0b",
+  "files": {
+   "LICENSE": [
+    15007,
+    "1e2cbe6cef94c8cdf3ed1fcebc0f5317ca7ad5a1",
+    "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f"
+   ],
+   "config.json": [
+    174,
+    "19c2e8b0aa701c1017ca22a22cd519354854e4b1",
+    "4099082b107a9d4029849ac76b89eca65e03732660969c2babe5bf308c7357f2"
+   ],
+   "img/Supertonic3_HeroImage.png": [
+    1499338,
+    "7498880b738494d758a6e37b0c730c46ad0f22775c5076cb0e3ad4062ef8e8be",
+    "7498880b738494d758a6e37b0c730c46ad0f22775c5076cb0e3ad4062ef8e8be"
+   ],
+   "img/metrics/model_size_comparison.png": [
+    94546,
+    "c7fcffffdb70b3850f3e3e9552eaf2c263749314f4e39ff9d88e189ce3593322",
+    "c7fcffffdb70b3850f3e3e9552eaf2c263749314f4e39ff9d88e189ce3593322"
+   ],
+   "img/metrics/runtime_cpu_gpu_latency_memory.png": [
+    262397,
+    "a80c0def839ea570b207e06cc1d3d5aa99e58a24dc85b3dda2688b2dd2c79ec0",
+    "a80c0def839ea570b207e06cc1d3d5aa99e58a24dc85b3dda2688b2dd2c79ec0"
+   ],
+   "img/metrics/s3_vs_measured_wer_range_voxcpm2.png": [
+    197548,
+    "b04a427ca1f7a97b6021ba4c518f3318104d2e85023ac0af3373b844021a1db1",
+    "b04a427ca1f7a97b6021ba4c518f3318104d2e85023ac0af3373b844021a1db1"
+   ],
+   "img/metrics/supertonic2_vs_3_comparison.png": [
+    161950,
+    "b40da99bfe032f8ce4713bb18305842a1a9a23b01a9642992721a4172949fb28",
+    "b40da99bfe032f8ce4713bb18305842a1a9a23b01a9642992721a4172949fb28"
+   ],
+   "onnx/duration_predictor.onnx": [
+    3700147,
+    "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db",
+    "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db"
+   ],
+   "onnx/text_encoder.onnx": [
+    36416150,
+    "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff",
+    "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff"
+   ],
+   "onnx/tts.json": [
+    8253,
+    "28575b0793c92607a0f0a292550df9bd17709a79",
+    "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09"
+   ],
+   "onnx/unicode_indexer.json": [
+    277676,
+    "3aaf4d33024aff0be455633c24b3636b3a810150",
+    "9bf7346e43883a81f8645c81224f786d43c5b57f3641f6e7671a7d6c493cb24f"
+   ],
+   "onnx/vector_estimator.onnx": [
+    256534781,
+    "883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c",
+    "883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c"
+   ],
+   "onnx/vocoder.onnx": [
+    101424195,
+    "085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba",
+    "085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba"
+   ],
+   "voice_styles/F1.json": [
+    292046,
+    "421365f307ed1535d8da16845031d0e9fa3e60c5",
+    "bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2"
+   ],
+   "voice_styles/F2.json": [
+    292423,
+    "b09a3a433df8a4856d1d7d64736a56ddf37a4ea3",
+    "7c722c6a72707b1a77f035d67f0d1351ba187738e06f7683e8c72b1df3477fc6"
+   ],
+   "voice_styles/F3.json": [
+    290794,
+    "a366f94c77c4b440404071f1a52bed3ccf83a5ff",
+    "12f6ef2573baa2defa1128069cb59f203e3ab67c92af77b42df8a0e3a2f7c6ab"
+   ],
+   "voice_styles/F4.json": [
+    291808,
+    "39c78a52795320c6101b7eaf984c0e2352fbdc18",
+    "c2fa764c1225a76dfc3e2c73e8aa4f70d9ee48793860eb34c295fff01c2e032b"
+   ],
+   "voice_styles/F5.json": [
+    291479,
+    "06983f8816ad00a8eeb7efd37a33d457587e16f8",
+    "45966e73316415626cf41a7d1c6f3b4c70dbc1ba2bee5c1978ef0ce33244fc8d"
+   ],
+   "voice_styles/M1.json": [
+    291748,
+    "bddfff85a7c4c140c11620bd7005d86681dccdac",
+    "e35604687f5d23694b8e91593a93eec0e4eca6c0b02bb8ed69139ab2ea6b0a5b"
+   ],
+   "voice_styles/M2.json": [
+    292055,
+    "602ff6c4d6d48cdb71c37461f7c175d71fe8b34b",
+    "b76cbf62bac707c710cf0ae5aba5e31eea1a6339a9734bfae33ab98499534a50"
+   ],
+   "voice_styles/M3.json": [
+    290198,
+    "000b60436b77619b933fdc33628ad737595e6794",
+    "ea1ac35ccb91b0d7ecad533a2fbd0eec10c91513d8951e3b25fbba99954e159b"
+   ],
+   "voice_styles/M4.json": [
+    291522,
+    "aae253ae81185fa06a6469c3f1cdff04ed121ddf",
+    "ca8eefad4fcd989c9379032ff3e50738adc547eeb5e221b82593a6d7b3bac303"
+   ],
+   "voice_styles/M5.json": [
+    291469,
+    "0536b252698830f8536c077edcb94e1ce4768ab6",
+    "dd22b92740314321f8ae11c5e87f8dd60d060f15dd3a632b5adf77f471f77af2"
+   ]
+  }
+ },
  "Systran/faster-distil-whisper-large-v3": {
   "revision": "c3058b475261292e64a0412df1d2681c06260fab",
   "files": {

@@ -160,9 +160,11 @@ file downloaded this way must match a SHA-256 fingerprint that ships with the
 app, and lands in the same cache folder; files already there are kept. It
 needs no account and never applies to gated models, to an endpoint you set
 yourself, or with `OMNIVOICE_HF_ENDPOINT_MODE=manual`. Models that are not
-listed still need Hugging Face or its mirror, as do model files an engine
-fetches by itself on first use. Engine installs that bring their own model,
-such as CosyVoice 3 and MOSS-SoundEffect, use the same list. The small AudioSeal model behind the invisible
+listed still need Hugging Face or its mirror. Engine installs that bring their
+own model, such as CosyVoice 3 and MOSS-SoundEffect, use the same list, and so
+do MOSS-TTS 1.5, Supertonic-3 and VoxCPM2 when they get their model on first
+use: once the engine reports that it cannot reach Hugging Face, VoiceStudio
+fetches the files and starts it again. The small AudioSeal model behind the invisible
 watermark is on the list too: it is fetched, from the first of these servers
 that delivers it, when audio is first marked or checked. An `https` endpoint you
 set yourself is asked first for it, then `huggingface.co`.
