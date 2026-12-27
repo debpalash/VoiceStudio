@@ -773,6 +773,7 @@
   "dub": {
     "project_setup": "项目设置",
     "clip_takes": "选择要导出为片段的录音",
+    "clip_unavailable": "所选录音不可用。请重新选择后再导出片段。",
     "clip_latest": "始终使用最新生成的录音",
     "timing_label": "时间匹配",
     "timing_concise": "精简",

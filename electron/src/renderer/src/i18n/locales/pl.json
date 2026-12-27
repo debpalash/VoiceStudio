@@ -773,6 +773,7 @@
   "dub": {
     "project_setup": "Ustawienia projektu",
     "clip_takes": "Wybierz ujęcie do eksportu klipu",
+    "clip_unavailable": "Wybrane nagranie jest niedostępne. Wybierz ponownie, aby wyeksportować klipy.",
     "clip_latest": "Zawsze używaj najnowszego ujęcia",
     "timing_label": "Synchronizacja",
     "timing_concise": "Zwięźle",

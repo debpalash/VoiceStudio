@@ -338,7 +338,7 @@ export function DubTranscriptRow({
               <Menu.Portal>
                 <Menu.Positioner sideOffset={6} align="end" className="z-50">
                   <Menu.Popup className="min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-                    {session.jobId && code && speechReady && (
+                    {session.jobId && code && (speechReady || session.tracks.includes(code)) && (
                       <Menu.Item
                         onClick={() =>
                           setClipCue({

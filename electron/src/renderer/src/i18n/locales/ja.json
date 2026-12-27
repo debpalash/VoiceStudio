@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "プロジェクト設定",
     "clip_takes": "クリップに書き出すテイクを選択",
+    "clip_unavailable": "選択したテイクは利用できません。クリップを書き出すには選び直してください。",
     "clip_latest": "常に最新のテイクを使用",
     "timing_label": "タイミング",
     "timing_concise": "簡潔",

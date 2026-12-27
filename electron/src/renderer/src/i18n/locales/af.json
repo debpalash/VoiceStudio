@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "Projekopstelling",
     "clip_takes": "Kies neem vir klip uitvoer",
+    "clip_unavailable": "Die gekose opname is nie beskikbaar nie. Kies weer om uit te voer.",
     "clip_latest": "Volg nuutste vertoon",
     "timing_label": "Tyd",
     "dismiss_error": "Maak toe",

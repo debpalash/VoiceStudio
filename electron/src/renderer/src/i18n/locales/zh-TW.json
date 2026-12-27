@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "專案設定",
     "clip_takes": "選擇要匯出為片段的錄音",
+    "clip_unavailable": "所選錄音無法使用。請重新選擇後再匯出片段。",
     "clip_latest": "一律使用最新產生的錄音",
     "timing_label": "時間匹配",
     "timing_concise": "精簡",

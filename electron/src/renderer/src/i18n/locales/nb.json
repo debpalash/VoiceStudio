@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "Prosjektoppsett",
     "clip_takes": "Velg opptak for klippeksport",
+    "clip_unavailable": "Det valgte opptaket er ikke tilgjengelig. Velg på nytt for å eksportere.",
     "clip_latest": "Følg siste gjengivelse",
     "timing_label": "Tidspunkt",
     "dismiss_error": "Lukk",

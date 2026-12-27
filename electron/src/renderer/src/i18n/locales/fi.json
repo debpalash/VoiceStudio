@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "Projektin asetukset",
     "clip_takes": "Valitse leikkeen vientiä varten ote",
+    "clip_unavailable": "Valittu otto ei ole saatavilla. Tee uusi valinta ennen vientiä.",
     "clip_latest": "Seuraa viimeisintä renderointia",
     "timing_label": "Ajoitus",
     "dismiss_error": "Ohita",
