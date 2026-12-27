@@ -1038,6 +1038,7 @@
   "dub": {
     "project_setup": "Configuració del projecte",
     "clip_takes": "Escolliu la presa per a l' exportació del clip",
+    "clip_unavailable": "La presa seleccionada no està disponible. Torna a triar per exportar.",
     "clip_latest": "Segueix l' últim render",
     "timing_label": "Temps",
     "dismiss_error": "Descarta",

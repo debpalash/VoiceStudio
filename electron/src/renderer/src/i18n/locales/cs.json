@@ -1045,6 +1045,7 @@
   "dub": {
     "project_setup": "Nastavení projektu",
     "clip_takes": "Výběr snímku pro export klipu",
+    "clip_unavailable": "Vybraná nahrávka není dostupná. Pro export vyberte znovu.",
     "clip_latest": "Sledujte nejnovější render",
     "timing_label": "Časování",
     "dismiss_error": "Zavřít",

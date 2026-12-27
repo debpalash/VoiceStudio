@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Pengaturan proyek",
     "clip_takes": "Pilih rekaman untuk ekspor klip",
+    "clip_unavailable": "Rekaman yang dipilih tidak tersedia. Pilih lagi untuk mengekspor.",
     "clip_latest": "Selalu gunakan rekaman terbaru",
     "timing_label": "Pengaturan waktu",
     "timing_concise": "Ringkas",

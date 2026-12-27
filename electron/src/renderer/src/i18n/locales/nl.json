@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Projectinstellingen",
     "clip_takes": "Opname kiezen voor clipexport",
+    "clip_unavailable": "De gekozen opname is niet beschikbaar. Kies opnieuw om te exporteren.",
     "clip_latest": "Altijd de nieuwste opname gebruiken",
     "timing_label": "Timing",
     "timing_concise": "Bondig",

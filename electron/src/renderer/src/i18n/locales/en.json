@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "Project setup",
     "clip_takes": "Choose take for clip export",
+    "clip_unavailable": "The selected take is unavailable. Choose again to export clips.",
     "clip_latest": "Follow latest render",
     "timing_label": "Timing",
     "dismiss_error": "Dismiss",

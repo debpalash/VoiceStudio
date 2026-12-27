@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "프로젝트 설정",
     "clip_takes": "클립으로 내보낼 테이크 선택",
+    "clip_unavailable": "선택한 테이크를 사용할 수 없습니다. 클립을 내보내려면 다시 선택하세요.",
     "clip_latest": "항상 최신 테이크 사용",
     "timing_label": "타이밍",
     "dismiss_error": "닫기",

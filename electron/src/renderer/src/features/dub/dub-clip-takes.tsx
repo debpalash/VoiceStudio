@@ -11,6 +11,7 @@ import { saveExport } from '@/lib/export-history';
 type ClipTakes = {
   revision: number;
   selected: string | null;
+  selection_unavailable?: boolean;
   takes: string[];
   times: Record<string, number>;
 };
@@ -79,10 +80,15 @@ export function DubClipTakes({
           </p>
         )}
         {list.isPending && <p role="status">{t('common.loading')}</p>}
+        {list.data?.selection_unavailable && (
+          <p role="alert" className="text-sm text-destructive">
+            {t('dub.clip_unavailable')}
+          </p>
+        )}
         {list.data && (
           <div className="divide-y divide-border">
             {[null, ...list.data.takes].map((take) => {
-              const active = list.data.selected === take;
+              const active = !list.data.selection_unavailable && list.data.selected === take;
               const label = take
                 ? new Date(list.data.times[take] * 1000).toLocaleString(i18n.language, {
                     dateStyle: 'short',

@@ -73,3 +73,39 @@ def test_picker_reads_audio_and_rejects_stale_selection(tmp_path, monkeypatch):
     with pytest.raises(HTTPException) as stale:
         router.dub_choose_clip("project", "fr", "a", router.DubClipChoice(revision=1, take=None))
     assert stale.value.status_code == 409
+
+
+def test_invalid_selection_blocks_zip_but_allows_recovery(tmp_path, monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+
+    from api.routers import dub_export as router
+    from services import dub_clip_takes as takes
+
+    job_dir = tmp_path / "project"
+    job_dir.mkdir()
+    job = {"segments_rev": 1, "language_code": "en", "seg_order": ["a"],
+           "segments": [{"id": "a", "start": 0, "end": 1}]}
+    monkeypatch.setattr(router, "DUB_DIR", str(tmp_path))
+    monkeypatch.setattr(router, "_get_job", lambda _: job)
+    source = job_dir / "seg_en_a.wav"
+    source.write_bytes(b"latest")
+    ctx = (str(job_dir), 1, "en", "a")
+    token = "a" * 32
+    takes.record(*ctx, token, str(source))
+    marker = takes.audio(*ctx, token).with_name("selected")
+    for broken, replacement in [(b"truncated", token), (b"\xff", None), (b"b" * 32, token)]:
+        marker.write_bytes(broken)
+        data = router.dub_clip_choices("project", "en", "a")
+        assert data["takes"] == [token]
+        assert data["selection_unavailable"]
+        assert marker.read_bytes() == broken
+        with pytest.raises(HTTPException) as blocked:
+            asyncio.run(router.dub_export_segments_zip("project", "en"))
+        assert blocked.value.status_code == 409
+
+        state = router.dub_choose_clip("project", "en", "a", router.DubClipChoice(
+            revision=1, take=replacement))
+        assert not state["selection_unavailable"]
+        assert state["selected"] == replacement
+        assert takes.selected_audio(*ctx) == (takes.audio(*ctx, token) if replacement else None)

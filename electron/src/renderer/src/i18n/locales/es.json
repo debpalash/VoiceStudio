@@ -766,6 +766,7 @@
   "dub": {
     "project_setup": "Configuración del proyecto",
     "clip_takes": "Elegir una toma para exportar el clip",
+    "clip_unavailable": "La toma seleccionada no está disponible. Vuelve a elegir para exportar los clips.",
     "clip_latest": "Usar siempre la última toma",
     "timing_label": "Sincronización",
     "timing_concise": "Conciso",

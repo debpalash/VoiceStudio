@@ -42,7 +42,16 @@ def _recent(folder: Path) -> list[str]:
 def choices(job_dir: str, revision: int, language: str, cue: str) -> dict:
     folder = _folder(job_dir, revision, language, cue)
     tokens = _recent(folder)
-    return {"takes": tokens, "selected": _selected(folder), "revision": revision,
+    # Keep ZIP export strict. Only the picker can recover from a broken pin
+    # without silently switching the user back to the latest render.
+    try:
+        selected = _selected(folder)
+        unavailable = selected is not None and selected not in tokens
+    except ValueError:
+        selected = None
+        unavailable = True
+    return {"takes": tokens, "selected": selected, "revision": revision,
+            "selection_unavailable": unavailable,
             "times": {t: (folder / (t + ".wav")).stat().st_mtime for t in tokens}}
 
 

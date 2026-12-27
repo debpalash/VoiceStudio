@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Proje ayarları",
     "clip_takes": "Klip olarak dışa aktarılacak kaydı seç",
+    "clip_unavailable": "Seçilen kayıt kullanılamıyor. Dışa aktarmak için yeniden seçin.",
     "clip_latest": "Her zaman son kaydı kullan",
     "timing_label": "Zamanlama",
     "timing_concise": "Kısa",

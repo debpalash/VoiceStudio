@@ -156,3 +156,22 @@ it('gives each take of one line its own name, so a second save cannot replace th
   await waitFor(() => expect(saveExport).toHaveBeenCalledTimes(2));
   expect(saveExport.mock.calls.map((call) => call[1])).toEqual(['a_fr_new.wav', 'a_fr_old.wav']);
 });
+
+it('requires an explicit choice when the saved selection is unavailable', async () => {
+  const takes = { revision: 9, selected: null, takes: ['old'], times: { old: 10 } };
+  request.mockImplementation(async (_path, init) =>
+    init?.method === 'PUT' ? takes : { ...takes, selection_unavailable: true },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DubClipTakes job="project" cue="a" language="fr" close={() => {}} />
+    </QueryClientProvider>,
+  );
+  const latest = await screen.findByRole('button', { name: 'dub.clip_latest' });
+  expect(latest).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('alert')).toHaveTextContent('dub.clip_unavailable');
+  expect(screen.getByRole('button', { name: /common.play/ })).toBeEnabled();
+  fireEvent.click(latest);
+  await waitFor(() => expect(latest).toHaveAttribute('aria-pressed', 'true'));
+  expect(screen.queryByRole('alert')).toBeNull();
+});
