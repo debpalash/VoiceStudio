@@ -181,3 +181,20 @@ def test_a_full_disk_stops_at_once_instead_of_trying_every_source(tmp_path, monk
 def test_only_github_files_get_the_github_proxy():
     assert pd.github_mirrors("https://github.com/a/b") == ("https://gh-proxy.com/https://github.com/a/b",)
     assert pd.github_mirrors("https://pypi.org/a") == ()
+
+
+def test_a_refused_local_file_is_not_hidden_by_a_later_network_error(tmp_path, monkeypatch, caplog):
+    from urllib.error import URLError
+
+    dest = tmp_path / "x.zip"
+
+    def urlopen(request, timeout=None):
+        if "proxy" in request.full_url:
+            raise URLError("blocked")
+        raise PermissionError(errno.EACCES, "denied", "/Users/someone/x.zip")
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    with pytest.raises(PermissionError):
+        pd.download("https://github.test/x.zip", str(dest), "0" * 64, 10, _ignore,
+                    mirrors=("https://proxy.test/x.zip",))
+    assert "someone" not in caplog.text

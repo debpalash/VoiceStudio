@@ -13,6 +13,7 @@ import time
 from collections.abc import Callable
 
 from core.failure import is_disk_full_error
+from core.scrub import scrub_text
 
 logger = logging.getLogger("omnivoice.pinned_download")
 
@@ -123,8 +124,11 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
             except (OSError, http.client.HTTPException) as exc:  # URLError, timeouts, resets
                 if is_disk_full_error(exc):
                     raise
-                failure = exc
-                logger.warning("pinned download: %s stopped: %s", host, exc)
+                # A file this computer refuses may only be scanned right now, so go
+                # on trying, but a later network error must not hide it.
+                if not isinstance(failure, (PermissionError, FileNotFoundError)):
+                    failure = exc
+                logger.warning("pinned download: %s stopped: %s", host, scrub_text(str(exc)))
                 continue
             size = os.path.getsize(dest_path)
             if expected_size is not None and size < expected_size:
