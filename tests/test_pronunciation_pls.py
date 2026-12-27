@@ -180,6 +180,10 @@ def _spoken(lexemes: str, text: str) -> str:
      '<lexeme vs:followed-by="pipe, paint"><grapheme>lead</grapheme><alias>leed</alias></lexeme>'
      '<lexeme vs:followed-by="pipe"><grapheme>lead</grapheme><alias prefer="true">led</alias></lexeme>',
      "lead pipe", "led pipe"),
+    # The same neighbors in another order are the same rule.
+    ('<lexeme vs:followed-by="pipe, paint"><grapheme>lead</grapheme><alias prefer="true">led</alias></lexeme>'
+     '<lexeme vs:followed-by="paint, Pipe"><grapheme>lead</grapheme><alias>leed</alias></lexeme>',
+     "lead pipe", "led pipe"),
     # Without a preference the first one counts, whatever its capitals.
     ('<lexeme><grapheme>Lead</grapheme><alias>led</alias></lexeme>'
      '<lexeme><grapheme>lead</grapheme><alias>leed</alias></lexeme>', "lead", "led"),
@@ -188,30 +192,40 @@ def test_the_right_reading_is_the_one_spoken(lexemes, text, expected):
     assert _spoken(lexemes, text) == expected
 
 
-def test_an_exported_dictionary_comes_back_whole():
-    entries = [
+def _saved_dictionary() -> list[dict]:
+    return [
         {"term": "gif", "replacement": "JH IH1 F", "type": "cmu"},
         {"term": "gif", "replacement": "jiff", "type": "respelling"},
         {"term": "GIF", "replacement": "gee eye eff", "type": "respelling"},
         {"term": "lead", "replacement": "led", "type": "respelling", "followed_by": "pipe"},
         {"term": "lead", "replacement": "leed", "type": "respelling", "followed_by": "pipe"},
+        {"term": "R&D", "replacement": "", "type": "respelling"},
     ]
-    exported = _pls().to_pls(entries, "en")
-    assert _pls().parse_pls(exported)["entries"] == entries
+
+
+def test_an_exported_dictionary_comes_back_whole():
+    exported = _pls().to_pls(_saved_dictionary(), "en")
+    assert _pls().parse_pls(exported)["entries"] == _saved_dictionary()
     # A preference someone adds to the exported file by hand still counts.
     edited = exported.replace("<alias>jiff", '<alias prefer="true">jiff')
-    assert [e["replacement"] for e in _pls().parse_pls(edited)["entries"]] == ["jiff", "led", "leed"]
+    assert [e["replacement"] for e in _pls().parse_pls(edited)["entries"]] == ["jiff", "led", "leed", ""]
 
 
-def test_an_older_export_keeps_phonemes_and_respelling():
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_an_older_export_comes_back_whole(newline):
     """Exports before this change do not name the app that wrote them."""
-    entries = [
-        {"term": "gif", "replacement": "JH IH1 F", "type": "cmu"},
-        {"term": "gif", "replacement": "jiff", "type": "respelling"},
-    ]
-    exported = _pls().to_pls(entries, "en")
-    older = "\n".join(line for line in exported.splitlines() if "<meta" not in line)
-    assert older != exported and _pls().parse_pls(older)["entries"] == entries
+    exported = _pls().to_pls(_saved_dictionary(), "en")
+    older = newline.join(line for line in exported.splitlines() if "<meta" not in line) + newline
+    assert "generator" not in older
+    assert _pls().parse_pls(older)["entries"] == _saved_dictionary()
+
+
+def test_another_apps_lexicon_keeps_one_reading_of_each_kind():
+    lexemes = "".join(
+        f"<lexeme><grapheme>gif</grapheme>{body}</lexeme>" for body in (
+            '<phoneme alphabet="x-cmu">JH IH1 F</phoneme>', "<alias>jiff</alias>", "<alias>later</alias>"))
+    parsed = _pls().parse_pls(f'<lexicon xmlns="{_pls().PLS_NS}" xml:lang="en">{lexemes}</lexicon>')
+    assert [e["replacement"] for e in parsed["entries"]] == ["JH IH1 F", "jiff"]
 
 
 def test_words_are_grouped_exactly_as_the_matcher_compares_them():

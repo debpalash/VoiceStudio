@@ -26,6 +26,7 @@ from services.pronunciation import (
     CMU_TOKEN as CMU_TOKEN,
     IPA_BAD as IPA_BAD,
     canonical_context,
+    normalize_context_phrases,
     format_context_phrases,
     phonemes_ok as phonemes_ok,
 )
@@ -112,6 +113,7 @@ def _preferred_reading(lexeme, default_alphabet: str):
 _SAME_LETTER = str.maketrans({"\u1fd3": "\u0390", "\u1fe3": "\u03b0", "\ufb06": "\ufb05"})
 #: How the app's own exports say so, in PLS's own metadata element.
 _GENERATOR = "VoiceStudio"
+_GENERATOR_LINE = f'  <meta name="generator" content="{_GENERATOR}"/>'
 
 
 def _matcher_key(text: str) -> str:
@@ -136,7 +138,10 @@ def _select(readings: list[tuple[dict, bool]], *, own_export: bool) -> list[dict
     preferred: dict[tuple, int] = {}
     first: dict[tuple, int] = {}
     words = [
-        tuple(_matcher_key(entry.get(part, "")) for part in ("term", "preceded_by", "followed_by"))
+        (_matcher_key(entry["term"]), *(
+            frozenset(_matcher_key(phrase) for phrase in normalize_context_phrases(entry.get(side)))
+            for side in ("preceded_by", "followed_by")
+        ))
         for entry, _ in readings
     ]
     for index, (word, (entry, is_preferred)) in enumerate(zip(words, readings)):
@@ -187,9 +192,6 @@ def parse_pls(text: str) -> dict:
         raise PlsError("The file is not a pronunciation lexicon (no <lexicon> root).")
     default_alphabet = root.get("alphabet") or "ipa"
     readings: list[tuple[dict, bool]] = []
-    own_export = any(
-        meta.get("name") == "generator" and meta.get("content") == _GENERATOR
-        for meta in _children(root, "meta"))
     skipped = 0
     for lexeme in _children(root, "lexeme"):
         graphemes = [_text(g) for g in _children(lexeme, "grapheme") if _text(g)]
@@ -201,7 +203,22 @@ def parse_pls(text: str) -> dict:
         ctx = _lexeme_context(lexeme)
         readings.extend(
             ({"term": g, "replacement": replacement, "type": kind, **ctx}, preferred) for g in graphemes)
-    return {"entries": _select(readings, own_export=own_export), "language": root.get(XML_LANG), "skipped": skipped}
+    language = root.get(XML_LANG)
+    own_export = any(
+        meta.get("name") == "generator" and meta.get("content") == _GENERATOR
+        for meta in _children(root, "meta")
+    ) or _is_older_export(text, [entry for entry, _ in readings], language)
+    return {"entries": _select(readings, own_export=own_export), "language": language, "skipped": skipped}
+
+
+def _is_older_export(text: str, entries: list[dict], language: str | None) -> bool:
+    """Whether the app wrote ``text`` before its exports named it: writing the
+    same entries again gives the same lines, apart from that name."""
+    try:
+        lines = to_pls(entries, language or "").splitlines()
+    except PlsError:
+        return False
+    return [line for line in lines if line != _GENERATOR_LINE] == text.strip().splitlines()
 
 
 def _xml_char(char: str) -> bool:
@@ -229,7 +246,7 @@ def to_pls(entries: Iterable[dict], language: str) -> str:
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<lexicon version="1.0" xmlns="{PLS_NS}"{ns_attr} alphabet="ipa" xml:lang={quoteattr(language)}>',
-        f'  <meta name="generator" content="{_GENERATOR}"/>',
+        _GENERATOR_LINE,
     ]
     for entry in materialized:
         pre = format_context_phrases(entry.get("preceded_by"))
