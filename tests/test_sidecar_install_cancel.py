@@ -129,9 +129,12 @@ def test_a_cancel_is_refused_once_the_finished_install_is_being_saved(engine, mo
     assert (job["state"], job["cancelling"]) == ("succeeded", False)
 
 
-def test_a_complete_install_is_saved_even_if_the_cancel_came_last(engine, monkeypatch):
+@pytest.mark.parametrize("weights", [None, "org/weights"])
+def test_a_complete_install_is_saved_even_if_the_cancel_came_last(engine, monkeypatch, weights):
     """Otherwise the engine reads as installed but is never selected."""
     engine_id, persisted = engine
+    monkeypatch.setitem(si.SPECS, engine_id, replace(si.SPECS[engine_id], weights_repo_id=weights))
+    monkeypatch.setattr(si, "_weights_present", lambda *_a, **_k: True)
     monkeypatch.setattr(si, "_step_verify", lambda *_a: si.cancel_install(engine_id))
     si.start_install(engine_id)
     job = _ended(engine_id)

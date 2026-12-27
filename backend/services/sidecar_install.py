@@ -2271,7 +2271,9 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
         for step_id, fn in step_fns:
             # Once everything is in place, stopping would leave a finished
             # engine that is not selected: save it instead.
-            if step_id != "persist" and not (step_id == "fetch_weights" and not spec.weights_repo_id):
+            complete = step_id == "persist" or (step_id == "fetch_weights" and (
+                not spec.weights_repo_id or _weights_present(spec, complete=True)))
+            if not complete:
                 _check_cancelled(job)
             step = _job_step(job, step_id)
             step["state"] = "running"
