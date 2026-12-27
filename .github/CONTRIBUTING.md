@@ -728,7 +728,7 @@ test-only PR. Docker Hub overview edits still publish through the small
     `astral-sh/python-build-standalone` GitHub Releases (or the regional mirror)
     when the engine needs a version that is not installed; its Python packages
     from PyPI or the user's chosen mirror, and only when that fails and the
-    user set no other index, the engine's hash-pinned list (wheels only) from
+    user set no other index, the engine's hash-pinned list from
     mirrors.aliyun.com (`backend/services/engine_package_locks.py`,
     owner-requested 2026-12-27); the host's PyTorch build from
     `download.pytorch.org` (`cu128` or `cpu`; on Linux AMD hosts, engines with
