@@ -23,6 +23,8 @@ export const engineInstallQuery = (id: string) => ({
       install_allowed?: boolean;
       job: null | {
         state: string;
+        /** The user cancelled it and it has not stopped yet. */
+        cancelling?: boolean;
         disk_space?: { required: number; free: number };
         weights_progress?: { filename: string; downloaded: number; total: number } | null;
         progress?: number;

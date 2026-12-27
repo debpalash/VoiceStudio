@@ -155,9 +155,9 @@ def test_malformed_markup_prefixes_parse_in_linear_time():
 
     for junk in ("<" * 50_000, "{\\" * 50_000, "<i" * 50_000, "{{\\" * 50_000, "<br " * 50_000):
         for webvtt in (False, True):
-            started = time.perf_counter()
+            started = time.thread_time()
             spoken_cue_text(junk, webvtt=webvtt)
-            assert time.perf_counter() - started < 1.0, (junk[:4], webvtt)
+            assert time.thread_time() - started < 1.0, (junk[:4], webvtt)
 
 
 def _export(kind, segments):

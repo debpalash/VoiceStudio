@@ -305,9 +305,9 @@ def test_nested_tags_over_many_paragraphs_plan_in_linear_time():
     import time
 
     text = "[slow]" * 400 + "A\n\n" * 20000
-    start = time.perf_counter()
+    start = time.thread_time()
     spans = plan_spans(text, JoinOptions(paragraph_gap_ms=1))
-    assert time.perf_counter() - start < 3
+    assert time.thread_time() - start < 3
     assert all(s.speed_factor == pytest.approx(0.85) for s in spans)
 
 

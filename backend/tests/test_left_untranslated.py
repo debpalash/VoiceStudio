@@ -32,6 +32,6 @@ def test_a_very_long_copied_line_is_judged_quickly():
 def test_a_very_long_copied_line_is_read_once(line):
     """Each doubling used to take four times as long (#5032)."""
     text = " ".join(line)
-    started = time.perf_counter()
+    started = time.thread_time()
     assert not left_untranslated(text, text, "en", "fr")
-    assert time.perf_counter() - started < 3
+    assert time.thread_time() - started < 3

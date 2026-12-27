@@ -310,9 +310,9 @@ def test_project_lexicon_overlays_db():
 def test_inline_redos_safe():
     import time
     s = "[[" * 5000 + "a" + "]]" * 5000
-    t0 = time.perf_counter()
+    t0 = time.thread_time()
     apply_inline_overrides(s)
-    assert time.perf_counter() - t0 < 0.5
+    assert time.thread_time() - t0 < 0.5
 
 
 # ── #2542: picker names and ISO ids resolve to the same language scope ───────

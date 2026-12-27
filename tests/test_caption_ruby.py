@@ -54,7 +54,7 @@ def test_escaped_annotation_is_dialogue():
 def test_adversarial_annotations_remain_bounded():
     """An upload containing many tags must not cause regex backtracking."""
     parser = _parser()
-    started = time.perf_counter()
+    started = time.thread_time()
     text = "<ruby>base" + "<rtc>" * 20_000 + "</rp>" * 20_000 + "</rtc>" * 20_000 + "</ruby> end"
     assert parser.spoken_cue_text(text) == "base end"
-    assert time.perf_counter() - started < 2.0
+    assert time.thread_time() - started < 2.0

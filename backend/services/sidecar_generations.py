@@ -60,8 +60,10 @@ def cleanup_failed_generation(spec, root: Path):
     shutil.rmtree(checkout.parent)
 
 
-def copy_preserved_checkout(source: Path, destination: Path, root: Path):
-    """Copy managed source and user files without touching the live venv."""
+def copy_preserved_checkout(source: Path, destination: Path, root: Path, before_each=lambda: None):
+    """Copy managed source and user files without touching the live venv.
+
+    *before_each* runs before every file; it may raise to stop the copy."""
     if source.is_symlink() or not source.resolve().is_relative_to(root.resolve()):
         raise ValueError("The existing checkout must be inside its managed root")
     source_root = source.resolve()
@@ -77,4 +79,9 @@ def copy_preserved_checkout(source: Path, destination: Path, root: Path):
     def ignore(directory, names):
         return {name for name in names if Path(directory) == source and
                 name in {".venv", ".voicestudio_install_complete"}}
-    shutil.copytree(source, destination, symlinks=True, ignore=ignore)
+
+    def copy(src, dst, *, follow_symlinks=True):
+        before_each()
+        return shutil.copy2(src, dst, follow_symlinks=follow_symlinks)
+
+    shutil.copytree(source, destination, symlinks=True, ignore=ignore, copy_function=copy)

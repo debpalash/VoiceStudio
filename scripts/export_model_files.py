@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from services.modelscope_source import FILES_PATH, file_url, is_optional  # noqa: E402
+from services.modelscope_source import FILES_PATH, file_url, is_optional, repo_name, trivial  # noqa: E402
 
 _SMALL = 40 * 1024 * 1024
 
@@ -54,7 +54,7 @@ def compare(repo: str, revision: str) -> "dict | str":
             return "needs accepted terms on Hugging Face"
         hub = _hub_files(repo, revision)
         listing = json.loads(_get(
-            f"https://modelscope.cn/api/v1/models/{repo}/repo/files?Recursive=true&Revision=master"))
+            f"https://modelscope.cn/api/v1/models/{repo_name(repo)}/repo/files?Recursive=true&Revision=master"))
     except urllib.error.HTTPError as exc:
         return f"HTTP {exc.code} from {urllib.parse.urlsplit(exc.url).hostname}"
     if len(hub) >= 1000:
@@ -65,6 +65,11 @@ def compare(repo: str, revision: str) -> "dict | str":
         path, size, lfs = item["path"], item["size"], item.get("lfs")
         copy, problem = copies.get(path), None
         sha256 = lfs["oid"] if lfs else None
+        if size <= 3 and not lfs:
+            sha256 = hashlib.sha256(_get(f"https://huggingface.co/{repo}/resolve/{revision}/{path}")).hexdigest()
+            if trivial(sha256) is not None:  # the app writes it itself
+                files[path] = [size, item["oid"], sha256]
+                continue
         if copy is None or copy["Size"] != size:
             problem = "is missing" if copy is None else "has another size"
         elif size > _SMALL:

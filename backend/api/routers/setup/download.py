@@ -462,8 +462,9 @@ def _modelscope_snapshot(repo_id: str, revision: str, files: list, *, cancel_id:
                          on_bytes, on_resume) -> str:
     """The same cache folder a Hugging Face download makes, filled from ModelScope.
 
-    Blob names come from the committed file list, so ranges the segmented
-    downloader already fetched from Hugging Face are kept.
+    Blob names come from the committed file list, so finished files and ranges
+    the segmented downloader left there are used. (Its partial files are gone
+    once the plain Hugging Face downloader took over from it.)
     """
     from huggingface_hub import constants as _C
     from huggingface_hub.file_download import repo_folder_name

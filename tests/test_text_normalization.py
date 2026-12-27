@@ -678,9 +678,9 @@ def test_many_unmatched_openers_stay_fast_and_untouched():
     import time
     from services.text_normalization import _strip_markdown_emphasis
     raw = "**a " * 25000
-    start = time.perf_counter()
+    start = time.thread_time()
     assert _strip_markdown_emphasis(raw) == raw
-    assert time.perf_counter() - start < 10
+    assert time.thread_time() - start < 10
 
 
 def test_many_matched_pairs_stay_fast():
@@ -689,9 +689,9 @@ def test_many_matched_pairs_stay_fast():
     import time
     from services.text_normalization import _strip_markdown_emphasis
     raw = "**a** " * 300000
-    start = time.perf_counter()
+    start = time.thread_time()
     assert _strip_markdown_emphasis(raw) == "a " * 300000
-    assert time.perf_counter() - start < 10
+    assert time.thread_time() - start < 10
 
 
 @pytest.mark.parametrize("raw", ["__**__**" * 25000, "[pause 300ms] x " * 20000])
@@ -700,9 +700,9 @@ def test_long_runs_and_many_controls_stay_fast(raw):
     pass; per-token run rescans and per-span replaces were quadratic (#3205)."""
     import time
     from services.text_normalization import _strip_markdown_emphasis
-    start = time.perf_counter()
+    start = time.thread_time()
     _strip_markdown_emphasis(raw)
-    assert time.perf_counter() - start < 10
+    assert time.thread_time() - start < 10
 
 
 def test_long_run_of_three_digit_numbers_stays_fast():
@@ -710,9 +710,9 @@ def test_long_run_of_three_digit_numbers_stays_fast():
     this text took over 20 s. The 10 s bound only trips on quadratic blowup."""
     import time
     raw = "123 " * 25000
-    start = time.perf_counter()
+    start = time.thread_time()
     assert normalize_text(raw, "English").split(" one ")[0] == "one hundred and twenty-three"
-    assert time.perf_counter() - start < 10
+    assert time.thread_time() - start < 10
 
 
 def test_space_group_ends_at_the_last_000_of_a_longer_run():

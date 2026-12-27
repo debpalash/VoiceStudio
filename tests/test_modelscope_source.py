@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from services import endpoint_race, hf_revisions, modelscope_source as ms, watermark
+from services import endpoint_race, hf_revisions, modelscope_source as ms, segmented_download, watermark
 from test_download_install_integrity import _install, install_origin  # noqa: F401
 from test_download_blob_integrity import CONTENT, GIT_BLOB_OID
 
@@ -123,9 +123,16 @@ def test_progress_counts_the_kept_half_of_a_file(blocked, monkeypatch):
                         lambda *a, **k: totals.append(k.get("total_bytes")) or start(*a, **k))
     blobs = blocked.repo_dir / "blobs"
     blobs.mkdir(parents=True)
-    (blobs / f"{GIT_BLOB_OID}.part").write_bytes(b"x" * len(CONTENT))
+    part = blobs / f"{GIT_BLOB_OID}.part"
+    part.write_bytes(CONTENT[:16] + b"x" * (len(CONTENT) - 16))
+    segmented_download._save_done(str(part), len(CONTENT), {(0, 15)})
+    credited = []
+    monkeypatch.setattr(blocked.download.download_aggregator, "reset_bytes",
+                        lambda _repo, _file, kept, **_k: credited.append(kept))
     _install(blocked)
+    assert credited == [16]
     assert totals[-1] == len(CONTENT)
+    assert (0, 15) not in blocked.gets and blocked.gets
 
 
 def test_damaged_files_from_the_mirror_end_the_install(blocked, monkeypatch):
@@ -216,3 +223,12 @@ def test_the_committed_list_matches_the_pinned_revisions():
         for path, (size, etag, sha256) in entry["files"].items():
             assert size >= 0 and len(etag) in (40, 64) and len(sha256) == 64
             assert not path.startswith("/") and ".." not in path.split("/")
+
+
+def test_a_cancel_also_stops_before_a_file_written_from_its_hash(tmp_path):
+    body = b"{}"
+    digest = hashlib.sha256(body).hexdigest()
+    with pytest.raises(segmented_download.DownloadCancelled):
+        ms.fetch("a/b", [ms.ModelFile("config.json", 2, digest, digest)],
+                 lambda f: str(tmp_path / f.path), cancelled=lambda: True)
+    assert not list(tmp_path.iterdir())

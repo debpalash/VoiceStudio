@@ -229,6 +229,101 @@
    ]
   }
  },
+ "FunAudioLLM/Fun-CosyVoice3-0.5B-2512": {
+  "revision": "29e01c4e8d000f4bcd70751be16fa94bf3d85a18",
+  "files": {
+   "CosyVoice-BlankEN/config.json": [
+    659,
+    "463b055262b6c66c4629a74a4b300bfe2ed31d3c",
+    "168aa1bd401abc3bc262ba15ba4e499627a8b4e006e9d050b47c22de20660185"
+   ],
+   "CosyVoice-BlankEN/generation_config.json": [
+    242,
+    "dfc11073787daf1b0f9c0f1499487ab5f4c93738",
+    "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6"
+   ],
+   "CosyVoice-BlankEN/merges.txt": [
+    1402109,
+    "90d3d82d027eadcc6a5e77c38eb82d43fc51b53b",
+    "ac8ff86a72bee70828fbc1119bc4398c6f3a9a6e490d7b0dbe917be025478bd0"
+   ],
+   "CosyVoice-BlankEN/model.safetensors": [
+    988097824,
+    "130282af0dfa9fe5840737cc49a0d339d06075f83c5a315c3372c9a0740d0b96",
+    "130282af0dfa9fe5840737cc49a0d339d06075f83c5a315c3372c9a0740d0b96"
+   ],
+   "CosyVoice-BlankEN/tokenizer_config.json": [
+    1287,
+    "ff55d7b9eb1384e5d4d7e75dc0f564c1a8833d6e",
+    "482bd979881423375ca5414e4e0d94cd7c5349dbb17fffd46b4d36d71e62a1bc"
+   ],
+   "CosyVoice-BlankEN/vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   ],
+   "asset/dingding.png": [
+    122824,
+    "7f04815e2e676d31b089af6fa270135f3214f2193d5e0ad98b491d007d48f1c6",
+    "7f04815e2e676d31b089af6fa270135f3214f2193d5e0ad98b491d007d48f1c6"
+   ],
+   "campplus.onnx": [
+    28303423,
+    "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73",
+    "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73"
+   ],
+   "config.json": [
+    2,
+    "9e26dfeeb6e641a33dae4961196235bdb965b21b",
+    "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+   ],
+   "configuration.json": [
+    47,
+    "5e812fae901c12933ac69ebf3eb79d0eb49bbab4",
+    "c502b6328c67638b401df8dd05de89e9e8d1cff9cd0ada10dfbdbe13556c20de"
+   ],
+   "cosyvoice3.yaml": [
+    6934,
+    "2eda7e5007d99f6b17fbe7bd751cf54e3cde29ea",
+    "f5a6b2c6f05139d0f18861a1fe506f751e787026b77c05f7e8fef9f8a4405965"
+   ],
+   "flow.decoder.estimator.fp32.onnx": [
+    1326216933,
+    "9b51b9533a55937762b262bf2cf9c6220ce40760f76d6532cb16a6a6d84059a8",
+    "9b51b9533a55937762b262bf2cf9c6220ce40760f76d6532cb16a6a6d84059a8"
+   ],
+   "flow.pt": [
+    1329116148,
+    "a6fab32a7825e5b0bc855ddd948f8db9370b0a786fbc249caa4595e95b608e4b",
+    "a6fab32a7825e5b0bc855ddd948f8db9370b0a786fbc249caa4595e95b608e4b"
+   ],
+   "hift.pt": [
+    83202622,
+    "b279d7641eb97ae55b3b540cfba4f953c26492a2df758328a89a4d007ab87a65",
+    "b279d7641eb97ae55b3b540cfba4f953c26492a2df758328a89a4d007ab87a65"
+   ],
+   "llm.pt": [
+    2024669519,
+    "69f43bd545131c30e98947fb360ea8b4dc9916d8e83dded7757c7ea4f5a24970",
+    "69f43bd545131c30e98947fb360ea8b4dc9916d8e83dded7757c7ea4f5a24970"
+   ],
+   "llm.rl.pt": [
+    2024682701,
+    "74d34b01a80c7154670ae75ac372d1b1712c78bceae9f467eb9f1f6f61ec764f",
+    "74d34b01a80c7154670ae75ac372d1b1712c78bceae9f467eb9f1f6f61ec764f"
+   ],
+   "speech_tokenizer_v3.batch.onnx": [
+    969451579,
+    "b156b8a7bbff436585e153f4637b9a368009005ac66efa108a6c8bfb34e5ee43",
+    "b156b8a7bbff436585e153f4637b9a368009005ac66efa108a6c8bfb34e5ee43"
+   ],
+   "speech_tokenizer_v3.onnx": [
+    969451503,
+    "23236a74175dbdda47afc66dbadd5bcb41303c467a57c261cb8539ad9db9208d",
+    "23236a74175dbdda47afc66dbadd5bcb41303c467a57c261cb8539ad9db9208d"
+   ]
+  }
+ },
  "KBLab/kb-whisper-medium": {
   "revision": "0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
   "files": {
@@ -496,6 +591,346 @@
     3278902,
     "40ad2638952b77b7b2f30127e2608e169fc69dd256b53bd8aaa3409a33193c42",
     "40ad2638952b77b7b2f30127e2608e169fc69dd256b53bd8aaa3409a33193c42"
+   ]
+  }
+ },
+ "OpenMOSS-Team/MOSS-Audio-Tokenizer": {
+  "revision": "3cd226ba2947efa357ef453bcad111b6eafba782",
+  "files": {
+   "README.md": [
+    10778,
+    "9c7fd4615e79e32fa82deb5b66aa44b641252f50",
+    "795c97ec27b38994d4bee033dc3f6f0ad56763510deec3e04a5c1de385139223"
+   ],
+   "__init__.py": [
+    52,
+    "be87d805388ff76659c35e7273e8c3687b55eeff",
+    "ed0b4910a5e53b1dfc3234cfcf96e2c6890d339f9134a3dfed8481d01b3768fd"
+   ],
+   "config.json": [
+    6601,
+    "7683ae6ce1697e4ce5894de857a28d08df79ef59",
+    "0f669e288d39c9c0ffae4e39babe5167b57e89d3132f0785655d1096a8da8e45"
+   ],
+   "configuration_moss_audio_tokenizer.py": [
+    12933,
+    "d82791b43f5cb87256a810b8ee718c2ba4b685fa",
+    "349b7ff7e1b3f160f9c80df9a0311672b326b8b73e90459122fb39e6878962bf"
+   ],
+   "images/arch.png": [
+    214969,
+    "6a7108429fc230ead608a22837a27615aae3458f86e5e47d12fd3bd5d95c7058",
+    "6a7108429fc230ead608a22837a27615aae3458f86e5e47d12fd3bd5d95c7058"
+   ],
+   "images/pesq-nb.png": [
+    743304,
+    "107c2f8fb91247264497b50f0bb42f34390ce4593eed28ce4dfea47b88a36797",
+    "107c2f8fb91247264497b50f0bb42f34390ce4593eed28ce4dfea47b88a36797"
+   ],
+   "images/pesq-wb.png": [
+    511823,
+    "ae7b264b13e8570c292d8843ce83fcf21e96360e2900c8e19a8ff837be3c90fd",
+    "ae7b264b13e8570c292d8843ce83fcf21e96360e2900c8e19a8ff837be3c90fd"
+   ],
+   "images/sim.png": [
+    492914,
+    "79c6340a32e1229ab89fdc71447aa0addf91f146d250b1c3416707c5aacee75d",
+    "79c6340a32e1229ab89fdc71447aa0addf91f146d250b1c3416707c5aacee75d"
+   ],
+   "images/stoi.png": [
+    440051,
+    "86d2a427d213fbd8913052d0d16e87c2384a6643f26458314c8771b95eab89c4",
+    "86d2a427d213fbd8913052d0d16e87c2384a6643f26458314c8771b95eab89c4"
+   ],
+   "model-00001-of-00002.safetensors": [
+    4998259168,
+    "037f441ed30a0ab59f6049de83b824a1b3bd6feb7dbd46c3fbca41fc2f649f28",
+    "037f441ed30a0ab59f6049de83b824a1b3bd6feb7dbd46c3fbca41fc2f649f28"
+   ],
+   "model-00002-of-00002.safetensors": [
+    2100202560,
+    "a187d73d2cda1c2d0676586d9d03c09c0a5813450266af32029c871493fc9582",
+    "a187d73d2cda1c2d0676586d9d03c09c0a5813450266af32029c871493fc9582"
+   ],
+   "model.safetensors.index.json": [
+    148113,
+    "f29f2656102e41040db3d3e5223464249891b44e",
+    "e107e83fee64adc3ccdb993975290cecb00fcf7d72cdaa388011abad16bcc82d"
+   ],
+   "modeling_moss_audio_tokenizer.py": [
+    70906,
+    "2956a4b4482433ad3face7f6ee7eb176891a449a",
+    "65cae7744845f1b8ac65957e918cea508efe331a38e87b882b7530b6c8d7caa5"
+   ]
+  }
+ },
+ "OpenMOSS-Team/MOSS-SoundEffect-v2.0": {
+  "revision": "e35df4d82fbe87fcd5d14e5d100e349c0c3c076d",
+  "files": {
+   "model_index.json": [
+    504,
+    "936d7fb5d4e492b6ac64bcce94c33fbfd3a56978",
+    "28ed3d19217bf774394bd5992d1a6dfd1ffab2863117423c3fe4945dadabb3be"
+   ],
+   "scheduler/scheduler_config.json": [
+    134,
+    "63d930b308ad1b05dd71b91a747d7f87ff903a11",
+    "060d9ee9ea73310ff1a47e589a5e37d3e03d99711a6277646b3f679030606977"
+   ],
+   "text_encoder/config.json": [
+    726,
+    "044a86ecf7cb32238f3fae4184e55d354787edec",
+    "1ddb5b89ebc90dcb417a45c213d818577e65976454d29385c8f6140771d95197"
+   ],
+   "text_encoder/generation_config.json": [
+    239,
+    "20a8a9156fc8c3f25295ca067f61fdf120d517c5",
+    "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2"
+   ],
+   "text_encoder/model-00001-of-00002.safetensors": [
+    3441185608,
+    "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5",
+    "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5"
+   ],
+   "text_encoder/model-00002-of-00002.safetensors": [
+    622329984,
+    "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9",
+    "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9"
+   ],
+   "text_encoder/model.safetensors.index.json": [
+    25605,
+    "986d7db875b47d21f68530f6baac038f1b297b39",
+    "0d660e94b165eb912669a5249dff44b83188c4777a07ddb9611fb78d91b0578d"
+   ],
+   "tokenizer/merges.txt": [
+    1671853,
+    "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+    "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+   ],
+   "tokenizer/tokenizer.json": [
+    11422654,
+    "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+   ],
+   "tokenizer/tokenizer_config.json": [
+    9732,
+    "417d038a63fa3de29cfde265caedae14d1a58d92",
+    "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+   ],
+   "tokenizer/vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   ],
+   "transformer/config.json": [
+    311,
+    "8828d73f1202f94ef006db4655a6340659147f6e",
+    "168ed701ba50c85d15a4a052a29038b81a8dbde0590cda3c5672b3cb1a263906"
+   ],
+   "transformer/diffusion_pytorch_model.safetensors": [
+    5664274560,
+    "bda86e4d6730ff47cea47851d219880191e9d21d4d264b21a6ffe7cb2db9dfb0",
+    "bda86e4d6730ff47cea47851d219880191e9d21d4d264b21a6ffe7cb2db9dfb0"
+   ],
+   "vae/config.json": [
+    169,
+    "cb812e0f17f290b47131f3c6fb49d3e7af57d636",
+    "92cdfc4c26b7f88efc15316e70faa6c53695f933ebaf1300c636b040d8e69d04"
+   ],
+   "vae/vae_128d_48k.pth": [
+    1486465965,
+    "07e6139ff33bd21ba8a7a7f40ed24aab13ac0d100cd686f8a9f3e03dc5251cb1",
+    "07e6139ff33bd21ba8a7a7f40ed24aab13ac0d100cd686f8a9f3e03dc5251cb1"
+   ]
+  }
+ },
+ "OpenMOSS-Team/MOSS-TTS-Nano-100M": {
+  "revision": "44502f80dbf9743528fa921cc544d662c685ebec",
+  "files": {
+   "__init__.py": [
+    800,
+    "d1a2dbc993c113fe412ffa450c5f6746a44fbbc9",
+    "1e297cb29e5780863a21415c8f5c61aad9aebaae807bae20a9a94492249495cb"
+   ],
+   "assets/images/OpenMOSS_Logo.png": [
+    31912,
+    "1693063e8714371ed4b04046d49173d120ce8c42d29168dd148afc555cb919d3",
+    "1693063e8714371ed4b04046d49173d120ce8c42d29168dd148afc555cb919d3"
+   ],
+   "assets/images/arch_moss_audio_tokenizer_nano.png": [
+    173786,
+    "2975096ead35b386724868a86a79de46a044eea2cbb815fb75b16f8ac9511db4",
+    "2975096ead35b386724868a86a79de46a044eea2cbb815fb75b16f8ac9511db4"
+   ],
+   "assets/images/concept.png": [
+    2233281,
+    "18c079211d63da4e3bc622d49c72ecb96d0f5f078fc912fb5f29065cd4ad3a5f",
+    "18c079211d63da4e3bc622d49c72ecb96d0f5f078fc912fb5f29065cd4ad3a5f"
+   ],
+   "assets/images/mosi-logo.png": [
+    25248,
+    "d83a75af3f1822ea51f8c5ee07df5de580d7edc734924a4ca706b1856878fcfe",
+    "d83a75af3f1822ea51f8c5ee07df5de580d7edc734924a4ca706b1856878fcfe"
+   ],
+   "assets/images/wechat.jpg": [
+    11066,
+    "d14f8415797dbf747bf2236eb6a5f7d3ece7d5b6ba26f090b05f2e59e4a8b8bd",
+    "d14f8415797dbf747bf2236eb6a5f7d3ece7d5b6ba26f090b05f2e59e4a8b8bd"
+   ],
+   "config.json": [
+    5210,
+    "4404cf3df25cd71a3ac700142d4e87822f4a92e1",
+    "ba36b08c80d4ae0805a2bab32b6ac90ec0d1815d01d3854ba42811db1d5bde99"
+   ],
+   "configuration_moss_tts_nano.py": [
+    5033,
+    "11bddc1ae3321d521dead62f459234a0a39d860a",
+    "6f77da729d829e57f08872fcee10e05bb4358305cb175747650d8d05f23c1020"
+   ],
+   "gpt2_decoder.py": [
+    26647,
+    "091ab40301b158a22eee797b04af19bb86a47f52",
+    "cee01966c5eeeb8f84b83c7a197615b2d7fa876118992dae8a8f851688d868d7"
+   ],
+   "modeling_moss_tts_nano.py": [
+    110984,
+    "b9db358fbe00d0795db5561536d00f2180149121",
+    "b68ffef1173eb39625dc9321f4ca4bfb7644dff54463e08df348e045b8cb5e04"
+   ],
+   "prompting.py": [
+    2727,
+    "12f7855e1da446a91cc2584b5e95203598536dc0",
+    "24c1675e08071fc4b70fbc8f531c5f073234b029c55f3f6a8590891c2cb5f583"
+   ],
+   "pytorch_model.bin": [
+    234693095,
+    "24003f2f11ac8a2cbf70514db2d8f1c02fb451aa6b3c0bffc9da09f31cd7caa5",
+    "24003f2f11ac8a2cbf70514db2d8f1c02fb451aa6b3c0bffc9da09f31cd7caa5"
+   ],
+   "special_tokens_map.json": [
+    552,
+    "a782b2f1cdab4d0bacb2dc0f85d02c4b1e31f0bd",
+    "358c249e2fb29060c6b73157d428853b0c48710deffc8ee670ab1013880946c9"
+   ],
+   "tokenization_moss_tts_nano.py": [
+    3558,
+    "d0a5e1e1201934f9c71595eab33238b8b2307295",
+    "22872a5cf91aaefcd93b2563a7c9f01996ec4c8da8f1efd670cbe4710474a6cd"
+   ],
+   "tokenizer.model": [
+    470897,
+    "c353ee1479b536bf414c1b247f5542b6607fb8ae91320e5af1781fee200fddff",
+    "c353ee1479b536bf414c1b247f5542b6607fb8ae91320e5af1781fee200fddff"
+   ],
+   "tokenizer_config.json": [
+    1140,
+    "38fef7d518a51e58b1294c857049a15197a77457",
+    "2e00db82fd2ba8020e7263a25f31bb8ec6c5cefbfe0b5e0bbd4723ae874d1be1"
+   ]
+  }
+ },
+ "OpenMOSS-Team/MOSS-TTS-v1.5": {
+  "revision": "cdd3b911b1585e3f2dbc7775ef10f9926f58850a",
+  "files": {
+   "__init__.py": [
+    0,
+    "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   ],
+   "added_tokens.json": [
+    704,
+    "82da7c72d0a900d520bfe3ef5e2b3bb95bf87f6d",
+    "9dfb40d3a3f8654c8af17771d767a494e973b9a33d5c3aeffa1b21f77db8e6d3"
+   ],
+   "chat_template.jinja": [
+    352,
+    "92909f8edadc3842c289ccfd7cd5de6a9ac655e4",
+    "894e3ace884e212ae34e1f46063686e7ebcc8b2fa0153af4579dfa5685f63184"
+   ],
+   "config.json": [
+    2275,
+    "ddfae7149e06a804f5afbcae068fa77ac4ed103e",
+    "214fc997d98f51ab57925a5939afc6280e76044198b664221622e70d098ed06e"
+   ],
+   "configuration_moss_tts.py": [
+    5584,
+    "f7e91c65f7f30c35d309b4ebc50453cf5c89eebf",
+    "257842f2fa90124307408f36d55b74e135ee32b7afacbe30280964f7feb329d1"
+   ],
+   "inference_utils.py": [
+    5092,
+    "b2175d852af5469e3e9dd7688b2c8798d1a1cea8",
+    "12cdf3260114e44c8cba816782f743779ab621e0ba4047e59a3f3579cfcb0e26"
+   ],
+   "merges.txt": [
+    1671853,
+    "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+    "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+   ],
+   "model-00001-of-00004.safetensors": [
+    4932667368,
+    "749b82d07cebea77dd15af365e2efeb1dc0dd54537f7010795fdf42f520743a9",
+    "749b82d07cebea77dd15af365e2efeb1dc0dd54537f7010795fdf42f520743a9"
+   ],
+   "model-00002-of-00004.safetensors": [
+    4915961640,
+    "4d891c8adb8bf9c135e8a44cd9f003f1dbf8b09278ced48d5af1fe7d989efb39",
+    "4d891c8adb8bf9c135e8a44cd9f003f1dbf8b09278ced48d5af1fe7d989efb39"
+   ],
+   "model-00003-of-00004.safetensors": [
+    4983069760,
+    "111013e05174e67748443eafdd4d64c051292d0e5fce2cac23a16988b661eea1",
+    "111013e05174e67748443eafdd4d64c051292d0e5fce2cac23a16988b661eea1"
+   ],
+   "model-00004-of-00004.safetensors": [
+    2148040304,
+    "951ee88cf85996ee5c39441ace6e50f52894adad5da42ad2314b9a9db7f940b8",
+    "951ee88cf85996ee5c39441ace6e50f52894adad5da42ad2314b9a9db7f940b8"
+   ],
+   "model.safetensors.index.json": [
+    40416,
+    "ae07ffbcefc80e9f53c0c1d786836dbc295c1f6e",
+    "021ef3f74a92ee33fc076dde096d4fa9b7b45c34c9bdbfe730bf79368ac86bb2"
+   ],
+   "modeling_moss_tts.py": [
+    25330,
+    "b3941bc66dd2b46ee695825c50d034dd22285dc3",
+    "360ceee27c67831d820ff5324f8687f4408db1a91aef53683934544879aa90ca"
+   ],
+   "processing_moss_tts.py": [
+    35531,
+    "a84f65c9757729479d750e8e7729c2995d204d1e",
+    "e591ff156e8fadcae34db5613a2221fab7ec5d814bfc0ec001e8ec4ef2782425"
+   ],
+   "processor_config.json": [
+    145,
+    "b5df3b949f047d5949fafa7d42b9cf8693fcbb94",
+    "6821d4805f10fb8b5cc743c021215097e03f1a25f7c220dfc4fb0d62b5dc97e0"
+   ],
+   "special_tokens_map.json": [
+    631,
+    "f1e356a4bfa4ead1419a3116957555c1cbfeb26a",
+    "55cbd0665670e196ce105db3f0d787e5eb35bce235fcb2bd50acbdd60c1e39c6"
+   ],
+   "tokenizer.json": [
+    11422691,
+    "cb3c8fa82993d515469c2800cc455bff4aaa3c4fed9da1f2b0c0668c304f335a",
+    "cb3c8fa82993d515469c2800cc455bff4aaa3c4fed9da1f2b0c0668c304f335a"
+   ],
+   "tokenizer_config.json": [
+    5501,
+    "c75c008749bc999e4749eafb407512f428b01acc",
+    "87b1f37a4a73e4c4b61637a1446763e8bdea274347f0418cd5c68ead488c8ea4"
+   ],
+   "tts_robust_normalizer_single_script.py": [
+    14544,
+    "d7f6a66698582a84420f5268672fcac3d0100306",
+    "b7c1fab4fd7bdc8c779df99f6af310fd8cd0746b759db684bf147e0c182b3183"
+   ],
+   "vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
    ]
   }
  },

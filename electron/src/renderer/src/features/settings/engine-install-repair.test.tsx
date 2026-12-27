@@ -100,3 +100,33 @@ it('registers model download progress with notifications', async () => {
   expect(screen.queryByRole('progressbar')).toBeNull();
   installingEngines.setState(() => ({}));
 });
+
+it('cancels a running install and offers Install again once it stopped', async () => {
+  let state = 'running';
+  let cancelling = false;
+  mock.api.mockReset().mockImplementation(async (path: string) => {
+    if (path.endsWith('/cancel')) {
+      cancelling = true;
+      return { status: 'cancelling' };
+    }
+    return { installed: false, managed: true, job: { state, cancelling, steps: [] } };
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <EngineInstall id="test" />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'common.cancel' }));
+  const stopping = await screen.findByRole('button', { name: 'modelInstall.cancelling' });
+  expect(stopping.hasAttribute('disabled')).toBe(true);
+  expect(mock.api).toHaveBeenCalledWith('/engines/sidecar/test/install/cancel', { method: 'POST' });
+
+  state = 'cancelled';
+  cancelling = false;
+  await act(async () => client.invalidateQueries({ queryKey: ['engine-install', 'test'] }));
+  const install = await screen.findByRole('button', { name: 'modelMaintenance.install' });
+  expect(install.hasAttribute('disabled')).toBe(false);
+  expect(screen.queryByRole('button', { name: 'common.cancel' })).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
