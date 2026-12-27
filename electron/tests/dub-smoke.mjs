@@ -1795,7 +1795,7 @@ try {
       const bounds = row.getBoundingClientRect();
       return bounds.top >= viewport.top - 1 && bounds.bottom <= viewport.bottom + 1;
     }, id).catch(async (error) => {
-      // Seen once in CI and never locally: say where the transcript stopped.
+      // A bare timeout does not say where the transcript stopped.
       const seen = await Promise.race([page.evaluate((id) => {
         const scroll = document.querySelector('[data-slot="dub-transcript-scroll"]');
         const box = (element) => {

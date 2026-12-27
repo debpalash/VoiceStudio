@@ -42,16 +42,27 @@ export function DubInspectorSlot({ model }: { model: DubPageModel }) {
           setExpandedSegmentId(null);
           if (compact) {
             // A distant row can leave the virtual window while the modal holds focus.
+            const trigger = `dub-cue-trigger-${inspectorIndex}`;
+            // Someone already busy elsewhere, such as typing a line number to jump
+            // to, keeps the focus and the place in the list.
+            const movedOn = () => {
+              const { activeElement } = document;
+              return Boolean(
+                activeElement &&
+                activeElement !== document.body &&
+                activeElement.id !== trigger &&
+                !activeElement.closest('[data-slot="dialog-content"]'),
+              );
+            };
             requestAnimationFrame(() => {
+              if (movedOn()) return;
               segmentVirtualizer.scrollToIndex(inspectorIndex, {
                 align: 'center',
                 behavior: 'instant',
               });
-              requestAnimationFrame(() =>
-                document
-                  .getElementById(`dub-cue-trigger-${inspectorIndex}`)
-                  ?.focus({ preventScroll: true }),
-              );
+              requestAnimationFrame(() => {
+                if (!movedOn()) document.getElementById(trigger)?.focus({ preventScroll: true });
+              });
             });
           }
         }}
