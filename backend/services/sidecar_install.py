@@ -2814,7 +2814,15 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     job.pop("_last_run_output", None)
     argv = [uv, "pip", "install", "--python", str(py), *target]
     env = uv_subprocess_env(Path(get_engines_dir(DATA_DIR)))
-    rc = _run_uv_install(job, argv, env)
+    try:
+        rc = _run_uv_install(job, argv, env)
+    except _StepError:  # stalled twice
+        if not _install_locked_packages(spec, job, py, env):
+            raise
+        rc = 0
+    if rc > 0 and _transient_cause(job.get("_last_run_output") or ()) == "network":
+        if _install_locked_packages(spec, job, py, env):
+            rc = 0
     if rc != 0:
         if _output_shows_disk_full(job.get("_last_run_output") or ()):
             raise _StepError(f"uv pip install failed (exit {rc}): no space left on device.",
@@ -2861,6 +2869,34 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     # In an environment the user linked in, only the file this install wrote.
     make_pth_files_ascii(checkout / ".venv", naming=None if _owns_venv(checkout) else checkout)
     _job_step(job, "install_deps")["detail"] = "dependencies installed"
+
+
+def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[str, str]") -> bool:
+    """Install the engine's hash-pinned list from a mirror after PyPI failed.
+
+    Never where the user chose the package source, and not for ROCm, which the
+    mirror does not carry. False when there is no list for this host or it
+    failed too; the original error is then the one to report.
+    """
+    from services.engine_package_locks import mirror_install_args
+
+    if any(env.get(key, "").strip() for key in _UV_INDEX_ENV_VARS) or env.get("UV_OFFLINE", "").strip():
+        return False
+    if _spec_rocm_torch_args(spec) is not None:
+        return False
+    args = mirror_install_args(spec, _host_machine(), _host_family() == "cuda")
+    if args is None:
+        return False
+    failed = {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
+    _log(job, "PyPI cannot be reached; installing the same engine from checked files on mirrors.aliyun.com …")
+    argv = [_locate_uv(), "pip", "install", "--python", str(py), *args]
+    rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
+                     stall_watch=_UvStallWatch(_uv_cache_dir(env)))
+    if rc == 0:
+        return True
+    _log(job, f"The mirror could not provide the packages either (exit {rc}).")
+    job.update(failed)
+    return False
 
 
 def _index_hosts(argv: list[str], env: "dict[str, str]") -> list[str]:
