@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from services import endpoint_race, hf_revisions, modelscope_source as ms
+from services import endpoint_race, hf_revisions, modelscope_source as ms, watermark
 from test_download_install_integrity import _install, install_origin  # noqa: F401
 from test_download_blob_integrity import CONTENT, GIT_BLOB_OID
 
@@ -209,8 +209,9 @@ def test_files_can_be_limited_to_the_ones_an_entry_needs(monkeypatch, tmp_path):
 def test_the_committed_list_matches_the_pinned_revisions():
     listed = json.loads(ms.FILES_PATH.read_text(encoding="utf-8"))
     assert {"k2-fsa/OmniVoice", "openbmb/VoxCPM2", "Systran/faster-whisper-large-v3"} <= set(listed)
+    pins = {watermark.AUDIOSEAL_REPO: watermark.AUDIOSEAL_REVISION}  # not a catalogue model
     for repo, entry in listed.items():
-        assert entry["revision"] == hf_revisions.revision_for(repo), (
+        assert entry["revision"] == (pins.get(repo) or hf_revisions.revision_for(repo)), (
             f"{repo}: run scripts/export_model_files.py {repo}")
         for path, (size, etag, sha256) in entry["files"].items():
             assert size >= 0 and len(etag) in (40, 64) and len(sha256) == 64

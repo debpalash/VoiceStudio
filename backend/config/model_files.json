@@ -724,6 +724,36 @@
    ]
   }
  },
+ "facebook/audioseal": {
+  "revision": "3c19eba53390776cf2cc9ed5f6c9ac67ce72ecba",
+  "files": {
+   "audioseal_encodec_32khz.th": [
+    453029881,
+    "a82a89ff59625ceea9c8f89262fe79c0d0eb209831f1d8ec8b680a5ac745e4ec",
+    "a82a89ff59625ceea9c8f89262fe79c0d0eb209831f1d8ec8b680a5ac745e4ec"
+   ],
+   "detector_base.pth": [
+    34667641,
+    "8a78e8a83584113523e161fc599fcab10fd0e94c04d2eb9d2fa1e9ec91ab69d9",
+    "8a78e8a83584113523e161fc599fcab10fd0e94c04d2eb9d2fa1e9ec91ab69d9"
+   ],
+   "detector_streaming.pth": [
+    34668361,
+    "b78b017411b661d77b1e37402b00af6ce5319bfba9a69590489c8bcd0e657e4c",
+    "b78b017411b661d77b1e37402b00af6ce5319bfba9a69590489c8bcd0e657e4c"
+   ],
+   "generator_base.pth": [
+    58805980,
+    "7a845b5fbe9364a63a3909d8ab3fe064d13a76ae4c2e983573e08c69b7b51748",
+    "7a845b5fbe9364a63a3909d8ab3fe064d13a76ae4c2e983573e08c69b7b51748"
+   ],
+   "generator_streaming.pth": [
+    58805126,
+    "f5eb3076c1748940578993edd18ecd4fbdbc387fe7613a77f420af921d83eb74",
+    "f5eb3076c1748940578993edd18ecd4fbdbc387fe7613a77f420af921d83eb74"
+   ]
+  }
+ },
  "facebook/nllb-200-distilled-600M": {
   "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
   "files": {

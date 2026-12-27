@@ -161,7 +161,10 @@ app, and lands in the same cache folder; files already there are kept. It
 needs no account and never applies to gated models, to an endpoint you set
 yourself, or with `OMNIVOICE_HF_ENDPOINT_MODE=manual`. Models that are not
 listed still need Hugging Face or its mirror, as do model files an engine
-fetches by itself on first use.
+fetches by itself on first use. The small AudioSeal model behind the invisible
+watermark is on the list too: it is fetched, from the first of these servers
+that answers, when audio is first marked or checked. An `https` endpoint you
+set yourself is asked first for it, then `huggingface.co`.
 
 The automatic choice also applies when models load. With no endpoint
 explicitly configured, the backend uses the picked endpoint as its Hugging Face

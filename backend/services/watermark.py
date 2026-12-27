@@ -30,6 +30,7 @@ import os
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
@@ -82,6 +83,12 @@ _KNOWN_CHECKPOINTS = {
     _GENERATOR_CARD: "https://huggingface.co/facebook/audioseal/resolve/main/generator_base.pth",
     _DETECTOR_CARD: "https://huggingface.co/facebook/audioseal/resolve/main/detector_base.pth",
 }
+
+
+#: The reviewed revision of that repository; sizes and hashes of its files are
+#: in ``config/model_files.json``.
+AUDIOSEAL_REPO = "facebook/audioseal"
+AUDIOSEAL_REVISION = "3c19eba53390776cf2cc9ed5f6c9ac67ce72ecba"
 
 
 class _GeneratorLoadDeferred(RuntimeError):
@@ -254,6 +261,7 @@ def _load_audioseal_model(card_name: str, load, *, may_download: bool = True):
     try:
         if path is not None:
             return load(str(path), nbits=16)
+        _fetch_checkpoint(card_name)
         return load(card_name)
     except Exception as exc:
         if not _discard_damaged_checkpoint(card_name, exc):
@@ -263,6 +271,7 @@ def _load_audioseal_model(card_name: str, load, *, may_download: bool = True):
                 "Damaged AudioSeal checkpoint removed. The next online use downloads it again."
             ) from exc
     try:
+        _fetch_checkpoint(card_name)
         return load(card_name)
     except Exception:
         logger.warning(
@@ -270,6 +279,52 @@ def _load_audioseal_model(card_name: str, load, *, may_download: bool = True):
             "(no connection, or the new download failed); audio stays unmarked."
         )
         raise
+
+
+def _checkpoint_sources(filename: str) -> list[str]:
+    """Where to ask for one AudioSeal file, in order.
+
+    A chosen endpoint comes first, then Hugging Face. When the app picks the
+    server: the Hugging Face addresses that answer, then ModelScope.
+    """
+    from services import endpoint_race, modelscope_source
+
+    def hub(endpoint: str) -> str:
+        return f"{endpoint}/{AUDIOSEAL_REPO}/resolve/{AUDIOSEAL_REVISION}/{filename}"
+
+    if not modelscope_source.allowed():
+        chosen = endpoint_race.explicit_mirror()
+        first = [hub(chosen)] if chosen.startswith("https://") else []
+        return [*first, hub(endpoint_race.CANONICAL_ENDPOINT)]
+    with ThreadPoolExecutor(len(modelscope_source.HUB_HOSTS)) as pool:
+        probes = list(pool.map(endpoint_race.probe_endpoint, modelscope_source.HUB_HOSTS))
+    return [*(hub(p.endpoint) for p in probes if p.reachable),
+            modelscope_source.file_url(AUDIOSEAL_REPO, filename)]
+
+
+def _fetch_checkpoint(card_name: str) -> None:
+    """Put a missing checkpoint where AudioSeal's loader looks for it.
+
+    The loader only knows huggingface.co, so where that is blocked every take
+    went out unmarked. A card that names anything but the known file is left to
+    the loader. Raises when no server delivers the pinned file.
+    """
+    from services import modelscope_source, pinned_download
+
+    checkpoint = _card_checkpoint(card_name)
+    if checkpoint != _KNOWN_CHECKPOINTS[card_name]:
+        return
+    path = _audioseal_checkpoint_path(checkpoint)
+    filename = checkpoint.rsplit("/", 1)[-1]
+    listed = modelscope_source.files_for(AUDIOSEAL_REPO, AUDIOSEAL_REVISION, filename)
+    if path.exists() or not listed:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    first, *others = _checkpoint_sources(filename)
+    pinned_download.download(first, str(part), listed[0].sha256, listed[0].size,
+                             lambda _share: None, mirrors=tuple(others))
+    os.replace(part, path)
 
 
 def _generator_in_cooldown(now: float) -> bool:
