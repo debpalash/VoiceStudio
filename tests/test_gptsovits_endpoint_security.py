@@ -519,3 +519,78 @@ def test_probe_reports_http_status_for_other_failures_with_url(outbound_http, mo
     ok, message = GPTSoVITSBackend.is_available()
     assert ok is False and "HTTP 503" in message and "9880" in message
     assert "not reachable" not in message
+
+
+def _voice(path, seconds, rate=16000):
+    import numpy as np
+    import soundfile as sf
+
+    sf.write(path, (0.2 * np.sin(np.arange(int(seconds * rate)) / 9)).astype("float32"), rate)
+    return str(path)
+
+
+@pytest.mark.parametrize("heard", ["only the first words", None])
+def test_a_long_voice_clip_is_cut_to_what_the_server_accepts(posted, tmp_path, monkeypatch, heard):
+    """It refuses clips over 10 s; the text must be that of the cut clip."""
+    import soundfile as sf
+
+    from services import asr_backend, tts_backend
+
+    monkeypatch.setattr(asr_backend, "transcribe_reference", lambda _path: heard)
+    clip = _voice(tmp_path / "long.wav", 24)
+    tts_backend.GPTSoVITSBackend().generate("Hello", language="en", ref_audio=clip, ref_text="all of the words")
+    body = posted[0]["json"]
+    assert body["ref_audio_path"] != clip
+    assert 3 <= sf.info(body["ref_audio_path"]).duration <= 10
+    assert body["prompt_text"] == (heard or "")
+
+
+def test_a_clip_the_server_accepts_is_sent_as_it_is(posted, tmp_path):
+    from services.tts_backend import GPTSoVITSBackend
+
+    clip = _voice(tmp_path / "ok.wav", 8)
+    GPTSoVITSBackend().generate("Hello", language="en", ref_audio=clip, ref_text="its words")
+    assert (posted[0]["json"]["ref_audio_path"], posted[0]["json"]["prompt_text"]) == (clip, "its words")
+
+
+def test_a_clip_that_is_too_short_is_named_before_the_request(posted, tmp_path):
+    from services.tts_backend import GPTSoVITSBackend, TTSInputError
+
+    with pytest.raises(TTSInputError, match="3 to 10 seconds, and this one has 1.5"):
+        GPTSoVITSBackend().generate("Hello", language="en", ref_audio=_voice(tmp_path / "s.wav", 1.5))
+    assert posted == []
+
+
+@pytest.mark.parametrize("answer,shown", [
+    (b'{"message": "tts failed", "Exception": "CUDA out of memory"}', "CUDA out of memory"),
+    (b'{"message": "text_lang: yue is not supported in version v1"}', "yue is not supported in version v1"),
+    (b"<html>", "gave no reason"),
+])
+def test_the_servers_own_reason_reaches_the_user(monkeypatch, answer, shown):
+    """It used to say that the server is not running."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from services.tts_backend import GPTSoVITSBackend
+
+    class Refusing(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(400)
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, *_args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Refusing)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setenv("OMNIVOICE_GPTSOVITS_URL", f"http://127.0.0.1:{server.server_port}")
+        with pytest.raises(RuntimeError, match=shown) as error:
+            GPTSoVITSBackend().generate("Hello", language="en", ref_audio="/clips/on-the-server.wav")
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert "Ensure the server is running" not in str(error.value)

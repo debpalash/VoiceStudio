@@ -65,6 +65,12 @@ system trusts.
 - Every request needs a reference clip. A voice profile supplies one; plain
   TTS uses the two default-clip variables above and fails with an error
   naming them when they are missing.
+- The server accepts clips of 3 to 10 seconds. VoiceStudio cuts a longer voice
+  recording to its first 9.5 seconds and transcribes that part with the
+  installed speech-to-text model. Without one the transcript stays empty,
+  which V3, V4 and V5 models refuse; a clip of 3 to 10 seconds with its own
+  transcript avoids that.
+- When the server refuses a request, the error shows the reason it gave.
 - The reference path is opened by the GPT-SoVITS server process, not by
   VoiceStudio, so a remote server needs the clip on its own disk. A clip that
   ends in silence, or a transcript that does not match it, gives

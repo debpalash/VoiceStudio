@@ -2399,6 +2399,36 @@ def prepare_cosyvoice_reference(kw: dict) -> None:
         kw["ref_text"] = None
 
 
+#: The GPT-SoVITS server refuses clips under 3 s and over 10 s. The cut leaves
+#: room for the padding and resampling before it measures.
+_GPTSOVITS_REF_MIN_S = 3.0
+_GPTSOVITS_REF_MAX_S = 9.5
+
+
+def prepare_gptsovits_reference(ref_audio: str, ref_text: Optional[str]) -> tuple[str, str]:
+    """A clip the GPT-SoVITS server accepts, and what is said in it.
+
+    Most saved voices are longer than its 10 s limit. The cut clip gets a
+    transcript of its own from the installed recognizer: with the text of the
+    whole clip the server answers with near-silence. Without a recognizer the
+    text stays empty, which its v1/v2 models accept.
+    """
+    duration = reference_duration_s(ref_audio)
+    if duration is None:
+        return ref_audio, ref_text or ""  # a path only the server can read
+    if duration < _GPTSOVITS_REF_MIN_S:
+        raise TTSInputError(
+            f"GPT-SoVITS needs a voice clip of 3 to 10 seconds, and this one has {duration:.1f}. "
+            "Use a longer recording of the voice.")
+    if duration <= 10:
+        return ref_audio, ref_text or ""
+    prepared = _prepare_voxcpm_ref(
+        ref_audio, max_s=_GPTSOVITS_REF_MAX_S, label="GPT-SoVITS", prefix="gptsovits_ref_")
+    if prepared not in _VOXCPM_CAPPED_REFS:
+        return prepared, ref_text or ""  # only silence was cut
+    return prepared, required_reference_transcript(prepared, None) or ""
+
+
 def _prepare_voxcpm_ref(
     path: str,
     *,
@@ -4224,6 +4254,9 @@ class GPTSoVITSBackend(TTSBackend):
     id = "gpt-sovits"
     display_name = "GPT-SoVITS (5 langs, zero-shot, RTF 0.014, MIT)"
     supports_voice_design = False  # api_v2 needs a reference clip for every request
+    # prepare_gptsovits_reference keeps the first _GPTSOVITS_REF_MAX_S.
+    max_ref_seconds = _GPTSOVITS_REF_MAX_S
+    ref_strategy = "head"
     # The api_v2 body carries text/lang/ref/speed only — no quality knobs (#3654).
     supports_num_step = False
     supports_guidance_scale = False
@@ -4304,8 +4337,7 @@ class GPTSoVITSBackend(TTSBackend):
         # (profile or upload) wins; plain TTS falls back to the environment.
         from_request = bool(ref_audio)
         if from_request:
-            clip = ref_audio
-            transcript = ref_text or ""
+            clip, transcript = prepare_gptsovits_reference(ref_audio, ref_text)
             prompt_lang = "auto"  # a profile stores the output language, not the clip's
         else:
             clip = os.environ.get("OMNIVOICE_GPTSOVITS_REF_AUDIO") or None
@@ -4345,13 +4377,24 @@ class GPTSoVITSBackend(TTSBackend):
                 body=json.dumps(body).encode("utf-8"),
                 content_type="application/json",
                 timeout=120,
+                allowed_statuses={400},  # its body says what was wrong
             ) as resp:
                 audio_bytes = resp.read()
+                refused = getattr(resp, "status", 200) == 400
         except Exception as e:
             raise RuntimeError(
                 f"GPT-SoVITS API call failed: {e}. "
                 f"Ensure the server is running at {self._url}"
             )
+        if refused:
+            try:
+                answer = json.loads(audio_bytes)
+                reason = str(answer.get("Exception") or answer.get("message") or "")
+            except (ValueError, AttributeError):
+                reason = ""
+            raise RuntimeError(
+                "The GPT-SoVITS server refused the request: "
+                + (" ".join(reason.split())[:300] or "it gave no reason; see its own window or log"))
 
         # Parse the WAV response
         import io
