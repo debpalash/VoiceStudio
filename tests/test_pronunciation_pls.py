@@ -180,8 +180,11 @@ def _spoken(lexemes: str, text: str) -> str:
      '<lexeme vs:followed-by="pipe, paint"><grapheme>lead</grapheme><alias>leed</alias></lexeme>'
      '<lexeme vs:followed-by="pipe"><grapheme>lead</grapheme><alias prefer="true">led</alias></lexeme>',
      "lead pipe", "led pipe"),
+    # Without a preference the first one counts, whatever its capitals.
+    ('<lexeme><grapheme>Lead</grapheme><alias>led</alias></lexeme>'
+     '<lexeme><grapheme>lead</grapheme><alias>leed</alias></lexeme>', "lead", "led"),
 ])
-def test_the_preferred_reading_is_the_one_spoken(lexemes, text, expected):
+def test_the_right_reading_is_the_one_spoken(lexemes, text, expected):
     assert _spoken(lexemes, text) == expected
 
 
@@ -190,15 +193,35 @@ def test_an_exported_dictionary_comes_back_whole():
         {"term": "gif", "replacement": "JH IH1 F", "type": "cmu"},
         {"term": "gif", "replacement": "jiff", "type": "respelling"},
         {"term": "GIF", "replacement": "gee eye eff", "type": "respelling"},
+        {"term": "lead", "replacement": "led", "type": "respelling", "followed_by": "pipe"},
+        {"term": "lead", "replacement": "leed", "type": "respelling", "followed_by": "pipe"},
     ]
-    assert _pls().parse_pls(_pls().to_pls(entries, "en"))["entries"] == entries
+    exported = _pls().to_pls(entries, "en")
+    assert _pls().parse_pls(exported)["entries"] == entries
+    # A preference someone adds to the exported file by hand still counts.
+    edited = exported.replace("<alias>jiff", '<alias prefer="true">jiff')
+    assert [e["replacement"] for e in _pls().parse_pls(edited)["entries"]] == ["jiff", "led", "leed"]
+
+
+def test_an_older_export_keeps_phonemes_and_respelling():
+    """Exports before this change do not name the app that wrote them."""
+    entries = [
+        {"term": "gif", "replacement": "JH IH1 F", "type": "cmu"},
+        {"term": "gif", "replacement": "jiff", "type": "respelling"},
+    ]
+    exported = _pls().to_pls(entries, "en")
+    older = "\n".join(line for line in exported.splitlines() if "<meta" not in line)
+    assert older != exported and _pls().parse_pls(older)["entries"] == entries
 
 
 def test_words_are_grouped_exactly_as_the_matcher_compares_them():
     import re
 
     key = _pls()._matcher_key
-    letters = [c for c in map(chr, range(0x250)) if c.isalpha()] + list("\u017f\u1e9e\u212a\u00b5\u03bc\u03c3\u03c2")
-    for a in letters:
-        same = {b for b in letters if re.fullmatch(re.escape(a), b, re.IGNORECASE)}
-        assert {b for b in letters if key(a) == key(b)} == same, a
+    letters = [c for c in map(chr, range(0x110000)) if c.lower() != c or c.upper() != c]
+    assert len(letters) > 2000
+    everything, by_key = "".join(letters), {}
+    for letter in letters:
+        by_key.setdefault(key(letter), []).append(letter)
+    for letter in letters:
+        assert re.findall(re.escape(letter), everything, re.IGNORECASE) == by_key[key(letter)], letter

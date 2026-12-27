@@ -108,39 +108,45 @@ def _preferred_reading(lexeme, default_alphabet: str):
     return (readings[0], False) if readings else None
 
 
+#: Pairs the matcher treats as equal although neither has a one-letter capital.
+_SAME_LETTER = str.maketrans({"\u1fd3": "\u0390", "\u1fe3": "\u03b0", "\ufb06": "\ufb05"})
+#: How the app's own exports say so, in PLS's own metadata element.
+_GENERATOR = "VoiceStudio"
+
+
 def _matcher_key(text: str) -> str:
     """Equal for texts the case-insensitive matcher treats as equal. Letter by
-    letter, as it does: ``ß`` never equals ``ss`` there."""
+    letter, as it does: ``\u00df`` never equals ``ss`` there."""
     out = []
-    for char in text:
+    for char in text.translate(_SAME_LETTER):
         upper = char.upper()
         lower = (upper if len(upper) == 1 else char).lower()
         out.append(lower[0])
     return "".join(out)
 
 
-def _select(readings: list[tuple[dict, bool]]) -> list[dict]:
+def _select(readings: list[tuple[dict, bool]], *, own_export: bool) -> list[dict]:
     """PLS 4.9 across lexemes, in document order.
 
     Where the file prefers a reading for a word (and neighboring words), the
-    first preferred one is all that is left of it. Without a preference the
-    first of each kind stays: a CMU entry and a respelling serve different
-    engines, and a dictionary exported with both must come back whole.
+    first preferred one is all that is left of it. Otherwise the app's own export
+    comes back whole, and another lexicon keeps the first reading of each kind: a
+    CMU entry and a respelling serve different engines.
     """
     preferred: dict[tuple, int] = {}
     first: dict[tuple, int] = {}
-
-    def word(entry: dict) -> tuple[str, str, str]:
-        return entry["term"], entry.get("preceded_by", ""), entry.get("followed_by", "")
-
-    for index, (entry, is_preferred) in enumerate(readings):
+    words = [
+        tuple(_matcher_key(entry.get(part, "")) for part in ("term", "preceded_by", "followed_by"))
+        for entry, _ in readings
+    ]
+    for index, (word, (entry, is_preferred)) in enumerate(zip(words, readings)):
         if is_preferred:
-            preferred.setdefault(tuple(map(_matcher_key, word(entry))), index)
-        first.setdefault((*word(entry), entry["type"]), index)
+            preferred.setdefault(word, index)
+        first.setdefault((word, entry["type"]), index)
     return [
-        entry for index, (entry, _) in enumerate(readings)
-        if index == preferred.get(
-            tuple(map(_matcher_key, word(entry))), first[(*word(entry), entry["type"])])
+        entry for index, (word, (entry, _)) in enumerate(zip(words, readings))
+        if (preferred[word] == index if word in preferred
+            else own_export or first[word, entry["type"]] == index)
     ]
 
 
@@ -181,6 +187,9 @@ def parse_pls(text: str) -> dict:
         raise PlsError("The file is not a pronunciation lexicon (no <lexicon> root).")
     default_alphabet = root.get("alphabet") or "ipa"
     readings: list[tuple[dict, bool]] = []
+    own_export = any(
+        meta.get("name") == "generator" and meta.get("content") == _GENERATOR
+        for meta in _children(root, "meta"))
     skipped = 0
     for lexeme in _children(root, "lexeme"):
         graphemes = [_text(g) for g in _children(lexeme, "grapheme") if _text(g)]
@@ -192,7 +201,7 @@ def parse_pls(text: str) -> dict:
         ctx = _lexeme_context(lexeme)
         readings.extend(
             ({"term": g, "replacement": replacement, "type": kind, **ctx}, preferred) for g in graphemes)
-    return {"entries": _select(readings), "language": root.get(XML_LANG), "skipped": skipped}
+    return {"entries": _select(readings, own_export=own_export), "language": root.get(XML_LANG), "skipped": skipped}
 
 
 def _xml_char(char: str) -> bool:
@@ -220,6 +229,7 @@ def to_pls(entries: Iterable[dict], language: str) -> str:
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<lexicon version="1.0" xmlns="{PLS_NS}"{ns_attr} alphabet="ipa" xml:lang={quoteattr(language)}>',
+        f'  <meta name="generator" content="{_GENERATOR}"/>',
     ]
     for entry in materialized:
         pre = format_context_phrases(entry.get("preceded_by"))
