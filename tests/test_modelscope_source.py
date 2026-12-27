@@ -37,7 +37,7 @@ def blocked(install_origin, monkeypatch, tmp_path):  # noqa: F811
         monkeypatch.delenv(key, raising=False)
     listed = tmp_path / "files.json"
     listed.write_text(json.dumps({state.repo: {
-        "revision": state.revision, "files": {"config.json": [len(CONTENT), GIT_BLOB_OID, SHA]}}}))
+        "revision": state.revision, "files": {"config.json": [len(CONTENT), GIT_BLOB_OID, SHA]}}}), encoding="utf-8")
     monkeypatch.setattr(ms, "FILES_PATH", listed)
     state.good = True
     return state
@@ -51,7 +51,7 @@ def test_a_model_installs_when_both_hugging_face_addresses_are_blocked(blocked):
     # Where a Hugging Face download puts it, under the name it would have.
     assert (blocked.snapshot / "config.json").read_bytes() == CONTENT
     assert (blocked.repo_dir / "blobs" / GIT_BLOB_OID).exists()
-    assert (blocked.repo_dir / "refs" / "main").read_text() == blocked.revision
+    assert (blocked.repo_dir / "refs" / "main").read_text(encoding="utf-8") == blocked.revision
     assert not (blocked.repo_dir / hf_revisions.INSTALL_PENDING_MARKER).exists()
     assert any(e.get("phase") == "install_done" for e in blocked.events)
 
@@ -108,12 +108,12 @@ def test_modelscope_is_never_asked(blocked, monkeypatch, reason):
         blocked.download.KNOWN_MODELS[0]["gated"] = True
         monkeypatch.setattr(blocked.download, "_is_gated", lambda *_a, **_k: True, raising=False)
     else:
-        listed = json.loads(ms.FILES_PATH.read_text())
+        listed = json.loads(ms.FILES_PATH.read_text(encoding="utf-8"))
         if reason == "not listed":
             listed = {}
         else:
             listed[blocked.repo]["revision"] = "d" * 40
-        ms.FILES_PATH.write_text(json.dumps(listed))
+        ms.FILES_PATH.write_text(json.dumps(listed), encoding="utf-8")
     _install(blocked)
     assert blocked.requested == []
     if reason in {"chosen endpoint", "gated"}:
@@ -137,7 +137,7 @@ def test_files_can_be_limited_to_the_ones_an_entry_needs(monkeypatch, tmp_path):
     listed = tmp_path / "f.json"
     facts = [1, "a" * 40, "b" * 64]
     listed.write_text(json.dumps({"a/b": {"revision": "r", "files": {
-        "x.bin": facts, "voices/af.pt": facts, "config.json": facts}}}))
+        "x.bin": facts, "voices/af.pt": facts, "config.json": facts}}}), encoding="utf-8")
     monkeypatch.setattr(ms, "FILES_PATH", listed)
     names = lambda patterns: {f.path for f in ms.files_for("a/b", "r", patterns)}  # noqa: E731
     assert names(None) == {"x.bin", "voices/af.pt", "config.json"}
