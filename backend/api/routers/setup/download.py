@@ -9,6 +9,7 @@ Extracted from the monolithic ``setup.py``.
 from __future__ import annotations
 
 import asyncio
+import errno
 import json
 import logging
 import os
@@ -448,6 +449,13 @@ def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) 
             "Downloaded model revision could not be finalized. Retry the install."
         ) from exc
     return snap_dir
+
+
+def _hub_blobs_dir(repo_id: str) -> str:
+    from huggingface_hub import constants as _C
+    from huggingface_hub.file_download import repo_folder_name
+
+    return os.path.join(_C.HF_HUB_CACHE, repo_folder_name(repo_id=repo_id, repo_type="model"), "blobs")
 
 
 def _modelscope_snapshot(repo_id: str, revision: str, files: list, *, cancel_id: str,
@@ -1056,17 +1064,21 @@ async def install_model(req: InstallModelRequest):
                 for host in modelscope_source.HUB_HOSTS:
                     if host not in _tried_hosts:
                         logger.info("model install %s: trying %s", req.repo_id, host)
-                        _use_endpoint(None if host == endpoint_race.CANONICAL_ENDPOINT else host)
+                        # Named even when official: the process default may be the mirror.
+                        _use_endpoint(host)
                         _attempt, _segmented_disabled = _max_attempts - 2, False
                         return True
                 files = _modelscope_plan()
                 if not files:
                     return False
+                _needed = modelscope_source.bytes_to_fetch(files, _hub_blobs_dir(hub_repo))
+                if disk_space_error(_needed):
+                    raise OSError(errno.ENOSPC, "No space left on device for this model") from error
                 logger.info("model install %s: Hugging Face and its mirror failed; trying ModelScope", req.repo_id)
                 _modelscope_files = files
                 download_aggregator.start(
                     req.repo_id, target=target or "local",
-                    total_bytes=sum(f.size for f in files), files_total=len(files))
+                    total_bytes=_needed, files_total=len(files))
                 return True
 
             if (_preflight_error is not None and _is_retryable_download_error(_preflight_error)

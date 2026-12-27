@@ -90,6 +90,40 @@ def test_the_mirror_is_used_before_modelscope(blocked, monkeypatch):
     assert blocked.requested == []
 
 
+def test_hugging_face_itself_is_asked_when_the_mirror_is_the_default(blocked, monkeypatch):
+    # The automatic pick makes the mirror huggingface_hub's own default, so an
+    # unnamed endpoint would only ask the mirror again.
+    monkeypatch.setattr(blocked.download, "_download_endpoint", lambda **_kw: MIRROR)
+    named = []
+    import huggingface_hub
+
+    refused = huggingface_hub.snapshot_download
+
+    def spy(**kwargs):
+        named.append(kwargs.get("endpoint"))
+        return refused(**kwargs)
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", spy)
+    _install(blocked)
+    assert set(named) == {MIRROR, endpoint_race.CANONICAL_ENDPOINT}
+
+
+def test_a_model_that_does_not_fit_is_not_started(blocked, monkeypatch):
+    asked = []
+    monkeypatch.setattr(blocked.download, "disk_space_error", lambda size: asked.append(size) or "too small")
+    _install(blocked)
+    assert asked == [len(CONTENT)] and blocked.requested == []
+    assert blocked.download._install_failures[blocked.repo]["docs_topic"] == "DISK_SPACE_LOW"
+
+
+def test_only_missing_bytes_count_against_the_disk(tmp_path):
+    files = [ms.ModelFile("a", 100, "done", "x"), ms.ModelFile("b", 10_000, "half", "x"),
+             ms.ModelFile("c", 7, "new", "x")]
+    (tmp_path / "done").write_bytes(b"x" * 100)
+    (tmp_path / "half.part").write_bytes(b"x" * 4096)
+    assert ms.bytes_to_fetch(files, str(tmp_path)) == 10_000 - 4096 + 7
+
+
 def test_other_content_is_refused_and_hugging_faces_error_is_shown(blocked):
     blocked.good = False
     _install(blocked)

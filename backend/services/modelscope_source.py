@@ -67,6 +67,25 @@ def files_for(repo_id: str, revision: str, allow_patterns=None) -> list[ModelFil
     ]
 
 
+def bytes_to_fetch(files: list[ModelFile], blobs_dir: str) -> int:
+    """What still has to be written: not finished files, nor the space their
+    partial files already take (POSIX partials may be sparse)."""
+    total = 0
+    for file in files:
+        blob = os.path.join(blobs_dir, file.etag)
+        if os.path.exists(blob):
+            continue
+        held = 0
+        try:
+            info = os.stat(blob + ".part")
+            blocks = getattr(info, "st_blocks", None)
+            held = info.st_size if blocks is None else min(info.st_size, blocks * 512)
+        except OSError:
+            pass  # nothing kept from an earlier try
+        total += max(0, file.size - held)
+    return total
+
+
 def allowed() -> bool:
     """Only where the app picks the server: never over a chosen endpoint or offline."""
     from services import endpoint_race
