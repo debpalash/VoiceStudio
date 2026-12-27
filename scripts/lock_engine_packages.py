@@ -88,7 +88,7 @@ def write_lock(engine_id: str, host: str, flavour: str) -> str:
         # Outside the repository, whose pyproject.toml constrains the app's own packages.
         done = subprocess.run([*argv, str(source)], capture_output=True, text=True, cwd=tmp)
     if done.returncode:
-        return f"SKIPPED {engine_id} {host} {flavour}: {done.stderr.strip()[-600:]}"
+        return f"FAILED {engine_id} {host} {flavour}: {done.stderr.strip()[-600:]}"
     pins = [line.split(" ")[0].split("==") for line in done.stdout.splitlines() if "==" in line]
 
     def entry(pin: list[str]) -> str:
@@ -112,8 +112,10 @@ def main() -> None:
     wanted = sys.argv[1:] or list(locks.LOCKED_ENGINES)
     jobs = [(engine, host, flavour) for engine in wanted for host, flavour in locks.LOCKED_ENGINES[engine]]
     with ThreadPoolExecutor(4) as pool:
-        for line in pool.map(lambda job: write_lock(*job), jobs):
-            print(line, flush=True)
+        lines = list(pool.map(lambda job: write_lock(*job), jobs))
+    print("\n".join(lines))
+    if any(line.startswith("FAILED") for line in lines):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

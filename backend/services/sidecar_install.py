@@ -1707,6 +1707,13 @@ _NETWORK_REMEDIATION = (
 )
 
 
+def _packages_unreachable(lines: Iterable[str]) -> bool:
+    """Whether uv failed because the package servers are down or blocked here."""
+    # A firewall's own answer; trying the same server again would not help.
+    blocked = any(m in _flat_output(lines) for m in ("403 forbidden", "451 unavailable"))
+    return blocked or _transient_cause(lines) == "network"
+
+
 def _transient_cause(lines: Iterable[str]) -> Optional[str]:
     """``"network"``, ``"file-lock"`` or None for a failed step's own output."""
     text = _flat_output(lines)
@@ -2820,7 +2827,7 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
         if not _install_locked_packages(spec, job, py, env):
             raise
         rc = 0
-    if rc > 0 and _transient_cause(job.get("_last_run_output") or ()) == "network":
+    if rc > 0 and _packages_unreachable(job.get("_last_run_output") or ()):
         if _install_locked_packages(spec, job, py, env):
             rc = 0
     if rc != 0:
@@ -2874,8 +2881,8 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
 def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[str, str]") -> bool:
     """Install the engine's hash-pinned list from a mirror after PyPI failed.
 
-    Never where the user chose the package source, and not for ROCm, which the
-    mirror does not carry. False when there is no list for this host or it
+    Never where the user chose the package source, and not for an engine that
+    needs ROCm PyTorch, which the mirror does not carry. False when there is no list for this host or it
     failed too; the original error is then the one to report.
     """
     from services.engine_package_locks import PYPI_MIRROR, mirror_install_args

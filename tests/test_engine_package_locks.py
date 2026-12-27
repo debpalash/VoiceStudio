@@ -72,6 +72,13 @@ def test_a_blocked_pypi_falls_back_to_the_checked_list(install):
     assert {"--no-deps", "--require-hashes", "--only-binary"} <= set(last)
 
 
+@pytest.mark.parametrize("answer", ["403 Forbidden", "451 Unavailable For Legal Reasons"])
+def test_a_firewall_that_refuses_the_files_falls_back(install, answer):
+    output = f"error: Failed to download `x==1`\n  HTTP status client error ({answer}) for url (https://files.pythonhosted.org/x.whl)"
+    assert "--require-hashes" in install(
+        lambda argv: (0, "") if "--require-hashes" in argv else (1, output))[-1]
+
+
 def test_a_stalled_pypi_falls_back_too(install):
     assert "--require-hashes" in install(
         lambda argv: (0, "") if "--require-hashes" in argv else (si._RC_STALLED, ""))[-1]
@@ -93,10 +100,12 @@ def test_a_user_on_the_same_mirror_still_gets_the_list(install, monkeypatch):
     assert "--require-hashes" in install(_pypi_down)[-1]
 
 
-def test_a_broken_package_is_not_a_reason_to_use_the_mirror(install):
+@pytest.mark.parametrize("output", [
+    "error: No solution found", "Hash mismatch for `x==1`", "HTTP status client error (404 Not Found) for url",
+])
+def test_a_broken_package_is_not_a_reason_to_use_the_mirror(install, output):
     with pytest.raises(si._StepError):
-        install(lambda argv: pytest.fail("used the mirror") if "--require-hashes" in argv
-                else (1, "error: No solution found"))
+        install(lambda argv: pytest.fail("used the mirror") if "--require-hashes" in argv else (1, output))
 
 
 def test_the_first_error_is_reported_when_the_mirror_fails_too(install):
