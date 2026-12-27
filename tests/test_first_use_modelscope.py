@@ -127,6 +127,11 @@ def test_cancel_in_the_model_catalogue_stops_it_too(world):
     assert not world.model.exists() and REPO not in download._cancelled
 
 
+def test_an_old_cancel_does_not_stop_a_new_download(world):
+    world.ms.cancel_requested.add(REPO)
+    assert world.generate("hello").shape == (1, 10)
+
+
 def test_a_cancel_after_the_last_byte_publishes_nothing(world):
     asked = []
     with pytest.raises(Exception) as stopped:

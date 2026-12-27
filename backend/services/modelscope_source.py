@@ -234,6 +234,7 @@ def _sole_writer(repo_id: str, on_progress: Callable[[], None], cancelled: Calla
         with writing_lock:
             if repo_id not in writing:
                 writing.add(repo_id)
+                cancel_requested.discard(repo_id)  # was meant for an earlier download
                 break
         on_progress()
         time.sleep(_WRITER_POLL_S)
