@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 /**
  * A 4-second 16:9 MP4 so the video transport and layout checks run in CI, not
@@ -1793,7 +1794,26 @@ try {
       const viewport = scroll.getBoundingClientRect();
       const bounds = row.getBoundingClientRect();
       return bounds.top >= viewport.top - 1 && bounds.bottom <= viewport.bottom + 1;
-    }, id);
+    }, id).catch(async (error) => {
+      // A bare timeout does not say where the transcript stopped.
+      const seen = await Promise.race([page.evaluate((id) => {
+        const scroll = document.querySelector('[data-slot="dub-transcript-scroll"]');
+        const box = (element) => {
+          const { top, bottom } = element?.getBoundingClientRect() ?? {};
+          return element && { top, bottom };
+        };
+        return {
+          scrollTop: scroll?.scrollTop,
+          scrollHeight: scroll?.scrollHeight,
+          viewport: box(scroll),
+          row: box(document.querySelector(`article[data-dub-row-id="${id}"]`)),
+          rows: [...document.querySelectorAll('article[data-dub-row-id]')].map((row) => row.dataset.dubRowId),
+          focused: document.activeElement?.outerHTML.slice(0, 160),
+          window: [innerWidth, innerHeight],
+        };
+      }, id).catch((failure) => failure.message), sleep(5000, 'the page did not answer')]);
+      throw new Error(`${id} was not revealed: ${JSON.stringify(seen)}`, { cause: error });
+    });
     const height = await page.evaluate(() =>
       document.querySelector('[data-slot="dub-transcript-scroll"]').clientHeight);
     assert(height >= 140, `compact layouts must retain usable transcript space (${height}px)`);
