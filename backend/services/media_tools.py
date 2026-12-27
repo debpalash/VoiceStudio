@@ -71,6 +71,7 @@ import zipfile
 from core.config import DATA_DIR
 from core import prefs
 from core.fs_retry import retry_on_lock
+from services import pinned_download
 from services.ffmpeg_utils import _binary_runs, _BINARY_OK, windows_tool_candidates as _windows_tool_candidates
 
 logger = logging.getLogger("omnivoice.media_tools")
@@ -95,16 +96,7 @@ _FFBIN_SHA256 = {
 
 _PYPI_YTDLP_URL = "https://pypi.org/pypi/yt-dlp/json"
 
-_DOWNLOAD_TIMEOUT_S = 30  # per-read socket timeout; downloads stream in chunks
-_CHUNK = 256 * 1024
-_DOWNLOAD_ROUNDS = 3  # every source gets this many tries, resuming each time
-_RETRY_PAUSE_S = 3.0
-#: Below this for a whole window, a source is left for one not tried yet.
-_MIN_BYTES_PER_S = 50 * 1024
-_SLOW_WINDOW_S = 30.0
-#: The GitHub proxy setup already uses for Python (runtime-project.ts), for
-#: networks where github.com is blocked or crawls.
-_GITHUB_PROXY = "https://gh-proxy.com/"
+_PYPI_TIMEOUT_S = 30
 
 #: tool → env keys honored by the resolution chain, in precedence order.
 _ENV_KEYS = {
@@ -129,6 +121,10 @@ _version_cache: dict[str, str] = {}
 def _set_op(op: str, **fields) -> None:
     with _lock:
         _ops[op].update(fields)
+
+
+def _progress(op: str) -> Callable[[float], None]:
+    return lambda fraction: _set_op(op, progress=fraction)
 
 
 def _op_snapshot() -> dict:
@@ -201,119 +197,6 @@ def _expected_bundle() -> tuple[str, str, int]:
         raise RuntimeError(f"no bundled media-engine build for platform '{key}'")
     sha, size = _FFBIN_SHA256[key]
     return _bundle_url(), sha, size
-
-
-# ── Download helper ─────────────────────────────────────────────────────────
-
-class _SourceTooSlow(OSError):
-    """This source crawls while another one has not been tried yet."""
-
-
-class _WrongFile(RuntimeError):
-    """This source does not have the pinned file (a sign-in or block page, say)."""
-
-
-def _size_mismatch(got: int, expected: int) -> str:
-    return f"download size mismatch: got {got}, expected {expected}"
-
-
-def _fetch(url: str, dest_path: str, expected_size: int | None, op: str, *, patient: bool) -> int:
-    """Stream *url* to *dest_path*, going on from the bytes already there.
-
-    Returns how many bytes were there before.
-    """
-    import urllib.request
-
-    have = os.path.getsize(dest_path) if expected_size and os.path.exists(dest_path) else 0
-    if expected_size and have >= expected_size:
-        have = 0  # nothing to go on from: this copy was already checked and refused
-    headers = {"User-Agent": "VoiceStudio"}
-    if have:
-        headers["Range"] = f"bytes={have}-"
-    with urllib.request.urlopen(  # nosec B310 -- _download accepts https only
-            urllib.request.Request(url, headers=headers), timeout=_DOWNLOAD_TIMEOUT_S) as resp:
-        if have and getattr(resp, "status", 200) != 206:
-            have = 0  # the server sent the whole file again
-        length = int(resp.headers.get("Content-Length") or 0)
-        if expected_size and length and have + length != expected_size:
-            # Before writing: another source goes on from these bytes.
-            raise _WrongFile(_size_mismatch(have + length, expected_size))
-        start, total = have, expected_size or length
-        window_start, window_bytes = time.monotonic(), 0
-        with open(dest_path, "ab" if have else "wb") as f:
-            # read1: what has arrived, so a trickle cannot hide inside one read.
-            while chunk := resp.read1(_CHUNK):
-                if expected_size and have + len(chunk) > expected_size:
-                    raise _WrongFile(_size_mismatch(have + len(chunk), expected_size))
-                f.write(chunk)
-                have += len(chunk)
-                window_bytes += len(chunk)
-                if total:
-                    _set_op(op, progress=min(have / total, 1.0))
-                elapsed = time.monotonic() - window_start
-                if elapsed >= _SLOW_WINDOW_S:
-                    speed = window_bytes / max(elapsed, 0.001)
-                    if not patient and speed < _MIN_BYTES_PER_S:
-                        raise _SourceTooSlow(f"only {speed / 1024:.0f} KB/s")
-                    window_start, window_bytes = time.monotonic(), 0
-    return start
-
-
-def _download(url: str, dest_path: str, expected_sha256: str,
-              expected_size: int | None, op: str, mirrors: tuple[str, ...] = ()) -> None:
-    """Download *url* to *dest_path* and check it; raise when no source delivers.
-
-    A dropped connection goes on where it stopped, and *mirrors* (the same file
-    elsewhere) take over when a source is blocked or crawls. The pinned hash
-    decides what is accepted, whichever source sent it. Progress is reported
-    into ``_ops[op]["progress"]``. urllib honors the HTTP(S)_PROXY env vars, so
-    restricted-network users' proxy settings apply.
-    """
-    from urllib.parse import urlsplit
-
-    sources = [url, *mirrors]
-    if not all(source.startswith("https://") for source in sources):
-        raise ValueError("media-tools downloads must be https")
-    failure: Exception = RuntimeError("download failed")
-    for attempt in range(_DOWNLOAD_ROUNDS):
-        if attempt:
-            time.sleep(_RETRY_PAUSE_S * attempt)
-        queue = list(sources)
-        while queue:
-            source = queue.pop(0)
-            host = urlsplit(source).hostname
-            try:
-                # Only the first look at a source with another one left is impatient.
-                patient = attempt > 0 or source == sources[-1]
-                start = _fetch(source, dest_path, expected_size, op, patient=patient)
-            except _WrongFile as exc:
-                failure = exc
-                sources.remove(source)
-                logger.warning("media-tools: %s does not have the pinned file: %s", host, exc)
-                continue
-            except (OSError, http.client.HTTPException) as exc:  # URLError, timeouts, resets
-                failure = exc
-                logger.warning("media-tools: download from %s stopped: %s", host, exc)
-                continue
-            size = os.path.getsize(dest_path)
-            if expected_size is not None and size < expected_size:
-                failure = RuntimeError(_size_mismatch(size, expected_size))
-                logger.warning("media-tools: %s closed the connection early", host)
-                continue
-            with open(dest_path, "rb") as f:
-                digest = hashlib.file_digest(f, "sha256").hexdigest()
-            if digest == expected_sha256:
-                return
-            os.remove(dest_path)
-            if start:
-                queue.insert(0, source)  # the first part may be another source's: all of it from here
-            else:
-                sources.remove(source)  # all of it came from here: never the right file
-            failure = RuntimeError("download checksum mismatch — refusing to install")
-            logger.warning("media-tools: %s sent a file that is not the pinned one", host)
-        if not sources:
-            break
-    raise failure
 
 
 # ── Bundled acquisition ─────────────────────────────────────────────────────
@@ -420,8 +303,8 @@ def _do_acquire() -> None:
 
     with tempfile.TemporaryDirectory(dir=os.path.dirname(target)) as tmp:
         zip_path = os.path.join(tmp, "bundle.zip")
-        mirrors = (_GITHUB_PROXY + url,) if url.startswith("https://github.com/") else ()
-        _download(url, zip_path, sha, size, op="acquire", mirrors=mirrors)
+        pinned_download.download(url, zip_path, sha, size, _progress("acquire"),
+                                 mirrors=pinned_download.github_mirrors(url))
 
         # Extract only the two binaries, flattened by basename — layout-agnostic
         # and immune to zip-slip (we never honor archive paths).
@@ -696,7 +579,7 @@ def _fetch_pypi_ytdlp() -> tuple[str, str, str]:
     import json
     import urllib.request
     req = urllib.request.Request(_PYPI_YTDLP_URL, headers={"User-Agent": "VoiceStudio"})
-    with urllib.request.urlopen(req, timeout=_DOWNLOAD_TIMEOUT_S) as resp:
+    with urllib.request.urlopen(req, timeout=_PYPI_TIMEOUT_S) as resp:
         meta = json.load(resp)
     version = meta["info"]["version"]
     for artifact in meta.get("urls", []):
@@ -755,7 +638,7 @@ def _do_update_ytdlp(run: int) -> str:
     os.makedirs(media_tools_dir(), exist_ok=True)
     with tempfile.TemporaryDirectory(dir=media_tools_dir()) as tmp:
         whl = os.path.join(tmp, "yt_dlp.whl")
-        _download(url, whl, sha, None, op="ytdlp_update")
+        pinned_download.download(url, whl, sha, None, _progress("ytdlp_update"))
         staged = os.path.join(tmp, "staged")
         with zipfile.ZipFile(whl) as zf:
             for member in zf.infolist():

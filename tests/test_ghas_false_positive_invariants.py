@@ -69,7 +69,7 @@ def test_history_reference_query_varies_only_placeholder_arity():
 
 
 def test_media_download_sink_requires_https_size_and_sha256():
-    _, body = _function("backend/services/media_tools.py", "_download")
+    _, body = _function("backend/services/pinned_download.py", "download")
     # Every source, mirrors included, before the first request.
     https_only = 'if not all(source.startswith("https://") for source in sources)'
     assert https_only in body
@@ -78,11 +78,18 @@ def test_media_download_sink_requires_https_size_and_sha256():
     # The one way out of the loop without an error is a matching digest.
     assert body.count("return\n") == 1
     assert "if digest == expected_sha256:\n                return\n" in body
-    _, fetch = _function("backend/services/media_tools.py", "_fetch")
+    _, fetch = _function("backend/services/pinned_download.py", "_fetch")
     assert "have + length != expected_size" in fetch
     assert fetch.index("have + length != expected_size") < fetch.index("open(dest_path")
     # Nothing else in the module may call the unchecked half.
-    assert _source("backend/services/media_tools.py").count("_fetch(") == 2
+    assert _source("backend/services/pinned_download.py").count("_fetch(") == 2
+    # Both installers go through it; neither opens a URL for the file itself.
+    media = _source("backend/services/media_tools.py")
+    assert media.count("pinned_download.download(") == 2
+    assert media.count("urlopen(") == 1  # PyPI's metadata
+    runtime = _source("backend/services/audiocpp_runtime_install.py")
+    assert runtime.count("pinned_download.download(") == 1
+    assert "urlopen" not in runtime
 
 
 def test_pypi_metadata_and_wheel_digest_reach_the_verified_download_sink():
@@ -93,7 +100,7 @@ def test_pypi_metadata_and_wheel_digest_reach_the_verified_download_sink():
     assert 'artifact["digests"]["sha256"]' in fetch
     _, update = _function("backend/services/media_tools.py", "_do_update_ytdlp")
     assert "version, url, sha = _fetch_pypi_ytdlp()" in update
-    assert '_download(url, whl, sha, None, op="ytdlp_update")' in update
+    assert 'pinned_download.download(url, whl, sha, None, _progress("ytdlp_update"))' in update
 
 
 def test_diagnostic_probe_is_a_guarded_constant_https_head_request():
