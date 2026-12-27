@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "Tetapan Projek",
     "clip_takes": "Pilih ambil untuk eksport klip",
+    "clip_unavailable": "Rakaman yang dipilih tidak tersedia. Pilih semula untuk mengeksport.",
     "clip_latest": "Ikut render terkini",
     "timing_label": "Masa",
     "dismiss_error": "Tutup",

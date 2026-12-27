@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "Mipangilio ya mradi",
     "clip_takes": "Chagua kuchukua kwa clip kuuza nje",
+    "clip_unavailable": "Rekodi uliyochagua haipatikani. Chagua tena ili kuhamisha klipu.",
     "clip_latest": "Fuata render ya hivi karibuni",
     "timing_label": "Mpangilio wa muda",
     "dismiss_error": "Funga",

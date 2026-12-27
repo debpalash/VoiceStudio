@@ -1038,6 +1038,7 @@
   "dub": {
     "project_setup": "Postavljanje projekta",
     "clip_takes": "Odaberite snimanje za izvoz isječka",
+    "clip_unavailable": "Odabrana snimka nije dostupna. Ponovno odaberite za izvoz.",
     "clip_latest": "Pratite najnoviji render",
     "timing_label": "Vrijeme",
     "dismiss_error": "Odbaci",

@@ -2831,24 +2831,35 @@ async def dub_export_segments_zip(job_id: str, lang: str = Query(None)):
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    segments = _speech_segments(job, lang)
-    if not segments:
+    def spoken_lines():
+        from services.dub_pipeline import _dub_jobs_lock
+
+        # Lines and takes in one look: a render can replace the lines meanwhile,
+        # and saving a choice can briefly leave a line without one.
+        with _dub_jobs_lock:
+            segments = list(_speech_segments(job, lang))
+            order = _speech_order(job, lang)
+            ids = [order[i] if i < len(order) else i for i in range(len(segments))]
+            revision = source_segments_revision(job)
+            language = lang or job.get("language_code") or ""
+            return language or lang, [
+                (seg, cue, dub_clip_takes.selected_audio(directory, revision, language, cue))
+                for seg, cue in zip(segments, ids)
+            ]
+
+    try:
+        spoken_lang, lines = await run_in_threadpool(spoken_lines)
+    except (FileNotFoundError, ValueError):
+        raise HTTPException(409, "A selected clip is unavailable; choose another take.")
+    if not lines:
         raise HTTPException(status_code=400, detail="No segments available")
 
     entries = []
     selected_names = set()
-    revision = source_segments_revision(job)
-    language = lang or job.get("language_code") or ""
-    order = _speech_order(job, lang)
-    for i, seg in enumerate(segments):
-        seg_id = order[i] if i < len(order) else i
-        try:
-            selected = dub_clip_takes.selected_audio(directory, revision, language, seg_id)
-        except (FileNotFoundError, ValueError):
-            raise HTTPException(409, "A selected clip is unavailable; choose another take.")
+    for i, (seg, seg_id, selected) in enumerate(lines):
         # Discovery returns only a non-symlink entry from the validated job root.
         seg_path = str(selected) if selected else _existing_segment_artifact(
-            job_id, _seg_wav_candidates(job, lang, (seg_id, i))
+            job_id, _seg_wav_candidates(job, spoken_lang, (seg_id, i))
         )
         if seg_path:
             speaker = seg.get("speaker_id", "Speaker1").replace(" ", "")

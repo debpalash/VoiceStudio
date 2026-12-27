@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "Pag-set up ng proyekto",
     "clip_takes": "Pumili ng isang shot para i-export ang clip",
+    "clip_unavailable": "Hindi magagamit ang napiling recording. Pumiling muli para mag-export.",
     "clip_latest": "Sundin ang pinakabagong render",
     "timing_label": "Tiyempo",
     "dismiss_error": "Isara",

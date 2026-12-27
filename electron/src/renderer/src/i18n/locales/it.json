@@ -766,6 +766,7 @@
   "dub": {
     "project_setup": "Configurazione progetto",
     "clip_takes": "Scegli la registrazione da esportare",
+    "clip_unavailable": "La registrazione selezionata non è disponibile. Seleziona di nuovo per esportare.",
     "clip_latest": "Usa sempre la registrazione più recente",
     "timing_label": "Sincronizzazione",
     "timing_concise": "Conciso",

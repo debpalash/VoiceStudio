@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Thiết lập dự án",
     "clip_takes": "Chọn bản thu để xuất đoạn âm thanh",
+    "clip_unavailable": "Bản thu đã chọn không khả dụng. Hãy chọn lại để xuất các đoạn âm thanh.",
     "clip_latest": "Luôn dùng bản thu mới nhất",
     "timing_label": "Căn thời gian",
     "timing_concise": "Ngắn gọn",

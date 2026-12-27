@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "Projekti seadistamine",
     "clip_takes": "Valige klipi eksportimiseks võte",
+    "clip_unavailable": "Valitud salvestis pole saadaval. Eksportimiseks vali uuesti.",
     "clip_latest": "Jälgi viimast render",
     "timing_label": "Ajastus",
     "dismiss_error": "Sulge",

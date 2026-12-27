@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Projekteinstellungen",
     "clip_takes": "Aufnahme für den Clip-Export wählen",
+    "clip_unavailable": "Die ausgewählte Aufnahme ist nicht verfügbar. Wähle für den Export erneut aus.",
     "clip_latest": "Immer die neueste Aufnahme verwenden",
     "timing_label": "Timing",
     "timing_concise": "Kurz",

@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Projektinställningar",
     "clip_takes": "Välj tagning för klippexport",
+    "clip_unavailable": "Den valda tagningen är inte tillgänglig. Välj igen för att exportera.",
     "clip_latest": "Använd alltid den senaste tagningen",
     "timing_label": "Tajming",
     "timing_concise": "Kortfattat",

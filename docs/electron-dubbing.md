@@ -224,7 +224,9 @@ audition and select a recording, or save a single one as a WAV file with its
 **Save as…** button. Each cue and language keeps up to four recent takes
 plus your selection. The choice survives reopening the project. Choose **Follow latest
 render** to export the line’s current render again. **Per-segment clips (.zip)** in
-Export downloads the chosen clips together. Mixed audio and video exports use the
+Export downloads the chosen clips together. If a saved selection is damaged or
+its recording is missing, ZIP export stops. Reopen the line’s take picker and
+choose a recording or **Follow latest render** to resume. Mixed audio and video exports use the
 published track.
 
 On the first render, the local engine can take time to load. The API continues

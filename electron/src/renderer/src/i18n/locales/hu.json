@@ -1031,6 +1031,7 @@
   "dub": {
     "project_setup": "A projekt beállítása",
     "clip_takes": "Válassza ki a klip exportálásához szükséges felvételt",
+    "clip_unavailable": "A kiválasztott felvétel nem érhető el. Az exportáláshoz válassz újra.",
     "clip_latest": "Kövesse a legújabb renderelés",
     "timing_label": "Időzítés",
     "dismiss_error": "Bezárás",

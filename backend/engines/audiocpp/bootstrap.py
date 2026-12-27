@@ -36,7 +36,7 @@ import subprocess  # nosec B404 -- fixed argv probes a user-selected executable
 import sys
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 logger = logging.getLogger("omnivoice.audiocpp.bootstrap")
@@ -662,8 +662,57 @@ def select_device(
     return AudioCPPSelection(min(devices, key=_priority))
 
 
-def resolve_compute_selection(caps=None) -> AudioCPPSelection:
-    """Select the runtime from engine env overrides, Settings, then auto."""
+#: (model family, backend, index) that failed, or that has spoken, since the
+#: app started or the runtime changed. Per family: a card too small for one
+#: model can still run another.
+_devices_set_aside: set[tuple[str, str, int]] = set()
+_devices_proven: set[tuple[str, str, int]] = set()
+
+
+def _device_key(family: str, device: AudioCPPDevice) -> tuple[str, str, int]:
+    return family, device.backend, device.index
+
+
+def mark_device_proven(family: str, device: AudioCPPDevice) -> None:
+    _devices_proven.add(_device_key(family, device))
+
+
+def set_device_aside(family: str, device: AudioCPPDevice) -> bool:
+    """Leave out a device that failed before it ever spoke for this model.
+
+    ``False`` when it is the only choice, or not an automatic one.
+    """
+    from core.device_caps import detect_host_caps
+
+    key = _device_key(family, device)
+    requested = getattr(detect_host_caps(), "requested_family", "auto") or "auto"
+    if (
+        device.backend == "cpu"
+        or key in _devices_proven
+        or key in _devices_set_aside
+        or requested != "auto"
+        or os.environ.get(BACKEND_ENV, "").strip()
+    ):
+        return False
+    try:
+        others = {_device_key(family, found) for found in probe_devices()}
+    except RuntimeError:
+        return False
+    if not others - _devices_set_aside - {key}:
+        return False
+    _devices_set_aside.add(key)
+    return True
+
+
+def restore_device(family: str, device: AudioCPPDevice) -> None:
+    _devices_set_aside.discard(_device_key(family, device))
+
+
+def resolve_compute_selection(caps=None, *, family: str = "") -> AudioCPPSelection:
+    """Select the runtime from engine env overrides, Settings, then auto.
+
+    ``family`` names the model, to pass over devices that failed for it.
+    """
     backend_override = os.environ.get(BACKEND_ENV, "").strip() or None
     raw_device = os.environ.get(DEVICE_ENV, "").strip()
     device_override: int | None = None
@@ -688,13 +737,24 @@ def resolve_compute_selection(caps=None) -> AudioCPPSelection:
         if backend_override or raw_device or requested != "auto":
             raise
         return _cpu_probe_fallback(exc)
+    failed = () if backend_override or requested != "auto" else tuple(
+        device for device in devices if _device_key(family, device) in _devices_set_aside
+    )
     selection = select_device(
-        devices,
+        tuple(device for device in devices if device not in failed) or devices,
         requested_family=requested,
         backend_override=backend_override,
         device_override=device_override,
         preferred_name=getattr(caps, "device_name", "") or "",
     )
+    if failed and selection.device not in failed:
+        selection = replace(
+            selection,
+            fallback_reason=(
+                f"{failed[0].name or failed[0].backend} failed to run this model; "
+                f"running on {selection.device.name or selection.device.backend}"
+            ),
+        )
     # HostCaps measures the preferred accelerator's device 0. Reuse that VRAM
     # only when the selected native registry has exactly one device with the
     # same normalized name. Multi-GPU peers with identical names stay unknown.
@@ -745,6 +805,8 @@ def runtime_targets(devices: tuple[AudioCPPDevice, ...] | None = None) -> tuple[
 def invalidate() -> None:
     """Forget cached binary capability discovery after an install change."""
     _outcomes.clear()
+    _devices_set_aside.clear()
+    _devices_proven.clear()
 
 
 def default_asset() -> tuple[str, str] | None:

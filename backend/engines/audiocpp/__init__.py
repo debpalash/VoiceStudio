@@ -76,6 +76,18 @@ _GENERATE_TIMEOUT_MARGIN_S = (
 )
 
 
+class _GenerationTimedOut(RuntimeError):
+    """The server was working but too slow; another device would not be faster."""
+
+
+def _another_device_may_help(exc: Exception) -> bool:
+    if isinstance(exc, (TimeoutError, _GenerationTimedOut)):
+        return False
+    cause = exc.__cause__
+    # 4xx: the server understood the request and refused it.
+    return not (isinstance(cause, urllib.error.HTTPError) and cause.code < 500)
+
+
 # ── pure request/config builders (unit-tested, no I/O) ──────────────────────
 
 
@@ -219,7 +231,8 @@ class AudioCPPBackend(TTSBackend):
     def _runtime(cls, caps=None):
         from engines.audiocpp import bootstrap
 
-        return cls._package(), bootstrap.resolve_compute_selection(caps), {}
+        package = cls._package()
+        return package, bootstrap.resolve_compute_selection(caps, family=package.family), {}
 
     def __init__(self) -> None:
         self._loaded_package = None
@@ -486,6 +499,51 @@ class AudioCPPBackend(TTSBackend):
             )
         return instruct, kw.get("guidance_scale", 1.0)
 
+    def _on_a_working_device(self, speak):
+        """Run ``speak``; move on when an automatic device cannot do it at all.
+
+        The server loads the model at the first request, so a graphics driver
+        that cannot run it fails there and not at startup. Without this, speech
+        would fail every time on a computer whose CPU can do it.
+        """
+        from engines.audiocpp import bootstrap
+        from services.model_manager import report_generate_progress
+
+        set_aside, first_error = [], None
+        while True:
+            try:
+                spoken = speak()
+            except (OSError, TypeError, ValueError, RuntimeError, http.client.HTTPException) as exc:
+                first_error = first_error or exc
+                scope = current_cancellation()
+                cancelled = scope is not None and scope.cancelled.is_set()
+                family = self._package().family
+                device = self._selection.device if self._selection else None
+                if (
+                    device is None
+                    or not _another_device_may_help(exc)
+                    or cancelled
+                    or not bootstrap.set_device_aside(family, device)
+                ):
+                    # Nothing else worked either, so the device was not at fault.
+                    for family, device in set_aside:
+                        bootstrap.restore_device(family, device)
+                    if set_aside:
+                        self._terminate_server()  # the next request chooses again
+                    raise exc if cancelled else first_error
+                set_aside.append((family, device))
+                logger.warning(
+                    "audio.cpp: %s (%s) could not run the model (%s; see server.log), "
+                    "trying the next device",
+                    device.name or device.backend, device.backend, type(exc).__name__,
+                )
+                self._terminate_server()
+                report_generate_progress()
+                continue
+            if self._selection is not None:
+                bootstrap.mark_device_proven(self._package().family, self._selection.device)
+            return spoken
+
     def generate(self, text: str, **kw) -> torch.Tensor:
         self._check_language(kw.get("language"))
         import torch
@@ -513,8 +571,8 @@ class AudioCPPBackend(TTSBackend):
         if kw.get("speed", 1.0) != 1.0:
             logger.info("audio.cpp: speed is not supported; ignoring.")
 
-        request_started = time.monotonic()
-        with self._lock:
+        def speak() -> tuple[int, object]:
+            request_started = time.monotonic()
             self._ensure_loaded()
             selected = self._selection.device if self._selection else None
             package = self._loaded_package or self._package()
@@ -565,7 +623,7 @@ class AudioCPPBackend(TTSBackend):
             except TimeoutError:
                 self._terminate_server()
                 raise_if_cancelled()
-                raise RuntimeError(
+                raise _GenerationTimedOut(
                     "audio.cpp generation timed out; its managed server was reset"
                 ) from None
             except (OSError, ValueError, RuntimeError, http.client.HTTPException):
@@ -574,7 +632,11 @@ class AudioCPPBackend(TTSBackend):
                     self._terminate_server()
                     raise_if_cancelled()  # killed on purpose, not a server failure
                 raise
-        sr, wav_np = decode_speech_json(obj)
+            # Decoded here: only real audio shows that the device works.
+            return decode_speech_json(obj)
+
+        with self._lock:
+            sr, wav_np = self._on_a_working_device(speak)
         self._sr = sr
         wav = torch.from_numpy(wav_np).float()
         if wav.ndim == 0:
