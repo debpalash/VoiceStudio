@@ -118,7 +118,11 @@ def serve(monkeypatch, si):
             response.url = response.url.replace(index.url, "https://index.test")
             return response
 
+        class Opener:
+            open = staticmethod(urlopen)
+
         monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+        monkeypatch.setattr(importlib.import_module("services.resumable_wheels"), "_opener", Opener)
         monkeypatch.setattr(si, "_index_urls", lambda _argv, _env: ["https://index.test/simple"])
         return index
 
@@ -128,7 +132,7 @@ def serve(monkeypatch, si):
         index.server.server_close()
 
 
-def _install(si, index, tmp_path, *packages):
+def _install(si, index, tmp_path, *packages, **settings):
     uv = shutil.which("uv")
     if not uv:
         pytest.skip("uv is not on PATH")
@@ -136,6 +140,7 @@ def _install(si, index, tmp_path, *packages):
     env = {**os.environ, "UV_CACHE_DIR": str(tmp_path / "cache"), "UV_NO_CONFIG": "1", "UV_HTTP_RETRIES": "0"}
     for key in ("UV_INDEX_URL", "UV_DEFAULT_INDEX", "UV_INDEX", "UV_EXTRA_INDEX_URL", "UV_FIND_LINKS", "UV_OFFLINE"):
         env.pop(key, None)
+    env.update(settings)
     subprocess.run([uv, "venv", "--python", sys.executable, str(venv)], check=True, env=env, capture_output=True)
     python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     job = si._new_job("fake-side")
@@ -255,8 +260,6 @@ def test_the_indexes_come_from_the_command_then_the_environment(si, monkeypatch)
     assert si._index_urls(argv, {}) == ["https://download.pytorch.org/whl/cu128", rw.PYPI]
     assert si._index_urls(["uv"], {"UV_INDEX": "m=https://a.test/s", "UV_INDEX_URL": "https://b.test/s"}) == [
         "https://a.test/s", "https://b.test/s"]
-    assert rw.index_order([rw.PYPI], "2.7.0+cu128")[-1] == "https://download.pytorch.org/whl/cu128"
-    assert rw.index_order([rw.PYPI], "1.0") == [rw.PYPI]
 
 
 def test_a_server_that_only_trickles_is_given_up(monkeypatch, tmp_path):
@@ -273,3 +276,72 @@ def test_a_server_that_only_trickles_is_given_up(monkeypatch, tmp_path):
     monkeypatch.setattr(rw.pinned_download, "download", download)
     with pytest.raises(OSError, match="next to nothing"):
         rw.fetch(rw.Wheel("https://a.test/a.whl", "a.whl", "1" * 64, 10**6), tmp_path, lambda: None, lambda _s: None)
+
+
+def test_mirror_users_get_it_after_pypi_dropped_too(si, serve, tmp_path, monkeypatch):
+    index = serve({"bigpkg": _wheel("bigpkg", 6_000_000)})
+    monkeypatch.setattr(si, "_env_without_host", lambda env, _host: {**env, "UV_DEFAULT_INDEX": f"{index.url}/simple"})
+    monkeypatch.setattr(si, "_user_index_mirror", lambda env: "mirror" if "/m/" in env["UV_DEFAULT_INDEX"] else None)
+    rc, job, _python = _install(si, index, tmp_path, "bigpkg", UV_DEFAULT_INDEX=f"{index.url}/m/simple")
+    assert any("from PyPI instead of mirror" in line for line in job["log"])
+    assert rc == 0, "\n".join(job["log"])
+
+
+def test_a_big_package_announced_long_ago_is_not_forgotten(si, tmp_path):
+    script = tmp_path / "uv.py"
+    script.write_text("print('Downloading torch (2.9GiB)')\n"
+                      "for i in range(50): print(f'Downloading p{i} (1MiB)'); print(f' Downloaded p{i}')\n"
+                      "raise SystemExit(1)\n", encoding="utf-8")
+    job = si._new_job("fake-side")
+    si._run_logged(job, [sys.executable, str(script)], timeout=60, stall_watch=si._UvStallWatch(None))
+    assert "Downloading torch" not in "".join(job["_last_run_output"])
+    assert list(job["_last_run_pending"]) == ["torch"]
+
+
+def test_an_interrupted_listing_leaves_the_install_to_uv(monkeypatch):
+    import http.client
+
+    rw = importlib.import_module("services.resumable_wheels")
+
+    def broken(_url, method="GET"):
+        raise http.client.IncompleteRead(b"")
+
+    monkeypatch.setattr(rw, "_open", broken)
+    assert rw.find_wheel("a", "1.0", [rw.PYPI], (3, 11)) is None
+
+
+@pytest.mark.parametrize("target", ["http://evil.test/simple/a/", "https://u:p@evil.test/simple/a/"])
+def test_an_index_may_not_redirect_to_an_open_connection(target):
+    rw = importlib.import_module("services.resumable_wheels")
+    request = urllib.request.Request("https://index.test/simple/a/")
+    with pytest.raises(ValueError, match="not plain https"):
+        rw._SafeRedirects().redirect_request(request, None, 302, "Found", {}, target)
+    assert any(isinstance(h, rw._SafeRedirects) for h in rw._opener().handlers)
+
+
+def test_a_finished_file_with_other_bytes_is_not_reused(tmp_path, monkeypatch):
+    rw = importlib.import_module("services.resumable_wheels")
+    (tmp_path / "a.whl").write_bytes(b"old!")
+    monkeypatch.setattr(rw.pinned_download, "download",
+                        lambda _u, dest, *_a, **_k: open(dest, "wb").write(b"new!") and None)
+    rw.fetch(rw.Wheel("https://a.test/a.whl", "a.whl", hashlib.sha256(b"new!").hexdigest(), 4),
+             tmp_path, lambda: None, lambda _s: None)
+    assert (tmp_path / "a.whl").read_bytes() == b"new!"
+
+
+def test_an_engines_own_project_file_names_its_indexes(tmp_path):
+    rw = importlib.import_module("services.resumable_wheels")
+    (tmp_path / "pyproject.toml").write_text(
+        '[[tool.uv.index]]\nname = "t"\nurl = "https://download.pytorch.org/whl/cu130"\n', encoding="utf-8")
+    assert rw.project_indexes(["uv", "-e", f"{tmp_path}[gpu]"]) == ["https://download.pytorch.org/whl/cu130"]
+    assert rw.project_indexes(["uv", "-e", str(tmp_path / "none"), "x"]) == []
+
+
+def test_a_folder_that_cannot_be_made_leaves_the_install_to_uv(si, serve, tmp_path):
+    index = serve({"bigpkg": _wheel("bigpkg", 6_000_000)})
+    (tmp_path / "engines").mkdir()
+    (tmp_path / "engines" / "fake-side").write_text("a file", encoding="utf-8")
+    rc, job, _python = _install(si, index, tmp_path, "bigpkg")
+    assert rc > 0
+    assert any("could not be fetched either" in line for line in job["log"])
+    assert any("retrying once" in line for line in job["log"])

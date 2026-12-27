@@ -8,11 +8,14 @@ them in a local folder and does the rest of the install itself.
 """
 from __future__ import annotations
 
+import hashlib
+import http.client
 import json
 import logging
 import os
 import re
 import time
+import urllib.request
 from collections.abc import Callable
 from html.parser import HTMLParser
 from pathlib import Path
@@ -24,7 +27,6 @@ from services import pinned_download
 logger = logging.getLogger("omnivoice.resumable_wheels")
 
 PYPI = "https://pypi.org/simple"
-_PYTORCH = "https://download.pytorch.org/whl/"
 _LOOKUP_TIMEOUT_S = 30
 _MAX_LISTING_BYTES = 32 * 1024 * 1024
 # A line this slow still finishes some day; below it the server is as good as gone.
@@ -49,15 +51,27 @@ class _Links(HTMLParser):
             self.hrefs += [value for name, value in attrs if name == "href" and value]
 
 
-def _open(url: str, method: str = "GET"):
-    import urllib.request
+class _SafeRedirects(urllib.request.HTTPRedirectHandler):
+    """The listing decides which hash is accepted: no hop may be readable or
+    changeable on the way."""
 
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _usable(newurl):
+            raise ValueError("a package index sent us to an address that is not plain https")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(_SafeRedirects)
+
+
+def _open(url: str, method: str = "GET"):
     if not _usable(url):
         raise ValueError("package indexes must be plain https addresses")
     request = urllib.request.Request(url, method=method, headers={
         "User-Agent": "VoiceStudio",
         "Accept": "application/vnd.pypi.simple.v1+json, text/html;q=0.5"})
-    return urllib.request.urlopen(request, timeout=_LOOKUP_TIMEOUT_S)  # nosec B310 -- https only
+    return _opener().open(request, timeout=_LOOKUP_TIMEOUT_S)
 
 
 def _usable(url: str) -> bool:
@@ -107,7 +121,7 @@ def find_wheel(name: str, version: str, indexes: list[str], python: tuple[int, i
     for index in filter(_usable, indexes):
         try:
             files = _listed(index, name)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as exc:
             logger.info("package index %s has no usable list: %s", urlsplit(index).hostname, type(exc).__name__)
             continue
         best = None
@@ -129,18 +143,27 @@ def find_wheel(name: str, version: str, indexes: list[str], python: tuple[int, i
             try:
                 with _open(wheel.url, "HEAD") as response:
                     wheel = wheel._replace(size=int(response.headers.get("Content-Length") or 0))
-            except (OSError, ValueError):
+            except (OSError, ValueError, http.client.HTTPException):
                 return None
         return wheel if wheel.size else None
     return None
 
 
-def index_order(indexes: list[str], version: str) -> list[str]:
-    """*indexes*, then PyTorch's own for a build such as ``2.7.0+cu128``: an
-    engine's own project file may name it where the command line does not."""
-    local = version.partition("+")[2]
-    own = [f"{_PYTORCH}{local}"] if re.fullmatch(r"cpu|cu\d+|rocm[\d.]+", local) else []
-    return list(dict.fromkeys([*indexes, *own]))
+def project_indexes(argv: list[str]) -> list[str]:
+    """The indexes the engine's own project file names: uv takes PyTorch builds
+    from there although the command line does not mention them."""
+    import tomllib
+
+    found: list[str] = []
+    for flag, value in zip(argv, argv[1:]):
+        if flag != "-e":
+            continue
+        try:
+            project = tomllib.loads((Path(value.partition("[")[0]) / "pyproject.toml").read_text(encoding="utf-8"))
+            found += [index["url"] for index in project["tool"]["uv"]["index"]]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return found
 
 
 def fetch(wheel: Wheel, folder: Path, checkpoint: Callable[[], None],
@@ -148,7 +171,9 @@ def fetch(wheel: Wheel, folder: Path, checkpoint: Callable[[], None],
     """Put *wheel* into *folder*; a later call goes on from what a failed one left."""
     ready = folder / wheel.filename
     if ready.is_file() and ready.stat().st_size == wheel.size:
-        return  # only ever placed here after its hash was checked
+        with open(ready, "rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() == wheel.sha256:
+                return
     parts = folder / ".parts" / wheel.sha256[:16]
     parts.mkdir(parents=True, exist_ok=True)
     window = [time.monotonic(), -1.0]

@@ -3016,7 +3016,8 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
 
 def _first_failure(job: dict) -> dict:
     """What the error to report is built from, kept while other sources are tried."""
-    return {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
+    return {key: job.get(key) for key in (
+        "_last_run_output", "_last_run_pending", "_last_run_stall", "_last_install_mirror")}
 
 
 def _remember_slow_source(job: dict, run: Callable[[], int]) -> None:
@@ -3151,15 +3152,12 @@ def _run_uv_install(job: dict, argv: list[str], env: "dict[str, str]") -> int:
     _log(job, f"uv pip install hit a temporary {cause} error; retrying once"
               f"{f' from PyPI instead of {mirror}' if mirror else ''} …")
     _pause(job, _RETRY_DELAY_S)
-    return _run_uv_install_with_stall_retry(job, argv, env)
-
-
-def _unfinished_packages(lines: Iterable[str]) -> list[str]:
-    """The packages uv announced and did not finish, in its own spelling."""
-    watch = _UvStallWatch(None)
-    for line in lines:
-        watch.observe(line)
-    return list(watch.downloading)
+    rc = _run_uv_install_with_stall_retry(job, argv, env)
+    if mirror and rc > 0 and _transient_cause(job.get("_last_run_output") or ()) == "network":
+        settled = _install_with_fetched_wheels(job, argv, env)  # PyPI's connection drops too
+        if settled is not None:
+            return settled
+    return rc
 
 
 def _index_urls(argv: list[str], env: "dict[str, str]") -> list[str]:
@@ -3195,9 +3193,10 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
     versions: dict = {}
     python: Optional[tuple[int, int]] = None
     tried: set[str] = set()
+    indexes = [*resumable_wheels.project_indexes(argv), *_index_urls(argv, env)]
     rc: Optional[int] = None
     while True:
-        names = [n for n in _unfinished_packages(job.get("_last_run_output") or ()) if n not in tried]
+        names = [n for n in (job.get("_last_run_pending") or ()) if n not in tried]
         if not names or env.get("UV_OFFLINE", "").strip():
             break
         if not versions:
@@ -3212,12 +3211,10 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
         for name in names:
             tried.add(name)
             version = versions.get(name.lower())
-            wheel = version and resumable_wheels.find_wheel(
-                name, version, resumable_wheels.index_order(_index_urls(argv, env), version), python)
+            wheel = version and resumable_wheels.find_wheel(name, version, indexes, python)
             if not wheel:
                 _log(job, f"{name}: no resumable copy found; leaving it to uv.")
                 continue
-            folder.mkdir(parents=True, exist_ok=True)
             if disk_free_bytes(folder) < 2 * wheel.size + _GIB:
                 _log(job, f"{name}: not enough free space to fetch it separately.")
                 continue
@@ -3229,6 +3226,7 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
                     _log(job, f"{name}: {shown[0] * 5}% of {wheel.size / 1024 ** 2:.0f} MB")
 
             try:
+                folder.mkdir(parents=True, exist_ok=True)
                 resumable_wheels.fetch(wheel, folder, lambda: _check_cancelled(job), progress)
                 fetched = True
             except (OSError, RuntimeError, ValueError, http.client.HTTPException) as exc:
@@ -3868,6 +3866,8 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
     popen_kwargs = _install_containment_kwargs()
     tail: deque[str] = deque(maxlen=60)
     job["_last_run_output"] = tail
+    # The live record: a long install pushes early announcements out of `tail`.
+    job["_last_run_pending"] = stall_watch.downloading if stall_watch is not None else {}
     try:
         proc = spawn_owned(
             argv,
