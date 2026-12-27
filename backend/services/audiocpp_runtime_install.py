@@ -11,6 +11,7 @@ import subprocess
 import tarfile
 import tempfile
 import threading
+import time
 import zipfile
 
 from core.fs_retry import retry_on_lock
@@ -74,8 +75,45 @@ class RuntimeSelfCheckError(RuntimeInstallError):
 _OLD_SYSTEM_LIBRARY = re.compile(rb"version `((?:GLIBC|GLIBCXX|CXXABI)_[0-9.]+)' not found")
 
 
+_NO_SYSTEM_LIBRARY = re.compile(rb"error while loading shared libraries: ([\w.+-]+): cannot open")
+#: Windows' own exit codes, as subprocess reports them.
+_DLL_NOT_FOUND = 0xC0000135
+_ILLEGAL_INSTRUCTION = (0xC000001D, -4)
+_PROBE_SECONDS = 20.0
+
+
+def _run_probe(server: Path) -> subprocess.CompletedProcess:
+    """List the devices with the new binary. The first start can take many
+    seconds while the system scans it, so a cancel ends it early."""
+    command = [str(server), "--list-devices"]
+    process = subprocess.Popen(  # nosec B603 -- checksummed fixed release binary
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    deadline = time.monotonic() + _PROBE_SECONDS
+    try:
+        while True:
+            try:
+                out, err = process.communicate(timeout=0.25)
+                return subprocess.CompletedProcess(command, process.returncode, out, err)
+            except subprocess.TimeoutExpired:
+                _stop_if_cancelled()
+                if time.monotonic() > deadline:
+                    raise
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.communicate()
+
+
 def _probe_failure(probe: subprocess.CompletedProcess) -> str:
-    """Why the device probe failed, naming an outdated system library (#4607)."""
+    """Why the device probe failed, naming a missing (or outdated, #4607)
+    system library or a processor the runtime is not built for."""
+    if probe.returncode == _DLL_NOT_FOUND:
+        return "a Windows system library the runtime needs is missing"
+    if probe.returncode in _ILLEGAL_INSTRUCTION:
+        return "the runtime needs a newer processor"
+    absent = _NO_SYSTEM_LIBRARY.search(probe.stderr or b"")
+    if absent:
+        return f"the system library {absent.group(1).decode('ascii')} is missing"
     missing = _OLD_SYSTEM_LIBRARY.search(probe.stderr or b"")
     if missing:
         # Only the version token: the rest of the line holds local paths.
@@ -205,12 +243,7 @@ def _install() -> None:
         for executable in (prepared / bootstrap.binary_name(), prepared / cli_name):
             executable.chmod(0o700)
         try:
-            probe = subprocess.run(  # nosec B603 -- checksummed fixed release binary
-                [str(prepared / bootstrap.binary_name()), "--list-devices"],
-                capture_output=True,
-                timeout=20,
-                check=False,
-            )
+            probe = _run_probe(prepared / bootstrap.binary_name())
             failure = None if probe.returncode == 0 else _probe_failure(probe)
         except subprocess.TimeoutExpired:
             failure = "device check timed out"

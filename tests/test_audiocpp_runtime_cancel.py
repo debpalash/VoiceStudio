@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import importlib
 import os
+import sys
+import threading
 import time
 import zipfile
 
@@ -52,11 +54,12 @@ def world(monkeypatch, tmp_path):
         return real_replace(source, dest)
 
     monkeypatch.setattr(installer.pinned_download, "download", download)
-    monkeypatch.setattr(installer.subprocess, "run", run)
+    installer.real_probe = installer._run_probe
+    monkeypatch.setattr(installer, "_run_probe", run)
     monkeypatch.setattr(installer.os, "replace", replace)
     yield installer, target
     installer.reset_job_for_tests()
-    del installer.at, installer.real_download
+    del installer.at, installer.real_download, installer.real_probe
 
 
 @pytest.mark.parametrize("moment", ["download", "downloaded", "check"])
@@ -110,6 +113,28 @@ def test_servers_that_never_answer_do_not_hold_up_a_cancel(world, monkeypatch, m
     installer.start_install(wait=True)
     assert installer._snapshot()["state"] == "cancelled"
     assert (len(tries), waits) == ((1, []) if moment == "first try" else (2, [1]))
+
+
+def test_a_slow_first_start_does_not_hold_up_a_cancel(world, monkeypatch, tmp_path):
+    """The system scans a new program before it runs: 16 seconds on a Mac."""
+    installer, _target = world
+    started = []
+    real_popen = installer.subprocess.Popen
+
+    def slow(_command, **kwargs):
+        started.append(real_popen([sys.executable, "-c", "import time; time.sleep(60)"], **kwargs))
+        installer.cancel_install()
+        return started[0]
+
+    monkeypatch.setattr(installer, "_run_probe", installer.real_probe)
+    monkeypatch.setattr(installer.subprocess, "Popen", slow)
+    worker = threading.Thread(target=installer.start_install, kwargs={"wait": True}, daemon=True)
+    worker.start()
+    worker.join(15)
+    stopped = not worker.is_alive()
+    started[0].kill()
+    worker.join(15)
+    assert stopped and installer._snapshot()["state"] == "cancelled"
 
 
 def test_too_late_to_cancel_while_the_runtime_is_put_in_place(world):

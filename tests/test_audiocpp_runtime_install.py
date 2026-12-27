@@ -240,7 +240,7 @@ def test_failed_self_check_reports_clearly_and_keeps_the_old_runtime(monkeypatch
         returncode = 3
         stderr = b""
 
-    monkeypatch.setattr(installer.subprocess, "run", lambda *_a, **_k: FailedProbe())
+    monkeypatch.setattr(installer, "_run_probe", lambda *_a, **_k: FailedProbe())
     monkeypatch.setattr(installer, "status", lambda: {"installed": False, "supported": True})
     installer.reset_job_for_tests()
 
@@ -270,6 +270,17 @@ def test_self_check_names_an_outdated_system_library_without_paths():
     )
 
 
+@pytest.mark.parametrize(("code", "stderr", "expected"), [
+    (0xC0000135, b"", "Windows system library the runtime needs is missing"),
+    (0xC000001D, b"", "needs a newer processor"),
+    (-4, b"", "needs a newer processor"),
+    (127, b"/home/someone/audiocpp_server: error while loading shared libraries: "
+          b"libgomp.so.1: cannot open shared object file", "library libgomp.so.1 is missing"),
+])
+def test_self_check_says_what_the_computer_lacks(code, stderr, expected):
+    reason = installer._probe_failure(installer.subprocess.CompletedProcess([], code, b"", stderr))
+    assert expected in reason
+    assert "/home/" not in reason and str(code) not in reason
 
 def test_self_check_that_cannot_start_is_reported(monkeypatch, tmp_path):
     _stub_release(monkeypatch, tmp_path)
@@ -277,7 +288,7 @@ def test_self_check_that_cannot_start_is_reported(monkeypatch, tmp_path):
     def run(*_args, **_kwargs):
         raise OSError(errno.ENOEXEC, "Exec format error")
 
-    monkeypatch.setattr(installer.subprocess, "run", run)
+    monkeypatch.setattr(installer, "_run_probe", run)
 
     with pytest.raises(installer.RuntimeSelfCheckError, match="could not start: OSError"):
         installer._install()
@@ -300,7 +311,7 @@ def _stub_release(monkeypatch, tmp_path):
         returncode = 0
 
     monkeypatch.setattr(installer, "_download", download)
-    monkeypatch.setattr(installer.subprocess, "run", lambda *_a, **_k: Probe())
+    monkeypatch.setattr(installer, "_run_probe", lambda *_a, **_k: Probe())
     monkeypatch.setattr(time, "sleep", lambda _seconds: None)
     return target
 

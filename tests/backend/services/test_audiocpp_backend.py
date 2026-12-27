@@ -483,7 +483,7 @@ def test_release_assets_have_complete_sha256_pins(app_modules):
         assert filename
         assert len(digest) == 64
         assert set(digest) <= set(string.hexdigits)
-    assert "windows-x64-vulkan" in bootstrap._ASSETS["windows-x64"][0]
+    assert "windows-x64-vulkan-portable" in bootstrap._ASSETS["windows-x64"][0]
     assert "ubuntu-x64-vulkan-portable" in bootstrap._ASSETS["linux-x64"][0]
 
 
