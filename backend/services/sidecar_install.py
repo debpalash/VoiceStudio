@@ -2823,22 +2823,17 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     job.pop("_last_run_output", None)
     argv = [uv, "pip", "install", "--python", str(py), *target]
     env = uv_subprocess_env(Path(get_engines_dir(DATA_DIR)))
+    job.pop("_slow_source", None)
+    stalled: Optional[_StepError] = None
     try:
         rc = _run_uv_install(job, argv, env)
-    except _StepError:  # stalled twice
-        if _install_locked_packages(spec, job, py, env):
-            rc = 0
-        elif (job.get("_last_run_stall") or {}).get("bytes"):
-            _log(job, "The connection is very slow but working; continuing without a minimum speed …")
-            rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
-                             stall_watch=_UvStallWatch(_uv_cache_dir(env), patient=True))
-            if rc == _RC_STALLED:
-                raise
-        else:
-            raise
-    if rc > 0 and _packages_unreachable(job.get("_last_run_output") or ()):
-        if _install_locked_packages(spec, job, py, env):
-            rc = 0
+    except _StepError as exc:  # stalled twice
+        rc, stalled = _RC_STALLED, exc
+    if stalled or (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
+        if _install_locked_packages(spec, job, py, env) or _install_from_slow_source(job):
+            rc, stalled = 0, None
+    if stalled:
+        raise stalled
     if rc != 0:
         if _output_shows_disk_full(job.get("_last_run_output") or ()):
             raise _StepError(f"uv pip install failed (exit {rc}): no space left on device.",
@@ -2916,18 +2911,49 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
             return False
     except _StepError:
         return False
-    failed = {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
+    failed = _first_failure(job)
     _log(job, "PyPI cannot be reached; installing the same engine from checked files on mirrors.aliyun.com …")
-    rc = 0
-    for args in steps:
-        argv = [_locate_uv(), "pip", "install", "--python", str(py), *args]
-        rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
-                         stall_watch=_UvStallWatch(_uv_cache_dir(env)))
-        if rc != 0:
-            break
+
+    def run(patient: bool) -> int:
+        for args in steps:
+            argv = [_locate_uv(), "pip", "install", "--python", str(py), *args]
+            rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
+                             stall_watch=_UvStallWatch(_uv_cache_dir(env), patient=patient))
+            if rc != 0:
+                return rc
+        return 0
+
+    rc = run(patient=False)
+    if rc == _RC_STALLED:
+        _remember_slow_source(job, lambda: run(patient=True))
     if rc == 0:
         return True
     _log(job, f"The mirror could not provide the packages either (exit {rc}).")
+    job.update(failed)
+    return False
+
+
+def _first_failure(job: dict) -> dict:
+    """What the error to report is built from, kept while other sources are tried."""
+    return {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
+
+
+def _remember_slow_source(job: dict, run: Callable[[], int]) -> None:
+    """Keep the source that just stalled if it sent more than any other so far."""
+    received = (job.get("_last_run_stall") or {}).get("bytes") or 0
+    if received > (job.get("_slow_source") or (0,))[0]:
+        job["_slow_source"] = (received, run)
+
+
+def _install_from_slow_source(job: dict) -> bool:
+    """Finish from the best source that was only slow, now that all were tried."""
+    received, run = job.pop("_slow_source", None) or (0, None)
+    if run is None:
+        return False
+    failed = _first_failure(job)
+    _log(job, "The connection is very slow but working; continuing without the usual minimum speed …")
+    if run() == 0:
+        return True
     job.update(failed)
     return False
 
@@ -3049,9 +3075,15 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
     """
     watch = _UvStallWatch(_uv_cache_dir(env))
     job["_last_install_mirror"] = _user_index_mirror(env)
+
+    def patient(run_env: "dict[str, str]") -> Callable[[], int]:
+        return lambda: _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=run_env,
+                                   stall_watch=_UvStallWatch(watch.cache_dir, patient=True))
+
     rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env, stall_watch=watch)
     if rc != _RC_STALLED:
         return rc
+    _remember_slow_source(job, patient(env))
     hosts = " / ".join(_index_hosts(argv, env))
     mirror = _user_index_mirror(env)
     retry_env = env
@@ -3067,6 +3099,7 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
                      stall_watch=_UvStallWatch(watch.cache_dir))
     if rc != _RC_STALLED:
         return rc
+    _remember_slow_source(job, patient(retry_env))
     stall = job.get("_last_run_stall") or {}
     hosts = " / ".join(_index_hosts(argv, retry_env))
     packages = ", ".join(stall.get("packages") or ()) or "a package"
@@ -3571,6 +3604,11 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
     # judging, so an entry attributed late still counts its earlier growth.
     window_growth: dict[str, int] = {}
     owned: set[str] = set()
+    floor = _UV_PATIENT_MIN_BYTES_PER_S if stall_watch and stall_watch.patient else _UV_STALL_MIN_BYTES_PER_S
+    # The same growth since the step timeout was last renewed, output or not.
+    renew_start = window_start
+    renew_growth: dict[str, int] = {}
+    ever_owned: set[str] = set()
     sizes = _uv_temp_sizes(stall_watch.cache_dir) if stall_watch and stall_watch.cache_dir else {}
     while True:
         remaining = deadline - time.monotonic()
@@ -3592,14 +3630,24 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
         # Growth per entry, so a finished download moving out of the cache
         # root never reads as negative progress for the others.
         for name, n in current.items():
-            window_growth[name] = window_growth.get(name, 0) + max(0, n - sizes.get(name, 0))
+            grown = max(0, n - sizes.get(name, 0))
+            window_growth[name] = window_growth.get(name, 0) + grown
+            renew_growth[name] = renew_growth.get(name, 0) + grown
         sizes = current
-        if not stall_watch.quiet_since(window_start):
-            window_start, window_growth = now, {}
-            continue
+        quiet = stall_watch.quiet_since(window_start)
         owned = (owned & current.keys()) | (
             _uv_temp_entries_open_by(proc.pid, cache) & current.keys()
         )
+        ever_owned |= owned
+        if now - renew_start >= _UV_STALL_WINDOW_S:
+            # uv cannot resume a file: ending a slow download that moves would
+            # start it over on every attempt and never finish.
+            if sum(renew_growth.get(name, 0) for name in ever_owned) >= max(1, floor * (now - renew_start)):
+                deadline = now + timeout
+            renew_start, renew_growth = now, {}
+        if not quiet:
+            window_start, window_growth = now, {}
+            continue
         elapsed = now - window_start
         if elapsed < _UV_STALL_WINDOW_S:
             continue
@@ -3608,12 +3656,8 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
             window_start, window_growth = now, {}
             continue
         received = sum(window_growth.get(name, 0) for name in owned)
-        floor = _UV_PATIENT_MIN_BYTES_PER_S if stall_watch.patient else _UV_STALL_MIN_BYTES_PER_S
         if received >= floor * elapsed:
             window_start, window_growth = now, {}
-            # uv cannot resume a file: ending a slow download that moves would
-            # start it over on every attempt and never finish.
-            deadline = now + timeout
             continue
         # Output may have resumed while this poll measured the cache (#4714
         # review): re-judge under the watch's lock right before killing. The

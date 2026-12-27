@@ -69,18 +69,16 @@ def install(monkeypatch, tmp_path):
     for key in (*si._UV_INDEX_ENV_VARS, "UV_OFFLINE"):
         monkeypatch.delenv(key, raising=False)
 
-    def run(outcome, engine="supertonic3", received=0):
+    def run(outcome, engine="supertonic3", raw=False):
         calls = []
 
         def fake(job, argv, *, timeout, env=None, stall_watch=None):
             calls.append(argv)
             rc, output = outcome(argv)
             job["_last_run_output"] = deque([output])
-            if rc == si._RC_STALLED:
-                job["_last_run_stall"] = {"packages": ["x"], "seconds": 120, "bytes": received}
             return rc
 
-        monkeypatch.setattr(si, "_run_logged", fake)
+        monkeypatch.setattr(si, "_run_logged", outcome if raw else fake)
         si._install_deps(si.SPECS[engine], si._new_job(engine))
         return calls
 
@@ -110,30 +108,38 @@ def test_a_stalled_pypi_falls_back_too(install):
         lambda argv: (0, "") if "--require-hashes" in argv else (si._RC_STALLED, ""))[-1]
 
 
-def _run_on_a_line_that_receives(install, monkeypatch, received):
-    """Every source is under the floor; only a patient run can finish."""
-    watches = []
-
-    class Watch(si._UvStallWatch):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            watches.append(self)
-
-    monkeypatch.setattr(si, "_UvStallWatch", Watch)
-    try:
-        return install(lambda _argv: (0, "") if watches[-1].patient else (si._RC_STALLED, ""), received=received)
-    finally:
-        assert [watch.patient for watch in watches[:3]] == [False] * 3  # both tries and the mirror
+MIRROR = "https://packages.example/simple"
 
 
-def test_a_slow_line_finishes_once_every_source_was_tried(install, monkeypatch):
-    calls = _run_on_a_line_that_receives(install, monkeypatch, 4096)
-    assert len(calls) == 4 and calls[3] == calls[0]
+@pytest.mark.parametrize(("own_index", "received", "finishes_with"), [
+    # Bytes from: the first try, the retry, the checked list on the mirror.
+    (None, (9, 5, 0), 0),
+    (None, (0, 0, 7), 2),
+    (None, (3, 0, 7), 2),
+    (MIRROR, (0, 9), 1),  # the retry went to PyPI: not back to the stalled mirror
+    (None, (0, 0, 0), None),
+    (MIRROR, (0, 0), None),
+])
+def test_the_best_slow_source_finishes_the_install(install, monkeypatch, own_index, received, finishes_with):
+    if own_index:
+        monkeypatch.setenv("UV_DEFAULT_INDEX", own_index)
+    runs = []
 
+    def uv(job, argv, *, timeout, env=None, stall_watch=None):
+        runs.append((argv, (env or {}).get("UV_DEFAULT_INDEX"), stall_watch.patient))
+        if stall_watch.patient:
+            return 0
+        job["_last_run_stall"] = {"packages": ["x"], "seconds": 120, "bytes": received[len(runs) - 1]}
+        return si._RC_STALLED
 
-def test_a_dead_line_still_fails(install, monkeypatch):
-    with pytest.raises(si._StepError, match="stalled twice"):
-        _run_on_a_line_that_receives(install, monkeypatch, 0)
+    if finishes_with is None:
+        with pytest.raises(si._StepError, match="stalled twice"):
+            install(uv, raw=True)
+        assert len(runs) == len(received)
+    else:
+        install(uv, raw=True)
+        assert [patient for *_, patient in runs] == [False] * len(received) + [True]
+        assert runs[-1][:2] == runs[finishes_with][:2]
 
 
 def test_a_working_pypi_never_uses_the_list(install):

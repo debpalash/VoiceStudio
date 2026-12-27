@@ -71,7 +71,7 @@ elif mode == "growing":
             f.flush()
             time.sleep(0.05)
     print(" Downloaded torch", flush=True)
-elif mode in ("slow", "long"):
+elif mode in ("slow", "long", "long-chatty"):
     # slow: far under the floor; long: healthy, but longer than the step timeout.
     print("Downloading torch (2.3GiB)", flush=True)
     tmp = os.path.join(os.environ["UV_CACHE_DIR"], ".tmpABC123")
@@ -80,6 +80,8 @@ elif mode in ("slow", "long"):
         for _ in range(60):
             f.write(b"x" * (512 if mode == "slow" else 64 * 1024))
             f.flush()
+            if mode == "long-chatty":
+                print(" Downloaded something-else", flush=True)
             time.sleep(0.05)
     print(" Downloaded torch", flush=True)
 elif mode == "building":
@@ -167,9 +169,10 @@ def test_a_progressing_install_is_never_killed(fake_uv, mode):
     assert not any("stalled" in line for line in job["log"])
 
 
-def test_a_download_that_keeps_moving_outlives_the_step_timeout(fake_uv, monkeypatch):
+@pytest.mark.parametrize("mode", ["long", "long-chatty"])
+def test_a_download_that_keeps_moving_outlives_the_step_timeout(fake_uv, monkeypatch, mode):
     monkeypatch.setattr(si, "_UV_PIP_INSTALL_TIMEOUT_S", 2.0)
-    rc, job, elapsed = fake_uv("long")
+    rc, job, elapsed = fake_uv(mode)
     assert rc == 0 and elapsed > 2.0
     assert not any("timed out" in line for line in job["log"])
 
