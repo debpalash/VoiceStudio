@@ -557,7 +557,8 @@ def test_a_corrupt_or_rearranged_archive_moves_on(monkeypatch, tmp_path, pinned,
 
 def test_a_source_that_never_ends_is_cut_off(monkeypatch, tmp_path, pinned):
     monkeypatch.setattr(si, "_SOURCE_MAX_BYTES", len(_tarball()))
-    calls = _stream(monkeypatch, [b"x" * (len(_tarball()) + 1), _tarball()])
+    # Padding gzip ignores: without the limit this answer would be accepted.
+    calls = _stream(monkeypatch, [_tarball() + b"\0" * 512, _tarball()])
     _download_pinned(tmp_path)
     assert calls == list(pinned)
 
