@@ -118,7 +118,10 @@ class FakeApi:
 
 def _main(module: ModuleType, api: FakeApi, monkeypatch: pytest.MonkeyPatch, mode: list[str] | None = None) -> int:
     monkeypatch.setattr(module, "api", lambda method, path, token, data=None: api(method, path, data))
-    monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=lambda: api.now), raising=False)
+    def sleep(seconds: float) -> None:
+        api.now += seconds
+
+    monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=lambda: api.now, sleep=sleep), raising=False)
     monkeypatch.setenv("GITHUB_TOKEN", "offline-fixture-token")
     monkeypatch.setenv("GITHUB_RUN_ID", "0")
     return module.main(["--repo", "owner/repo", *(mode or ["--sweep"])])
@@ -822,6 +825,34 @@ def test_an_uncounted_pull_request_run_still_fails_the_sweep(monkeypatch: pytest
     api = FakeApi([_run(1)])
     api.unlisted = [_run(2)]
     assert _main(module, api, monkeypatch) == 1
+
+
+@pytest.mark.parametrize(("listed_after", "status"), [(11, 0), (40, 0), (10_000, 1)])
+def test_a_run_github_lists_some_seconds_late_is_waited_for(
+    monkeypatch: pytest.MonkeyPatch, listed_after: int, status: int
+) -> None:
+    module = _module()
+
+    class LateApi(FakeApi):
+        def __call__(self, method: str, path: str, data: dict | None = None) -> Any:
+            if self.unlisted and self.now >= listed_after:
+                self.runs.append(self.unlisted.pop())
+            return super().__call__(method, path, data)
+
+    api = LateApi([_run(1)])
+    api.unlisted = [_run(2)]
+    assert _main(module, api, monkeypatch) == status
+    assert api.cancelled == ([1, 2] if status == 0 else [1])
+    assert api.now < module.WORK_SECONDS + 60
+
+
+def test_waiting_for_late_runs_stays_within_the_work_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _module()
+    api = FakeApi([_run(1)], latency=module.WORK_SECONDS / 12)
+    api.unlisted = [_run(2)]
+    monkeypatch.setattr(module, "LISTING_WAITS", (500,))
+    assert _main(module, api, monkeypatch) == 1
+    assert api.now <= module.WORK_SECONDS + api.latency
 
 
 def test_a_run_that_finishes_between_the_searches_does_not_fail_the_sweep(

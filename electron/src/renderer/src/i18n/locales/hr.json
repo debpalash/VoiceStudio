@@ -485,8 +485,9 @@
     "argosRuntimeUnavailable": "Argos runtime nedostupan. Ponovno instalirajte backend ili odaberite NLLB.",
     "asrSetupPackageInstall": "Pokrenite {{command}} u pozadinskom Python okruženju.",
     "asrSetupApplePackageInstall": "Samo Apple Silicon. Pokrenite {{command}} u Python okruženju pozadinskog sustava.",
-    "asrSetupBundled": "Uključeno s transformatorima; nije potrebna zasebna instalacija (CUDA, MPS ili CPU).",
+    "asrSetupBundled": "Uključeno uz transformers; zasebna instalacija nije potrebna (CUDA, MPS ili CPU).",
     "asrSetupWhisperCpp": "Postavite {{binary}} u {{folder}} na računalu (Vulkan, CUDA ili CPU).",
+    "asrSetupMoonshine": "Uključeno uz VoiceStudio; zasebna instalacija nije potrebna (CPU).",
     "asrSetupNemoParakeet": "NeMo se ne može sigurno instalirati u VoiceStudioupravljanom Python okruženju: zahtijeva {{nemoRequirement}}, što je u sukobu s {{appRequirement}}. Nemojte instalirati nemo_toolkit ovdje; koristite zasebno, posvećeno okruženje. Preuzimanje utega ne instalira motor.",
     "asrSetupIsolated": "Ponovno koristi brže-šuška; nije potrebna dodatna instalacija. Transkripcija radi u zasebnom procesu koji se može zaustaviti ako se zaglavi.",
     "asrSetupRemote": "Konfigurirajte OpenAI-kompatibilni transkripcijski server u Postavke → Modeli → ASR; server upravlja vlastitim modelima, a možete ga konfigurirati i u Postavkama → Modeli.",
@@ -1038,6 +1039,7 @@
   "dub": {
     "project_setup": "Postavljanje projekta",
     "clip_takes": "Odaberite snimanje za izvoz isječka",
+    "clip_unavailable": "Odabrana snimka nije dostupna. Ponovno odaberite za izvoz.",
     "clip_latest": "Pratite najnoviji render",
     "timing_label": "Vrijeme",
     "dismiss_error": "Odbaci",

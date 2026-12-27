@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "آرگوس رنٹیم دستیاب نہیں ہے. بیک اینڈ دوبارہ انسٹال کریں یا NLLBمنتخب کریں.",
     "asrSetupPackageInstall": "باقائدہ Python ماحول میں {{command}} چلاؤ",
     "asrSetupApplePackageInstall": "صرف Apple Silicon. باقائدہ Python ماحول میں {{command}} چلاؤ.",
-    "asrSetupBundled": "ٹرانسفارمر کے ساتھ شامل؛ کوئی الگ نصب کی ضرورت نہیں ہے (CUDA، MPS یا CPU).",
+    "asrSetupBundled": "transformers کے ساتھ شامل ہے؛ الگ تنصیب کی ضرورت نہیں (CUDA, MPS یا CPU)۔",
     "asrSetupWhisperCpp": "بيک اينڈ کمپيوٹر پر {{folder}} ميں {{binary}} رکھيں (Vulkan، CUDA يا CPU)",
+    "asrSetupMoonshine": "VoiceStudio کے ساتھ شامل ہے؛ الگ تنصیب کی ضرورت نہیں (CPU)۔",
     "asrSetupNemoParakeet": "NeMo محفوظ طور پر VoiceStudioکے انتظامی Python ماحول میں انسٹال نہیں کیا جاسکتا: اس کے لیے {{nemoRequirement}}کی ضرورت ہے، جو {{appRequirement}}کے ساتھ تنازعہ میں ہے۔ یہاں nemo_toolkit کو انسٹال نہ کریں؛ ایک الگ، وقف ماحول استعمال کریں. وزنوں کو ڈاؤن لوڈ کرنے سے انجن انسٹال نہیں ہوتا.",
     "asrSetupIsolated": "فسٹر-وئسپر دوبارہ استعمال کرتا ہے؛ کوئی اضافی انسٹالیشن کی ضرورت نہیں ہے۔ نقل ایک الگ عمل میں چلتا ہے جو روکا جاسکتا ہے اگر وہ لٹ جائے۔",
     "asrSetupRemote": "کوئی انسٹالیشن کی ضرورت نہیں ہے. ایک OpenAI-مطابق ترنسکریپشن سرور کو ترتیبات میں ترتیبات → ماڈل → ASRکے تحت ترتیب دیں؛ سرور اپنے خود ماڈل کا انتظام کرتا ہے.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "پروجيکٹ قائم کریں",
     "clip_takes": "کلپ صادرات کے لیے ٹیک منتخب کریں",
+    "clip_unavailable": "منتخب ریکارڈنگ دستیاب نہیں ہے۔ برآمد کرنے کے لیے دوبارہ منتخب کریں۔",
     "clip_latest": "تازہ ترین رنڈر پر عمل کریں",
     "timing_label": "وقت",
     "dismiss_error": "بند کریں",

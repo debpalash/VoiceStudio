@@ -485,8 +485,9 @@
     "argosRuntimeUnavailable": "Argos runtime indisponibil. Reinstalați backend-ul sau selectați NLLB.",
     "asrSetupPackageInstall": "Rulați {{command}} în mediul backend-ului Python.",
     "asrSetupApplePackageInstall": "Doar pentru Apple Silicon. Executați {{command}} în mediul Python al backend-ului.",
-    "asrSetupBundled": "Incluse cu transformatoare; nu este necesară instalarea separată (CUDA, MPS sau CPU).",
+    "asrSetupBundled": "Inclus în transformers; nu este necesară o instalare separată (CUDA, MPS sau CPU).",
     "asrSetupWhisperCpp": "Plasaţi {{binary}} în {{folder}} pe computerul backend (Vulkan, CUDA sau CPU).",
+    "asrSetupMoonshine": "Inclus în VoiceStudio; nu este necesară o instalare separată (CPU).",
     "asrSetupNemoParakeet": "NeMo nu poate fi instalat în siguranță în mediul VoiceStudioadministrat de Python: necesită {{nemoRequirement}}, care intră în conflict cu {{appRequirement}}. Nu instalați nemo_toolkit aici; folosiți un mediu separat, dedicat. Descărcarea greutăților nu instalează motorul.",
     "asrSetupIsolated": "Refolosește faster-șoaptă; nu este nevoie de instalare suplimentară. Transcrierea rulează într-un proces separat, care poate fi oprit dacă se blochează.",
     "asrSetupRemote": "Configurați un server de transcriere compatibil cu OpenAI în Setări → Modele → ASR; serverul își gestionează propriile modele.",
@@ -1038,6 +1039,7 @@
   "dub": {
     "project_setup": "Configurarea proiectului",
     "clip_takes": "Alegeți o înregistrare pentru exportul clipului",
+    "clip_unavailable": "Înregistrarea selectată nu este disponibilă. Alege din nou pentru a exporta.",
     "clip_latest": "Urmărește ultimul render",
     "timing_label": "Timp",
     "dismiss_error": "Închide",

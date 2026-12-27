@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "프로젝트 설정",
     "clip_takes": "클립으로 내보낼 테이크 선택",
+    "clip_unavailable": "선택한 테이크를 사용할 수 없습니다. 클립을 내보내려면 다시 선택하세요.",
     "clip_latest": "항상 최신 테이크 사용",
     "timing_label": "타이밍",
     "dismiss_error": "닫기",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "Apple Silicon 전용입니다. 백엔드의 Python 환경에서 {{command}} 명령을 실행하세요.",
     "asrSetupBundled": "transformers에 포함되어 있어 별도 설치가 필요하지 않습니다(CUDA, MPS 또는 CPU).",
     "asrSetupWhisperCpp": "백엔드 컴퓨터에서 {{binary}} 파일을 {{folder}}에 배치하세요(Vulkan, CUDA 또는 CPU).",
+    "asrSetupMoonshine": "VoiceStudio에 포함되어 있어 별도 설치가 필요하지 않습니다(CPU).",
     "asrSetupNemoParakeet": "VoiceStudio가 관리하는 Python 환경에는 NeMo를 안전하게 설치할 수 없습니다. NeMo에 필요한 {{nemoRequirement}}이 {{appRequirement}}과 충돌합니다. 여기에 nemo_toolkit을 설치하지 말고 별도의 전용 환경을 사용하세요. 가중치를 다운로드해도 엔진이 설치되지는 않습니다.",
     "asrSetupIsolated": "faster-whisper를 재사용하므로 추가 설치가 필요하지 않습니다. 전사는 별도 프로세스에서 실행되며 멈추면 해당 프로세스를 중지할 수 있습니다.",
     "asrSetupRemote": "설치가 필요하지 않습니다. 설정 → 모델 → ASR에서 OpenAI 호환 전사 서버를 구성하세요. 모델은 서버가 직접 관리합니다.",

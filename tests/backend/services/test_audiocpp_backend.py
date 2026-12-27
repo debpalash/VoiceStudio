@@ -20,6 +20,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+import urllib.error
 
 
 def _resolve_app_modules():
@@ -849,6 +850,159 @@ def test_a_server_on_a_stand_in_device_moves_to_the_gpu_once_it_answers(
         backend._ensure_loaded()
         assert backend._selection is found
     assert bool(stopped) is restarted
+
+
+def _http_error(code):
+    failure = RuntimeError(f"HTTP {code}")
+    failure.__cause__ = urllib.error.HTTPError("http://127.0.0.1", code, "x", {}, None)
+    return failure
+
+
+@pytest.fixture
+def two_devices(monkeypatch, app_modules):
+    """An engine on a computer with a graphics card; ``fails`` maps backend to error."""
+    bootstrap = app_modules.bootstrap
+    devices = bootstrap.parse_device_list('Vulkan:0 "Card" [GPU]\nCPU:0 "Processor" [CPU]')
+    caps = SimpleNamespace(requested_family="auto", device_name="", vram_gb=0.0)
+    monkeypatch.delenv(bootstrap.BACKEND_ENV, raising=False)
+    monkeypatch.delenv(bootstrap.DEVICE_ENV, raising=False)
+    monkeypatch.setattr(bootstrap, "probe_devices", lambda: devices)
+    monkeypatch.setattr(importlib.import_module("core.device_caps"), "detect_host_caps", lambda: caps)
+    bootstrap.invalidate()
+    backend = app_modules.audiocpp.AudioCPPBackend()
+    backend.fails, backend.tried, backend.caps, backend.stopped = {}, [], caps, 0
+
+    def stop():
+        backend.stopped += 1
+
+    monkeypatch.setattr(backend, "_terminate_server", stop)
+
+    def speak():
+        backend._selection = backend._runtime()[1]
+        name = backend._selection.device.backend
+        backend.tried.append(name)
+        if name in backend.fails:
+            raise backend.fails[name]
+        return {"spoke_on": name}
+
+    backend.say = lambda: backend._on_a_working_device(speak)
+    yield backend
+    bootstrap.invalidate()
+
+
+@pytest.mark.parametrize("failure", [
+    RuntimeError("audiocpp_server exited during startup"),
+    ConnectionResetError("server died"),
+    _http_error(500),
+])
+def test_speech_moves_to_the_cpu_when_the_card_cannot_run_the_model(two_devices, app_modules, failure):
+    two_devices.fails = {"vulkan": failure}
+    assert two_devices.say() == {"spoke_on": "cpu"}
+    assert two_devices.say() == {"spoke_on": "cpu"}
+    assert two_devices.tried == ["vulkan", "cpu", "cpu"]  # the card is not tried each time
+    selection = two_devices._runtime()[1]
+    assert "Card failed" in selection.fallback_reason
+    # Another model, or a new runtime, gets its own try on the card.
+    resolve = app_modules.bootstrap.resolve_compute_selection
+    assert resolve(family="another").device.backend == "vulkan"
+    app_modules.bootstrap.invalidate()
+    assert two_devices._runtime()[1].device.backend == "vulkan"
+
+
+def test_a_failure_on_every_device_blames_none_and_keeps_the_first_error(two_devices):
+    two_devices.fails = {"vulkan": RuntimeError("first"), "cpu": RuntimeError("second")}
+    with pytest.raises(RuntimeError, match="first"):
+        two_devices.say()
+    assert two_devices.tried == ["vulkan", "cpu"]
+    assert two_devices.stopped == 2  # nor is the last server kept for the next request
+    two_devices.fails = {}
+    assert two_devices.say() == {"spoke_on": "vulkan"}
+
+
+def test_an_answer_without_audio_does_not_prove_the_card(two_devices, monkeypatch):
+    import numpy as np
+    import soundfile as sf
+
+    wav = io.BytesIO()
+    sf.write(wav, np.zeros(2400, dtype="float32"), 24000, format="WAV")
+    spoken = {"audio": base64.b64encode(wav.getvalue()).decode()}
+
+    def load():
+        two_devices._selection = two_devices._runtime()[1]
+        two_devices._server_model_id = "x"
+
+    monkeypatch.setattr(two_devices, "_ensure_loaded", load)
+    monkeypatch.setattr(two_devices, "_post_json", lambda *_a, **_k: (
+        spoken if two_devices._selection.device.backend == "cpu" else {"error": "no device"}))
+    two_devices._proc = SimpleNamespace(poll=lambda: None, pid=os.getpid())
+    try:
+        assert two_devices.generate("hello").shape == (1, 2400)
+    finally:
+        two_devices._proc = None
+    assert two_devices._selection.device.backend == "cpu"
+
+
+def test_a_cancel_during_the_second_attempt_is_reported_as_one(two_devices, app_modules, monkeypatch):
+    pressed = []
+    scope = SimpleNamespace(cancelled=SimpleNamespace(is_set=lambda: bool(pressed)))
+    monkeypatch.setattr(app_modules.audiocpp, "current_cancellation", lambda: scope)
+
+    def speak():
+        two_devices._selection = two_devices._runtime()[1]
+        if two_devices._selection.device.backend == "cpu":
+            pressed.append(1)
+            raise RuntimeError("cancelled")
+        raise RuntimeError("driver")
+
+    with pytest.raises(RuntimeError, match="cancelled"):
+        two_devices._on_a_working_device(speak)
+    assert two_devices.stopped == 2
+    assert two_devices._runtime()[1].device.backend == "vulkan"
+
+
+def test_a_second_start_that_fails_before_choosing_a_device_ends_the_attempts(two_devices, app_modules):
+    calls = []
+
+    def speak():
+        calls.append(1)
+        assert len(calls) < 4, "tries forever"
+        if len(calls) > 1:
+            raise RuntimeError("model file missing")
+        two_devices._selection = two_devices._runtime()[1]
+        raise RuntimeError("driver")
+
+    with pytest.raises(RuntimeError, match="driver"):
+        two_devices._on_a_working_device(speak)
+    assert len(calls) == 2
+    assert two_devices._runtime()[1].device.backend == "vulkan"
+
+
+@pytest.mark.parametrize("case", ["refused", "timeout", "slow", "chosen", "env", "proven", "cancelled"])
+def test_other_failures_stay_on_the_device(two_devices, app_modules, monkeypatch, case):
+    failure = RuntimeError("driver")
+    if case == "refused":
+        failure = _http_error(400)
+    elif case == "timeout":
+        failure = TimeoutError("budget")
+    elif case == "slow":
+        failure = app_modules.audiocpp._GenerationTimedOut("slow")
+    elif case == "chosen":
+        two_devices.caps.requested_family = "cuda"
+        monkeypatch.setattr(app_modules.bootstrap, "_vulkan_hardware_family", lambda _: "cuda")
+        devices = app_modules.bootstrap.parse_device_list('Vulkan:0 "Card" [GPU]\nCPU:0 "Processor" [CPU]')
+        monkeypatch.setattr(app_modules.bootstrap, "probe_devices", lambda: devices)
+    elif case == "env":
+        monkeypatch.setenv(app_modules.bootstrap.BACKEND_ENV, "vulkan")
+    elif case == "proven":
+        two_devices.say()
+        two_devices.tried.clear()
+    elif case == "cancelled":
+        cancelled = SimpleNamespace(cancelled=SimpleNamespace(is_set=lambda: True))
+        monkeypatch.setattr(app_modules.audiocpp, "current_cancellation", lambda: cancelled)
+    two_devices.fails = {"vulkan": failure}
+    with pytest.raises(type(failure)):
+        two_devices.say()
+    assert two_devices.tried == ["vulkan"]
 
 
 def test_generate_timeout_terminates_owned_server(monkeypatch, app_modules):

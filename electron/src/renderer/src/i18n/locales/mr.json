@@ -483,6 +483,7 @@
     "asrSetupApplePackageInstall": "फक्त Apple Silicon. बॅकएण्डच्या Python वातावरणात {{command}} चालवा.",
     "asrSetupBundled": "transformers मध्ये समाविष्ट आहे. स्वतंत्र इंस्टॉलेशन आवश्यक नाही (CUDA, MPS किंवा CPU).",
     "asrSetupWhisperCpp": "स्थानक. {{binary}} आढळले नाही. {{folder}} बॅकएण्ड संगणकावर (Vulkan, CUDA किंवा. CPU).",
+    "asrSetupMoonshine": "VoiceStudio मध्ये समाविष्ट आहे. स्वतंत्र इंस्टॉलेशन आवश्यक नाही (CPU).",
     "asrSetupNemoParakeet": "NeMo सुरक्षितरित्या VoiceStudio's व्यवस्थापन Python वातावरणात स्थापित केले जाऊ शकत नाही: त्याला {{nemoRequirement}}आवश्यक आहे, जे {{appRequirement}}बरोबर संघर्ष करते. nemo_toolkit येथे प्रतिष्ठापीत करू नका; वेगळे, समर्पित वातावरण वापरा. वजन डाउनलोड केल्याने इंजिन स्थापित होत नाही.",
     "asrSetupIsolated": "faster-whisper चा पुन्हा वापर करा; अतिरिक्त प्रतिष्ठापनाची गरज नाही. लिप्यंतरण वेगळ्या प्रक्रियेत चालते जे हादरे पडल्यास थांबविले जाऊ शकते.",
     "asrSetupRemote": "प्रतिष्ठापनाची गरज नाही. संयोजना → नमूने → ASRअंतर्गत OpenAI- सुसंगत ट्रान्सक्रिप्शन सर्वर संयोजीत करा; सर्वर स्वतःचे नमूने सांभाळतो.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "प्रकल्पाची रचना",
     "clip_takes": "क्लिप एक्सपोर्ट करीता टॅक निवडा",
+    "clip_unavailable": "निवडलेले रेकॉर्डिंग उपलब्ध नाही. निर्यात करण्यासाठी पुन्हा निवडा.",
     "clip_latest": "नवीनतम रेंडरिंग फॉलो करा",
     "timing_label": "वेळेचे नियोजन",
     "dismiss_error": "बंद करा",

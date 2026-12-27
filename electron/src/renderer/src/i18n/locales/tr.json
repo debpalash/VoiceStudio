@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Proje ayarları",
     "clip_takes": "Klip olarak dışa aktarılacak kaydı seç",
+    "clip_unavailable": "Seçilen kayıt kullanılamıyor. Dışa aktarmak için yeniden seçin.",
     "clip_latest": "Her zaman son kaydı kullan",
     "timing_label": "Zamanlama",
     "timing_concise": "Kısa",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "Yalnızca Apple Silicon. Arka ucun Python ortamında {{command}} komutunu çalıştırın.",
     "asrSetupBundled": "transformers ile birlikte gelir; ayrı kurulum gerekmez (CUDA, MPS veya CPU).",
     "asrSetupWhisperCpp": "Arka uç bilgisayarında {{binary}} dosyasını {{folder}} içine yerleştirin (Vulkan, CUDA veya CPU).",
+    "asrSetupMoonshine": "VoiceStudio ile birlikte gelir; ayrı kurulum gerekmez (CPU).",
     "asrSetupNemoParakeet": "NeMo, VoiceStudio’nun yönettiği Python ortamına güvenle kurulamaz: {{nemoRequirement}} gerektirir ve bu, {{appRequirement}} ile çakışır. nemo_toolkit paketini buraya kurmayın; ayrı, özel bir ortam kullanın. Ağırlıkların indirilmesi motoru kurmaz.",
     "asrSetupIsolated": "faster-whisper’ı yeniden kullanır; ek kurulum gerekmez. Yazıya dökme, takılırsa durdurulabilen ayrı bir işlemde çalışır.",
     "asrSetupRemote": "Kurulum gerekmez. Ayarlar → Modeller → ASR altında OpenAI uyumlu bir yazıya dökme sunucusu yapılandırın; sunucu kendi modellerini yönetir.",

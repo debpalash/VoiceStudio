@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Telepítse újra a backend-et, vagy válassza ki a NLLBlehetőséget.",
     "asrSetupPackageInstall": "Futtasd a {{command}}-et a háttér Python környezetében.",
     "asrSetupApplePackageInstall": "Csak Apple Silicon esetén. Futtassa a {{command}} parancsot a háttér Python környezetében.",
-    "asrSetupBundled": "A transzformátorok mellékelve vannak, külön telepítés nem szükséges (CUDA, MPS vagy CPU).",
+    "asrSetupBundled": "A(z) transformers része; külön telepítés nem szükséges (CUDA, MPS vagy CPU).",
     "asrSetupWhisperCpp": "Helyezze a {{binary}}-et a {{folder}}-be a háttér számítógépen (Vulkan, CUDA vagy CPU).",
+    "asrSetupMoonshine": "A(z) VoiceStudio része; külön telepítés nem szükséges (CPU).",
     "asrSetupNemoParakeet": "A NeMo nem telepíthető biztonságosan a VoiceStudioáltal kezelt Python környezetbe: ehhez a {{nemoRequirement}}szükséges, ami ütközik a {{appRequirement}}-tel. Ne telepítsd ide a nemo_toolkit-et; használj külön, erre a célra kialakított környezetet. A súlyok letöltése nem telepíti a motort.",
     "asrSetupIsolated": "A transzkripció egy külön folyamatban fut, amely leállítható, ha lefagy, és a szöveg átírása egy másik folyamatban történik, amely lefagy.",
     "asrSetupRemote": "A Beállítások → Modellek → ASRmenüpontban konfigurálhatjuk a OpenAI-kompatibilis átírási szervert, amely saját modelleket kezel, és a szerver által használt szövegeket is átíratjuk.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "A projekt beállítása",
     "clip_takes": "Válassza ki a klip exportálásához szükséges felvételt",
+    "clip_unavailable": "A kiválasztott felvétel nem érhető el. Az exportáláshoz válassz újra.",
     "clip_latest": "Kövesse a legújabb renderelés",
     "timing_label": "Időzítés",
     "dismiss_error": "Bezárás",

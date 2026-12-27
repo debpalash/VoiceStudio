@@ -59,28 +59,29 @@ cleanup() { [ -n "$MOUNT" ] && hdiutil detach "$MOUNT" >/dev/null 2>&1 || true; 
 trap cleanup EXIT
 
 # ── Resolve a .app bundle to verify ───────────────────────────────────────
+# Run in the parent shell so the EXIT trap sees a mounted image even if discovery fails.
 resolve_app() {
   local t="$1"
   if [ -z "$t" ]; then
     t="$(find "$REPO_ROOT/electron/release" -maxdepth 2 -type d -name '*.app' 2>/dev/null | head -1)"
     [ -z "$t" ] && { echo "ERROR: no .app found under electron/release. Build first (bun run dist:dir) or pass an explicit path." >&2; exit 2; }
-    echo "$t"; return
+    APP="$t"; return
   fi
   case "$t" in
     *.dmg)
       MOUNT="$(hdiutil attach -nobrowse -readonly "$t" | tail -1 | grep -oE '/Volumes/.*$')"
       [ -z "$MOUNT" ] && { echo "ERROR: failed to mount DMG: $t" >&2; exit 2; }
-      local app; app="$(find "$MOUNT" -maxdepth 2 -name '*.app' | head -1)"
-      [ -z "$app" ] && { echo "ERROR: no .app inside DMG: $t" >&2; exit 2; }
-      echo "$app"; return ;;
+      APP="$(find "$MOUNT" -maxdepth 2 -type d -name '*.app' | head -1)"
+      [ -z "$APP" ] && { echo "ERROR: no .app inside DMG: $t" >&2; exit 2; }
+      return 0 ;;
     *.app)
       [ -d "$t" ] || { echo "ERROR: not a directory: $t" >&2; exit 2; }
-      echo "$t"; return ;;
+      APP="$t"; return ;;
     *) echo "ERROR: unsupported target (want .app or .dmg): $t" >&2; exit 2 ;;
   esac
 }
 
-APP="$(resolve_app "$TARGET")"
+resolve_app "$TARGET"
 
 # Detect an ad-hoc signature: a VALID seal but not Developer-ID / not notarized.
 # This is the free default (tauri.conf.json bundle.macOS.signingIdentity "-") —

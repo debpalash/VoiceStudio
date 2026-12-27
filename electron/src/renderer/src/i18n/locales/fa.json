@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "زمان اجرا Argos در دسترس نیست. پشته را مجدداً نصب کنید یا NLLBرا انتخاب کنید.",
     "asrSetupPackageInstall": "Run {{command}} در محیط backend Python اجرا شود.",
     "asrSetupApplePackageInstall": "Apple Silicon فقط فرار کن {{command}} توي پشتيبان Python محيط زيست",
-    "asrSetupBundled": "شامل ترانسفورماتورها؛ هیچ نصب جداگانه نیاز نیست (CUDA, MPS or CPU).",
+    "asrSetupBundled": "همراه transformers ارائه می‌شود؛ نصب جداگانه لازم نیست (CUDA, MPS یا CPU).",
     "asrSetupWhisperCpp": "{{binary}} را در {{folder}} روی کامپیوتر پشته (Vulkan، CUDA یا CPU) قرار دهید.",
+    "asrSetupMoonshine": "همراه VoiceStudio ارائه می‌شود؛ نصب جداگانه لازم نیست (CPU).",
     "asrSetupNemoParakeet": "NeMo نميتونه با امنيت نصب بشه VoiceStudio. انجام شد Python محیط زیست: نیازمند است. {{nemoRequirement}}, که با تناقض است {{appRequirement}}. در اینجا nemo_toolkit را نصب نکنید؛ از محیط اختصاصی جداگانه استفاده کنید. در این حالت، موتور به صورت خودکار خاموش نمی‌شود.",
     "asrSetupIsolated": "استفاده مجدد از faster-whisper؛ نیازی به نصب اضافی نیست. رونوشت در یک فرایند جدا اجرا می‌شود که می‌تواند در صورت گیر کردن متوقف شود.",
     "asrSetupRemote": "نیازی به نصب نیست. یک کارساز رونوشت همگام با OpenAIرا در تنظیمات → مدل‌ها → ASRپیکربندی کنید؛ کارساز مدل‌های خود را مدیریت می‌کند.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "تنظیمات پروژه",
     "clip_takes": "انتخاب خروجی برای صادرات ویدئو",
+    "clip_unavailable": "ضبط انتخاب‌شده در دسترس نیست. برای خروجی گرفتن دوباره انتخاب کنید.",
     "clip_latest": "دنبال کردن آخرین رندر",
     "timing_label": "زمانبندی",
     "dismiss_error": "بستن",

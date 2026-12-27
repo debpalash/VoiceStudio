@@ -34,7 +34,15 @@ expr-voice-4-m  expr-voice-4-f
 expr-voice-5-m  expr-voice-5-f
 ```
 
-An unknown voice id logs an info message and falls back to the default.
+The app and the speech API refuse any other name with a message that lists
+these eight.
+
+The speech API ignores upper and lower case in these names. It also accepts the
+name of a saved voice, `default` and OpenAI's own voice names (such as `alloy`);
+all of those speak in the default voice, because this engine cannot clone.
+When several saved voices share the name, the request is refused with HTTP 409
+and `ambiguous_voice`; send the voice's ID instead.
+`preset_voice` on `/generate` accepts only the listed names.
 
 ## Model selection
 

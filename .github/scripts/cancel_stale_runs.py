@@ -50,6 +50,9 @@ MAX_ASSOCIATED_PR_PAGES = 10
 # A bounded independent open-PR inventory protects SHAs omitted by commit lookup.
 MAX_OPEN_PR_PAGES = 10
 MAX_OPEN_PR_SWEEPS = 3
+# GitHub counts a run some seconds before it lists it, or after it stopped listing
+# it: 5 and 11 seconds when measured. Waits before asking again for a short list.
+LISTING_WAITS = (15, 30)
 # Leave room for the last bounded 30-second API request and summary before the five-minute job.
 WORK_SECONDS = 240
 SKIPPED = object()
@@ -212,6 +215,11 @@ def unfinished_runs(call: ApiCall, repo: str, **query: Any) -> Iterator[Run]:
             # shifting unseen rows behind the next page offset. Revisit once
             # under the same deadline; an unresolved deficit is not success.
             retried_count, retried_total = yield from search({**query, "status": status})
+            for wait in LISTING_WAITS:
+                if retried_count >= retried_total or retried_total >= PER_PAGE:
+                    break
+                time.sleep(max(0.0, min(wait, getattr(call, "deadline", float("inf")) - time.monotonic())))
+                retried_count, retried_total = yield from search({**query, "status": status})
             if retried_count < retried_total:
                 errors += 1
                 print(f"::warning::{status}: retry discovered {retried_count} of {retried_total} reported runs; discovery is incomplete", file=sys.stderr)

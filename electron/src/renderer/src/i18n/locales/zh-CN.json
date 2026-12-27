@@ -773,6 +773,7 @@
   "dub": {
     "project_setup": "项目设置",
     "clip_takes": "选择要导出为片段的录音",
+    "clip_unavailable": "所选录音不可用。请重新选择后再导出片段。",
     "clip_latest": "始终使用最新生成的录音",
     "timing_label": "时间匹配",
     "timing_concise": "精简",
@@ -3210,6 +3211,7 @@
     "asrSetupApplePackageInstall": "仅限 Apple Silicon。在后端的 Python 环境中运行 {{command}}。",
     "asrSetupBundled": "已包含在 transformers 中，无需单独安装（CUDA、MPS 或 CPU）。",
     "asrSetupWhisperCpp": "在后端计算机上，将 {{binary}} 放入 {{folder}}（Vulkan、CUDA 或 CPU）。",
+    "asrSetupMoonshine": "已包含在 VoiceStudio 中，无需单独安装（CPU）。",
     "asrSetupNemoParakeet": "无法在 VoiceStudio 管理的 Python 环境中安全安装 NeMo：它需要 {{nemoRequirement}}，与 {{appRequirement}} 冲突。请勿在此安装 nemo_toolkit；请使用独立的专用环境。下载权重不会安装引擎。",
     "asrSetupIsolated": "复用 faster-whisper，无需额外安装。转录在独立进程中运行，卡住时可停止该进程。",
     "asrSetupRemote": "无需安装。请在设置 → 模型 → ASR 中配置兼容 OpenAI 的转录服务器；模型由服务器自行管理。",

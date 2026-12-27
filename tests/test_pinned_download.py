@@ -101,6 +101,90 @@ def test_download_gets_through_a_bad_network(tmp_path, monkeypatch, behaviour, c
     assert servers.calls == calls
 
 
+def test_a_line_that_keeps_dropping_still_gets_the_file(tmp_path, monkeypatch):
+    """Six connections were all a file got, however much each one brought."""
+    monkeypatch.setattr(pd, "_WORTHWHILE_BYTES", 50)
+    payload = bytes(range(250)) * 8
+    servers = _Servers(payload, **{"github": 100})
+    monkeypatch.setattr("urllib.request.urlopen", servers)
+    dest = tmp_path / "x.zip"
+    pd.download("https://github.com/a/x.zip", str(dest), hashlib.sha256(payload).hexdigest(), len(payload), _ignore)
+    assert dest.read_bytes() == payload
+    assert [start for _host, start in servers.calls] == list(range(0, 2000, 100))
+
+
+def test_a_server_that_always_starts_over_does_not_count_as_progress(tmp_path, monkeypatch):
+    monkeypatch.setattr(pd, "_WORTHWHILE_BYTES", 50)
+    payload, calls = bytes(1000), []
+
+    def urlopen(request, timeout=None):
+        calls.append(request)
+        response = _FakeResponse(payload[:100 + 100 * (len(calls) % 2)])
+        response.status, response.headers = 200, {"Content-Length": str(len(payload))}
+        return response
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    with pytest.raises(RuntimeError, match="size mismatch"):
+        pd.download("https://example.test/x", str(tmp_path / "x"), hashlib.sha256(payload).hexdigest(),
+                    len(payload), _ignore)
+    assert len(calls) <= 6
+
+
+def test_what_a_failed_download_fetched_is_there_for_the_next_try(tmp_path, monkeypatch):
+    payload = bytes(range(250)) * 4
+    sha = hashlib.sha256(payload).hexdigest()
+
+    def attempt(behaviour):
+        servers = _Servers(payload, example=behaviour)
+        monkeypatch.setattr("urllib.request.urlopen", servers)
+        with pd.unfinished_file(tmp_path, sha, len(payload), ".zip") as path:
+            pd.download("https://example.test/x.zip", str(path), sha, len(payload), _ignore)
+            assert path.read_bytes() == payload
+        return servers.calls
+
+    (tmp_path / ".unfinished-0000000000000000.zip").write_bytes(b"another version")
+    with pytest.raises(OSError):
+        attempt([400, "blocked", "blocked"])
+    assert [p.stat().st_size for p in tmp_path.glob(".unfinished-*.zip")] == [400]
+    assert attempt(["fine"]) == [("example", 400)]
+    assert not list(tmp_path.glob(".unfinished-*.zip"))
+
+
+class _Cancelled(Exception):
+    pass
+
+
+@pytest.mark.parametrize("ending", [OSError(errno.ENOSPC, "No space left on device"), _Cancelled()])
+def test_nothing_is_kept_on_a_full_disk_or_after_cancel(tmp_path, ending):
+    with pytest.raises(type(ending)):
+        with pd.unfinished_file(tmp_path, "a" * 64, 9) as path:
+            path.write_bytes(b"half")
+            raise ending
+    assert not path.exists()
+
+
+def test_a_whole_file_that_could_not_be_used_is_not_kept(tmp_path):
+    with pytest.raises(RuntimeError):
+        with pd.unfinished_file(tmp_path, "a" * 64, 5) as path:
+            path.write_bytes(b"whole")
+            raise RuntimeError("the program in it does not run here")
+    assert not path.exists()
+
+
+def test_a_download_of_another_version_keeps_its_file_and_its_lock(tmp_path):
+    with pd.unfinished_file(tmp_path, "a" * 64, 9) as first:
+        first.write_bytes(b"half")
+        with pd.unfinished_file(tmp_path, "b" * 64, 9):
+            assert first.read_bytes() == b"half"
+        with pd.unfinished_file(tmp_path, "a" * 64, 9) as again:
+            assert again != first
+
+
+def test_two_running_copies_never_share_an_unfinished_file(tmp_path):
+    with pd.unfinished_file(tmp_path, "a" * 64, 9) as first, pd.unfinished_file(tmp_path, "a" * 64, 9) as second:
+        assert first != second
+
+
 def test_download_leaves_a_crawling_source_for_the_mirror(tmp_path, monkeypatch):
     payload = b"0123456789"
     servers = _Servers(payload, github="ok", proxy="ok")

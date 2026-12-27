@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Masa jalan Argos tidak ada. Pasang semula backend atau pilih NLLB.",
     "asrSetupPackageInstall": "Jalankan {{command}} dalam persekitaran Python bagi bahagian belakang.",
     "asrSetupApplePackageInstall": "Apple Silicon sahaja. Jalankan {{command}} dalam persekitaran Python bagi bahagian belakang.",
-    "asrSetupBundled": "Termasuk dengan transformator; tiada pemasangan berasingan diperlukan (CUDA, MPS atau CPU).",
+    "asrSetupBundled": "Disertakan bersama transformers; tiada pemasangan berasingan diperlukan (CUDA, MPS atau CPU).",
     "asrSetupWhisperCpp": "Letakkan {{binary}} dalam {{folder}} pada komputer belakang (Vulkan, CUDA atau CPU).",
+    "asrSetupMoonshine": "Disertakan bersama VoiceStudio; tiada pemasangan berasingan diperlukan (CPU).",
     "asrSetupNemoParakeet": "NeMo tidak boleh dipasang dengan selamat dalam persekitaran Python yang dikendalikan VoiceStudio: ia memerlukan {{nemoRequirement}}, yang berkonflik dengan {{appRequirement}}. Jangan pasang nemo_toolkit di sini; gunakan persekitaran terpisah, khusus. Memuat turun berat tidak memasang enjin.",
     "asrSetupIsolated": "Guna semula faster-whisper; tiada pemasangan tambahan diperlukan. Pentranskripsian berjalan dalam proses terpisah yang boleh dihentikan jika ia tergantung.",
     "asrSetupRemote": "Tiada pemasangan diperlukan. Konfigur pelayan transkripsi serasi OpenAIdi bawah Tetapan → Model → ASR; pelayan mengurus modelnya sendiri.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Tetapan Projek",
     "clip_takes": "Pilih ambil untuk eksport klip",
+    "clip_unavailable": "Rakaman yang dipilih tidak tersedia. Pilih semula untuk mengeksport.",
     "clip_latest": "Ikut render terkini",
     "timing_label": "Masa",
     "dismiss_error": "Tutup",

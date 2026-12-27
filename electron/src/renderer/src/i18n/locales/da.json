@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Geninstaller backend'en eller vælg NLLB.",
     "asrSetupPackageInstall": "Kør {{command}} i backend'ens Python miljø.",
     "asrSetupApplePackageInstall": "Kun Apple Silicon. Kør {{command}} i backend'ens Python-miljø.",
-    "asrSetupBundled": "Inkluderet med transformere; ingen separat installation er nødvendig (CUDA, MPS eller CPU).",
+    "asrSetupBundled": "Inkluderet i transformers; ingen separat installation er nødvendig (CUDA, MPS eller CPU).",
     "asrSetupWhisperCpp": "Placer {{binary}} i {{folder}} på backend-computeren (Vulkan, CUDA eller CPU).",
+    "asrSetupMoonshine": "Inkluderet i VoiceStudio; ingen separat installation er nødvendig (CPU).",
     "asrSetupNemoParakeet": "NeMo kan ikke installeres sikkert i VoiceStudio's administrerede Python-miljø: det kræver {{nemoRequirement}}, hvilket er i konflikt med {{appRequirement}}. Installer ikke nemo_toolkit her; brug et separat, dedikeret miljø. Download af vægte installerer ikke motoren.",
     "asrSetupIsolated": "Genbruger faster-whisper; ingen ekstra installation er nødvendig. Transskription kører i en separat proces, der kan stoppes, hvis det hænger.",
     "asrSetupRemote": "Du kan konfigurere en transskriptionsserver, der understøtter OpenAI i Indstillinger → Skabeloner → ASR; serveren administrerer sine egne skabeloner.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Opsætning af projekt",
     "clip_takes": "Vælg optagelse til klipeksport",
+    "clip_unavailable": "Den valgte optagelse er ikke tilgængelig. Vælg igen for at eksportere.",
     "clip_latest": "Følg seneste render",
     "timing_label": "Tidspunkt",
     "dismiss_error": "Luk",

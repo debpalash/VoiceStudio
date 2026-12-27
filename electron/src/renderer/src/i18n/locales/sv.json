@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Projektinställningar",
     "clip_takes": "Välj tagning för klippexport",
+    "clip_unavailable": "Den valda tagningen är inte tillgänglig. Välj igen för att exportera.",
     "clip_latest": "Använd alltid den senaste tagningen",
     "timing_label": "Tajming",
     "timing_concise": "Kortfattat",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "Endast Apple Silicon. Kör {{command}} i backendens Python-miljö.",
     "asrSetupBundled": "Ingår i transformers; ingen separat installation behövs (CUDA, MPS eller CPU).",
     "asrSetupWhisperCpp": "Placera {{binary}} i {{folder}} på backenddatorn (Vulkan, CUDA eller CPU).",
+    "asrSetupMoonshine": "Ingår i VoiceStudio; ingen separat installation behövs (CPU).",
     "asrSetupNemoParakeet": "NeMo kan inte installeras säkert i Python-miljön som VoiceStudio hanterar: det kräver {{nemoRequirement}}, som är inkompatibelt med {{appRequirement}}. Installera inte nemo_toolkit här; använd en separat, dedikerad miljö. Att ladda ned vikter installerar inte motorn.",
     "asrSetupIsolated": "Återanvänder faster-whisper; ingen extra installation behövs. Transkriberingen körs i en separat process som kan stoppas om den hänger sig.",
     "asrSetupRemote": "Ingen installation behövs. Konfigurera en OpenAI-kompatibel transkriberingsserver under Inställningar → Modeller → ASR; servern hanterar sina egna modeller.",

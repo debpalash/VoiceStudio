@@ -483,6 +483,7 @@
     "asrSetupApplePackageInstall": "Apple Silicon only. Run {{command}} in the backend's Python environment.",
     "asrSetupBundled": "Included with transformers; no separate installation is needed (CUDA, MPS or CPU).",
     "asrSetupWhisperCpp": "Place {{binary}} in {{folder}} on the backend computer (Vulkan, CUDA or CPU).",
+    "asrSetupMoonshine": "Included with VoiceStudio; no separate installation is needed (CPU).",
     "asrSetupNemoParakeet": "NeMo cannot safely be installed in VoiceStudio's managed Python environment: it requires {{nemoRequirement}}, which conflicts with {{appRequirement}}. Do not install nemo_toolkit here; use a separate, dedicated environment. Downloading weights does not install the engine.",
     "asrSetupIsolated": "Reuses faster-whisper; no extra installation is needed. Transcription runs in a separate process that can be stopped if it hangs.",
     "asrSetupRemote": "No installation is needed. Configure an OpenAI-compatible transcription server under Settings → Models → ASR; the server manages its own models.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Project setup",
     "clip_takes": "Choose take for clip export",
+    "clip_unavailable": "The selected take is unavailable. Choose again to export clips.",
     "clip_latest": "Follow latest render",
     "timing_label": "Timing",
     "dismiss_error": "Dismiss",

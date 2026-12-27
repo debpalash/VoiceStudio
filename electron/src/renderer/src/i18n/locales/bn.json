@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Argos runtime পাওয়া যাচ্ছে না। ব্যাক-এন্ড পুনরায় ইনস্টল করুন অথবা NLLBনির্বাচন করুন।",
     "asrSetupPackageInstall": "ব্যাকএন্ডের Python পরিবেশে {{command}} চালাও।",
     "asrSetupApplePackageInstall": "শুধুমাত্র Apple Silicon। ব্যাকএন্ডের Python পরিবেশে {{command}} চালাও।",
-    "asrSetupBundled": "ট্রান্সফরমারের সাথে অন্তর্ভুক্ত; কোন পৃথক ইনস্টলেশনের প্রয়োজন নেই (CUDA, MPS বা CPU)।",
+    "asrSetupBundled": "transformers-এর সাথে অন্তর্ভুক্ত; আলাদা ইনস্টলেশনের প্রয়োজন নেই (CUDA, MPS বা CPU)।",
     "asrSetupWhisperCpp": "ব্যাকএন্ড কম্পিউটার (Vulkan, CUDA অথবা CPU)-এর {{folder}}-এ {{binary}} স্থাপন করুন।",
+    "asrSetupMoonshine": "VoiceStudio-এর সাথে অন্তর্ভুক্ত; আলাদা ইনস্টলেশনের প্রয়োজন নেই (CPU)।",
     "asrSetupNemoParakeet": "NeMo নিরাপদে VoiceStudioএর পরিচালিত Python পরিবেশে ইনস্টল করা যায় না: এর জন্য {{nemoRequirement}}প্রয়োজন, যা {{appRequirement}}এর সাথে দ্বন্দ্বপূর্ণ। এখানে nemo_toolkit ইনস্টল করবেন না; আলাদা, বিশেষ পরিবেশ ব্যবহার করুন। ওজন ডাউনলোড করলে ইঞ্জিন ইনস্টল হবে না।",
     "asrSetupIsolated": "ফ্যাস্টার-উইস্পার পুনরায় ব্যবহার করে; কোন অতিরিক্ত ইনস্টলেশনের প্রয়োজন নেই। অনুবাদ একটি পৃথক প্রসেস দ্বারা চালিত হয় যা বন্ধ করা যায় যদি এটি বন্ধ হয়ে যায়।",
     "asrSetupRemote": "কোন ইনস্টলেশনের প্রয়োজন নেই। বৈশিষ্ট্য → মডেল → ASR-এর অধীনে একটি OpenAI-সমর্থিত ট্রান্সক্রিপশন সার্ভার কনফিগার করুন; সার্ভারটি তার নিজস্ব মডেল পরিচালনা করে।",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "প্রকল্প সেটআপ",
     "clip_takes": "ক্লিপ রপ্তানির জন্য টেক নির্বাচন করুন",
+    "clip_unavailable": "নির্বাচিত রেকর্ডিংটি পাওয়া যাচ্ছে না। এক্সপোর্ট করতে আবার বেছে নিন।",
     "clip_latest": "সর্বশেষ রেন্ডার অনুসরণ করুন",
     "timing_label": "সময়",
     "dismiss_error": "সরিয়ে দিন",

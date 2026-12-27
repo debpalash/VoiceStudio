@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Argos runtime ઉપલબ્ધ નથી. બેકએન્ડને પુનઃસ્થાપિત કરો અથવા NLLBપસંદ કરો.",
     "asrSetupPackageInstall": "બેકએન્ડના Python પર્યાવરણમાં {{command}} ચલાવો.",
     "asrSetupApplePackageInstall": "માત્ર Apple Silicon જ. બેકએન્ડના Python પર્યાવરણમાં {{command}} ચલાવો.",
-    "asrSetupBundled": "ટ્રાન્સફોર્મર્સ સાથે સમાવેલ છે; કોઈ અલગ સ્થાપન જરૂરી નથી (CUDA, MPS અથવા CPU).",
+    "asrSetupBundled": "transformers સાથે સમાવિષ્ટ છે; અલગ ઇન્સ્ટોલેશનની જરૂર નથી (CUDA, MPS અથવા CPU).",
     "asrSetupWhisperCpp": "બેકએન્ડ કમ્પ્યુટર (Vulkan, CUDA અથવા CPU) પર {{folder}} માં {{binary}} ને મૂકો.",
+    "asrSetupMoonshine": "VoiceStudio સાથે સમાવિષ્ટ છે; અલગ ઇન્સ્ટોલેશનની જરૂર નથી (CPU).",
     "asrSetupNemoParakeet": "NeMo ને VoiceStudio's સંચાલિત Python પર્યાવરણમાં સુરક્ષિત રીતે સ્થાપિત કરી શકાતુ નથી: તેને {{nemoRequirement}}ની જરૂર છે, જે {{appRequirement}}સાથે તકરાર કરે છે. nemo_toolkit અહીં સ્થાપિત ન કરો; અલગ, સમર્પિત પર્યાવરણ વાપરો. વજનોને ડાઉનલોડ કરવાથી એન્જિન સ્થાપિત થતું નથી.",
     "asrSetupIsolated": "ફરીથી faster-whisper વાપરો; વધારાનું સ્થાપન જરૂરી નથી. લખાણ અલગ પ્રક્રિયામાં ચલાવે છે કે જે બંધ કરી શકાય છે જો તે અટકી જાય.",
     "asrSetupRemote": "સ્થાપન જરૂરી નથી. સુયોજનો → મોડેલો → ASRની નીચે OpenAI-સંગત લખાણ સર્વર રૂપરેખાંકિત કરો; સર્વર તેના પોતાના મોડેલોનું સંચાલન કરે છે.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "પ્રોજેક્ટ સુયોજન",
     "clip_takes": "ક્લિપ નિકાસ માટે ટેક પસંદ કરો",
+    "clip_unavailable": "પસંદ કરેલું રેકોર્ડિંગ ઉપલબ્ધ નથી. નિકાસ કરવા માટે ફરીથી પસંદ કરો.",
     "clip_latest": "છેલ્લું રેન્ડર અનુસરો",
     "timing_label": "સમય",
     "dismiss_error": "બંધ કરો",

@@ -33,7 +33,9 @@ def runtime_versions(engine_id: str) -> dict[str, str]:
     low = engine_id.lower()
     if "faster" in low or "whisperx" in low:
         candidates.extend(["ctranslate2", "faster-whisper"])
-    if "sherpa" in low or "moonshine" in low:
+    if "moonshine" in low:
+        candidates.append("transformers")
+    if "sherpa" in low:
         candidates.append("onnxruntime")
     if "mlx" in low:
         candidates.append("mlx")

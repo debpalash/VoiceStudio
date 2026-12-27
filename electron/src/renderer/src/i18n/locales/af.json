@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Argos-looptyd nie beskikbaar nie. Herinstalleer die agterkant of kies NLLB.",
     "asrSetupPackageInstall": "Hardloop {{command}} in die agterkant se Python omgewing.",
     "asrSetupApplePackageInstall": "Apple Silicon slegs. Hardloop {{command}} in die agterkant se Python omgewing.",
-    "asrSetupBundled": "Ingesluit met transformators; geen aparte installasie is nodig (CUDA, MPS of CPU).",
+    "asrSetupBundled": "Ingesluit by transformers; geen aparte installasie nodig nie (CUDA, MPS of CPU).",
     "asrSetupWhisperCpp": "Plaas {{binary}} in {{folder}} op die agterkant rekenaar (Vulkan, CUDA of CPU).",
+    "asrSetupMoonshine": "Ingesluit by VoiceStudio; geen aparte installasie nodig nie (CPU).",
     "asrSetupNemoParakeet": "NeMo kan nie veilig geïnstalleer word in VoiceStudiose bestuurde Python omgewing nie: dit benodig {{nemoRequirement}}, wat in konflik is met {{appRequirement}}. Moet nie nemo_toolkit hier installeer nie; gebruik 'n aparte, toegewyde omgewing. Aflaai van gewigte installeer nie die masjien nie.",
     "asrSetupIsolated": "Hergebruik faster- whisper; geen ekstra installasie is nodig nie. Transkripsie loop in 'n aparte proses wat kan gestop word as dit hang.",
     "asrSetupRemote": "Geen installasie is nodig nie. Konfigureer 'n OpenAI-verenigbare transkripsie bediener onder Instellings → Modelle → ASR; die bediener bestuur sy eie modelle.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Projekopstelling",
     "clip_takes": "Kies neem vir klip uitvoer",
+    "clip_unavailable": "Die gekose opname is nie beskikbaar nie. Kies weer om uit te voer.",
     "clip_latest": "Volg nuutste vertoon",
     "timing_label": "Tyd",
     "dismiss_error": "Maak toe",

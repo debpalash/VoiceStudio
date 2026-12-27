@@ -485,8 +485,9 @@
     "argosRuntimeUnavailable": "זמן הריצה של Argos אינו זמין. התקן מחדש את הצד האחורי או בחר NLLB.",
     "asrSetupPackageInstall": "הפעל {{command}} בסביבת Python של הצד האחורי.",
     "asrSetupApplePackageInstall": "Apple Silicon רק תרוץ. {{command}} בחלק האחורי. Python סביבה.",
-    "asrSetupBundled": "כוללים עם טרנספורמרים; אין צורך בהתקנה נפרדת (CUDA, MPS או CPU).",
+    "asrSetupBundled": "כלול ב-transformers; אין צורך בהתקנה נפרדת (CUDA, MPS או CPU).",
     "asrSetupWhisperCpp": "הכניסו את {{binary}} לתוך {{folder}} במחשב הצד השני (Vulkan, CUDA או CPU).",
+    "asrSetupMoonshine": "כלול ב-VoiceStudio; אין צורך בהתקנה נפרדת (CPU).",
     "asrSetupNemoParakeet": "NeMo לא ניתן להתקין בבטחה בסביבה Python הנשלטת של VoiceStudio: היא דורשת {{nemoRequirement}}, אשר סתומה עם {{appRequirement}}. אל תתקין את nemo_toolkit כאן; השתמש בסביבה נפרדת ומוקדת. הורדת משקלים לא מפעילה את המנוע.",
     "asrSetupIsolated": "משתמש שוב ב- faster- whisper; אין צורך להתקין שום דבר נוסף. העתקה נראית בתהליך נפרד שניתן לעצור אותו אם הוא מתקע.",
     "asrSetupRemote": "אין צורך להתקין. הגדירו שרת תעתוק תומך OpenAIב- Settings → Models → ASR; השרת מנהל את מודלים משל עצמו.",
@@ -1038,6 +1039,7 @@
   "dub": {
     "project_setup": "הגדרות פרוייקט",
     "clip_takes": "בחר צילום עבור ייצור הקליפ",
+    "clip_unavailable": "ההקלטה שנבחרה אינה זמינה. יש לבחור מחדש כדי לייצא.",
     "clip_latest": "עקוב אחרי הגרסה האחרונה",
     "timing_label": "תזמון",
     "dismiss_error": "סגירה",

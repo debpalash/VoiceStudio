@@ -103,17 +103,13 @@ def test_optional_engines_require_local_files_for_narration(engine, tmp_path, mo
     monkeypatch.setattr(asr_backend, "active_backend_id", lambda: engine)
     cls = asr_backend._REGISTRY[engine]
     monkeypatch.setattr(cls, "is_available", classmethod(lambda cls: (True, "ready")))
-    if engine == "moonshine":
-        import importlib.util
-        original = importlib.util.find_spec
-        monkeypatch.setattr(importlib.util, "find_spec",
-                            lambda name: True if name == "moonshine_onnx" else original(name))
     monkeypatch.setenv("ASR_MODEL_MOONSHINE", str(tmp_path / "base"))
     monkeypatch.setenv("ASR_MODEL_NEMO", str(tmp_path / "model.nemo"))
     for name in ("ASR_MODEL_FUNASR", "ASR_FUNASR_VAD", "ASR_FUNASR_SPK"):
         monkeypatch.setenv(name, str(tmp_path / name))
     assert not dictation_readiness(purpose="narration")["ready"]
-    for name in ("base/encoder_model.onnx", "base/decoder_model_merged.onnx", "model.nemo",
+    for name in ("base/config.json", "base/preprocessor_config.json", "base/tokenizer.json",
+                 "base/model.safetensors", "model.nemo",
                  "ASR_MODEL_FUNASR/model.pt", "ASR_FUNASR_VAD/model.pt", "ASR_FUNASR_SPK/model.pt"):
         path = tmp_path / name
         path.parent.mkdir(exist_ok=True)

@@ -190,8 +190,11 @@ def test_install_honors_catalog_allow_patterns(models_mod, monkeypatch, tmp_path
         calls.append(kwargs)
         return [] if kwargs.get("dry_run") else str(tmp_path)
 
-    def segmented_must_not_run(*_args, **_kwargs):
-        raise AssertionError("filtered model installs must skip whole-repo segmented download")
+    resumable = []
+
+    def segmented(*_args, **kwargs):
+        resumable.append(kwargs["allow_patterns"])
+        raise RuntimeError("not available here")
 
     monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_snapshot)
     monkeypatch.setattr(download, "compute_plan", lambda _plan: {
@@ -201,7 +204,7 @@ def test_install_honors_catalog_allow_patterns(models_mod, monkeypatch, tmp_path
     monkeypatch.setattr(download, "disk_space_error", lambda *_a, **_k: None)
     monkeypatch.setattr(download, "_segmented_enabled", lambda: True)
     monkeypatch.setattr(download, "_xet_active", lambda: False)
-    monkeypatch.setattr(download, "_segmented_snapshot", segmented_must_not_run)
+    monkeypatch.setattr(download, "_segmented_snapshot", segmented)
     monkeypatch.setattr(download, "_validate_snapshot_has_weights", lambda *_a: None)
     monkeypatch.setattr(hf_revisions, "remember_revision", lambda *_args: None)
     # These fakes use no real cache; completeness verification has its own tests.
@@ -215,6 +218,7 @@ def test_install_honors_catalog_allow_patterns(models_mod, monkeypatch, tmp_path
 
     asyncio.run(run_install())
 
+    assert resumable == [expected_patterns]
     assert len(calls) == 2
     assert all(call["allow_patterns"] == expected_patterns for call in calls)
     assert calls[0]["dry_run"] is True

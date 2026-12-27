@@ -13,7 +13,7 @@ from pathlib import Path
 logger = logging.getLogger("omnivoice.temp_voice_copies")
 
 # Only names VoiceStudio itself gives out.
-_PATTERNS = ("voxcpm_ref_*.wav", "cosyvoice_ref_*.wav", "moss-tts-nano-*/last.wav")
+_PATTERNS = ("voxcpm_ref_*.wav", "cosyvoice_ref_*.wav", "gptsovits_ref_*.wav", "moss-tts-nano-*/last.wav")
 # Another VoiceStudio may be running: leave anything it could still be using.
 _MIN_AGE_S = 24 * 3600
 

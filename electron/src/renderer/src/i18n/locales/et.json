@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Argos runtime ei ole saadaval. Paigaldage backend uuesti või valige NLLB.",
     "asrSetupPackageInstall": "Käivita {{command}} backend'i Python keskkonnas.",
     "asrSetupApplePackageInstall": "Apple Silicon Jookse. {{command}} backend's. Python keskkond.",
-    "asrSetupBundled": "Komplektis trafodega; eraldi paigaldust ei ole vaja (CUDA, MPS või CPU).",
+    "asrSetupBundled": "Sisaldub paketis transformers; eraldi paigaldust pole vaja (CUDA, MPS või CPU).",
     "asrSetupWhisperCpp": "Asetage {{binary}} tagaarvuti {{folder}} sisse (Vulkan, CUDA või CPU).",
+    "asrSetupMoonshine": "Sisaldub paketis VoiceStudio; eraldi paigaldust pole vaja (CPU).",
     "asrSetupNemoParakeet": "NeMo ei saa ohutult paigaldada VoiceStudiohallatavas Python keskkonnas: see nõuab {{nemoRequirement}}, mis on vastuolus {{appRequirement}}-ga. Ärge paigaldage nemo_toolkit siia; kasutage eraldi, spetsiaalset keskkonda. Kaalude allalaadimine ei paigalda mootorit.",
     "asrSetupIsolated": "Transkriptsioon töötab eraldi protsessina, mida saab peatada, kui see on kinni jäänud, ja transkriptsiooni käigus ei saa te enam teisi protsesse käivitada.",
     "asrSetupRemote": "Seadistage OpenAI-ühilduv transkriptsiooniserver menüüst Seaded → Mudelid → ASR; server haldab oma mudeleid ise, seega ei pea te enam midagi installima.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Projekti seadistamine",
     "clip_takes": "Valige klipi eksportimiseks võte",
+    "clip_unavailable": "Valitud salvestis pole saadaval. Eksportimiseks vali uuesti.",
     "clip_latest": "Jälgi viimast render",
     "timing_label": "Ajastus",
     "dismiss_error": "Sulge",

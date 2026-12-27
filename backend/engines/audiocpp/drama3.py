@@ -72,7 +72,7 @@ def runtime(caps=None):
         from core.device_caps import detect_host_caps
 
         caps = detect_host_caps()
-    selected = b.resolve_compute_selection(caps)
+    selected = b.resolve_compute_selection(caps, family=b.DRAMA3.family)
     legacy = b.legacy_runtime_version(b.resolve_server_binary())
     if legacy:
         return package_for(0.0, staged=False), selected, {}

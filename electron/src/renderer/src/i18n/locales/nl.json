@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Projectinstellingen",
     "clip_takes": "Opname kiezen voor clipexport",
+    "clip_unavailable": "De gekozen opname is niet beschikbaar. Kies opnieuw om te exporteren.",
     "clip_latest": "Altijd de nieuwste opname gebruiken",
     "timing_label": "Timing",
     "timing_concise": "Bondig",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "Alleen Apple Silicon. Voer {{command}} uit in de Python-omgeving van de backend.",
     "asrSetupBundled": "Inbegrepen bij transformers; geen aparte installatie nodig (CUDA, MPS of CPU).",
     "asrSetupWhisperCpp": "Plaats {{binary}} in {{folder}} op de backendcomputer (Vulkan, CUDA of CPU).",
+    "asrSetupMoonshine": "Inbegrepen bij VoiceStudio; geen aparte installatie nodig (CPU).",
     "asrSetupNemoParakeet": "NeMo kan niet veilig worden geïnstalleerd in de door VoiceStudio beheerde Python-omgeving: het vereist {{nemoRequirement}}, wat conflicteert met {{appRequirement}}. Installeer nemo_toolkit hier niet; gebruik een aparte, eigen omgeving. Het downloaden van gewichten installeert de engine niet.",
     "asrSetupIsolated": "Gebruikt faster-whisper; geen extra installatie nodig. Transcriptie draait in een apart proces dat kan worden gestopt als het vastloopt.",
     "asrSetupRemote": "Geen installatie nodig. Configureer een OpenAI-compatibele transcriptieserver onder Instellingen → Modellen → ASR; de server beheert zijn eigen modellen.",

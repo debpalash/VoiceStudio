@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Pengaturan proyek",
     "clip_takes": "Pilih rekaman untuk ekspor klip",
+    "clip_unavailable": "Rekaman yang dipilih tidak tersedia. Pilih lagi untuk mengekspor.",
     "clip_latest": "Selalu gunakan rekaman terbaru",
     "timing_label": "Pengaturan waktu",
     "timing_concise": "Ringkas",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "Hanya Apple Silicon. Jalankan {{command}} di lingkungan Python backend.",
     "asrSetupBundled": "Disertakan bersama transformers; tidak perlu pemasangan terpisah (CUDA, MPS, atau CPU).",
     "asrSetupWhisperCpp": "Letakkan {{binary}} di {{folder}} pada komputer backend (Vulkan, CUDA, atau CPU).",
+    "asrSetupMoonshine": "Disertakan bersama VoiceStudio; tidak perlu pemasangan terpisah (CPU).",
     "asrSetupNemoParakeet": "NeMo tidak dapat dipasang dengan aman di lingkungan Python yang dikelola VoiceStudio: NeMo memerlukan {{nemoRequirement}}, yang bertentangan dengan {{appRequirement}}. Jangan pasang nemo_toolkit di sini; gunakan lingkungan terpisah khusus. Mengunduh bobot tidak memasang mesin.",
     "asrSetupIsolated": "Menggunakan kembali faster-whisper; tidak perlu pemasangan tambahan. Transkripsi berjalan dalam proses terpisah yang dapat dihentikan jika macet.",
     "asrSetupRemote": "Tidak perlu pemasangan. Konfigurasikan server transkripsi yang kompatibel dengan OpenAI di Pengaturan → Model → ASR; server mengelola modelnya sendiri.",

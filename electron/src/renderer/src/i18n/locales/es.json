@@ -766,6 +766,7 @@
   "dub": {
     "project_setup": "Configuración del proyecto",
     "clip_takes": "Elegir una toma para exportar el clip",
+    "clip_unavailable": "La toma seleccionada no está disponible. Vuelve a elegir para exportar los clips.",
     "clip_latest": "Usar siempre la última toma",
     "timing_label": "Sincronización",
     "timing_concise": "Conciso",
@@ -3239,6 +3240,7 @@
     "asrSetupApplePackageInstall": "Solo Apple Silicon. Ejecuta {{command}} en el entorno Python del backend.",
     "asrSetupBundled": "Incluido con transformers; no necesita una instalación aparte (CUDA, MPS o CPU).",
     "asrSetupWhisperCpp": "Coloca {{binary}} en {{folder}} en el equipo del backend (Vulkan, CUDA o CPU).",
+    "asrSetupMoonshine": "Incluido con VoiceStudio; no necesita una instalación aparte (CPU).",
     "asrSetupNemoParakeet": "No es seguro instalar NeMo en el entorno Python administrado por VoiceStudio: requiere {{nemoRequirement}}, que entra en conflicto con {{appRequirement}}. No instales nemo_toolkit aquí; usa un entorno separado y dedicado. Descargar los pesos no instala el motor.",
     "asrSetupIsolated": "Reutiliza faster-whisper; no necesita otra instalación. La transcripción se ejecuta en un proceso separado que se puede detener si se bloquea.",
     "asrSetupRemote": "No necesita instalación. Configura un servidor de transcripción compatible con OpenAI en Ajustes → Modelos → ASR; el servidor administra sus propios modelos.",

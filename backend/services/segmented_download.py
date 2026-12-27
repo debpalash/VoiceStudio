@@ -23,6 +23,7 @@ from contextlib import asynccontextmanager
 import json
 import os
 import re
+import time
 from typing import Callable, Optional
 
 import httpx
@@ -36,7 +37,13 @@ from services._download_policy import DestinationCheckIncomplete
 _DEFAULT_CONNECTIONS = 8
 _MIN_SEGMENT_BYTES = 4 * 1024 * 1024   # don't split below this — overhead > gain
 _MAX_SEGMENT_BYTES = 16 * 1024 * 1024
-_READ_CHUNK = 1024 * 1024
+#: Bytes still being collected into a chunk are lost when a connection drops;
+#: at 650 MB/s this size is as fast as 1 MB.
+_READ_CHUNK = 64 * 1024
+#: How often each connection records what it has so far. At 1 Mbit/s one of eight
+#: ranges takes some 18 minutes, so recording only whole ranges kept nothing at
+#: all on a line that drops every few minutes.
+_CHECKPOINT_S = 2.0
 
 
 class DownloadCancelled(Exception):
@@ -219,6 +226,32 @@ def _plan_segments(size: int, num_connections: int) -> list[tuple[int, int]]:
     return segs
 
 
+def _merge_ranges(ranges) -> list[tuple[int, int]]:
+    """Sorted, with overlapping and touching ranges joined."""
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(ranges):
+        if merged and start <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _missing(segments, done) -> list[tuple[int, int]]:
+    """What is left of the planned ``segments`` without the ``done`` ranges."""
+    left = []
+    for start, end in segments:
+        for have_start, have_end in _merge_ranges(done):
+            if have_end < start or have_start > end:
+                continue
+            if have_start > start:
+                left.append((start, have_start - 1))
+            start = have_end + 1
+        if start <= end:
+            left.append((start, end))
+    return left
+
+
 def _manifest_path(part: str) -> str:
     return part + ".done"
 
@@ -312,14 +345,27 @@ async def segmented_download(
             await _stream_single(client, final_url, token, part, on_bytes, _cancelled, origin_url=url,
                                  starting=starting)
         else:
-            done = _load_done(part, size)
-            _preallocate(part, size)
+            _preallocate(part, size)  # drops the checkpoint of a resized partial
+            done = set(_merge_ranges(_load_done(part, size)))
             if on_resume:
-                # _preallocate drops the checkpoint of a resized partial.
-                done &= _load_done(part, size)
                 on_resume(sum(end - start + 1 for start, end in done))
-            segments = [s for s in _plan_segments(size, num_connections) if s not in done]
-            lock = asyncio.Lock()
+            segments = _missing(_plan_segments(size, num_connections), done)
+            unreported = 0
+
+            def _keep(start: int, stop: int) -> None:
+                """Record that bytes ``start`` up to ``stop`` are in the file."""
+                nonlocal unreported
+                if stop <= start:
+                    return
+                merged = _merge_ranges([*done, (start, stop - 1)])
+                done.clear()
+                done.update(merged)
+                unreported += stop - start
+                if _save_done(part, size, done):  # also holds what an earlier failed save left out
+                    kept_now, unreported = unreported, 0
+                    if on_kept:
+                        on_kept(kept_now)
+
             semaphore = asyncio.Semaphore(max(1, num_connections))
 
             async def _fetch(seg: tuple[int, int]):
@@ -334,25 +380,35 @@ async def segmented_download(
                             or (int(match[1]), int(match[2])) != (start, end)
                             or (match[3] != "*" and int(match[3]) != size)):
                         raise ValueError(f"invalid response range for bytes {start}-{end}/{size}")
-                    got = 0
-                    with open(part, "r+b") as fh:
-                        fh.seek(start)
-                        async for chunk in r.aiter_bytes(_READ_CHUNK):
-                            if _cancelled():
-                                raise DownloadCancelled()
-                            fh.write(chunk)
-                            got += len(chunk)
-                            if on_bytes:
-                                on_bytes(len(chunk))
+                    got = kept = 0
+                    recorded = time.monotonic()
+                    try:
+                        with open(part, "r+b") as fh:
+                            fh.seek(start)
+                            async for chunk in r.aiter_bytes(_READ_CHUNK):
+                                if _cancelled():
+                                    raise DownloadCancelled()
+                                if got + len(chunk) > want:
+                                    raise ValueError(f"segment {start}-{end} is longer than asked for")
+                                fh.write(chunk)
+                                got += len(chunk)
+                                if on_bytes:
+                                    on_bytes(len(chunk))
+                                if time.monotonic() - recorded >= _CHECKPOINT_S:
+                                    fh.flush()  # the record must never be ahead of the file
+                                    _keep(start + kept, start + got)
+                                    kept, recorded = got, time.monotonic()
+                    except OSError:
+                        raise  # the disk refused a write: how much arrived is unknown
+                    except BaseException:
+                        _keep(start + kept, start + got)
+                        raise
+                    _keep(start + kept, start + got)
                 # Truncation guard: preallocation makes the file `size` bytes
                 # regardless of what arrived, so the per-segment received count
                 # — not the file size — is what proves the bytes are real.
                 if got != want:
                     raise ValueError(f"segment {start}-{end} short read: got {got}, want {want}")
-                async with lock:
-                    done.add(seg)
-                    if _save_done(part, size, done) and on_kept:
-                        on_kept(want)
 
             async def _limited_fetch(seg: tuple[int, int]):
                 async with semaphore:

@@ -122,7 +122,7 @@ docker run -d --name omnivoice \
 > releases) are the same on both registries.
 
 Open [http://localhost:3900](http://localhost:3900). The first run downloads
-~2.4 GB of model weights — follow `docker logs -f omnivoice` to watch.
+~3.3 GB of model weights — follow `docker logs -f omnivoice` to watch.
 
 ## Pull and run (NVIDIA GPU)
 

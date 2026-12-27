@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "ਆਰਗੋਸ ਰਨਟਾਈਮ ਉਪਲੱਬਧ ਨਹੀਂ ਹੈ । ਬੈਕਐਂਡ ਮੁੜ- ਇੰਸਟਾਲ ਕਰੋ ਜਾਂ NLLBਚੁਣੋ ।",
     "asrSetupPackageInstall": "ਬੈਕਐਂਡ ਦੇ Python ਵਾਤਾਵਰਣ ਵਿੱਚ {{command}} ਚਲਾਓ ।",
     "asrSetupApplePackageInstall": "Apple Silicon ਹੀ ਹੈ । ਬੈਕਐਂਡ ਦੇ Python ਵਾਤਾਵਰਣ ਵਿੱਚ {{command}} ਚਲਾਓ ।",
-    "asrSetupBundled": "ਟਰਾਨਸਫਾਰਮਰਾਂ ਨਾਲ ਸ਼ਾਮਲ; ਕੋਈ ਵੱਖਰਾ ਇੰਸਟਾਲੇਸ਼ਨ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ (CUDA, MPS ਜਾਂ CPU) ।",
+    "asrSetupBundled": "transformers ਨਾਲ ਸ਼ਾਮਲ ਹੈ; ਵੱਖਰੀ ਇੰਸਟਾਲੇਸ਼ਨ ਦੀ ਲੋੜ ਨਹੀਂ (CUDA, MPS ਜਾਂ CPU)।",
     "asrSetupWhisperCpp": "ਬੈਕਐਂਡ ਕੰਪਿਊਟਰ ਉੱਤੇ {{binary}} ਨੂੰ {{folder}} ਵਿੱਚ ਰੱਖੋ (Vulkan, CUDA ਜਾਂ CPU) ।",
+    "asrSetupMoonshine": "VoiceStudio ਨਾਲ ਸ਼ਾਮਲ ਹੈ; ਵੱਖਰੀ ਇੰਸਟਾਲੇਸ਼ਨ ਦੀ ਲੋੜ ਨਹੀਂ (CPU)।",
     "asrSetupNemoParakeet": "NeMo ਨੂੰ VoiceStudioਦੇ ਪਰਬੰਧਿਤ Python ਵਾਤਾਵਰਣ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਇੰਸਟਾਲ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ: ਇਸ ਲਈ {{nemoRequirement}}ਦੀ ਲੋੜ ਹੈ, ਜੋ ਕਿ {{appRequirement}}ਨਾਲ ਟਕਰਾਅ ਕਰਦਾ ਹੈ। nemo_toolkit ਇੱਥੇ ਇੰਸਟਾਲ ਨਾ ਕਰੋ; ਵੱਖਰਾ, ਸਮਰਪਿਤ ਵਾਤਾਵਰਣ ਵਰਤੋਂ । ਭਾਰ ਡਾਊਨਲੋਡ ਕਰਨ ਨਾਲ ਇੰਜਣ ਇੰਸਟਾਲ ਨਹੀਂ ਹੁੰਦਾ ਹੈ ।",
     "asrSetupIsolated": "ਫਾਸਟਰ- ਵਿਸਪਰ ਮੁੜ- ਵਰਤੋਂ; ਕੋਈ ਹੋਰ ਇੰਸਟਾਲੇਸ਼ਨ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ । ਟਰਾਂਸਲੇਸ਼ਨ ਇੱਕ ਵੱਖਰੇ ਪਰੋਸੈਸ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਜੋ ਕਿ ਜੇਕਰ ਇਹ ਹਾਰਡਵੇਅਰ ਨਾਲ ਟਕਰਾਇਆ ਤਾਂ ਰੋਕਿਆ ਜਾ ਸਕਦਾ ਹੈ ।",
     "asrSetupRemote": "ਕੋਈ ਇੰਸਟਾਲੇਸ਼ਨ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ । ਸੈਟਿੰਗ → ਮਾਡਲ → ASRਵਿੱਚ ਇੱਕ OpenAI- ਅਨੁਕੂਲ ਟਰਾਂਸਕਰੀਪਸ਼ਨ ਸਰਵਰ ਸੰਰਚਨਾ ਕਰੋ; ਸਰਵਰ ਆਪਣੇ ਮਾਡਲ ਪਰਬੰਧ ਕਰਦਾ ਹੈ ।",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "ਪਰੋਜੈਕਟ ਸੈੱਟਅੱਪ",
     "clip_takes": "ਕਲਿੱਪ ਐਕਸਪੋਰਟ ਲਈ ਟੈਕ ਚੁਣੋ",
+    "clip_unavailable": "ਚੁਣੀ ਹੋਈ ਰਿਕਾਰਡਿੰਗ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਨਿਰਯਾਤ ਕਰਨ ਲਈ ਦੁਬਾਰਾ ਚੁਣੋ।",
     "clip_latest": "ਨਵਾਂ ਰੈਂਡਰਿੰਗ ਲਾਗੂ ਕਰੋ",
     "timing_label": "ਸਮੇਂ ਦਾ ਮੇਲ",
     "dismiss_error": "ਬੰਦ ਕਰੋ",

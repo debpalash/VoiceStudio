@@ -76,3 +76,12 @@ it('keeps the button for a very short cue that the timing mode can still speak',
   row({ segment: short, session: { ...session, subtitleOnly: true, autoFitOverflow: true } });
   expect(regenerate()).not.toBeNull();
 });
+
+it('keeps the clip picker available after editing a line on a rendered track', async () => {
+  const props = row();
+  fireEvent.keyDown(screen.getByRole('button', { name: 'segmentEditing.more' }), {
+    key: 'ArrowDown',
+  });
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'dub.clip_takes' }));
+  expect(props.setClipCue).toHaveBeenCalledWith({ job: 'job', language: 'es', id: 'a' });
+});

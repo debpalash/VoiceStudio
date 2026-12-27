@@ -787,6 +787,7 @@
   "dub": {
     "project_setup": "إعداد المشروع",
     "clip_takes": "اختيار تسجيل لتصدير المقطع",
+    "clip_unavailable": "التسجيل المحدد غير متاح. اختر من جديد للتصدير.",
     "clip_latest": "استخدام أحدث تسجيل تلقائيًا",
     "timing_label": "التوقيت",
     "timing_concise": "موجز",
@@ -3314,6 +3315,7 @@
     "asrSetupApplePackageInstall": "لأجهزة Apple Silicon فقط. شغّل {{command}} في بيئة Python الخاصة بالخادم الخلفي.",
     "asrSetupBundled": "مضمّن مع transformers؛ لا يلزم تثبيت منفصل (CUDA أو MPS أو CPU).",
     "asrSetupWhisperCpp": "ضع {{binary}} في {{folder}} على جهاز الخادم الخلفي (Vulkan أو CUDA أو CPU).",
+    "asrSetupMoonshine": "مضمّن مع VoiceStudio؛ لا يلزم تثبيت منفصل (CPU).",
     "asrSetupNemoParakeet": "لا يمكن تثبيت NeMo بأمان في بيئة Python التي يديرها VoiceStudio: فهو يتطلب {{nemoRequirement}}، وهذا يتعارض مع {{appRequirement}}. لا تثبّت nemo_toolkit هنا؛ استخدم بيئة منفصلة ومخصصة. تنزيل الأوزان لا يثبّت المحرك.",
     "asrSetupIsolated": "يعيد استخدام faster-whisper؛ لا يلزم تثبيت إضافي. يعمل التفريغ النصي في عملية منفصلة يمكن إيقافها إذا علقت.",
     "asrSetupRemote": "لا يلزم تثبيت. اضبط خادم تفريغ نصي متوافقًا مع OpenAI ضمن الإعدادات → النماذج → ASR؛ يدير الخادم نماذجه بنفسه.",

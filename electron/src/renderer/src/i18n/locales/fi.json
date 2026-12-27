@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Asenna backend uudelleen tai valitse NLLB.",
     "asrSetupPackageInstall": "Suorita {{command}} taustaympäristössä Python.",
     "asrSetupApplePackageInstall": "Vain Apple Silicon. Suorita {{command}} taustajärjestelmän Python-ympäristössä.",
-    "asrSetupBundled": "Mukana muuntajien kanssa; erillistä asennusta ei tarvita (CUDA, MPS tai CPU).",
+    "asrSetupBundled": "Sisältyy: transformers; erillistä asennusta ei tarvita (CUDA, MPS tai CPU).",
     "asrSetupWhisperCpp": "Aseta {{binary}} taustatietokoneen {{folder}} sisään (Vulkan, CUDA tai CPU).",
+    "asrSetupMoonshine": "Sisältyy: VoiceStudio; erillistä asennusta ei tarvita (CPU).",
     "asrSetupNemoParakeet": "NeMo ei voida turvallisesti asentaa VoiceStudio:n hallinnoimaan Python-ympäristöön: se vaatii {{nemoRequirement}}, joka on ristiriidassa {{appRequirement}}:n kanssa. Älä asenna nemo_toolkit tänne; käytä erillistä, omaa ympäristöä. Painojen lataaminen ei asenna moottoria.",
     "asrSetupIsolated": "Puhtaasti äänikirjan kirjoittaminen tapahtuu erillisessä prosessissa, joka voidaan pysäyttää, jos se jumittuu, ja joka on helppo käyttää.",
     "asrSetupRemote": "Asennusta ei tarvita, vaan määritetään OpenAI-yhteensopiva transkriptiopalvelin kohdassa Asetukset → Mallit → ASR; palvelin hallinnoi omia mallejaan.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Projektin asetukset",
     "clip_takes": "Valitse leikkeen vientiä varten ote",
+    "clip_unavailable": "Valittu otto ei ole saatavilla. Tee uusi valinta ennen vientiä.",
     "clip_latest": "Seuraa viimeisintä renderointia",
     "timing_label": "Ajoitus",
     "dismiss_error": "Ohita",

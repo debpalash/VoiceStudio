@@ -489,8 +489,9 @@
     "argosRuntimeUnavailable": "Znovu nainstalujte backend nebo zvolte NLLB.",
     "asrSetupPackageInstall": "Spusťte {{command}} v prostředí backendu Python.",
     "asrSetupApplePackageInstall": "Apple Silicon Jen běž. {{command}} v backend's. Python životní prostředí.",
-    "asrSetupBundled": "Součástí dodávky jsou transformátory, není nutná samostatná instalace (CUDA, MPS nebo CPU).",
+    "asrSetupBundled": "Součástí transformers; samostatná instalace není nutná (CUDA, MPS nebo CPU).",
     "asrSetupWhisperCpp": "Umístěte {{binary}} do {{folder}} na backend počítači (Vulkan, CUDA nebo CPU).",
+    "asrSetupMoonshine": "Součástí VoiceStudio; samostatná instalace není nutná (CPU).",
     "asrSetupNemoParakeet": "NeMo nelze bezpečně nainstalovat do VoiceStudiospravovaného Python prostředí: vyžaduje {{nemoRequirement}}, což je v konfliktu s {{appRequirement}}. Neinstalujte nemo_toolkit sem; použijte samostatné, vyhrazené prostředí. Stažením závaží se nenainstaluje motor.",
     "asrSetupIsolated": "Přepis běží v samostatném procesu, který lze zastavit, pokud se zasekne, a přepis je automaticky přepsán do jiné aplikace.",
     "asrSetupRemote": "Nastavte OpenAI-kompatibilní přepisovací server v Nastavení → Modely → ASR; server spravuje své vlastní modely, takže je možné přepisovat i z jiných zdrojů.",
@@ -1045,6 +1046,7 @@
   "dub": {
     "project_setup": "Nastavení projektu",
     "clip_takes": "Výběr snímku pro export klipu",
+    "clip_unavailable": "Vybraná nahrávka není dostupná. Pro export vyberte znovu.",
     "clip_latest": "Sledujte nejnovější render",
     "timing_label": "Časování",
     "dismiss_error": "Zavřít",

@@ -485,8 +485,9 @@
     "argosRuntimeUnavailable": "El temps d' execució de l' Argos no està disponible. Reinstal· leu el dorsal o seleccioneu NLLB.",
     "asrSetupPackageInstall": "Executa {{command}} en l' entorn Python del dorsal.",
     "asrSetupApplePackageInstall": "Només Apple Silicon. Executeu {{command}} en l' entorn Python del dorsal.",
-    "asrSetupBundled": "Inclòs amb transformadors; no es necessita cap instal·lació separada (CUDA, MPS o CPU).",
+    "asrSetupBundled": "Inclòs amb transformers; no cal cap instal·lació separada (CUDA, MPS o CPU).",
     "asrSetupWhisperCpp": "Col· loqueu {{binary}} a {{folder}} a l' ordinador dorsal (Vulkan, CUDA o CPU).",
+    "asrSetupMoonshine": "Inclòs amb VoiceStudio; no cal cap instal·lació separada (CPU).",
     "asrSetupNemoParakeet": "NeMo no es pot instal· lar de manera segura en l' entorn Python gestionat per VoiceStudio: requereix {{nemoRequirement}}, que entra en conflicte amb {{appRequirement}}. No instal· leu nemo_toolkit aquí; useu un entorn dedicat separat. Baixar els pesos no instal· la el motor.",
     "asrSetupIsolated": "Reutilitza faster- whisper; no cal instal· lar res més. La transcripció s' executa en un procés separat que es pot aturar si es penja.",
     "asrSetupRemote": "No cal instal· lar- lo. Configureu un servidor de transcripció compatible amb OpenAIa Arranjament → Models → ASR; el servidor gestiona els seus propis models.",
@@ -1038,6 +1039,7 @@
   "dub": {
     "project_setup": "Configuració del projecte",
     "clip_takes": "Escolliu la presa per a l' exportació del clip",
+    "clip_unavailable": "La presa seleccionada no està disponible. Torna a triar per exportar.",
     "clip_latest": "Segueix l' últim render",
     "timing_label": "Temps",
     "dismiss_error": "Descarta",

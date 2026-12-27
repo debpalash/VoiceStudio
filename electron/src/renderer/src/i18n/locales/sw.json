@@ -483,6 +483,7 @@
     "asrSetupApplePackageInstall": "Apple Silicon tu. Run {{command}} katika backend ya Python mazingira.",
     "asrSetupBundled": "Pamoja na transformers; hakuna ufungaji tofauti inahitajika (CUDA, MPS au CPU).",
     "asrSetupWhisperCpp": "Mahali {{binary}} katika {{folder}} juu ya kompyuta backend (Vulkan, CUDA au CPU).",
+    "asrSetupMoonshine": "Pamoja na VoiceStudio; hakuna ufungaji tofauti inahitajika (CPU).",
     "asrSetupNemoParakeet": "NeMo haiwezi salama kuwa imewekwa katika VoiceStudio's kudhibitiwa Python mazingira: inahitaji {{nemoRequirement}}, ambayo migogoro na {{appRequirement}}. Usiingie nemo_toolkit hapa; kutumia tofauti, mazingira maalumu. Kushusha uzito si kufunga injini.",
     "asrSetupIsolated": "Reuses haraka-kusema; hakuna ufungaji ziada inahitajika. Kuandika anaendesha katika mchakato tofauti ambayo inaweza kudhibitiwa kama inafunga.",
     "asrSetupRemote": "Hakuna haja ya ufungaji. Kuanzisha server ya transcription kuunganishwa na OpenAI katika Mipangilio → Mifano → ASR; server kuendesha mifano yake mwenyewe.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Mipangilio ya mradi",
     "clip_takes": "Chagua kuchukua kwa clip kuuza nje",
+    "clip_unavailable": "Rekodi uliyochagua haipatikani. Chagua tena ili kuhamisha klipu.",
     "clip_latest": "Fuata render ya hivi karibuni",
     "timing_label": "Mpangilio wa muda",
     "dismiss_error": "Funga",

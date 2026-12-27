@@ -48,7 +48,7 @@ let hash: string;
 /** Start offsets of every ranged wheel request after the size probe. */
 let starts: number[];
 /** Cut the connection half way through a chunk while this says so. */
-let drop: (start: number) => boolean;
+let drop: (start: number) => boolean | 'refuse';
 let onChunk: () => void;
 /** Every requested URL, and whether PyTorch's own servers refuse this network. */
 let requested: string[];
@@ -81,7 +81,9 @@ beforeEach(async () => {
     if (body.length === 1) return void response.end(body);
     starts.push(start);
     onChunk();
-    if (drop(start))
+    const dropped = drop(start);
+    if (dropped === 'refuse') return void response.destroy();
+    if (dropped)
       return void response.write(body.subarray(0, body.length / 2), () => response.destroy());
     response.end(body);
   });
@@ -279,7 +281,11 @@ describe('resumable PyTorch overlay download', () => {
     drop = (start) => start === CHUNK && !dropped && (dropped = true);
     const host = await setup();
     await host.install();
-    expect(starts.filter((start) => start === CHUNK)).toHaveLength(2);
+    // The second request asks only for what the first did not deliver.
+    const asked = starts.filter((start) => start >= CHUNK && start < 2 * CHUNK);
+    expect(asked).toHaveLength(2);
+    expect(asked[0]).toBe(CHUNK);
+    expect(asked[1]).toBeGreaterThan(CHUNK);
     expect(host.installs).toHaveLength(1);
     expect(host.installs[0]!.present).toBe(true);
     expect(host.installs[0]!.args).not.toContain(CPU_TORCH_PINS[0]);
@@ -287,8 +293,8 @@ describe('resumable PyTorch overlay download', () => {
     expect(await host.leftovers()).toEqual([]);
   }, 30_000);
 
-  it('keeps finished ranges for the next setup attempt', async () => {
-    drop = (start) => start === 8 * CHUNK;
+  it('keeps what arrived for the next setup attempt', async () => {
+    drop = (start) => (start > 8 * CHUNK ? 'refuse' : start === 8 * CHUNK);
     const host = await setup();
     host.uv.failInstall = true;
     await expect(host.install()).rejects.toThrow('uv failed');
@@ -298,7 +304,8 @@ describe('resumable PyTorch overlay download', () => {
     starts = [];
     host.uv.failInstall = false;
     await host.install();
-    expect(starts).toEqual([8 * CHUNK]);
+    expect(starts).toHaveLength(1);
+    expect(starts[0]).toBeGreaterThan(8 * CHUNK);
     expect(host.installs.at(-1)!.present).toBe(true);
   }, 30_000);
 

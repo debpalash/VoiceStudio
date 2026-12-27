@@ -483,6 +483,7 @@
     "asrSetupApplePackageInstall": "Apple Silicon lamang. Patakbuhin ang {{command}} sa backend ng Python kapaligiran.",
     "asrSetupBundled": "Kasama sa transformers; walang hiwalay na pag-install ay kinakailangan (CUDA, MPS o CPU).",
     "asrSetupWhisperCpp": "Ilagay ang {{binary}} sa {{folder}} sa backend ng koponan (Vulkan, CUDA o CPU).",
+    "asrSetupMoonshine": "Kasama sa VoiceStudio; walang hiwalay na pag-install ay kinakailangan (CPU).",
     "asrSetupNemoParakeet": "NeMo hindi ligtas na mai-install sa VoiceStudio's pinamamahalaang Python kapaligiran: ito ay nangangailangan ng {{nemoRequirement}}, na salungatan sa {{appRequirement}}. Huwag i-install ang nemo_toolkit dito; gumamit ng hiwalay na, dedikadong kapaligiran. Pag-download ng timbang ay hindi mag-install ng engine.",
     "asrSetupIsolated": "Reuses mas mabilis na-bulong; walang karagdagang pag-install ay kinakailangan. transcription tumatakbo sa isang hiwalay na proseso na maaaring tumigil kung ito hangs.",
     "asrSetupRemote": "I-set up ang isang server na sumusuporta sa OpenAI sa Mga Setting → Mga Template → ASR; ang server ay nagpapatakbo ng sarili nitong mga template.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Pag-set up ng proyekto",
     "clip_takes": "Pumili ng isang shot para i-export ang clip",
+    "clip_unavailable": "Hindi magagamit ang napiling recording. Pumiling muli para mag-export.",
     "clip_latest": "Sundin ang pinakabagong render",
     "timing_label": "Tiyempo",
     "dismiss_error": "Isara",

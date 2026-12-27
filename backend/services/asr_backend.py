@@ -2666,97 +2666,144 @@ class ParakeetMLXBackend(ASRBackend):
 # ── Moonshine (edge-optimized, variable-length — from ASR Leaderboard) ─────
 
 
-class MoonshineASRBackend(ASRBackend):
-    """Moonshine ASR via moonshine-voice or ONNX runtime.
+#: Moonshine loses and repeats sentences in long audio; with pieces of this
+#: length, cut at pauses, both sizes kept every sentence.
+_MOONSHINE_MAX_CHUNK_S = 30.0
 
-    Optimized for edge/CPU deployment. Variable-length processing
-    (no 30s padding waste like Whisper). Sub-200ms latency.
-    Great for live capture and CPU-only environments.
+
+def _moonshine_onnx_folder(name: str) -> str | None:
+    """Folder with the ONNX files, when the user set up ``useful-moonshine-onnx``
+    themselves. It keeps working; new setups need no extra package."""
+    import importlib.util
+
+    if importlib.util.find_spec("moonshine_onnx") is None:
+        return None
+    folder = name
+    if not os.path.isabs(folder):
+        size = name.rsplit("/", 1)[-1].lower().removeprefix("moonshine-")
+        if size not in ("base", "tiny"):
+            return None
+        from huggingface_hub import try_to_load_from_cache
+
+        encoder = try_to_load_from_cache(
+            "UsefulSensors/moonshine", f"onnx/merged/{size}/float/encoder_model.onnx")
+        if not isinstance(encoder, str):
+            return None
+        folder = os.path.dirname(encoder)
+    try:
+        complete = all(os.path.getsize(os.path.join(folder, file)) > 0
+                       for file in ("encoder_model.onnx", "decoder_model_merged.onnx"))
+    except OSError:
+        return None
+    return folder if complete else None
+
+
+def _moonshine_folder(name: str) -> str | None:
+    """Complete local folder with the files the bundled transformers loads."""
+    folder = name if os.path.isabs(name) else _resolve_model_source(_licence_repo(name) or "")
+    try:
+        complete = os.path.isabs(folder) and all(
+            os.path.getsize(os.path.join(folder, file)) > 0
+            for file in ("config.json", "preprocessor_config.json", "tokenizer.json", "model.safetensors"))
+    except OSError:
+        return None
+    return folder if complete else None
+
+
+class MoonshineASRBackend(ASRBackend):
+    """Moonshine through the transformers library the app already ships.
+
+    Small English models for the CPU: variable-length input, so a short clip is
+    not padded to 30 seconds as with Whisper. Loads what the Model Catalogue
+    installs (``UsefulSensors/moonshine-base`` / ``-tiny``).
     """
     id = "moonshine"
     gpu_compat = ("cpu",)  # edge/CPU-optimized by design
-    display_name = "Moonshine (edge-optimized, ONNX)"
+    display_name = "Moonshine (edge-optimized)"
 
     def __init__(self):
-        self._model_name = os.environ.get(
-            "ASR_MODEL_MOONSHINE", "moonshine/base"
-        )
+        self._model_name = os.environ.get("ASR_MODEL_MOONSHINE") or "moonshine/base"
         self._transcriber = None
+        self._load_lock = threading.Lock()
 
     @classmethod
     def is_available(cls) -> tuple[bool, str]:
-        try:
-            import moonshine_onnx  # noqa: F401
-            return True, "ready (moonshine_onnx)"
-        except ImportError:
-            pass
-        try:
-            from moonshine_voice import Transcriber  # noqa: F401
-            return True, "ready (moonshine_voice)"
-        except ImportError:
-            pass
-        return False, (
-            "moonshine not installed. Install with: "
-            "uv pip install moonshine-onnx  (or moonshine-voice)"
-        )
+        import importlib.util
+
+        if importlib.util.find_spec("transformers") is None:
+            return False, "transformers not installed"
+        return True, "ready"
+
+    def ensure_loaded(self) -> None:
+        with self._load_lock:
+            if self._transcriber is None:
+                self._transcriber = self._load()
+
+    def _load(self):
+        """A function from 16 kHz mono samples to text."""
+        folder = _moonshine_folder(self._model_name)
+        onnx = None if folder else _moonshine_onnx_folder(self._model_name)
+        if onnx:
+            import moonshine_onnx
+
+            model = moonshine_onnx.MoonshineOnnxModel(
+                models_dir=onnx, model_name=os.path.basename(os.path.normpath(onnx)))
+            return lambda samples: " ".join(moonshine_onnx.transcribe(samples, model=model))
+
+        import torch
+        from transformers import AutoProcessor, MoonshineForConditionalGeneration
+
+        if folder:
+            source, where = folder, {"local_files_only": True}
+        elif getattr(self, "_installed_only", False):
+            raise FileNotFoundError("The installed Moonshine model is no longer complete")
+        else:
+            source = _local_model_source(_licence_repo(self._model_name) or self._model_name)
+            from services.hf_revisions import CURATED_REVISIONS
+
+            where = {"revision": CURATED_REVISIONS.get(source), "local_files_only": _local_only.get()}
+        processor = AutoProcessor.from_pretrained(source, **where)  # nosec B615 -- catalogue models are pinned
+        model = MoonshineForConditionalGeneration.from_pretrained(source, **where).eval()  # nosec B615
+
+        def transcribe(samples) -> str:
+            inputs = processor(samples, sampling_rate=16000, return_tensors="pt")
+            # The authors' limit: speech has at most about 6.5 tokens a second,
+            # anything beyond that is the model repeating itself.
+            limit = max(8, int(len(samples) / 16000 * 6.5))
+            with torch.inference_mode():
+                tokens = model.generate(**inputs, max_new_tokens=limit)
+            return processor.batch_decode(tokens, skip_special_tokens=True)[0]
+
+        return transcribe
 
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True) -> dict:
-        logger.info(
-            "Moonshine transcribing %s (model=%s)",
-            audio_path, self._model_name,
-        )
-        # Try moonshine_onnx first (lighter), then moonshine_voice
-        try:
-            import moonshine_onnx
-            if getattr(self, "_offline_directory", None) and self._transcriber is None:
-                self._transcriber = moonshine_onnx.MoonshineOnnxModel(
-                    models_dir=self._offline_directory, model_name=self._model_name,
-                )
-            text = moonshine_onnx.transcribe(audio_path, model=self._transcriber or self._model_name)
-            if isinstance(text, list):
-                text = " ".join(text)
-        except ImportError:
-            if getattr(self, "_offline_directory", None):
-                raise  # never fall through to a by-name download
-            from moonshine_voice import Transcriber
-            if self._transcriber is None:
-                self._transcriber = Transcriber(model=self._model_name)
-            text = self._transcriber.transcribe_file(audio_path)
-            if isinstance(text, list):
-                text = " ".join(text)
+        self.ensure_loaded()
+        logger.info("Moonshine transcribing %s (model=%s)", audio_path, self._model_name)
+        from services.inference_cancellation import raise_if_cancelled
 
-        # Moonshine returns plain text without timestamps in basic mode.
-        # Build minimal segments structure.
-        segments_out = []
-        if text and text.strip():
-            # Get audio duration for rough segment bounds
-            try:
-                import soundfile as sf
-                info = sf.info(audio_path)
-                duration = info.duration
-            except Exception:
-                duration = None
-
-            segments_out.append({
-                "text": text.strip(),
-                "start": 0.0,
-                "end": duration,
-                "words": [],
-            })
-
-        chunks = [
-            {"text": seg["text"], "timestamp": (seg["start"], seg["end"])}
-            for seg in segments_out
-        ]
+        samples, sr = _load_audio_16k_mono_f32(audio_path)
+        segments, start = [], 0
+        for chunk in _split_sherpa_offline_chunks(samples, sr, _MOONSHINE_MAX_CHUNK_S):
+            raise_if_cancelled()
+            end = start + len(chunk)
+            # Under 0.1 s is too short for the model, and it invents a word for
+            # digital silence.
+            if len(chunk) >= sr // 10 and float(abs(chunk).max()) > 1e-3:
+                text = self._transcriber(chunk).strip()
+                if text:
+                    segments.append({"text": text, "start": start / sr, "end": end / sr, "words": []})
+            start = end
         return {
-            "chunks": chunks,
-            "segments": segments_out,
+            "chunks": [{"text": s["text"], "timestamp": (s["start"], s["end"])} for s in segments],
+            "segments": segments,
             "language": "en",
+            # The bounds are where the audio was cut, not where words are.
             "timestamps_available": False,
         }
 
     def unload(self) -> None:
-        self._transcriber = None
+        with self._load_lock:
+            self._transcriber = None
 
 
 # ── sherpa-onnx live dictation (ONNX, CPU, streaming + offline) ─────────────
@@ -2963,13 +3010,11 @@ class SherpaDictationBackend(ASRBackend):
                 "sherpa-onnx offline decode split %.1fs audio into %d chunks (max=%.0fs)",
                 len(samples) / float(sr), len(chunks), max_chunk_s,
             )
-        from services.inference_cancellation import current_cancellation
+        from services.inference_cancellation import raise_if_cancelled
 
-        scope = current_cancellation()
         parts = []
         for chunk in chunks:
-            if scope is not None and scope.cancelled.is_set():
-                raise RuntimeError("Inference request was cancelled")
+            raise_if_cancelled()
             s = self._rec.create_stream()
             s.accept_waveform(sr, chunk)
             self._rec.decode_stream(s)
@@ -3589,7 +3634,7 @@ _INSTALL_HINTS: dict[str, str] = {
         "mac-ARM source installs since 0.3.22. Parakeet TDT v3 on the GPU via "
         "MLX: 25 European languages, word timestamps, ~2 GB unified memory.)"
     ),
-    "moonshine":       "uv pip install moonshine-onnx  (or moonshine-voice; edge/CPU-optimized ASR)",
+    "moonshine":       "Included with VoiceStudio; install a Moonshine model from the Model Catalogue (small, English, CPU).",
     "funasr":          "pip install funasr  (SenseVoiceSmall + FSMN-VAD; CUDA or CPU)",
     "sherpa-onnx-asr": "uv add sherpa-onnx  (ONNX live dictation; CPU, cross-platform)",
     "openai-compat-asr": (
@@ -5489,6 +5534,10 @@ _OPTIONAL_LOCAL_ASR = {"moonshine", "funasr", "nemo-parakeet"}
 
 
 def _manual_asr_missing(bid):
+    if bid == "moonshine" and (repo := _offline_asr_repo(bid)):
+        recommended = _recommended_asr_model("offline", repo)
+        if recommended and recommended.get("repo_id") == repo:
+            return {"error": ASR_MODEL_MISSING, "missing_repo_id": repo, "recommended": recommended}
     return {"error": ASR_MODEL_MISSING, "missing_repo_id": bid,
             "reason": "manual_install", "recommended": None}
 
@@ -5548,25 +5597,8 @@ def _bind_installed_asr(backend):
                                        ("tokenizer.json", "vocab.txt", "tokenizer.model")):
                                 return False
         elif backend.id == "moonshine":
-            import importlib.util
-            if importlib.util.find_spec("moonshine_onnx") is None:
+            if not (_moonshine_folder(name) or _moonshine_onnx_folder(name)):
                 return False
-            directory = Path(name)
-            if directory.name not in ("base", "tiny"):
-                return False
-            if not directory.is_absolute():
-                from huggingface_hub import try_to_load_from_cache
-                encoder = try_to_load_from_cache(
-                    "UsefulSensors/moonshine",
-                    f"onnx/merged/{directory.name}/float/encoder_model.onnx",
-                )
-                if not isinstance(encoder, str):
-                    return False
-                directory = Path(encoder).parent
-            if not all(present(directory / file) for file in
-                       ("encoder_model.onnx", "decoder_model_merged.onnx")):
-                return False
-            backend._offline_directory = str(directory)
         elif backend.id == "nemo-parakeet":
             archive = Path(name)
             if not archive.is_absolute():
@@ -5589,7 +5621,7 @@ def _bind_installed_asr(backend):
 def _offline_asr_repo(backend_id: str | None = None) -> str | None:
     """The HF repo the active *offline* (dub/batch) ASR backend would download
     on first load, or None when the selection can't be preflighted (FunASR /
-    NeMo / Moonshine / OpenAI-compat are explicit opt-ins — stay out of the
+    NeMo / OpenAI-compat are explicit opt-ins — stay out of the
     way there). ``backend_id`` pins the check to a specific backend — the
     fallback loop in :func:`load_active_asr_backend` passes the candidate it
     is actually about to load, which can differ from ``active_backend_id()``
@@ -5625,6 +5657,11 @@ def _offline_asr_repo(backend_id: str | None = None) -> str | None:
             return None
     if bid == "pytorch-whisper":
         return os.environ.get("OMNIVOICE_PYTORCH_ASR_MODEL", _PYTORCH_ASR_DEFAULT)
+    if bid == "moonshine":
+        name = os.environ.get("ASR_MODEL_MOONSHINE") or "moonshine/base"
+        # Nothing to download for a folder of the user's own, or while an ONNX
+        # setup of theirs does the work.
+        return None if _moonshine_onnx_folder(name) else _licence_repo(name)
     if bid == "cohere-transcribe":
         # Same resolution the backend hands its sidecar (extra_spawn_env),
         # so the preflight can never name a repo the child will not load.

@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "प्रोजेक्ट सेटअप",
     "clip_takes": "क्लिप निर्यात के लिए टेक चुनें",
+    "clip_unavailable": "चुनी गई रिकॉर्डिंग उपलब्ध नहीं है। निर्यात करने के लिए फिर से चुनें।",
     "clip_latest": "हमेशा नवीनतम टेक इस्तेमाल करें",
     "timing_label": "समय",
     "timing_concise": "संक्षिप्त",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "केवल Apple Silicon के लिए। बैकएंड के Python परिवेश में {{command}} चलाएँ।",
     "asrSetupBundled": "transformers के साथ शामिल है; अलग इंस्टॉलेशन की ज़रूरत नहीं है (CUDA, MPS या CPU)।",
     "asrSetupWhisperCpp": "बैकएंड कंप्यूटर पर {{binary}} को {{folder}} में रखें (Vulkan, CUDA या CPU)।",
+    "asrSetupMoonshine": "VoiceStudio के साथ शामिल है; अलग इंस्टॉलेशन की ज़रूरत नहीं है (CPU)।",
     "asrSetupNemoParakeet": "VoiceStudio द्वारा प्रबंधित Python परिवेश में NeMo को सुरक्षित रूप से इंस्टॉल नहीं किया जा सकता: इसे {{nemoRequirement}} चाहिए, जो {{appRequirement}} से मेल नहीं खाता। यहाँ nemo_toolkit इंस्टॉल न करें; अलग, समर्पित परिवेश इस्तेमाल करें। वज़न डाउनलोड करने से इंजन इंस्टॉल नहीं होता।",
     "asrSetupIsolated": "faster-whisper का दोबारा उपयोग करता है; अतिरिक्त इंस्टॉलेशन की ज़रूरत नहीं है। ट्रांसक्रिप्शन अलग प्रक्रिया में चलता है, जिसे अटकने पर रोका जा सकता है।",
     "asrSetupRemote": "इंस्टॉलेशन की ज़रूरत नहीं है। सेटिंग्स → मॉडल → ASR में OpenAI-संगत ट्रांसक्रिप्शन सर्वर कॉन्फ़िगर करें; सर्वर अपने मॉडल खुद प्रबंधित करता है।",

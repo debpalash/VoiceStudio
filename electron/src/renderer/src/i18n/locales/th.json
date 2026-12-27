@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "ตั้งค่าโปรเจกต์",
     "clip_takes": "เลือกเทคสำหรับส่งออกคลิป",
+    "clip_unavailable": "ไม่พบเทคที่เลือก โปรดเลือกอีกครั้งเพื่อส่งออกคลิป",
     "clip_latest": "ใช้เทคล่าสุดเสมอ",
     "timing_label": "จังหวะเวลา",
     "timing_concise": "กระชับ",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "สำหรับ Apple Silicon เท่านั้น เรียกใช้ {{command}} ในสภาพแวดล้อม Python ของแบ็กเอนด์",
     "asrSetupBundled": "รวมอยู่ใน transformers แล้ว ไม่ต้องติดตั้งแยก (CUDA, MPS หรือ CPU)",
     "asrSetupWhisperCpp": "วาง {{binary}} ไว้ใน {{folder}} บนคอมพิวเตอร์แบ็กเอนด์ (Vulkan, CUDA หรือ CPU)",
+    "asrSetupMoonshine": "รวมอยู่ใน VoiceStudio แล้ว ไม่ต้องติดตั้งแยก (CPU)",
     "asrSetupNemoParakeet": "ไม่สามารถติดตั้ง NeMo อย่างปลอดภัยในสภาพแวดล้อม Python ที่ VoiceStudio จัดการได้ เพราะต้องใช้ {{nemoRequirement}} ซึ่งขัดแย้งกับ {{appRequirement}} อย่าติดตั้ง nemo_toolkit ที่นี่ ให้ใช้สภาพแวดล้อมเฉพาะแยกต่างหาก การดาวน์โหลดน้ำหนักโมเดลไม่ได้ติดตั้งเอนจิน",
     "asrSetupIsolated": "ใช้ faster-whisper ที่มีอยู่แล้ว ไม่ต้องติดตั้งเพิ่ม การถอดเสียงทำงานในโพรเซสแยกที่หยุดได้หากค้าง",
     "asrSetupRemote": "ไม่ต้องติดตั้ง ตั้งค่าเซิร์ฟเวอร์ถอดเสียงที่เข้ากันได้กับ OpenAI ใน การตั้งค่า → โมเดล → ASR โดยเซิร์ฟเวอร์จะจัดการโมเดลของตัวเอง",

@@ -213,6 +213,38 @@ def test_files_can_be_limited_to_the_ones_an_entry_needs(monkeypatch, tmp_path):
     assert names(["*.json", "voices/"]) == {"voices/af.pt", "config.json"}
 
 
+def test_a_partly_listed_model_never_passes_for_the_whole(monkeypatch, tmp_path):
+    listed = tmp_path / "f.json"
+    listed.write_text(json.dumps({"a/b": {"revision": "r", "only": ["x.bin", "*.json"], "files": {
+        "x.bin": [1, "a" * 40, "b" * 64], "config.json": [1, "a" * 40, "b" * 64]}}}), encoding="utf-8")
+    monkeypatch.setattr(ms, "FILES_PATH", listed)
+    names = lambda patterns: {f.path for f in ms.files_for("a/b", "r", patterns)}  # noqa: E731
+    assert names(["x.bin"]) == {"x.bin"} and names(["x.bin", "*.json"]) == {"x.bin", "config.json"}
+    assert names(None) == names(["x.bin", "y.bin"]) == names(["*"]) == set()
+
+
+def test_the_catalogue_shows_what_it_downloads():
+    """Whole repositories hold formats the app never loads: Whisper large-v3 said
+    3.1 GB and fetched 24.7."""
+    from services.model_catalogue import KNOWN_MODELS
+    from services.sherpa_dictation import _MODELS
+
+    checked = 0
+    for model in KNOWN_MODELS:
+        files = ms.files_for(model["repo_id"], hf_revisions.revision_for(model["repo_id"]), model.get("allow_patterns"))
+        if files and not model.get("dependencies"):
+            checked += 1
+            size = sum(f.size for f in files) / 1e9
+            assert abs(size - model["size_gb"]) < 0.05 + 0.3 * model["size_gb"], (model["repo_id"], round(size, 2))
+    assert checked > 25
+    # What live dictation loads, and nothing else.
+    entries = {m["repo_id"]: m for m in KNOWN_MODELS}
+    small = [s for s in _MODELS.values() if s.repo_id.startswith("csukuangfj/") and s.repo_id in entries]
+    assert len(small) >= 5
+    for spec in small:
+        assert set(entries[spec.repo_id]["allow_patterns"]) == set(spec.files.values()), spec.repo_id
+
+
 def test_the_committed_list_matches_the_pinned_revisions():
     listed = json.loads(ms.FILES_PATH.read_text(encoding="utf-8"))
     assert {"k2-fsa/OmniVoice", "openbmb/VoxCPM2", "Systran/faster-whisper-large-v3"} <= set(listed)

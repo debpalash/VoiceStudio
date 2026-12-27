@@ -481,8 +481,9 @@
     "argosRuntimeUnavailable": "Argos kjøretid er ikke tilgjengelig. Installer backend på nytt eller velg NLLB.",
     "asrSetupPackageInstall": "Kjør {{command}} i backends Python miljø.",
     "asrSetupApplePackageInstall": "Bare Apple Silicon. Kjør {{command}} i Python-miljøet til motoren.",
-    "asrSetupBundled": "Inkludert med transformatorer; ingen separat installasjon er nødvendig (CUDA, MPS eller CPU).",
+    "asrSetupBundled": "Følger med transformers; ingen separat installasjon er nødvendig (CUDA, MPS eller CPU).",
     "asrSetupWhisperCpp": "Plasser {{binary}} i {{folder}} på backend-datamaskinen (Vulkan, CUDA eller CPU).",
+    "asrSetupMoonshine": "Følger med VoiceStudio; ingen separat installasjon er nødvendig (CPU).",
     "asrSetupNemoParakeet": "NeMo kan ikke trygt installeres i VoiceStudio's administrerte Python miljø: det krever {{nemoRequirement}}, som er i konflikt med {{appRequirement}}. Ikke installer nemo_toolkit her; bruk et separat, dedikert miljø. Nedlasting av vekter installerer ikke motoren.",
     "asrSetupIsolated": "Bruker raskere hvisking på nytt; ingen ekstra installasjon er nødvendig. Transkripsjon kjører i en egen prosess som kan stoppes hvis den henger.",
     "asrSetupRemote": "Installasjon er ikke nødvendig. Sett opp en transkripsjonstjener som støtter OpenAI i Innstillinger → Maler → ASR; tjeneren håndterer sine egne maler.",
@@ -1031,6 +1032,7 @@
   "dub": {
     "project_setup": "Prosjektoppsett",
     "clip_takes": "Velg opptak for klippeksport",
+    "clip_unavailable": "Det valgte opptaket er ikke tilgjengelig. Velg på nytt for å eksportere.",
     "clip_latest": "Følg siste gjengivelse",
     "timing_label": "Tidspunkt",
     "dismiss_error": "Lukk",

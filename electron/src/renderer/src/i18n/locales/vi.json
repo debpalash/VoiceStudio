@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "Thiết lập dự án",
     "clip_takes": "Chọn bản thu để xuất đoạn âm thanh",
+    "clip_unavailable": "Bản thu đã chọn không khả dụng. Hãy chọn lại để xuất các đoạn âm thanh.",
     "clip_latest": "Luôn dùng bản thu mới nhất",
     "timing_label": "Căn thời gian",
     "timing_concise": "Ngắn gọn",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "Chỉ dành cho Apple Silicon. Chạy {{command}} trong môi trường Python của backend.",
     "asrSetupBundled": "Đã có trong transformers; không cần cài riêng (CUDA, MPS hoặc CPU).",
     "asrSetupWhisperCpp": "Đặt {{binary}} vào {{folder}} trên máy tính chạy backend (Vulkan, CUDA hoặc CPU).",
+    "asrSetupMoonshine": "Đã có trong VoiceStudio; không cần cài riêng (CPU).",
     "asrSetupNemoParakeet": "Không thể cài NeMo an toàn trong môi trường Python do VoiceStudio quản lý: NeMo yêu cầu {{nemoRequirement}}, xung đột với {{appRequirement}}. Không cài nemo_toolkit tại đây; hãy dùng môi trường riêng biệt, chuyên dụng. Tải trọng số không cài đặt bộ máy.",
     "asrSetupIsolated": "Tái sử dụng faster-whisper; không cần cài thêm. Phiên âm chạy trong một tiến trình riêng có thể dừng khi bị treo.",
     "asrSetupRemote": "Không cần cài đặt. Cấu hình máy chủ phiên âm tương thích OpenAI trong Cài đặt → Mô hình → ASR; máy chủ tự quản lý các mô hình của mình.",

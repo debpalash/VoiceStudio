@@ -759,6 +759,7 @@
   "dub": {
     "project_setup": "プロジェクト設定",
     "clip_takes": "クリップに書き出すテイクを選択",
+    "clip_unavailable": "選択したテイクは利用できません。クリップを書き出すには選び直してください。",
     "clip_latest": "常に最新のテイクを使用",
     "timing_label": "タイミング",
     "timing_concise": "簡潔",
@@ -3214,6 +3215,7 @@
     "asrSetupApplePackageInstall": "Apple Silicon 専用です。バックエンドの Python 環境で {{command}} を実行してください。",
     "asrSetupBundled": "transformers に含まれており、別途インストールする必要はありません（CUDA、MPS、CPU）。",
     "asrSetupWhisperCpp": "バックエンドのコンピューターで {{binary}} を {{folder}} に配置してください（Vulkan、CUDA、CPU）。",
+    "asrSetupMoonshine": "VoiceStudio に含まれており、別途インストールする必要はありません（CPU）。",
     "asrSetupNemoParakeet": "VoiceStudio が管理する Python 環境に NeMo を安全にインストールすることはできません。NeMo が必要とする {{nemoRequirement}} は {{appRequirement}} と競合します。ここに nemo_toolkit をインストールせず、独立した専用環境を使ってください。重みをダウンロードしてもエンジンはインストールされません。",
     "asrSetupIsolated": "faster-whisper を再利用するため、追加のインストールは不要です。文字起こしは別プロセスで実行され、応答しなくなった場合は停止できます。",
     "asrSetupRemote": "インストールは不要です。設定 → モデル → ASR で OpenAI 互換の文字起こしサーバーを設定してください。モデルはサーバー側で管理します。",
