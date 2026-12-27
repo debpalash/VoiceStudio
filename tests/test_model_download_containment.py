@@ -35,7 +35,7 @@ def download():
 def _drive_segmented(
     download, monkeypatch, tmp_path, files, *,
     etag=GOOD_ETAG, endpoint=None, resolved=None,
-    default_endpoint="https://huggingface.co",
+    default_endpoint="https://huggingface.co", allow_patterns=None,
 ):
     """Run ``_segmented_snapshot`` with the hub listing, the per-file metadata
     lookup and the byte transfer all faked. Returns ``(cache, seen, result)``;
@@ -79,7 +79,8 @@ def _drive_segmented(
     monkeypatch.setattr(file_download, "get_hf_file_metadata", _stub_metadata)
     monkeypatch.setattr(seg, "segmented_download", _stub_transfer)
 
-    result = download._segmented_snapshot(REPO, endpoint=endpoint, revision=REVISION)
+    result = download._segmented_snapshot(
+        REPO, endpoint=endpoint, revision=REVISION, allow_patterns=allow_patterns)
     return cache, seen, result
 
 
@@ -92,6 +93,15 @@ def _files_outside(root, tmp_path):
             if os.path.commonpath([root, path]) != root:
                 out.append(path)
     return out
+
+
+def test_the_resumable_download_takes_only_the_files_an_entry_names(download, monkeypatch, tmp_path):
+    files = ["config.json", "model.safetensors", "flax_model.msgpack", "model.fp32-00001-of-00002.safetensors"]
+    _, _, snapshot = _drive_segmented(
+        download, monkeypatch, tmp_path, files, allow_patterns=["*.json", "model.safetensors"])
+    assert sorted(os.listdir(snapshot)) == ["config.json", "model.safetensors"]
+    with pytest.raises(RuntimeError, match="none of the files"):
+        _drive_segmented(download, monkeypatch, tmp_path, files, allow_patterns=["*.gguf"])
 
 
 # ── 0. blobs another program put in the cache's shared store ────────────────

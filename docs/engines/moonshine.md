@@ -8,11 +8,10 @@ where even int8 whisper-large is too slow.
 
 ## Selecting it
 
-- Install one of the runtimes into the app venv:
-  `uv pip install moonshine-onnx` (lighter, tried first) or
-  `moonshine-voice`.
-- Then **Settings → Models**, ASR tab → **Use** on the Moonshine row,
-  or `OMNIVOICE_ASR_BACKEND=moonshine`.
+- No extra package: it runs on the transformers library VoiceStudio ships.
+- **Settings → Models**, ASR tab: install Moonshine base (0.25 GB) or tiny
+  (0.11 GB), then **Use** on the Moonshine row, or set
+  `OMNIVOICE_ASR_BACKEND=moonshine`.
 
 Auto-detect never picks it; it's an explicit opt-in.
 
@@ -24,8 +23,8 @@ Auto-detect never picks it; it's an explicit opt-in.
 
 ## Not suited for
 
-- **Dubbing.** Output is plain text as a **single segment spanning the whole
-  file — no word or segment timestamps** — so there's nothing for lip-sync
+- **Dubbing.** Output is plain text in pieces of up to 30 seconds, **without
+  word or sentence timestamps**, so there's nothing for lip-sync
   or subtitle timing to work with. Use a Whisper-family engine or
   [sherpa-onnx-asr](sherpa-onnx-asr.md) for those jobs.
 - Multilingual work: results report English; for broad language coverage use
@@ -37,12 +36,13 @@ CPU only, by design — macOS, Windows, and Linux. It claims no GPU.
 
 ## Model selection
 
-`ASR_MODEL_MOONSHINE` — default `moonshine/base`. Weights download on first
-load — see [downloading-models](../downloading-models.md).
+`ASR_MODEL_MOONSHINE`: `moonshine/base` (default), `moonshine/tiny`, or the full
+path of a folder with the files of either repository. See [downloading-models](../downloading-models.md).
 
 ## Quirks
 
-- The engine tries `moonshine_onnx` first and falls back to
-  `moonshine_voice` — installing either one is enough.
-- Segment bounds are synthesized from the audio duration (start 0, end =
-  file length), since the model reports none.
+- The model loses and repeats sentences in long audio, so recordings are cut
+  at pauses into pieces of up to 30 seconds. Segment bounds are those cuts.
+- A `useful-moonshine-onnx` setup you made yourself, with its model already
+  downloaded, keeps working while no Moonshine model from the catalogue is
+  installed.

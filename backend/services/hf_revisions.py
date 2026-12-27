@@ -247,12 +247,14 @@ def _catalogue_entry(repo_id: str) -> dict:
 def declared_assets(model: "dict | None") -> list[str]:
     """Files a catalogue entry declares as the minimum a finished install holds.
 
-    ``known_files`` (``known_weights`` is the older name for the same list).
+    ``known_files`` (``known_weights`` is the older name for the same list),
+    and every file ``allow_patterns`` asks for by its full name.
     Not a strict file list like ``required_files``: it backs only the fallback
     proof used when the Hub's file list is unavailable.
     """
     model = model or {}
-    return [str(n) for n in (model.get("known_files") or model.get("known_weights") or ())]
+    named = [p for p in model.get("allow_patterns") or () if not any(c in p for c in "*?[") and not p.endswith("/")]
+    return [str(n) for n in (*(model.get("known_files") or model.get("known_weights") or ()), *named)]
 
 
 def fallback_verified_complete(repo_dir: str, revision: str, model: "dict | None" = None) -> bool:

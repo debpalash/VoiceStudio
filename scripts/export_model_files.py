@@ -4,13 +4,15 @@
 
 For every model this app pins on Hugging Face, compare the files of the pinned
 revision with ModelScope's copy. A model is listed only when each file a model
-load needs is there, byte for byte. Small files are downloaded from ModelScope
+load needs is there, byte for byte. Where the catalogue takes only some files of a
+repository and others differ, those files are compared and listed as ``only``. Small files are downloaded from ModelScope
 and hashed; for large ones ModelScope's own SHA-256 must equal the one Hugging
 Face lists, and the app hashes them again after every download. Rerun after
 changing a pinned revision. Needs the internet; gated repositories are skipped.
 """
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 import sys
@@ -47,7 +49,18 @@ def _hub_files(repo: str, revision: str) -> list[dict]:
     return [f for f in json.loads(_get(quoted)) if f["type"] == "file"]
 
 
-def compare(repo: str, revision: str) -> "dict | str":
+def _catalogue_patterns() -> dict[str, list[str]]:
+    """The files the catalogue takes, for repositories it never takes whole."""
+    import yaml
+
+    found: dict[str, list] = {}
+    for model in yaml.safe_load((ROOT / "backend/config/models.yaml").read_text("utf-8"))["models"]:
+        found.setdefault(model["repo_id"], []).append(model.get("allow_patterns"))
+    return {repo: sorted({p for some in lists for p in some})
+            for repo, lists in found.items() if all(lists)}
+
+
+def compare(repo: str, revision: str, only: "list[str] | None" = None) -> "dict | str":
     """The entry to write, or why there is none."""
     try:
         if json.loads(_get(f"https://huggingface.co/api/models/{repo}")).get("gated"):
@@ -57,7 +70,11 @@ def compare(repo: str, revision: str) -> "dict | str":
             f"https://modelscope.cn/api/v1/models/{repo_name(repo)}/repo/files?Recursive=true&Revision=master"))
     except urllib.error.HTTPError as exc:
         return f"HTTP {exc.code} from {urllib.parse.urlsplit(exc.url).hostname}"
-    if len(hub) >= 1000:
+    if only:
+        hub = [f for f in hub if any(fnmatch.fnmatch(f["path"], p) for p in only)]
+        if not all(any(fnmatch.fnmatch(f["path"], p) for f in hub) for p in only):
+            return "a file the catalogue asks for is not in this revision"
+    elif len(hub) >= 1000:
         return "too many files"
     copies = {f["Path"]: f for f in listing["Data"]["Files"] if f.get("Type") != "tree"}
     files = {}
@@ -87,7 +104,7 @@ def compare(repo: str, revision: str) -> "dict | str":
                 continue
             return f"{path} {problem}"
         files[path] = [size, lfs["oid"] if lfs else item["oid"], sha256]
-    return {"revision": revision, "files": dict(sorted(files.items()))}
+    return {"revision": revision, **({"only": only} if only else {}), "files": dict(sorted(files.items()))}
 
 
 def main() -> int:
@@ -105,8 +122,21 @@ def main() -> int:
     only = sys.argv[1:]
     listed = json.loads(FILES_PATH.read_text("utf-8")) if only and FILES_PATH.exists() else {}
     wanted = only or sorted(pins)
+    patterns = _catalogue_patterns()
+
+    def best(repo: str) -> "dict | str":
+        whole = compare(repo, pins[repo])
+        if isinstance(whole, str) and repo in patterns:
+            # Each pattern on its own: one changed file must not cost the others.
+            found = [(p, compare(repo, pins[repo], [p])) for p in patterns[repo]]
+            good = [(p, some) for p, some in found if not isinstance(some, str)]
+            if good:
+                files = {path: facts for _, some in good for path, facts in some["files"].items()}
+                return {"revision": pins[repo], "only": [p for p, _ in good], "files": dict(sorted(files.items()))}
+        return whole
+
     with ThreadPoolExecutor(8) as pool:
-        for repo, result in zip(wanted, pool.map(lambda r: compare(r, pins[r]), wanted)):
+        for repo, result in zip(wanted, pool.map(best, wanted)):
             listed.pop(repo, None)
             if isinstance(result, str):
                 print(f"-  {repo}: {result}")

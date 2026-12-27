@@ -51,7 +51,7 @@ _OPTIONAL = re.compile(r"(?:^|/)(?:\.gitattributes|\.gitignore|readme[^/]*)\Z|\.
 
 
 #: Accounts that publish under another name there.
-_OWNERS = {"OpenMOSS-Team": "openmoss"}
+_OWNERS = {"OpenMOSS-Team": "openmoss", "openai": "AI-ModelScope", "csukuangfj": "pengzhendong"}
 
 #: Files whose whole content is known from the hash; ModelScope may lack them.
 _TRIVIAL = {hashlib.sha256(body).hexdigest(): body for body in (b"", b"{}", b"{}\n")}
@@ -92,6 +92,11 @@ def files_for(repo_id: str, revision: str, allow_patterns=None) -> list[ModelFil
     if not entry or entry["revision"] != revision:
         return []
     patterns = [allow_patterns] if isinstance(allow_patterns, str) else list(allow_patterns or ())
+    # Listed for these patterns only, because other files there differ: the rest
+    # must never be taken for the whole model.
+    only = entry.get("only")
+    if only and (not patterns or not set(patterns) <= set(only)):
+        return []
     patterns = [p + "*" if p.endswith("/") else p for p in patterns]  # as huggingface_hub reads them
     return [
         ModelFile(path, *facts) for path, facts in entry["files"].items()

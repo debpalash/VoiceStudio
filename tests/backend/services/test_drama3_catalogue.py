@@ -142,6 +142,7 @@ def test_preflight_and_transfer_freeze_selected_file(store, monkeypatch):
         return str(snap)
 
     monkeypatch.setattr(hub, "snapshot_download", transfer)
+    monkeypatch.setattr(download, "_segmented_snapshot", lambda repo, **kw: transfer(repo_id=repo, **kw))
     monkeypatch.setattr(download, "disk_space_error", lambda *_a, **_k: None)
     monkeypatch.setattr(performance_profiles, "reconcile_active_profile", lambda: {})
 

@@ -54,7 +54,7 @@ models:
     label: "VoiceStudio TTS (k2-fsa/OmniVoice, 600+ languages, zero-shot)"
     role: TTS
     engines: [omnivoice, omnivoice-subprocess]
-    size_gb: 2.4
+    size_gb: 3.3
     required: true
     known_files:
       - config.json
@@ -140,6 +140,10 @@ models:
     role: ASR
     engines: [pytorch-whisper]
     size_gb: 3.1
+    allow_patterns:
+      - "*.json"
+      - "merges.txt"
+      - "model.safetensors"
     platforms: [cuda, rocm]
     curated_on: [rocm]
     note: "CTranslate2 has no ROCm backend, so on AMD GPUs this PyTorch build is the accelerated route."
@@ -203,7 +207,9 @@ models:
     label: "Parakeet TDT 0.6B v3 (NVIDIA — SOTA, 25+ langs)"
     role: ASR
     engines: [nemo-parakeet]
-    size_gb: 1.2
+    size_gb: 2.5
+    allow_patterns:
+      - "*.nemo"
     platforms: [cuda]
     note: "Beats Whisper large-v3 on English benchmarks. Requires nemo_toolkit[asr]."
 
@@ -211,7 +217,7 @@ models:
     label: "Parakeet TDT 0.6B v2 (NVIDIA — English + punctuation)"
     role: ASR
     engines: [nemo-parakeet]
-    size_gb: 1.2
+    size_gb: 2.5
     platforms: [cuda]
     note: "English-optimized with punctuation/capitalization. Requires nemo_toolkit[asr]."
 
@@ -219,24 +225,24 @@ models:
     label: "Parakeet TDT 0.6B v3 (MLX — Apple Silicon, 25 EU langs)"
     role: ASR
     engines: [parakeet-mlx]
-    size_gb: 1.2
+    size_gb: 2.5
     platforms: [darwin-arm64]
     curated_on: [darwin-arm64]
     note: "The Parakeet tier for Apple Silicon: 25 European languages, TDT word timestamps, ~2 GB unified memory, dictation-grade speed on the GPU via parakeet-mlx. Installing it makes dictation/capture prefer it automatically when your system language is one of the 25 covered (European) languages — other languages (CJK, Arabic, …) keep the multilingual Whisper engine so dictation coverage never regresses."
 
   - repo_id: "UsefulSensors/moonshine-base"
-    label: "Moonshine base (edge-optimized, 61M, ONNX)"
+    label: "Moonshine base (edge-optimized, 61M)"
     role: ASR
     engines: [moonshine]
-    size_gb: 0.12
-    note: "Variable-length processing, sub-200ms latency. Great for CPU/edge. Requires moonshine-onnx."
+    size_gb: 0.25
+    note: "Variable-length processing, English only. Great for CPU/edge. Needs no extra package."
 
   - repo_id: "UsefulSensors/moonshine-tiny"
-    label: "Moonshine tiny (edge-optimized, 27M, ONNX)"
+    label: "Moonshine tiny (edge-optimized, 27M)"
     role: ASR
     engines: [moonshine]
-    size_gb: 0.05
-    note: "Smallest/fastest Moonshine, sub-200ms latency. Lower accuracy than base. Requires moonshine-onnx."
+    size_gb: 0.11
+    note: "Smallest/fastest Moonshine, English only. Lower accuracy than base. Needs no extra package."
 
   # Native dictation. Download only the pinned speech artifact for each model.
   - repo_id: "handy-computer/parakeet-tdt-0.6b-v3-gguf"
@@ -434,6 +440,11 @@ models:
     role: ASR
     engines: [sherpa-onnx-asr]
     size_gb: 0.67
+    allow_patterns:
+      - "encoder.int8.onnx"
+      - "decoder.int8.onnx"
+      - "joiner.int8.onnx"
+      - "tokens.txt"
     engine: sherpa-onnx
     dictation_id: sherpa-parakeet-tdt-v3
     tag: offline
@@ -444,6 +455,11 @@ models:
     role: ASR
     engines: [sherpa-onnx-asr]
     size_gb: 0.66
+    allow_patterns:
+      - "encoder.int8.onnx"
+      - "decoder.int8.onnx"
+      - "joiner.int8.onnx"
+      - "tokens.txt"
     engine: sherpa-onnx
     dictation_id: sherpa-parakeet-tdt-v2
     tag: offline
@@ -454,6 +470,11 @@ models:
     role: ASR
     engines: [sherpa-onnx-asr]
     size_gb: 0.2
+    allow_patterns:
+      - "encoder-epoch-99-avg-1.int8.onnx"
+      - "decoder-epoch-99-avg-1.int8.onnx"
+      - "joiner-epoch-99-avg-1.int8.onnx"
+      - "tokens.txt"
     engine: sherpa-onnx
     dictation_id: sherpa-zipformer-bilingual-zh-en
     tag: streaming
@@ -464,6 +485,10 @@ models:
     role: ASR
     engines: [sherpa-onnx-asr]
     size_gb: 0.24
+    allow_patterns:
+      - "encoder.int8.onnx"
+      - "decoder.int8.onnx"
+      - "tokens.txt"
     engine: sherpa-onnx
     dictation_id: sherpa-paraformer-bilingual-zh-en
     tag: streaming
@@ -474,6 +499,11 @@ models:
     role: ASR
     engines: [sherpa-onnx-asr]
     size_gb: 0.044
+    allow_patterns:
+      - "encoder-epoch-99-avg-1.int8.onnx"
+      - "decoder-epoch-99-avg-1.int8.onnx"
+      - "joiner-epoch-99-avg-1.int8.onnx"
+      - "tokens.txt"
     engine: sherpa-onnx
     dictation_id: sherpa-zipformer-en-20m
     tag: streaming
@@ -484,6 +514,11 @@ models:
     role: ASR
     engines: [sherpa-onnx-asr]
     size_gb: 0.025
+    allow_patterns:
+      - "encoder-epoch-99-avg-1.int8.onnx"
+      - "decoder-epoch-99-avg-1.int8.onnx"
+      - "joiner-epoch-99-avg-1.int8.onnx"
+      - "tokens.txt"
     engine: sherpa-onnx
     dictation_id: sherpa-zipformer-zh-14m
     tag: streaming
@@ -494,6 +529,10 @@ models:
     role: ASR
     engines: [sherpa-onnx-asr]
     size_gb: 0.104
+    allow_patterns:
+      - "tiny-encoder.int8.onnx"
+      - "tiny-decoder.int8.onnx"
+      - "tiny-tokens.txt"
     engine: sherpa-onnx
     dictation_id: sherpa-whisper-tiny
     tag: offline
@@ -724,7 +763,7 @@ models:
     label: "GPT-SoVITS pretrained weights"
     role: TTS
     engines: [gpt-sovits]
-    size_gb: 2.0
+    size_gb: 5.3
     curated_on: [cuda]
 
   # ── mlx-audio engines (Apple Silicon only) ────────────────────────────
@@ -733,7 +772,7 @@ models:
     label: "Kokoro 82M (8 langs, small, mlx-audio default)"
     role: TTS
     engines: [mlx-audio]
-    size_gb: 0.15
+    size_gb: 0.39
     curated_on: [darwin-arm64]
     note: "Apple Silicon only — via mlx-audio backend."
     platforms: [darwin-arm64]
@@ -742,7 +781,7 @@ models:
     label: "CSM 1B (voice cloning, mlx-audio)"
     role: TTS
     engines: [mlx-audio]
-    size_gb: 1.1
+    size_gb: 1.7
     note: "Apple Silicon only — via mlx-audio backend."
     platforms: [darwin-arm64]
 
@@ -767,7 +806,7 @@ models:
     label: "Qwen3-TTS 1.7B 4bit (voice design, mlx-audio)"
     role: TTS
     engines: [mlx-audio]
-    size_gb: 1.4
+    size_gb: 2.3
     note: "Apple Silicon only — via mlx-audio backend."
     platforms: [darwin-arm64]
 
@@ -775,7 +814,7 @@ models:
     label: "Dia 1.6B (expressive, mlx-audio)"
     role: TTS
     engines: [mlx-audio]
-    size_gb: 3.2
+    size_gb: 6.4
     note: "Apple Silicon only — via mlx-audio backend."
     platforms: [darwin-arm64]
 
@@ -807,7 +846,7 @@ models:
     label: "Chatterbox TTS 4bit (mlx-audio)"
     role: TTS
     engines: [mlx-audio]
-    size_gb: 0.5
+    size_gb: 1.0
     note: "Apple Silicon only — via mlx-audio backend."
     platforms: [darwin-arm64]
 
@@ -815,7 +854,7 @@ models:
     label: "MeloTTS English v3 (mlx-audio)"
     role: TTS
     engines: [mlx-audio]
-    size_gb: 0.2
+    size_gb: 0.65
     note: "Apple Silicon only — via mlx-audio backend."
     platforms: [darwin-arm64]
 
