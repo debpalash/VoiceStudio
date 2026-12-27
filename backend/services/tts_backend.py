@@ -2399,10 +2399,11 @@ def prepare_cosyvoice_reference(kw: dict) -> None:
         kw["ref_text"] = None
 
 
-#: The GPT-SoVITS server refuses clips under 3 s and over 10 s. The cut leaves
-#: room for the padding and resampling before it measures.
+#: The GPT-SoVITS server refuses clips under 3 s and over 10 s. A longer clip
+#: is cut a little shorter, to leave room for resampling before it measures.
 _GPTSOVITS_REF_MIN_S = 3.0
-_GPTSOVITS_REF_MAX_S = 9.5
+_GPTSOVITS_REF_MAX_S = 10.0
+_GPTSOVITS_REF_CUT_S = 9.5
 
 
 def prepare_gptsovits_reference(ref_audio: str, ref_text: Optional[str]) -> tuple[str, str]:
@@ -2420,10 +2421,10 @@ def prepare_gptsovits_reference(ref_audio: str, ref_text: Optional[str]) -> tupl
         raise TTSInputError(
             f"GPT-SoVITS needs a voice clip of 3 to 10 seconds, and this one has {duration:.1f}. "
             "Use a longer recording of the voice.")
-    if duration <= 10:
+    if duration <= _GPTSOVITS_REF_MAX_S:
         return ref_audio, ref_text or ""
     prepared = _prepare_voxcpm_ref(
-        ref_audio, max_s=_GPTSOVITS_REF_MAX_S, label="GPT-SoVITS", prefix="gptsovits_ref_")
+        ref_audio, max_s=_GPTSOVITS_REF_CUT_S, label="GPT-SoVITS", prefix="gptsovits_ref_")
     spoken = reference_duration_s(prepared)
     if spoken is not None and spoken < _GPTSOVITS_REF_MIN_S:
         raise TTSInputError(
@@ -4259,7 +4260,7 @@ class GPTSoVITSBackend(TTSBackend):
     id = "gpt-sovits"
     display_name = "GPT-SoVITS (5 langs, zero-shot, RTF 0.014, MIT)"
     supports_voice_design = False  # api_v2 needs a reference clip for every request
-    # prepare_gptsovits_reference keeps the first _GPTSOVITS_REF_MAX_S.
+    # Up to this a clip is sent whole; prepare_gptsovits_reference cuts longer ones.
     max_ref_seconds = _GPTSOVITS_REF_MAX_S
     ref_strategy = "head"
     # The api_v2 body carries text/lang/ref/speed only — no quality knobs (#3654).
@@ -4397,6 +4398,9 @@ class GPTSoVITSBackend(TTSBackend):
                 reason = str(answer.get("Exception") or answer.get("message") or "")
             except (ValueError, AttributeError):
                 reason = ""
+            from core.scrub import scrub_text
+
+            reason = scrub_text(reason)  # it can name files in the user's folders
             raise RuntimeError(
                 "The GPT-SoVITS server refused the request: "
                 + (" ".join(reason.split())[:300] or "it gave no reason; see its own window or log"))

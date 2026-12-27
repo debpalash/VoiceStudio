@@ -35,7 +35,8 @@ expr-voice-5-m  expr-voice-5-f
 ```
 
 The app and the speech API refuse any other name with a message that lists
-these eight.
+these eight. Only `default` and
+OpenAI's own voice names (such as `alloy`) are accepted too; they use the default voice.
 
 ## Model selection
 

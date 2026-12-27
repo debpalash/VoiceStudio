@@ -43,6 +43,8 @@ against. See [downloading-models.md](../downloading-models.md).
 Seven preset voices are surfaced: `M1` (default), `M3`, `M4`, `M5`, `F3`,
 `F4`, `F5`. The app and the speech API refuse any other name, including the
 SDK's `M2`, `F1` and `F2`, with a message that lists these seven.
+Only `default` and
+OpenAI's own voice names (such as `alloy`) are accepted too; they use the default voice.
 
 In the Clone composer, choose a voice from the searchable **Preset voice** menu.
 The current voice remains selected when you open the menu and press Enter;

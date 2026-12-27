@@ -545,10 +545,13 @@ def test_a_long_voice_clip_is_cut_to_what_the_server_accepts(posted, tmp_path, m
     assert body["prompt_text"] == (heard or "")
 
 
-def test_a_clip_the_server_accepts_is_sent_as_it_is(posted, tmp_path):
+@pytest.mark.parametrize("seconds", [3.2, 8, 9.8])
+def test_a_clip_the_server_accepts_is_sent_as_it_is(posted, tmp_path, seconds):
     from services.tts_backend import GPTSoVITSBackend
 
-    clip = _voice(tmp_path / "ok.wav", 8)
+    # The app drops a voice's transcript above this, so it must match the cut.
+    assert GPTSoVITSBackend.max_ref_seconds == 10
+    clip = _voice(tmp_path / "ok.wav", seconds)
     GPTSoVITSBackend().generate("Hello", language="en", ref_audio=clip, ref_text="its words")
     assert (posted[0]["json"]["ref_audio_path"], posted[0]["json"]["prompt_text"]) == (clip, "its words")
 
@@ -579,6 +582,7 @@ def test_a_long_clip_that_is_mostly_silence_is_named_too(posted, tmp_path):
     (b'{"message": "tts failed", "Exception": "CUDA out of memory"}', "CUDA out of memory"),
     (b'{"message": "text_lang: yue is not supported in version v1"}', "yue is not supported in version v1"),
     (b"<html>", "gave no reason"),
+    (b'{"Exception": "no such file: /Users/someone/voices/a.wav"}', "no such file"),
 ])
 def test_the_servers_own_reason_reaches_the_user(monkeypatch, answer, shown):
     """It used to say that the server is not running."""
@@ -608,3 +612,4 @@ def test_the_servers_own_reason_reaches_the_user(monkeypatch, answer, shown):
         server.shutdown()
         server.server_close()
     assert "Ensure the server is running" not in str(error.value)
+    assert "someone" not in str(error.value)
