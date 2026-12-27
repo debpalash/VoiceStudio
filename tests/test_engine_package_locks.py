@@ -166,6 +166,22 @@ def test_the_last_try_goes_through_every_slow_source(install, monkeypatch, patie
     assert not results
 
 
+def test_a_failure_of_the_users_mirror_names_that_mirror(install, monkeypatch):
+    monkeypatch.setenv("UV_DEFAULT_INDEX", MIRROR)
+    received = [9, 0]
+
+    def uv(job, argv, *, timeout, env=None, stall_watch=None):
+        if stall_watch.patient:
+            job["_last_run_output"] = deque(["HTTP status client error (404 Not Found) for url (https://packages.example/x-1.whl)"])
+            return 2
+        job["_last_run_stall"] = {"packages": ["x"], "seconds": 120, "bytes": received.pop(0)}
+        return si._RC_STALLED
+
+    with pytest.raises(si._StepError) as err:
+        install(uv, raw=True)
+    assert "packages.example" in err.value.remediation
+
+
 def test_a_working_pypi_never_uses_the_list(install):
     assert all("--require-hashes" not in argv for argv in install(lambda _argv: (0, "")))
 

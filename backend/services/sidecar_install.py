@@ -3082,8 +3082,11 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
     job["_last_install_mirror"] = _user_index_mirror(env)
 
     def patient(run_env: "dict[str, str]") -> Callable[[], int]:
-        return lambda: _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=run_env,
-                                   stall_watch=_UvStallWatch(watch.cache_dir, patient=True))
+        def run() -> int:
+            job["_last_install_mirror"] = _user_index_mirror(run_env)
+            return _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=run_env,
+                               stall_watch=_UvStallWatch(watch.cache_dir, patient=True))
+        return run
 
     rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env, stall_watch=watch)
     if rc != _RC_STALLED:
