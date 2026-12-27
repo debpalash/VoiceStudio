@@ -132,6 +132,19 @@ def test_an_old_cancel_does_not_stop_a_new_download(world):
     assert world.generate("hello").shape == (1, 10)
 
 
+def test_a_cancel_at_the_moment_it_is_listed_counts(world, monkeypatch):
+    class Listed(set):
+        def add(self, repo):
+            super().add(repo)
+            world.ms.cancel_requested.add(repo)
+
+    monkeypatch.setattr(world.ms, "writing", Listed())
+    with pytest.raises(Exception) as stopped:
+        world.ms.fill_missing([(REPO, REVISION)], lambda: None)
+    assert type(stopped.value).__name__ == "DownloadCancelled"
+    assert not world.model.exists()
+
+
 def test_a_cancel_after_the_last_byte_publishes_nothing(world):
     asked = []
     with pytest.raises(Exception) as stopped:

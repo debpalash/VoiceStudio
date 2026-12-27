@@ -233,8 +233,10 @@ def _sole_writer(repo_id: str, on_progress: Callable[[], None], cancelled: Calla
             raise DownloadCancelled()
         with writing_lock:
             if repo_id not in writing:
+                # Meant for an earlier download. Before the model is listed: from
+                # then on a Cancel is meant for this one.
+                cancel_requested.discard(repo_id)
                 writing.add(repo_id)
-                cancel_requested.discard(repo_id)  # was meant for an earlier download
                 break
         on_progress()
         time.sleep(_WRITER_POLL_S)
