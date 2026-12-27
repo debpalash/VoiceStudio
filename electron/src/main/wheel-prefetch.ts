@@ -25,7 +25,16 @@
 
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, readFile, readdir, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  open,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  statfs,
+  writeFile,
+} from 'node:fs/promises';
 import { get as httpsGet } from 'node:https';
 import type { IncomingMessage } from 'node:http';
 import { join } from 'node:path';
@@ -58,6 +67,14 @@ export const PREFETCH_STALL_MS = 60_000;
  */
 export const PREFETCH_MIN_BYTES_PER_SECOND = 50 * 1024;
 export const PREFETCH_SLOW_WINDOW_MS = 60_000;
+/**
+ * Once every source proved slow, the line itself is slow. Giving up below the
+ * limit above then only hands the file to uv, which starts over and cannot
+ * resume, so the fastest source continues unless it is slower than this.
+ */
+export const PREFETCH_SLOWEST_BYTES_PER_SECOND = 4 * 1024;
+/** How often unfinished ranges are recorded; a crash loses no more. */
+const STATE_INTERVAL_MS = 2_000;
 
 /** Raised when a download receives no bytes for the stall window. */
 export class DownloadStalledError extends Error {
@@ -349,6 +366,8 @@ interface PartState {
   size: number;
   chunkBytes: number;
   done: number[];
+  /** Bytes at the start of unfinished chunks that are in the file, by chunk index. */
+  partial?: Record<string, number>;
 }
 
 function pause(ms: number, signal: AbortSignal): Promise<void> {
@@ -393,6 +412,8 @@ export interface SegmentedDownloadOptions {
   stallMs?: number;
   /** Throughput floor before switching to the next URL (default {@link PREFETCH_MIN_BYTES_PER_SECOND}). */
   minBytesPerSecond?: number;
+  /** Floor once every source proved slow (default {@link PREFETCH_SLOWEST_BYTES_PER_SECOND}). */
+  slowestBytesPerSecond?: number;
   /** How long throughput must stay below the floor (default {@link PREFETCH_SLOW_WINDOW_MS}). */
   slowWindowMs?: number;
   /** Called when a blocked or too-slow source is abandoned for the next URL. */
@@ -403,8 +424,8 @@ export interface SegmentedDownloadOptions {
 
 /**
  * Download one file in byte ranges over `connections` connections into
- * `dest`, resuming the chunks a previous attempt finished, and verify its
- * sha256. Rejects (keeping finished chunks) when the file cannot be fetched.
+ * `dest`, resuming what previous attempts received, and verify its
+ * sha256. Rejects (keeping what arrived) when the file cannot be fetched.
  */
 export async function downloadSegmented(
   dest: string,
@@ -445,8 +466,22 @@ export async function downloadSegmented(
     await writeFile(statePath, JSON.stringify(state));
   }
   const done = new Set(state.done.filter((index) => index >= 0 && index < chunkCount));
-  const inFlight = new Map<number, number>();
   const chunkLength = (index: number) => Math.min(chunkBytes, size - index * chunkBytes);
+  /** Bytes received of each unfinished chunk, always counted from its start. */
+  const partial = new Map<number, number>();
+  for (const [name, bytes] of Object.entries(state.partial ?? {})) {
+    const index = Number(name);
+    if (
+      Number.isInteger(index) &&
+      index >= 0 &&
+      index < chunkCount &&
+      !done.has(index) &&
+      Number.isInteger(bytes) &&
+      bytes > 0 &&
+      bytes < chunkLength(index)
+    )
+      partial.set(index, bytes);
+  }
   let reportedAt = 0;
   let urlIndex = 0;
   const report = (force = false) => {
@@ -455,7 +490,7 @@ export async function downloadSegmented(
     reportedAt = now;
     let received = 0;
     for (const index of done) received += chunkLength(index);
-    for (const bytes of inFlight.values()) received += bytes;
+    for (const bytes of partial.values()) received += bytes;
     options.onProgress?.(received, new URL(options.urls[urlIndex]!).host);
   };
   report(true);
@@ -472,9 +507,13 @@ export async function downloadSegmented(
   // Throughput window; restarted whenever the source changes.
   let windowStart = Date.now();
   let windowBytes = 0;
+  /** Bytes per second measured on sources that were too slow, by URL index. */
+  const slowRates = new Map<number, number>();
+  /** Every source was tried and is slow: only {@link PREFETCH_SLOWEST_BYTES_PER_SECOND} counts. */
+  let slowLine = false;
   /** Move every worker to `options.urls[next]`, aborting requests still on the old source. */
-  const switchSource = (next: number, why: string) => {
-    if (next <= urlIndex || next >= options.urls.length) return;
+  const switchSource = (next: number, why: string, back = false) => {
+    if ((next <= urlIndex && !back) || next === urlIndex || next >= options.urls.length) return;
     const from = new URL(options.urls[urlIndex]!).host;
     urlIndex = next;
     const now = Date.now();
@@ -490,9 +529,19 @@ export async function downloadSegmented(
     report(true);
   };
   let saving = Promise.resolve();
+  let savedAt = Date.now();
   const saveState = () => {
-    const snapshot = JSON.stringify({ ...state, done: [...done].sort((a, b) => a - b) });
-    saving = saving.then(() => writeFile(statePath, snapshot)).catch(() => undefined);
+    savedAt = Date.now();
+    const snapshot = JSON.stringify({
+      ...state,
+      done: [...done].sort((a, b) => a - b),
+      partial: Object.fromEntries(partial),
+    });
+    // Replaced whole: a record cut off by a crash would discard the download.
+    saving = saving
+      .then(() => writeFile(`${statePath}.tmp`, snapshot))
+      .then(() => renameWithRetry(`${statePath}.tmp`, statePath, FILE_RENAME))
+      .catch(() => undefined);
     return saving;
   };
 
@@ -511,12 +560,12 @@ export async function downloadSegmented(
         }
         const url = options.urls[urlIndex]!;
         const current = source;
-        let position = start;
-        inFlight.set(index, 0);
+        const resumedAt = start + (partial.get(index) ?? 0);
+        let position = resumedAt;
         try {
           const body = await options.transport(
             url,
-            start,
+            resumedAt,
             end,
             AbortSignal.any([combined, current.signal]),
           );
@@ -526,19 +575,30 @@ export async function downloadSegmented(
             await handle.write(buffer, 0, buffer.length, position);
             position += buffer.length;
             receivedBytes += buffer.length;
-            inFlight.set(index, position - start);
+            partial.set(index, position - start);
             lastByteAt = Date.now();
+            if (lastByteAt - savedAt >= STATE_INTERVAL_MS) void saveState();
             report();
           }
           if (position !== end + 1) throw new Error('Connection closed early');
-          inFlight.delete(index);
+          partial.delete(index);
           done.add(index);
           await saveState();
           report();
           return;
         } catch (error) {
-          inFlight.delete(index);
+          // Every byte arrived before the connection broke; the hash still decides.
+          if (position === end + 1) {
+            partial.delete(index);
+            done.add(index);
+            await saveState();
+            report();
+            return;
+          }
           if (signal.aborted || internal.signal.aborted) throw error;
+          // A connection that delivered something is a drop, not a refusal: go on
+          // from there. The speed limits still end one that only trickles.
+          if (position > resumedAt) attempt = 1;
           // Moved to a faster source: the next round uses the new URL and
           // does not count against this chunk's attempts.
           if (current.signal.aborted) {
@@ -602,12 +662,25 @@ export async function downloadSegmented(
       windowStart = now;
       windowBytes = receivedBytes;
       if (rate >= minBytesPerSecond) return null;
-      if (urlIndex >= options.urls.length - 1) {
-        return new DownloadTooSlowError(
-          new URL(options.urls[urlIndex]!).host,
-          Math.floor(elapsed / 1000),
+      slowRates.set(urlIndex, rate);
+      if (slowLine || urlIndex >= options.urls.length - 1) {
+        const slowest = Math.min(
           minBytesPerSecond,
+          options.slowestBytesPerSecond ?? PREFETCH_SLOWEST_BYTES_PER_SECOND,
         );
+        const [fastest, best] = [...slowRates].reduce((a, b) => (b[1] > a[1] ? b : a));
+        if (best < slowest || (slowLine && rate < slowest)) {
+          return new DownloadTooSlowError(
+            new URL(options.urls[urlIndex]!).host,
+            Math.floor(elapsed / 1000),
+            slowest,
+          );
+        }
+        if (!slowLine) {
+          slowLine = true;
+          switchSource(fastest, `slower than another source`, true);
+        }
+        return null;
       }
       switchSource(urlIndex + 1, `below ${minBytesPerSecond} B/s`);
       return null;
@@ -649,8 +722,8 @@ export async function downloadSegmented(
       throw internal.signal.reason ?? failed.reason;
     }
   } finally {
+    await saveState();
     await handle.close();
-    await saving;
   }
   report(true);
   signal.throwIfAborted();

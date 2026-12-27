@@ -212,6 +212,99 @@ describe('segmented download (#3411)', () => {
     expect((await readFile(dest)).equals(data)).toBe(true);
   });
 
+  /** Every connection delivers `limit` bytes of its range and then drops. */
+  function droppingTransport(limit: number) {
+    const starts: number[] = [];
+    let sent = 0;
+    const transport: RangeTransport = async (_url, start, end) => {
+      starts.push(start);
+      return (async function* () {
+        const piece = data.subarray(start, Math.min(end + 1, start + limit));
+        sent += piece.length;
+        yield piece;
+        if (start + limit <= end) throw Object.assign(new Error('reset'), { code: 'ECONNRESET' });
+      })();
+    };
+    return { transport, starts, sent: () => sent };
+  }
+
+  it('finishes on a line that never carries a whole chunk', async () => {
+    const dir = await scratch();
+    const { transport, sent } = droppingTransport(300);
+    const progress: number[] = [];
+    await downloadSegmented(join(dir, 'w.whl'), {
+      urls: ['https://example.test/w.whl'],
+      sha256: sha(data),
+      size: data.length,
+      connections: 2,
+      chunkBytes: 5_000,
+      transport,
+      signal: new AbortController().signal,
+      retryDelayMs: 0,
+      onProgress: (received) => progress.push(received),
+    });
+    expect((await readFile(join(dir, 'w.whl'))).equals(data)).toBe(true);
+    // Nothing that arrived was fetched twice, and progress never went back.
+    expect(sent()).toBe(data.length);
+    expect(progress).toEqual([...progress].sort((a, b) => a - b));
+  });
+
+  it('continues inside a chunk after setup was closed', async () => {
+    const dir = await scratch();
+    const stop = new AbortController();
+    const options = {
+      urls: ['https://example.test/w.whl'],
+      sha256: sha(data),
+      size: data.length,
+      connections: 1,
+      chunkBytes: 5_000,
+      retryDelayMs: 0,
+    };
+    await expect(
+      downloadSegmented(join(dir, 'w.whl'), {
+        ...options,
+        transport: async (_url, start) =>
+          (async function* () {
+            yield data.subarray(start, start + 1_234);
+            stop.abort(new Error('closed'));
+            throw new Error('closed');
+          })(),
+        signal: stop.signal,
+      }),
+    ).rejects.toThrow('closed');
+    const resumed = memoryTransport(data);
+    await downloadSegmented(join(dir, 'w.whl'), {
+      ...options,
+      transport: resumed.transport,
+      signal: new AbortController().signal,
+    });
+    expect(resumed.calls.map((call) => call.start)).toEqual([1_234, 5_000]);
+    expect((await readFile(join(dir, 'w.whl'))).equals(data)).toBe(true);
+  });
+
+  it('ignores impossible positions in a damaged record', async () => {
+    const dir = await scratch();
+    const dest = join(dir, 'w.whl');
+    await writeFile(`${dest}.part`, Buffer.alloc(data.length));
+    const partial = { 0: 5_000, 1: -3, 7: 10, x: 4 };
+    const record = { url: 'https://example.test/w.whl', sha256: sha(data), size: data.length };
+    await writeFile(
+      `${dest}.part.json`,
+      JSON.stringify({ ...record, chunkBytes: 5_000, done: [], partial }),
+    );
+    const { transport, calls } = memoryTransport(data);
+    await downloadSegmented(dest, {
+      urls: [record.url],
+      sha256: record.sha256,
+      size: data.length,
+      connections: 1,
+      chunkBytes: 5_000,
+      transport,
+      signal: new AbortController().signal,
+    });
+    expect(calls.map((call) => call.start)).toEqual([0, 5_000]);
+  });
+
   it('moves from a mirror that cannot serve the file to the origin', async () => {
     const dir = await scratch();
     const { transport, calls } = memoryTransport(data);

@@ -19,20 +19,21 @@ standard progress reporter and gives accurate downloaded/remaining/speed.
 
 To keep that path **fast** despite Xet being off, the app runs a built-in
 **multi-connection (segmented) downloader on by default**. It keeps up to eight
-byte ranges in flight, caps each range at 16 MB, and records every completed
-range in a resume manifest. After a dropped connection, only unfinished ranges
-are fetched again: the install retries the accelerator and resumes that
-manifest. A network or temporary server failure that comes after at least one
-new completed range does not count towards the install's five attempts, so an
+byte ranges in flight, caps each range at 16 MB, and records in a resume manifest
+what has arrived: every two seconds while a range is running, and when it ends or
+its connection drops. The next attempt continues inside an unfinished range, so a
+line too slow or unsteady to carry a whole range between two drops still
+finishes, and closing or killing the app costs about the last two seconds. A
+network or temporary server failure that comes after new recorded bytes does not count towards the install's five attempts, so an
 unstable connection keeps resuming; failures with nothing new still hand over to
 the plain downloader. An origin without range support remains a single stream within the
 accelerator. Before publishing the file, the accelerator checks its size and
 supported content digest: Git blob SHA-1 for 40-character ETags (including the
 Git object header), or SHA-256 for 64-character LFS ETags. A checksum mismatch
 leaves any previously installed destination untouched and invalidates the
-completed-range manifest, so a later retry fetches all ranges again rather than
-trusting the rejected bytes. Ordinary connection failures keep valid
-completed ranges for resume (cancelling an install removes them, see
+manifest, so a later retry fetches all ranges again rather than
+trusting the rejected bytes. Ordinary connection failures keep the
+recorded bytes for resume (cancelling an install removes them, see
 [below](#cancelling-a-download)); cancellation is checked during verification
 and before publication too. A checksum mismatch stops the install with a failure
 instead of switching to an unverified plain transfer; retrying the install can

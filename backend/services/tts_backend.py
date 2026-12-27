@@ -2430,6 +2430,11 @@ def prepare_gptsovits_reference(ref_audio: str, ref_text: Optional[str]) -> tupl
         raise TTSInputError(
             f"GPT-SoVITS needs a voice clip with 3 to 10 seconds of speech, and this one has {spoken:.1f}; "
             "the rest is silence. Use a longer recording of the voice.")
+    if spoken is not None and spoken > _GPTSOVITS_REF_MAX_S:
+        # Returned as it was: silent all through, or it could not be cut.
+        raise TTSInputError(
+            f"GPT-SoVITS needs a voice clip of 3 to 10 seconds, and this one has {spoken:.1f} "
+            "without speech that could be cut out. Use a clear recording of the voice.")
     if prepared not in _VOXCPM_CAPPED_REFS:
         return prepared, ref_text or ""  # only silence was cut
     return prepared, required_reference_transcript(prepared, None) or ""

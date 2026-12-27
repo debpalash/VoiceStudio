@@ -2,7 +2,7 @@
 import { EventEmitter } from 'node:events';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -72,16 +72,19 @@ it.each([false, true])('never publishes an incomplete runtime wheel after a resp
   const data = Buffer.from('verified-runtime-wheel');
   const controller = new AbortController();
   const reset = new Error('response interrupted');
-  const get = ((_url: unknown, options: { signal: AbortSignal }, callback: (body: PassThrough) => void) => {
+  let requests = 0;
+  const get = ((_url: unknown, options: { headers: { Range: string }; signal: AbortSignal }, callback: (body: PassThrough) => void) => {
+    const start = Number(/bytes=(\d+)-/.exec(options.headers.Range)![1]);
+    const first = (requests += 1) === 1;
     const response = Object.assign(new PassThrough(), {
       statusCode: 206,
-      headers: { 'content-range': `bytes 0-${data.length - 1}/${data.length}` },
+      headers: { 'content-range': `bytes ${start}-${data.length - 1}/${data.length}` },
       setTimeout: () => undefined,
     });
     options.signal.addEventListener('abort', () => response.destroy(options.signal.reason), { once: true });
     setImmediate(() => {
       callback(response);
-      response.write(data.subarray(0, 3));
+      if (first) response.write(data.subarray(0, 3));
       setImmediate(() => {
         if (cancel) controller.abort(reset);
         else response.destroy(reset);
@@ -296,6 +299,36 @@ it('fails the last source when it also trickles below the floor (#4712)', async 
     await rm(root, { recursive: true, force: true });
   }
 }, 5_000);
+
+it('stays with the fastest source when the line itself is slow', async () => {
+  useTransferClock();
+  const root = await mkdtemp(join(tmpdir(), 'voice-wheel-slow-line-'));
+  try {
+    const data = Buffer.from(Array.from({ length: 64 * 1024 }, (_, index) => index % 251));
+    const [faster, slower] = [pacedTransport(data, 200, 10), pacedTransport(data, 100, 10)];
+    const switches: string[] = [];
+    // 20 and 10 KB/s: both below the 50 KB/s limit, both far from dead.
+    await downloadSegmented(join(root, 'torch.whl'), {
+      urls: ['https://files.pythonhosted.org/torch.whl', 'https://mirrors.aliyun.com/torch.whl'],
+      sha256: createHash('sha256').update(data).digest('hex'),
+      size: data.length,
+      connections: 1,
+      chunkBytes: 16 * 1024,
+      transport: (url, start, end, signal) =>
+        (url.includes('aliyun') ? slower : faster)(url, start, end, signal),
+      signal: new AbortController().signal,
+      retryDelayMs: 0,
+      stallMs: 10_000,
+      slowWindowMs: 250,
+      minBytesPerSecond: 50 * 1024,
+      onSourceSwitch: (_from, to) => switches.push(to),
+    });
+    expect((await readFile(join(root, 'torch.whl'))).equals(data)).toBe(true);
+    expect(switches).toEqual(['mirrors.aliyun.com', 'files.pythonhosted.org']);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 10_000);
 
 it('aborts peers still trickling from a source an HTTP error abandoned (#4712)', async () => {
   const root = await mkdtemp(join(tmpdir(), 'voice-wheel-429-'));

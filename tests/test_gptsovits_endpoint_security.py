@@ -578,6 +578,19 @@ def test_a_long_clip_that_is_mostly_silence_is_named_too(posted, tmp_path):
     assert posted == []
 
 
+def test_a_long_silent_clip_is_never_sent(posted, tmp_path):
+    import numpy as np
+    import soundfile as sf
+
+    from services.tts_backend import GPTSoVITSBackend, TTSInputError
+
+    clip = str(tmp_path / "silent.wav")
+    sf.write(clip, np.zeros(24 * 16000, "float32"), 16000)
+    with pytest.raises(TTSInputError, match="without speech that could be cut out"):
+        GPTSoVITSBackend().generate("Hello", language="en", ref_audio=clip)
+    assert posted == []
+
+
 @pytest.mark.parametrize("answer,shown", [
     (b'{"message": "tts failed", "Exception": "CUDA out of memory"}', "CUDA out of memory"),
     (b'{"message": "text_lang: yue is not supported in version v1"}', "yue is not supported in version v1"),
