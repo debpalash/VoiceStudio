@@ -1,0 +1,150 @@
+"""ModelScope as the last source for a model Hugging Face cannot deliver.
+
+Used only after huggingface.co and hf-mirror.com both failed, in automatic
+endpoint mode, and only for models listed in ``config/model_files.json``: each
+file there has the SHA-256 of the pinned Hugging Face revision, and a file with
+any other content is refused. The files land where a Hugging Face download puts
+them, so nothing else in the app can tell the difference. No account or token
+is used. The list is written by ``scripts/export_model_files.py``.
+"""
+from __future__ import annotations
+
+import asyncio
+import fnmatch
+import json
+import logging
+import os
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Callable, NamedTuple, Optional
+from urllib.parse import quote
+
+from services.hf_auth import CANONICAL_ENDPOINT
+
+logger = logging.getLogger("omnivoice.modelscope")
+
+FILES_PATH: Path = Path(__file__).resolve().parents[1] / "config" / "model_files.json"
+HUB_HOSTS = (CANONICAL_ENDPOINT, "https://hf-mirror.com")
+_BASE = "https://modelscope.cn/models"
+_ROUNDS = 4  # tries per file; each goes on from the ranges already there
+_RETRY_PAUSE_S = 3.0
+
+# Not needed to load a model, and the files that most often differ or are absent.
+_OPTIONAL = re.compile(r"(?:^|/)(?:\.gitattributes|\.gitignore|readme[^/]*)\Z|\.(?:md|png|jpe?g|gif|svg|webp)\Z", re.I)
+
+
+class ModelFile(NamedTuple):
+    path: str
+    size: int
+    etag: str  # the name of the blob in the Hugging Face cache
+    sha256: str
+
+
+def is_optional(path: str) -> bool:
+    return bool(_OPTIONAL.search(path))
+
+
+def file_url(repo_id: str, path: str) -> str:
+    return f"{_BASE}/{repo_id}/resolve/master/{quote(path)}"
+
+
+def files_for(repo_id: str, revision: str, allow_patterns=None) -> list[ModelFile]:
+    """The files ModelScope can deliver for this exact revision; [] for none."""
+    try:
+        entry = json.loads(FILES_PATH.read_text(encoding="utf-8")).get(repo_id)
+    except (OSError, UnicodeError, ValueError):
+        logger.warning("The ModelScope file list could not be read")
+        return []
+    if not entry or entry["revision"] != revision:
+        return []
+    patterns = [allow_patterns] if isinstance(allow_patterns, str) else list(allow_patterns or ())
+    patterns = [p + "*" if p.endswith("/") else p for p in patterns]  # as huggingface_hub reads them
+    return [
+        ModelFile(path, *facts) for path, facts in entry["files"].items()
+        if not patterns or any(fnmatch.fnmatch(path, p) for p in patterns)
+    ]
+
+
+def bytes_to_fetch(files: list[ModelFile], blobs_dir: str) -> int:
+    """What still has to be written: not finished files, nor the space their
+    partial files already take (POSIX partials may be sparse)."""
+    total = 0
+    for file in files:
+        blob = os.path.join(blobs_dir, file.etag)
+        if os.path.exists(blob):
+            continue
+        held = 0
+        try:
+            info = os.stat(blob + ".part")
+            blocks = getattr(info, "st_blocks", None)
+            held = info.st_size if blocks is None else min(info.st_size, blocks * 512)
+        except OSError:
+            pass  # nothing kept from an earlier try
+        total += max(0, file.size - held)
+    return total
+
+
+def allowed() -> bool:
+    """Only where the app picks the server: never over a chosen endpoint or offline."""
+    from services import endpoint_race
+
+    if any((os.environ.get(k) or "").strip().upper() in {"1", "ON", "YES", "TRUE"}
+           for k in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE")):
+        return False
+    return endpoint_race.mode() == "auto"
+
+
+def hub_blocked() -> bool:
+    """True when a short probe reaches neither Hugging Face address."""
+    from services import endpoint_race
+
+    with ThreadPoolExecutor(len(HUB_HOSTS)) as pool:
+        return not any(r.reachable for r in pool.map(endpoint_race.probe_endpoint, HUB_HOSTS))
+
+
+def fetch(
+    repo_id: str, files: list[ModelFile], destination: Callable[[ModelFile], str], *,
+    cancelled: Callable[[], bool] = lambda: False,
+    on_bytes: Optional[Callable[[str, int], None]] = None,
+    on_resume: Optional[Callable[[str, int], None]] = None,
+) -> None:
+    """Download *files*, each to ``destination(file)``, checked by SHA-256.
+
+    A file already there is kept only if the caller's *destination* says so by
+    naming a path that exists; callers name files by content or check them.
+    Raises ``segmented_download.DownloadCancelled`` on a cancel.
+    """
+    from core.failure import is_disk_full_error
+    from services.segmented_download import (
+        DownloadCancelled, DownloadIntegrityError, segmented_download,
+    )
+
+    for file in files:
+        dest = destination(file)
+        if os.path.exists(dest):
+            continue
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        for attempt in range(1, _ROUNDS + 1):
+            try:
+                asyncio.run(segmented_download(
+                    file_url(repo_id, file.path), dest,
+                    expected_size=file.size, expected_etag=file.sha256,
+                    on_bytes=(lambda n, p=file.path: on_bytes(p, n)) if on_bytes else None,
+                    on_resume=(lambda n, p=file.path: on_resume(p, n)) if on_resume else None,
+                    cancel_check=cancelled,
+                ))
+                break
+            except (DownloadCancelled, DownloadIntegrityError):
+                raise
+            except Exception as exc:
+                if attempt == _ROUNDS or is_disk_full_error(exc):
+                    raise
+                logger.info("ModelScope download of %s stopped (%s); try %d of %d",
+                            file.path, type(exc).__name__, attempt + 1, _ROUNDS)
+                end = time.monotonic() + _RETRY_PAUSE_S * attempt
+                while time.monotonic() < end:
+                    if cancelled():
+                        raise DownloadCancelled() from exc
+                    time.sleep(0.25)
