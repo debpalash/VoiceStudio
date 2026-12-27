@@ -348,6 +348,13 @@ _HF_CONNECTIVITY_SIGNATURES = (
     "timed out",
     "an error happened while trying to locate the file on the hub",  # LocalEntryNotFoundError
     "we cannot find the requested files",                            # LocalEntryNotFoundError
+    "trying to locate the files on the hub",                         # the same, for a snapshot
+    "network is unreachable",
+    "no route to host",
+    # Windows says it in its own words and in the user's language; the number stays:
+    # network/host unreachable, aborted, reset, timed out, refused, name lookup.
+    "winerror 10051", "winerror 10053", "winerror 10054", "winerror 10060",
+    "winerror 10061", "winerror 10065", "winerror 11001", "winerror 11002", "winerror 11004",
     # #1224: a TRUNCATED download — the server closed mid-body, so the client
     # got fewer bytes than Content-Length promised. httpx words it "peer closed
     # connection without sending complete message body"; urllib3/http.client
