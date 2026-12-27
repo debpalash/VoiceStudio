@@ -19247,9 +19247,47 @@
     "summary": "Install Sidecar Engine"
    }
   },
+  "/engines/sidecar/{engine_id}/install/cancel": {
+   "post": {
+    "description": "Stop a running install. Returns ``{status: \"cancelling\"|\"not_running\"}``;\nthe status route shows ``cancelled`` once it has stopped. Finished\ndownloads are kept for the next install.",
+    "operationId": "cancel_sidecar_install_engines_sidecar__engine_id__install_cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engine_id",
+      "required": true,
+      "schema": {
+       "title": "Engine Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Sidecar Install"
+   }
+  },
   "/engines/sidecar/{engine_id}/install/status": {
    "get": {
-    "description": "Step-by-step status of the sidecar install job (poll while running).\n\nShape: ``{engine_id, installed, repair_available, managed, install_dir, job}`` where job is\nnull before the first run, else ``{state, steps[], log[], error,\nremediation, weights_progress, started_at, finished_at}``.",
+    "description": "Step-by-step status of the sidecar install job (poll while running).\n\nShape: ``{engine_id, installed, repair_available, managed, install_dir, job}`` where job is\nnull before the first run, else ``{state, cancelling, steps[], log[], error,\nremediation, weights_progress, started_at, finished_at}``.",
     "operationId": "sidecar_install_status_engines_sidecar__engine_id__install_status_get",
     "parameters": [
      {
