@@ -15,6 +15,7 @@ needs neither, and refusing them rules out entity-expansion attacks.
 """
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 
 import defusedxml.ElementTree as SafeET
@@ -26,6 +27,7 @@ from services.pronunciation import (
     CMU_TOKEN as CMU_TOKEN,
     IPA_BAD as IPA_BAD,
     canonical_context,
+    normalize_context_phrases,
     format_context_phrases,
     phonemes_ok as phonemes_ok,
 )
@@ -93,7 +95,8 @@ def _reading(element, default_alphabet: str):
 
 def _preferred_reading(lexeme, default_alphabet: str):
     """PLS picks across aliases and phonemes together: the first usable one
-    marked ``prefer="true"``, else the first usable one in document order."""
+    marked ``prefer="true"``, else the first usable one in document order.
+    The result also records whether the reading was explicitly preferred."""
     readings = []
     for child in lexeme:
         if _local(child.tag) not in ("alias", "phoneme"):
@@ -102,9 +105,64 @@ def _preferred_reading(lexeme, default_alphabet: str):
         if reading is None:
             continue
         if (child.get("prefer") or "").strip().lower() == "true":
-            return reading
+            return reading, True
         readings.append(reading)
-    return readings[0] if readings else None
+    return (readings[0], False) if readings else None
+
+
+#: Pairs the matcher treats as equal although neither has a one-letter capital.
+_SAME_LETTER = str.maketrans({"\u1fd3": "\u0390", "\u1fe3": "\u03b0", "\ufb06": "\ufb05"})
+#: The exact layout :func:`to_pls` writes, now and in earlier releases. A
+#: preference may have been added by hand.
+_OWN_EXPORT = re.compile(
+    r"""<\?xml version="1\.0" encoding="UTF-8"\?>\r?\n"""
+    rf"""<lexicon version="1\.0" xmlns="{re.escape(PLS_NS)}"(?: xmlns:vs="{re.escape(VS_PLS_NS)}")?"""
+    r""" alphabet="ipa" xml:lang=(?:"[^"<>]*"|'[^'<>]*')>\r?\n"""
+    r"""(?:  <lexeme(?: vs:(?:preceded|followed)-by=(?:"[^"<]*"|'[^'<]*')){0,2}>"""
+    r"""<grapheme>[^<]*</grapheme>"""
+    r"""(?:<alias(?: prefer="true")?>[^<]*</alias>"""
+    r"""|<phoneme(?: alphabet="x-cmu")?(?: prefer="true")?>[^<]*</phoneme>)</lexeme>\r?\n)*"""
+    r"""</lexicon>\s*"""
+)
+
+
+def _matcher_key(text: str) -> str:
+    """Equal for texts the case-insensitive matcher treats as equal. Letter by
+    letter, as it does: ``\u00df`` never equals ``ss`` there."""
+    out = []
+    for char in text.translate(_SAME_LETTER):
+        upper = char.upper()
+        lower = (upper if len(upper) == 1 else char).lower()
+        out.append(lower[0])
+    return "".join(out)
+
+
+def _select(readings: list[tuple[dict, bool]], *, own_export: bool) -> list[dict]:
+    """PLS 4.9 across lexemes, in document order.
+
+    Where the file prefers a reading for a word (and neighboring words), the
+    first preferred one is all that is left of it. Otherwise the app's own export
+    comes back whole, and another lexicon keeps the first reading of each kind: a
+    CMU entry and a respelling serve different engines.
+    """
+    preferred: dict[tuple, int] = {}
+    first: dict[tuple, int] = {}
+    words = [
+        (_matcher_key(entry["term"]), *(
+            frozenset(_matcher_key(phrase) for phrase in normalize_context_phrases(entry.get(side)))
+            for side in ("preceded_by", "followed_by")
+        ))
+        for entry, _ in readings
+    ]
+    for index, (word, (entry, is_preferred)) in enumerate(zip(words, readings)):
+        if is_preferred:
+            preferred.setdefault(word, index)
+        first.setdefault((word, entry["type"]), index)
+    return [
+        entry for index, (word, (entry, _)) in enumerate(zip(words, readings))
+        if (preferred[word] == index if word in preferred
+            else own_export or first[word, entry["type"]] == index)
+    ]
 
 
 def _lexeme_context(lexeme) -> dict[str, str]:
@@ -128,7 +186,8 @@ def parse_pls(text: str) -> dict:
     """``{"entries": [...], "language": str | None, "skipped": int}``.
 
     Each entry is ``{"term", "replacement", "type"}`` (plus optional
-    ``"preceded_by"`` / ``"followed_by"`` when present); one per grapheme.
+    ``"preceded_by"`` / ``"followed_by"`` when present); see :func:`_select` for
+    a grapheme with several readings.
     """
     if len(text.encode("utf-8")) > MAX_PLS_BYTES:
         raise PlsError("The lexicon is larger than 5 MB.")
@@ -142,7 +201,7 @@ def parse_pls(text: str) -> dict:
     if _local(root.tag) != "lexicon":
         raise PlsError("The file is not a pronunciation lexicon (no <lexicon> root).")
     default_alphabet = root.get("alphabet") or "ipa"
-    entries: list[dict] = []
+    readings: list[tuple[dict, bool]] = []
     skipped = 0
     for lexeme in _children(root, "lexeme"):
         graphemes = [_text(g) for g in _children(lexeme, "grapheme") if _text(g)]
@@ -150,10 +209,12 @@ def parse_pls(text: str) -> dict:
         if reading is None:
             skipped += len(graphemes) or 1
             continue
-        kind, replacement = reading
+        (kind, replacement), preferred = reading
         ctx = _lexeme_context(lexeme)
-        entries.extend({"term": g, "replacement": replacement, "type": kind, **ctx} for g in graphemes)
-    return {"entries": entries, "language": root.get(XML_LANG), "skipped": skipped}
+        readings.extend(
+            ({"term": g, "replacement": replacement, "type": kind, **ctx}, preferred) for g in graphemes)
+    own_export = _OWN_EXPORT.fullmatch(text) is not None
+    return {"entries": _select(readings, own_export=own_export), "language": root.get(XML_LANG), "skipped": skipped}
 
 
 def _xml_char(char: str) -> bool:
