@@ -190,5 +190,12 @@ def test_zip_waits_for_a_choice_that_is_being_saved(tmp_path, monkeypatch):
         return None
 
     monkeypatch.setattr(takes, "selected_audio", selected)
+    lines = router._speech_segments
+
+    def speech_segments(*args):
+        read.append(("lines", _dub_jobs_lock._is_owned()))
+        return lines(*args)
+
+    monkeypatch.setattr(router, "_speech_segments", speech_segments)
     asyncio.run(router.dub_export_segments_zip("project", "en"))
-    assert read == [("a", True), ("b", True)]
+    assert read == [("lines", True), ("a", True), ("b", True)]
