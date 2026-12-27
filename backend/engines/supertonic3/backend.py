@@ -196,7 +196,7 @@ class Supertonic3Backend(SubprocessBackend):
         return {"SUPERTONIC3_REVISION": st3_constants.PINNED_REVISION_SHA}
 
     def first_use_models(self):
-        return ((st3_constants.MODEL_REPO_ID, st3_constants.PINNED_REVISION_SHA),)
+        return [(st3_constants.MODEL_REPO_ID, st3_constants.PINNED_REVISION_SHA)]
 
     # ── generate ───────────────────────────────────────────────────────
 

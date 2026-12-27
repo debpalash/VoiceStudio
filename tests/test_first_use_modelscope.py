@@ -58,8 +58,12 @@ def world(tmp_path, monkeypatch):
         [ms.ModelFile("model.bin", len(BODY), DIGEST, DIGEST)] if (repo, revision) == (REPO, REVISION) else []))
     asked = []
 
-    async def fetch(url, dest, *, on_bytes, **_kwargs):
+    async def fetch(url, dest, *, on_bytes, cancel_check, **_kwargs):
         asked.append(url)
+        assert REPO in ms.writing, "the Model Catalogue must see this download"
+        engine.during()
+        if cancel_check():
+            raise downloads.DownloadCancelled()
         Path(dest).write_bytes(BODY)
         on_bytes(len(BODY))
 
@@ -70,7 +74,7 @@ def world(tmp_path, monkeypatch):
         display_name = "First use (test)"
         sample_rate = 24000
         supported_languages = ["en"]
-        models = ((REPO, REVISION),)
+        models = [(REPO, REVISION)]
         venv_python = classmethod(lambda cls: Path(sys.executable))
         sidecar_script = classmethod(lambda cls: script)
         is_available = classmethod(lambda cls: (True, "ready"))
@@ -79,6 +83,7 @@ def world(tmp_path, monkeypatch):
             return self.models
 
     engine = Engine()
+    engine.during = lambda: None
     engine.asked, engine.ms, engine.race, engine.model = asked, ms, race, model
     yield engine
     engine.shutdown()
@@ -98,10 +103,51 @@ def test_otherwise_the_engines_own_error_is_reported(world, monkeypatch, why):
     elif why == "chosen server":
         monkeypatch.setattr(world.race, "mode", lambda: "manual")
     else:
-        world.models = ((REPO, REVISION), ("org/other", REVISION))
+        world.models = [(REPO, REVISION), ("org/other", REVISION)]
     with pytest.raises(RuntimeError, match="requested files"):
         world.generate("hello")
     assert world.asked == []
+
+
+def test_cancelled_speech_stops_the_download(world):
+    from services.inference_cancellation import InferenceCancellation, InferenceCancelled
+
+    scope = InferenceCancellation()
+    world.during = scope.cancel
+    with scope.activate(), pytest.raises(InferenceCancelled):
+        world.generate("hello")
+    assert not world.model.exists() and REPO not in world.ms.writing
+
+
+def test_it_waits_for_a_catalogue_install_of_the_same_model(world, monkeypatch):
+    world.ms.writing.add(REPO)
+
+    def the_install_ends(_seconds):
+        world.model.parent.mkdir(parents=True)
+        world.model.write_bytes(BODY)
+        world.ms.writing.discard(REPO)
+
+    monkeypatch.setattr(world.ms.time, "sleep", the_install_ends)
+    assert world.ms.fill_missing([(REPO, REVISION)], lambda: None)
+    assert world.asked == [] and not world.ms.writing
+
+
+def test_the_catalogue_and_engines_share_one_list_of_writers(world):
+    download = importlib.import_module("api.routers.setup.download")
+    assert download._active_installs is world.ms.writing
+    assert download._active_installs_lock is world.ms.writing_lock
+
+
+def test_a_failure_is_logged_without_the_home_folder(world, monkeypatch, caplog):
+    home = str(Path.home() / "secret-folder")
+
+    def denied(*_args):
+        raise PermissionError(13, "Permission denied", home)
+
+    monkeypatch.setattr(world.ms, "fill_missing", denied)
+    with caplog.at_level("WARNING"), pytest.raises(RuntimeError, match="requested files"):
+        world.generate("hello")
+    assert "ModelScope could not deliver" in caplog.text and str(Path.home()) not in caplog.text
 
 
 def test_a_full_disk_is_named(world, monkeypatch):
@@ -140,4 +186,4 @@ def test_a_model_the_user_chose_is_never_replaced(monkeypatch):
     monkeypatch.setenv("OMNIVOICE_MOSS_TTS_V15_MODEL", "me/mine")
     monkeypatch.setenv("OMNIVOICE_VOXCPM_MODEL", "me/mine")
     moss, _supertonic, voxcpm = _engines()
-    assert moss.first_use_models(None) == () == voxcpm.first_use_models(None)
+    assert moss.first_use_models(None) == [] == voxcpm.first_use_models(None)

@@ -162,9 +162,9 @@ class MossTTSV15Backend(SubprocessBackend):
 
     def first_use_models(self):
         if os.environ.get("OMNIVOICE_MOSS_TTS_V15_MODEL", MODEL_REPO) != MODEL_REPO:
-            return ()
+            return []
         from services.hf_revisions import revision_for
-        return tuple((repo, revision_for(repo)) for repo in (MODEL_REPO, CODEC_REPO))
+        return [(repo, revision_for(repo)) for repo in (MODEL_REPO, CODEC_REPO)]
 
     # ── TTSBackend protocol ────────────────────────────────────────────────
 

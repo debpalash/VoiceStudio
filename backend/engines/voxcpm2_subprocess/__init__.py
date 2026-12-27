@@ -118,9 +118,9 @@ class VoxCPM2SubprocessBackend(SubprocessBackend):
         from .main import _DEFAULT_CHECKPOINT
 
         if os.environ.get("OMNIVOICE_VOXCPM_MODEL", _DEFAULT_CHECKPOINT) != _DEFAULT_CHECKPOINT:
-            return ()
+            return []
         # The catalogue's copy, which cached_checkpoint() accepts too.
-        return ((_DEFAULT_CHECKPOINT, revision_for(_DEFAULT_CHECKPOINT)),)
+        return [(_DEFAULT_CHECKPOINT, revision_for(_DEFAULT_CHECKPOINT))]
 
     def generate(self, text: str, **kw) -> "torch.Tensor":
         # The same preparation and finishing as VoxCPM2Backend.generate: the

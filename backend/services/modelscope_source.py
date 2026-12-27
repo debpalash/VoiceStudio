@@ -10,6 +10,7 @@ is used. The list is written by ``scripts/export_model_files.py``.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import errno
 import fnmatch
 import hashlib
@@ -18,6 +19,7 @@ import logging
 import os
 import re
 import shutil
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -33,7 +35,14 @@ HUB_HOSTS = (CANONICAL_ENDPOINT, "https://hf-mirror.com")
 _BASE = "https://modelscope.cn/models"
 _ROUNDS = 4  # tries per file; each goes on from the ranges already there
 _RETRY_PAUSE_S = 3.0
+_WRITER_POLL_S = 0.5
 _DISK_RESERVE = 2 * 1024**3  # left free after a download an engine asked for
+
+#: Models being written to the Hugging Face cache, by the Model Catalogue or for an
+#: engine. One writer per model: two would share its partial files, and cancelling
+#: one would remove what the other wrote.
+writing: set[str] = set()
+writing_lock = threading.Lock()
 
 # Not needed to load a model, and the files that most often differ or are absent.
 _OPTIONAL = re.compile(r"(?:^|/)(?:\.gitattributes|\.gitignore|readme[^/]*)\Z|\.(?:md|png|jpe?g|gif|svg|webp)\Z", re.I)
@@ -208,11 +217,36 @@ def fill_snapshot(repo_id: str, revision: str, files: list[ModelFile], **fetchin
     return snap_dir
 
 
-def fill_missing(models: "tuple[tuple[str, str], ...]", on_progress: Callable[[], None]) -> bool:
+@contextlib.contextmanager
+def _sole_writer(repo_id: str, on_progress: Callable[[], None], cancelled: Callable[[], bool]):
+    """Hold *repo_id* once a Model Catalogue install of it has ended."""
+    from services.segmented_download import DownloadCancelled
+
+    while True:
+        if cancelled():
+            raise DownloadCancelled()
+        with writing_lock:
+            if repo_id not in writing:
+                writing.add(repo_id)
+                break
+        on_progress()
+        time.sleep(_WRITER_POLL_S)
+    try:
+        yield
+    finally:
+        with writing_lock:
+            writing.discard(repo_id)
+
+
+def fill_missing(
+    models: list[tuple[str, str]], on_progress: Callable[[], None],
+    cancelled: Callable[[], bool] = lambda: False,
+) -> bool:
     """Bring *models* (repository, revision) into the Hugging Face cache for an
     engine that could not download them. True when something new arrived.
 
     Only when neither Hugging Face address answers and every model is listed.
+    Raises ``segmented_download.DownloadCancelled`` on a cancel.
     """
     from huggingface_hub import constants as hub
     from services.hf_cache_repair import repo_cache_dir
@@ -228,13 +262,15 @@ def fill_missing(models: "tuple[tuple[str, str], ...]", on_progress: Callable[[]
     missing = [one for one in wanted if not present(*one)]
     if not missing or not hub_blocked():
         return False
-    needed = sum(
-        bytes_to_fetch(files, os.path.join(repo_cache_dir(repo, hub.HF_HUB_CACHE), "blobs"))
-        for repo, _, files in missing)
-    os.makedirs(hub.HF_HUB_CACHE, exist_ok=True)
-    if shutil.disk_usage(hub.HF_HUB_CACHE).free < needed + _DISK_RESERVE:
-        raise OSError(errno.ENOSPC, "No space left on device for this model")
     for repo, revision, files in missing:
-        logger.info("Hugging Face and its mirror do not answer; getting %s from ModelScope", repo)
-        fill_snapshot(repo, revision, files, on_bytes=lambda _path, _count: on_progress())
+        with _sole_writer(repo, on_progress, cancelled):
+            if present(repo, revision, files):
+                continue  # the install this waited for brought it
+            os.makedirs(hub.HF_HUB_CACHE, exist_ok=True)
+            needed = bytes_to_fetch(files, os.path.join(repo_cache_dir(repo, hub.HF_HUB_CACHE), "blobs"))
+            if shutil.disk_usage(hub.HF_HUB_CACHE).free < needed + _DISK_RESERVE:
+                raise OSError(errno.ENOSPC, "No space left on device for this model")
+            logger.info("Hugging Face and its mirror do not answer; getting %s from ModelScope", repo)
+            fill_snapshot(repo, revision, files, cancelled=cancelled,
+                          on_bytes=lambda _path, _count: on_progress())
     return True

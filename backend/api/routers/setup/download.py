@@ -27,6 +27,7 @@ from core import prefs
 from core.failure import is_disk_full_error, is_hf_connectivity_error
 from core.path_security import UnsafePath, contained_child, safe_relative_path
 from services.hf_auth import token_for_endpoint
+from services import modelscope_source as _modelscope
 from services.hf_cache_repair import create_cache_pointer as _create_cache_pointer
 from services.hf_revisions import revision_for
 from services.segmented_download import AcceleratorUnavailable, DownloadIntegrityError
@@ -108,8 +109,9 @@ _unfinished_file: dict[str, str] = {}
 # One worker per repo. Repeated clicks and feature-level recovery can converge
 # on the same install; starting a second snapshot_download against the same HF
 # cache is wasteful and can corrupt the user-visible progress stream.
-_active_installs: set[str] = set()
-_active_installs_lock = threading.Lock()
+# Shared with the download an engine asks for on first use.
+_active_installs = _modelscope.writing
+_active_installs_lock = _modelscope.writing_lock
 _install_tasks: set[asyncio.Task] = set()
 _install_tasks_by_repo: dict[str, asyncio.Task] = {}
 
