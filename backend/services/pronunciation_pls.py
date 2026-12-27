@@ -103,9 +103,45 @@ def _preferred_reading(lexeme, default_alphabet: str):
         if reading is None:
             continue
         if (child.get("prefer") or "").strip().lower() == "true":
-            return (*reading, True)
+            return reading, True
         readings.append(reading)
-    return (*readings[0], False) if readings else None
+    return (readings[0], False) if readings else None
+
+
+def _matcher_key(text: str) -> str:
+    """Equal for texts the case-insensitive matcher treats as equal. Letter by
+    letter, as it does: ``ß`` never equals ``ss`` there."""
+    out = []
+    for char in text:
+        upper = char.upper()
+        lower = (upper if len(upper) == 1 else char).lower()
+        out.append(lower[0])
+    return "".join(out)
+
+
+def _select(readings: list[tuple[dict, bool]]) -> list[dict]:
+    """PLS 4.9 across lexemes, in document order.
+
+    Where the file prefers a reading for a word (and neighboring words), the
+    first preferred one is all that is left of it. Without a preference the
+    first of each kind stays: a CMU entry and a respelling serve different
+    engines, and a dictionary exported with both must come back whole.
+    """
+    preferred: dict[tuple, int] = {}
+    first: dict[tuple, int] = {}
+
+    def word(entry: dict) -> tuple[str, str, str]:
+        return entry["term"], entry.get("preceded_by", ""), entry.get("followed_by", "")
+
+    for index, (entry, is_preferred) in enumerate(readings):
+        if is_preferred:
+            preferred.setdefault(tuple(map(_matcher_key, word(entry))), index)
+        first.setdefault((*word(entry), entry["type"]), index)
+    return [
+        entry for index, (entry, _) in enumerate(readings)
+        if index == preferred.get(
+            tuple(map(_matcher_key, word(entry))), first[(*word(entry), entry["type"])])
+    ]
 
 
 def _lexeme_context(lexeme) -> dict[str, str]:
@@ -129,7 +165,8 @@ def parse_pls(text: str) -> dict:
     """``{"entries": [...], "language": str | None, "skipped": int}``.
 
     Each entry is ``{"term", "replacement", "type"}`` (plus optional
-    ``"preceded_by"`` / ``"followed_by"`` when present); one for each grapheme and neighboring-word context.
+    ``"preceded_by"`` / ``"followed_by"`` when present); see :func:`_select` for
+    a grapheme with several readings.
     """
     if len(text.encode("utf-8")) > MAX_PLS_BYTES:
         raise PlsError("The lexicon is larger than 5 MB.")
@@ -143,7 +180,7 @@ def parse_pls(text: str) -> dict:
     if _local(root.tag) != "lexicon":
         raise PlsError("The file is not a pronunciation lexicon (no <lexicon> root).")
     default_alphabet = root.get("alphabet") or "ipa"
-    chosen: dict[tuple[str, str, str], tuple[dict, bool]] = {}
+    readings: list[tuple[dict, bool]] = []
     skipped = 0
     for lexeme in _children(root, "lexeme"):
         graphemes = [_text(g) for g in _children(lexeme, "grapheme") if _text(g)]
@@ -151,18 +188,11 @@ def parse_pls(text: str) -> dict:
         if reading is None:
             skipped += len(graphemes) or 1
             continue
-        kind, replacement, preferred = reading
+        (kind, replacement), preferred = reading
         ctx = _lexeme_context(lexeme)
-        for grapheme in graphemes:
-            key = (grapheme, ctx.get("preceded_by", ""), ctx.get("followed_by", ""))
-            previous = chosen.get(key)
-            if previous is None or (preferred and not previous[1]):
-                chosen[key] = (
-                    {"term": grapheme, "replacement": replacement, "type": kind, **ctx},
-                    preferred,
-                )
-    entries = [entry for entry, _preferred in chosen.values()]
-    return {"entries": entries, "language": root.get(XML_LANG), "skipped": skipped}
+        readings.extend(
+            ({"term": g, "replacement": replacement, "type": kind, **ctx}, preferred) for g in graphemes)
+    return {"entries": _select(readings), "language": root.get(XML_LANG), "skipped": skipped}
 
 
 def _xml_char(char: str) -> bool:

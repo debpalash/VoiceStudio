@@ -156,3 +156,49 @@ def test_repeated_graphemes_keep_independent_neighbor_contexts():
         {"term": "lead", "replacement": "led", "type": "respelling", "followed_by": "pipe"},
         {"term": "lead", "replacement": "leed", "type": "respelling", "followed_by": "team"},
     ]
+
+
+def _spoken(lexemes: str, text: str) -> str:
+    from services.pronunciation import apply_pronunciation
+
+    parsed = _pls().parse_pls(
+        f'<lexicon xmlns="{_pls().PLS_NS}" xmlns:vs="{_pls().VS_PLS_NS}" alphabet="ipa" '
+        f'xml:lang="en">{lexemes}</lexicon>')
+    rows = [{**entry, "enabled": True, "language": "en"} for entry in parsed["entries"]]
+    return apply_pronunciation(text, rows, language="en")
+
+
+@pytest.mark.parametrize(("lexemes", "text", "expected"), [
+    # The matcher ignores capitals in the word and in its neighbors.
+    ('<lexeme><grapheme>Lead</grapheme><alias prefer="true">led</alias></lexeme>'
+     '<lexeme><grapheme>lead</grapheme><alias>leed</alias></lexeme>', "lead", "led"),
+    ('<lexeme vs:followed-by="PIPE"><grapheme>lead</grapheme><alias prefer="true">led</alias></lexeme>'
+     '<lexeme vs:followed-by="pipe"><grapheme>lead</grapheme><alias>leed</alias></lexeme>',
+     "lead pipe", "led pipe"),
+    # The winner keeps its own place among rules that overlap.
+    ('<lexeme vs:followed-by="pipe"><grapheme>lead</grapheme><alias>old</alias></lexeme>'
+     '<lexeme vs:followed-by="pipe, paint"><grapheme>lead</grapheme><alias>leed</alias></lexeme>'
+     '<lexeme vs:followed-by="pipe"><grapheme>lead</grapheme><alias prefer="true">led</alias></lexeme>',
+     "lead pipe", "led pipe"),
+])
+def test_the_preferred_reading_is_the_one_spoken(lexemes, text, expected):
+    assert _spoken(lexemes, text) == expected
+
+
+def test_an_exported_dictionary_comes_back_whole():
+    entries = [
+        {"term": "gif", "replacement": "JH IH1 F", "type": "cmu"},
+        {"term": "gif", "replacement": "jiff", "type": "respelling"},
+        {"term": "GIF", "replacement": "gee eye eff", "type": "respelling"},
+    ]
+    assert _pls().parse_pls(_pls().to_pls(entries, "en"))["entries"] == entries
+
+
+def test_words_are_grouped_exactly_as_the_matcher_compares_them():
+    import re
+
+    key = _pls()._matcher_key
+    letters = [c for c in map(chr, range(0x250)) if c.isalpha()] + list("\u017f\u1e9e\u212a\u00b5\u03bc\u03c3\u03c2")
+    for a in letters:
+        same = {b for b in letters if re.fullmatch(re.escape(a), b, re.IGNORECASE)}
+        assert {b for b in letters if key(a) == key(b)} == same, a
