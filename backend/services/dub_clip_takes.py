@@ -25,6 +25,8 @@ def _selected(folder: Path) -> str | None:
         value = resolve_within(folder, "selected").read_text(encoding="ascii")
     except FileNotFoundError:
         return None
+    except OSError as exc:
+        raise ValueError("Unreadable clip selection") from exc
     if not _TAKE.fullmatch(value):
         raise ValueError("Invalid clip selection")
     return value
@@ -48,7 +50,9 @@ def choices(job_dir: str, revision: int, language: str, cue: str) -> dict:
         selected = _selected(folder)
         unavailable = selected is not None and selected not in tokens
     except ValueError:
-        selected = None
+        # Older pickers compare selected to null for "Follow latest". An empty
+        # string cannot match a take and keeps that option unpressed too.
+        selected = ""
         unavailable = True
     return {"takes": tokens, "selected": selected, "revision": revision,
             "selection_unavailable": unavailable,
@@ -70,10 +74,20 @@ def selected_audio(job_dir: str, revision: int, language: str, cue: str) -> Path
     return audio(job_dir, revision, language, cue, token) if token else None
 
 
+def _move_selection_directory(marker: Path) -> Path | None:
+    # Only an explicit choice can move a damaged marker. Keep any contents.
+    if marker.is_symlink() or not marker.is_dir():
+        return None
+    backup = Path(tempfile.mkdtemp(dir=marker.parent, prefix="invalid-selection-")) / marker.name
+    return marker.rename(backup)
+
+
 def choose(job_dir: str, revision: int, language: str, cue: str, token: str | None) -> None:
     folder = _folder(job_dir, revision, language, cue)
+    marker = folder / "selected"
     if token is None:
-        (folder / "selected").unlink(missing_ok=True)
+        if _move_selection_directory(marker) is None:
+            marker.unlink(missing_ok=True)
         _prune(folder)
         return
     audio(job_dir, revision, language, cue, token)
@@ -81,7 +95,13 @@ def choose(job_dir: str, revision: int, language: str, cue: str, token: str | No
     try:
         with os.fdopen(fd, "w", encoding="ascii") as handle:
             handle.write(token)
-        os.replace(temp, folder / "selected")
+        backup = _move_selection_directory(marker)
+        try:
+            os.replace(temp, marker)
+        except OSError:
+            if backup is not None:
+                backup.rename(marker)
+            raise
     finally:
         Path(temp).unlink(missing_ok=True)
     _prune(folder)

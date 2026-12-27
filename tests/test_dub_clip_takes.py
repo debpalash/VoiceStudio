@@ -98,6 +98,7 @@ def test_invalid_selection_blocks_zip_but_allows_recovery(tmp_path, monkeypatch)
         marker.write_bytes(broken)
         data = router.dub_clip_choices("project", "en", "a")
         assert data["takes"] == [token]
+        assert data["selected"] is not None  # Older pickers mark null as following latest.
         assert data["selection_unavailable"]
         assert marker.read_bytes() == broken
         with pytest.raises(HTTPException) as blocked:
@@ -109,3 +110,63 @@ def test_invalid_selection_blocks_zip_but_allows_recovery(tmp_path, monkeypatch)
         assert not state["selection_unavailable"]
         assert state["selected"] == replacement
         assert takes.selected_audio(*ctx) == (takes.audio(*ctx, token) if replacement else None)
+
+
+def test_unreadable_marker_keeps_export_blocked_and_directory_contents_safe(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    import pytest
+
+    from services import dub_clip_takes as takes
+
+    ctx = (str(tmp_path), 1, "en", "a")
+    source = tmp_path / "take.wav"
+    source.write_bytes(b"take")
+    token = "a" * 32
+    takes.record(*ctx, token, str(source))
+    marker = takes.audio(*ctx, token).with_name("selected")
+    marker.write_text(token)
+    with monkeypatch.context() as patch:
+        def denied(*args, **kwargs):
+            raise PermissionError
+
+        patch.setattr(Path, "read_text", denied)
+        assert takes.choices(*ctx)["selection_unavailable"]
+        with pytest.raises(ValueError):
+            takes.selected_audio(*ctx)
+    marker.unlink()
+    for choice in (token, None):
+        marker.mkdir()
+        (marker / "keep").write_text("preserve")
+        assert takes.choices(*ctx)["selection_unavailable"]
+        with pytest.raises(ValueError):
+            takes.selected_audio(*ctx)
+        takes.choose(*ctx, choice)
+        assert takes.choices(*ctx)["selected"] == choice
+        assert not takes.choices(*ctx)["selection_unavailable"]
+        marker.unlink(missing_ok=True)
+    assert [p.read_text() for p in marker.parent.rglob("keep")] == ["preserve"] * 2
+
+
+def test_failed_replacement_restores_directory_marker(tmp_path, monkeypatch):
+    import pytest
+
+    from services import dub_clip_takes as takes
+
+    ctx = (str(tmp_path), 1, "en", "a")
+    source = tmp_path / "take.wav"
+    source.write_bytes(b"take")
+    token = "a" * 32
+    takes.record(*ctx, token, str(source))
+    marker = takes.audio(*ctx, token).with_name("selected")
+    marker.mkdir()
+
+    def fail_replace(src, dest):
+        raise OSError("write failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(takes.os, "replace", fail_replace)
+        with pytest.raises(OSError, match="write failed"):
+            takes.choose(*ctx, token)
+    assert marker.is_dir()
+    assert takes.choices(*ctx)["selection_unavailable"]

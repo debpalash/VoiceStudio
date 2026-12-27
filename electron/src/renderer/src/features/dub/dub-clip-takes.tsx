@@ -47,7 +47,10 @@ export function DubClipTakes({
         body: JSON.stringify({ revision: list.data?.revision, take }),
       }),
     onMutate: () => setFailure(undefined),
-    onSuccess: (state) => client.setQueryData(queryKey, state),
+    onSuccess: async (state) => {
+      await client.cancelQueries({ queryKey, exact: true });
+      client.setQueryData(queryKey, state);
+    },
     onError: (reason) => {
       setFailure(reason);
       void list.refetch();
