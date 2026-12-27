@@ -2878,9 +2878,11 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
     mirror does not carry. False when there is no list for this host or it
     failed too; the original error is then the one to report.
     """
-    from services.engine_package_locks import mirror_install_args
+    from services.engine_package_locks import PYPI_MIRROR, mirror_install_args
 
-    if any(env.get(key, "").strip() for key in _UV_INDEX_ENV_VARS) or env.get("UV_OFFLINE", "").strip():
+    # This same mirror, set by the user, does not carry PyTorch's builds on its own.
+    chosen = {env.get(key, "").strip().rstrip("/") for key in _UV_INDEX_ENV_VARS} - {""}
+    if chosen - {PYPI_MIRROR.rstrip("/")} or env.get("UV_OFFLINE", "").strip():
         return False
     if _spec_rocm_torch_args(spec) is not None:
         return False

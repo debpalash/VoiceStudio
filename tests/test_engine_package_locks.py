@@ -88,6 +88,11 @@ def test_the_users_own_package_source_is_respected(install, monkeypatch, key):
         install(lambda argv: pytest.fail("used the mirror") if "--require-hashes" in argv else (2, _NETWORK))
 
 
+def test_a_user_on_the_same_mirror_still_gets_the_list(install, monkeypatch):
+    monkeypatch.setenv("UV_DEFAULT_INDEX", locks.PYPI_MIRROR)
+    assert "--require-hashes" in install(_pypi_down)[-1]
+
+
 def test_a_broken_package_is_not_a_reason_to_use_the_mirror(install):
     with pytest.raises(si._StepError):
         install(lambda argv: pytest.fail("used the mirror") if "--require-hashes" in argv

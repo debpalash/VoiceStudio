@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from services.sidecar_install import SidecarSpec
 
 _LOCKS = Path(__file__).resolve().parents[1] / "engines" / "locks"
-_PYPI_MIRROR = "https://mirrors.aliyun.com/pypi/simple/"
+PYPI_MIRROR = "https://mirrors.aliyun.com/pypi/simple/"
 _PYTORCH_MIRROR = "https://mirrors.aliyun.com/pytorch-wheels/"
 
 # Engine -> the hosts and PyTorch builds that have a list ("default": PyPI's own).
@@ -74,7 +74,7 @@ def mirror_install_args(spec: "SidecarSpec", machine: str, cuda: bool) -> Option
     path = lock_path(spec.engine_id, host, flavour)
     if not path.is_file():
         return None
-    args = ["--no-deps", "--require-hashes", "--only-binary", ":all:", "--default-index", _PYPI_MIRROR]
+    args = ["--no-deps", "--require-hashes", "--only-binary", ":all:", "--default-index", PYPI_MIRROR]
     if flavour != "default":
         args += ["--find-links", f"{_PYTORCH_MIRROR}{flavour}/"]
     return [*args, "-r", str(path)]
