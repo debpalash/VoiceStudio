@@ -2823,15 +2823,16 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     job.pop("_last_run_output", None)
     argv = [uv, "pip", "install", "--python", str(py), *target]
     env = uv_subprocess_env(Path(get_engines_dir(DATA_DIR)))
-    job.pop("_slow_source", None)
+    job.pop("_slow_sources", None)
     stalled: Optional[_StepError] = None
     try:
         rc = _run_uv_install(job, argv, env)
     except _StepError as exc:  # stalled twice
         rc, stalled = _RC_STALLED, exc
     if stalled or (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
-        if _install_locked_packages(spec, job, py, env) or _install_from_slow_source(job):
-            rc, stalled = 0, None
+        settled = 0 if _install_locked_packages(spec, job, py, env) else _install_from_slow_source(job)
+        if settled is not None:
+            rc, stalled = settled, None
     if stalled:
         raise stalled
     if rc != 0:
@@ -2939,23 +2940,27 @@ def _first_failure(job: dict) -> dict:
 
 
 def _remember_slow_source(job: dict, run: Callable[[], int]) -> None:
-    """Keep the source that just stalled if it sent more than any other so far."""
+    """Keep a source that stalled but was sending something."""
     received = (job.get("_last_run_stall") or {}).get("bytes") or 0
-    if received > (job.get("_slow_source") or (0,))[0]:
-        job["_slow_source"] = (received, run)
+    if received:
+        job.setdefault("_slow_sources", []).append((received, run))
 
 
-def _install_from_slow_source(job: dict) -> bool:
-    """Finish from the best source that was only slow, now that all were tried."""
-    received, run = job.pop("_slow_source", None) or (0, None)
-    if run is None:
-        return False
+def _install_from_slow_source(job: dict) -> Optional[int]:
+    """Finish from a source that was only slow, now that all were tried.
+
+    The one that sent the most goes first. Returns the exit code of the run
+    that settled it, or None (with the first failure restored) when every one
+    stalled again or there was none.
+    """
     failed = _first_failure(job)
-    _log(job, "The connection is very slow but working; continuing without the usual minimum speed …")
-    if run() == 0:
-        return True
+    for _received, run in sorted(job.pop("_slow_sources", ()), key=lambda s: s[0], reverse=True):
+        _log(job, "The connection is very slow but working; continuing without the usual minimum speed …")
+        rc = run()
+        if rc != _RC_STALLED:
+            return rc
     job.update(failed)
-    return False
+    return None
 
 
 def _index_hosts(argv: list[str], env: "dict[str, str]") -> list[str]:

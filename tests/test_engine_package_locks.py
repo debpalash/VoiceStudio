@@ -142,6 +142,30 @@ def test_the_best_slow_source_finishes_the_install(install, monkeypatch, own_ind
         assert runs[-1][:2] == runs[finishes_with][:2]
 
 
+@pytest.mark.parametrize(("patient_runs", "error"), [
+    ([si._RC_STALLED, 0], None),  # the best source died: the next one still finishes
+    ([si._RC_STALLED, si._RC_STALLED], "stalled twice"),
+    ([2], "no space left on device"),  # its own reason, not the earlier stall
+])
+def test_the_last_try_goes_through_every_slow_source(install, monkeypatch, patient_runs, error):
+    received, results = [0, 5, 9], list(patient_runs)
+
+    def uv(job, argv, *, timeout, env=None, stall_watch=None):
+        job["_last_run_output"] = deque(["No space left on device (os error 28)"])
+        rc = results.pop(0) if stall_watch.patient else si._RC_STALLED
+        if rc == si._RC_STALLED:
+            sent = 0 if stall_watch.patient else received.pop(0)
+            job["_last_run_stall"] = {"packages": ["x"], "seconds": 120, "bytes": sent}
+        return rc
+
+    if error:
+        with pytest.raises(si._StepError, match=error):
+            install(uv, raw=True)
+    else:
+        install(uv, raw=True)
+    assert not results
+
+
 def test_a_working_pypi_never_uses_the_list(install):
     assert all("--require-hashes" not in argv for argv in install(lambda _argv: (0, "")))
 
