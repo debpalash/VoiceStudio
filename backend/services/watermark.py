@@ -312,6 +312,7 @@ def _fetch_checkpoint(card_name: str) -> None:
     went out unmarked. A card that names anything but the known file is left to
     the loader. Raises when no server delivers the pinned file.
     """
+    from filelock import FileLock
     from services import modelscope_source, pinned_download
 
     checkpoint = _card_checkpoint(card_name)
@@ -324,10 +325,14 @@ def _fetch_checkpoint(card_name: str) -> None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")
-    first, *others = _checkpoint_sources(filename)
-    pinned_download.download(first, str(part), listed[0].sha256, listed[0].size,
-                             lambda _share: None, mirrors=tuple(others))
-    os.replace(part, path)
+    # Another running copy of the app would write to the same partial file.
+    with FileLock(str(path) + ".lock"):
+        if path.exists():
+            return
+        first, *others = _checkpoint_sources(filename)
+        pinned_download.download(first, str(part), listed[0].sha256, listed[0].size,
+                                 lambda _share: None, mirrors=tuple(others))
+        os.replace(part, path)
 
 
 def _generator_in_cooldown(now: float) -> bool:

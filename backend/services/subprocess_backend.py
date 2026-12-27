@@ -1081,6 +1081,7 @@ class SubprocessBackend(TTSBackend):
                 raise  # the thing to act on
             logger.warning("[%s] ModelScope could not deliver the model: %s", self.id, scrub_text(str(exc)))
             return False
+        raise_if_cancelled()
         self._reap_unusable_process(proc)
         return True
 

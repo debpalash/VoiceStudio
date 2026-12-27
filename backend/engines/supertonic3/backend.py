@@ -196,7 +196,10 @@ class Supertonic3Backend(SubprocessBackend):
         return {"SUPERTONIC3_REVISION": st3_constants.PINNED_REVISION_SHA}
 
     def first_use_models(self):
-        return [(st3_constants.MODEL_REPO_ID, st3_constants.PINNED_REVISION_SHA)]
+        pinned = st3_constants.PINNED_REVISION_SHA
+        if (os.environ.get("SUPERTONIC3_REVISION") or pinned) != pinned:
+            return []
+        return [(st3_constants.MODEL_REPO_ID, pinned)]
 
     # ── generate ───────────────────────────────────────────────────────
 

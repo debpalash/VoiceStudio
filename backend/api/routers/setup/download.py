@@ -97,7 +97,7 @@ def clear_install_cooldowns() -> None:
 # tqdm class whose update() raises once the flag is set, so an in-flight file
 # stops at its next chunk instead of running to completion. A cancelled
 # install then rolls the cache back (services.hf_cache_rollback).
-_cancelled: set[str] = set()
+_cancelled = _modelscope.cancel_requested
 
 # Bytes the segmented downloader has checkpointed per repo. An attempt that
 # raises this and then loses the network is not counted against the install.

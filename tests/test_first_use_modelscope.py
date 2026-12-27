@@ -119,6 +119,53 @@ def test_cancelled_speech_stops_the_download(world):
     assert not world.model.exists() and REPO not in world.ms.writing
 
 
+def test_cancel_in_the_model_catalogue_stops_it_too(world):
+    download = importlib.import_module("api.routers.setup.download")
+    world.during = lambda: download._cancelled.add(REPO)
+    with pytest.raises(RuntimeError, match="requested files"):
+        world.generate("hello")
+    assert not world.model.exists() and REPO not in download._cancelled
+
+
+def test_a_cancel_after_the_last_byte_publishes_nothing(world):
+    asked = []
+    with pytest.raises(Exception) as stopped:
+        world.ms.fill_missing([(REPO, REVISION)], lambda: None, lambda: asked.append(1) or len(asked) > 3)
+    assert type(stopped.value).__name__ == "DownloadCancelled"
+    assert world.asked and not world.model.exists()
+
+
+def test_checking_a_file_counts_as_progress(world):
+    """Between chunks the downloader only asks whether to stop."""
+    beats = []
+    world.ms.fill_missing([(REPO, REVISION)], lambda: beats.append(1))
+    assert len(beats) > 2  # more than the one chunk that arrived
+
+
+def test_the_choice_of_server_is_read_again_after_waiting(world, monkeypatch):
+    world.ms.writing.add(REPO)
+
+    def the_install_fails(_seconds):
+        monkeypatch.setattr(world.race, "mode", lambda: "manual")
+        world.ms.writing.discard(REPO)
+
+    monkeypatch.setattr(world.ms.time, "sleep", the_install_fails)
+    assert not world.ms.fill_missing([(REPO, REVISION)], lambda: None)
+    assert world.asked == []
+
+
+def test_the_default_revision_is_named_before_the_files_appear(world, monkeypatch):
+    cache = importlib.import_module("services.hf_cache_repair")
+
+    def interrupted(*_args):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cache, "create_cache_pointer", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        world.ms.fill_missing([(REPO, REVISION)], lambda: None)
+    assert (world.model.parents[2] / "refs" / "main").read_text(encoding="ascii") == REVISION
+
+
 def test_it_waits_for_a_catalogue_install_of_the_same_model(world, monkeypatch):
     world.ms.writing.add(REPO)
 
@@ -183,7 +230,9 @@ def test_the_named_models_are_what_the_engines_download_and_are_listed():
 
 
 def test_a_model_the_user_chose_is_never_replaced(monkeypatch):
+    monkeypatch.setenv("SUPERTONIC3_REVISION", "b" * 40)
     monkeypatch.setenv("OMNIVOICE_MOSS_TTS_V15_MODEL", "me/mine")
     monkeypatch.setenv("OMNIVOICE_VOXCPM_MODEL", "me/mine")
-    moss, _supertonic, voxcpm = _engines()
+    moss, supertonic, voxcpm = _engines()
+    assert supertonic.first_use_models(None) == []
     assert moss.first_use_models(None) == [] == voxcpm.first_use_models(None)
