@@ -945,3 +945,29 @@ def test_subprocess_engine_still_speaks_the_requested_text(tmp_path, monkeypatch
     engine.generate(object.__new__(engine), "Say this.", ref_audio=path, ref_text=ref_text)
 
     assert sent["text"] == "Say this."
+
+
+def test_a_cancelled_ranking_is_not_remembered_as_a_silent_voice(tmp_path, monkeypatch):
+    import tempfile
+
+    from services import asr_backend
+    from services.inference_cancellation import InferenceCancelled
+
+    calls = []
+
+    def transcribe(_path):
+        calls.append(_path)
+        if len(calls) == 2:
+            raise InferenceCancelled("stopped")
+        return "some words that were said"
+
+    monkeypatch.setattr(asr_backend, "transcribe_reference", transcribe)
+    folder = tmp_path / "scratch"
+    folder.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(folder))
+    remembered = []
+    monkeypatch.setattr(_tts(), "_remember_passage", lambda *a, **_k: remembered.append(a))
+    with pytest.raises(InferenceCancelled):
+        _tts()._omnivoice_installed_passage(_wav(tmp_path / "long.wav", 40))
+    assert remembered == []
+    assert list(folder.iterdir()) == []

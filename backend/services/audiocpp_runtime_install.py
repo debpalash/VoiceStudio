@@ -220,11 +220,12 @@ def _install() -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     # A scanner may still hold the probed binary when the context exits; a
     # leftover temp folder must not turn a finished install into an error.
-    with tempfile.TemporaryDirectory(
+    with pinned_download.unfinished_file(
+        target.parent, digest, expected_size, Path(filename).suffix
+    ) as archive, tempfile.TemporaryDirectory(
         prefix="audiocpp-install-", dir=target.parent, ignore_cleanup_errors=True
     ) as temp:
         temp_path = Path(temp)
-        archive = temp_path / filename
         _download(url, archive, digest, expected_size)
         extracted = temp_path / "extracted"
         _extract(archive, extracted)

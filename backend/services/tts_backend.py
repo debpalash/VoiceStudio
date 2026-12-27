@@ -1056,10 +1056,14 @@ def required_reference_transcript(ref_audio, ref_text):
         return ref_text
     if not isinstance(ref_audio, str) or not ref_audio:
         return None
+    from services.inference_cancellation import InferenceCancelled
+
     try:
         from services.asr_backend import transcribe_reference
 
         return transcribe_reference(ref_audio) or None
+    except InferenceCancelled:
+        raise  # a stopped job must not go on to the engine
     except Exception as exc:  # noqa: BLE001 - the engine names the missing transcript
         logger.warning("reference transcript for a cloning engine failed: %s", exc)
         return None
@@ -1392,6 +1396,8 @@ def _omnivoice_installed_passage(ref_audio: str) -> Optional[tuple[str, str]]:
     if len(audio) > window * CLONE_REF_MAX_WINDOWS:
         _remember_passage(ref_audio, _NO_PASSAGE, "")
         return None
+    from services.inference_cancellation import InferenceCancelled
+
     try:
         import soundfile as sf
         from services.asr_backend import transcribe_reference
@@ -1414,6 +1420,14 @@ def _omnivoice_installed_passage(ref_audio: str) -> Optional[tuple[str, str]]:
         try:
             sf.write(path, chunk, sr)
             text = (transcribe_reference(path) or "").strip()
+        except InferenceCancelled:
+            # Not "no words": that would be remembered for this voice.
+            for leftover in filter(None, (path, best_path)):
+                try:
+                    os.remove(leftover)
+                except OSError:
+                    pass  # a leftover temp clip is harmless; the cancel must go on
+            raise
         except Exception:
             logger.warning("window transcription failed")
             text = ""
@@ -1696,11 +1710,15 @@ def _get_clone_prompt(
                 # the same audio again cannot help and costs a full ASR load.
                 recognition_found_nothing = reference_asr == "empty"
             else:
+                from services.inference_cancellation import InferenceCancelled
+
                 try:
                     from services.asr_backend import transcribe_reference
 
                     ref_text = transcribe_reference(ref_audio)
                     recognition_found_nothing = not ref_text
+                except InferenceCancelled:
+                    raise
                 except Exception as e:  # noqa: BLE001 — model fallback remains available
                     logger.warning("reference transcript resolution failed: %s", e)
             if ref_text and unresolved_key is not None:
@@ -2397,6 +2415,49 @@ def prepare_cosyvoice_reference(kw: dict) -> None:
             "; ignoring its whole-clip transcript" if kw.get("ref_text") else "",
         )
         kw["ref_text"] = None
+
+
+#: The GPT-SoVITS server refuses clips under 3 s and over 10 s. A longer clip
+#: is cut a little shorter, to leave room for resampling before it measures.
+_GPTSOVITS_REF_MIN_S = 3.0
+_GPTSOVITS_REF_MAX_S = 10.0
+_GPTSOVITS_REF_CUT_S = 9.5
+#: Its error answers are a line or two of JSON; no more than this is read.
+_GPTSOVITS_REFUSAL_MAX = 64 * 1024
+
+
+def prepare_gptsovits_reference(ref_audio: str, ref_text: Optional[str]) -> tuple[str, str]:
+    """A clip the GPT-SoVITS server accepts, and what is said in it.
+
+    Most saved voices are longer than its 10 s limit. The cut clip gets a
+    transcript of its own from the installed recognizer: with the text of the
+    whole clip the server answers with near-silence. Without a recognizer the
+    text stays empty, which its v1/v2 models accept.
+    """
+    duration = reference_duration_s(ref_audio)
+    if duration is None:
+        return ref_audio, ref_text or ""  # a path only the server can read
+    if duration < _GPTSOVITS_REF_MIN_S:
+        raise TTSInputError(
+            f"GPT-SoVITS needs a voice clip of 3 to 10 seconds, and this one has {duration:.1f}. "
+            "Use a longer recording of the voice.")
+    if duration <= _GPTSOVITS_REF_MAX_S:
+        return ref_audio, ref_text or ""
+    prepared = _prepare_voxcpm_ref(
+        ref_audio, max_s=_GPTSOVITS_REF_CUT_S, label="GPT-SoVITS", prefix="gptsovits_ref_")
+    spoken = reference_duration_s(prepared)
+    if spoken is not None and spoken < _GPTSOVITS_REF_MIN_S:
+        raise TTSInputError(
+            f"GPT-SoVITS needs a voice clip with 3 to 10 seconds of speech, and this one has {spoken:.1f}; "
+            "the rest is silence. Use a longer recording of the voice.")
+    if spoken is not None and spoken > _GPTSOVITS_REF_MAX_S:
+        # Returned as it was: silent all through, or it could not be cut.
+        raise TTSInputError(
+            f"GPT-SoVITS needs a voice clip of 3 to 10 seconds, and this one has {spoken:.1f} "
+            "without speech that could be cut out. Use a clear recording of the voice.")
+    if prepared not in _VOXCPM_CAPPED_REFS:
+        return prepared, ref_text or ""  # only silence was cut
+    return prepared, required_reference_transcript(prepared, None) or ""
 
 
 def _prepare_voxcpm_ref(
@@ -4224,6 +4285,9 @@ class GPTSoVITSBackend(TTSBackend):
     id = "gpt-sovits"
     display_name = "GPT-SoVITS (5 langs, zero-shot, RTF 0.014, MIT)"
     supports_voice_design = False  # api_v2 needs a reference clip for every request
+    # Up to this a clip is sent whole; prepare_gptsovits_reference cuts longer ones.
+    max_ref_seconds = _GPTSOVITS_REF_MAX_S
+    ref_strategy = "head"
     # The api_v2 body carries text/lang/ref/speed only — no quality knobs (#3654).
     supports_num_step = False
     supports_guidance_scale = False
@@ -4304,8 +4368,7 @@ class GPTSoVITSBackend(TTSBackend):
         # (profile or upload) wins; plain TTS falls back to the environment.
         from_request = bool(ref_audio)
         if from_request:
-            clip = ref_audio
-            transcript = ref_text or ""
+            clip, transcript = prepare_gptsovits_reference(ref_audio, ref_text)
             prompt_lang = "auto"  # a profile stores the output language, not the clip's
         else:
             clip = os.environ.get("OMNIVOICE_GPTSOVITS_REF_AUDIO") or None
@@ -4337,6 +4400,9 @@ class GPTSoVITSBackend(TTSBackend):
         if speed != 1.0:
             body["speed_factor"] = float(speed)
 
+        from services.inference_cancellation import raise_if_cancelled
+
+        raise_if_cancelled()  # cutting and transcribing a long clip takes a while
         try:
             with open_trusted_endpoint(
                 self._url,
@@ -4345,13 +4411,28 @@ class GPTSoVITSBackend(TTSBackend):
                 body=json.dumps(body).encode("utf-8"),
                 content_type="application/json",
                 timeout=120,
+                allowed_statuses={400},  # its body says what was wrong
             ) as resp:
-                audio_bytes = resp.read()
+                refused = getattr(resp, "status", 200) == 400
+                audio_bytes = resp.read(_GPTSOVITS_REFUSAL_MAX + 1) if refused else resp.read()
         except Exception as e:
             raise RuntimeError(
                 f"GPT-SoVITS API call failed: {e}. "
                 f"Ensure the server is running at {self._url}"
             )
+        if refused:
+            try:
+                # A longer answer was cut off: no JSON, whatever its start looks like.
+                answer = json.loads(audio_bytes) if len(audio_bytes) <= _GPTSOVITS_REFUSAL_MAX else {}
+                reason = str(answer.get("Exception") or answer.get("message") or "")
+            except (ValueError, AttributeError):
+                reason = ""
+            from core.scrub import scrub_text
+
+            reason = scrub_text(reason)  # it can name files in the user's folders
+            raise RuntimeError(
+                "The GPT-SoVITS server refused the request: "
+                + (" ".join(reason.split())[:300] or "it gave no readable reason; see its own window or log"))
 
         # Parse the WAV response
         import io
