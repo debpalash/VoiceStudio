@@ -213,11 +213,32 @@ def test_an_exported_dictionary_comes_back_whole():
 
 @pytest.mark.parametrize("newline", ["\n", "\r\n"])
 def test_an_older_export_comes_back_whole(newline):
-    """Exports before this change do not name the app that wrote them."""
-    exported = _pls().to_pls(_saved_dictionary(), "en")
-    older = newline.join(line for line in exported.splitlines() if "<meta" not in line) + newline
-    assert "generator" not in older
-    assert _pls().parse_pls(older)["entries"] == _saved_dictionary()
+    """A file as earlier releases wrote it, with spacing the parser tidies."""
+    older = newline.join([
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<lexicon version="1.0" xmlns="{_pls().PLS_NS}" xmlns:vs="{_pls().VS_PLS_NS}"'
+        ' alphabet="ipa" xml:lang="en">',
+        '  <lexeme><grapheme>gif</grapheme><phoneme alphabet="x-cmu">JH  IH1 F</phoneme></lexeme>',
+        "  <lexeme vs:followed-by='\"pipe\"'><grapheme>R&amp;D</grapheme><alias></alias></lexeme>",
+        '  <lexeme vs:followed-by="pipe"><grapheme>lead</grapheme><alias>led</alias></lexeme>',
+        '  <lexeme vs:followed-by="pipe"><grapheme>lead</grapheme><alias>leed</alias></lexeme>',
+        "</lexicon>",
+    ]) + newline
+    readings = [entry["replacement"] for entry in _pls().parse_pls(older)["entries"]]
+    assert readings == ["JH IH1 F", "", "led", "leed"]
+
+
+def test_one_long_reading_shared_by_many_words_stays_small():
+    import tracemalloc
+
+    words = "".join(f"<grapheme>word{i}</grapheme>" for i in range(500))
+    lexicon = f'<lexicon xmlns="{_pls().PLS_NS}" xml:lang="en"><lexeme>{words}<alias>{"a" * 500_000}</alias></lexeme></lexicon>'
+    tracemalloc.start()
+    try:
+        assert len(_pls().parse_pls(lexicon)["entries"]) == 500
+        assert tracemalloc.get_traced_memory()[1] < 30_000_000
+    finally:
+        tracemalloc.stop()
 
 
 def test_another_apps_lexicon_keeps_one_reading_of_each_kind():
