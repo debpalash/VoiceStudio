@@ -46,7 +46,7 @@ def test_verifier_resolves_target_and_detaches_dmg(tmp_path, scenario, target, s
     args = ["bash", "-c", STUBS, "verify", scenario, str(SCRIPT), target]
     if scenario == "rejected":
         args.append("--require-signed")
-    result = subprocess.run(args, cwd=tmp_path, text=True, capture_output=True)
+    result = subprocess.run(args, cwd=tmp_path, encoding="utf-8", capture_output=True)
     assert result.returncode == status, result.stdout
     if scenario == "unsigned":
         assert "RESULT: PASS (report-only)" in result.stdout
@@ -54,4 +54,4 @@ def test_verifier_resolves_target_and_detaches_dmg(tmp_path, scenario, target, s
         assert "RESULT:" not in result.stdout
         assert "checked" not in result.stdout
     if target.endswith(".dmg"):
-        assert (tmp_path / "mount.log").read_text().splitlines() == ["detach /Volumes/Test Image"]
+        assert (tmp_path / "mount.log").read_text(encoding="utf-8").splitlines() == ["detach /Volumes/Test Image"]
