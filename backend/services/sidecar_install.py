@@ -2071,7 +2071,7 @@ def cancel_install(engine_id: str) -> dict:
 
     Finished downloads are kept, so installing again continues from them. A
     repair built beside a working engine is removed, like a failed one, and the
-    engine is left as it was. Too late once the finished install is being saved.
+    engine is left as it was. An install that is already complete is still saved.
     Returns ``{"status": "cancelling"|"not_running", ...}``.
     """
     if get_spec(engine_id) is None:
@@ -2269,7 +2269,10 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             raise _StepError(f"Could not create a separate repair: {_redact(exc)}",
                              "Free space or check the engine directory permissions, then retry.") from exc
         for step_id, fn in step_fns:
-            _check_cancelled(job)
+            # Once everything is in place, stopping would leave a finished
+            # engine that is not selected: save it instead.
+            if step_id != "persist" and not (step_id == "fetch_weights" and not spec.weights_repo_id):
+                _check_cancelled(job)
             step = _job_step(job, step_id)
             step["state"] = "running"
             try:
@@ -2293,8 +2296,8 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                                      "Check the selected package index and retry; the existing engine remains available.")
                 if step_id == "persist":
                     with _jobs_lock:  # from here a cancel is refused: the install counts
-                        _check_cancelled(job)
                         job["_committing"] = True
+                        job["cancelling"] = False
                     with _selection_lock:
                         if os.environ.get(spec.env_var) != expected_env:
                             raise _StepError("The selected engine path changed during repair.",
@@ -3221,6 +3224,7 @@ def _step_verify(spec: SidecarSpec, job: dict) -> None:
     _log(job, f"Verifying `import {spec.probe_module}` inside the venv …")
     (checkout / _PREVIOUS_MARKER).unlink(missing_ok=True)
     _probe_venv_import(spec, checkout)
+    _check_cancelled(job)
     _job_step(job, "verify")["detail"] = f"import {spec.probe_module} OK"
     marker_text = f"{spec.probe_module}\n"
     if spec.install_revision:

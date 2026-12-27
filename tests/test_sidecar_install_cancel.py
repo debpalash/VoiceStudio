@@ -82,11 +82,11 @@ def test_no_second_install_starts_while_the_first_is_stopping(engine, monkeypatc
     engine_id, _ = engine
     inside, release = threading.Event(), threading.Event()
 
-    def verify(*_a):
+    def deps(*_a):
         inside.set()
         release.wait(20)
 
-    monkeypatch.setattr(si, "_step_verify", verify)
+    monkeypatch.setattr(si, "_step_install_deps", deps)
     si.start_install(engine_id)
     assert inside.wait(20)
     si.cancel_install(engine_id)
@@ -127,6 +127,25 @@ def test_a_cancel_is_refused_once_the_finished_install_is_being_saved(engine, mo
     job = _ended(engine_id)
     assert answers == ["not_running"]
     assert (job["state"], job["cancelling"]) == ("succeeded", False)
+
+
+def test_a_complete_install_is_saved_even_if_the_cancel_came_last(engine, monkeypatch):
+    """Otherwise the engine reads as installed but is never selected."""
+    engine_id, persisted = engine
+    monkeypatch.setattr(si, "_step_verify", lambda *_a: si.cancel_install(engine_id))
+    si.start_install(engine_id)
+    job = _ended(engine_id)
+    assert (job["state"], job["cancelling"]) == ("succeeded", False)
+    assert persisted
+
+
+def test_a_cancel_during_the_import_check_leaves_no_finished_marker(monkeypatch, tmp_path):
+    spec, job = si.get_spec("moss-tts-v15"), si._new_job("moss-tts-v15")
+    monkeypatch.setattr(si, "managed_checkout", lambda _s: tmp_path)
+    monkeypatch.setattr(si, "_probe_venv_import", lambda *_a: job["_cancel"].set())
+    with pytest.raises(si._InstallCancelled):
+        REAL_VERIFY(spec, job)
+    assert not (tmp_path / si._INSTALL_COMPLETE_MARKER).exists()
 
 
 def test_cancel_stops_copying_a_working_engine_for_its_repair(tmp_path):
@@ -180,7 +199,14 @@ def test_the_job_stays_cancelling_until_the_program_is_gone(monkeypatch):
 
     monkeypatch.setattr(si, "_kill_tree", stubborn)
     monkeypatch.setattr(si, "_CANCEL_POLL_S", 0.05)
-    threading.Timer(0.3, job["_cancel"].set).start()
+    spawn = si.spawn_owned
+
+    def spawn_then_cancel(*args, **kwargs):
+        proc = spawn(*args, **kwargs)
+        job["_cancel"].set()
+        return proc
+
+    monkeypatch.setattr(si, "spawn_owned", spawn_then_cancel)
     with pytest.raises(si._InstallCancelled):
         si._run_logged(job, [sys.executable, "-c", "import time; time.sleep(60)"], timeout=60)
     assert len(kills) == 3
@@ -254,6 +280,7 @@ def test_a_cancelled_repair_keeps_the_working_engine(engine, monkeypatch, tmp_pa
 
 
 REAL_DEPS = si._step_install_deps
+REAL_VERIFY = si._step_verify
 
 
 def test_cancel_route(engine):
