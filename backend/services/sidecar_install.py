@@ -94,7 +94,7 @@ _SOURCE_IDLE_S = 30
 _SOURCE_MIN_BYTES_PER_S = 20 * 1024
 # The largest engine archive is 33 MB: a server that sends this much is not sending it.
 _SOURCE_MAX_BYTES = 300 * 1024 * 1024
-_UV_VENV_TIMEOUT_S = 300
+_UV_VENV_TIMEOUT_S = 1800  # may download Python (~30 MB) first
 _UV_PIP_INSTALL_TIMEOUT_S = 3600
 _IMPORT_PROBE_TIMEOUT_S = 120
 
@@ -107,6 +107,8 @@ _IMPORT_PROBE_TIMEOUT_S = 120
 # once. Module-level so tests can shorten them.
 _UV_STALL_WINDOW_S = 120.0
 _UV_STALL_MIN_BYTES_PER_S = 50 * 1024
+# Once every source was tried: a line this slow still finishes, a dead one does not.
+_UV_PATIENT_MIN_BYTES_PER_S = 1024
 _UV_STALL_POLL_S = 5.0
 # `_run_logged` return code for a run the stall guard killed.
 _RC_STALLED = -2
@@ -2824,9 +2826,16 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     try:
         rc = _run_uv_install(job, argv, env)
     except _StepError:  # stalled twice
-        if not _install_locked_packages(spec, job, py, env):
+        if _install_locked_packages(spec, job, py, env):
+            rc = 0
+        elif (job.get("_last_run_stall") or {}).get("bytes"):
+            _log(job, "The connection is very slow but working; continuing without a minimum speed …")
+            rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
+                             stall_watch=_UvStallWatch(_uv_cache_dir(env), patient=True))
+            if rc == _RC_STALLED:
+                raise
+        else:
             raise
-        rc = 0
     if rc > 0 and _packages_unreachable(job.get("_last_run_output") or ()):
         if _install_locked_packages(spec, job, py, env):
             rc = 0
@@ -3464,7 +3473,9 @@ class _UvStallWatch:
 
     Progress is any new output line, or growth of this run's own in-flight
     files of at least ``_UV_STALL_MIN_BYTES_PER_S`` over
-    ``_UV_STALL_WINDOW_S``. Only judged while uv has announced a download it
+    ``_UV_STALL_WINDOW_S`` (``_UV_PATIENT_MIN_BYTES_PER_S`` when patient).
+    Measured growth also renews the step timeout, so a large download may take
+    as long as it needs. Only judged while uv has announced a download it
     has not finished, and only while one of the cache's in-flight entries is
     observably this run's (a file in it is open by the uv process tree).
     Without such an entry — no cache directory, uv's unnamed buffered-fallback
@@ -3474,6 +3485,7 @@ class _UvStallWatch:
     never counts as this run's progress."""
 
     cache_dir: Optional[Path]
+    patient: bool = False
     downloading: dict = field(default_factory=dict)
     last_line: float = field(default_factory=time.monotonic)
     # The drain thread writes `downloading` while the waiting thread reads it.
@@ -3595,8 +3607,13 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
             # Nothing in flight is observably this run's: never kill blind.
             window_start, window_growth = now, {}
             continue
-        if sum(window_growth.get(name, 0) for name in owned) >= _UV_STALL_MIN_BYTES_PER_S * elapsed:
+        received = sum(window_growth.get(name, 0) for name in owned)
+        floor = _UV_PATIENT_MIN_BYTES_PER_S if stall_watch.patient else _UV_STALL_MIN_BYTES_PER_S
+        if received >= floor * elapsed:
             window_start, window_growth = now, {}
+            # uv cannot resume a file: ending a slow download that moves would
+            # start it over on every attempt and never finish.
+            deadline = now + timeout
             continue
         # Output may have resumed while this poll measured the cache (#4714
         # review): re-judge under the watch's lock right before killing. The
@@ -3606,7 +3623,7 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
             continue
         _kill_tree(proc)
         packages = stall_watch.stalled_packages()
-        job["_last_run_stall"] = {"packages": packages, "seconds": int(elapsed)}
+        job["_last_run_stall"] = {"packages": packages, "seconds": int(elapsed), "bytes": received}
         _log(job, f"download stalled: no progress on {', '.join(packages)} for "
                   f"{elapsed:.0f}s — killed")
         drain.join(5.0)

@@ -69,13 +69,15 @@ def install(monkeypatch, tmp_path):
     for key in (*si._UV_INDEX_ENV_VARS, "UV_OFFLINE"):
         monkeypatch.delenv(key, raising=False)
 
-    def run(outcome, engine="supertonic3"):
+    def run(outcome, engine="supertonic3", received=0):
         calls = []
 
         def fake(job, argv, *, timeout, env=None, stall_watch=None):
             calls.append(argv)
             rc, output = outcome(argv)
             job["_last_run_output"] = deque([output])
+            if rc == si._RC_STALLED:
+                job["_last_run_stall"] = {"packages": ["x"], "seconds": 120, "bytes": received}
             return rc
 
         monkeypatch.setattr(si, "_run_logged", fake)
@@ -106,6 +108,32 @@ def test_a_firewall_that_refuses_the_files_falls_back(install, answer):
 def test_a_stalled_pypi_falls_back_too(install):
     assert "--require-hashes" in install(
         lambda argv: (0, "") if "--require-hashes" in argv else (si._RC_STALLED, ""))[-1]
+
+
+def _run_on_a_line_that_receives(install, monkeypatch, received):
+    """Every source is under the floor; only a patient run can finish."""
+    watches = []
+
+    class Watch(si._UvStallWatch):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            watches.append(self)
+
+    monkeypatch.setattr(si, "_UvStallWatch", Watch)
+    try:
+        return install(lambda _argv: (0, "") if watches[-1].patient else (si._RC_STALLED, ""), received=received)
+    finally:
+        assert [watch.patient for watch in watches[:3]] == [False] * 3  # both tries and the mirror
+
+
+def test_a_slow_line_finishes_once_every_source_was_tried(install, monkeypatch):
+    calls = _run_on_a_line_that_receives(install, monkeypatch, 4096)
+    assert len(calls) == 4 and calls[3] == calls[0]
+
+
+def test_a_dead_line_still_fails(install, monkeypatch):
+    with pytest.raises(si._StepError, match="stalled twice"):
+        _run_on_a_line_that_receives(install, monkeypatch, 0)
 
 
 def test_a_working_pypi_never_uses_the_list(install):
