@@ -71,6 +71,10 @@ scripts/verify-macos-signing.sh ~/Downloads/VoiceStudio-*.dmg
 scripts/verify-macos-signing.sh "VoiceStudio.app" --require-signed
 ```
 
+On macOS, an invalid target or a disk image without an app exits with code 2
+even in report-only mode. The script mounts the image read-only and attempts
+to detach it on exit, including when verification fails.
+
 `xcrun notarytool history` runs when credentials are present in the environment
 (`NOTARYTOOL_KEYCHAIN_PROFILE`, or `APPLE_API_KEY` + `APPLE_API_KEY_ID` +
 `APPLE_API_ISSUER`); otherwise it is skipped with a note.
