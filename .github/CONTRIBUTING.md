@@ -727,7 +727,10 @@ test-only PR. Docker Hub overview edits still publish through the small
     2026-12-27); a shallow git clone is the last resort. A uv-managed Python from
     `astral-sh/python-build-standalone` GitHub Releases (or the regional mirror)
     when the engine needs a version that is not installed; its Python packages
-    from PyPI or the user's chosen mirror; the host's PyTorch build from
+    from PyPI or the user's chosen mirror, and only when that fails and the
+    user set no other index, the engine's hash-pinned list from
+    mirrors.aliyun.com (`backend/services/engine_package_locks.py`,
+    owner-requested 2026-12-27); the host's PyTorch build from
     `download.pytorch.org` (`cu128` or `cpu`; on Linux AMD hosts, engines with
     ROCm support use the ROCm index that publishes their Torch version, which a
     user-set `OMNIVOICE_TORCH_INDEX` replaces), where uv may also resolve other
@@ -736,7 +739,9 @@ test-only PR. Docker Hub overview edits still publish through the small
     (`backend/services/sidecar_install.py`). Engines that skip that step
     download weights on first use, under the Hugging Face model downloads above. Torch is pinned
     to an exact version; other packages follow the engine's own requirements
-    (exact, ranged or unpinned). Nothing is hash-pinned. Checking whether an
+    (exact, ranged or unpinned). Only the source archives and the mirror lists
+    are hash-pinned; rewrite the lists with `scripts/lock_engine_packages.py`
+    after changing an engine's packages. Checking whether an
     engine is installed downloads nothing.
   - **Galleries the user opens or enables:** the community gallery manifest
     from jsDelivr plus its GitHub-hosted previews

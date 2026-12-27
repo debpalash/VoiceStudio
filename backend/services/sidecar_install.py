@@ -1707,6 +1707,13 @@ _NETWORK_REMEDIATION = (
 )
 
 
+def _packages_unreachable(lines: Iterable[str]) -> bool:
+    """Whether uv failed because the package servers are down or blocked here."""
+    # A firewall's own answer; trying the same server again would not help.
+    blocked = any(m in _flat_output(lines) for m in ("403 forbidden", "451 unavailable"))
+    return blocked or _transient_cause(lines) == "network"
+
+
 def _transient_cause(lines: Iterable[str]) -> Optional[str]:
     """``"network"``, ``"file-lock"`` or None for a failed step's own output."""
     text = _flat_output(lines)
@@ -2814,7 +2821,15 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     job.pop("_last_run_output", None)
     argv = [uv, "pip", "install", "--python", str(py), *target]
     env = uv_subprocess_env(Path(get_engines_dir(DATA_DIR)))
-    rc = _run_uv_install(job, argv, env)
+    try:
+        rc = _run_uv_install(job, argv, env)
+    except _StepError:  # stalled twice
+        if not _install_locked_packages(spec, job, py, env):
+            raise
+        rc = 0
+    if rc > 0 and _packages_unreachable(job.get("_last_run_output") or ()):
+        if _install_locked_packages(spec, job, py, env):
+            rc = 0
     if rc != 0:
         if _output_shows_disk_full(job.get("_last_run_output") or ()):
             raise _StepError(f"uv pip install failed (exit {rc}): no space left on device.",
@@ -2861,6 +2876,51 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     # In an environment the user linked in, only the file this install wrote.
     make_pth_files_ascii(checkout / ".venv", naming=None if _owns_venv(checkout) else checkout)
     _job_step(job, "install_deps")["detail"] = "dependencies installed"
+
+
+def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[str, str]") -> bool:
+    """Install the engine's hash-pinned list from a mirror after PyPI failed.
+
+    Never where the user chose the package source, and not for an engine that
+    needs ROCm PyTorch, which the mirror does not carry. False when there is no
+    list for this host or it failed too; the original error is then the one to
+    report.
+    """
+    from services.engine_package_locks import PYPI_MIRROR, mirror_install_steps
+
+    # This same mirror, set by the user, does not carry PyTorch's builds on its own.
+    chosen = {env.get(key, "").strip().rstrip("/") for key in _UV_INDEX_ENV_VARS} - {""}
+    if chosen - {PYPI_MIRROR.rstrip("/")} or env.get("UV_OFFLINE", "").strip():
+        return False
+    if _spec_rocm_torch_args(spec) is not None:
+        return False
+    if not _owns_venv(managed_checkout(spec)):
+        return False  # a linked environment may serve other programs; its versions stay
+    steps = mirror_install_steps(spec, _host_machine(), _host_family() == "cuda", managed_checkout(spec))
+    if steps is None:
+        return False
+    # An older environment that is still supported (IndexTTS on 3.10) has no list.
+    listed = replace(spec, compatible_python=(spec.venv_args[spec.venv_args.index("--python") + 1],))
+    try:
+        if not _existing_venv_compatible(listed, py):
+            _log(job, "This older environment uses another Python version than the checked package list.")
+            return False
+    except _StepError:
+        return False
+    failed = {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
+    _log(job, "PyPI cannot be reached; installing the same engine from checked files on mirrors.aliyun.com …")
+    rc = 0
+    for args in steps:
+        argv = [_locate_uv(), "pip", "install", "--python", str(py), *args]
+        rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
+                         stall_watch=_UvStallWatch(_uv_cache_dir(env)))
+        if rc != 0:
+            break
+    if rc == 0:
+        return True
+    _log(job, f"The mirror could not provide the packages either (exit {rc}).")
+    job.update(failed)
+    return False
 
 
 def _index_hosts(argv: list[str], env: "dict[str, str]") -> list[str]:
