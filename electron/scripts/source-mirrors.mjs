@@ -152,6 +152,8 @@ export async function syncFromMirrors({
   try {
     const project = readFileSync(resolve(root, 'pyproject.toml'), 'utf8');
     writeFileSync(join(copy, 'pyproject.toml'), mirrorLock(project, hosts));
+    // The later steps run in the checkout and must find the Python it asks for.
+    cpSync(resolve(root, '.python-version'), join(copy, '.python-version'));
     cpSync(resolve(root, 'vendor/wheels'), join(copy, 'vendor/wheels'), { recursive: true });
     writeFileSync(join(copy, 'uv.lock'), mirrorLock(lock, hosts));
     const venv = resolve(root, env.UV_PROJECT_ENVIRONMENT || '.venv');

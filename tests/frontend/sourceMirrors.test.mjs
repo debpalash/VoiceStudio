@@ -120,6 +120,10 @@ test("the locked files come from the mirrors and uv.lock stays as it is", async 
       const copy = args[args.indexOf("--project") + 1];
       if (args[0] === "lock") {
         assert.deepEqual(args.slice(0, 2), ["lock", "--check"]);
+        assert.equal(
+          readFileSync(join(copy, ".python-version"), "utf8"),
+          readFileSync(join(root, ".python-version"), "utf8"),
+        );
         assert.match(
           readFileSync(join(copy, "pyproject.toml"), "utf8"),
           /kittentts @ https:\/\/gh-proxy\.com\/https:\/\/github\.com/,
