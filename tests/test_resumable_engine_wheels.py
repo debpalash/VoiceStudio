@@ -204,7 +204,7 @@ def test_a_cancel_keeps_finished_packages_and_drops_the_unfinished_one(si, serve
             def progress(_share):
                 jobs[0]["_cancel"].set()
         fetched.append(wheel.filename)
-        real(wheel, folder, checkpoint, progress)
+        return real(wheel, folder, checkpoint, progress)
 
     monkeypatch.setattr(rw, "fetch", fetch)
     with pytest.raises(si._InstallCancelled):
@@ -347,7 +347,7 @@ def test_only_files_checked_in_this_run_are_offered(si, serve, tmp_path, monkeyp
     monkeypatch.setattr(si, "_run_logged", run)
     rc, job, _python = _install(si, index, tmp_path, "bigpkg", UV_FIND_LINKS=str(tmp_path))
     assert rc == 0, "\n".join(job["log"])
-    assert offered == [str(tmp_path), str(folder / digest[:16])]
+    assert offered == [str(tmp_path), (folder / digest[:16]).resolve().as_uri()]
     assert hashlib.sha256((folder / digest[:16] / "bigpkg-1.0-py3-none-any.whl").read_bytes()).hexdigest() == digest
 
 
@@ -367,3 +367,40 @@ def test_a_folder_that_cannot_be_made_leaves_the_install_to_uv(si, serve, tmp_pa
     assert rc > 0
     assert any("could not be fetched either" in line for line in job["log"])
     assert any("retrying once" in line for line in job["log"])
+
+
+def test_a_folder_name_with_a_comma_and_a_space_works(si, serve, tmp_path, monkeypatch):
+    monkeypatch.setattr(si, "get_engines_dir", lambda _data: str(tmp_path / "my, engines"))
+    index = serve({"bigpkg": _wheel("bigpkg", 6_000_000)})
+    rc, job, _python = _install(si, index, tmp_path, "bigpkg")
+    assert rc == 0, "\n".join(job["log"])
+
+
+def test_a_full_disk_ends_the_install_without_trying_other_sources(si, monkeypatch, tmp_path):
+    import errno
+
+    spec = si.get_spec("supertonic3")
+    rw = importlib.import_module("services.resumable_wheels")
+
+    def run(job, argv, *, stall_watch=None, **_kwargs):
+        job["_last_run_output"] = ["error decoding response body"]
+        job["_last_run_pending"] = {"torch": "2GiB"}
+        if "--dry-run" in argv:
+            stall_watch.observe(" + torch==2.0")
+            return 0
+        return 1
+
+    def full(*_args):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(si, "_run_logged", run)
+    monkeypatch.setattr(si, "_locate_uv", lambda: "uv")
+    monkeypatch.setattr(si, "_python_version", lambda _py: (3, 11))
+    monkeypatch.setattr(si, "disk_free_bytes", lambda _p: 10**12)
+    monkeypatch.setattr(rw, "find_wheel", lambda *_a: rw.Wheel("https://a.test/t.whl", "t.whl", "1" * 64, 9))
+    monkeypatch.setattr(rw, "fetch", full)
+    for other in ("_install_locked_packages", "_install_from_slow_source"):
+        monkeypatch.setattr(si, other, lambda *_a: pytest.fail("tried another source"))
+    si.managed_checkout(spec).mkdir(parents=True)
+    with pytest.raises(si._StepError, match="no space left"):
+        si._install_deps(spec, si._new_job("supertonic3"))

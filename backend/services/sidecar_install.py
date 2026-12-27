@@ -1602,6 +1602,10 @@ class _StepError(Exception):
         self.remediation = remediation
 
 
+class _DiskFull(_StepError):
+    """No other source is tried after this: each would write more."""
+
+
 class _InstallCancelled(BaseException):
     """The user stopped the install. Not an ``Exception``: no retry, fallback
     source or error report may treat it as a failure to recover from."""
@@ -2901,6 +2905,8 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     stalled: Optional[_StepError] = None
     try:
         rc = _run_uv_install(job, argv, env)
+    except _DiskFull:
+        raise
     except _StepError as exc:  # stalled twice
         rc, stalled = _RC_STALLED, exc
     if stalled or (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
@@ -3229,16 +3235,16 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
 
             try:
                 folder.mkdir(parents=True, exist_ok=True)
-                ready.append(str(resumable_wheels.fetch(wheel, folder, lambda: _check_cancelled(job), progress)))
+                found = resumable_wheels.fetch(wheel, folder, lambda: _check_cancelled(job), progress)
+                ready.append(found.resolve().as_uri())  # uv splits a plain path at commas
                 fetched = True
             except (OSError, RuntimeError, ValueError, http.client.HTTPException) as exc:
                 if pinned_download.disk_is_full(exc):
-                    raise _StepError("Fetching packages failed: no space left on device.",
-                                     _DISK_FULL_REMEDIATION) from exc
+                    raise _DiskFull("Fetching packages failed: no space left on device.",
+                                    _DISK_FULL_REMEDIATION) from exc
                 _log(job, f"{name}: could not be fetched either ({_redact(exc)}).")
         if not fetched:
             break
-        # As arguments: the variable splits its value at commas, also inside a path.
         links = [*filter(None, map(str.strip, env.get("UV_FIND_LINKS", "").split(","))), *ready]
         rc = _run_logged(job, [*argv, *(part for link in links for part in ("--find-links", link))],
                          timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
