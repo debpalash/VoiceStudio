@@ -31,8 +31,9 @@ supported content digest: Git blob SHA-1 for 40-character ETags (including the
 Git object header), or SHA-256 for 64-character LFS ETags. A checksum mismatch
 leaves any previously installed destination untouched and invalidates the
 completed-range manifest, so a later retry fetches all ranges again rather than
-trusting the rejected bytes. Ordinary connection failures and cancellation keep
-valid completed ranges for resume; cancellation is checked during verification
+trusting the rejected bytes. Ordinary connection failures keep valid
+completed ranges for resume (cancelling an install removes them, see
+[below](#cancelling-a-download)); cancellation is checked during verification
 and before publication too. A checksum mismatch stops the install with a failure
 instead of switching to an unverified plain transfer; retrying the install can
 fetch the rejected ranges again. Other non-transient failures or the final attempt disable acceleration

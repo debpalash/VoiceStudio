@@ -110,14 +110,14 @@
     }
   },
   {
-    "diagnostic": "moonshine package not installed",
-    "key": "asrSetupPackageInstall",
+    "diagnostic": "transformers not installed",
+    "key": "asrSetupRepairBundled",
     "engine": {
       "id": "moonshine",
       "display_name": "moonshine",
       "available": false,
       "reason": "This engine's package isn't installed yet. Install it from Settings → Models.",
-      "install_hint": "uv pip install moonshine-onnx  (or moonshine-voice; edge/CPU-optimized ASR)"
+      "install_hint": "Included with VoiceStudio; install a Moonshine model from the Model Catalogue (small, English, CPU)."
     }
   },
   {

@@ -323,7 +323,8 @@ def _reusable_partial_bytes(
                   for s in filter_repo_objects(
                       listing.siblings or [], allow_patterns=allow_patterns, key=lambda s: s.rfilename)}
         for name in partials:
-            if name in wanted:
+            # Beside its finished blob a partial is stale: that file is not fetched again.
+            if name in wanted and not os.path.exists(os.path.join(blobs, name[: -len(".part")])):
                 info = os.stat(os.path.join(blobs, name))
                 blocks = getattr(info, "st_blocks", None)
                 total += info.st_size if blocks is None else min(info.st_size, blocks * 512)
@@ -1094,6 +1095,10 @@ async def install_model(req: InstallModelRequest):
                                 revision=dl_kwargs["revision"],
                                 allow_patterns=allow_patterns,
                             )
+                            if allow_patterns and not shares_repo(model_spec):
+                                # It returns only with every wanted file whole: what is
+                                # left belongs to formats an earlier version fetched too.
+                                _discard_segmented_leftovers(hub_repo)
                         except (_InstallCancelled, DownloadIntegrityError, UnsafeURLError):
                             raise
                         except Exception as _seg_err:
@@ -1132,10 +1137,6 @@ async def install_model(req: InstallModelRequest):
                                 download_aggregator.reset_bytes(
                                     hub_repo, _dropped, 0, target=target or "local")
                         _snapshot_path = snapshot_download(**dl_kwargs)  # nosec B615 -- immutable revision_for pin
-                    if allow_patterns and not shares_repo(model_spec):
-                        # Every wanted file is there: what is left belongs to
-                        # formats an earlier version downloaded too.
-                        _discard_segmented_leftovers(hub_repo)
                     # snapshot_download can return an existing incomplete snapshot
                     # (e.g. after a metadata timeout), so verify before clearing.
                     if settle_install_pending(

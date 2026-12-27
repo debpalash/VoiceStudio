@@ -23,7 +23,7 @@ const engine = (id: string, hint: string | null = 'Authored server setup hint') 
 it.each([
   ['whisperx', 'pip install whisperx'],
   ['faster-whisper', 'pip install faster-whisper'],
-  ['moonshine', 'uv pip install moonshine-onnx'],
+  ['moonshine', 'VoiceStudio'],
   ['funasr', 'pip install funasr'],
   ['sherpa-onnx-asr', 'uv add sherpa-onnx'],
   ['mlx-whisper', 'pip install mlx-whisper'],

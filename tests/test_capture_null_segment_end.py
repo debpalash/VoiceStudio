@@ -105,8 +105,6 @@ def test_duration_comes_from_the_timed_segments(monkeypatch):
 @pytest.mark.parametrize("mode", ["fast", "accurate"])
 @pytest.mark.parametrize("engine", ["sherpa", "moonshine"])
 def test_clip_duration_segments_are_not_recognition_timestamps(monkeypatch, mode, engine):
-    import sys
-    from types import SimpleNamespace
     from services import asr_backend as asr
 
     if engine == "sherpa":
@@ -116,11 +114,10 @@ def test_clip_duration_segments_are_not_recognition_timestamps(monkeypatch, mode
             def transcribe(self, _path, **_kwargs):
                 return asr._sherpa_result("the meeting is at three", [0] * 16000, 16000)
     else:
-        monkeypatch.setitem(sys.modules, "moonshine_onnx", SimpleNamespace(
-            transcribe=lambda *_a, **_k: "the meeting is at three",
-        ))
-        import soundfile
-        monkeypatch.setattr(soundfile, "info", lambda _path: SimpleNamespace(duration=1.0))
+        import numpy as np
+
+        monkeypatch.setattr(asr, "_load_audio_16k_mono_f32", lambda _path: (np.full(16000, 0.1, "float32"), 16000))
+        monkeypatch.setattr(asr.MoonshineASRBackend, "_load", lambda self: lambda _samples: "the meeting is at three")
         Backend = asr.MoonshineASRBackend
 
     response = _post(_client(monkeypatch, Backend), mode=mode)

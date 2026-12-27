@@ -7,7 +7,6 @@ export const GENERIC_ENGINE_UNAVAILABLE =
 const packageCommands = new Map([
   ['whisperx', 'pip install whisperx'],
   ['faster-whisper', 'pip install faster-whisper'],
-  ['moonshine', 'uv pip install moonshine-onnx'],
   ['funasr', 'pip install funasr'],
   ['sherpa-onnx-asr', 'uv add sherpa-onnx'],
 ]);
@@ -16,7 +15,12 @@ const appleCommands = new Map([
   ['parakeet-mlx', 'uv add parakeet-mlx'],
 ]);
 
-const bundledEngines = new Set(['openai-compat-asr', 'pytorch-whisper', 'faster-whisper-isolated']);
+const bundledEngines = new Set([
+  'openai-compat-asr',
+  'pytorch-whisper',
+  'faster-whisper-isolated',
+  'moonshine',
+]);
 const otherKnownEngines = new Set(['nemo-parakeet', 'whisper-cpp']);
 
 /** Localize known authored ASR guidance; older/custom engines keep their hint. */
@@ -47,6 +51,8 @@ export function asrSetupHint(engine: EngineBackend, t: TFunction) {
   switch (engine.id) {
     case 'pytorch-whisper':
       return t('engines.asrSetupBundled');
+    case 'moonshine':
+      return t('engines.asrSetupMoonshine');
     case 'whisper-cpp':
       return t('engines.asrSetupWhisperCpp', {
         binary: 'whisper-cli',

@@ -348,6 +348,27 @@ def test_a_full_disk_credits_no_leftover_of_a_file_no_longer_downloaded(install,
     assert asked == [len(CONTENT)]
 
 
+def test_a_full_disk_credits_no_leftover_beside_its_finished_file(install, monkeypatch):
+    install.blobs.mkdir(parents=True)
+    (install.blobs / ETAG).write_bytes(CONTENT)
+    (install.blobs / f"{ETAG}.part").write_bytes(CONTENT)
+    asked: list[int] = []
+    monkeypatch.setattr(install.module, "disk_space_error", lambda needed: asked.append(needed) or "not enough space")
+    install.run()
+    assert asked == [len(CONTENT)]
+
+
+def test_a_plain_download_leaves_partials_until_the_install_is_verified(install, monkeypatch):
+    """It can return an unfinished snapshot; the partial is then still needed."""
+    _only_needs(monkeypatch, "model.safetensors")
+    monkeypatch.setattr(install.module, "_segmented_enabled", lambda: False)
+    install.blobs.mkdir(parents=True)
+    partial = install.blobs / f"{ETAG}.part"
+    partial.write_bytes(CONTENT[:100])
+    install.run()
+    assert install.plain and partial.exists()
+
+
 @pytest.mark.parametrize("shared", [False, True])
 def test_leftovers_of_files_no_longer_downloaded_go_after_the_install(install, monkeypatch, shared):
     """They would take gigabytes and keep the finished model looking unfinished;

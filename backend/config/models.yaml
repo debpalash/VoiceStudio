@@ -231,18 +231,18 @@ models:
     note: "The Parakeet tier for Apple Silicon: 25 European languages, TDT word timestamps, ~2 GB unified memory, dictation-grade speed on the GPU via parakeet-mlx. Installing it makes dictation/capture prefer it automatically when your system language is one of the 25 covered (European) languages — other languages (CJK, Arabic, …) keep the multilingual Whisper engine so dictation coverage never regresses."
 
   - repo_id: "UsefulSensors/moonshine-base"
-    label: "Moonshine base (edge-optimized, 61M, ONNX)"
+    label: "Moonshine base (edge-optimized, 61M)"
     role: ASR
     engines: [moonshine]
     size_gb: 0.25
-    note: "Variable-length processing, sub-200ms latency. Great for CPU/edge. Requires moonshine-onnx."
+    note: "Variable-length processing, English only. Great for CPU/edge. Needs no extra package."
 
   - repo_id: "UsefulSensors/moonshine-tiny"
-    label: "Moonshine tiny (edge-optimized, 27M, ONNX)"
+    label: "Moonshine tiny (edge-optimized, 27M)"
     role: ASR
     engines: [moonshine]
     size_gb: 0.11
-    note: "Smallest/fastest Moonshine, sub-200ms latency. Lower accuracy than base. Requires moonshine-onnx."
+    note: "Smallest/fastest Moonshine, English only. Lower accuracy than base. Needs no extra package."
 
   # Native dictation. Download only the pinned speech artifact for each model.
   - repo_id: "handy-computer/parakeet-tdt-0.6b-v3-gguf"
