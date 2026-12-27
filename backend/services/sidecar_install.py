@@ -46,6 +46,7 @@ layout resolved per-OS (``Scripts/python.exe`` vs ``bin/python``).
 from __future__ import annotations
 
 import hashlib
+import http.client
 import itertools
 import json
 import logging
@@ -63,7 +64,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Callable, Iterable, NamedTuple, Optional
+from typing import Any, Callable, Iterable, NamedTuple, Optional
 
 from core.config import DATA_DIR, get_engines_dir
 from core.contained_subprocess import OwnedPopen, WindowsJobPopen, spawn_owned
@@ -2903,11 +2904,17 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     except _StepError as exc:  # stalled twice
         rc, stalled = _RC_STALLED, exc
     if stalled or (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
-        settled = 0 if _install_locked_packages(spec, job, py, env) else _install_from_slow_source(job)
+        settled = 0 if _install_locked_packages(spec, job, py, env) else None
+        if settled is None and stalled:
+            settled = _install_with_fetched_wheels(job, argv, env)
+        if settled is None:
+            settled = _install_from_slow_source(job)
         if settled is not None:
             rc, stalled = settled, None
     if stalled:
         raise stalled
+    if rc == 0:
+        shutil.rmtree(managed_root(spec) / ".fetched-wheels", ignore_errors=True)
     if rc != 0:
         if _output_shows_disk_full(job.get("_last_run_output") or ()):
             raise _StepError(f"uv pip install failed (exit {rc}): no space left on device.",
@@ -3134,12 +3141,122 @@ def _run_uv_install(job: dict, argv: list[str], env: "dict[str, str]") -> int:
     if not cause or _output_shows_disk_full(output) or _output_shows_missing_compiler(output):
         return rc
     mirror = _user_index_mirror(env) if cause == "network" else None
+    if cause == "network" and not mirror:
+        # The same command again would start every unfinished file over.
+        settled = _install_with_fetched_wheels(job, argv, env)
+        if settled is not None:
+            return settled
     if mirror:
         env = _env_without_host(env, mirror)
     _log(job, f"uv pip install hit a temporary {cause} error; retrying once"
               f"{f' from PyPI instead of {mirror}' if mirror else ''} …")
     _pause(job, _RETRY_DELAY_S)
     return _run_uv_install_with_stall_retry(job, argv, env)
+
+
+def _unfinished_packages(lines: Iterable[str]) -> list[str]:
+    """The packages uv announced and did not finish, in its own spelling."""
+    watch = _UvStallWatch(None)
+    for line in lines:
+        watch.observe(line)
+    return list(watch.downloading)
+
+
+def _index_urls(argv: list[str], env: "dict[str, str]") -> list[str]:
+    """The package indexes *argv* under *env* uses, in uv's priority order."""
+    from services.resumable_wheels import PYPI
+
+    extra: list[str] = []
+    default: Optional[str] = None
+    for flag, value in zip(argv, argv[1:]):
+        if flag in ("--extra-index-url", "--index"):
+            extra.append(value)
+        elif flag in ("--index-url", "--default-index", "-i"):
+            default = value
+    for key in ("UV_INDEX", "UV_EXTRA_INDEX_URL"):
+        extra.extend(env.get(key, "").split())
+    if default is None:
+        default = (env.get("UV_DEFAULT_INDEX") or env.get("UV_INDEX_URL") or PYPI).strip()
+    return [re.sub(r"^[A-Za-z0-9_-]+=(?=https?://)", "", url) for url in (*extra, default)]
+
+
+def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str]") -> Optional[int]:
+    """Finish an install whose big files keep breaking off (uv cannot resume one).
+
+    Fetches what was in flight with resume, then runs *argv* again with those
+    files at hand, for as long as each round brings another package. Returns the
+    exit code that settled it, or None (with the first failure restored) when
+    this could not help.
+    """
+    from services import pinned_download, resumable_wheels
+
+    failed = _first_failure(job)
+    folder = Path(get_engines_dir(DATA_DIR)) / job["engine_id"] / ".fetched-wheels"
+    versions: dict = {}
+    python: Optional[tuple[int, int]] = None
+    tried: set[str] = set()
+    rc: Optional[int] = None
+    while True:
+        names = [n for n in _unfinished_packages(job.get("_last_run_output") or ()) if n not in tried]
+        if not names or env.get("UV_OFFLINE", "").strip():
+            break
+        if not versions:
+            _log(job, "The connection breaks off before a large package is complete; fetching it in resumable parts …")
+            python = _python_version(argv[argv.index("--python") + 1]) if "--python" in argv else None
+            resolved = _ResolvedVersions(None)
+            if python is None or _run_logged(job, [*argv, "--dry-run"], timeout=600, env=env,
+                                             stall_watch=resolved) != 0:
+                break
+            versions = resolved.versions
+        fetched = False
+        for name in names:
+            tried.add(name)
+            version = versions.get(name.lower())
+            wheel = version and resumable_wheels.find_wheel(
+                name, version, resumable_wheels.index_order(_index_urls(argv, env), version), python)
+            if not wheel:
+                _log(job, f"{name}: no resumable copy found; leaving it to uv.")
+                continue
+            folder.mkdir(parents=True, exist_ok=True)
+            if disk_free_bytes(folder) < 2 * wheel.size + _GIB:
+                _log(job, f"{name}: not enough free space to fetch it separately.")
+                continue
+            shown = [-1]
+
+            def progress(share: float, name: str = name, wheel: Any = wheel, shown: list = shown) -> None:
+                if int(share * 20) > shown[0]:
+                    shown[0] = int(share * 20)
+                    _log(job, f"{name}: {shown[0] * 5}% of {wheel.size / 1024 ** 2:.0f} MB")
+
+            try:
+                resumable_wheels.fetch(wheel, folder, lambda: _check_cancelled(job), progress)
+                fetched = True
+            except (OSError, RuntimeError, ValueError, http.client.HTTPException) as exc:
+                if pinned_download.disk_is_full(exc):
+                    raise _StepError("Fetching packages failed: no space left on device.",
+                                     _DISK_FULL_REMEDIATION) from exc
+                _log(job, f"{name}: could not be fetched either ({_redact(exc)}).")
+        if not fetched:
+            break
+        links = [env.get("UV_FIND_LINKS", "").strip(), str(folder)]
+        rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S,
+                         env={**env, "UV_FIND_LINKS": ",".join(filter(None, links))},
+                         stall_watch=_UvStallWatch(_uv_cache_dir(env)))
+        if rc == 0:
+            return 0
+        if rc != _RC_STALLED and not (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
+            return rc
+    job.update(failed)
+    return None
+
+
+def _python_version(py: str) -> Optional[tuple[int, int]]:
+    try:
+        out = subprocess.run([py, "-I", "-c", "import sys; print(*sys.version_info[:2])"], capture_output=True,
+                             text=True, errors="replace", timeout=15).stdout.split()
+        return int(out[0]), int(out[1])
+    except (OSError, subprocess.TimeoutExpired, ValueError, IndexError):
+        return None
 
 
 def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str, str]") -> int:
@@ -3700,6 +3817,17 @@ class _UvStallWatch:
     def stalled_packages(self) -> list[str]:
         with self.lock:
             return [f"{name} ({size})" if size else name for name, size in self.downloading.items()]
+
+
+@dataclass
+class _ResolvedVersions(_UvStallWatch):
+    """Reads ``+ name==version`` from a uv dry run instead of watching it."""
+
+    versions: dict = field(default_factory=dict)
+
+    def observe(self, line: str) -> None:
+        if m := re.match(r"\s*\+ ([A-Za-z0-9._-]+)==(\S+)", _ANSI_RE.sub("", line)):
+            self.versions[m.group(1).lower()] = m.group(2)
 
 
 def _wait_unless_cancelled(job: dict, proc: "subprocess.Popen", timeout: float) -> int:

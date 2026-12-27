@@ -1,0 +1,175 @@
+"""Fetch the packages an engine install could not finish, going on where it stopped.
+
+uv starts a dropped download over, every time. A PyTorch wheel of several GB
+then never arrives on a line that drops before it is complete. After such a
+failure the packages that were in flight are fetched here instead, from the
+same package index and checked against the hash that index lists. uv then finds
+them in a local folder and does the rest of the install itself.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import time
+from collections.abc import Callable
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import NamedTuple, Optional
+from urllib.parse import unquote, urljoin, urlsplit
+
+from services import pinned_download
+
+logger = logging.getLogger("omnivoice.resumable_wheels")
+
+PYPI = "https://pypi.org/simple"
+_PYTORCH = "https://download.pytorch.org/whl/"
+_LOOKUP_TIMEOUT_S = 30
+_MAX_LISTING_BYTES = 32 * 1024 * 1024
+# A line this slow still finishes some day; below it the server is as good as gone.
+_MIN_BYTES_PER_S = 1024
+_SLOW_WINDOW_S = 120.0
+
+
+class Wheel(NamedTuple):
+    url: str
+    filename: str
+    sha256: str
+    size: int
+
+
+class _Links(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.hrefs: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.hrefs += [value for name, value in attrs if name == "href" and value]
+
+
+def _open(url: str, method: str = "GET"):
+    import urllib.request
+
+    if not _usable(url):
+        raise ValueError("package indexes must be plain https addresses")
+    request = urllib.request.Request(url, method=method, headers={
+        "User-Agent": "VoiceStudio",
+        "Accept": "application/vnd.pypi.simple.v1+json, text/html;q=0.5"})
+    return urllib.request.urlopen(request, timeout=_LOOKUP_TIMEOUT_S)  # nosec B310 -- https only
+
+
+def _usable(url: str) -> bool:
+    """https, and without a password, which only uv knows how to send."""
+    parts = urlsplit(url)
+    return parts.scheme == "https" and bool(parts.hostname) and "@" not in parts.netloc
+
+
+def _listed(index: str, name: str) -> list[tuple[str, str, str, int]]:
+    """``(url, file name, sha256, size or 0)`` of every file *index* has for *name*."""
+    page = f"{index.rstrip('/')}/{name}/"
+    with _open(page) as response:
+        base = response.geturl() or page
+        kind = response.headers.get("Content-Type") or ""
+        body = response.read(_MAX_LISTING_BYTES)
+    if "json" in kind:
+        return [(urljoin(base, f["url"]), f["filename"], (f.get("hashes") or {}).get("sha256") or "",
+                 int(f.get("size") or 0)) for f in json.loads(body)["files"]]
+    links = _Links()
+    links.feed(body.decode("utf-8", "replace"))
+    found = []
+    for href in links.hrefs:
+        url, _, fragment = urljoin(base, href).partition("#")
+        digest = fragment[len("sha256="):] if fragment.startswith("sha256=") else ""
+        found.append((url, unquote(url.rsplit("/", 1)[-1]), digest, 0))
+    return found
+
+
+def _supported_tags(python: tuple[int, int]) -> dict:
+    """What an environment of this Python accepts on this computer, best first."""
+    from packaging import tags
+
+    known = [*tags.cpython_tags(python), *tags.compatible_tags(python, f"cp{python[0]}{python[1]}")]
+    return {tag: rank for rank, tag in reversed(list(enumerate(known)))}
+
+
+def find_wheel(name: str, version: str, indexes: list[str], python: tuple[int, int]) -> Optional[Wheel]:
+    """The file uv would take for ``name==version``, or None when it is not sure."""
+    from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+    from packaging.version import InvalidVersion, Version
+
+    ranks = _supported_tags(python)
+    try:
+        wanted = Version(version)
+    except InvalidVersion:
+        return None
+    for index in filter(_usable, indexes):
+        try:
+            files = _listed(index, name)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            logger.info("package index %s has no usable list: %s", urlsplit(index).hostname, type(exc).__name__)
+            continue
+        best = None
+        for url, filename, digest, size in files:
+            try:
+                _name, found, _build, tags = parse_wheel_filename(filename)
+            except (InvalidWheelFilename, InvalidVersion):
+                continue
+            rank = min((ranks[tag] for tag in tags if tag in ranks), default=None)
+            if (found != wanted or rank is None or not _usable(url)
+                    or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+                continue
+            if best is None or rank < best[0]:
+                best = rank, Wheel(url, filename, digest, size)
+        if best is None:
+            continue
+        wheel = best[1]
+        if not wheel.size:
+            try:
+                with _open(wheel.url, "HEAD") as response:
+                    wheel = wheel._replace(size=int(response.headers.get("Content-Length") or 0))
+            except (OSError, ValueError):
+                return None
+        return wheel if wheel.size else None
+    return None
+
+
+def index_order(indexes: list[str], version: str) -> list[str]:
+    """*indexes*, then PyTorch's own for a build such as ``2.7.0+cu128``: an
+    engine's own project file may name it where the command line does not."""
+    local = version.partition("+")[2]
+    own = [f"{_PYTORCH}{local}"] if re.fullmatch(r"cpu|cu\d+|rocm[\d.]+", local) else []
+    return list(dict.fromkeys([*indexes, *own]))
+
+
+def fetch(wheel: Wheel, folder: Path, checkpoint: Callable[[], None],
+          on_progress: Callable[[float], None]) -> None:
+    """Put *wheel* into *folder*; a later call goes on from what a failed one left."""
+    ready = folder / wheel.filename
+    if ready.is_file() and ready.stat().st_size == wheel.size:
+        return  # only ever placed here after its hash was checked
+    parts = folder / ".parts" / wheel.sha256[:16]
+    parts.mkdir(parents=True, exist_ok=True)
+    window = [time.monotonic(), -1.0]
+
+    def progress(share: float) -> None:
+        checkpoint()
+        now = time.monotonic()
+        if window[1] < 0:
+            window[1] = share
+        elif now - window[0] >= _SLOW_WINDOW_S:
+            if (share - window[1]) * wheel.size < _MIN_BYTES_PER_S * (now - window[0]):
+                window[:] = [now, -1.0]
+                raise OSError("the server sends next to nothing")
+            window[:] = [now, share]
+        on_progress(share)
+
+    def wait() -> None:
+        checkpoint()
+        if window[1] < 0:
+            window[0] = time.monotonic()
+
+    with pinned_download.unfinished_file(parts, wheel.sha256, wheel.size) as part:
+        pinned_download.download(wheel.url, str(part), wheel.sha256, wheel.size, progress, checkpoint=wait)
+        os.replace(part, ready)
