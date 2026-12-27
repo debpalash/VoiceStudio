@@ -87,7 +87,7 @@ MIN_FREE_GB = 5
 _LOG_MAX_LINES = 200
 
 _GIT_CLONE_TIMEOUT_S = 600
-_TARBALL_TIMEOUT_S = 600
+_TARBALL_TIMEOUT_S = 120  # of silence; also the longest a Cancel can wait for a dead line
 # While another server is left to ask: give up on one that does not connect,
 # goes silent, or stays under this speed.
 _SOURCE_CONNECT_S = 20

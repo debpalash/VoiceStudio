@@ -108,9 +108,9 @@ def _load(mm, monkeypatch, model, compiled):
     return mm._load_model_sync()
 
 
-async def _run(mm, pool, fn):
+async def _run(mm, pool, fn, budget=BUDGET_S):
     return await mm.run_on_gpu_pool_guarded(
-        fn, what="TTS generate", timeout=BUDGET_S, queue_timeout=5.0, executor=pool)
+        fn, what="TTS generate", timeout=budget, queue_timeout=5.0, executor=pool)
 
 
 @pytest.mark.asyncio
@@ -118,8 +118,11 @@ async def _run(mm, pool, fn):
 async def test_one_long_chunk_outlives_its_budget_while_it_decodes(
     mm, pool, monkeypatch, compiled,
 ):
-    model = _load(mm, monkeypatch, _model(lambda _step: time.sleep(0.15)), compiled)
-    assert await _run(mm, pool, model.generate) == "audio"
+    # A busy build machine can take seconds between two steps, or to the first.
+    monkeypatch.setattr(mm, "GENERATE_PROGRESS_GRACE_S", 20.0)
+    monkeypatch.setattr(mm, "MODEL_LOAD_EXTRA_TIMEOUT_S", 60.0)
+    model = _load(mm, monkeypatch, _model(lambda _step: time.sleep(0.4)), compiled)
+    assert await _run(mm, pool, model.generate, budget=2.0) == "audio"
     assert model.steps == STEPS
 
 

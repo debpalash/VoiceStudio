@@ -146,7 +146,8 @@ def fetch(
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         body = trivial(file.sha256)
         if body is not None:
-            Path(dest).write_bytes(body)
+            Path(dest + ".part").write_bytes(body)
+            os.replace(dest + ".part", dest)  # never a half-written file under its name
             continue
         for attempt in range(1, _ROUNDS + 1):
             try:

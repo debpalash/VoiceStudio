@@ -533,10 +533,19 @@ try {
       settled = now === responsiveWidth ? settled + 1 : 0;
       responsiveWidth = now;
     }
+    // The press returns before the new width is on screen.
+    const widthIs = (same) =>
+      page.waitForFunction(
+        ({ width, same }) => {
+          const now = document.querySelector('.dub-monitor-divider')?.getAttribute('aria-valuenow');
+          return now != null && (now === width) === same;
+        },
+        { width: responsiveWidth, same },
+      );
     await resizePreview.press('ArrowRight');
-    assert.notEqual(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
+    await widthIs(false);
     await resizePreview.press('Home');
-    assert.equal(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
+    await widthIs(true);
     assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub.monitorWidth')), null);
     // A wide window docks the workspace: setup, cast, picture, script and review
     // are panels, and the picture fills whatever height its panel has.
