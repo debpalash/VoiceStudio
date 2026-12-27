@@ -155,7 +155,8 @@ an untrusted mirror safe. Opt out with `OMNIVOICE_HF_ENDPOINT_MODE=manual`.
 **When both are blocked.** If neither address delivers a model you install,
 VoiceStudio gets the same files from `modelscope.cn`. This covers the models
 listed in `backend/config/model_files.json` (OmniVoice, VoxCPM2, most
-faster-whisper and MLX models, among others; not `openai/whisper-*`). Every
+faster-whisper and MLX models, Whisper large-v3 for PyTorch and the CosyVoice
+GGUF files, among others). Every
 file downloaded this way must match a SHA-256 fingerprint that ships with the
 app, and lands in the same cache folder; files already there are kept. It
 needs no account and never applies to gated models, to an endpoint you set

@@ -327,8 +327,10 @@ def _reusable_partial_bytes(repo_id: str, *, revision: str, endpoint: "str | Non
     return total
 
 
-def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) -> str:
-    """Fetch every file of a repo via the segmented downloader into the HF
+def _segmented_snapshot(
+    repo_id: str, *, endpoint: "str | None", revision: str, allow_patterns: "list[str] | None" = None,
+) -> str:
+    """Fetch a repo (or the files *allow_patterns* select) via the segmented downloader into the HF
     cache, mirroring hf_hub_download's blob+snapshot+refs layout so the result
     is indistinguishable from snapshot_download (FDL-09) — keeping /models
     install-state, is_cached, and delete working. Feeds real bytes to the
@@ -340,6 +342,7 @@ def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) 
     from huggingface_hub.file_download import (
         hf_hub_url, get_hf_file_metadata, repo_folder_name,
     )
+    from huggingface_hub.utils import filter_repo_objects
     from services.segmented_download import DownloadCancelled, segmented_download
     from services.token_resolver import resolve as _resolve_token
 
@@ -363,6 +366,10 @@ def _segmented_snapshot(repo_id: str, *, endpoint: "str | None", revision: str) 
             safe_relative_path(rel)
         except UnsafePath as exc:
             raise RuntimeError("repo_info listed a file outside the repository") from exc
+    if allow_patterns:
+        files = list(filter_repo_objects(files, allow_patterns=allow_patterns))
+        if not files:
+            raise RuntimeError("the repository has none of the files this model needs")
 
     repo_dir = os.path.join(_C.HF_HUB_CACHE, repo_folder_name(repo_id=repo_id, repo_type="model"))
     blobs_dir = os.path.join(repo_dir, "blobs")
@@ -900,7 +907,7 @@ async def install_model(req: InstallModelRequest):
                 # when it fits or the size is unknown. Same on every platform.
                 _needed = _summary["to_download_bytes"]
                 _disk_err = disk_space_error(_needed)
-                if _disk_err and not allow_patterns and _segmented_enabled() and not _xet_active():
+                if _disk_err and req.repo_id == hub_repo and _segmented_enabled() and not _xet_active():
                     _kept = _reusable_partial_bytes(
                         hub_repo, revision=dl_kwargs["revision"], endpoint=_endpoint, token=_hub_token)
                     if _kept:
@@ -1067,9 +1074,7 @@ async def install_model(req: InstallModelRequest):
                             on_resume=lambda p, n: download_aggregator.reset_bytes(req.repo_id, p, n))
                     elif (
                         not _segmented_disabled
-                        and not allow_patterns
-                        # Whole-repo entries only: its progress and cancel keys
-                        # are the Hub repo id.
+                        # Its progress and cancel keys are the Hub repo id.
                         and req.repo_id == hub_repo
                         and _segmented_enabled()
                         and not _xet_active()
@@ -1080,6 +1085,7 @@ async def install_model(req: InstallModelRequest):
                                 req.repo_id,
                                 endpoint=_endpoint,
                                 revision=dl_kwargs["revision"],
+                                allow_patterns=allow_patterns,
                             )
                         except (_InstallCancelled, DownloadIntegrityError, UnsafeURLError):
                             raise

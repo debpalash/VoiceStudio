@@ -302,12 +302,7 @@ def test_cosyvoice_catalogue_install_filters_preflight_and_transfer(download, mo
         return str(tmp_path)
 
     def segmented(repo_id, **kwargs):
-        calls.append({"repo_id": repo_id, **kwargs, "segmented": True})
-        for name in files:
-            path = tmp_path / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b"controlled model fixture")
-        return str(tmp_path)
+        return snapshot(repo_id=repo_id, **kwargs)
 
     monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot)
     monkeypatch.setattr(download, "_segmented_snapshot", segmented)
