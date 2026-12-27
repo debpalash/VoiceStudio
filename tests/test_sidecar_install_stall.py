@@ -71,6 +71,19 @@ elif mode == "growing":
             f.flush()
             time.sleep(0.05)
     print(" Downloaded torch", flush=True)
+elif mode in ("slow", "long", "long-chatty"):
+    # slow: far under the floor; long: healthy, but longer than the step timeout.
+    print("Downloading torch (2.3GiB)", flush=True)
+    tmp = os.path.join(os.environ["UV_CACHE_DIR"], ".tmpABC123")
+    os.makedirs(tmp, exist_ok=True)
+    with open(os.path.join(tmp, "torch.whl"), "wb") as f:
+        for _ in range(60):
+            f.write(b"x" * (512 if mode == "slow" else 64 * 1024))
+            f.flush()
+            if mode == "long-chatty":
+                print(" Downloaded something-else", flush=True)
+            time.sleep(0.05)
+    print(" Downloaded torch", flush=True)
 elif mode == "building":
     print("Building openai-whisper==20240930", flush=True)
     time.sleep(1.5)
@@ -88,14 +101,17 @@ def fake_uv(tmp_path, monkeypatch):
     cache.mkdir()
     runs = tmp_path / "runs.jsonl"
 
-    def run(mode: str, **extra_env: str):
+    def command(mode: str, **extra_env: str) -> tuple[list[str], dict[str, str]]:
         env = {k: v for k, v in os.environ.items()
                if k not in ("UV_INDEX_URL", "UV_DEFAULT_INDEX", "UV_INDEX", "UV_EXTRA_INDEX_URL",
                             "UV_FIND_LINKS")}
         env.update(FAKE_UV_MODE=mode, FAKE_UV_RUNS=str(runs), UV_CACHE_DIR=str(cache), **extra_env)
-        argv = [sys.executable, str(script), "pip", "install",
-                "--extra-index-url", "https://download.pytorch.org/whl/cu128"]
-        job = si._new_job("voxcpm2")
+        return [sys.executable, str(script), "pip", "install",
+                "--extra-index-url", "https://download.pytorch.org/whl/cu128"], env
+
+    def run(mode: str, **extra_env: str):
+        argv, env = command(mode, **extra_env)
+        job = run.job = si._new_job("voxcpm2")
         started = time.monotonic()
         try:
             rc = si._run_uv_install_with_stall_retry(job, argv, env)
@@ -110,6 +126,7 @@ def fake_uv(tmp_path, monkeypatch):
 
     run.attempts = attempts
     run.cache = cache
+    run.command = command
     return run
 
 
@@ -150,6 +167,30 @@ def test_a_progressing_install_is_never_killed(fake_uv, mode):
     assert len(fake_uv.attempts()) == 1
     assert elapsed > si._UV_STALL_WINDOW_S
     assert not any("stalled" in line for line in job["log"])
+
+
+@pytest.mark.parametrize("mode", ["long", "long-chatty"])
+def test_a_download_that_keeps_moving_outlives_the_step_timeout(fake_uv, monkeypatch, mode):
+    monkeypatch.setattr(si, "_UV_PIP_INSTALL_TIMEOUT_S", 2.0)
+    rc, job, elapsed = fake_uv(mode)
+    assert rc == 0 and elapsed > 2.0
+    assert not any("timed out" in line for line in job["log"])
+
+
+def test_a_slow_line_is_told_from_a_dead_one(fake_uv):
+    with pytest.raises(si._StepError):
+        fake_uv("slow")
+    assert fake_uv.job["_last_run_stall"]["bytes"] > 0
+    with pytest.raises(si._StepError):
+        fake_uv("stall")
+    assert fake_uv.job["_last_run_stall"]["bytes"] == 0
+
+
+def test_a_patient_run_lets_a_slow_download_finish(fake_uv):
+    argv, env = fake_uv.command("slow")
+    job = si._new_job("voxcpm2")
+    watch = si._UvStallWatch(fake_uv.cache, patient=True)
+    assert si._run_logged(job, argv, timeout=30, env=env, stall_watch=watch) == 0
 
 
 def test_another_installs_download_does_not_hide_a_stall(fake_uv):

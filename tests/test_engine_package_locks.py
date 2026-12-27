@@ -69,7 +69,7 @@ def install(monkeypatch, tmp_path):
     for key in (*si._UV_INDEX_ENV_VARS, "UV_OFFLINE"):
         monkeypatch.delenv(key, raising=False)
 
-    def run(outcome, engine="supertonic3"):
+    def run(outcome, engine="supertonic3", raw=False):
         calls = []
 
         def fake(job, argv, *, timeout, env=None, stall_watch=None):
@@ -78,7 +78,7 @@ def install(monkeypatch, tmp_path):
             job["_last_run_output"] = deque([output])
             return rc
 
-        monkeypatch.setattr(si, "_run_logged", fake)
+        monkeypatch.setattr(si, "_run_logged", outcome if raw else fake)
         si._install_deps(si.SPECS[engine], si._new_job(engine))
         return calls
 
@@ -106,6 +106,80 @@ def test_a_firewall_that_refuses_the_files_falls_back(install, answer):
 def test_a_stalled_pypi_falls_back_too(install):
     assert "--require-hashes" in install(
         lambda argv: (0, "") if "--require-hashes" in argv else (si._RC_STALLED, ""))[-1]
+
+
+MIRROR = "https://packages.example/simple"
+
+
+@pytest.mark.parametrize(("own_index", "received", "finishes_with"), [
+    # Bytes from: the first try, the retry, the checked list on the mirror.
+    (None, (9, 5, 0), 0),
+    (None, (0, 0, 7), 2),
+    (None, (3, 0, 7), 2),
+    (MIRROR, (0, 9), 1),  # the retry went to PyPI: not back to the stalled mirror
+    (None, (0, 0, 0), None),
+    (MIRROR, (0, 0), None),
+])
+def test_the_best_slow_source_finishes_the_install(install, monkeypatch, own_index, received, finishes_with):
+    if own_index:
+        monkeypatch.setenv("UV_DEFAULT_INDEX", own_index)
+    runs = []
+
+    def uv(job, argv, *, timeout, env=None, stall_watch=None):
+        runs.append((argv, (env or {}).get("UV_DEFAULT_INDEX"), stall_watch.patient))
+        if stall_watch.patient:
+            return 0
+        job["_last_run_stall"] = {"packages": ["x"], "seconds": 120, "bytes": received[len(runs) - 1]}
+        return si._RC_STALLED
+
+    if finishes_with is None:
+        with pytest.raises(si._StepError, match="stalled twice"):
+            install(uv, raw=True)
+        assert len(runs) == len(received)
+    else:
+        install(uv, raw=True)
+        assert [patient for *_, patient in runs] == [False] * len(received) + [True]
+        assert runs[-1][:2] == runs[finishes_with][:2]
+
+
+@pytest.mark.parametrize(("patient_runs", "error"), [
+    ([si._RC_STALLED, 0], None),  # the best source died: the next one still finishes
+    ([si._RC_STALLED, si._RC_STALLED], "stalled twice"),
+    ([2], "no space left on device"),  # its own reason, not the earlier stall
+])
+def test_the_last_try_goes_through_every_slow_source(install, monkeypatch, patient_runs, error):
+    received, results = [0, 5, 9], list(patient_runs)
+
+    def uv(job, argv, *, timeout, env=None, stall_watch=None):
+        job["_last_run_output"] = deque(["No space left on device (os error 28)"])
+        rc = results.pop(0) if stall_watch.patient else si._RC_STALLED
+        if rc == si._RC_STALLED:
+            sent = 0 if stall_watch.patient else received.pop(0)
+            job["_last_run_stall"] = {"packages": ["x"], "seconds": 120, "bytes": sent}
+        return rc
+
+    if error:
+        with pytest.raises(si._StepError, match=error):
+            install(uv, raw=True)
+    else:
+        install(uv, raw=True)
+    assert not results
+
+
+def test_a_failure_of_the_users_mirror_names_that_mirror(install, monkeypatch):
+    monkeypatch.setenv("UV_DEFAULT_INDEX", MIRROR)
+    received = [9, 0]
+
+    def uv(job, argv, *, timeout, env=None, stall_watch=None):
+        if stall_watch.patient:
+            job["_last_run_output"] = deque(["HTTP status client error (404 Not Found) for url (https://packages.example/x-1.whl)"])
+            return 2
+        job["_last_run_stall"] = {"packages": ["x"], "seconds": 120, "bytes": received.pop(0)}
+        return si._RC_STALLED
+
+    with pytest.raises(si._StepError) as err:
+        install(uv, raw=True)
+    assert "packages.example" in err.value.remediation
 
 
 def test_a_working_pypi_never_uses_the_list(install):

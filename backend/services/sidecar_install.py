@@ -94,7 +94,7 @@ _SOURCE_IDLE_S = 30
 _SOURCE_MIN_BYTES_PER_S = 20 * 1024
 # The largest engine archive is 33 MB: a server that sends this much is not sending it.
 _SOURCE_MAX_BYTES = 300 * 1024 * 1024
-_UV_VENV_TIMEOUT_S = 300
+_UV_VENV_TIMEOUT_S = 1800  # may download Python (~30 MB) first
 _UV_PIP_INSTALL_TIMEOUT_S = 3600
 _IMPORT_PROBE_TIMEOUT_S = 120
 
@@ -107,6 +107,8 @@ _IMPORT_PROBE_TIMEOUT_S = 120
 # once. Module-level so tests can shorten them.
 _UV_STALL_WINDOW_S = 120.0
 _UV_STALL_MIN_BYTES_PER_S = 50 * 1024
+# Once every source was tried: a line this slow still finishes, a dead one does not.
+_UV_PATIENT_MIN_BYTES_PER_S = 1024
 _UV_STALL_POLL_S = 5.0
 # `_run_logged` return code for a run the stall guard killed.
 _RC_STALLED = -2
@@ -2821,15 +2823,18 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
     job.pop("_last_run_output", None)
     argv = [uv, "pip", "install", "--python", str(py), *target]
     env = uv_subprocess_env(Path(get_engines_dir(DATA_DIR)))
+    job.pop("_slow_sources", None)
+    stalled: Optional[_StepError] = None
     try:
         rc = _run_uv_install(job, argv, env)
-    except _StepError:  # stalled twice
-        if not _install_locked_packages(spec, job, py, env):
-            raise
-        rc = 0
-    if rc > 0 and _packages_unreachable(job.get("_last_run_output") or ()):
-        if _install_locked_packages(spec, job, py, env):
-            rc = 0
+    except _StepError as exc:  # stalled twice
+        rc, stalled = _RC_STALLED, exc
+    if stalled or (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
+        settled = 0 if _install_locked_packages(spec, job, py, env) else _install_from_slow_source(job)
+        if settled is not None:
+            rc, stalled = settled, None
+    if stalled:
+        raise stalled
     if rc != 0:
         if _output_shows_disk_full(job.get("_last_run_output") or ()):
             raise _StepError(f"uv pip install failed (exit {rc}): no space left on device.",
@@ -2907,20 +2912,55 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
             return False
     except _StepError:
         return False
-    failed = {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
+    failed = _first_failure(job)
     _log(job, "PyPI cannot be reached; installing the same engine from checked files on mirrors.aliyun.com …")
-    rc = 0
-    for args in steps:
-        argv = [_locate_uv(), "pip", "install", "--python", str(py), *args]
-        rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
-                         stall_watch=_UvStallWatch(_uv_cache_dir(env)))
-        if rc != 0:
-            break
+
+    def run(patient: bool) -> int:
+        for args in steps:
+            argv = [_locate_uv(), "pip", "install", "--python", str(py), *args]
+            rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
+                             stall_watch=_UvStallWatch(_uv_cache_dir(env), patient=patient))
+            if rc != 0:
+                return rc
+        return 0
+
+    rc = run(patient=False)
+    if rc == _RC_STALLED:
+        _remember_slow_source(job, lambda: run(patient=True))
     if rc == 0:
         return True
     _log(job, f"The mirror could not provide the packages either (exit {rc}).")
     job.update(failed)
     return False
+
+
+def _first_failure(job: dict) -> dict:
+    """What the error to report is built from, kept while other sources are tried."""
+    return {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
+
+
+def _remember_slow_source(job: dict, run: Callable[[], int]) -> None:
+    """Keep a source that stalled but was sending something."""
+    received = (job.get("_last_run_stall") or {}).get("bytes") or 0
+    if received:
+        job.setdefault("_slow_sources", []).append((received, run))
+
+
+def _install_from_slow_source(job: dict) -> Optional[int]:
+    """Finish from a source that was only slow, now that all were tried.
+
+    The one that sent the most goes first. Returns the exit code of the run
+    that settled it, or None (with the first failure restored) when every one
+    stalled again or there was none.
+    """
+    failed = _first_failure(job)
+    for _received, run in sorted(job.pop("_slow_sources", ()), key=lambda s: s[0], reverse=True):
+        _log(job, "The connection is very slow but working; continuing without the usual minimum speed …")
+        rc = run()
+        if rc != _RC_STALLED:
+            return rc
+    job.update(failed)
+    return None
 
 
 def _index_hosts(argv: list[str], env: "dict[str, str]") -> list[str]:
@@ -3040,9 +3080,18 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
     """
     watch = _UvStallWatch(_uv_cache_dir(env))
     job["_last_install_mirror"] = _user_index_mirror(env)
+
+    def patient(run_env: "dict[str, str]") -> Callable[[], int]:
+        def run() -> int:
+            job["_last_install_mirror"] = _user_index_mirror(run_env)
+            return _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=run_env,
+                               stall_watch=_UvStallWatch(watch.cache_dir, patient=True))
+        return run
+
     rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env, stall_watch=watch)
     if rc != _RC_STALLED:
         return rc
+    _remember_slow_source(job, patient(env))
     hosts = " / ".join(_index_hosts(argv, env))
     mirror = _user_index_mirror(env)
     retry_env = env
@@ -3058,6 +3107,7 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
                      stall_watch=_UvStallWatch(watch.cache_dir))
     if rc != _RC_STALLED:
         return rc
+    _remember_slow_source(job, patient(retry_env))
     stall = job.get("_last_run_stall") or {}
     hosts = " / ".join(_index_hosts(argv, retry_env))
     packages = ", ".join(stall.get("packages") or ()) or "a package"
@@ -3464,7 +3514,9 @@ class _UvStallWatch:
 
     Progress is any new output line, or growth of this run's own in-flight
     files of at least ``_UV_STALL_MIN_BYTES_PER_S`` over
-    ``_UV_STALL_WINDOW_S``. Only judged while uv has announced a download it
+    ``_UV_STALL_WINDOW_S`` (``_UV_PATIENT_MIN_BYTES_PER_S`` when patient).
+    Measured growth also renews the step timeout, so a large download may take
+    as long as it needs. Only judged while uv has announced a download it
     has not finished, and only while one of the cache's in-flight entries is
     observably this run's (a file in it is open by the uv process tree).
     Without such an entry — no cache directory, uv's unnamed buffered-fallback
@@ -3474,6 +3526,7 @@ class _UvStallWatch:
     never counts as this run's progress."""
 
     cache_dir: Optional[Path]
+    patient: bool = False
     downloading: dict = field(default_factory=dict)
     last_line: float = field(default_factory=time.monotonic)
     # The drain thread writes `downloading` while the waiting thread reads it.
@@ -3559,6 +3612,11 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
     # judging, so an entry attributed late still counts its earlier growth.
     window_growth: dict[str, int] = {}
     owned: set[str] = set()
+    floor = _UV_PATIENT_MIN_BYTES_PER_S if stall_watch and stall_watch.patient else _UV_STALL_MIN_BYTES_PER_S
+    # The same growth since the step timeout was last renewed, output or not.
+    renew_start = window_start
+    renew_growth: dict[str, int] = {}
+    ever_owned: set[str] = set()
     sizes = _uv_temp_sizes(stall_watch.cache_dir) if stall_watch and stall_watch.cache_dir else {}
     while True:
         remaining = deadline - time.monotonic()
@@ -3580,14 +3638,24 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
         # Growth per entry, so a finished download moving out of the cache
         # root never reads as negative progress for the others.
         for name, n in current.items():
-            window_growth[name] = window_growth.get(name, 0) + max(0, n - sizes.get(name, 0))
+            grown = max(0, n - sizes.get(name, 0))
+            window_growth[name] = window_growth.get(name, 0) + grown
+            renew_growth[name] = renew_growth.get(name, 0) + grown
         sizes = current
-        if not stall_watch.quiet_since(window_start):
-            window_start, window_growth = now, {}
-            continue
+        quiet = stall_watch.quiet_since(window_start)
         owned = (owned & current.keys()) | (
             _uv_temp_entries_open_by(proc.pid, cache) & current.keys()
         )
+        ever_owned |= owned
+        if now - renew_start >= _UV_STALL_WINDOW_S:
+            # uv cannot resume a file: ending a slow download that moves would
+            # start it over on every attempt and never finish.
+            if sum(renew_growth.get(name, 0) for name in ever_owned) >= max(1, floor * (now - renew_start)):
+                deadline = now + timeout
+            renew_start, renew_growth = now, {}
+        if not quiet:
+            window_start, window_growth = now, {}
+            continue
         elapsed = now - window_start
         if elapsed < _UV_STALL_WINDOW_S:
             continue
@@ -3595,7 +3663,8 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
             # Nothing in flight is observably this run's: never kill blind.
             window_start, window_growth = now, {}
             continue
-        if sum(window_growth.get(name, 0) for name in owned) >= _UV_STALL_MIN_BYTES_PER_S * elapsed:
+        received = sum(window_growth.get(name, 0) for name in owned)
+        if received >= floor * elapsed:
             window_start, window_growth = now, {}
             continue
         # Output may have resumed while this poll measured the cache (#4714
@@ -3606,7 +3675,7 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
             continue
         _kill_tree(proc)
         packages = stall_watch.stalled_packages()
-        job["_last_run_stall"] = {"packages": packages, "seconds": int(elapsed)}
+        job["_last_run_stall"] = {"packages": packages, "seconds": int(elapsed), "bytes": received}
         _log(job, f"download stalled: no progress on {', '.join(packages)} for "
                   f"{elapsed:.0f}s — killed")
         drain.join(5.0)
