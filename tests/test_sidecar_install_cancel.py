@@ -142,6 +142,15 @@ def test_a_complete_install_is_saved_even_if_the_cancel_came_last(engine, monkey
     assert persisted
 
 
+def test_a_save_that_fails_after_a_late_cancel_is_reported(engine, monkeypatch):
+    engine_id, _persisted = engine
+    monkeypatch.setattr(si, "_step_verify", lambda *_a: si.cancel_install(engine_id))
+    monkeypatch.setattr(si, "_persist", lambda _spec: (_ for _ in ()).throw(OSError("read-only settings")))
+    si.start_install(engine_id)
+    job = _ended(engine_id)
+    assert job["state"] == "failed" and "read-only settings" in job["error"]
+
+
 def test_a_cancel_during_the_import_check_leaves_no_finished_marker(monkeypatch, tmp_path):
     spec, job = si.get_spec("moss-tts-v15"), si._new_job("moss-tts-v15")
     monkeypatch.setattr(si, "managed_checkout", lambda _s: tmp_path)

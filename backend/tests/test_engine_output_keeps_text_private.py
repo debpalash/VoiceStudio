@@ -109,18 +109,18 @@ def test_a_restarted_engine_starts_with_nothing_to_hide():
 
 def test_a_long_text_does_not_slow_engine_output():
     spoken = _known(text=" ".join(f"word{i}" for i in range(20_000)) + ". Room 5 is ready." * 200 + " See you soon." * 200)
-    started = time.perf_counter()
+    started = time.thread_time()
     for i in range(2_000):
         spoken.hide(f"step {i} of 2000 finished in 0.25 seconds")
-    assert time.perf_counter() - started < 2
+    assert time.thread_time() - started < 2
 
 
 @pytest.mark.parametrize("text", ["1 2 3 4 5 go home", "1 a 2 a 3 a 4 a 5 go home"])
 def test_a_text_full_of_numbers_does_not_slow_engine_output(text):
     spoken = _known(text=text)
-    started = time.perf_counter()
+    started = time.thread_time()
     assert spoken.hide("a step " * 2_000 + "done") != HIDDEN
-    assert time.perf_counter() - started < 0.5
+    assert time.thread_time() - started < 0.5
 
 
 class _Engine(SubprocessBackend):

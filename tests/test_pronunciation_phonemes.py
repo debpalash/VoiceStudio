@@ -947,7 +947,7 @@ def test_pronunciation_preserves_speech_control_and_bracket_tags():
     ]
 
     # ReDoS guard: long runs of unclosed brackets stay strictly linear.
-    t0 = time.monotonic()
+    t0 = time.thread_time()
     for malicious in (
         "[[oops " * 2000 + "[slow]go[/slow]",
         "[emotion:" * 2000 + "[slow]go[/slow]",
@@ -955,7 +955,7 @@ def test_pronunciation_preserves_speech_control_and_bracket_tags():
     ):
         res = apply_pronunciation(malicious, rows, "en", engine="omnivoice")
         assert res.endswith("[slow][G OW1][/slow]")
-    assert time.monotonic() - t0 < 2.0
+    assert time.thread_time() - t0 < 2.0
 
 
 def test_entries_for_language_large_overlay_is_linear_and_preserves_case_precedence():
@@ -976,9 +976,9 @@ def test_entries_for_language_large_overlay_is_linear_and_preserves_case_precede
         _row("SIGMATEST", "s2", etype="respelling", language="en"),
     ])
 
-    t0 = time.monotonic()
+    t0 = time.thread_time()
     merged = entries_for_language(rows, "en", profile_id="voiceA", engine="omnivoice")
-    elapsed = time.monotonic() - t0
+    elapsed = time.thread_time() - t0
     assert elapsed < 2.5, f"8,000-entry overlay took too long: {elapsed:.2f}s"
 
     assert len(merged) >= 8004

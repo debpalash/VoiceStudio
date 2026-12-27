@@ -140,6 +140,8 @@ def fetch(
     )
 
     for file in files:
+        if cancelled():
+            raise DownloadCancelled()
         dest = destination(file)
         if os.path.exists(dest):
             continue

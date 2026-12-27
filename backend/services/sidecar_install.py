@@ -2301,6 +2301,7 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                     with _jobs_lock:  # from here a cancel is refused: the install counts
                         job["_committing"] = True
                         job["cancelling"] = False
+                        job["_cancel"].clear()  # an earlier one lost: a failed save is a failure
                     with _selection_lock:
                         if os.environ.get(spec.env_var) != expected_env:
                             raise _StepError("The selected engine path changed during repair.",

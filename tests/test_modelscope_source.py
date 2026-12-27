@@ -223,3 +223,12 @@ def test_the_committed_list_matches_the_pinned_revisions():
         for path, (size, etag, sha256) in entry["files"].items():
             assert size >= 0 and len(etag) in (40, 64) and len(sha256) == 64
             assert not path.startswith("/") and ".." not in path.split("/")
+
+
+def test_a_cancel_also_stops_before_a_file_written_from_its_hash(tmp_path):
+    body = b"{}"
+    digest = hashlib.sha256(body).hexdigest()
+    with pytest.raises(segmented_download.DownloadCancelled):
+        ms.fetch("a/b", [ms.ModelFile("config.json", 2, digest, digest)],
+                 lambda f: str(tmp_path / f.path), cancelled=lambda: True)
+    assert not list(tmp_path.iterdir())

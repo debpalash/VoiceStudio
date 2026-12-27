@@ -243,9 +243,9 @@ def test_redos_safe_on_adversarial_input():
     import time
 
     payload = "[slow]" * 5000 + "x"
-    t0 = time.perf_counter()
+    t0 = time.thread_time()
     segs = parse_ssml_lite(payload)
-    assert time.perf_counter() - t0 < 1.0
+    assert time.thread_time() - t0 < 1.0
     # All 5000 opens unclosed -> the single 'x' run is slow.
     assert segs[-1]["text"] == "x"
     assert segs[-1]["speed"] == SLOW_SPEED

@@ -216,6 +216,6 @@ def test_age_number_shapes_still_parse_and_do_not_backtrack():
     assert attrs_of("a woman age:   70")["Age"] == "elderly"
     assert attrs_of("a boy age 8")["Age"] == "child"
     import time
-    start = time.perf_counter()
+    start = time.thread_time()
     parse_description("age" + " " * 5000 + "x")
-    assert time.perf_counter() - start < 1.0
+    assert time.thread_time() - start < 1.0
