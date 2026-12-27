@@ -100,13 +100,15 @@ def _fetch(url: str, dest_path: str, expected_size: int | None,
 
 
 def download(url: str, dest_path: str, expected_sha256: str, expected_size: int | None,
-             on_progress: Callable[[float], None], *, mirrors: tuple[str, ...] = ()) -> None:
+             on_progress: Callable[[float], None], *, mirrors: tuple[str, ...] = (),
+             checkpoint: Callable[[], None] = lambda: None) -> None:
     """Download *url* to *dest_path* and check it; raise when no source delivers.
 
     A dropped connection goes on where it stopped, and *mirrors* (the same file
     elsewhere) take over when a source is blocked or crawls. The pinned hash
     decides what is accepted, whichever source sent it. *on_progress* gets the
-    finished share, 0 to 1. A full disk is raised at once. urllib honors the HTTP(S)_PROXY env vars, so
+    finished share, 0 to 1. *checkpoint* is called before every try and during
+    the waits between them; what it raises ends the download. A full disk is raised at once. urllib honors the HTTP(S)_PROXY env vars, so
     restricted-network users' proxy settings apply.
     """
     from urllib.parse import urlsplit
@@ -125,9 +127,12 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
 
     for attempt in range(_DOWNLOAD_ROUNDS):
         if attempt:
-            time.sleep(_RETRY_PAUSE_S * attempt)
+            for _ in range(int(_RETRY_PAUSE_S * attempt)):
+                checkpoint()
+                time.sleep(1)
         queue = list(sources)
         while queue:
+            checkpoint()
             source = queue.pop(0)
             host = urlsplit(source).hostname
             try:

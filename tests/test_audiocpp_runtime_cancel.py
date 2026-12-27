@@ -11,6 +11,7 @@ import pytest
 
 @pytest.fixture
 def world(monkeypatch, tmp_path):
+    """An installer whose steps run a test's own function first."""
     installer = importlib.import_module("services.audiocpp_runtime_install")
     bootstrap = installer.bootstrap
     target = tmp_path / "audio-cpp" / "runtime"
@@ -23,11 +24,12 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(time, "sleep", lambda _seconds: None)
     installer.reset_job_for_tests()
     installer.at = {}
+    installer.real_download = installer.pinned_download.download
 
     def step(name):
         installer.at.pop(name, lambda: None)()
 
-    def download(_url, dest, _digest, _size, on_progress, *, mirrors):
+    def download(_url, dest, _digest, _size, on_progress, *, mirrors, checkpoint):
         step("download")
         on_progress(0.5)
         with zipfile.ZipFile(dest, "w") as bundle:
@@ -54,7 +56,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(installer.os, "replace", replace)
     yield installer, target
     installer.reset_job_for_tests()
-    del installer.at
+    del installer.at, installer.real_download
 
 
 @pytest.mark.parametrize("moment", ["download", "downloaded", "check"])
@@ -84,6 +86,30 @@ def test_a_connection_that_fails_after_the_cancel_is_not_an_error(world, monkeyp
     monkeypatch.setattr(installer.pinned_download, "download", fails)
     installer.start_install(wait=True)
     assert installer._snapshot()["state"] == "cancelled"
+
+
+@pytest.mark.parametrize("moment", ["first try", "wait"])
+def test_servers_that_never_answer_do_not_hold_up_a_cancel(world, monkeypatch, moment):
+    """No byte arrives, so nothing reports progress."""
+    installer, _target = world
+    monkeypatch.setattr(installer.pinned_download, "download", installer.real_download)
+    tries, waits = [], []
+
+    def silent(*_args, **_kwargs):
+        tries.append(1)
+        if moment == "first try":
+            installer.cancel_install()
+        raise TimeoutError("timed out")
+
+    def wait(seconds):
+        waits.append(seconds)
+        installer.cancel_install()
+
+    monkeypatch.setattr("urllib.request.urlopen", silent)
+    monkeypatch.setattr(installer.pinned_download.time, "sleep", wait)
+    installer.start_install(wait=True)
+    assert installer._snapshot()["state"] == "cancelled"
+    assert (len(tries), waits) == ((1, []) if moment == "first try" else (2, [1]))
 
 
 def test_too_late_to_cancel_while_the_runtime_is_put_in_place(world):

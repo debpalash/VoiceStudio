@@ -113,6 +113,7 @@ def _download(url: str, destination: Path, digest: str, expected_size: int) -> N
             url, str(destination), digest, expected_size,
             _downloaded,
             mirrors=pinned_download.github_mirrors(url),
+            checkpoint=_stop_if_cancelled,
         )
     except (OSError, http.client.HTTPException, RuntimeError, ValueError) as exc:
         _stop_if_cancelled()
