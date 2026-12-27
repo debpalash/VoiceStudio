@@ -152,6 +152,16 @@ size and digest checks detect damaged transfers against the metadata supplied
 by that endpoint; they do not independently authenticate its publisher or make
 an untrusted mirror safe. Opt out with `OMNIVOICE_HF_ENDPOINT_MODE=manual`.
 
+**When both are blocked.** If neither address delivers a model you install,
+VoiceStudio gets the same files from `modelscope.cn`. This covers the models
+listed in `backend/config/model_files.json` (OmniVoice, VoxCPM2, the Whisper
+models and most MLX models, among others). Every file must match a SHA-256
+fingerprint that ships with the app, and lands in the same cache folder. It
+needs no account and never applies to gated models, to an endpoint you set
+yourself, or with `OMNIVOICE_HF_ENDPOINT_MODE=manual`. Models that are not
+listed still need Hugging Face or its mirror, as do model files an engine
+fetches by itself on first use.
+
 The automatic choice also applies when models load. With no endpoint
 explicitly configured, the backend uses the picked endpoint as its Hugging Face
 default, from startup and right after a new pick (such as the first-run check),

@@ -699,7 +699,12 @@ test-only PR. Docker Hub overview edits still publish through the small
     (`electron/src/main/pypi-mirror.ts`); a user-clicked setup connection check
     requesting 256 KiB from the affected package's pinned URL through the setup
     proxy, bounded to 15 seconds, with no upload; and Hugging Face model downloads
-    (gated on install state or an explicit user action).
+    gated on install state or an explicit user action (when huggingface.co and hf-mirror.com both fail in automatic endpoint
+    mode, the same files from modelscope.cn, owner-approved 2026-12-27: only
+    ungated models listed with SHA-256 fingerprints in
+    `backend/config/model_files.json`, written by
+    `scripts/export_model_files.py`; rerun it after changing a pinned
+    revision; `backend/services/modelscope_source.py`).
   - **Windows ROCm setup the user explicitly selects** (owner-approved
     2026-10-26; extended 2026-11-09): the matched AMD SDK and PyTorch wheels
     from `repo.radeon.com` and `stable.repo.amd.com/rocm/whl-next/`, the pinned
