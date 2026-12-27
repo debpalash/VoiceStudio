@@ -19,17 +19,31 @@ def _pins(text: str) -> "dict[str, str]":
 
 @pytest.mark.parametrize(("engine", "host", "flavour"), LISTS)
 def test_the_list_matches_what_the_engine_installs(engine, host, flavour):
-    text = locks.lock_path(engine, host, flavour).read_text(encoding="utf-8")
-    pins = _pins(text)
-    # Every package is an exact version with at least one hash.
-    assert len(pins) == len(re.findall(r"^[a-z0-9]", text, re.M))
-    assert not re.search(r"\\\n(?!    --hash=sha256:[0-9a-f]{64})", text)
-    for line in locks.requirements(si.SPECS[engine], flavour):
-        name, _, version = line.partition("==")
-        name = re.sub(r"[-_.]+", "-", name.partition("[")[0]).lower()
-        assert pins.get(name) == version, "run scripts/lock_engine_packages.py"
-    if si.SPECS[engine].torch_pins or si.SPECS[engine].cpu_torch_index:
-        assert pins["torch"].endswith("" if flavour == "default" else f"+{flavour}")
+    spec = si.SPECS[engine]
+    path = locks.lock_path(engine, host, flavour)
+    texts = [p.read_text(encoding="utf-8") for p in (path, locks.source_lock_path(path)) if p.is_file()]
+    for text in texts:
+        assert text.splitlines()[1] == f"# {locks.spec_digest(spec, host, flavour)}", (
+            f"run scripts/lock_engine_packages.py {engine}")
+        # Every package is an exact version with at least one hash.
+        assert len(_pins(text)) == len(re.findall(r"^[a-z0-9]", text, re.M)) > 0
+        assert not re.search(r"\\\n(?!    --hash=sha256:[0-9a-f]{64})", text)
+    pins = _pins(texts[0])
+    if len(texts) > 1 or any("{checkout}" in arg and not arg.endswith(".txt") for arg in spec.install_args):
+        # Built without isolation, so the tools must be in the list itself.
+        assert "setuptools" in pins
+    if "torch" in pins and flavour != "default":
+        assert pins["torch"].endswith(f"+{flavour}")
+
+
+def test_every_engine_has_a_list():
+    assert set(locks.LOCKED_ENGINES) == set(si.SPECS)
+
+
+def test_no_list_is_left_behind():
+    known = {locks.lock_path(*entry) for entry in LISTS}
+    known |= {locks.source_lock_path(path) for path in known}
+    assert set(locks._LOCKS.rglob("*.txt")) <= known
 
 
 @pytest.fixture
@@ -62,7 +76,7 @@ def install(monkeypatch, tmp_path):
 
 
 def _pypi_down(argv):
-    return (0, "") if "--require-hashes" in argv else (2, _NETWORK)
+    return (0, "") if "--no-deps" in argv else (2, _NETWORK)
 
 
 def test_a_blocked_pypi_falls_back_to_the_checked_list(install):
@@ -114,18 +128,33 @@ def test_the_first_error_is_reported_when_the_mirror_fails_too(install):
     assert "exit 2" in str(err.value)
 
 
+def test_source_packages_and_the_checkout_are_built_only_with_listed_tools(install, tmp_path):
+    first, sources, checkout = [
+        argv for argv in install(_pypi_down, engine="indextts2") if "--no-deps" in argv]
+    assert ":all:" in first and "--no-build-isolation" not in first
+    for argv in (first, sources):
+        assert "--require-hashes" in argv
+    # No build isolation: the build tools are the ones the first step installed.
+    assert "--no-build-isolation" in sources and "--no-build-isolation" in checkout
+    assert "--offline" in checkout and checkout[-2:] == ["-e", str(tmp_path)]
+
+
 @pytest.mark.parametrize(("platform", "machine", "cuda", "engine", "expected"), [
     ("linux", "x86_64", True, "qwen3-tts", "linux-x64-cu128.txt"),
     ("win32", "amd64", True, "qwen3-tts", "win-x64-cu128.txt"),
     ("win32", "amd64", True, "pockettts", "win-x64-cpu.txt"),
     ("darwin", "arm64", False, "pockettts", "mac-arm64-default.txt"),
+    ("linux", "x86_64", False, "voxcpm2", "linux-x64-cpu.txt"),
+    ("win32", "amd64", False, "indextts2", "win-x64-cu128.txt"),
+    ("win32", "amd64", False, "moss-tts-nano", "win-x64-default.txt"),
+    ("win32", "amd64", True, "ace-music-flash", "win-x64-cu130.txt"),
     ("linux", "aarch64", False, "pockettts", None),
     ("darwin", "x86_64", False, "supertonic3", None),
-    ("linux", "x86_64", False, "voxcpm2", None),
+    ("darwin", "arm64", False, "dots-tts", None),
 ])
-def test_each_host_gets_its_own_list(monkeypatch, platform, machine, cuda, engine, expected):
+def test_each_host_gets_its_own_list(monkeypatch, tmp_path, platform, machine, cuda, engine, expected):
     monkeypatch.setattr(locks.sys, "platform", platform)
-    args = locks.mirror_install_args(si.SPECS[engine], machine, cuda)
-    assert (args[-1].replace("\\", "/").rsplit("/", 1)[-1] if args else None) == expected
+    steps = locks.mirror_install_steps(si.SPECS[engine], machine, cuda, tmp_path)
+    assert (steps[0][-1].replace("\\", "/").rsplit("/", 1)[-1] if steps else None) == expected
     if expected and "default" not in expected:
-        assert "https://mirrors.aliyun.com/pytorch-wheels/" in " ".join(args)
+        assert "https://mirrors.aliyun.com/pytorch-wheels/" in " ".join(steps[0])

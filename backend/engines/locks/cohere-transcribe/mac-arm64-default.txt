@@ -1,4 +1,5 @@
 # Written by scripts/lock_engine_packages.py; do not edit.
+# e354c5f51336f7984255d1aa74f4db2f481ce67be47288e048541b7c8dd5de5b
 accelerate==1.16.0 \
     --hash=sha256:180885b6d7b05a19dc2dd6f722c5ce930f615e81e9e5f79d3ca910ddb9e6859e
 annotated-doc==0.0.7 \

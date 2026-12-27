@@ -2882,10 +2882,11 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
     """Install the engine's hash-pinned list from a mirror after PyPI failed.
 
     Never where the user chose the package source, and not for an engine that
-    needs ROCm PyTorch, which the mirror does not carry. False when there is no list for this host or it
-    failed too; the original error is then the one to report.
+    needs ROCm PyTorch, which the mirror does not carry. False when there is no
+    list for this host or it failed too; the original error is then the one to
+    report.
     """
-    from services.engine_package_locks import PYPI_MIRROR, mirror_install_args
+    from services.engine_package_locks import PYPI_MIRROR, mirror_install_steps
 
     # This same mirror, set by the user, does not carry PyTorch's builds on its own.
     chosen = {env.get(key, "").strip().rstrip("/") for key in _UV_INDEX_ENV_VARS} - {""}
@@ -2893,14 +2894,18 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
         return False
     if _spec_rocm_torch_args(spec) is not None:
         return False
-    args = mirror_install_args(spec, _host_machine(), _host_family() == "cuda")
-    if args is None:
+    steps = mirror_install_steps(spec, _host_machine(), _host_family() == "cuda", managed_checkout(spec))
+    if steps is None:
         return False
     failed = {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
     _log(job, "PyPI cannot be reached; installing the same engine from checked files on mirrors.aliyun.com …")
-    argv = [_locate_uv(), "pip", "install", "--python", str(py), *args]
-    rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
-                     stall_watch=_UvStallWatch(_uv_cache_dir(env)))
+    rc = 0
+    for args in steps:
+        argv = [_locate_uv(), "pip", "install", "--python", str(py), *args]
+        rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
+                         stall_watch=_UvStallWatch(_uv_cache_dir(env)))
+        if rc != 0:
+            break
     if rc == 0:
         return True
     _log(job, f"The mirror could not provide the packages either (exit {rc}).")
