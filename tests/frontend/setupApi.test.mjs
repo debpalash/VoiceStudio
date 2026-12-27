@@ -116,6 +116,7 @@ test("failed dependency sync never continues into setup or reports success", asy
     await setupApi({
       selectVariant: async () => "cpu",
       log: () => {},
+      useMirrors: async () => false,
       repairNativeLibraries: async () => {},
       run: () => {
         count++;

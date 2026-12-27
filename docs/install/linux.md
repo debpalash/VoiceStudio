@@ -315,7 +315,16 @@ sudo apt install --reinstall ffmpeg
 
 ## Restricted networks (China / Russia)
 
-If `uv` times out fetching the python-build-standalone tarball or PyPI:
+When `bun run setup:api` fails, it reads the start of one pinned file from each
+download server (PyPI, PyTorch and GitHub) and from its mirror. Servers that do
+not answer are replaced by `mirrors.aliyun.com` and `gh-proxy.com`, and the
+install goes on. A server that sends less than 256 KB in 6 seconds is replaced
+only when its mirror is faster. Where GitHub is blocked, uv's own Python comes
+through `gh-proxy.com` too, unless you set `UV_PYTHON_INSTALL_MIRROR`; uv checks
+its hash. Every package is still checked against `uv.lock`, which is not
+changed. Set `UV_OFFLINE=1` to keep setup off the network.
+
+If that is not enough:
 
 ```bash
 # Use a faster Python source mirror (China only — verify a current mirror)

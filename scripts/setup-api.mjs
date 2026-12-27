@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { assertSupportedNode } from "../electron/scripts/node-version.mjs";
 import { repairSourceNativeLibraries } from "../electron/scripts/native-compat.mjs";
 import { asciiSafePthFiles } from "../electron/scripts/pth-ascii.mjs";
+import { syncFromMirrors } from "../electron/scripts/source-mirrors.mjs";
 import {
   selectTorchVariant,
   torchSyncArgs,
@@ -28,6 +29,7 @@ export async function setupApi({
   log = console.log,
   repairNativeLibraries = repairSourceNativeLibraries,
   healPthFiles = asciiSafePthFiles,
+  useMirrors = syncFromMirrors,
 } = {}) {
   assertSupportedNode(nodeVersion);
   // PyTorch publishes no Intel-Mac wheels, so the locked sync can only fail
@@ -79,7 +81,14 @@ export async function setupApi({
     await healPthFiles(resolve(root, ".venv")).catch(() => []);
     const result = run("uv", args, { cwd: root, env: environment, stdio: "inherit" });
     if (result.error) throw result.error;
-    if (result.status !== 0) return result.status ?? 1;
+    if (
+      result.status !== 0 &&
+      !(
+        args[0] === "sync" &&
+        (await useMirrors({ root, syncArgs, pythonArgs, env: environment, run, log }))
+      )
+    )
+      return result.status ?? 1;
     if (
       (windowsRocm && args.includes("backend.core.windows_rocm.install")) ||
       (!windowsRocm && args[0] === "sync")
