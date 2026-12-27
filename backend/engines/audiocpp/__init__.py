@@ -527,6 +527,8 @@ class AudioCPPBackend(TTSBackend):
                     # Nothing else worked either, so the device was not at fault.
                     for family, device in set_aside:
                         bootstrap.restore_device(family, device)
+                    if set_aside:
+                        self._terminate_server()  # the next request chooses again
                     raise first_error
                 set_aside.append((family, device))
                 logger.warning(

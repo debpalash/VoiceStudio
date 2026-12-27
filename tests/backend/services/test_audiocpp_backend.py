@@ -870,7 +870,12 @@ def two_devices(monkeypatch, app_modules):
     monkeypatch.setattr(importlib.import_module("core.device_caps"), "detect_host_caps", lambda: caps)
     bootstrap.invalidate()
     backend = app_modules.audiocpp.AudioCPPBackend()
-    backend.fails, backend.tried, backend.caps = {}, [], caps
+    backend.fails, backend.tried, backend.caps, backend.stopped = {}, [], caps, 0
+
+    def stop():
+        backend.stopped += 1
+
+    monkeypatch.setattr(backend, "_terminate_server", stop)
 
     def speak():
         backend._selection = backend._runtime()[1]
@@ -909,8 +914,26 @@ def test_a_failure_on_every_device_blames_none_and_keeps_the_first_error(two_dev
     with pytest.raises(RuntimeError, match="first"):
         two_devices.say()
     assert two_devices.tried == ["vulkan", "cpu"]
+    assert two_devices.stopped == 2  # nor is the last server kept for the next request
     two_devices.fails = {}
     assert two_devices.say() == {"spoke_on": "vulkan"}
+
+
+def test_a_second_start_that_fails_before_choosing_a_device_ends_the_attempts(two_devices, app_modules):
+    calls = []
+
+    def speak():
+        calls.append(1)
+        assert len(calls) < 4, "tries forever"
+        if len(calls) > 1:
+            raise RuntimeError("model file missing")
+        two_devices._selection = two_devices._runtime()[1]
+        raise RuntimeError("driver")
+
+    with pytest.raises(RuntimeError, match="driver"):
+        two_devices._on_a_working_device(speak)
+    assert len(calls) == 2
+    assert two_devices._runtime()[1].device.backend == "vulkan"
 
 
 @pytest.mark.parametrize("case", ["refused", "timeout", "slow", "chosen", "env", "proven", "cancelled"])

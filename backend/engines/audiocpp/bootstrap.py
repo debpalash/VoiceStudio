@@ -689,6 +689,7 @@ def set_device_aside(family: str, device: AudioCPPDevice) -> bool:
     if (
         device.backend == "cpu"
         or key in _devices_proven
+        or key in _devices_set_aside
         or requested != "auto"
         or os.environ.get(BACKEND_ENV, "").strip()
     ):
