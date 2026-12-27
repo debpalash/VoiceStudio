@@ -63,6 +63,7 @@ def install(monkeypatch, tmp_path):
     monkeypatch.setattr(si, "_host_machine", lambda: "x86_64")
     monkeypatch.setattr(si, "_host_family", lambda: "cpu")
     monkeypatch.setattr(si, "_spec_rocm_torch_args", lambda _spec: None)
+    monkeypatch.setattr(si, "_existing_venv_compatible", lambda spec, _py: "3.11" in spec.compatible_python)
     monkeypatch.setattr(si, "managed_checkout", lambda _spec: tmp_path)
     monkeypatch.setattr(si.sys, "platform", "linux")
     for key in (*si._UV_INDEX_ENV_VARS, "UV_OFFLINE"):
@@ -127,6 +128,13 @@ def test_an_environment_shared_with_other_programs_is_left_alone(install, monkey
     monkeypatch.setattr(si, "_owns_venv", lambda _checkout: False)
     with pytest.raises(si._StepError):
         install(lambda argv: pytest.fail("used the list") if "--no-deps" in argv else (2, _NETWORK))
+
+
+def test_an_older_environment_never_gets_files_for_another_python(install, monkeypatch):
+    monkeypatch.setattr(si, "_existing_venv_compatible", lambda spec, _py: "3.10" in spec.compatible_python)
+    with pytest.raises(si._StepError):
+        install(lambda argv: pytest.fail("used the list") if "--no-deps" in argv else (2, _NETWORK),
+                engine="indextts2")
 
 
 @pytest.mark.parametrize("output", [

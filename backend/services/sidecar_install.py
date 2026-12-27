@@ -2899,6 +2899,14 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
     steps = mirror_install_steps(spec, _host_machine(), _host_family() == "cuda", managed_checkout(spec))
     if steps is None:
         return False
+    # An older environment that is still supported (IndexTTS on 3.10) has no list.
+    listed = replace(spec, compatible_python=(spec.venv_args[spec.venv_args.index("--python") + 1],))
+    try:
+        if not _existing_venv_compatible(listed, py):
+            _log(job, "This older environment uses another Python version than the checked package list.")
+            return False
+    except _StepError:
+        return False
     failed = {key: job.get(key) for key in ("_last_run_output", "_last_run_stall", "_last_install_mirror")}
     _log(job, "PyPI cannot be reached; installing the same engine from checked files on mirrors.aliyun.com …")
     rc = 0
