@@ -1,0 +1,155 @@
+"""ModelScope steps in only after both Hugging Face addresses failed, and only
+with the exact files of the pinned revision."""
+import hashlib
+import json
+
+import pytest
+
+from services import endpoint_race, hf_revisions, modelscope_source as ms
+from test_download_install_integrity import _install, install_origin  # noqa: F401
+from test_download_blob_integrity import CONTENT, GIT_BLOB_OID
+
+SHA = hashlib.sha256(CONTENT).hexdigest()
+MIRROR = endpoint_race.COMMUNITY_MIRROR
+
+
+@pytest.fixture
+def blocked(install_origin, monkeypatch, tmp_path):  # noqa: F811
+    """Both Hugging Face addresses refuse; ``asked`` records who was tried."""
+    import huggingface_hub
+
+    state = install_origin
+    state.asked = []
+
+    def refused(**kwargs):
+        if not kwargs.get("dry_run"):
+            state.asked.append(kwargs.get("endpoint") or endpoint_race.CANONICAL_ENDPOINT)
+        raise ConnectionError("Failed to establish a new connection: connection refused")
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", refused)
+    monkeypatch.setattr(state.download, "_segmented_enabled", lambda: False)
+    monkeypatch.setattr(state.download, "_sleep_unless_cancelled", lambda *_a: None)
+    monkeypatch.setattr(endpoint_race, "reselect_after_failure", lambda *_a: False)
+    monkeypatch.setattr(endpoint_race, "mode", lambda: "auto")
+    monkeypatch.setattr(ms, "_RETRY_PAUSE_S", 0)
+    monkeypatch.setattr(ms, "hub_blocked", lambda: False)  # answers a probe, never a download
+    for key in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"):
+        monkeypatch.delenv(key, raising=False)
+    listed = tmp_path / "files.json"
+    listed.write_text(json.dumps({state.repo: {
+        "revision": state.revision, "files": {"config.json": [len(CONTENT), GIT_BLOB_OID, SHA]}}}))
+    monkeypatch.setattr(ms, "FILES_PATH", listed)
+    state.good = True
+    return state
+
+
+def test_a_model_installs_when_both_hugging_face_addresses_are_blocked(blocked):
+    _install(blocked)
+    assert set(blocked.asked) == {endpoint_race.CANONICAL_ENDPOINT, MIRROR}
+    assert blocked.requested and all(
+        u.startswith(f"https://modelscope.cn/models/{blocked.repo}/resolve/master/") for u in blocked.requested)
+    # Where a Hugging Face download puts it, under the name it would have.
+    assert (blocked.snapshot / "config.json").read_bytes() == CONTENT
+    assert (blocked.repo_dir / "blobs" / GIT_BLOB_OID).exists()
+    assert (blocked.repo_dir / "refs" / "main").read_text() == blocked.revision
+    assert not (blocked.repo_dir / hf_revisions.INSTALL_PENDING_MARKER).exists()
+    assert any(e.get("phase") == "install_done" for e in blocked.events)
+
+
+def test_no_minutes_are_spent_on_addresses_that_do_not_answer(blocked, monkeypatch):
+    monkeypatch.setattr(ms, "hub_blocked", lambda: True)
+    _install(blocked)
+    assert blocked.asked == []  # the failed file listing was the one try
+    assert any(e.get("phase") == "install_done" for e in blocked.events)
+
+
+@pytest.mark.parametrize(("up", "blocked_"), [((), True), ((MIRROR,), False), ((ms.HUB_HOSTS[0],), False)])
+def test_blocked_means_neither_address_answers(monkeypatch, up, blocked_):
+    assert ms.HUB_HOSTS == (endpoint_race.CANONICAL_ENDPOINT, MIRROR)
+    monkeypatch.setattr(endpoint_race, "probe_endpoint",
+                        lambda e: endpoint_race.ProbeResult(endpoint=e, reachable=e in up))
+    assert ms.hub_blocked() is blocked_
+
+
+def test_the_mirror_is_used_before_modelscope(blocked, monkeypatch):
+    import huggingface_hub
+
+    refused = huggingface_hub.snapshot_download
+
+    def only_mirror(**kwargs):
+        if kwargs.get("endpoint") != MIRROR:
+            return refused(**kwargs)
+        assert not kwargs.get("token")
+        blocked.snapshot.mkdir(parents=True, exist_ok=True)
+        (blocked.snapshot / "config.json").write_bytes(CONTENT)
+        return str(blocked.snapshot)
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", only_mirror)
+    _install(blocked)
+    assert any(e.get("phase") == "install_done" for e in blocked.events)
+    assert blocked.requested == []
+
+
+def test_other_content_is_refused_and_hugging_faces_error_is_shown(blocked):
+    blocked.good = False
+    _install(blocked)
+    assert blocked.requested
+    assert not (blocked.repo_dir / "blobs" / GIT_BLOB_OID).exists()
+    assert "connection refused" in blocked.download._install_failures[blocked.repo]["error"]
+
+
+@pytest.mark.parametrize("reason", ["chosen endpoint", "offline", "not listed", "other revision", "gated"])
+def test_modelscope_is_never_asked(blocked, monkeypatch, reason):
+    if reason == "chosen endpoint":
+        monkeypatch.setattr(endpoint_race, "mode", lambda: "manual")
+    elif reason == "offline":
+        monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    elif reason == "gated":
+        blocked.download.KNOWN_MODELS[0]["gated"] = True
+        monkeypatch.setattr(blocked.download, "_is_gated", lambda *_a, **_k: True, raising=False)
+    else:
+        listed = json.loads(ms.FILES_PATH.read_text())
+        if reason == "not listed":
+            listed = {}
+        else:
+            listed[blocked.repo]["revision"] = "d" * 40
+        ms.FILES_PATH.write_text(json.dumps(listed))
+    _install(blocked)
+    assert blocked.requested == []
+    if reason in {"chosen endpoint", "gated"}:
+        assert MIRROR not in blocked.asked
+    assert blocked.download._install_failures
+
+
+def test_a_settled_answer_does_not_look_elsewhere(blocked, monkeypatch):
+    import huggingface_hub
+
+    def corrupt(**kwargs):
+        blocked.asked.append(kwargs.get("endpoint"))
+        raise ValueError("a bug, not the network")
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", corrupt)
+    _install(blocked)
+    assert blocked.requested == [] and MIRROR not in blocked.asked
+
+
+def test_files_can_be_limited_to_the_ones_an_entry_needs(monkeypatch, tmp_path):
+    listed = tmp_path / "f.json"
+    facts = [1, "a" * 40, "b" * 64]
+    listed.write_text(json.dumps({"a/b": {"revision": "r", "files": {
+        "x.bin": facts, "voices/af.pt": facts, "config.json": facts}}}))
+    monkeypatch.setattr(ms, "FILES_PATH", listed)
+    names = lambda patterns: {f.path for f in ms.files_for("a/b", "r", patterns)}  # noqa: E731
+    assert names(None) == {"x.bin", "voices/af.pt", "config.json"}
+    assert names(["*.json", "voices/"]) == {"voices/af.pt", "config.json"}
+
+
+def test_the_committed_list_matches_the_pinned_revisions():
+    listed = json.loads(ms.FILES_PATH.read_text(encoding="utf-8"))
+    assert {"k2-fsa/OmniVoice", "openbmb/VoxCPM2", "Systran/faster-whisper-large-v3"} <= set(listed)
+    for repo, entry in listed.items():
+        assert entry["revision"] == hf_revisions.revision_for(repo), (
+            f"{repo}: run scripts/export_model_files.py {repo}")
+        for path, (size, etag, sha256) in entry["files"].items():
+            assert size >= 0 and len(etag) in (40, 64) and len(sha256) == 64
+            assert not path.startswith("/") and ".." not in path.split("/")

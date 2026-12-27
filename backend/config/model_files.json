@@ -1,0 +1,2262 @@
+{
+ "CohereLabs/cohere-transcribe-2.0-nano": {
+  "revision": "bb5db01cc62986c11ea68c7e141ca95a262cc35b",
+  "files": {
+   "alignment_tokenizer/tokenizer.json": [
+    1639617,
+    "6945f556ff731cf5188098aaefa083aac70f6ad3",
+    "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587"
+   ],
+   "alignment_tokenizer/tokenizer_config.json": [
+    269,
+    "01ee1ee7e4ef6e812a7b5cc8e14b72a440db3a8e",
+    "0c661b8af99274bf302673793b8e85ae90050d330a8be42cf121f61c64c75f68"
+   ],
+   "assets/human_eval.png": [
+    380600,
+    "8b9f249237cb33387fa02a29a4ef81450002f855333eebd96cdebc1921cafacb",
+    "8b9f249237cb33387fa02a29a4ef81450002f855333eebd96cdebc1921cafacb"
+   ],
+   "assets/lid_length.png": [
+    99807,
+    "cadc24d977f65e8ca5285e94f28a827d6ead9215",
+    "eff43ab3af6eb1d45e5f77e355fc45624ca195d58c19021912f7fc9df95ccfaa"
+   ],
+   "assets/pareto.png": [
+    291404,
+    "a2562f00398c06ffd2cf2adf0e2310eeba69ac936c30e56abe83bd24298f7193",
+    "a2562f00398c06ffd2cf2adf0e2310eeba69ac936c30e56abe83bd24298f7193"
+   ],
+   "assets/summary.png": [
+    643642,
+    "f6a3a80cb7969b7eb91d3591090cc426bca8c1fd80282ef1cb7f1773c5297912",
+    "f6a3a80cb7969b7eb91d3591090cc426bca8c1fd80282ef1cb7f1773c5297912"
+   ],
+   "assets/vllm_rtfx.png": [
+    269809,
+    "3a1c3024f8b30da95eee373532409e8ca0232be3796df2780277f25fbd9b11c1",
+    "3a1c3024f8b30da95eee373532409e8ca0232be3796df2780277f25fbd9b11c1"
+   ],
+   "chat_template.jinja": [
+    1921,
+    "b0fb6e41154d035db76b0950b88a1be13495c64a",
+    "54a355aeca36937a3152140f93316847497717c68bdcbd534ec0db154812746c"
+   ],
+   "config.json": [
+    1936,
+    "ed1cfecb6d0c82285e3c34eff01438c7fd34f3f2",
+    "257e3681520efc671c34dc065cb04efdb93cb0688ace7654ea2662e5ee506d95"
+   ],
+   "fp8_scales.safetensors": [
+    18552,
+    "c9241910132bba4a35efcb6ec7e179f65612d5d4264157b91808810d5b32979e",
+    "c9241910132bba4a35efcb6ec7e179f65612d5d4264157b91808810d5b32979e"
+   ],
+   "generation_config.json": [
+    250,
+    "42c2b9b1b90418714b53765425d19b6ebef69ede",
+    "66f1c7bee7c16a0ec29b660a9c178693aa3aebc527b5b49491eae5485f947bf4"
+   ],
+   "model.safetensors": [
+    912147414,
+    "4b59b6cec716eb988ac7e2e519293d42c5ddd6c615f58914849508f6d2bedc14",
+    "4b59b6cec716eb988ac7e2e519293d42c5ddd6c615f58914849508f6d2bedc14"
+   ],
+   "processor_config.json": [
+    1187,
+    "4a1748576c0244f653a3ca291a5f387b19f66460",
+    "c6b8badb39b4621af0348edf9c2fca088ff178d8b6e664933c5023ced493b773"
+   ],
+   "special_tokens_map.json": [
+    4086,
+    "33344ee8224d3570e8cb99f7325e278a89139929",
+    "d385b32b139031cd70ae6d5010b6ad47803e4e5e672418a8e2a10353eddb09bf"
+   ],
+   "tests/audio/ar_eg-1672__row_000408.wav": [
+    320684,
+    "d5c8303190eba255f28bbcd7f2dcf2b952972975ab57e1ee4accd0a41e2bb3d7",
+    "d5c8303190eba255f28bbcd7f2dcf2b952972975ab57e1ee4accd0a41e2bb3d7"
+   ],
+   "tests/audio/ar_eg-1795__row_000336.wav": [
+    789804,
+    "c1ecf6ba3b0b2fff7742a256dd5a4e8e7e5562c49f159b003845ba71cfa0d4ba",
+    "c1ecf6ba3b0b2fff7742a256dd5a4e8e7e5562c49f159b003845ba71cfa0d4ba"
+   ],
+   "tests/audio/cmn_hans_cn-1759__row_000709.wav": [
+    800684,
+    "ca730da966181d835e944d0bff60492a44ef476acb65445f1e4fa4baa21b5399",
+    "ca730da966181d835e944d0bff60492a44ef476acb65445f1e4fa4baa21b5399"
+   ],
+   "tests/audio/cmn_hans_cn-1972__row_000562.wav": [
+    320044,
+    "094b126d2768b1e7fa3d4c60cdb7b80befec5a5db99db3778c4fb4941178d2b1",
+    "094b126d2768b1e7fa3d4c60cdb7b80befec5a5db99db3778c4fb4941178d2b1"
+   ],
+   "tests/audio/de_de-1756__row_000453.wav": [
+    320684,
+    "ed737ddb7c2da00db9d7a5ba56dc83294387d7652900b87d02812ba5770fda1c",
+    "ed737ddb7c2da00db9d7a5ba56dc83294387d7652900b87d02812ba5770fda1c"
+   ],
+   "tests/audio/de_de-1919__row_000298.wav": [
+    804524,
+    "f53d0f3bb1cbf32cabe82d52607bf6b9091d0d0d6429ef6ac5f3beee673e55be",
+    "f53d0f3bb1cbf32cabe82d52607bf6b9091d0d0d6429ef6ac5f3beee673e55be"
+   ],
+   "tests/audio/el_gr-1716__row_000235.wav": [
+    806444,
+    "c5e10441508bf52b3254a33bfa6ba56c09ea91035e8c7ff242afd5f1112ba53d",
+    "c5e10441508bf52b3254a33bfa6ba56c09ea91035e8c7ff242afd5f1112ba53d"
+   ],
+   "tests/audio/el_gr-1752__row_000511.wav": [
+    320684,
+    "68f350a61e5d8d5c5160203c99626f3901030c8ced19153843e44ff1667b3596",
+    "68f350a61e5d8d5c5160203c99626f3901030c8ced19153843e44ff1667b3596"
+   ],
+   "tests/audio/en_us-1671__row_000110.wav": [
+    320684,
+    "5463a41f2bee3e2283d053153f07f411d9c81f6c80528781a53027400e180afb",
+    "5463a41f2bee3e2283d053153f07f411d9c81f6c80528781a53027400e180afb"
+   ],
+   "tests/audio/en_us-1852__row_000300.wav": [
+    821804,
+    "f9dbd1282c3e26246abb4b1e90c617fbfb2505561081b5acc872a2d698aa2039",
+    "f9dbd1282c3e26246abb4b1e90c617fbfb2505561081b5acc872a2d698aa2039"
+   ],
+   "tests/audio/es_419-1664__row_000265.wav": [
+    320684,
+    "33eb8b3e3a0dc9c150a60e172b424efe92775544a4db7297991d606f7bea673c",
+    "33eb8b3e3a0dc9c150a60e172b424efe92775544a4db7297991d606f7bea673c"
+   ],
+   "tests/audio/es_419-1729__row_000047.wav": [
+    798764,
+    "9ca157655ce559f7cef553ab3367a4755cefb81a5d38a142c55f405dcb5d4988",
+    "9ca157655ce559f7cef553ab3367a4755cefb81a5d38a142c55f405dcb5d4988"
+   ],
+   "tests/audio/fr_fr-1735__row_000425.wav": [
+    758444,
+    "40a78fa80117196abcb6c616557381669826918ac567e995bead43f839f1dbf5",
+    "40a78fa80117196abcb6c616557381669826918ac567e995bead43f839f1dbf5"
+   ],
+   "tests/audio/fr_fr-1765__row_000184.wav": [
+    318764,
+    "a12825e8fbf4db24341261f27f69e08d1497e1baa191c61442609d5cb5bb8d49",
+    "a12825e8fbf4db24341261f27f69e08d1497e1baa191c61442609d5cb5bb8d49"
+   ],
+   "tests/audio/it_it-1694__row_000233.wav": [
+    320684,
+    "5b4a623644498ce40795c8c2fc92567db90d31f5a2c66e4af5254967860931dc",
+    "5b4a623644498ce40795c8c2fc92567db90d31f5a2c66e4af5254967860931dc"
+   ],
+   "tests/audio/it_it-1842__row_000443.wav": [
+    800684,
+    "6ed7a9e0401047d5d326fffca6d015f60eceefb730a6c090f8b800d729778567",
+    "6ed7a9e0401047d5d326fffca6d015f60eceefb730a6c090f8b800d729778567"
+   ],
+   "tests/audio/ja_jp-1744__row_000641.wav": [
+    320684,
+    "9c8102a292195b484d915d52adc708843777a27ed89f948431b396e401310004",
+    "9c8102a292195b484d915d52adc708843777a27ed89f948431b396e401310004"
+   ],
+   "tests/audio/ja_jp-1961__row_000592.wav": [
+    791084,
+    "cba6f10f122de2081e967752131890497163706d162bd60c55156b5094ebe995",
+    "cba6f10f122de2081e967752131890497163706d162bd60c55156b5094ebe995"
+   ],
+   "tests/audio/ko_kr-1670__row_000138.wav": [
+    825644,
+    "4a5d8cf7075f74f90019db1e1dee20ab26febc8b9dc810beb8f632f74f1743ae",
+    "4a5d8cf7075f74f90019db1e1dee20ab26febc8b9dc810beb8f632f74f1743ae"
+   ],
+   "tests/audio/ko_kr-1679__row_000071.wav": [
+    320684,
+    "e149b09d617316cbb525e2579bacb94e186ff732e54915af7fb42b64d22fed1e",
+    "e149b09d617316cbb525e2579bacb94e186ff732e54915af7fb42b64d22fed1e"
+   ],
+   "tests/audio/nl_nl-1689__row_000342.wav": [
+    320684,
+    "444c6125074df854274e6254b3ca7316ba735e8c536e4f90704bbe07c4e4b627",
+    "444c6125074df854274e6254b3ca7316ba735e8c536e4f90704bbe07c4e4b627"
+   ],
+   "tests/audio/nl_nl-1937__row_000351.wav": [
+    758444,
+    "1c456de392a230d1e45aad9c8a3ae0d82295919aa55826f0d15f69d6b62f4816",
+    "1c456de392a230d1e45aad9c8a3ae0d82295919aa55826f0d15f69d6b62f4816"
+   ],
+   "tests/audio/pl_pl-1735__row_000378.wav": [
+    783404,
+    "8015f056f4ed1df7f2338f4aa33f397d473519890e35c62f78860c9d1bc6b305",
+    "8015f056f4ed1df7f2338f4aa33f397d473519890e35c62f78860c9d1bc6b305"
+   ],
+   "tests/audio/pl_pl-1769__row_000040.wav": [
+    320684,
+    "7af1ffe28348316d1b165ddce304893f5d5e0949268fe68e8c2765f9c64bf0b2",
+    "7af1ffe28348316d1b165ddce304893f5d5e0949268fe68e8c2765f9c64bf0b2"
+   ],
+   "tests/audio/pt_br-1797__row_000323.wav": [
+    320684,
+    "e687695e38543f8c1f1bba354498164f2fcb0c502bca7e2957734165429e64d0",
+    "e687695e38543f8c1f1bba354498164f2fcb0c502bca7e2957734165429e64d0"
+   ],
+   "tests/audio/pt_br-1829__row_000739.wav": [
+    800684,
+    "4db489a5d2f440faf6e6c86b5f0adc6ed706e7e3395a13b5ed29c261976a26e2",
+    "4db489a5d2f440faf6e6c86b5f0adc6ed706e7e3395a13b5ed29c261976a26e2"
+   ],
+   "tests/audio/vi_vn-1675__row_000005.wav": [
+    320684,
+    "c53a5d0f12047eb53704301be76da3fd7b89c85cabdf099d1dd042567d337d06",
+    "c53a5d0f12047eb53704301be76da3fd7b89c85cabdf099d1dd042567d337d06"
+   ],
+   "tests/audio/vi_vn-1813__row_000347.wav": [
+    802604,
+    "677b0818440f745e31470cd769e1547921772959aa6de6ff4f8549d88ad41380",
+    "677b0818440f745e31470cd769e1547921772959aa6de6ff4f8549d88ad41380"
+   ],
+   "tests/samples.json": [
+    427175,
+    "640bcb858b3702bb240dea15bcc75f291d52e4e5",
+    "d579d56fb44f8d6e8a2c2b7c4d7dc9f3908aaa51dc1a13ae18473ca28396a193"
+   ],
+   "tokenizer.json": [
+    1816684,
+    "16371a71ddd4380f565fff11ee3faed9a746fc43",
+    "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5"
+   ],
+   "tokenizer_config.json": [
+    4238,
+    "fe9d73ee297dc8a7f1e8eb8b41d5c123ddfcc838",
+    "9acb489676f6933e83f121cb0974d1f055b283dca5b7bf7c99cc647c7942abc3"
+   ]
+  }
+ },
+ "KBLab/kb-whisper-medium": {
+  "revision": "0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
+  "files": {
+   "README.md": [
+    16351,
+    "02d930e1cb66fb36a885cff09fba896cdc7d9eed",
+    "e7b08c31ec2d0e2b18af25b04346d7a112ce798f2c2eac80bc5436dac8dbfac9"
+   ],
+   "added_tokens.json": [
+    34604,
+    "e3d256c988462aa153dcabe2aa38b8e9b436c06f",
+    "9715fd2243b6f06a5858b5e32950d2853f73dd5bc201aafcf76f5082a2d8acd1"
+   ],
+   "config.json": [
+    3592,
+    "b4b50249b27fc73d65e346ad5e272bac11947f16",
+    "11dcf5ae76605d0870db8e1cbb5edcb2d150d61adec08160800bdd17240572c4"
+   ],
+   "generation_config.json": [
+    3700,
+    "b5910f4a9a39982762e47c25900526a9a5296614",
+    "b6c99c4eb9645b4229d6d7ec6d662babdf16aafa6acee286897111077cd26bd8"
+   ],
+   "ggml-model-q5_0.bin": [
+    539212484,
+    "7f8762e0ade9e0073674c0d5acae942a0b1ea98add9baa008ee89c94eaba43d0",
+    "7f8762e0ade9e0073674c0d5acae942a0b1ea98add9baa008ee89c94eaba43d0"
+   ],
+   "ggml-model.bin": [
+    1533763076,
+    "1b7842bc1c3f79fb3bf043a0a3590961d625a49ef3ccbdceb00e738c5dd8b015",
+    "1b7842bc1c3f79fb3bf043a0a3590961d625a49ef3ccbdceb00e738c5dd8b015"
+   ],
+   "merges.txt": [
+    493869,
+    "6038932a2a1f09a66991b1c2adae0d14066fa29e",
+    "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6"
+   ],
+   "model.bin": [
+    1527906492,
+    "4a4a32952026bcfa0bcfaa76b0b006f232ffba6a8f5bccbcb12e4a1153a40494",
+    "4a4a32952026bcfa0bcfaa76b0b006f232ffba6a8f5bccbcb12e4a1153a40494"
+   ],
+   "model.safetensors": [
+    1634047376,
+    "f5d9eaecc00a1ca51b8f5e5f3da6270b4d234b5d3c94e1015316059a644d0320",
+    "f5d9eaecc00a1ca51b8f5e5f3da6270b4d234b5d3c94e1015316059a644d0320"
+   ],
+   "normalizer.json": [
+    52666,
+    "dd6ae819ad738ac1a546e9f9282ef325c33b9ea0",
+    "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+   ],
+   "onnx/decoder_model.onnx": [
+    1827383235,
+    "86fe4140d23ed1fc70cd46a3e2b2f828570f35691307d298da7e641272c74485",
+    "86fe4140d23ed1fc70cd46a3e2b2f828570f35691307d298da7e641272c74485"
+   ],
+   "onnx/decoder_model_bnb4.onnx": [
+    443300518,
+    "d1c44baefc43008a9b55cf7a4950cf756acd5bd7821ea3a73e27f94fa4d1b16b",
+    "d1c44baefc43008a9b55cf7a4950cf756acd5bd7821ea3a73e27f94fa4d1b16b"
+   ],
+   "onnx/decoder_model_fp16.onnx": [
+    914123686,
+    "bd5774d5879a160baeae645bae48b805c650afaf3cd057d68dff04f6f603d351",
+    "bd5774d5879a160baeae645bae48b805c650afaf3cd057d68dff04f6f603d351"
+   ],
+   "onnx/decoder_model_int8.onnx": [
+    671450676,
+    "28bd27e0bfdfd9126254a76743b0910005df17a2f0e696efe0c1d8af46360318",
+    "28bd27e0bfdfd9126254a76743b0910005df17a2f0e696efe0c1d8af46360318"
+   ],
+   "onnx/decoder_model_merged.onnx": [
+    1828246329,
+    "51f05d198daf73052ecc7c0f2baf02968f1f70634f691fa42a07f4f67746785e",
+    "51f05d198daf73052ecc7c0f2baf02968f1f70634f691fa42a07f4f67746785e"
+   ],
+   "onnx/decoder_model_merged_bnb4.onnx": [
+    444191740,
+    "ed84a5900271a5bc2275ed61543b674a16b88395a5805e01e503bdc71eec0680",
+    "ed84a5900271a5bc2275ed61543b674a16b88395a5805e01e503bdc71eec0680"
+   ],
+   "onnx/decoder_model_merged_fp16.onnx": [
+    915094963,
+    "ce7defed5b1cc6b4bf104bc79b2eb472fafc1d0d68c3b1089fda35fe6402fc04",
+    "ce7defed5b1cc6b4bf104bc79b2eb472fafc1d0d68c3b1089fda35fe6402fc04"
+   ],
+   "onnx/decoder_model_merged_int8.onnx": [
+    672556230,
+    "ca2315e8060b244493fc67a5134ba8584081dadbc06630585eff6a0ad8e4af5c",
+    "ca2315e8060b244493fc67a5134ba8584081dadbc06630585eff6a0ad8e4af5c"
+   ],
+   "onnx/decoder_model_merged_q4.onnx": [
+    469353892,
+    "1bac1084057c42801a8f7db624a5aaf4d9a6a7e8c5b59e9ecb6b10ce3744e47f",
+    "1bac1084057c42801a8f7db624a5aaf4d9a6a7e8c5b59e9ecb6b10ce3744e47f"
+   ],
+   "onnx/decoder_model_merged_q4f16.onnx": [
+    336281436,
+    "b208afca1b23cc9aade0acc01731b96358ce9b2f20985060a5d8ffdb7cda3ebd",
+    "b208afca1b23cc9aade0acc01731b96358ce9b2f20985060a5d8ffdb7cda3ebd"
+   ],
+   "onnx/decoder_model_merged_quantized.onnx": [
+    672556230,
+    "ca2315e8060b244493fc67a5134ba8584081dadbc06630585eff6a0ad8e4af5c",
+    "ca2315e8060b244493fc67a5134ba8584081dadbc06630585eff6a0ad8e4af5c"
+   ],
+   "onnx/decoder_model_merged_uint8.onnx": [
+    672556350,
+    "64d5c1009000f59348b3041d0a2cf373fb70135e9052daed3d031ca1db4da15e",
+    "64d5c1009000f59348b3041d0a2cf373fb70135e9052daed3d031ca1db4da15e"
+   ],
+   "onnx/decoder_model_q4.onnx": [
+    468464398,
+    "268f832e4becad7eb6969091c9a52cf8b010f60297151855adef4ed86e5777d9",
+    "268f832e4becad7eb6969091c9a52cf8b010f60297151855adef4ed86e5777d9"
+   ],
+   "onnx/decoder_model_q4f16.onnx": [
+    335345969,
+    "a8713fb501955290f1edd6f6591125bb13bbb9bcfac7041c65fabd01c5ef09e2",
+    "a8713fb501955290f1edd6f6591125bb13bbb9bcfac7041c65fabd01c5ef09e2"
+   ],
+   "onnx/decoder_model_quantized.onnx": [
+    671450676,
+    "28bd27e0bfdfd9126254a76743b0910005df17a2f0e696efe0c1d8af46360318",
+    "28bd27e0bfdfd9126254a76743b0910005df17a2f0e696efe0c1d8af46360318"
+   ],
+   "onnx/decoder_model_uint8.onnx": [
+    671450796,
+    "ea8cef412fcc8adc2b25040044f8be9f8a2c5ebd69803f54c52d7dd7cc93b56c",
+    "ea8cef412fcc8adc2b25040044f8be9f8a2c5ebd69803f54c52d7dd7cc93b56c"
+   ],
+   "onnx/decoder_with_past_model.onnx": [
+    1625762563,
+    "767d1eaaf1f11799b9117ddd16b1a5a1a6bfd23e33454f248ac4eee562ca3b68",
+    "767d1eaaf1f11799b9117ddd16b1a5a1a6bfd23e33454f248ac4eee562ca3b68"
+   ],
+   "onnx/decoder_with_past_model_bnb4.onnx": [
+    414687398,
+    "bd610807c155e05603df8fdff77d7ecba3c836909c09fce8fbd5556376b4be50",
+    "bd610807c155e05603df8fdff77d7ecba3c836909c09fce8fbd5556376b4be50"
+   ],
+   "onnx/decoder_with_past_model_fp16.onnx": [
+    813235375,
+    "0e81ebfa9dcc71e4dafb863215d73d1a5521a0be8b8730cc4e2e3f30ac60a7df",
+    "0e81ebfa9dcc71e4dafb863215d73d1a5521a0be8b8730cc4e2e3f30ac60a7df"
+   ],
+   "onnx/decoder_with_past_model_int8.onnx": [
+    620777809,
+    "2253c4b9d337a930d60d1538e6c6c5425e1e3e07fe12d3c65d91ea510e746d20",
+    "2253c4b9d337a930d60d1538e6c6c5425e1e3e07fe12d3c65d91ea510e746d20"
+   ],
+   "onnx/decoder_with_past_model_q4.onnx": [
+    436705934,
+    "f8ca57807c3290f914ccc7ed585a0d6a892fc02c8380408a356b9092d8d37746",
+    "f8ca57807c3290f914ccc7ed585a0d6a892fc02c8380408a356b9092d8d37746"
+   ],
+   "onnx/decoder_with_past_model_q4f16.onnx": [
+    306801722,
+    "3cca4d3a4a764ed555cd98f2f6d374dd9e2f91cb348dc5b0171c9e9ff0d5a2ae",
+    "3cca4d3a4a764ed555cd98f2f6d374dd9e2f91cb348dc5b0171c9e9ff0d5a2ae"
+   ],
+   "onnx/decoder_with_past_model_quantized.onnx": [
+    620777809,
+    "2253c4b9d337a930d60d1538e6c6c5425e1e3e07fe12d3c65d91ea510e746d20",
+    "2253c4b9d337a930d60d1538e6c6c5425e1e3e07fe12d3c65d91ea510e746d20"
+   ],
+   "onnx/decoder_with_past_model_uint8.onnx": [
+    620777904,
+    "8a8aa12aafd82c3e4fd6252a0f9d756f12be0e7acc8af17071a34957f15fa0c8",
+    "8a8aa12aafd82c3e4fd6252a0f9d756f12be0e7acc8af17071a34957f15fa0c8"
+   ],
+   "onnx/encoder_model.onnx": [
+    1229148954,
+    "b69259607fb8a6cd39a040262699263a8088f62e4479c2810ad075dd25330504",
+    "b69259607fb8a6cd39a040262699263a8088f62e4479c2810ad075dd25330504"
+   ],
+   "onnx/encoder_model_bnb4.onnx": [
+    191081388,
+    "a3f4a23165b2ebcee55dddc175daa16689f65dbb707745da1de5d7bc8ac829ef",
+    "a3f4a23165b2ebcee55dddc175daa16689f65dbb707745da1de5d7bc8ac829ef"
+   ],
+   "onnx/encoder_model_fp16.onnx": [
+    614716372,
+    "2cb57e8de4f7d57169b455924efacfafb6b496d9d2cc06206e0ac92173a71d11",
+    "2cb57e8de4f7d57169b455924efacfafb6b496d9d2cc06206e0ac92173a71d11"
+   ],
+   "onnx/encoder_model_int8.onnx": [
+    313154498,
+    "f2ac1d5ebb042631a35ddfc1f2ed7f47258aebf5d681213ed31f8734145edf28",
+    "f2ac1d5ebb042631a35ddfc1f2ed7f47258aebf5d681213ed31f8734145edf28"
+   ],
+   "onnx/encoder_model_q4.onnx": [
+    209954580,
+    "228e13b30e6f2ce7ac1545de5dd702af513382536604f24c7b0abf8f90ae2e1f",
+    "228e13b30e6f2ce7ac1545de5dd702af513382536604f24c7b0abf8f90ae2e1f"
+   ],
+   "onnx/encoder_model_q4f16.onnx": [
+    180627406,
+    "227e23c7e4351e29fbe02b1a0d7478a85eade8dcf79f3e8fbaff9790f4a5c1db",
+    "227e23c7e4351e29fbe02b1a0d7478a85eade8dcf79f3e8fbaff9790f4a5c1db"
+   ],
+   "onnx/encoder_model_quantized.onnx": [
+    313154563,
+    "8cff0cb27e74115473b506b7c50efe05db74117c4e674980a7e15417f6340d9b",
+    "8cff0cb27e74115473b506b7c50efe05db74117c4e674980a7e15417f6340d9b"
+   ],
+   "onnx/encoder_model_uint8.onnx": [
+    313154563,
+    "8cff0cb27e74115473b506b7c50efe05db74117c4e674980a7e15417f6340d9b",
+    "8cff0cb27e74115473b506b7c50efe05db74117c4e674980a7e15417f6340d9b"
+   ],
+   "preprocessor_config.json": [
+    339,
+    "91876762a536a746d268353c5cba57286e76b058",
+    "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
+   ],
+   "special_tokens_map.json": [
+    2194,
+    "bf69932dca4b3719b59fdd8f6cc1978109509f6c",
+    "e67ae3a0aaa99abcd9f187138e12db1f65c16a14761c50ef10eef2c174a7a691"
+   ],
+   "tokenizer.json": [
+    3931232,
+    "9b0bad37f49641a909da0574e2c58fdc286dcb9e",
+    "b2eda7f36f7ca45f3be94a568f1623453b4246083013dfe5db3fe43b9b35dd1b"
+   ],
+   "tokenizer_config.json": [
+    282604,
+    "ad2d2bfdf4bdf0323ad9966c8d235417368ed042",
+    "053e40687c8ad71e74ebab784a129d88b3e768ac156880d8542610b9153af307"
+   ],
+   "vocab.json": [
+    835550,
+    "d7016e21da8776c8a9d577d0f559600f09a240eb",
+    "8f680bba319e01a653d2e8a5dbc17a9157179e0576e6ce74ce0c06356c6e24f9"
+   ],
+   "vocabulary.json": [
+    1068103,
+    "4f1403081291fea94e565ed322786d6e7d89246d",
+    "5ad28279db5e546349708b9a74736e2c018737ac5a600f1048f1f26c99b85b47"
+   ]
+  }
+ },
+ "KittenML/kitten-tts-mini-0.8": {
+  "revision": "c02725660cea441db4c383af69f1f26f5cd00947",
+  "files": {
+   "README.md": [
+    734,
+    "b886efc3f2b8bad2d3c98872ec3429ee1e28b9e7",
+    "cab0af19aa75f409684d165407c32a0d845cc8fc660606c379f4b0663f87abae"
+   ],
+   "config.json": [
+    470,
+    "1c247a4445ee41f5639d79a9fc3e198971d7ee06",
+    "6b160bc9b19e24ecb21e84bc14f8a7da21fdf47ec72d42450bc5cf514b61804a"
+   ],
+   "kitten_tts_mini_v0_8.onnx": [
+    78268016,
+    "0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91",
+    "0f5bbae4fc4800c98dbc544a87ecfa79510de2fb8222db30d12e5bfe9177df91"
+   ],
+   "voices.npz": [
+    3278902,
+    "40ad2638952b77b7b2f30127e2608e169fc69dd256b53bd8aaa3409a33193c42",
+    "40ad2638952b77b7b2f30127e2608e169fc69dd256b53bd8aaa3409a33193c42"
+   ]
+  }
+ },
+ "Qwen/Qwen3-TTS-12Hz-1.7B-Base": {
+  "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+  "files": {
+   "README.md": [
+    57817,
+    "ec53071d0e37736a91918b25b201080ba7776be4",
+    "621b7e88f1867bc03d817176fc1f7f55f4b5a70654b2a07fdcda1e169efb024b"
+   ],
+   "config.json": [
+    4494,
+    "81b57e8e790c07e8fa7f82d8bdfd7574d485c396",
+    "b4f01752d15a488abde3e1ab44723ae4f4b9e68a4037257b098b3737893cc1f9"
+   ],
+   "generation_config.json": [
+    245,
+    "1872b16d4535564abf2db5d6debe6cddd82b7f2e",
+    "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa"
+   ],
+   "merges.txt": [
+    1671839,
+    "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0",
+    "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+   ],
+   "model.safetensors": [
+    3857413744,
+    "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c",
+    "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c"
+   ],
+   "preprocessor_config.json": [
+    127,
+    "0525dd953bb9241912f7147666f0d535165d5d4f",
+    "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119"
+   ],
+   "speech_tokenizer/config.json": [
+    2336,
+    "06cc8dc4c5ec8a1929086b71b98c313020d9268b",
+    "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167"
+   ],
+   "speech_tokenizer/configuration.json": [
+    76,
+    "ab58e2eaf53cd14a1a2a7527d9261ceea93a24cd",
+    "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd"
+   ],
+   "speech_tokenizer/model.safetensors": [
+    682293092,
+    "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258",
+    "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+   ],
+   "speech_tokenizer/preprocessor_config.json": [
+    234,
+    "ba40914f4f49ab98a8ca545d4892ef7291a39592",
+    "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb"
+   ],
+   "tokenizer_config.json": [
+    7344,
+    "6ff9fd60cc623bb54bbd603cbd418c97a11528d7",
+    "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+   ],
+   "vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   ]
+  }
+ },
+ "Systran/faster-distil-whisper-large-v3": {
+  "revision": "c3058b475261292e64a0412df1d2681c06260fab",
+  "files": {
+   "README.md": [
+    1452,
+    "44adc66d0314f216196a31a8d7e614db37b80ae5",
+    "013d67d1920d6ef7406d5fc41ff21f0a05fe1977ccdfa86dfff9683fb92ed6c3"
+   ],
+   "config.json": [
+    2690,
+    "499468d516090aee836412556ca759be4e9e73f7",
+    "90c55f775cc4e0bb17293d0bf12f96557a486f20dea886fabd8e6075a3588b21"
+   ],
+   "model.bin": [
+    1512927867,
+    "b79368e19b6623813609431a6e5ee309a71506701ebc49fd7820e692dec7c5f5",
+    "b79368e19b6623813609431a6e5ee309a71506701ebc49fd7820e692dec7c5f5"
+   ],
+   "preprocessor_config.json": [
+    340,
+    "931c77a740890c46365c7ae0c9d350ba3cca908f",
+    "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+   ],
+   "tokenizer.json": [
+    2480617,
+    "3a5e2ba63acdcac9a19ba56cf9bd27f185bfff61",
+    "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca"
+   ],
+   "vocabulary.json": [
+    1068114,
+    "0adcd01e7c237205d593b707e66dd5d7bc785d2d",
+    "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
+   ]
+  }
+ },
+ "Systran/faster-whisper-base": {
+  "revision": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+  "files": {
+   "README.md": [
+    1991,
+    "cddfec65ffb3e3df45d2234f09f3d261bf9a9c0a",
+    "b922acef3616e27b1d416260b63ba7114c732f0315012006781af2da69cd1ebf"
+   ],
+   "config.json": [
+    2309,
+    "867cf1a0fece1394e01d55e287ba2f09a577c046",
+    "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a"
+   ],
+   "model.bin": [
+    145217532,
+    "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9",
+    "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"
+   ],
+   "tokenizer.json": [
+    2203239,
+    "7818adb6de9fa3064d3ff81226fdd675be1f6344",
+    "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+   ],
+   "vocabulary.txt": [
+    459861,
+    "c9074644d9d1205686f16d411564729461324b75",
+    "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+   ]
+  }
+ },
+ "Systran/faster-whisper-large-v3": {
+  "revision": "edaa852ec7e145841d8ffdb056a99866b5f0a478",
+  "files": {
+   "README.md": [
+    2052,
+    "a84bfa7f20cac02ea5a99efa5eaf687ad58c1caf",
+    "39e96252229f5a3d0141dc81afb65a36fd205461ac21e5b70f2cd1248ef0082c"
+   ],
+   "config.json": [
+    2394,
+    "75336feae814999bae6ccccdecf177639ffc6f9d",
+    "a9306624f5ec14270a014b647e5c316b6e03a662c369758d1b90697a7b0655b9"
+   ],
+   "model.bin": [
+    3087284237,
+    "69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1",
+    "69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1"
+   ],
+   "preprocessor_config.json": [
+    340,
+    "931c77a740890c46365c7ae0c9d350ba3cca908f",
+    "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+   ],
+   "tokenizer.json": [
+    2480617,
+    "3a5e2ba63acdcac9a19ba56cf9bd27f185bfff61",
+    "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca"
+   ],
+   "vocabulary.json": [
+    1068114,
+    "0adcd01e7c237205d593b707e66dd5d7bc785d2d",
+    "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
+   ]
+  }
+ },
+ "Systran/faster-whisper-medium": {
+  "revision": "08e178d48790749d25932bbc082711ddcfdfbc4f",
+  "files": {
+   "README.md": [
+    2005,
+    "68a6ff5e20f337a8b4e27e4ea4cca73afb9a40fb",
+    "a30144a6232423e5e4e9e17952b5a543a506dc0cb9de02fd9d875d7ec40fef83"
+   ],
+   "config.json": [
+    2257,
+    "242aa06a480a7b5509375c645097e87af5136774",
+    "3622a2ddc41ec0e0fd4e68c13c6830f03b90c38d89aaad184de02c8c642cf807"
+   ],
+   "model.bin": [
+    1527906378,
+    "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae",
+    "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae"
+   ],
+   "tokenizer.json": [
+    2203239,
+    "7818adb6de9fa3064d3ff81226fdd675be1f6344",
+    "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+   ],
+   "vocabulary.txt": [
+    459861,
+    "c9074644d9d1205686f16d411564729461324b75",
+    "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+   ]
+  }
+ },
+ "Systran/faster-whisper-small": {
+  "revision": "536b0662742c02347bc0e980a01041f333bce120",
+  "files": {
+   "README.md": [
+    1998,
+    "16511f6106ead2fbc3a1480957a217c2661a5a98",
+    "329373481008c7c38654aff8ecdcf0163c211557cc7ba8e2ef6f2f84b4f75ec8"
+   ],
+   "config.json": [
+    2370,
+    "e5047537059bd8f182d9ca64c470201585015187",
+    "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"
+   ],
+   "model.bin": [
+    483546902,
+    "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+    "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+   ],
+   "tokenizer.json": [
+    2203239,
+    "7818adb6de9fa3064d3ff81226fdd675be1f6344",
+    "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+   ],
+   "vocabulary.txt": [
+    459861,
+    "c9074644d9d1205686f16d411564729461324b75",
+    "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+   ]
+  }
+ },
+ "facebook/nllb-200-distilled-600M": {
+  "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+  "files": {
+   "README.md": [
+    7667,
+    "489890f6973db2448e698120b132fc8e2fcfb304",
+    "0964c46d35be00825c73b3a9ca212043b4b4e4f38e18e88c22e4490d31f9f1a3"
+   ],
+   "config.json": [
+    846,
+    "91ba54326eccfdb17a06a7d110df3d71f39b84b8",
+    "f9b4081d3d108e9d06532ea8d92b932c04ed3a15ff2f87e6982f8e14db51fbc5"
+   ],
+   "generation_config.json": [
+    189,
+    "4c6d168201607a22255bee55a6ed092b0e3ed7a1",
+    "0bb604cdb8392649176935a447ce994128f170a6908c135a17d0e3dfb8113cb2"
+   ],
+   "pytorch_model.bin": [
+    2460457927,
+    "c266c2cfd19758b6d09c1fc31ecdf1e485509035f6b51dfe84f1ada83eefcc42",
+    "c266c2cfd19758b6d09c1fc31ecdf1e485509035f6b51dfe84f1ada83eefcc42"
+   ],
+   "sentencepiece.bpe.model": [
+    4852054,
+    "14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a",
+    "14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a"
+   ],
+   "special_tokens_map.json": [
+    3548,
+    "02fba84e401dd2017999a39cac2c1278591c3a03",
+    "992bd4ed610d644d6823081937bcc91bb8878dd556cea4ae5327f2480361330e"
+   ],
+   "tokenizer.json": [
+    17331176,
+    "e316b82de11d0f951f370943b3c438311629547285129b0b81dadabd01bca665",
+    "e316b82de11d0f951f370943b3c438311629547285129b0b81dadabd01bca665"
+   ],
+   "tokenizer_config.json": [
+    564,
+    "742aa330eae62f661fe28ff3fdd1d216d1481294",
+    "d1aa8c3697d3e35674f97b5b7e9c99d22b010f528e80140257d97316be90d044"
+   ]
+  }
+ },
+ "inclusionAI/Ming-3.0-tts-0.5b": {
+  "revision": "7247f4c94a5b2e987404ed28a5cfec41b1a4ca61",
+  "files": {
+   "Ming-3.0-tts-0.5B-TDS2026.pdf": [
+    390569,
+    "f95e017b201e7d2fb53f30a07b1e3241d5a72c223fe15a21c274846390f71f3b",
+    "f95e017b201e7d2fb53f30a07b1e3241d5a72c223fe15a21c274846390f71f3b"
+   ],
+   "README.md": [
+    54759,
+    "152e01e34cf67c3ce5cc820135f0fba92eccbe0a",
+    "14dd4583ada608d61c86b9faf905dcf6d2b2363ec43f4139889a5636c50d7b55"
+   ],
+   "added_tokens.json": [
+    1785,
+    "6ed12db23265d04f85fef76b45a75fe6e0a2c5d9",
+    "34394b1e16d7da2db16618bd43a0f970902ade0075480bcd812fe62d559ec319"
+   ],
+   "campplus.onnx": [
+    28303423,
+    "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73",
+    "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73"
+   ],
+   "config.json": [
+    4754,
+    "3b33bfbb7b316f212e3baa4c36b9469666305aa5",
+    "2fb0767361b3cd3f41dc9392709fc23fe5b40a39f19d70a38d04acabe991822c"
+   ],
+   "configuration.json": [
+    51,
+    "b120f7ddae024b7ce9634614656c5120a241fa20",
+    "6720b8448f6ad5b4631689a60857bdeb238053a37f6cc6a5936eb50c2a3b9296"
+   ],
+   "figures/ant-bailing.png": [
+    58712,
+    "603e33d25fb0b2668c094dbc5fbc777fafc70fba",
+    "206b4b04b4bcc0b35e6fd394da1bc203cc55ce4facce8f2d39b322bd820e374a"
+   ],
+   "figures/icons/github-color.svg": [
+    837,
+    "81920ca332522d9e2bdb4110f95c9bc1b0d3fc16",
+    "476ba7aa67b86da7d6e7567b08a4bf0eb1a2fd28da5fc243f8ee39a2f1ea6773"
+   ],
+   "figures/icons/modelscope-color.svg": [
+    423,
+    "d309f3c004fb149664a3e0c872e2f8be981f039c",
+    "a291071c092984f2a5960dd2e1c015a88a6f4109fb586dd37d643f4184b8465b"
+   ],
+   "figures/icons/technical-report.svg": [
+    414,
+    "5647a2c8f04f12fa5967acdd5f7b068d00406ae0",
+    "ac2598f7a5b3f36ab30fc192d1f396c3cd1ee4557ecb71bbb8ec574a0fbefc74"
+   ],
+   "figures/ming_3.0_tts.png": [
+    629806,
+    "8ccb87480ca0d3b5a852cd69c0e4974c9330733685afc87e155fa37dd8b2d55a",
+    "8ccb87480ca0d3b5a852cd69c0e4974c9330733685afc87e155fa37dd8b2d55a"
+   ],
+   "merges.txt": [
+    1671853,
+    "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+    "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+   ],
+   "model.safetensors": [
+    2959055504,
+    "45c4d78d8ad6b1d942e3da86ba035fece02de569f7b2ca7e9d121dfaf18d674c",
+    "45c4d78d8ad6b1d942e3da86ba035fece02de569f7b2ca7e9d121dfaf18d674c"
+   ],
+   "special_tokens_map.json": [
+    2726,
+    "cfdd7ee20831ec9f4dc5db451063915b94381ce3",
+    "2c2ec51b9da5db654ac20de8310350d0c9c1a65918ae0181b80dacd2919b4fc3"
+   ],
+   "tokenizer.json": [
+    11431389,
+    "87d54ca3b44ea2f822ba39a0a45cb1b61644bd6606d9d3536dea75367bffb06d",
+    "87d54ca3b44ea2f822ba39a0a45cb1b61644bd6606d9d3536dea75367bffb06d"
+   ],
+   "tokenizer_config.json": [
+    16260,
+    "d26ca5cf2e50334e29ff075de13e7b3bed3c383b",
+    "12d6162c815edef24f8606e65b60d43fe0d92b0a4e150a0db8fa01c523aaf36a"
+   ],
+   "vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   ]
+  }
+ },
+ "k2-fsa/OmniVoice": {
+  "revision": "c5fdb5ccb189668d56333f77ba2629f4cd7535f4",
+  "files": {
+   "README.md": [
+    9424,
+    "d34ff79ef4f3c48658aa47044df30a88607ee304",
+    "b5d645a1874baa96a460a0e3a7d5a262811d682d04ce235878a16d5fed287fd3"
+   ],
+   "audio_tokenizer/LICENSE": [
+    9171,
+    "000139f87ffdc03106fc422a3bd3cebebb9808b3",
+    "ac933dc084d119bd20401956b90d11ae87c248b2da62622cd580d82cdf2fa049"
+   ],
+   "audio_tokenizer/config.json": [
+    2531,
+    "3f9e5ee43d2134dfdc1e38055fbcb24a18af1635",
+    "eefb20806f7104e77c9a5277c9df0f9bb8826b08eb1d4e8ab2b9829b6ef9fac1"
+   ],
+   "audio_tokenizer/model.safetensors": [
+    805665628,
+    "fe7c5e8785e0a05833e1bfc3e002ec7f55af21e306b2e7154a448c1f54ccfb0d",
+    "fe7c5e8785e0a05833e1bfc3e002ec7f55af21e306b2e7154a448c1f54ccfb0d"
+   ],
+   "audio_tokenizer/preprocessor_config.json": [
+    206,
+    "aa7431e986f9e13157c60e04be8f52501b718254",
+    "ae61eea88558608ee2fa86d2aec9fce8d99a5ff75d09cb7651ccce21ae1d9084"
+   ],
+   "chat_template.jinja": [
+    4168,
+    "01be9b307daa2d425f7c168c9fb145a286e0afb4",
+    "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+   ],
+   "config.json": [
+    2238,
+    "dd518e816a5c4c8eba90820bb7efa49ceafbe223",
+    "5e359117e13b420c5e0c925d4aba650d624767131f1d1746928f8b850d5dc372"
+   ],
+   "model.safetensors": [
+    2450344112,
+    "730839316de585f4c8298ec0e1712efc10fb19c6fa4e36eb741cb8d51ebcf6aa",
+    "730839316de585f4c8298ec0e1712efc10fb19c6fa4e36eb741cb8d51ebcf6aa"
+   ],
+   "tokenizer.json": [
+    11423986,
+    "408f669b7e2b045fdf54201d815bd364e6667dbd845115da81239c40bc6dcfd1",
+    "408f669b7e2b045fdf54201d815bd364e6667dbd845115da81239c40bc6dcfd1"
+   ],
+   "tokenizer_config.json": [
+    533,
+    "a7fb6f8558cce2a23d4cbb186a4a740bd2d9d481",
+    "49f78845596a82bf15c83673794bdf9f76f812b11f60ab6a2239d9be65b00676"
+   ]
+  }
+ },
+ "mlx-community/Chatterbox-TTS-4bit": {
+  "revision": "a3c8ded2d711d6395410d645b3a97c79fd563a13",
+  "files": {
+   "README.md": [
+    1046,
+    "d02b4e3f78ce701bd8663f65997fed16ded1c33d",
+    "9d56afde5613cfd729d806f4be9018891285b4bd73e15328c7c55de8251475fa"
+   ],
+   "config.json": [
+    179,
+    "c25edc7794395d6664be36385f65a8a25c4db49c",
+    "77591c9144614744b9483b443f8ff83d5d494090323bd92464f0627b82ee0477"
+   ],
+   "model.safetensors": [
+    1023385960,
+    "bb876e8d7feebecc68727ab49e8ab4a55f33e43e704f602cfd9ca69a03b17b40",
+    "bb876e8d7feebecc68727ab49e8ab4a55f33e43e704f602cfd9ca69a03b17b40"
+   ],
+   "tokenizer.json": [
+    25470,
+    "abd07c710243ba89bf1b21780e7c37ddde92334e",
+    "d71e3a44eabb1784df9a68e9f95b251ecbf1a7af6a9f50835856b2ca9d8c14a5"
+   ]
+  }
+ },
+ "mlx-community/Dia-1.6B": {
+  "revision": "de4fa8c178ca5cc4e9d884b55b03fcfaa0995162",
+  "files": {
+   "README.md": [
+    679,
+    "7a6d7b46282ba31f17208329dbf9fa8f3ce78391",
+    "0b10be66c998478eb9abc27f43ab88166aeff600c351606c4a84db3349789297"
+   ],
+   "config.json": [
+    1014,
+    "ab6007e04c83f05d39908a5b9ccfe20fe3911269",
+    "3158423f81a7a069e5f3a21bb5c63911e2a0740def5bd48ccf90d6d56a649d4d"
+   ],
+   "model.safetensors": [
+    6444682909,
+    "9c9b0b846a4a4a954a17a30f503579b77221a56250c3c39ae903838fe071f810",
+    "9c9b0b846a4a4a954a17a30f503579b77221a56250c3c39ae903838fe071f810"
+   ]
+  }
+ },
+ "mlx-community/Kokoro-82M-bf16": {
+  "revision": "a71e4d38b236d968966a2002c4c895dbd12b1c3c",
+  "files": {
+   "DONATE.md": [
+    2562,
+    "cd202d28b065e6d9eb396ca0c307d01520e1e296",
+    "cf31b6b09359786af5ec0de74b59b026b1fdaa0f575c8f64f221a74274ce433b"
+   ],
+   "README.md": [
+    536,
+    "f71c22754ee70200651e8e3cc33fcf4fc0dab8d1",
+    "31766be53abd2b182fea067461e935eb6399dbe0e1ce8d165afb1f1c64895b30"
+   ],
+   "SAMPLES.md": [
+    5956,
+    "d970051855ba0d8a16064c718af5dc29bcdd961a",
+    "96b7cc1978491ae89097367952c563d1f7110ae15473a7f5353a0f84b39cc6d1"
+   ],
+   "VOICES.md": [
+    7625,
+    "ed78a806ffa121525449a848624600eae34037c7",
+    "ec7e4941ad7e194af61e3455928528a9ff5360c7c505e412efab27d6a69ea106"
+   ],
+   "config.json": [
+    2351,
+    "14a726edd3718279eac426630879ff743955b16a",
+    "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f"
+   ],
+   "kokoro-v1_0.safetensors": [
+    327115152,
+    "4e9ecdf03b8b6cf906070390237feda473dc13327cb8d56a43deaa374c02acd8",
+    "4e9ecdf03b8b6cf906070390237feda473dc13327cb8d56a43deaa374c02acd8"
+   ],
+   "samples/HEARME.wav": [
+    996044,
+    "aad38e96fa60c91c995ac820ce6e86c28b0df7300177c0d3ca0766b9dc78feec",
+    "aad38e96fa60c91c995ac820ce6e86c28b0df7300177c0d3ca0766b9dc78feec"
+   ],
+   "samples/af_heart_0.wav": [
+    237644,
+    "dd7999ebbc8369779d5d3f504399ea466c909339f90231143416a7819a2047fc",
+    "dd7999ebbc8369779d5d3f504399ea466c909339f90231143416a7819a2047fc"
+   ],
+   "samples/af_heart_1.wav": [
+    517244,
+    "2fe4f363b785fdc233f94dd1885c94a2267f7ceeea8c7fb5cce6bfcf0f7b273d",
+    "2fe4f363b785fdc233f94dd1885c94a2267f7ceeea8c7fb5cce6bfcf0f7b273d"
+   ],
+   "samples/af_heart_2.wav": [
+    496844,
+    "68ee75b2d503415a5b6edbd5230c823fbeb6b430d546b8c37e2284efcf280be8",
+    "68ee75b2d503415a5b6edbd5230c823fbeb6b430d546b8c37e2284efcf280be8"
+   ],
+   "samples/af_heart_3.wav": [
+    1407644,
+    "e758efcd852e77569772ee5a424df724695903db61a323a6021ee1c6a50ca616",
+    "e758efcd852e77569772ee5a424df724695903db61a323a6021ee1c6a50ca616"
+   ],
+   "samples/af_heart_4.wav": [
+    1116044,
+    "d50c90f447686200052f4375dee55a3406ec0aa140473cf946e98fdfe860989b",
+    "d50c90f447686200052f4375dee55a3406ec0aa140473cf946e98fdfe860989b"
+   ],
+   "samples/af_heart_5.wav": [
+    1033244,
+    "bc4515b9479c219e4e9347463a859ea6716dd0eb45a520f5f42825a7662b5054",
+    "bc4515b9479c219e4e9347463a859ea6716dd0eb45a520f5f42825a7662b5054"
+   ],
+   "voices/af_alloy.pt": [
+    523425,
+    "6d877149dd8b348fbad12e5845b7e43d975390e9f3b68a811d1d86168bef5aa3",
+    "6d877149dd8b348fbad12e5845b7e43d975390e9f3b68a811d1d86168bef5aa3"
+   ],
+   "voices/af_alloy.safetensors": [
+    522320,
+    "5bb848d02ade7e37981809acad52a1761ef7a586ff9f30d02d65fd71c4af95f9",
+    "5bb848d02ade7e37981809acad52a1761ef7a586ff9f30d02d65fd71c4af95f9"
+   ],
+   "voices/af_aoede.pt": [
+    523425,
+    "c03bd1a4c3716c2d8eaa3d50022f62d5c31cfbd6e15933a00b17fefe13841cc4",
+    "c03bd1a4c3716c2d8eaa3d50022f62d5c31cfbd6e15933a00b17fefe13841cc4"
+   ],
+   "voices/af_aoede.safetensors": [
+    522320,
+    "23809148777f2a2378983dd856bc14b9c261018279f916f98c23d86e844409a5",
+    "23809148777f2a2378983dd856bc14b9c261018279f916f98c23d86e844409a5"
+   ],
+   "voices/af_bella.pt": [
+    523425,
+    "8cb64e02fcc8de0327a8e13817e49c76c945ecf0052ceac97d3081480e8e48d6",
+    "8cb64e02fcc8de0327a8e13817e49c76c945ecf0052ceac97d3081480e8e48d6"
+   ],
+   "voices/af_bella.safetensors": [
+    522320,
+    "112d310468cbb3cf23404d3d0b50ad3adf017b87bf38bf9edd15f4ad572df6a3",
+    "112d310468cbb3cf23404d3d0b50ad3adf017b87bf38bf9edd15f4ad572df6a3"
+   ],
+   "voices/af_heart.pt": [
+    523425,
+    "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
+    "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff"
+   ],
+   "voices/af_heart.safetensors": [
+    522320,
+    "2c1c733b0e6576c810e268d3e440c21dea4e0f0131a3ba4cfc98d7fe6136d094",
+    "2c1c733b0e6576c810e268d3e440c21dea4e0f0131a3ba4cfc98d7fe6136d094"
+   ],
+   "voices/af_jessica.pt": [
+    523435,
+    "cdfdccb8cc975aa34ee6b89642963b0064237675de0e41a30ae64cc958dd4e87",
+    "cdfdccb8cc975aa34ee6b89642963b0064237675de0e41a30ae64cc958dd4e87"
+   ],
+   "voices/af_jessica.safetensors": [
+    522320,
+    "c358448e4277b79e8b13b92033711660a1a2205c3940c2dfb16698b99fed58a8",
+    "c358448e4277b79e8b13b92033711660a1a2205c3940c2dfb16698b99fed58a8"
+   ],
+   "voices/af_kore.pt": [
+    523420,
+    "8bfbc512321c3db49dff984ac675fa5ac7eaed5a96cc31104d3a9080e179d69d",
+    "8bfbc512321c3db49dff984ac675fa5ac7eaed5a96cc31104d3a9080e179d69d"
+   ],
+   "voices/af_kore.safetensors": [
+    522320,
+    "c491174280cb1ad25210a842f2f34b46a9ef904ec6f6a8e784839531795fa278",
+    "c491174280cb1ad25210a842f2f34b46a9ef904ec6f6a8e784839531795fa278"
+   ],
+   "voices/af_nicole.pt": [
+    523430,
+    "c5561808bcf5250fe8c5f5de32caf2d94f27e57e95befdb098c5c85991d4c5da",
+    "c5561808bcf5250fe8c5f5de32caf2d94f27e57e95befdb098c5c85991d4c5da"
+   ],
+   "voices/af_nicole.safetensors": [
+    522320,
+    "574656386022c81a029e9a72558191925f44c3de2dad2fa2e45751938557d062",
+    "574656386022c81a029e9a72558191925f44c3de2dad2fa2e45751938557d062"
+   ],
+   "voices/af_nova.pt": [
+    523420,
+    "e0233676ddc21908c37a1f102f6b88a59e4e5c1bd764983616eb9eda629dbcd2",
+    "e0233676ddc21908c37a1f102f6b88a59e4e5c1bd764983616eb9eda629dbcd2"
+   ],
+   "voices/af_nova.safetensors": [
+    522320,
+    "242b9a0a01eac1ac2865c69fc617a756b20d86df82d5fae3970533e2312ca50e",
+    "242b9a0a01eac1ac2865c69fc617a756b20d86df82d5fae3970533e2312ca50e"
+   ],
+   "voices/af_river.pt": [
+    523425,
+    "e149459bd9c084416b74756b9bd3418256a8b839088abb07d463730c369dab8f",
+    "e149459bd9c084416b74756b9bd3418256a8b839088abb07d463730c369dab8f"
+   ],
+   "voices/af_river.safetensors": [
+    522320,
+    "82c866b0b976d50e82cbd781ac7bc771471ce5bd21decf05ab92812a08fb1c04",
+    "82c866b0b976d50e82cbd781ac7bc771471ce5bd21decf05ab92812a08fb1c04"
+   ],
+   "voices/af_sarah.pt": [
+    523425,
+    "49bd364ea3be9eb3e9685e8f9a15448c4883112a7c0ff7ab139fa4088b08cef9",
+    "49bd364ea3be9eb3e9685e8f9a15448c4883112a7c0ff7ab139fa4088b08cef9"
+   ],
+   "voices/af_sarah.safetensors": [
+    522320,
+    "4940072182542f54c1035d1daf4c1cf3136ca9baa9ac57c8e006b4befcc50be6",
+    "4940072182542f54c1035d1daf4c1cf3136ca9baa9ac57c8e006b4befcc50be6"
+   ],
+   "voices/af_sky.pt": [
+    523351,
+    "c799548aed06e0cb0d655a85a01b48e7f10484d71663f9a3045a5b9362e8512c",
+    "c799548aed06e0cb0d655a85a01b48e7f10484d71663f9a3045a5b9362e8512c"
+   ],
+   "voices/af_sky.safetensors": [
+    522320,
+    "957af332330db8e9bd7f9dc449475a946cb0d7d689afef64b91007bbbf20eaa0",
+    "957af332330db8e9bd7f9dc449475a946cb0d7d689afef64b91007bbbf20eaa0"
+   ],
+   "voices/am_adam.pt": [
+    523420,
+    "ced7e284aba12472891be1da3ab34db84cc05cc02b5889535796dbf2d8b0cb34",
+    "ced7e284aba12472891be1da3ab34db84cc05cc02b5889535796dbf2d8b0cb34"
+   ],
+   "voices/am_adam.safetensors": [
+    522320,
+    "a4f60a3b9c20353c2604a17485ba53260502a758681a84d41e8af53cc559d929",
+    "a4f60a3b9c20353c2604a17485ba53260502a758681a84d41e8af53cc559d929"
+   ],
+   "voices/am_echo.pt": [
+    523420,
+    "8bcfdc852bc985fb45c396c561e571ffb9183930071f962f1b50df5c97b161e8",
+    "8bcfdc852bc985fb45c396c561e571ffb9183930071f962f1b50df5c97b161e8"
+   ],
+   "voices/am_echo.safetensors": [
+    522320,
+    "031fc608a900332c4e1a29bd0884f5d0e84bd0348261fa79981e5cbd138c950d",
+    "031fc608a900332c4e1a29bd0884f5d0e84bd0348261fa79981e5cbd138c950d"
+   ],
+   "voices/am_eric.pt": [
+    523420,
+    "ada66f0eefff34ec921b1d7474d7ac8bec00cd863c170f1c534916e9b8212aae",
+    "ada66f0eefff34ec921b1d7474d7ac8bec00cd863c170f1c534916e9b8212aae"
+   ],
+   "voices/am_eric.safetensors": [
+    522320,
+    "1fb4a61dcee1f114f90886ecf29bc2feed05e29eed9caa6ddb109f1934d73274",
+    "1fb4a61dcee1f114f90886ecf29bc2feed05e29eed9caa6ddb109f1934d73274"
+   ],
+   "voices/am_fenrir.pt": [
+    523430,
+    "98e507eca1db08230ae3b6232d59c10aec9630022d19accac4f5d12fcec3c37a",
+    "98e507eca1db08230ae3b6232d59c10aec9630022d19accac4f5d12fcec3c37a"
+   ],
+   "voices/am_fenrir.safetensors": [
+    522320,
+    "9abed964b906c4cae6f404d9849e76260689aea862bc6ca85fc3f5207ba96538",
+    "9abed964b906c4cae6f404d9849e76260689aea862bc6ca85fc3f5207ba96538"
+   ],
+   "voices/am_liam.pt": [
+    523420,
+    "c82550757ddb31308b97f30040dda8c2d609a9e2de6135848d0a948368138518",
+    "c82550757ddb31308b97f30040dda8c2d609a9e2de6135848d0a948368138518"
+   ],
+   "voices/am_liam.safetensors": [
+    522320,
+    "66b65a96e16c3d91035a6e9019d9986ed524d27ce35b487270cdf61c99e3ebad",
+    "66b65a96e16c3d91035a6e9019d9986ed524d27ce35b487270cdf61c99e3ebad"
+   ],
+   "voices/am_michael.pt": [
+    523435,
+    "9a443b79a4b22489a5b0ab7c651a0bcd1a30bef675c28333f06971abbd47bd37",
+    "9a443b79a4b22489a5b0ab7c651a0bcd1a30bef675c28333f06971abbd47bd37"
+   ],
+   "voices/am_michael.safetensors": [
+    522320,
+    "3940147ded35deba0bb52e8132f89b719298e0520258c34584358aa5a24da2ea",
+    "3940147ded35deba0bb52e8132f89b719298e0520258c34584358aa5a24da2ea"
+   ],
+   "voices/am_onyx.pt": [
+    523420,
+    "e8452be16cd0f6da7b4579eaf7b1e4506e92524882053d86d72b96b9a7fed584",
+    "e8452be16cd0f6da7b4579eaf7b1e4506e92524882053d86d72b96b9a7fed584"
+   ],
+   "voices/am_onyx.safetensors": [
+    522320,
+    "b5d6132a5747648d98c82c9c4aaa9cf52d7230e63e403c1cb9c12858446ca5f5",
+    "b5d6132a5747648d98c82c9c4aaa9cf52d7230e63e403c1cb9c12858446ca5f5"
+   ],
+   "voices/am_puck.pt": [
+    523420,
+    "dd1d8973f4ce4b7d8ae407c77a435f485dabc052081b80ea75c4f30b84f36223",
+    "dd1d8973f4ce4b7d8ae407c77a435f485dabc052081b80ea75c4f30b84f36223"
+   ],
+   "voices/am_puck.safetensors": [
+    522320,
+    "9a8c2e56413bd2063f814cb4c3885fc425876157369117c3f8258d03c8a9ad89",
+    "9a8c2e56413bd2063f814cb4c3885fc425876157369117c3f8258d03c8a9ad89"
+   ],
+   "voices/am_santa.pt": [
+    523425,
+    "7f2f7582fa2b1f160e90aafe6d0b442a685e773608b6667e545d743b073e97a7",
+    "7f2f7582fa2b1f160e90aafe6d0b442a685e773608b6667e545d743b073e97a7"
+   ],
+   "voices/am_santa.safetensors": [
+    522320,
+    "d1f433b57ffccf105ea9e434ea19af6c2a8a7916ba6d1a73c34f0046bd226084",
+    "d1f433b57ffccf105ea9e434ea19af6c2a8a7916ba6d1a73c34f0046bd226084"
+   ],
+   "voices/bf_alice.pt": [
+    523425,
+    "d292651b6af6c0d81705c2580dcb4463fccc0ff7b8d618a471dbb4e45655b3f3",
+    "d292651b6af6c0d81705c2580dcb4463fccc0ff7b8d618a471dbb4e45655b3f3"
+   ],
+   "voices/bf_alice.safetensors": [
+    522320,
+    "9c77e390d93d9db7c4a7526c3b1f393290a2be46f233b89a00b8188e850c20a8",
+    "9c77e390d93d9db7c4a7526c3b1f393290a2be46f233b89a00b8188e850c20a8"
+   ],
+   "voices/bf_emma.pt": [
+    523420,
+    "d0a423deabf4a52b4f49318c51742c54e21bb89bbbe9a12141e7758ddb5da701",
+    "d0a423deabf4a52b4f49318c51742c54e21bb89bbbe9a12141e7758ddb5da701"
+   ],
+   "voices/bf_emma.safetensors": [
+    522320,
+    "8878a75a6661305849eeb1d6293a7177250193616e161b4c3100636434dfe69f",
+    "8878a75a6661305849eeb1d6293a7177250193616e161b4c3100636434dfe69f"
+   ],
+   "voices/bf_isabella.pt": [
+    523440,
+    "cdd4c37003805104d1d08fb1e05855c8fb2c68de24ca6e71f264a30aaa59eefd",
+    "cdd4c37003805104d1d08fb1e05855c8fb2c68de24ca6e71f264a30aaa59eefd"
+   ],
+   "voices/bf_isabella.safetensors": [
+    522320,
+    "f7b6076f025649699fcfed1a6debf13049a87afdc7aafc8c72b7d81246db6ead",
+    "f7b6076f025649699fcfed1a6debf13049a87afdc7aafc8c72b7d81246db6ead"
+   ],
+   "voices/bf_lily.pt": [
+    523420,
+    "6e09c2e481e2d53004d7e5ae7d3a325369e130a6f45c35a6002de75084be9285",
+    "6e09c2e481e2d53004d7e5ae7d3a325369e130a6f45c35a6002de75084be9285"
+   ],
+   "voices/bf_lily.safetensors": [
+    522320,
+    "ee77a419046a765420ac82cb46e8b8cf5754a0b9d20c340fece1d4b18be7ecdb",
+    "ee77a419046a765420ac82cb46e8b8cf5754a0b9d20c340fece1d4b18be7ecdb"
+   ],
+   "voices/bm_daniel.pt": [
+    523430,
+    "fc3fce4e9c12ed4dbc8fa9680cfe51ee190a96444ce7c3ad647549a30823fc5d",
+    "fc3fce4e9c12ed4dbc8fa9680cfe51ee190a96444ce7c3ad647549a30823fc5d"
+   ],
+   "voices/bm_daniel.safetensors": [
+    522320,
+    "b195dec592ee024f57ddc5bf481464596082ba60998a2a295eba90bfc1064f4b",
+    "b195dec592ee024f57ddc5bf481464596082ba60998a2a295eba90bfc1064f4b"
+   ],
+   "voices/bm_fable.pt": [
+    523425,
+    "d44935f3135257a9064df99f007fc1342ff1aa767552b4a4fa4c3b2e6e59079c",
+    "d44935f3135257a9064df99f007fc1342ff1aa767552b4a4fa4c3b2e6e59079c"
+   ],
+   "voices/bm_fable.safetensors": [
+    522320,
+    "9fa80184e96d016a744bc13b0b2e7695e55d6b855556fa003325cb1e5ebf2c2b",
+    "9fa80184e96d016a744bc13b0b2e7695e55d6b855556fa003325cb1e5ebf2c2b"
+   ],
+   "voices/bm_george.pt": [
+    523430,
+    "f1bc812213dc59774769e5c80004b13eeb79bd78130b11b2d7f934542dab811b",
+    "f1bc812213dc59774769e5c80004b13eeb79bd78130b11b2d7f934542dab811b"
+   ],
+   "voices/bm_george.safetensors": [
+    522320,
+    "a3d9b8995cbbe5536f954b6be2a0f1f312f077118ba0d4d2178fc41dc8306672",
+    "a3d9b8995cbbe5536f954b6be2a0f1f312f077118ba0d4d2178fc41dc8306672"
+   ],
+   "voices/bm_lewis.pt": [
+    523425,
+    "b5204750dcba01029d2ac9cec17aec3b20a6d64073c579d694a23cb40effbd0e",
+    "b5204750dcba01029d2ac9cec17aec3b20a6d64073c579d694a23cb40effbd0e"
+   ],
+   "voices/bm_lewis.safetensors": [
+    522320,
+    "e1e68013c21a141efe527aaec561e1174c2f5a6951b3bcecc8396adab315b247",
+    "e1e68013c21a141efe527aaec561e1174c2f5a6951b3bcecc8396adab315b247"
+   ],
+   "voices/ef_dora.pt": [
+    523420,
+    "d9d69b0f8a2b87a345f269d89639f89dfbd1a6c9da0c498ae36dd34afcf35530",
+    "d9d69b0f8a2b87a345f269d89639f89dfbd1a6c9da0c498ae36dd34afcf35530"
+   ],
+   "voices/ef_dora.safetensors": [
+    522320,
+    "13f6dfe8a498ce97a384186af045b586db6292869acbfde123a0fa2798229351",
+    "13f6dfe8a498ce97a384186af045b586db6292869acbfde123a0fa2798229351"
+   ],
+   "voices/em_alex.pt": [
+    523420,
+    "5eac53f767c3f31a081918ba531969aea850bed18fe56419b804d642c6973431",
+    "5eac53f767c3f31a081918ba531969aea850bed18fe56419b804d642c6973431"
+   ],
+   "voices/em_alex.safetensors": [
+    522320,
+    "e3bc4bf56ab47f0d52074cd3f84cd4f1713187285fdd85a545c6e167dfa3ab77",
+    "e3bc4bf56ab47f0d52074cd3f84cd4f1713187285fdd85a545c6e167dfa3ab77"
+   ],
+   "voices/em_santa.pt": [
+    523430,
+    "aa8620cb96cec705823efca0d956a63e158e09ad41aca934d354b7f0778f63cb",
+    "aa8620cb96cec705823efca0d956a63e158e09ad41aca934d354b7f0778f63cb"
+   ],
+   "voices/em_santa.safetensors": [
+    522320,
+    "37c44211b77b3f29512f420bd5a2e146c7769a5ad3d904b3455cccd55055db62",
+    "37c44211b77b3f29512f420bd5a2e146c7769a5ad3d904b3455cccd55055db62"
+   ],
+   "voices/ff_siwis.pt": [
+    523425,
+    "8073bf2d2c4b9543a90f2f0fd2144de4ed157e2d4b79ddeb0d5123066171fbc9",
+    "8073bf2d2c4b9543a90f2f0fd2144de4ed157e2d4b79ddeb0d5123066171fbc9"
+   ],
+   "voices/ff_siwis.safetensors": [
+    522320,
+    "5c659c9b9e12be28b98a4aa0cd6b1e66f359b6381ba5680264e9072945ac32b8",
+    "5c659c9b9e12be28b98a4aa0cd6b1e66f359b6381ba5680264e9072945ac32b8"
+   ],
+   "voices/hf_alpha.pt": [
+    523425,
+    "06906fe05746d13a79c5c01e21fd7233b05027221a933c9ada650f5aafc8f044",
+    "06906fe05746d13a79c5c01e21fd7233b05027221a933c9ada650f5aafc8f044"
+   ],
+   "voices/hf_alpha.safetensors": [
+    522320,
+    "e93355a43e6f57e8cfde96874008c858f1fb7fd8b65dd043114d451882cad3f6",
+    "e93355a43e6f57e8cfde96874008c858f1fb7fd8b65dd043114d451882cad3f6"
+   ],
+   "voices/hf_beta.pt": [
+    523420,
+    "63c0a1a6272e98d43f4511bba40e30dd9c8ceaf5f39af869509b9f51a71c503e",
+    "63c0a1a6272e98d43f4511bba40e30dd9c8ceaf5f39af869509b9f51a71c503e"
+   ],
+   "voices/hf_beta.safetensors": [
+    522320,
+    "976ea52ba7edce5da049c41ef06a663f3807fd470d2ea5c359245dfc2fb00d66",
+    "976ea52ba7edce5da049c41ef06a663f3807fd470d2ea5c359245dfc2fb00d66"
+   ],
+   "voices/hm_omega.pt": [
+    523425,
+    "b55f02a8e8483fffe0afa566e7d22ed8013acf47ad4f6bbee2795a840155703e",
+    "b55f02a8e8483fffe0afa566e7d22ed8013acf47ad4f6bbee2795a840155703e"
+   ],
+   "voices/hm_omega.safetensors": [
+    522320,
+    "227f0c710d1169686bf617fac486e8496982e96cc01617a3acd3579db75dd126",
+    "227f0c710d1169686bf617fac486e8496982e96cc01617a3acd3579db75dd126"
+   ],
+   "voices/hm_psi.pt": [
+    523351,
+    "2f0f055cea4f1083f4ef127ece48d71606347f6557dbb961c0ca5740a2da485b",
+    "2f0f055cea4f1083f4ef127ece48d71606347f6557dbb961c0ca5740a2da485b"
+   ],
+   "voices/hm_psi.safetensors": [
+    522320,
+    "03efb26b99e78c8d40ade3217f9c9905f8f84bbad7f21f921e270c036b01144e",
+    "03efb26b99e78c8d40ade3217f9c9905f8f84bbad7f21f921e270c036b01144e"
+   ],
+   "voices/if_sara.pt": [
+    523425,
+    "6c0b253b955fe32f1a1a86006aebe83d050ea95afd0e7be15182f087deedbf55",
+    "6c0b253b955fe32f1a1a86006aebe83d050ea95afd0e7be15182f087deedbf55"
+   ],
+   "voices/if_sara.safetensors": [
+    522320,
+    "2f3d092c8ba16f2007e8b234c9a55bdebec614a1e50143e41b39dd7f89fdb45b",
+    "2f3d092c8ba16f2007e8b234c9a55bdebec614a1e50143e41b39dd7f89fdb45b"
+   ],
+   "voices/im_nicola.pt": [
+    523341,
+    "234ed06648649f9bd874b37508ea17560b9c993ef85b4ddb3e3a71e062bd2c12",
+    "234ed06648649f9bd874b37508ea17560b9c993ef85b4ddb3e3a71e062bd2c12"
+   ],
+   "voices/im_nicola.safetensors": [
+    522320,
+    "96b62f7d25c3e7efce4f2506beeaa9f63bcc73524c7b2862738c65433fe9ba16",
+    "96b62f7d25c3e7efce4f2506beeaa9f63bcc73524c7b2862738c65433fe9ba16"
+   ],
+   "voices/jf_alpha.pt": [
+    523425,
+    "1bf4c9dc69e45ee46183b071f4db766349aac5592acbcfeaf051018048a5d787",
+    "1bf4c9dc69e45ee46183b071f4db766349aac5592acbcfeaf051018048a5d787"
+   ],
+   "voices/jf_alpha.safetensors": [
+    522320,
+    "455f78a6ebe633929cf314ce7c4a6b595ad1fb0ec7de6de7bc1d62d37e5264d2",
+    "455f78a6ebe633929cf314ce7c4a6b595ad1fb0ec7de6de7bc1d62d37e5264d2"
+   ],
+   "voices/jf_gongitsune.pt": [
+    523351,
+    "1b171917f18f351e65f2bf9657700cd6bfec4e65589c297525b9cf3c20105770",
+    "1b171917f18f351e65f2bf9657700cd6bfec4e65589c297525b9cf3c20105770"
+   ],
+   "voices/jf_gongitsune.safetensors": [
+    522320,
+    "30d744337db7a7a91185b129dfd24ca86c19f7d46acadf2daf077ba78edaba81",
+    "30d744337db7a7a91185b129dfd24ca86c19f7d46acadf2daf077ba78edaba81"
+   ],
+   "voices/jf_nezumi.pt": [
+    523420,
+    "d83f007a7f01783b77014561a7d493d327a0210e143440e91c9b697590d27661",
+    "d83f007a7f01783b77014561a7d493d327a0210e143440e91c9b697590d27661"
+   ],
+   "voices/jf_nezumi.safetensors": [
+    522320,
+    "65743c88fa1c8d30d7f41e402ce30a6ce461e2b0f8095c252e51905eb0c0754a",
+    "65743c88fa1c8d30d7f41e402ce30a6ce461e2b0f8095c252e51905eb0c0754a"
+   ],
+   "voices/jf_tebukuro.pt": [
+    523435,
+    "0d6917904438aec85f73a6fa1f7ac2be6481aae47c697834936930a91796c576",
+    "0d6917904438aec85f73a6fa1f7ac2be6481aae47c697834936930a91796c576"
+   ],
+   "voices/jf_tebukuro.safetensors": [
+    522320,
+    "0cc28d928ce14b2ba4586b4c552edba36828a0961a37649530f80b3ad809bdec",
+    "0cc28d928ce14b2ba4586b4c552edba36828a0961a37649530f80b3ad809bdec"
+   ],
+   "voices/jm_kumo.pt": [
+    523425,
+    "98340afd68b1cee84fe0cd95528cfa6d4b39e416aa75a9df64049d52c8b55896",
+    "98340afd68b1cee84fe0cd95528cfa6d4b39e416aa75a9df64049d52c8b55896"
+   ],
+   "voices/jm_kumo.safetensors": [
+    522320,
+    "9f6b9d85ae099c409193924add0f1c478d7c9b6904ef181f2297154bfe05cc2c",
+    "9f6b9d85ae099c409193924add0f1c478d7c9b6904ef181f2297154bfe05cc2c"
+   ],
+   "voices/pf_dora.pt": [
+    523425,
+    "07e4ff987c5d5a8c3995efd15cc4f0db7c4c15e881b198d8ab7f67ecf51f5eb7",
+    "07e4ff987c5d5a8c3995efd15cc4f0db7c4c15e881b198d8ab7f67ecf51f5eb7"
+   ],
+   "voices/pf_dora.safetensors": [
+    522320,
+    "9a8d587d60d0e041f593f7e7488943e7a6821f0136961bf0e554572e12c91c77",
+    "9a8d587d60d0e041f593f7e7488943e7a6821f0136961bf0e554572e12c91c77"
+   ],
+   "voices/pm_alex.pt": [
+    523425,
+    "cf0ba8c573c2480fc54123683a35cf1e2ae130428e441eb91f9149bdb188a526",
+    "cf0ba8c573c2480fc54123683a35cf1e2ae130428e441eb91f9149bdb188a526"
+   ],
+   "voices/pm_alex.safetensors": [
+    522320,
+    "bec864eaeb05cc1a6fa12777ad31faaae1b2ed6d5eb2a6f7370fb9cdc48e3e2f",
+    "bec864eaeb05cc1a6fa12777ad31faaae1b2ed6d5eb2a6f7370fb9cdc48e3e2f"
+   ],
+   "voices/pm_santa.pt": [
+    523430,
+    "d42103169c5c872abbafb9129133af7e942bb9d272c3cc3b95c203e7d7198c29",
+    "d42103169c5c872abbafb9129133af7e942bb9d272c3cc3b95c203e7d7198c29"
+   ],
+   "voices/pm_santa.safetensors": [
+    522320,
+    "5009747fd93841c0865830be0f577ed50800b41b2122c469dedf51bb8311f78d",
+    "5009747fd93841c0865830be0f577ed50800b41b2122c469dedf51bb8311f78d"
+   ],
+   "voices/zf_xiaobei.pt": [
+    523435,
+    "9b76be63dab4f4f96962030acc0126a9aee9728608fbbe115e2b58a2bd504df6",
+    "9b76be63dab4f4f96962030acc0126a9aee9728608fbbe115e2b58a2bd504df6"
+   ],
+   "voices/zf_xiaobei.safetensors": [
+    522320,
+    "cbda378bbe266c735aa13c94c20b6224f2f8d0e16cf3abe612a4e6d93ebeab51",
+    "cbda378bbe266c735aa13c94c20b6224f2f8d0e16cf3abe612a4e6d93ebeab51"
+   ],
+   "voices/zf_xiaoni.pt": [
+    523430,
+    "95b49f169bf1640f4f43c25e13daa39f7b98d15d00823e83ef5c14b3ced59e49",
+    "95b49f169bf1640f4f43c25e13daa39f7b98d15d00823e83ef5c14b3ced59e49"
+   ],
+   "voices/zf_xiaoni.safetensors": [
+    522320,
+    "ef37a82850e10eb15f18a4549c76707a8eebd682e61facdda6ee4a4dc4eb0bf0",
+    "ef37a82850e10eb15f18a4549c76707a8eebd682e61facdda6ee4a4dc4eb0bf0"
+   ],
+   "voices/zf_xiaoxiao.pt": [
+    523440,
+    "cfaf6f2ded1ee56f1ff94fcd2b0e6cdf32e5b794bdc05b44e7439d44aef5887c",
+    "cfaf6f2ded1ee56f1ff94fcd2b0e6cdf32e5b794bdc05b44e7439d44aef5887c"
+   ],
+   "voices/zf_xiaoxiao.safetensors": [
+    522320,
+    "cf507ad2319c50121aca4755cd3b9793bde10eea9aa9caca6cb3b5914d5f258f",
+    "cf507ad2319c50121aca4755cd3b9793bde10eea9aa9caca6cb3b5914d5f258f"
+   ],
+   "voices/zf_xiaoyi.pt": [
+    523430,
+    "b5235dbaeef85a4c613bf78af9a88ff63c25bac5f26ba77e36186d8b7ebf05e2",
+    "b5235dbaeef85a4c613bf78af9a88ff63c25bac5f26ba77e36186d8b7ebf05e2"
+   ],
+   "voices/zf_xiaoyi.safetensors": [
+    522320,
+    "1f2b7ce315a84870170ca83b2e4c0a072242bacbbd869f8a3b22377cc7d59e0b",
+    "1f2b7ce315a84870170ca83b2e4c0a072242bacbbd869f8a3b22377cc7d59e0b"
+   ],
+   "voices/zm_yunjian.pt": [
+    523435,
+    "76cbf8bad35901d011d9628a2fdceb7b4f1f127e7a3269cb393b3941eb7fc417",
+    "76cbf8bad35901d011d9628a2fdceb7b4f1f127e7a3269cb393b3941eb7fc417"
+   ],
+   "voices/zm_yunjian.safetensors": [
+    522320,
+    "a08940c5dd3d8aadfda8a5576aa0f688a184ccbd5e4408d7a2a8144ab1fb3040",
+    "a08940c5dd3d8aadfda8a5576aa0f688a184ccbd5e4408d7a2a8144ab1fb3040"
+   ],
+   "voices/zm_yunxi.pt": [
+    523425,
+    "dbe6e1ce7c3dbaf2f5667432947b638b1c6831ccbe154c4610dbcc44f431e27b",
+    "dbe6e1ce7c3dbaf2f5667432947b638b1c6831ccbe154c4610dbcc44f431e27b"
+   ],
+   "voices/zm_yunxi.safetensors": [
+    522320,
+    "78d8bb5ba4a2ea75a7f22c6148214a7434b436db85dc791a2ddf2aa7f6cc6fab",
+    "78d8bb5ba4a2ea75a7f22c6148214a7434b436db85dc791a2ddf2aa7f6cc6fab"
+   ],
+   "voices/zm_yunxia.pt": [
+    523430,
+    "bb2b03b08e84d64e1214440ce3b624987fac177f2eeb5bab8571799a3d980acd",
+    "bb2b03b08e84d64e1214440ce3b624987fac177f2eeb5bab8571799a3d980acd"
+   ],
+   "voices/zm_yunxia.safetensors": [
+    522320,
+    "59a4ba431ffa7165b95d5b953097affb71110b3039f81c4439cf0f7464bcb2ee",
+    "59a4ba431ffa7165b95d5b953097affb71110b3039f81c4439cf0f7464bcb2ee"
+   ],
+   "voices/zm_yunyang.pt": [
+    523435,
+    "5238ac22e0c7f8b6cdd2eddd6e444b8a700b73c4674d9a047d59a94ff96379a2",
+    "5238ac22e0c7f8b6cdd2eddd6e444b8a700b73c4674d9a047d59a94ff96379a2"
+   ],
+   "voices/zm_yunyang.safetensors": [
+    522320,
+    "8ad45c1077ab0d973ebb85ebb84f797caf6c6b188255c1178511a6feba3a0611",
+    "8ad45c1077ab0d973ebb85ebb84f797caf6c6b188255c1178511a6feba3a0611"
+   ]
+  }
+ },
+ "mlx-community/Llama-OuteTTS-1.0-1B-4bit": {
+  "revision": "3ac2cff406f7de16a3216c60d0108571a916acc0",
+  "files": {
+   "README.md": [
+    723,
+    "84cde5f41eb491489a6cd582425cabbdbfca03cd",
+    "344f2fc88d6999f625695dd7f872daa76896589180974383eca4d5abeabd48f5"
+   ],
+   "config.json": [
+    20371,
+    "be3d8cdd4bd82b7023b96609ff68c51741e56a03",
+    "33bd6c3e27fad60c1456cc7b16e41ff3b2e0758ef7586d7f6db9120c9c966ee8"
+   ],
+   "generation_config.json": [
+    267,
+    "0148addad1bc97f2278132c40ab6d1abc3ae8838",
+    "ec9b09bedd3f47add67500b6f9d2912e15be70c2a7678fc9a51911a0f170b59a"
+   ],
+   "model.safetensors": [
+    702364069,
+    "52a7fc08af734b6f6906aa09f80b8fb53109eac835a59b0b355b8cd460530e2a",
+    "52a7fc08af734b6f6906aa09f80b8fb53109eac835a59b0b355b8cd460530e2a"
+   ],
+   "model.safetensors.index.json": [
+    28391,
+    "d86259bdcdbdc5b1cf5098579df9797cd15c5b5b",
+    "ccd56bd289fbfde1e7e69e612907f9fdcbfb6d418736388e86093baef635dd27"
+   ],
+   "special_tokens_map.json": [
+    131248,
+    "21ba3f59d0dd03bca27275ab01e4edd3ad4409d4",
+    "6ac8a06ccac60885f9de82c0adcbd6e9ef461c4db4c674e266710c62ac320ba4"
+   ],
+   "tokenizer.json": [
+    18366636,
+    "ec54a55e3c6fc7318ea02cbd1a6eb1fb180bff1b58acbf068504a25f1b407b7b",
+    "ec54a55e3c6fc7318ea02cbd1a6eb1fb180bff1b58acbf068504a25f1b407b7b"
+   ],
+   "tokenizer_config.json": [
+    1277523,
+    "23c3e18a8afb641fbfcab9a886d4bb6205940903",
+    "602a59e81855505d8edbf5c1edd161c8fa43b2cc2e258471cdf822eaa24a7623"
+   ]
+  }
+ },
+ "mlx-community/MeloTTS-English-v3-MLX": {
+  "revision": "837d15fd72bc35a15033234ce5ea242367ca1960",
+  "files": {
+   "README.md": [
+    476,
+    "f5722dedc53b52954a787b1c8f29dfc3a56298f3",
+    "73aed0814eab99e4bc1767894384adef5e7322c22a3a197c6f2afc4bac15f151"
+   ],
+   "bert_weights.npz": [
+    437989004,
+    "2cc8634066e445e142626a368643af2c2eff5a832d8e216c8d7c7a1a4dbb816e",
+    "2cc8634066e445e142626a368643af2c2eff5a832d8e216c8d7c7a1a4dbb816e"
+   ],
+   "config.json": [
+    3590,
+    "7c37e8b7cc6efc98c7be608033216a464130017a",
+    "09edc1c7ad8a7f2500bbd93429e24681273fd0a5b2f205ab07fa38ae5d0d412f"
+   ],
+   "model.safetensors": [
+    207221796,
+    "25578c989e33aff1ca686b463937c8f3f21d908277cd225d72bac95b0179b575",
+    "25578c989e33aff1ca686b463937c8f3f21d908277cd225d72bac95b0179b575"
+   ]
+  }
+ },
+ "mlx-community/OmniVoice-bf16": {
+  "revision": "8fb0b754cad788aaefec690cd55c207e8a628f85",
+  "files": {
+   "audio_tokenizer/config.json": [
+    2531,
+    "3f9e5ee43d2134dfdc1e38055fbcb24a18af1635",
+    "eefb20806f7104e77c9a5277c9df0f9bb8826b08eb1d4e8ab2b9829b6ef9fac1"
+   ],
+   "audio_tokenizer/model.safetensors": [
+    402864930,
+    "8ef745bfbabeb3bd9ebbdc69e7b6a05e43e191d0208dabfcf7adc42ca89c6580",
+    "8ef745bfbabeb3bd9ebbdc69e7b6a05e43e191d0208dabfcf7adc42ca89c6580"
+   ],
+   "audio_tokenizer/preprocessor_config.json": [
+    206,
+    "aa7431e986f9e13157c60e04be8f52501b718254",
+    "ae61eea88558608ee2fa86d2aec9fce8d99a5ff75d09cb7651ccce21ae1d9084"
+   ],
+   "chat_template.jinja": [
+    4168,
+    "01be9b307daa2d425f7c168c9fb145a286e0afb4",
+    "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+   ],
+   "config.json": [
+    2238,
+    "088a09832e73afa3e978dccf86f33aa64b7a3913",
+    "e2e13755cca29061b09d0c0c4b945e1a65179de8ec522de18e86794425f86c9f"
+   ],
+   "model.safetensors": [
+    1225192351,
+    "5768f3f1d11ee8b3ec31fe906e5d6f5934fdc397e3e5b818de85b70b0e1a2e7e",
+    "5768f3f1d11ee8b3ec31fe906e5d6f5934fdc397e3e5b818de85b70b0e1a2e7e"
+   ],
+   "tokenizer.json": [
+    11423986,
+    "408f669b7e2b045fdf54201d815bd364e6667dbd845115da81239c40bc6dcfd1",
+    "408f669b7e2b045fdf54201d815bd364e6667dbd845115da81239c40bc6dcfd1"
+   ],
+   "tokenizer_config.json": [
+    533,
+    "a7fb6f8558cce2a23d4cbb186a4a740bd2d9d481",
+    "49f78845596a82bf15c83673794bdf9f76f812b11f60ab6a2239d9be65b00676"
+   ]
+  }
+ },
+ "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit": {
+  "revision": "50f45ef0047cde7e84c2ef04326acb8ada2436a7",
+  "files": {
+   "README.md": [
+    1026,
+    "b9b777fba991e4cc0de9cde3b65eda05557ff764",
+    "29acd85b1992a608daab6cf532606aef3f28cf6ee836eb039b47a918eed93b37"
+   ],
+   "config.json": [
+    5522,
+    "277c1da781264cf96a84f9646085c3bafe29d837",
+    "b404fb6f99dac6f7a81f3a03af5675b131ecf9936ac75a7c9d75e54044600044"
+   ],
+   "generation_config.json": [
+    245,
+    "1872b16d4535564abf2db5d6debe6cddd82b7f2e",
+    "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa"
+   ],
+   "merges.txt": [
+    1671839,
+    "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0",
+    "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+   ],
+   "model.safetensors": [
+    1304461214,
+    "9488e7005cc0cf44f8804eb543668d0763bb1c649ce6f1eddc663519524b3182",
+    "9488e7005cc0cf44f8804eb543668d0763bb1c649ce6f1eddc663519524b3182"
+   ],
+   "model.safetensors.index.json": [
+    77731,
+    "6d3a0903f5ce1f8f49e37be40c646700dc456014",
+    "7829f1cc24f5cbd7d7a3ba888bb08c7cf52d82ba79a4f0f3756d41f8bf5e52b4"
+   ],
+   "preprocessor_config.json": [
+    127,
+    "0525dd953bb9241912f7147666f0d535165d5d4f",
+    "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119"
+   ],
+   "speech_tokenizer/config.json": [
+    2336,
+    "06cc8dc4c5ec8a1929086b71b98c313020d9268b",
+    "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167"
+   ],
+   "speech_tokenizer/configuration.json": [
+    76,
+    "ab58e2eaf53cd14a1a2a7527d9261ceea93a24cd",
+    "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd"
+   ],
+   "speech_tokenizer/model.safetensors": [
+    682293092,
+    "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258",
+    "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+   ],
+   "speech_tokenizer/preprocessor_config.json": [
+    234,
+    "ba40914f4f49ab98a8ca545d4892ef7291a39592",
+    "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb"
+   ],
+   "tokenizer_config.json": [
+    7344,
+    "6ff9fd60cc623bb54bbd603cbd418c97a11528d7",
+    "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+   ],
+   "vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   ]
+  }
+ },
+ "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit": {
+  "revision": "5c390979e4b93af5f2932f90742ca99c7dd04687",
+  "files": {
+   "README.md": [
+    1068,
+    "adf557c15facb95ce8e352bcb45716f5fbb5d991",
+    "40d213ae6ec58c48d4362a66a8e77bc8518b87acf6cd5e54b4aa2352a588a277"
+   ],
+   "config.json": [
+    5437,
+    "6683911a4a79648a8d0ea01709d666ab08de361f",
+    "37e4e0d7b2b10b8f9946734ec808eab6045a435b5ec35219b5c07a153444675d"
+   ],
+   "generation_config.json": [
+    245,
+    "1872b16d4535564abf2db5d6debe6cddd82b7f2e",
+    "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa"
+   ],
+   "merges.txt": [
+    1671839,
+    "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0",
+    "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+   ],
+   "model.safetensors": [
+    1625226859,
+    "d8627de7ef411f6775182925059e140a9e1edb1fde8feeb540b4fba0edee1e58",
+    "d8627de7ef411f6775182925059e140a9e1edb1fde8feeb540b4fba0edee1e58"
+   ],
+   "model.safetensors.index.json": [
+    71786,
+    "914561eb3f7e5e8db03e88a1b47e77c243dacc22",
+    "8ea3f7115ca2b729e5af4e83b2580d1be97dd54d80e8ef7aa27257c04d84d325"
+   ],
+   "preprocessor_config.json": [
+    127,
+    "0525dd953bb9241912f7147666f0d535165d5d4f",
+    "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119"
+   ],
+   "speech_tokenizer/config.json": [
+    2336,
+    "06cc8dc4c5ec8a1929086b71b98c313020d9268b",
+    "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167"
+   ],
+   "speech_tokenizer/configuration.json": [
+    76,
+    "ab58e2eaf53cd14a1a2a7527d9261ceea93a24cd",
+    "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd"
+   ],
+   "speech_tokenizer/model.safetensors": [
+    682293092,
+    "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258",
+    "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+   ],
+   "speech_tokenizer/preprocessor_config.json": [
+    234,
+    "ba40914f4f49ab98a8ca545d4892ef7291a39592",
+    "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb"
+   ],
+   "tokenizer_config.json": [
+    7344,
+    "6ff9fd60cc623bb54bbd603cbd418c97a11528d7",
+    "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+   ],
+   "vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   ]
+  }
+ },
+ "mlx-community/VoxCPM2-8bit": {
+  "revision": "d52725898a0675703f7f9ddc5a4d1a3cdbb99032",
+  "files": {
+   "README.md": [
+    2223,
+    "fb4c311fa21b6f7f177c276368e7c6a85544ac33",
+    "0d642ce09804a3517762ab1a6a9997bd0263d229ec39fc4a0f767868298a8709"
+   ],
+   "config.json": [
+    5332,
+    "2597aa6bb87468353e1acfa88c9e3d26e792ba07",
+    "005406ee534a26bc1821055f8c38ffa46fa6c3d3362bd04af5673a44689d92b8"
+   ],
+   "model.safetensors": [
+    3221772935,
+    "c07c59aca742fe8f53384a3da4d8a3b3fd98ddc77066dd4bd35b51e08c34a72f",
+    "c07c59aca742fe8f53384a3da4d8a3b3fd98ddc77066dd4bd35b51e08c34a72f"
+   ],
+   "special_tokens_map.json": [
+    1632,
+    "8619dda6f3eb6d60d0a1bb274820054e46f41699",
+    "068594063e37662c02b21acf42ebb334ef6a74fb810e68a2368f88f08351de76"
+   ],
+   "test_en.wav": [
+    583740,
+    "e3947e1ab2948247ec8b1bcf85ab78b5e713ae050343e4a1f86eb54e9105f2b5",
+    "e3947e1ab2948247ec8b1bcf85ab78b5e713ae050343e4a1f86eb54e9105f2b5"
+   ],
+   "test_id.wav": [
+    568380,
+    "0ccb6231c3b6b20baa5fd6f6af41cfd2364b8a64a0d537e021fd6bbd06e61e37",
+    "0ccb6231c3b6b20baa5fd6f6af41cfd2364b8a64a0d537e021fd6bbd06e61e37"
+   ],
+   "tokenizer.json": [
+    3676772,
+    "41a5c2a8dba4058dd1ad73fb898abf5e4f64f0f9",
+    "f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20"
+   ],
+   "tokenizer_config.json": [
+    4952,
+    "213f667d43be76ffdf226393fe58375f913747fc",
+    "466575c55f0cf49530666c2e46ed14f26237dbd227ba7f4bb3bbec93df90edfc"
+   ]
+  }
+ },
+ "mlx-community/ZONOS3-Small-nvfp4": {
+  "revision": "e6c2dd6044cc5b5419e3d71c2edeb87c72d4ed96",
+  "files": {
+   "LICENSE": [
+    11357,
+    "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+   ],
+   "README.md": [
+    3012,
+    "e5447f59d9a4fa7bb314825d5b14ed7d9056339b",
+    "56ac988431f494bbe745781406521da345e9c8bb7fe2603353be9ba7e34bea10"
+   ],
+   "codec/config.json": [
+    103037,
+    "21f380e51662999eba626e30f12d33e01b4c905f",
+    "f9aec73f0875fc9dc4661e5f75d2555914dfbc98501745bb08b0dd466868be13"
+   ],
+   "codec/model.safetensors": [
+    2231216920,
+    "ee7cf07b6fbff391aae32e77f6962949105c3647145f7cd6b3dda3cde8aac95c",
+    "ee7cf07b6fbff391aae32e77f6962949105c3647145f7cd6b3dda3cde8aac95c"
+   ],
+   "config.json": [
+    2530,
+    "222450821084c3c86e947fee46315603bbfecdfc",
+    "157f70fc7af688ae9cd10aa6eb6800af4ecef0967102bb44a739bbbe4520f6a4"
+   ],
+   "model-00001-of-00008.safetensors": [
+    5385115520,
+    "3774004b59c4260e88e39265798d4deef8621fcbfa2374876cbfaa9c2514f5b7",
+    "3774004b59c4260e88e39265798d4deef8621fcbfa2374876cbfaa9c2514f5b7"
+   ],
+   "model-00002-of-00008.safetensors": [
+    5190471632,
+    "ae2af858a449c85700b28481e3bae99f769fefd7f456bf656b873b7c26fd8708",
+    "ae2af858a449c85700b28481e3bae99f769fefd7f456bf656b873b7c26fd8708"
+   ],
+   "model-00003-of-00008.safetensors": [
+    5426401272,
+    "776ebcd684f5d548f765d1d0c0715241ab533f1002e1872cf8528dc77767a6b4",
+    "776ebcd684f5d548f765d1d0c0715241ab533f1002e1872cf8528dc77767a6b4"
+   ],
+   "model-00004-of-00008.safetensors": [
+    5190471680,
+    "94db16502820246c056ab7e9f1e122475246d4a33497aa97bc7be9ebb3d72678",
+    "94db16502820246c056ab7e9f1e122475246d4a33497aa97bc7be9ebb3d72678"
+   ],
+   "model-00005-of-00008.safetensors": [
+    5426401280,
+    "8c1ac0fe223fa813ee8287ee743817255ddfcfb30e61e534b5eff454f2c99e13",
+    "8c1ac0fe223fa813ee8287ee743817255ddfcfb30e61e534b5eff454f2c99e13"
+   ],
+   "model-00006-of-00008.safetensors": [
+    5190471680,
+    "7adfc447d1aa7a7b4af2ba2f8a83dc44b2a9f18ade3bb5b8a2110b10d0a5604a",
+    "7adfc447d1aa7a7b4af2ba2f8a83dc44b2a9f18ade3bb5b8a2110b10d0a5604a"
+   ],
+   "model-00007-of-00008.safetensors": [
+    5426401280,
+    "395c89d900216c4e80fe8ad8b6e7ff8e80e1d44cf539d654cd3a912939b8da05",
+    "395c89d900216c4e80fe8ad8b6e7ff8e80e1d44cf539d654cd3a912939b8da05"
+   ],
+   "model-00008-of-00008.safetensors": [
+    943722504,
+    "ee9a767ba8b6a76cce67bab83f8d11066cd066a46cc345ecaad04b1120a3fedd",
+    "ee9a767ba8b6a76cce67bab83f8d11066cd066a46cc345ecaad04b1120a3fedd"
+   ],
+   "model.safetensors.index.json": [
+    78596,
+    "a74ea8da0be959d9fddb7f2fa6af6de6af99e9db",
+    "43087f0b153032fa40575cf341070b61f1fe3cd376b42f47d7b63fc93a65f836"
+   ],
+   "tokenizer.json": [
+    3036237,
+    "790ce1b4d9ce620f7b3131b735d46ff4c2ec4cc0",
+    "f0f1e9302ab55ce285973fa7a6da08ac993a64900bdf7156e4eb685add8b3705"
+   ]
+  }
+ },
+ "mlx-community/csm-1b-8bit": {
+  "revision": "fcf0cc857eade3615a60f30722cf5197d4f88406",
+  "files": {
+   "README.md": [
+    577,
+    "48a709a04c289a6a29c5e03262d7f1f784c34a32",
+    "a70c0b9886eade5f37d74f67e379191361a481c96227ff47591e727f07de1e9e"
+   ],
+   "config.json": [
+    67384,
+    "c3e584dc8c5ae22f2a14d4ac9f502853e7a1211f",
+    "149344a31d2c4e1a080ee7aac78540b65277d76abf354f7e5e6f3bb563989d1b"
+   ],
+   "model.safetensors": [
+    1711007798,
+    "fe9dde645c89fa7c541a80f08679e38884c32f5921355e7921f61a93268f1193",
+    "fe9dde645c89fa7c541a80f08679e38884c32f5921355e7921f61a93268f1193"
+   ],
+   "model.safetensors.index.json": [
+    37295,
+    "a224a461f9b7cad8d218ba36fea7f25505e954e5",
+    "f98c8c2b6dbcb795ad24da98f5ac367ff48a57ef42375b410ce7833b524cd97c"
+   ]
+  }
+ },
+ "mlx-community/parakeet-tdt-0.6b-v3": {
+  "revision": "ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15",
+  "files": {
+   "README.md": [
+    1081,
+    "2775a7563b1df0f1a13291973a3985163b88725f",
+    "724e3ba46903986ff6caeb8fddb7495c06b5a7a8d908f11e43cc0a7e136b5e23"
+   ],
+   "config.json": [
+    244093,
+    "4f469c2e92c981861f7ce6bcd940e608401d931e",
+    "f320f1292511f34ec47f513755fe20fd01dbfc09a925d42730e66059a6e1ef4c"
+   ],
+   "model.safetensors": [
+    2508288736,
+    "05e01c7f396c298cf7d23f61da7b504adeab698f0aaeafd9c82d198625464592",
+    "05e01c7f396c298cf7d23f61da7b504adeab698f0aaeafd9c82d198625464592"
+   ],
+   "tokenizer.model": [
+    360916,
+    "eacec2b0a77f336d4a2ca4a25a7047575d3c2b74de47e997f4c205126ed3135e",
+    "eacec2b0a77f336d4a2ca4a25a7047575d3c2b74de47e997f4c205126ed3135e"
+   ],
+   "tokenizer.vocab": [
+    101024,
+    "3fa4c819f33b03e876ce33c0aa34866ed2b5e17a",
+    "41130ff456706304a1adec782ccc9e003c4d417e8e324353d281be958cac4e17"
+   ],
+   "vocab.txt": [
+    46772,
+    "d2fc51742d86127c241018b728e72b3a336225a1",
+    "3cde1409fd78783a79b29ed4d32da57c746993856f7c8263bcb905d2e5839db7"
+   ]
+  }
+ },
+ "mlx-community/whisper-large-v3-mlx": {
+  "revision": "49e6aa286ad60c14352c404340ded53710378a11",
+  "files": {
+   "README.md": [
+    283,
+    "aa6058f979bed0dce9307e6e2ce8c0764824f855",
+    "1194c9a3805b7c80adf0017e92c72db0bbb14ab64462eb64d548c1c532b7aa56"
+   ],
+   "config.json": [
+    269,
+    "2c626df3c540bdc0287b11725441d10e1af73680",
+    "34982ce6ae286095000f82ae9583b3431639e8b092bf60c961f203745e6500e3"
+   ],
+   "weights.npz": [
+    3083520416,
+    "05ff791ce3630fae47e7c51004e9666204d786246ec07cac6110af768099b40d",
+    "05ff791ce3630fae47e7c51004e9666204d786246ec07cac6110af768099b40d"
+   ]
+  }
+ },
+ "mlx-community/whisper-large-v3-turbo": {
+  "revision": "a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb",
+  "files": {
+   "README.md": [
+    359,
+    "3569b423420febc3a0e1949b9e6aff2bf3bba2c7",
+    "78f2d3dc65072211d957fc1b646c2d96e8e8f96dd45ceb2ac5f2643d0c5c05da"
+   ],
+   "config.json": [
+    268,
+    "6ac9a52a28f70a2e5681c250a470eca6e9c8cc3e",
+    "b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379"
+   ],
+   "weights.safetensors": [
+    1613977612,
+    "951ed3fc1203e6a62467abb2144a96ce7eafca8fa77e3704fdb8635ff3e7f8a6",
+    "951ed3fc1203e6a62467abb2144a96ce7eafca8fa77e3704fdb8635ff3e7f8a6"
+   ]
+  }
+ },
+ "mlx-community/whisper-large-v3-turbo-asr-fp16": {
+  "revision": "624c19c9af5603fa73b83bce14d4aeea96156d18",
+  "files": {
+   "README.md": [
+    1057,
+    "ebd31f9637e6901edbeb1822b5a75cc18a1110b0",
+    "654c778494779fcf4b9bd4799ea2060cc931c516328b0408838604d5dc89bd3d"
+   ],
+   "added_tokens.json": [
+    34648,
+    "1b33526d33aaa60d79f78ae8651dae50b730185a",
+    "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0"
+   ],
+   "config.json": [
+    1301,
+    "8dfb894f2fdd5c6475f59820e1a2ac1d8f1fc66a",
+    "47ef28115e4b7e08c604546cc98eb1ead8ff72152cfaeb5d7bcb7ef1640a5bdd"
+   ],
+   "generation_config.json": [
+    3772,
+    "cbe752958dc3e4671b0e0220aa1c545423a6d5f5",
+    "cce11bfe3aaa6ae9e072ea2637caaec8795e68d9b67e655a5af16ee509681a4c"
+   ],
+   "merges.txt": [
+    493869,
+    "6038932a2a1f09a66991b1c2adae0d14066fa29e",
+    "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6"
+   ],
+   "model.safetensors": [
+    1613977443,
+    "a76ee3af9c01b616ab7caf1eed663dceb7d68e9dc62c990dac48112db6e57e34",
+    "a76ee3af9c01b616ab7caf1eed663dceb7d68e9dc62c990dac48112db6e57e34"
+   ],
+   "model.safetensors.index.json": [
+    37633,
+    "36d1a456d340278507881b1b3f58c45cf6cbe817",
+    "9cf894da1061ccc1657c6dabf1fa19dfcf1f0603df4194ab4fb913a554da789d"
+   ],
+   "normalizer.json": [
+    52666,
+    "dd6ae819ad738ac1a546e9f9282ef325c33b9ea0",
+    "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+   ],
+   "preprocessor_config.json": [
+    340,
+    "931c77a740890c46365c7ae0c9d350ba3cca908f",
+    "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+   ],
+   "special_tokens_map.json": [
+    2186,
+    "312bc106291bb51bf2cc1648df070bef963a0639",
+    "baea4ea09372eb4fca86b4e4346139fd73cb807d5087e9de0948e971739c3e74"
+   ],
+   "tokenizer.json": [
+    2710337,
+    "17456db595adc78a973f97d69d8cb50bc87c0b1c",
+    "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"
+   ],
+   "tokenizer_config.json": [
+    282843,
+    "06ffdc8308eae6bb7bd1fdd81e94b0a881a539ab",
+    "844b642c73a91359722f47b35705f7174686df33d252695d8572cf9ac03a6389"
+   ],
+   "vocab.json": [
+    1036558,
+    "0f3456460629e21d559c6daa23ab6ce3644e8271",
+    "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387"
+   ]
+  }
+ },
+ "mlx-community/whisper-tiny-mlx": {
+  "revision": "6caf9c55601caafbe6508a8b0d216bdf4783c4e8",
+  "files": {
+   "README.md": [
+    299,
+    "aff94e0887d859b21a6b3ad683ddbb916a1e3b87",
+    "64166743e9db4d6907c1655930648089e0f7c895d950b20409d13b7ccfe9f948"
+   ],
+   "config.json": [
+    262,
+    "a5f93cd58e229a777d10e77c753693018cd25264",
+    "aaff20ce8f69beddee3fe0cc1e08f4e92f58586cb9f12ba00a6f73cbfec1cb1c"
+   ],
+   "weights.npz": [
+    74418540,
+    "0e03a5993d6eea43b07ee2dcc772b0e4cef5bb227257dacc24bf289387d49186",
+    "0e03a5993d6eea43b07ee2dcc772b0e4cef5bb227257dacc24bf289387d49186"
+   ]
+  }
+ },
+ "naklecha/caramel-2": {
+  "revision": "c9d3330b16626cbbf49339387c67386326aed792",
+  "files": {
+   "LICENSE": [
+    11358,
+    "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+   ],
+   "NOTICE": [
+    517,
+    "27c398bded5b394c9e2879b654f89b043d009394",
+    "fbcaaf333db910e44f017df16ef68cc35e75f0e822a4a09b4f06dd9e67404ce1"
+   ],
+   "README.md": [
+    10301,
+    "56ed7ea1bd0e33b1717bdf83044f041797f71594",
+    "e3db77be56f7e021d718a5f70c5c76fc728d8c9157e46cdc43e4eb2b7cf11daf"
+   ],
+   "caramel.py": [
+    41900,
+    "979d858d7ebb255952254bd65efeca5b2a290832",
+    "d9950fcaf615df64dcf381fb87fc3a3ec9d662c6e0141121a87ee43009bae47b"
+   ],
+   "config.json": [
+    4171,
+    "8903ba49add9fe4118f1141b97dee45fc9b61028",
+    "8e1d5c0363d9cc824d7ac4030c7e67234c4a518566d9ad15b9275b634d2b937e"
+   ],
+   "cover.png": [
+    570924,
+    "82a437796fc3b3ed17e6968eb2e84d49b86aa2a28c8fc6d7e5509c3f63a330f9",
+    "82a437796fc3b3ed17e6968eb2e84d49b86aa2a28c8fc6d7e5509c3f63a330f9"
+   ],
+   "model.safetensors": [
+    2201743416,
+    "8b450164f911c252e4bf3c6814acc4baf7c1c77d9c991fa0c129da07a87ff08a",
+    "8b450164f911c252e4bf3c6814acc4baf7c1c77d9c991fa0c129da07a87ff08a"
+   ],
+   "requirements.txt": [
+    118,
+    "1e04d0781a136208f7df204027e80aa89828e731",
+    "9c2a0dd8b9e11615299a85843f0fbffb88bb5ef3b3fba2925e83b3fb5b1fb9fb"
+   ],
+   "tokenizer.json": [
+    3676772,
+    "41a5c2a8dba4058dd1ad73fb898abf5e4f64f0f9",
+    "f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20"
+   ],
+   "vocoder.safetensors": [
+    182957428,
+    "ca9f684d651c06ce388a091300afac81675102c10a11b39f4454adc721fe1e73",
+    "ca9f684d651c06ce388a091300afac81675102c10a11b39f4454adc721fe1e73"
+   ],
+   "voices.safetensors": [
+    1789343,
+    "d7d9b56e15e1a2be6a4200cfae415a86f3c91ef6122a85a1a35ff747dd6f76f1",
+    "d7d9b56e15e1a2be6a4200cfae415a86f3c91ef6122a85a1a35ff747dd6f76f1"
+   ]
+  }
+ },
+ "openbmb/VoxCPM2": {
+  "revision": "bffb3df5a29440629464e5e839f4d214c8714c3d",
+  "files": {
+   "audiovae.pth": [
+    376951122,
+    "94b5d51e107e0507d4acc976cfdadb64edd6fd06d1f751dadbf2fd1594274bf1",
+    "94b5d51e107e0507d4acc976cfdadb64edd6fd06d1f751dadbf2fd1594274bf1"
+   ],
+   "config.json": [
+    4336,
+    "792f1c223ed607f9e508c0a0deb15dd9532483be",
+    "405f0dcd92f7feba6011ed4eac5c8d4f74cba9712f07fd5cfa3063bbdd95402c"
+   ],
+   "model.safetensors": [
+    4580080592,
+    "f7f964cfa9da23653baec6e6f7750719977ad944ed9f95fe52fe3a620506891d",
+    "f7f964cfa9da23653baec6e6f7750719977ad944ed9f95fe52fe3a620506891d"
+   ],
+   "special_tokens_map.json": [
+    1632,
+    "8619dda6f3eb6d60d0a1bb274820054e46f41699",
+    "068594063e37662c02b21acf42ebb334ef6a74fb810e68a2368f88f08351de76"
+   ],
+   "tokenization_voxcpm2.py": [
+    2895,
+    "e7d768677298d058fa6ef8b160e3ca4430997fad",
+    "84489ea32b6ee0cae22ed5480cacb6df85c46624c3119be9a2021c3649a12729"
+   ],
+   "tokenizer.json": [
+    3676772,
+    "41a5c2a8dba4058dd1ad73fb898abf5e4f64f0f9",
+    "f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20"
+   ],
+   "tokenizer_config.json": [
+    5059,
+    "fecf4cdae73b57053cac2ad34c67febbe4e4f08b",
+    "e78a3ebb48a0b9437efd1823b6b726c823da89e49dd8bcc90c02419d9baa772b"
+   ]
+  }
+ },
+ "pyannote/wespeaker-voxceleb-resnet34-LM": {
+  "revision": "837717ddb9ff5507820346191109dc79c958d614",
+  "files": {
+   "README.md": [
+    3319,
+    "6b8a7afcd16051587687a13e556a8b0ee587f5ad",
+    "ffc47d6f225a9341771a8304c0b8a354f706184956737661cb2c695e310551e3"
+   ],
+   "config.yaml": [
+    221,
+    "f6508f3ba9be494115516d34cab74943714b9460",
+    "6ff718cff3c5d7a4493537ab7f4780cad7e3d32453f59099b4076aefa07a9974"
+   ],
+   "pytorch_model.bin": [
+    26645418,
+    "366edf44f4c80889a3eb7a9d7bdf02c4aede3127f7dd15e274dcdb826b143c56",
+    "366edf44f4c80889a3eb7a9d7bdf02c4aede3127f7dd15e274dcdb826b143c56"
+   ]
+  }
+ }
+}
