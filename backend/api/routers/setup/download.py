@@ -296,16 +296,20 @@ def _is_temporary_network_error(exc: BaseException) -> bool:
     return is_hf_connectivity_error(str(exc))
 
 
-def _reusable_partial_bytes(repo_id: str, *, revision: str, endpoint: "str | None", token) -> int:
+def _reusable_partial_bytes(
+    repo_id: str, *, revision: str, endpoint: "str | None", token,
+    allow_patterns: "list[str] | None" = None,
+) -> int:
     """Disk already taken by partials that installing *revision* resumes.
 
-    Leftovers of another revision have other blob names and are not reused, so
-    they earn no credit; neither does anything when the names are unknown.
+    Leftovers of another revision have other blob names and are not reused, nor
+    are those of files outside *allow_patterns*, so they earn no credit; neither does anything when the names are unknown.
     POSIX files may be sparse; NTFS allocates the full size.
     """
     from huggingface_hub import HfApi
     from huggingface_hub import constants as _C
     from huggingface_hub.file_download import repo_folder_name
+    from huggingface_hub.utils import filter_repo_objects
 
     blobs = os.path.join(_C.HF_HUB_CACHE, repo_folder_name(repo_id=repo_id, repo_type="model"), "blobs")
     total = 0
@@ -315,7 +319,9 @@ def _reusable_partial_bytes(repo_id: str, *, revision: str, endpoint: "str | Non
             return 0
         listing = HfApi(endpoint=endpoint, token=token).repo_info(
             repo_id, repo_type="model", revision=revision, files_metadata=True)
-        wanted = {f"{(s.lfs.sha256 if s.lfs else s.blob_id)}.part" for s in listing.siblings or []}
+        wanted = {f"{(s.lfs.sha256 if s.lfs else s.blob_id)}.part"
+                  for s in filter_repo_objects(
+                      listing.siblings or [], allow_patterns=allow_patterns, key=lambda s: s.rfilename)}
         for name in partials:
             if name in wanted:
                 info = os.stat(os.path.join(blobs, name))
@@ -909,7 +915,8 @@ async def install_model(req: InstallModelRequest):
                 _disk_err = disk_space_error(_needed)
                 if _disk_err and req.repo_id == hub_repo and _segmented_enabled() and not _xet_active():
                     _kept = _reusable_partial_bytes(
-                        hub_repo, revision=dl_kwargs["revision"], endpoint=_endpoint, token=_hub_token)
+                        hub_repo, revision=dl_kwargs["revision"], endpoint=_endpoint, token=_hub_token,
+                        allow_patterns=allow_patterns)
                     if _kept:
                         _disk_err = disk_space_error(max(1, _needed - _kept))
                 if _disk_err:
@@ -1125,6 +1132,10 @@ async def install_model(req: InstallModelRequest):
                                 download_aggregator.reset_bytes(
                                     hub_repo, _dropped, 0, target=target or "local")
                         _snapshot_path = snapshot_download(**dl_kwargs)  # nosec B615 -- immutable revision_for pin
+                    if allow_patterns and not shares_repo(model_spec):
+                        # Every wanted file is there: what is left belongs to
+                        # formats an earlier version downloaded too.
+                        _discard_segmented_leftovers(hub_repo)
                     # snapshot_download can return an existing incomplete snapshot
                     # (e.g. after a metadata timeout), so verify before clearing.
                     if settle_install_pending(

@@ -313,3 +313,49 @@ def test_a_full_disk_credits_only_partials_this_install_resumes(install, monkeyp
 
     assert asked[0] == len(CONTENT)
     assert asked[1:] == ([1] if asked_again else [])
+
+
+def _only_needs(monkeypatch, *patterns, shared=False):
+    """The catalogue entry takes some files; the repository also has flax."""
+    import huggingface_hub
+
+    download = importlib.import_module("api.routers.setup.download")
+    entry = {**download.catalogue_entry(REPO, download.KNOWN_MODELS), "allow_patterns": list(patterns)}
+    monkeypatch.setattr(download, "catalogue_entry", lambda *_a, **_k: entry)
+    monkeypatch.setattr(download, "shares_repo", lambda *_a, **_k: shared)
+    listing = huggingface_hub.HfApi
+
+    class WholeRepo(listing):
+        def repo_info(self, *args, **kwargs):
+            info = super().repo_info(*args, **kwargs)
+            info.siblings.append(SimpleNamespace(
+                rfilename="flax_model.msgpack", lfs=SimpleNamespace(sha256=FLAX), blob_id="0" * 40))
+            return info
+
+    monkeypatch.setattr(huggingface_hub, "HfApi", WholeRepo)
+
+
+FLAX = "f" * 64
+
+
+def test_a_full_disk_credits_no_leftover_of_a_file_no_longer_downloaded(install, monkeypatch):
+    _only_needs(monkeypatch, "model.safetensors")
+    install.blobs.mkdir(parents=True)
+    (install.blobs / f"{FLAX}.part").write_bytes(CONTENT)
+    asked: list[int] = []
+    monkeypatch.setattr(install.module, "disk_space_error", lambda needed: asked.append(needed) or "not enough space")
+    install.run()
+    assert asked == [len(CONTENT)]
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_leftovers_of_files_no_longer_downloaded_go_after_the_install(install, monkeypatch, shared):
+    """They would take gigabytes and keep the finished model looking unfinished;
+    in a repository several entries share they may be another one's."""
+    _only_needs(monkeypatch, "model.safetensors", shared=shared)
+    install.blobs.mkdir(parents=True)
+    leftover = install.blobs / f"{FLAX}.part"
+    leftover.write_bytes(CONTENT)
+    assert install.run()[-1] == "install_done"
+    assert (install.blobs / ETAG).read_bytes() == CONTENT
+    assert leftover.exists() is shared
