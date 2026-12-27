@@ -49,5 +49,11 @@
   },
   "patchedDependencies": {
     "app-builder-lib@26.15.3": "patches/app-builder-lib-26.15.3.patch"
+  },
+  "overrides": {
+    "semver": "^7.8.6",
+    "tar": "^8.0.2",
+    "@electron/universal>minimatch": "^11.0.10",
+    "app-builder-lib>minimatch": "^11.0.10"
   }
 }
