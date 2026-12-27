@@ -2320,7 +2320,11 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
         job["state"] = "succeeded"
         _log(job, f"{spec.display_name} installed successfully.")
     except (_InstallCancelled, _StepError) as exc:
-        if isinstance(exc, _InstallCancelled) or job["_cancel"].is_set():
+        with _jobs_lock:  # a cancel is either honoured here or refused from now on
+            cancelled = isinstance(exc, _InstallCancelled) or job["_cancel"].is_set()
+            if not cancelled:
+                job.update(state="failed", error=str(exc), remediation=exc.remediation)
+        if cancelled:
             for step in job["steps"]:
                 if step["state"] in {"running", "error"}:
                     step["state"] = "pending"
@@ -2329,8 +2333,6 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             return  # the cleanup below still runs, then sets the state
         from core import diagnostic_reports
         diagnostic_reports.capture_failure("install", error=exc, engine_id=spec.engine_id)
-        with _jobs_lock:
-            job.update(state="failed", cancelling=False, error=str(exc), remediation=exc.remediation)
         _log(job, f"FAILED: {exc}")
     finally:
         if stage is not None and (ended or job["state"] == "failed") and not promotion_started:
@@ -3721,6 +3723,9 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
             break
         except _InstallCancelled:
             _kill_tree(proc)
+            while proc.poll() is None:
+                # Stays "cancelling" until its files are really free again.
+                _kill_tree(proc)
             drain.join(5.0)
             raise
         except subprocess.TimeoutExpired:

@@ -149,6 +149,43 @@ def test_cancel_stops_copying_a_working_engine_for_its_repair(tmp_path):
     assert len(list((tmp_path / "copy").iterdir())) == 2
 
 
+def test_a_cancel_during_the_failure_report_is_refused(engine, monkeypatch):
+    engine_id, _ = engine
+    from core import diagnostic_reports
+
+    answers = []
+    monkeypatch.setattr(diagnostic_reports, "capture_failure",
+                        lambda *_a, **_k: answers.append(si.cancel_install(engine_id)["status"]))
+
+    def deps(*_a):
+        raise si._StepError("broken", "try again")
+
+    monkeypatch.setattr(si, "_step_install_deps", deps)
+    si.start_install(engine_id)
+    job = _ended(engine_id)
+    _wait_for(lambda: answers)
+    assert answers == ["not_running"]
+    assert (job["state"], job["error"], job["cancelling"]) == ("failed", "broken", False)
+
+
+def test_the_job_stays_cancelling_until_the_program_is_gone(monkeypatch):
+    job = si._new_job("x")
+    kills = []
+    real = si._kill_tree
+
+    def stubborn(proc):
+        kills.append(1)
+        if len(kills) == 3:
+            real(proc)
+
+    monkeypatch.setattr(si, "_kill_tree", stubborn)
+    monkeypatch.setattr(si, "_CANCEL_POLL_S", 0.05)
+    threading.Timer(0.3, job["_cancel"].set).start()
+    with pytest.raises(si._InstallCancelled):
+        si._run_logged(job, [sys.executable, "-c", "import time; time.sleep(60)"], timeout=60)
+    assert len(kills) == 3
+
+
 def test_cancel_interrupts_a_retry_pause_and_starts_nothing_new():
     job = si._new_job("x")
     threading.Timer(0.05, job["_cancel"].set).start()
