@@ -63,6 +63,15 @@ def test_any_one_server_is_enough(wm, answers):
     assert wm.asked == [answers] * 2
 
 
+def test_a_server_that_fails_the_probe_is_still_asked_last(wm, monkeypatch):
+    """A proxy may refuse the probe's file and still deliver this one."""
+    monkeypatch.setattr(endpoint_race, "probe_endpoint",
+                        lambda e: endpoint_race.ProbeResult(endpoint=e, reachable=False))
+    wm.up[HUB] = CONTENT
+    assert _load(wm) == CONTENT
+    assert wm.asked == [MODELSCOPE, HUB]
+
+
 def test_a_file_already_there_is_not_fetched(wm):
     wm.up[HUB] = CONTENT
     _load(wm)
@@ -72,7 +81,7 @@ def test_a_file_already_there_is_not_fetched(wm):
 
 def test_other_content_is_never_put_in_place(wm):
     wm.up.update({HUB: b"x" * len(CONTENT), MODELSCOPE: b"<html>"})
-    with pytest.raises(RuntimeError):
+    with pytest.raises((RuntimeError, OSError)):
         _load(wm)
     assert not wm._checkpoint_cached(wm._GENERATOR_CARD)
 

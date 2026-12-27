@@ -285,7 +285,9 @@ def _checkpoint_sources(filename: str) -> list[str]:
     """Where to ask for one AudioSeal file, in order.
 
     A chosen endpoint comes first, then Hugging Face. When the app picks the
-    server: the Hugging Face addresses that answer, then ModelScope.
+    server: the Hugging Face addresses that answer a short probe, ModelScope,
+    then the ones that did not. The probe asks for another file, so its answer
+    only sets the order.
     """
     from services import endpoint_race, modelscope_source
 
@@ -299,7 +301,8 @@ def _checkpoint_sources(filename: str) -> list[str]:
     with ThreadPoolExecutor(len(modelscope_source.HUB_HOSTS)) as pool:
         probes = list(pool.map(endpoint_race.probe_endpoint, modelscope_source.HUB_HOSTS))
     return [*(hub(p.endpoint) for p in probes if p.reachable),
-            modelscope_source.file_url(AUDIOSEAL_REPO, filename)]
+            modelscope_source.file_url(AUDIOSEAL_REPO, filename),
+            *(hub(p.endpoint) for p in probes if not p.reachable)]
 
 
 def _fetch_checkpoint(card_name: str) -> None:
