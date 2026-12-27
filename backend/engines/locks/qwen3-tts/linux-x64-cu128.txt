@@ -216,10 +216,6 @@ tokenizers==0.22.2 \
     --hash=sha256:38337540fbbddff8e999d59970f3c6f35a82de10053206a7562f1ea02d046fa5
 tomlkit==0.14.0 \
     --hash=sha256:592064ed85b40fa213469f81ac584f67a4f2992509a7c3ea2d632208623a3680
-torch==2.10.0+cu128 \
-    --hash=sha256:1d01ffaebf64715c0f507a39463149cb19e596ff702bd4bcf862601f2881dabc
-torchaudio==2.10.0+cu128 \
-    --hash=sha256:c50ed1f4bf6743a82f8e621eed1108ffd66c5812d00a9f695c749f9ce5fecde4
 tqdm==4.70.1 \
     --hash=sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73
 transformers==5.15.1 \

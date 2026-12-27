@@ -4,9 +4,9 @@
 An engine install normally resolves its packages from PyPI. Where PyPI cannot
 be reached, `services/sidecar_install.py` installs the list for that engine and
 host from a mirror instead. The mirror only delivers files: every package is an
-exact version with SHA-256 hashes, so nothing is chosen there. Packages
-published only as source go in a second list and are built with the build tools
-of the first.
+exact version with SHA-256 hashes, so nothing is chosen there. PyTorch's own
+builds ("+cu128") have a list of their own, and so do packages published only as
+source, which are built with the build tools of the first list.
 
     uv run python scripts/lock_engine_packages.py [engine ...]
 
@@ -50,7 +50,7 @@ SOURCE_ONLY = {"antlr4-python3-runtime", "argbind", "crcmod", "distance", "jieba
 OLD_SETUPTOOLS = ["setuptools<81", "wheel"]
 BUILD_TOOLS = {
     "voxcpm2": OLD_SETUPTOOLS,
-    "indextts2": [*OLD_SETUPTOOLS, "hatchling>=1.27"],
+    "indextts2": [*OLD_SETUPTOOLS, "hatchling>=1.27", "editables"],
     "cosyvoice": [*OLD_SETUPTOOLS, "cython"],
     "zonos3-small": ["setuptools>=84.1", "wheel"],
 }
@@ -117,8 +117,6 @@ def compile_inputs(spec: si.SidecarSpec, host: str, flavour: str, tmp: Path) -> 
     suffix = "" if flavour == "default" else f"+{flavour}"
     ours += [pin + suffix for pin in spec.torch_pins]
     ours += BUILD_TOOLS.get(spec.engine_id, OLD_SETUPTOOLS if spec.has_source else [])
-    if flavour == "cpu":
-        ours.append("torchcodec!=1.0.0+cpu")  # the mirror has only PyPI's build
     (tmp / "in.txt").write_text("\n".join(ours) + "\n", encoding="utf-8")
     return [*inputs, str(tmp / "in.txt")]
 
@@ -151,11 +149,11 @@ def write_lock(engine_id: str, host: str, flavour: str) -> str:
                 break
     if done.returncode:
         return f"FAILED {engine_id} {host} {flavour}: {done.stderr.strip()[-600:]}"
-    pins = [line.split(" ")[0].split("==") for line in done.stdout.splitlines() if "==" in line]
+    pins = [re.split("={2,3}", line.split(" ")[0]) for line in done.stdout.splitlines() if "==" in line]
     if len(pins) != sum(bool(line.strip()) for line in done.stdout.splitlines()):
         return f"FAILED {engine_id} {host} {flavour}: a package has no exact version"
 
-    def entry(pin: list[str]) -> tuple[bool, str]:
+    def entry(pin: list[str]) -> tuple[str, str]:
         name, version = pin
         hashes = (torch_hashes(name, version, python, host, index) if "+" in version
                   else wheel_hashes(name, version, python, host))
@@ -164,7 +162,8 @@ def write_lock(engine_id: str, host: str, flavour: str) -> str:
             hashes = source_hashes(name, version)
         if not hashes:
             raise LookupError(f"no wheel for {name}=={version}")
-        return from_source, " \\\n".join(
+        kind = "source" if from_source else "torch" if "+" in version else ""
+        return kind, " \\\n".join(
             [f"{name}=={version}", *(f"    --hash=sha256:{h}" for h in sorted(hashes))])
 
     with ThreadPoolExecutor(16) as pool:
@@ -174,14 +173,15 @@ def write_lock(engine_id: str, host: str, flavour: str) -> str:
             return f"FAILED {engine_id} {host} {flavour}: {exc}"
     path = locks.lock_path(engine_id, host, flavour)
     path.parent.mkdir(parents=True, exist_ok=True)
-    for from_source, target in ((False, path), (True, locks.source_lock_path(path))):
-        body = [text for is_source, text in entries if is_source == from_source]
+    for kind in ("", "torch", "source"):
+        target = locks.part_path(path, kind) if kind else path
+        body = [text for entry_kind, text in entries if entry_kind == kind]
         if not body:
             target.unlink(missing_ok=True)
             continue
         head = f"# Written by scripts/lock_engine_packages.py; do not edit.\n# {locks.spec_digest(spec, host, flavour)}\n"
         target.write_text(head + "\n".join(body) + "\n", encoding="utf-8", newline="\n")
-    from_source = [name for (name, _), (is_source, _) in zip(pins, entries) if is_source]
+    from_source = [name for (name, _), (kind, _) in zip(pins, entries) if kind == "source"]
     return f"{path.relative_to(ROOT)}: {len(pins)} packages; from source: {', '.join(from_source) or 'none'}"
 
 

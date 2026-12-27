@@ -287,14 +287,8 @@ tokenizers==0.22.2 \
     --hash=sha256:38337540fbbddff8e999d59970f3c6f35a82de10053206a7562f1ea02d046fa5
 tomlkit==0.13.3 \
     --hash=sha256:c89c649d79ee40629a9fda55f8ace8c6a1b42deb912b2a8fd8d942ddadb606b0
-torch==2.9.0+cu128 \
-    --hash=sha256:87c62d3b95f1a2270bd116dbd47dc515c0b2035076fbb4a03b4365ea289e89c4
 torch-stoi==0.2.3 \
     --hash=sha256:6eee85e33b42fe843a2150de46000f72e7b87cbeb19ae6ab9bbd94b6ec6b3cd2
-torchaudio==2.9.0+cu128 \
-    --hash=sha256:ff838b3171be6ef4e4564e2814533816242a6dbea48517b3722785687169376b
-torchvision==0.24.0+cu128 \
-    --hash=sha256:e505bd83ee10edb94523d0b805a08f50b8862b58d2cc6f02d14cd4e7ef9302bc
 tqdm==4.67.3 \
     --hash=sha256:ee1e4c0e59148062281c49d80b25b67771a127c85fc9676d3be5f243206826bf
 traitlets==5.16.1 \

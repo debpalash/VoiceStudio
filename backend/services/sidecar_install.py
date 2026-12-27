@@ -2894,6 +2894,8 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
         return False
     if _spec_rocm_torch_args(spec) is not None:
         return False
+    if not _owns_venv(managed_checkout(spec)):
+        return False  # a linked environment may serve other programs; its versions stay
     steps = mirror_install_steps(spec, _host_machine(), _host_family() == "cuda", managed_checkout(spec))
     if steps is None:
         return False

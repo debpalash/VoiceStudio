@@ -242,10 +242,6 @@ threadpoolctl==3.8.0 \
 tokenizers==0.21.4 \
     --hash=sha256:51b7eabb104f46c1c50b486520555715457ae833d5aee9ff6ae853d1130506ff \
     --hash=sha256:c212aa4e45ec0bb5274b16b6f31dd3f1c41944025c2358faaa5782c754e84c24
-torch==2.7.0+cu128 \
-    --hash=sha256:ac1849553ee673dfafb44c610c60cb60a2890f0e117f43599a526cf777eb8b8c
-torchaudio==2.7.0+cu128 \
-    --hash=sha256:d62b6e9b792ad37af6d1289ba283e1029e71b4ff9cd3c6cf7f0e7776f23254b2
 torchmetrics==1.9.0 \
     --hash=sha256:bfdcbff3dd1d96b3374bb2496eb39f23c4b28b8a845b6a18c313688e0d2d9ca1
 tqdm==4.67.3 \

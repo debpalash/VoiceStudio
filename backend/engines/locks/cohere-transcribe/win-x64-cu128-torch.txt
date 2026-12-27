@@ -1,0 +1,6 @@
+# Written by scripts/lock_engine_packages.py; do not edit.
+# 5d8c9e6759df6890c16f5b9ee9506469d195d0e0847ae61f3f82f79382cf2ba5
+torch==2.11.0+cu128 \
+    --hash=sha256:90ef0c2454e5296a9fb021ddd42252e4ce1abe2c0a4988a173ef90a6cded0bf5
+torchaudio==2.11.0+cu128 \
+    --hash=sha256:0f2995101f526a2220dc348d35b153f327ed59b247fa249adddc4c478cece566

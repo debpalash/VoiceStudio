@@ -13,6 +13,11 @@ LISTS = [(engine, host, flavour) for engine, hosts in locks.LOCKED_ENGINES.items
 _NETWORK = "error: Failed to fetch: https://pypi.org/simple/x/ cause: error sending request for url"
 
 
+def _parts(path):
+    parts = (path, locks.part_path(path, "torch"), locks.part_path(path, "source"))
+    return [part for part in parts if part.is_file()]
+
+
 def _pins(text: str) -> "dict[str, str]":
     return dict(re.findall(r"^([a-z0-9_.-]+)==(\S+) \\$", text, re.M))
 
@@ -21,7 +26,7 @@ def _pins(text: str) -> "dict[str, str]":
 def test_the_list_matches_what_the_engine_installs(engine, host, flavour):
     spec = si.SPECS[engine]
     path = locks.lock_path(engine, host, flavour)
-    texts = [p.read_text(encoding="utf-8") for p in (path, locks.source_lock_path(path)) if p.is_file()]
+    texts = [p.read_text(encoding="utf-8") for p in _parts(path)]
     for text in texts:
         assert text.splitlines()[1] == f"# {locks.spec_digest(spec, host, flavour)}", (
             f"run scripts/lock_engine_packages.py {engine}")
@@ -29,11 +34,15 @@ def test_the_list_matches_what_the_engine_installs(engine, host, flavour):
         assert len(_pins(text)) == len(re.findall(r"^[a-z0-9]", text, re.M)) > 0
         assert not re.search(r"\\\n(?!    --hash=sha256:[0-9a-f]{64})", text)
     pins = _pins(texts[0])
-    if len(texts) > 1 or any("{checkout}" in arg and not arg.endswith(".txt") for arg in spec.install_args):
+    if locks.part_path(path, "source").is_file() or any("{checkout}" in arg and not arg.endswith(".txt") for arg in spec.install_args):
         # Built without isolation, so the tools must be in the list itself.
         assert "setuptools" in pins
-    if "torch" in pins and flavour != "default":
-        assert pins["torch"].endswith(f"+{flavour}")
+    # PyTorch's builds are only in their own list, the one its mirror serves.
+    assert "+" not in "".join(pins.values())
+    torch = locks.part_path(path, "torch")
+    builds = _pins(torch.read_text(encoding="utf-8")) if torch.is_file() else {}
+    assert all(version.endswith(f"+{flavour}") for version in builds.values())
+    assert ("torch" in builds) == (flavour != "default")
 
 
 def test_every_engine_has_a_list():
@@ -42,7 +51,7 @@ def test_every_engine_has_a_list():
 
 def test_no_list_is_left_behind():
     known = {locks.lock_path(*entry) for entry in LISTS}
-    known |= {locks.source_lock_path(path) for path in known}
+    known = {part for path in known for part in _parts(path)}
     assert set(locks._LOCKS.rglob("*.txt")) <= known
 
 
@@ -114,6 +123,12 @@ def test_a_user_on_the_same_mirror_still_gets_the_list(install, monkeypatch):
     assert "--require-hashes" in install(_pypi_down)[-1]
 
 
+def test_an_environment_shared_with_other_programs_is_left_alone(install, monkeypatch):
+    monkeypatch.setattr(si, "_owns_venv", lambda _checkout: False)
+    with pytest.raises(si._StepError):
+        install(lambda argv: pytest.fail("used the list") if "--no-deps" in argv else (2, _NETWORK))
+
+
 @pytest.mark.parametrize("output", [
     "error: No solution found", "Hash mismatch for `x==1`", "HTTP status client error (404 Not Found) for url",
 ])
@@ -129,10 +144,12 @@ def test_the_first_error_is_reported_when_the_mirror_fails_too(install):
 
 
 def test_source_packages_and_the_checkout_are_built_only_with_listed_tools(install, tmp_path):
-    first, sources, checkout = [
+    first, torch, sources, checkout = [
         argv for argv in install(_pypi_down, engine="indextts2") if "--no-deps" in argv]
     assert ":all:" in first and "--no-build-isolation" not in first
-    for argv in (first, sources):
+    # PyPI's packages never see PyTorch's builds of the same version.
+    assert "--find-links" in torch and "--find-links" not in first + sources
+    for argv in (first, torch, sources):
         assert "--require-hashes" in argv
     # No build isolation: the build tools are the ones the first step installed.
     assert "--no-build-isolation" in sources and "--no-build-isolation" in checkout
@@ -157,4 +174,4 @@ def test_each_host_gets_its_own_list(monkeypatch, tmp_path, platform, machine, c
     steps = locks.mirror_install_steps(si.SPECS[engine], machine, cuda, tmp_path)
     assert (steps[0][-1].replace("\\", "/").rsplit("/", 1)[-1] if steps else None) == expected
     if expected and "default" not in expected:
-        assert "https://mirrors.aliyun.com/pytorch-wheels/" in " ".join(steps[0])
+        assert "https://mirrors.aliyun.com/pytorch-wheels/" in " ".join(steps[1])

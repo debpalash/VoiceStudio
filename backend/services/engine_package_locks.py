@@ -3,7 +3,7 @@
 Normal installs resolve from PyPI and do not use these. When PyPI fails, the
 exact list for the engine and host is installed from a mirror. The mirror only
 delivers files: the versions and SHA-256 hashes are fixed here, and only wheels
-are accepted. A few packages are published only as source: those are in a
+are accepted. PyTorch's own builds come from its mirror. A few packages are published only as source: those are in a
 second list, hash-pinned too, and are built with the setuptools of the first
 list, never with a build tool resolved from the mirror. An engine's own source
 checkout is then linked in the same way. The lists are written by
@@ -74,9 +74,9 @@ def lock_path(engine_id: str, host: str, flavour: str) -> Path:
     return _LOCKS / engine_id / f"{host}-{flavour}.txt"
 
 
-def source_lock_path(lock: Path) -> Path:
-    """The packages of *lock* that are published only as source, if it has any."""
-    return lock.with_name(f"{lock.stem}-source.txt")
+def part_path(lock: Path, part: str) -> Path:
+    """The list beside *lock* for its ``torch`` builds or its ``source`` packages."""
+    return lock.with_name(f"{lock.stem}-{part}.txt")
 
 
 def _host(machine: str) -> Optional[str]:
@@ -114,10 +114,14 @@ def mirror_install_steps(
     if (host, flavour) not in LOCKED_ENGINES.get(spec.engine_id, ()) or not path.is_file():
         return None
     mirror = ["--no-deps", "--require-hashes", "--default-index", PYPI_MIRROR]
-    if flavour != "default":
-        mirror += ["--find-links", f"{_PYTORCH_MIRROR}{flavour}/"]
     steps = [[*mirror, "--only-binary", ":all:", "-r", str(path)]]
-    sources = source_lock_path(path)
+    # On their own: with PyTorch's builds in reach, uv would take "0.8.1+cu128"
+    # for a package pinned to PyPI's "0.8.1".
+    torch = part_path(path, "torch")
+    if torch.is_file():
+        steps.append([*mirror, "--only-binary", ":all:",
+                      "--find-links", f"{_PYTORCH_MIRROR}{flavour}/", "-r", str(torch)])
+    sources = part_path(path, "source")
     if sources.is_file():
         steps.append([*mirror, "--no-build-isolation", "-r", str(sources)])
     local = _local_targets(list(spec.install_args), checkout)
