@@ -694,6 +694,23 @@ def install_sidecar_engine(engine_id: str):
         )
 
 
+@router.post(
+    "/engines/sidecar/{engine_id}/install/cancel",
+    dependencies=[Depends(require_admin), Depends(require_desktop)],
+)
+def cancel_sidecar_install(engine_id: str):
+    """Stop a running install. Returns ``{status: "cancelling"|"not_running"}``;
+    the status route shows ``cancelled`` once it has stopped. Finished
+    downloads are kept for the next install."""
+    from services import sidecar_install
+    try:
+        return sidecar_install.cancel_install(engine_id)
+    except KeyError:
+        raise HTTPException(
+            status_code=404, detail=f"No one-click installer for engine {engine_id!r}.",
+        )
+
+
 @router.get(
     "/engines/sidecar/{engine_id}/install/status",
     dependencies=[Depends(require_admin)],
@@ -702,7 +719,7 @@ def sidecar_install_status(engine_id: str, request: Request = None):
     """Step-by-step status of the sidecar install job (poll while running).
 
     Shape: ``{engine_id, installed, repair_available, managed, install_dir, job}`` where job is
-    null before the first run, else ``{state, steps[], log[], error,
+    null before the first run, else ``{state, cancelling, steps[], log[], error,
     remediation, weights_progress, started_at, finished_at}``.
     """
     from services import sidecar_install

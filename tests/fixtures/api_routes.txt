@@ -325,6 +325,7 @@ POST /engines/omnivoice-gguf/quants/select
 POST /engines/omnivoice/runner
 POST /engines/select
 POST /engines/sidecar/{engine_id}/install
+POST /engines/sidecar/{engine_id}/install/cancel
 POST /engines/sonitranslate/dub
 POST /engines/sonitranslate/install
 POST /engines/sonitranslate/start

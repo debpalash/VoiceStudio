@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import fnmatch
+import hashlib
 import json
 import logging
 import os
@@ -35,6 +36,13 @@ _RETRY_PAUSE_S = 3.0
 _OPTIONAL = re.compile(r"(?:^|/)(?:\.gitattributes|\.gitignore|readme[^/]*)\Z|\.(?:md|png|jpe?g|gif|svg|webp)\Z", re.I)
 
 
+#: Accounts that publish under another name there.
+_OWNERS = {"OpenMOSS-Team": "openmoss"}
+
+#: Files whose whole content is known from the hash; ModelScope may lack them.
+_TRIVIAL = {hashlib.sha256(body).hexdigest(): body for body in (b"", b"{}", b"{}\n")}
+
+
 class ModelFile(NamedTuple):
     path: str
     size: int
@@ -46,8 +54,18 @@ def is_optional(path: str) -> bool:
     return bool(_OPTIONAL.search(path))
 
 
+def repo_name(repo_id: str) -> str:
+    """What ModelScope calls this Hugging Face repository."""
+    owner, _, name = repo_id.partition("/")
+    return f"{_OWNERS.get(owner, owner)}/{name}"
+
+
 def file_url(repo_id: str, path: str) -> str:
-    return f"{_BASE}/{repo_id}/resolve/master/{quote(path)}"
+    return f"{_BASE}/{repo_name(repo_id)}/resolve/master/{quote(path)}"
+
+
+def trivial(sha256: str) -> Optional[bytes]:
+    return _TRIVIAL.get(sha256)
 
 
 def files_for(repo_id: str, revision: str, allow_patterns=None) -> list[ModelFile]:
@@ -126,6 +144,10 @@ def fetch(
         if os.path.exists(dest):
             continue
         os.makedirs(os.path.dirname(dest), exist_ok=True)
+        body = trivial(file.sha256)
+        if body is not None:
+            Path(dest).write_bytes(body)
+            continue
         for attempt in range(1, _ROUNDS + 1):
             try:
                 asyncio.run(segmented_download(

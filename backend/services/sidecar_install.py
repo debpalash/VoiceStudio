@@ -46,6 +46,7 @@ layout resolved per-OS (``Scripts/python.exe`` vs ``bin/python``).
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import logging
 import os
@@ -1600,10 +1601,38 @@ class _StepError(Exception):
         self.remediation = remediation
 
 
+class _InstallCancelled(BaseException):
+    """The user stopped the install. Not an ``Exception``: no retry, fallback
+    source or error report may treat it as a failure to recover from."""
+
+
+#: How soon a running program notices a cancel.
+_CANCEL_POLL_S = 0.5
+
+
+def _check_cancelled(job: dict) -> None:
+    cancel = job.get("_cancel")
+    if cancel is not None and cancel.is_set():
+        raise _InstallCancelled
+
+
+def _pause(job: dict, seconds: float) -> None:
+    """The wait before a retry, ended early by a cancel."""
+    cancel = job.get("_cancel")
+    if cancel is None:
+        time.sleep(seconds)
+    else:
+        cancel.wait(seconds)
+        _check_cancelled(job)
+
+
 def _new_job(engine_id: str) -> dict:
     return {
         "engine_id": engine_id,
         "state": "running",
+        # True from the user's cancel until the job has stopped.
+        "cancelling": False,
+        "_cancel": threading.Event(),
         "steps": [{"id": s, "state": "pending", "detail": None} for s in STEP_IDS],
         "log": deque(maxlen=_LOG_MAX_LINES),
         "error": None,
@@ -2038,6 +2067,25 @@ def start_install(engine_id: str) -> dict:
     return {"status": "started", "engine": engine_id}
 
 
+def cancel_install(engine_id: str) -> dict:
+    """Ask the running install to stop; it ends as ``cancelled`` shortly after.
+
+    Finished downloads are kept, so installing again continues from them. A
+    repair built beside a working engine is removed, like a failed one, and the
+    engine is left as it was. An install that is already complete is still saved.
+    Returns ``{"status": "cancelling"|"not_running", ...}``.
+    """
+    if get_spec(engine_id) is None:
+        raise KeyError(engine_id)
+    with _jobs_lock:
+        job = _jobs.get(engine_id)
+        if not job or job["state"] != "running" or job.get("_committing"):
+            return {"status": "not_running", "engine": engine_id}
+        job["cancelling"] = True
+        job["_cancel"].set()
+    return {"status": "cancelling", "engine": engine_id}
+
+
 # Windows will not delete a file with the read-only attribute set.
 _READ_ONLY_FILES_BLOCK_DELETE = os.name == "nt"
 
@@ -2182,6 +2230,7 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
     require_rocm = False
     promotion_started = False
     original_checkout = None
+    ended: Optional[str] = None
     expected_env = job.get("_expected_env", os.environ.get(spec.env_var))
     step_fns: list[tuple[str, Callable[[SidecarSpec, dict], None]]] = [
         ("preflight", _step_preflight),
@@ -2221,6 +2270,12 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             raise _StepError(f"Could not create a separate repair: {_redact(exc)}",
                              "Free space or check the engine directory permissions, then retry.") from exc
         for step_id, fn in step_fns:
+            # Once everything is in place, stopping would leave a finished
+            # engine that is not selected: save it instead.
+            if job["_cancel"].is_set() and not (step_id == "persist" or (
+                    step_id == "fetch_weights"
+                    and (not spec.weights_repo_id or _weights_present(spec, complete=True)))):
+                _check_cancelled(job)
             step = _job_step(job, step_id)
             step["state"] = "running"
             try:
@@ -2236,12 +2291,16 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                     if os.environ.get(spec.env_var) != expected_env:
                         raise _StepError("The selected engine path changed during repair.",
                                          "The newer selection was kept; retry only if needed.")
-                    copy_preserved_checkout(original_checkout, managed_checkout(spec), managed_root(spec))
+                    copy_preserved_checkout(original_checkout, managed_checkout(spec), managed_root(spec),
+                                            before_each=lambda: _check_cancelled(job))
                 if (step_id == "persist" and stage is not None and require_rocm
                         and not _venv_torch_is_rocm(managed_checkout(spec) / ".venv")):
                     raise _StepError("The replacement does not contain ROCm Torch.",
                                      "Check the selected package index and retry; the existing engine remains available.")
                 if step_id == "persist":
+                    with _jobs_lock:  # from here a cancel is refused: the install counts
+                        job["_committing"] = True
+                        job["cancelling"] = False
                     with _selection_lock:
                         if os.environ.get(spec.env_var) != expected_env:
                             raise _StepError("The selected engine path changed during repair.",
@@ -2266,15 +2325,23 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                 step["state"] = "done"
         job["state"] = "succeeded"
         _log(job, f"{spec.display_name} installed successfully.")
-    except _StepError as exc:
+    except (_InstallCancelled, _StepError) as exc:
+        with _jobs_lock:  # a cancel is either honoured here or refused from now on
+            cancelled = isinstance(exc, _InstallCancelled) or job["_cancel"].is_set()
+            if not cancelled:
+                job.update(state="failed", error=str(exc), remediation=exc.remediation)
+        if cancelled:
+            for step in job["steps"]:
+                if step["state"] in {"running", "error"}:
+                    step["state"] = "pending"
+            _log(job, "Install cancelled.")
+            ended = "cancelled"
+            return  # the cleanup below still runs, then sets the state
         from core import diagnostic_reports
         diagnostic_reports.capture_failure("install", error=exc, engine_id=spec.engine_id)
-        job["state"] = "failed"
-        job["error"] = str(exc)
-        job["remediation"] = exc.remediation
         _log(job, f"FAILED: {exc}")
     finally:
-        if stage is not None and job["state"] == "failed" and not promotion_started:
+        if stage is not None and (ended or job["state"] == "failed") and not promotion_started:
             from services.sidecar_generations import cleanup_failed_generation
             if os.environ.get(stage.env_var) != str(managed_checkout(stage)):
                 try:
@@ -2282,6 +2349,9 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                 except OSError:
                     _log(job, "Could not remove the failed repair generation.")
         job["finished_at"] = time.time()
+        if ended:
+            # Last: until then a new install must not start on the same files.
+            job.update(cancelling=False, state=ended)
 
 
 def _step_preflight(spec: SidecarSpec, job: dict) -> None:
@@ -2466,6 +2536,7 @@ def _download_and_extract(job: dict, url: str, dest: Path, work_root: Path, env_
     for attempt in range(1, _DOWNLOAD_ATTEMPTS + 1):
         failure: Optional[Exception] = None
         for source in list(sources):
+            _check_cancelled(job)
             host = urlsplit(source).hostname
             # The last round takes a slow server rather than none.
             impatient = len(sources) > 1 and attempt < _DOWNLOAD_ATTEMPTS
@@ -2508,7 +2579,7 @@ def _download_and_extract(job: dict, url: str, dest: Path, work_root: Path, env_
             ) from failure
         _log(job, f"Source download failed ({type(failure).__name__}); "
                   f"retry {attempt} of {_DOWNLOAD_ATTEMPTS - 1} …")
-        time.sleep(_RETRY_DELAY_S * attempt)
+        _pause(job, _RETRY_DELAY_S * attempt)
 
 
 def _download_and_extract_once(
@@ -2537,6 +2608,7 @@ def _download_and_extract_once(
                 resp.raise_for_status()
                 started, received = time.monotonic(), 0
                 for chunk in resp.iter_bytes():
+                    _check_cancelled(job)
                     out.write(chunk)
                     received += len(chunk)
                     if expected and received > _SOURCE_MAX_BYTES:
@@ -2737,7 +2809,7 @@ def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
         (checkout / _PREVIOUS_MARKER).unlink(missing_ok=True)
         _remove_tree(venv_dir)
         if os.path.lexists(venv_dir):
-            time.sleep(_RETRY_DELAY_S)
+            _pause(job, _RETRY_DELAY_S)
             _remove_tree(venv_dir)
         if os.path.lexists(venv_dir):
             raise _StepError(
@@ -2757,7 +2829,7 @@ def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
     cause = _transient_cause(job.get("_last_run_output") or ()) if rc > 0 else None
     if cause:
         _log(job, f"uv venv hit a temporary {cause} error; retrying once …")
-        time.sleep(_RETRY_DELAY_S)
+        _pause(job, _RETRY_DELAY_S)
         _remove_tree(venv_dir)
         rc = _run_logged(job, argv, timeout=_UV_VENV_TIMEOUT_S, env=uv_env)
     if rc != 0 or not py.is_file():
@@ -3065,7 +3137,7 @@ def _run_uv_install(job: dict, argv: list[str], env: "dict[str, str]") -> int:
         env = _env_without_host(env, mirror)
     _log(job, f"uv pip install hit a temporary {cause} error; retrying once"
               f"{f' from PyPI instead of {mirror}' if mirror else ''} …")
-    time.sleep(_RETRY_DELAY_S)
+    _pause(job, _RETRY_DELAY_S)
     return _run_uv_install_with_stall_retry(job, argv, env)
 
 
@@ -3155,6 +3227,7 @@ def _step_verify(spec: SidecarSpec, job: dict) -> None:
     _log(job, f"Verifying `import {spec.probe_module}` inside the venv …")
     (checkout / _PREVIOUS_MARKER).unlink(missing_ok=True)
     _probe_venv_import(spec, checkout)
+    _check_cancelled(job)
     _job_step(job, "verify")["detail"] = f"import {spec.probe_module} OK"
     marker_text = f"{spec.probe_module}\n"
     if spec.install_revision:
@@ -3238,6 +3311,66 @@ def _weights_floor_ok(wdir: Path, *, config_names: tuple[str, ...] = ("config.ya
     return False
 
 
+def _cancellable_tqdm(job: dict, base: "type | None") -> type:
+    """*base* that raises on its next update once the install is cancelled, the
+    only way to stop ``snapshot_download``. Its partial files stay for a resume."""
+    if base is None:
+        from huggingface_hub.utils import tqdm as base  # type: ignore[no-redef]
+
+    class CancellableTqdm(base):  # type: ignore[misc, valid-type]
+        def update(self, n=1):
+            _check_cancelled(job)
+            return super().update(n)
+
+    return CancellableTqdm
+
+
+def _weights_from_modelscope(spec: SidecarSpec, job: dict, wdir: Path, files: list) -> None:
+    """Put the listed *files* into *wdir*, each checked by its SHA-256."""
+    from services import modelscope_source
+    from services.segmented_download import DownloadCancelled
+
+    total = sum(f.size for f in files)
+    got: dict[str, int] = {}
+
+    def progress(path: str, count: int, *, resumed: bool = False) -> None:
+        got[path] = count if resumed else got.get(path, 0) + count
+        done = min(sum(got.values()), total)
+        job["weights_progress"] = {
+            "filename": path, "downloaded": done, "total": total,
+            "pct": done / total if total else 0.0,
+        }
+
+    for file in files:
+        dest = wdir / file.path
+        if not dest.is_file():
+            continue
+        _check_cancelled(job)
+        with dest.open("rb") as fh:
+            same = dest.stat().st_size == file.size and (
+                hashlib.file_digest(fh, "sha256").hexdigest() == file.sha256)
+        if same:
+            got[file.path] = file.size
+        else:
+            dest.unlink()  # another revision's file
+    try:
+        modelscope_source.fetch(
+            spec.weights_repo_id or "", files, lambda f: str(wdir / f.path),
+            cancelled=job["_cancel"].is_set, on_bytes=progress,
+            on_resume=lambda path, kept: progress(path, kept, resumed=True))
+    except DownloadCancelled:
+        _check_cancelled(job)
+        raise
+    except Exception as exc:
+        if _is_disk_full(exc):
+            raise _StepError(f"Model weight download failed: {_redact(exc)}", _DISK_FULL_REMEDIATION) from exc
+        raise _StepError(
+            f"Model weight download failed on Hugging Face, its mirror and ModelScope: {_redact(exc)}",
+            "Re-run the install — the download resumes where it stopped. "
+            "Check Settings → Network (HF endpoint / proxy) if it keeps failing.",
+        ) from exc
+
+
 def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
     step = _job_step(job, "fetch_weights")
     if not spec.weights_repo_id:
@@ -3258,7 +3391,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
 
     from huggingface_hub import snapshot_download
     from services import endpoint_race
-    from services import hf_revisions
+    from services import hf_revisions, modelscope_source
     from services.hf_auth import token_for_endpoint
     from services.token_resolver import resolve as resolve_token
     from utils import hf_progress
@@ -3302,9 +3435,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
             kwargs["allow_patterns"] = list(spec.weights_allow_patterns)
         if endpoint:
             kwargs["endpoint"] = endpoint
-        tqdm_cls = hf_progress.tracked_tqdm_class()
-        if tqdm_cls is not None:
-            kwargs["tqdm_class"] = tqdm_cls
+        kwargs["tqdm_class"] = _cancellable_tqdm(job, hf_progress.tracked_tqdm_class())
         # What this revision is supposed to hold, asked before the transfer.
         # snapshot_download can return an existing incomplete snapshot instead of
         # raising (a Hub metadata timeout), so "it returned" proves nothing — the
@@ -3314,11 +3445,13 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         # (offline, restricted mirror) is not proof either, so the size floor
         # below remains the documented fallback.
         expected = spec.weights_manifest or hf_revisions.fetch_revision_files(**kwargs)
-        for attempt in range(2):
+        tried = {(endpoint or endpoint_race.CANONICAL_ENDPOINT).rstrip("/")}
+        for attempt in itertools.count():
             try:
                 snapshot_download(**kwargs)  # nosec B615 — deliberate default-branch policy, see above
                 break
             except Exception as exc:
+                _check_cancelled(job)  # the Hub client may have wrapped it
                 if _is_disk_full(exc):
                     raise _StepError(f"Model weight download failed: {_redact(exc)}", _DISK_FULL_REMEDIATION) from exc
                 # A public probe cannot prove that this repository's files
@@ -3331,16 +3464,30 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
                     else:
                         kwargs.pop("endpoint", None)
                     kwargs["token"] = token_for_endpoint(endpoint, _bearer)
+                    tried.add((endpoint or endpoint_race.CANONICAL_ENDPOINT).rstrip("/"))
                     _log(job, "Download endpoint changed — retrying model weights once.")
                     continue
                 # A scanner holding a just-written file; network errors are
                 # already retried inside huggingface_hub.
                 if attempt == 0 and _transient_cause((f"{type(exc).__name__}: {exc}",)) == "file-lock":
                     _log(job, "A downloaded model file was in use; resuming once …")
-                    time.sleep(_RETRY_DELAY_S)
+                    _pause(job, _RETRY_DELAY_S)
                     continue
-                from core.failure import hub_failure_cause
+                from core.failure import hub_failure_cause, is_hf_connectivity_error
 
+                files = modelscope_source.files_for(
+                    spec.weights_repo_id, spec.weights_revision or "", spec.weights_allow_patterns)
+                if files and is_hf_connectivity_error(str(exc)) and modelscope_source.allowed():
+                    other = next((h for h in modelscope_source.HUB_HOSTS if h not in tried), None)
+                    if other and not modelscope_source.hub_blocked():
+                        tried.add(other)
+                        kwargs.update(endpoint=other, token=token_for_endpoint(other, _bearer))
+                        _log(job, f"Trying {other} …")
+                        continue
+                    _log(job, "Hugging Face and its mirror failed; downloading the same files from ModelScope …")
+                    _weights_from_modelscope(spec, job, wdir, files)
+                    expected = [(f.path, f.size) for f in files]
+                    break
                 raise _StepError(
                     f"Model weight download failed: {_redact(exc)} {hub_failure_cause(exc)}".rstrip(),
                     "Re-run the install — the download resumes where it stopped. "
@@ -3554,6 +3701,19 @@ class _UvStallWatch:
             return [f"{name} ({size})" if size else name for name, size in self.downloading.items()]
 
 
+def _wait_unless_cancelled(job: dict, proc: "subprocess.Popen", timeout: float) -> int:
+    """``proc.wait(timeout)`` that raises as soon as the install is cancelled."""
+    end = time.monotonic() + timeout
+    while True:
+        _check_cancelled(job)
+        left = end - time.monotonic()
+        try:
+            return proc.wait(timeout=max(0.0, min(left, _CANCEL_POLL_S)))
+        except subprocess.TimeoutExpired:
+            if left <= _CANCEL_POLL_S:
+                raise
+
+
 def _run_logged(job: dict, argv: list[str], *, timeout: float,
                 env: "dict[str, str] | None" = None,
                 stall_watch: "_UvStallWatch | None" = None) -> int:
@@ -3575,6 +3735,7 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
     # ``spawn_owned`` creates the local timeout group/Job before the operation
     # starts. POSIX links it to backend death through a control pipe; Windows
     # retains a kill-on-close Job handle in this backend process.
+    _check_cancelled(job)
     popen_kwargs = _install_containment_kwargs()
     tail: deque[str] = deque(maxlen=60)
     job["_last_run_output"] = tail
@@ -3625,8 +3786,16 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
             _log(job, f"process timed out after {timeout:.0f}s — killed")
             return -1
         try:
-            rc = proc.wait(timeout=min(remaining, _UV_STALL_POLL_S) if stall_watch else remaining)
+            rc = _wait_unless_cancelled(
+                job, proc, min(remaining, _UV_STALL_POLL_S) if stall_watch else remaining)
             break
+        except _InstallCancelled:
+            _kill_tree(proc)
+            while proc.poll() is None:
+                # Stays "cancelling" until its files are really free again.
+                _kill_tree(proc)
+            drain.join(5.0)
+            raise
         except subprocess.TimeoutExpired:
             if stall_watch is None:
                 continue
@@ -3706,6 +3875,7 @@ def _kill_tree(proc: "subprocess.Popen") -> None:
 __all__ = [
     "SPECS",
     "SidecarSpec",
+    "cancel_install",
     "disk_space_error",
     "get_spec",
     "get_status",

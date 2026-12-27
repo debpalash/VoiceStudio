@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from services import endpoint_race, hf_revisions, modelscope_source as ms, watermark
+from services import endpoint_race, hf_revisions, modelscope_source as ms, segmented_download, watermark
 from test_download_install_integrity import _install, install_origin  # noqa: F401
 from test_download_blob_integrity import CONTENT, GIT_BLOB_OID
 
@@ -123,9 +123,16 @@ def test_progress_counts_the_kept_half_of_a_file(blocked, monkeypatch):
                         lambda *a, **k: totals.append(k.get("total_bytes")) or start(*a, **k))
     blobs = blocked.repo_dir / "blobs"
     blobs.mkdir(parents=True)
-    (blobs / f"{GIT_BLOB_OID}.part").write_bytes(b"x" * len(CONTENT))
+    part = blobs / f"{GIT_BLOB_OID}.part"
+    part.write_bytes(CONTENT[:16] + b"x" * (len(CONTENT) - 16))
+    segmented_download._save_done(str(part), len(CONTENT), {(0, 15)})
+    credited = []
+    monkeypatch.setattr(blocked.download.download_aggregator, "reset_bytes",
+                        lambda _repo, _file, kept, **_k: credited.append(kept))
     _install(blocked)
+    assert credited == [16]
     assert totals[-1] == len(CONTENT)
+    assert (0, 15) not in blocked.gets and blocked.gets
 
 
 def test_damaged_files_from_the_mirror_end_the_install(blocked, monkeypatch):
