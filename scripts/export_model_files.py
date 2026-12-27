@@ -88,8 +88,10 @@ def compare(repo: str, revision: str) -> "dict | str":
 def main() -> int:
     from services.hf_revisions import CURATED_REVISIONS
     from services.sidecar_install import SPECS
+    from services.watermark import AUDIOSEAL_REPO, AUDIOSEAL_REVISION
 
     pins = dict(CURATED_REVISIONS)
+    pins[AUDIOSEAL_REPO] = AUDIOSEAL_REVISION
     for spec in SPECS.values():
         if spec.weights_repo_id and spec.weights_revision:
             pins[spec.weights_repo_id] = spec.weights_revision

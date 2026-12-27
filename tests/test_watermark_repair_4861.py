@@ -48,6 +48,8 @@ def env(monkeypatch, tmp_path, watermark):
     monkeypatch.setattr(watermark, "_repaired_cards", set(), raising=False)
     monkeypatch.setattr(watermark, "_audioseal_available", True)
     monkeypatch.setattr(watermark, "is_enabled", lambda: True)
+    # The app's own download has its tests in test_watermark_sources.py.
+    monkeypatch.setattr(watermark, "_fetch_checkpoint", lambda _card: None)
 
     paths = {
         card: watermark._audioseal_checkpoint_path(watermark._KNOWN_CHECKPOINTS[card])
