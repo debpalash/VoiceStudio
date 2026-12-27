@@ -33,6 +33,12 @@ _GITHUB_PROXY = "https://gh-proxy.com/"
 _LOCAL_ERRORS = (PermissionError, FileNotFoundError)
 
 
+def disk_is_full(error: Exception) -> bool:
+    """This computer's disk, not a server that words its own trouble like that."""
+    return (isinstance(error, OSError) and not isinstance(error, URLError)
+            and is_disk_full_error(error))
+
+
 def github_mirrors(url: str) -> tuple[str, ...]:
     """The same GitHub file through the proxy."""
     return (_GITHUB_PROXY + url,) if url.startswith("https://github.com/") else ()
@@ -109,6 +115,14 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
     if not all(source.startswith("https://") for source in sources):
         raise ValueError("pinned downloads must be https")
     failure: Exception = RuntimeError("download failed")
+
+    def note(error: Exception) -> None:
+        """Keep what to report: a file this computer refused outranks what any
+        server did later. It may only be scanned right now, so tries go on."""
+        nonlocal failure
+        if not isinstance(failure, _LOCAL_ERRORS):
+            failure = error
+
     for attempt in range(_DOWNLOAD_ROUNDS):
         if attempt:
             time.sleep(_RETRY_PAUSE_S * attempt)
@@ -120,38 +134,33 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
                 # Only the first look at a source with another one left is impatient.
                 patient = attempt > 0 or source == sources[-1]
                 start = _fetch(source, dest_path, expected_size, on_progress, patient=patient)
+                size = os.path.getsize(dest_path)
+                if expected_size is not None and size < expected_size:
+                    note(RuntimeError(_size_mismatch(size, expected_size)))
+                    logger.warning("pinned download: %s closed the connection early", host)
+                    continue
+                with open(dest_path, "rb") as f:
+                    digest = hashlib.file_digest(f, "sha256").hexdigest()
+                if digest == expected_sha256:
+                    return
+                os.remove(dest_path)
             except _WrongFile as exc:
-                if not isinstance(failure, _LOCAL_ERRORS):
-                    failure = exc
+                note(exc)
                 sources.remove(source)
                 logger.warning("pinned download: %s does not have the pinned file: %s", host, exc)
                 continue
             except (OSError, http.client.HTTPException, ValueError) as exc:
-                # URLError, timeouts, resets, headers that make no sense. What a
-                # server words like a full disk says nothing about this one.
-                if not isinstance(exc, (URLError, http.client.HTTPException)) and is_disk_full_error(exc):
+                # URLError, timeouts, resets, headers that make no sense.
+                if disk_is_full(exc):
                     raise
-                # A file this computer refuses may only be scanned right now, so go
-                # on trying, but a later network error must not hide it.
-                if not isinstance(failure, _LOCAL_ERRORS):
-                    failure = exc
+                note(exc)
                 logger.warning("pinned download: %s stopped: %s", host, scrub_text(str(exc)))
                 continue
-            size = os.path.getsize(dest_path)
-            if expected_size is not None and size < expected_size:
-                failure = RuntimeError(_size_mismatch(size, expected_size))
-                logger.warning("pinned download: %s closed the connection early", host)
-                continue
-            with open(dest_path, "rb") as f:
-                digest = hashlib.file_digest(f, "sha256").hexdigest()
-            if digest == expected_sha256:
-                return
-            os.remove(dest_path)
             if start:
                 queue.insert(0, source)  # the first part may be another source's: all of it from here
             else:
                 sources.remove(source)  # all of it came from here: never the right file
-            failure = RuntimeError("download checksum mismatch — refusing to install")
+            note(RuntimeError("download checksum mismatch — refusing to install"))
             logger.warning("pinned download: %s sent a file that is not the pinned one", host)
         if not sources:
             break

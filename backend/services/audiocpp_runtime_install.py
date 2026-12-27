@@ -13,7 +13,6 @@ import tempfile
 import threading
 import zipfile
 
-from core.failure import is_disk_full_error
 from core.fs_retry import retry_on_lock
 from engines.audiocpp import bootstrap
 from services import pinned_download
@@ -99,8 +98,8 @@ def _download(url: str, destination: Path, digest: str, expected_size: int) -> N
             lambda fraction: _update(progress=min(fraction, 0.9)),
             mirrors=pinned_download.github_mirrors(url),
         )
-    except (OSError, http.client.HTTPException, RuntimeError) as exc:
-        if is_disk_full_error(exc):
+    except (OSError, http.client.HTTPException, RuntimeError, ValueError) as exc:
+        if pinned_download.disk_is_full(exc):
             raise RuntimeInstallError(
                 "The disk is full. Free some space, then install the audio.cpp runtime again."
             ) from exc

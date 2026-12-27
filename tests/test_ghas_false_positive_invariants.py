@@ -7,6 +7,7 @@ silently become exploitable while avoiding heavyweight model imports.
 
 from __future__ import annotations
 
+import re
 import ast
 from pathlib import Path
 
@@ -77,7 +78,7 @@ def test_media_download_sink_requires_https_size_and_sha256():
     assert "size < expected_size" in body
     # The one way out of the loop without an error is a matching digest.
     assert body.count("return\n") == 1
-    assert "if digest == expected_sha256:\n                return\n" in body
+    assert re.search(r"if digest == expected_sha256:\n +return\n", body)
     _, fetch = _function("backend/services/pinned_download.py", "_fetch")
     assert "have + length != expected_size" in fetch
     assert fetch.index("have + length != expected_size") < fetch.index("open(dest_path")

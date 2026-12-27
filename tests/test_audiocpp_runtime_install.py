@@ -5,7 +5,7 @@ import os
 import re
 from pathlib import Path
 import time
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 import zipfile
 
 import pytest
@@ -144,6 +144,7 @@ def test_runtime_comes_from_the_second_server_when_github_fails(monkeypatch, tmp
 
 @pytest.mark.parametrize(("error", "message"), [
     (URLError("blocked"), "github.com or gh-proxy.com"),
+    (HTTPError("https://x.test", 507, "No space left on device", {}, None), "github.com or gh-proxy.com"),
     (OSError(errno.ENOSPC, "No space left on device"), "disk is full"),
 ])
 def test_a_failed_download_tells_the_user_what_to_do(monkeypatch, tmp_path, error, message):

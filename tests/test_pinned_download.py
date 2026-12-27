@@ -224,3 +224,20 @@ def test_a_server_that_answers_nonsense_does_not_stop_the_mirror(tmp_path, monke
     pd.download("https://github.test/x.zip", str(dest), hashlib.sha256(payload).hexdigest(), 10, _ignore,
                 mirrors=("https://proxy.test/x.zip",))
     assert dest.read_bytes() == payload
+
+
+def test_a_finished_file_a_scanner_holds_is_checked_again(tmp_path, monkeypatch):
+    payload = b"0123456789"
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_k: _FakeResponse(payload))
+    real, held = hashlib.file_digest, []
+
+    def digest(file, name):
+        if not held:
+            held.append(True)
+            raise PermissionError(errno.EACCES, "in use")
+        return real(file, name)
+
+    monkeypatch.setattr(pd.hashlib, "file_digest", digest)
+    dest = tmp_path / "x.zip"
+    pd.download("https://github.test/x.zip", str(dest), hashlib.sha256(payload).hexdigest(), 10, _ignore)
+    assert dest.read_bytes() == payload
