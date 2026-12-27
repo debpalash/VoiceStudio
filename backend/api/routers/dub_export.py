@@ -2840,12 +2840,20 @@ async def dub_export_segments_zip(job_id: str, lang: str = Query(None)):
     revision = source_segments_revision(job)
     language = lang or job.get("language_code") or ""
     order = _speech_order(job, lang)
-    for i, seg in enumerate(segments):
-        seg_id = order[i] if i < len(order) else i
-        try:
-            selected = dub_clip_takes.selected_audio(directory, revision, language, seg_id)
-        except (FileNotFoundError, ValueError):
-            raise HTTPException(409, "A selected clip is unavailable; choose another take.")
+    ids = [order[i] if i < len(order) else i for i in range(len(segments))]
+
+    def chosen_takes():
+        from services.dub_pipeline import _dub_jobs_lock
+
+        # Saving a choice can briefly leave a line without one.
+        with _dub_jobs_lock:
+            return [dub_clip_takes.selected_audio(directory, revision, language, cue) for cue in ids]
+
+    try:
+        chosen = await run_in_threadpool(chosen_takes)
+    except (FileNotFoundError, ValueError):
+        raise HTTPException(409, "A selected clip is unavailable; choose another take.")
+    for i, (seg, seg_id, selected) in enumerate(zip(segments, ids, chosen)):
         # Discovery returns only a non-symlink entry from the validated job root.
         seg_path = str(selected) if selected else _existing_segment_artifact(
             job_id, _seg_wav_candidates(job, lang, (seg_id, i))

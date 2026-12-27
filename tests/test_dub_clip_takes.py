@@ -125,7 +125,7 @@ def test_unreadable_marker_keeps_export_blocked_and_directory_contents_safe(tmp_
     token = "a" * 32
     takes.record(*ctx, token, str(source))
     marker = takes.audio(*ctx, token).with_name("selected")
-    marker.write_text(token)
+    marker.write_text(token, encoding="utf-8")
     with monkeypatch.context() as patch:
         def denied(*args, **kwargs):
             raise PermissionError
@@ -137,7 +137,7 @@ def test_unreadable_marker_keeps_export_blocked_and_directory_contents_safe(tmp_
     marker.unlink()
     for choice in (token, None):
         marker.mkdir()
-        (marker / "keep").write_text("preserve")
+        (marker / "keep").write_text("preserve", encoding="utf-8")
         assert takes.choices(*ctx)["selection_unavailable"]
         with pytest.raises(ValueError):
             takes.selected_audio(*ctx)
@@ -145,7 +145,7 @@ def test_unreadable_marker_keeps_export_blocked_and_directory_contents_safe(tmp_
         assert takes.choices(*ctx)["selected"] == choice
         assert not takes.choices(*ctx)["selection_unavailable"]
         marker.unlink(missing_ok=True)
-    assert [p.read_text() for p in marker.parent.rglob("keep")] == ["preserve"] * 2
+    assert [p.read_text(encoding="utf-8") for p in marker.parent.rglob("keep")] == ["preserve"] * 2
 
 
 def test_failed_replacement_restores_directory_marker(tmp_path, monkeypatch):
@@ -170,3 +170,25 @@ def test_failed_replacement_restores_directory_marker(tmp_path, monkeypatch):
             takes.choose(*ctx, token)
     assert marker.is_dir()
     assert takes.choices(*ctx)["selection_unavailable"]
+
+
+def test_zip_waits_for_a_choice_that_is_being_saved(tmp_path, monkeypatch):
+    from api.routers import dub_export as router
+    from services import dub_clip_takes as takes
+    from services.dub_pipeline import _dub_jobs_lock
+
+    (tmp_path / "project").mkdir()
+    (tmp_path / "project" / "seg_en_a.wav").write_bytes(b"latest")
+    job = {"segments_rev": 1, "language_code": "en", "seg_order": ["a", "b"],
+           "segments": [{"id": cue, "start": 0, "end": 1} for cue in "ab"]}
+    monkeypatch.setattr(router, "DUB_DIR", str(tmp_path))
+    monkeypatch.setattr(router, "_get_job", lambda _: job)
+    read = []
+
+    def selected(_directory, _revision, _language, cue):
+        read.append((cue, _dub_jobs_lock._is_owned()))
+        return None
+
+    monkeypatch.setattr(takes, "selected_audio", selected)
+    asyncio.run(router.dub_export_segments_zip("project", "en"))
+    assert read == [("a", True), ("b", True)]
