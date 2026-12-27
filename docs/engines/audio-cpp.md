@@ -50,7 +50,10 @@ into the installed binary and selects the best available device. VoiceStudio dri
 
 VoiceStudio runs `audiocpp_server --list-devices` once per installed binary,
 prefers CUDA, ROCm, Metal, then a discrete Vulkan GPU, and keeps CPU as a safe
-fallback. Device numbers are local to each backend registry. The Q8_0 GGUF is
+fallback. If the automatic choice cannot run a model at all, for example because
+of a faulty graphics driver or too little memory, the same request is repeated on
+the next device and that model stays there until VoiceStudio restarts. A device
+you chose yourself is never replaced. Device numbers are local to each backend registry. The Q8_0 GGUF is
 approximately 4.73 GiB, plus runtime memory.
 
 For Breeze-TTS-2 and dots.tts, allow about 6 GB of dedicated VRAM on CUDA,
