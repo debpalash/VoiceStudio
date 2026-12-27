@@ -114,6 +114,41 @@ def test_an_error_the_cancel_caused_is_not_reported_as_a_failure(engine, monkeyp
     assert not reports
 
 
+def test_a_cancel_is_refused_once_the_finished_install_is_being_saved(engine, monkeypatch):
+    engine_id, persisted = engine
+    answers = []
+
+    def persist(_spec):
+        answers.append(si.cancel_install(engine_id)["status"])
+        persisted.append(True)
+
+    monkeypatch.setattr(si, "_persist", persist)
+    si.start_install(engine_id)
+    job = _ended(engine_id)
+    assert answers == ["not_running"]
+    assert (job["state"], job["cancelling"]) == ("succeeded", False)
+
+
+def test_cancel_stops_copying_a_working_engine_for_its_repair(tmp_path):
+    from services.sidecar_generations import copy_preserved_checkout
+
+    source = tmp_path / "engine"
+    source.mkdir()
+    for n in range(5):
+        (source / f"{n}.bin").write_bytes(b"x")
+    job, seen = si._new_job("x"), []
+
+    def before_each():
+        seen.append(1)
+        if len(seen) == 3:
+            job["_cancel"].set()
+        si._check_cancelled(job)
+
+    with pytest.raises(si._InstallCancelled):
+        copy_preserved_checkout(source, tmp_path / "copy", tmp_path, before_each=before_each)
+    assert len(list((tmp_path / "copy").iterdir())) == 2
+
+
 def test_cancel_interrupts_a_retry_pause_and_starts_nothing_new():
     job = si._new_job("x")
     threading.Timer(0.05, job["_cancel"].set).start()

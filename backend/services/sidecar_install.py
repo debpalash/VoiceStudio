@@ -2069,15 +2069,16 @@ def start_install(engine_id: str) -> dict:
 def cancel_install(engine_id: str) -> dict:
     """Ask the running install to stop; it ends as ``cancelled`` shortly after.
 
-    Finished downloads are kept, so installing again continues from them. An
-    engine that worked before a repair is left as it was.
+    Finished downloads are kept, so installing again continues from them. A
+    repair built beside a working engine is removed, like a failed one, and the
+    engine is left as it was. Too late once the finished install is being saved.
     Returns ``{"status": "cancelling"|"not_running", ...}``.
     """
     if get_spec(engine_id) is None:
         raise KeyError(engine_id)
     with _jobs_lock:
         job = _jobs.get(engine_id)
-        if not job or job["state"] != "running":
+        if not job or job["state"] != "running" or job.get("_committing"):
             return {"status": "not_running", "engine": engine_id}
         job["cancelling"] = True
         job["_cancel"].set()
@@ -2284,12 +2285,16 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                     if os.environ.get(spec.env_var) != expected_env:
                         raise _StepError("The selected engine path changed during repair.",
                                          "The newer selection was kept; retry only if needed.")
-                    copy_preserved_checkout(original_checkout, managed_checkout(spec), managed_root(spec))
+                    copy_preserved_checkout(original_checkout, managed_checkout(spec), managed_root(spec),
+                                            before_each=lambda: _check_cancelled(job))
                 if (step_id == "persist" and stage is not None and require_rocm
                         and not _venv_torch_is_rocm(managed_checkout(spec) / ".venv")):
                     raise _StepError("The replacement does not contain ROCm Torch.",
                                      "Check the selected package index and retry; the existing engine remains available.")
                 if step_id == "persist":
+                    with _jobs_lock:  # from here a cancel is refused: the install counts
+                        _check_cancelled(job)
+                        job["_committing"] = True
                     with _selection_lock:
                         if os.environ.get(spec.env_var) != expected_env:
                             raise _StepError("The selected engine path changed during repair.",
@@ -2312,7 +2317,6 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
                 ) from exc
             if step["state"] == "running":
                 step["state"] = "done"
-        job["cancelling"] = False
         job["state"] = "succeeded"
         _log(job, f"{spec.display_name} installed successfully.")
     except (_InstallCancelled, _StepError) as exc:
@@ -2325,10 +2329,8 @@ def _run_install(spec: SidecarSpec, job: dict) -> None:
             return  # the cleanup below still runs, then sets the state
         from core import diagnostic_reports
         diagnostic_reports.capture_failure("install", error=exc, engine_id=spec.engine_id)
-        job["cancelling"] = False
-        job["state"] = "failed"
-        job["error"] = str(exc)
-        job["remediation"] = exc.remediation
+        with _jobs_lock:
+            job.update(state="failed", cancelling=False, error=str(exc), remediation=exc.remediation)
         _log(job, f"FAILED: {exc}")
     finally:
         if stage is not None and (ended or job["state"] == "failed") and not promotion_started:
