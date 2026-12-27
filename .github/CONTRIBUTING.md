@@ -698,8 +698,9 @@ test-only PR. Docker Hub overview edits still publish through the small
     timed out, no retries) and keeps the original server on any doubt
     (`electron/src/main/pypi-mirror.ts`); after a failed `bun run setup:api`,
     the same small read of one locked PyPI, PyTorch and GitHub file and of its
-    mirror, then the locked files from the mirrors of the servers that did not
-    answer (`electron/scripts/source-mirrors.mjs`); a user-clicked setup connection check
+    mirror and of pypi.org's index page for hatchling, then the locked files,
+    the pinned build tools and uv's managed Python from the mirrors of the
+    servers that did not answer (`electron/scripts/source-mirrors.mjs`); a user-clicked setup connection check
     requesting 256 KiB from the affected package's pinned URL through the setup
     proxy, bounded to 15 seconds, with no upload; and Hugging Face model downloads
     gated on install state or an explicit user action (when huggingface.co and hf-mirror.com both fail in automatic endpoint
