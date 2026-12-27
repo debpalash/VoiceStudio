@@ -5,6 +5,7 @@ import os
 import re
 from pathlib import Path
 import time
+from urllib.error import HTTPError, URLError
 import zipfile
 
 import pytest
@@ -104,27 +105,69 @@ def test_current_pin_wins_over_the_previous_pin(monkeypatch, tmp_path):
     assert bootstrap.legacy_runtime_version(bootstrap.resolve_server_binary()) is None
 
 
-def test_runtime_download_verifies_size_and_digest(monkeypatch, tmp_path):
+def _serve(monkeypatch, answers):
+    """Answer each host with bytes, or raise; returns the hosts asked."""
+    asked = []
+
+    def urlopen(request, timeout=None):
+        host = request.full_url.split("/")[2]
+        asked.append(host)
+        answer = answers[host]
+        if isinstance(answer, Exception):
+            raise answer
+        response = io.BytesIO(answer)
+        response.headers = {"Content-Length": str(len(answer))}
+        response.status = 200
+        return response
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    monkeypatch.setattr(time, "sleep", lambda _seconds: None)
+    return asked
+
+
+def _fetch_runtime(destination, payload):
+    installer._download("https://github.com/example/runtime.zip", destination,
+                        hashlib.sha256(payload).hexdigest(), len(payload))
+
+
+@pytest.mark.parametrize("github", [URLError("blocked"), b"<html>sign in</html>", b"tampered with bytes"])
+def test_runtime_comes_from_the_second_server_when_github_fails(monkeypatch, tmp_path, github):
     payload = b"checksummed runtime"
-
-    class Response(io.BytesIO):
-        headers = {"Content-Length": str(len(payload))}
-
-    monkeypatch.setattr(
-        installer.urllib.request,
-        "urlopen",
-        lambda *_args, **_kwargs: Response(payload),
-    )
+    asked = _serve(monkeypatch, {"github.com": github, "gh-proxy.com": payload})
     destination = tmp_path / "runtime.zip"
 
-    installer._download(
-        "https://github.com/example/runtime.zip",
-        destination,
-        hashlib.sha256(payload).hexdigest(),
-        len(payload),
-    )
+    _fetch_runtime(destination, payload)
 
     assert destination.read_bytes() == payload
+    assert asked == ["github.com", "gh-proxy.com"]
+
+
+@pytest.mark.parametrize(("error", "message"), [
+    (URLError("blocked"), "github.com or gh-proxy.com"),
+    (HTTPError("https://x.test", 507, "No space left on device", {}, None), "github.com or gh-proxy.com"),
+    (OSError(errno.ENOSPC, "No space left on device"), "disk is full"),
+])
+def test_a_failed_download_tells_the_user_what_to_do(monkeypatch, tmp_path, error, message):
+    _serve(monkeypatch, {"github.com": error, "gh-proxy.com": error})
+    monkeypatch.setattr(bootstrap, "default_asset", lambda: ("runtime.zip", "0" * 64))
+    monkeypatch.setattr(bootstrap, "default_asset_size", lambda: 10)
+    monkeypatch.setattr(bootstrap, "managed_runtime_dir", lambda: tmp_path / "runtime")
+    monkeypatch.setattr(bootstrap, "resolve_server_binary", lambda: tmp_path / "missing")
+    installer.reset_job_for_tests()
+
+    installer.start_install(wait=True)
+
+    job = installer.status()["job"]
+    installer.reset_job_for_tests()
+    assert job["state"] == "error"
+    assert message in job["error"]
+
+
+def test_a_local_file_error_is_not_blamed_on_the_network(monkeypatch, tmp_path):
+    _serve(monkeypatch, {"github.com": PermissionError(errno.EACCES, "denied"),
+                         "gh-proxy.com": PermissionError(errno.EACCES, "denied")})
+    with pytest.raises(PermissionError):
+        _fetch_runtime(tmp_path / "runtime.zip", b"runtime")
 
 
 def test_runtime_zip_rejects_parent_traversal(tmp_path):
