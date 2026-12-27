@@ -67,7 +67,8 @@ On a supported desktop, install the model from **Settings → Models**, then use
 diarisation row install the same shared runtime). VoiceStudio fetches
 the pinned archive from GitHub, or the same file through `gh-proxy.com` when
 GitHub is blocked, drops the connection or crawls. It resumes an interrupted
-download, verifies the published size and SHA-256, rejects unsafe archive paths, probes its device list, and installs it under the update-surviving
+download for as long as each connection brings it further, and **Install** goes on
+from what a failed try left. It verifies the published size and SHA-256, rejects unsafe archive paths, probes its device list, and installs it under the update-surviving
 app-data engine directory. The action is explicit; generation never downloads
 or updates executable code.
 

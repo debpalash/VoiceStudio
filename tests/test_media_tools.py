@@ -144,6 +144,25 @@ def _patched_bundle(mt, monkeypatch, payload: bytes):
     ))
 
 
+def test_a_failed_download_goes_on_at_the_next_start(mt, monkeypatch):
+    payload = _make_zip([f"plat/{mt._exe('ffmpeg')}", f"plat/{mt._exe('ffprobe')}"])
+    _patched_bundle(mt, monkeypatch, payload)
+    monkeypatch.setattr(mt, "_binary_runs", lambda p: True)
+    found = []
+
+    def download(_url, dest, *_args, **_kwargs):
+        found.append(os.path.getsize(dest) if os.path.exists(dest) else 0)
+        with open(dest, "wb") as f:
+            f.write(payload if len(found) == 2 else payload[:30])
+        if len(found) == 1:
+            raise OSError("connection reset")
+
+    monkeypatch.setattr(mt.pinned_download, "download", download)
+    assert mt.acquire_bundled(wait=True)["state"] == "error"
+    assert mt.acquire_bundled(wait=True)["state"] == "done"
+    assert found == [0, 30]
+
+
 def test_acquire_installs_when_checksum_and_probe_pass(mt, monkeypatch):
     payload = _make_zip([f"plat/{mt._exe('ffmpeg')}", f"plat/{mt._exe('ffprobe')}"])
     _patched_bundle(mt, monkeypatch, payload)

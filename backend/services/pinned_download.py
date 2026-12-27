@@ -10,7 +10,9 @@ import http.client
 import logging
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
 from urllib.error import URLError
 
 from core.failure import is_disk_full_error
@@ -22,6 +24,9 @@ _DOWNLOAD_TIMEOUT_S = 30  # per-read socket timeout; downloads stream in chunks
 _CHUNK = 256 * 1024
 _DOWNLOAD_ROUNDS = 3  # every source gets this many tries, resuming each time
 _RETRY_PAUSE_S = 3.0
+#: A connection that added this much before it dropped does not use up a try.
+_WORTHWHILE_BYTES = 256 * 1024
+_UNFINISHED = ".unfinished-"
 #: Below this for a whole window, a source is left for one not tried yet.
 _MIN_BYTES_PER_S = 50 * 1024
 _SLOW_WINDOW_S = 30.0
@@ -42,6 +47,49 @@ def disk_is_full(error: Exception) -> bool:
 def github_mirrors(url: str) -> tuple[str, ...]:
     """The same GitHub file through the proxy."""
     return (_GITHUB_PROXY + url,) if url.startswith("https://github.com/") else ()
+
+
+@contextmanager
+def unfinished_file(folder: str | os.PathLike, sha256: str, size: int, suffix: str = "") -> Iterator[Path]:
+    """Where to download the file with this hash, so a later try can go on.
+
+    What a failed download fetched stays in *folder*. It is removed when the
+    block ends with all *size* bytes there, is cancelled, or finds the disk full.
+    """
+    import uuid
+
+    from filelock import FileLock, Timeout
+
+    folder = Path(folder)
+    name = f"{_UNFINISHED}{sha256[:16]}"
+    for old in folder.glob(f"{_UNFINISHED}*"):
+        if not old.name.startswith(name):  # another version's
+            _remove(old)
+    path, lock = folder / f"{name}{suffix}", FileLock(folder / f"{name}.lock")
+    try:
+        lock.acquire(timeout=0)
+    except Timeout:
+        # Another running copy of the app writes there: use a file of our own.
+        path = folder / f"{name}-{uuid.uuid4().hex}{suffix}"
+    keep = False
+    try:
+        yield path
+    except (OSError, RuntimeError, ValueError, http.client.HTTPException) as exc:
+        causes = [exc, exc.__cause__]
+        keep = (lock.is_locked and path.exists() and path.stat().st_size < size
+                and not any(isinstance(c, Exception) and disk_is_full(c) for c in causes))
+        raise
+    finally:
+        if not keep:
+            _remove(path)
+        lock.release()
+
+
+def _remove(path: Path) -> None:
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        logger.warning("pinned download: a leftover file could not be removed")
 
 
 class _SourceTooSlow(OSError):
@@ -104,11 +152,13 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
              checkpoint: Callable[[], None] = lambda: None) -> None:
     """Download *url* to *dest_path* and check it; raise when no source delivers.
 
-    A dropped connection goes on where it stopped, and *mirrors* (the same file
+    A dropped connection goes on where it stopped, for as long as each one brings
+    the file further, and *mirrors* (the same file
     elsewhere) take over when a source is blocked or crawls. The pinned hash
     decides what is accepted, whichever source sent it. *on_progress* gets the
     finished share, 0 to 1. *checkpoint* is called before every try and during
-    the waits between them; what it raises ends the download. A full disk is raised at once. urllib honors the HTTP(S)_PROXY env vars, so
+    the waits between them; what it raises ends the download. A full disk is
+    raised at once. urllib honors the HTTP(S)_PROXY env vars, so
     restricted-network users' proxy settings apply.
     """
     from urllib.parse import urlsplit
@@ -125,11 +175,22 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
         if not isinstance(failure, _LOCAL_ERRORS):
             failure = error
 
+    def pause(rounds: int) -> None:
+        for _ in range(int(_RETRY_PAUSE_S * rounds)):
+            checkpoint()
+            time.sleep(1)
+
+    # The most this file ever held: starting over must not count as progress.
+    furthest = os.path.getsize(dest_path) if os.path.exists(dest_path) else 0
+
+    def got_further() -> bool:
+        nonlocal furthest
+        size = os.path.getsize(dest_path) if os.path.exists(dest_path) else 0
+        gained, furthest = size - furthest, max(size, furthest)
+        return gained >= _WORTHWHILE_BYTES
+
     for attempt in range(_DOWNLOAD_ROUNDS):
-        if attempt:
-            for _ in range(int(_RETRY_PAUSE_S * attempt)):
-                checkpoint()
-                time.sleep(1)
+        pause(attempt)
         queue = list(sources)
         while queue:
             checkpoint()
@@ -143,6 +204,9 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
                 if expected_size is not None and size < expected_size:
                     note(RuntimeError(_size_mismatch(size, expected_size)))
                     logger.warning("pinned download: %s closed the connection early", host)
+                    if got_further():
+                        pause(1)
+                        queue.insert(0, source)
                     continue
                 with open(dest_path, "rb") as f:
                     digest = hashlib.file_digest(f, "sha256").hexdigest()
@@ -160,6 +224,9 @@ def download(url: str, dest_path: str, expected_sha256: str, expected_size: int 
                     raise
                 note(exc)
                 logger.warning("pinned download: %s stopped: %s", host, scrub_text(str(exc)))
+                if got_further() and not isinstance(exc, _SourceTooSlow):
+                    pause(1)
+                    queue.insert(0, source)
                 continue
             if start:
                 queue.insert(0, source)  # the first part may be another source's: all of it from here

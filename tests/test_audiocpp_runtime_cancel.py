@@ -72,7 +72,7 @@ def test_a_cancel_stops_it_and_keeps_the_runtime_in_use(world, moment):
     assert installer._snapshot() == {
         "state": "cancelled", "progress": 0.0, "error": None, "cancelling": False}
     assert [path.name for path in target.iterdir()] == ["previous"]
-    assert [path.name for path in target.parent.iterdir()] == ["runtime"]
+    assert [path.name for path in target.parent.iterdir() if path.suffix != ".lock"] == ["runtime"]
 
     installer.start_install(wait=True)
     assert installer._snapshot()["state"] == "done"
