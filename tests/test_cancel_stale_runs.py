@@ -846,6 +846,15 @@ def test_a_run_github_lists_some_seconds_late_is_waited_for(
     assert api.now < module.WORK_SECONDS + 60
 
 
+def test_waiting_for_late_runs_stays_within_the_work_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _module()
+    api = FakeApi([_run(1)], latency=module.WORK_SECONDS / 12)
+    api.unlisted = [_run(2)]
+    monkeypatch.setattr(module, "LISTING_WAITS", (500,))
+    assert _main(module, api, monkeypatch) == 1
+    assert api.now <= module.WORK_SECONDS + api.latency
+
+
 def test_a_run_that_finishes_between_the_searches_does_not_fail_the_sweep(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

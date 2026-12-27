@@ -218,7 +218,7 @@ def unfinished_runs(call: ApiCall, repo: str, **query: Any) -> Iterator[Run]:
             for wait in LISTING_WAITS:
                 if retried_count >= retried_total or retried_total >= PER_PAGE:
                     break
-                time.sleep(wait)
+                time.sleep(max(0.0, min(wait, getattr(call, "deadline", float("inf")) - time.monotonic())))
                 retried_count, retried_total = yield from search({**query, "status": status})
             if retried_count < retried_total:
                 errors += 1

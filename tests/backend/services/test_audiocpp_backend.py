@@ -942,6 +942,24 @@ def test_an_answer_without_audio_does_not_prove_the_card(two_devices, monkeypatc
     assert two_devices._selection.device.backend == "cpu"
 
 
+def test_a_cancel_during_the_second_attempt_is_reported_as_one(two_devices, app_modules, monkeypatch):
+    pressed = []
+    scope = SimpleNamespace(cancelled=SimpleNamespace(is_set=lambda: bool(pressed)))
+    monkeypatch.setattr(app_modules.audiocpp, "current_cancellation", lambda: scope)
+
+    def speak():
+        two_devices._selection = two_devices._runtime()[1]
+        if two_devices._selection.device.backend == "cpu":
+            pressed.append(1)
+            raise RuntimeError("cancelled")
+        raise RuntimeError("driver")
+
+    with pytest.raises(RuntimeError, match="cancelled"):
+        two_devices._on_a_working_device(speak)
+    assert two_devices.stopped == 2
+    assert two_devices._runtime()[1].device.backend == "vulkan"
+
+
 def test_a_second_start_that_fails_before_choosing_a_device_ends_the_attempts(two_devices, app_modules):
     calls = []
 

@@ -516,12 +516,13 @@ class AudioCPPBackend(TTSBackend):
             except (OSError, TypeError, ValueError, RuntimeError, http.client.HTTPException) as exc:
                 first_error = first_error or exc
                 scope = current_cancellation()
+                cancelled = scope is not None and scope.cancelled.is_set()
                 family = self._package().family
                 device = self._selection.device if self._selection else None
                 if (
                     device is None
                     or not _another_device_may_help(exc)
-                    or (scope is not None and scope.cancelled.is_set())
+                    or cancelled
                     or not bootstrap.set_device_aside(family, device)
                 ):
                     # Nothing else worked either, so the device was not at fault.
@@ -529,7 +530,7 @@ class AudioCPPBackend(TTSBackend):
                         bootstrap.restore_device(family, device)
                     if set_aside:
                         self._terminate_server()  # the next request chooses again
-                    raise first_error
+                    raise exc if cancelled else first_error
                 set_aside.append((family, device))
                 logger.warning(
                     "audio.cpp: %s (%s) could not run the model (%s; see server.log), "
