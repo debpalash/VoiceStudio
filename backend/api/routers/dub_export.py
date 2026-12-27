@@ -2842,13 +2842,13 @@ async def dub_export_segments_zip(job_id: str, lang: str = Query(None)):
             ids = [order[i] if i < len(order) else i for i in range(len(segments))]
             revision = source_segments_revision(job)
             language = lang or job.get("language_code") or ""
-            return [
+            return language or lang, [
                 (seg, cue, dub_clip_takes.selected_audio(directory, revision, language, cue))
                 for seg, cue in zip(segments, ids)
             ]
 
     try:
-        lines = await run_in_threadpool(spoken_lines)
+        spoken_lang, lines = await run_in_threadpool(spoken_lines)
     except (FileNotFoundError, ValueError):
         raise HTTPException(409, "A selected clip is unavailable; choose another take.")
     if not lines:
@@ -2859,7 +2859,7 @@ async def dub_export_segments_zip(job_id: str, lang: str = Query(None)):
     for i, (seg, seg_id, selected) in enumerate(lines):
         # Discovery returns only a non-symlink entry from the validated job root.
         seg_path = str(selected) if selected else _existing_segment_artifact(
-            job_id, _seg_wav_candidates(job, lang, (seg_id, i))
+            job_id, _seg_wav_candidates(job, spoken_lang, (seg_id, i))
         )
         if seg_path:
             speaker = seg.get("speaker_id", "Speaker1").replace(" ", "")

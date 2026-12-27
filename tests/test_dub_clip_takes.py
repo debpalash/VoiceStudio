@@ -2,6 +2,7 @@
 import asyncio
 import io
 import zipfile
+from pathlib import Path
 
 
 def test_selected_take_survives_new_generations_and_zip_uses_it(tmp_path, monkeypatch):
@@ -199,3 +200,22 @@ def test_zip_waits_for_a_choice_that_is_being_saved(tmp_path, monkeypatch):
     monkeypatch.setattr(router, "_speech_segments", speech_segments)
     asyncio.run(router.dub_export_segments_zip("project", "en"))
     assert read == [("lines", True), ("a", True), ("b", True)]
+
+
+def test_zip_keeps_its_language_when_another_render_finishes_meanwhile(tmp_path, monkeypatch):
+    from api.routers import dub_export as router
+    from services import dub_clip_takes as takes
+
+    (tmp_path / "project").mkdir()
+    for language in ("en", "fr"):
+        (tmp_path / "project" / f"seg_{language}_a.wav").write_bytes(language.encode())
+    job = {"segments_rev": 1, "language_code": "en", "seg_order": ["a"],
+           "segments": [{"id": "a", "start": 0, "end": 1}]}
+    monkeypatch.setattr(router, "DUB_DIR", str(tmp_path))
+    monkeypatch.setattr(router, "_get_job", lambda _: job)
+    monkeypatch.setattr(takes, "selected_audio", lambda *_: job.update(language_code="fr"))
+    zipped = []
+    monkeypatch.setattr(router, "_snapshot_zip_entries",
+                        lambda _job, entries, **_: zipped.extend(entries) or (str(tmp_path), entries))
+    asyncio.run(router.dub_export_segments_zip("project", None))
+    assert [Path(source).name for source, _ in zipped] == ["seg_en_a.wav"]

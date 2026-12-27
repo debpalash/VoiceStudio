@@ -919,6 +919,29 @@ def test_a_failure_on_every_device_blames_none_and_keeps_the_first_error(two_dev
     assert two_devices.say() == {"spoke_on": "vulkan"}
 
 
+def test_an_answer_without_audio_does_not_prove_the_card(two_devices, monkeypatch):
+    import numpy as np
+    import soundfile as sf
+
+    wav = io.BytesIO()
+    sf.write(wav, np.zeros(2400, dtype="float32"), 24000, format="WAV")
+    spoken = {"audio": base64.b64encode(wav.getvalue()).decode()}
+
+    def load():
+        two_devices._selection = two_devices._runtime()[1]
+        two_devices._server_model_id = "x"
+
+    monkeypatch.setattr(two_devices, "_ensure_loaded", load)
+    monkeypatch.setattr(two_devices, "_post_json", lambda *_a, **_k: (
+        spoken if two_devices._selection.device.backend == "cpu" else {"error": "no device"}))
+    two_devices._proc = SimpleNamespace(poll=lambda: None, pid=os.getpid())
+    try:
+        assert two_devices.generate("hello").shape == (1, 2400)
+    finally:
+        two_devices._proc = None
+    assert two_devices._selection.device.backend == "cpu"
+
+
 def test_a_second_start_that_fails_before_choosing_a_device_ends_the_attempts(two_devices, app_modules):
     calls = []
 

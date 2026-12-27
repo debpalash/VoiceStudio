@@ -499,7 +499,7 @@ class AudioCPPBackend(TTSBackend):
             )
         return instruct, kw.get("guidance_scale", 1.0)
 
-    def _on_a_working_device(self, speak) -> dict:
+    def _on_a_working_device(self, speak):
         """Run ``speak``; move on when an automatic device cannot do it at all.
 
         The server loads the model at the first request, so a graphics driver
@@ -512,8 +512,8 @@ class AudioCPPBackend(TTSBackend):
         set_aside, first_error = [], None
         while True:
             try:
-                obj = speak()
-            except (OSError, ValueError, RuntimeError, http.client.HTTPException) as exc:
+                spoken = speak()
+            except (OSError, TypeError, ValueError, RuntimeError, http.client.HTTPException) as exc:
                 first_error = first_error or exc
                 scope = current_cancellation()
                 family = self._package().family
@@ -541,7 +541,7 @@ class AudioCPPBackend(TTSBackend):
                 continue
             if self._selection is not None:
                 bootstrap.mark_device_proven(self._package().family, self._selection.device)
-            return obj
+            return spoken
 
     def generate(self, text: str, **kw) -> torch.Tensor:
         self._check_language(kw.get("language"))
@@ -570,7 +570,7 @@ class AudioCPPBackend(TTSBackend):
         if kw.get("speed", 1.0) != 1.0:
             logger.info("audio.cpp: speed is not supported; ignoring.")
 
-        def speak() -> dict:
+        def speak() -> tuple[int, object]:
             request_started = time.monotonic()
             self._ensure_loaded()
             selected = self._selection.device if self._selection else None
@@ -631,11 +631,11 @@ class AudioCPPBackend(TTSBackend):
                     self._terminate_server()
                     raise_if_cancelled()  # killed on purpose, not a server failure
                 raise
-            return obj
+            # Decoded here: only real audio shows that the device works.
+            return decode_speech_json(obj)
 
         with self._lock:
-            obj = self._on_a_working_device(speak)
-        sr, wav_np = decode_speech_json(obj)
+            sr, wav_np = self._on_a_working_device(speak)
         self._sr = sr
         wav = torch.from_numpy(wav_np).float()
         if wav.ndim == 0:
