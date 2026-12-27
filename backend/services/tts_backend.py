@@ -2424,6 +2424,11 @@ def prepare_gptsovits_reference(ref_audio: str, ref_text: Optional[str]) -> tupl
         return ref_audio, ref_text or ""
     prepared = _prepare_voxcpm_ref(
         ref_audio, max_s=_GPTSOVITS_REF_MAX_S, label="GPT-SoVITS", prefix="gptsovits_ref_")
+    spoken = reference_duration_s(prepared)
+    if spoken is not None and spoken < _GPTSOVITS_REF_MIN_S:
+        raise TTSInputError(
+            f"GPT-SoVITS needs a voice clip with 3 to 10 seconds of speech, and this one has {spoken:.1f}; "
+            "the rest is silence. Use a longer recording of the voice.")
     if prepared not in _VOXCPM_CAPPED_REFS:
         return prepared, ref_text or ""  # only silence was cut
     return prepared, required_reference_transcript(prepared, None) or ""
