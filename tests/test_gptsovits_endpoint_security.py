@@ -616,6 +616,8 @@ def test_a_long_silent_clip_is_never_sent(posted, tmp_path):
     (b'{"message": "tts failed", "Exception": "CUDA out of memory"}', "CUDA out of memory"),
     (b'{"message": "text_lang: yue is not supported in version v1"}', "yue is not supported in version v1"),
     (b"<html>", "gave no readable reason"),
+    (b'{"message": "just fits"}'.ljust(65536), "just fits"),
+    (b'{"message": "cut off"}'.ljust(65537), "gave no readable reason"),
     (b'{"Exception": "no such file: /Users/someone/voices/a.wav"}', "no such file"),
 ])
 def test_the_servers_own_reason_reaches_the_user(monkeypatch, answer, shown):

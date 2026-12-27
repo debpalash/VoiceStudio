@@ -171,6 +171,15 @@ def test_a_whole_file_that_could_not_be_used_is_not_kept(tmp_path):
     assert not path.exists()
 
 
+def test_a_download_of_another_version_keeps_its_file_and_its_lock(tmp_path):
+    with pd.unfinished_file(tmp_path, "a" * 64, 9) as first:
+        first.write_bytes(b"half")
+        with pd.unfinished_file(tmp_path, "b" * 64, 9):
+            assert first.read_bytes() == b"half"
+        with pd.unfinished_file(tmp_path, "a" * 64, 9) as again:
+            assert again != first
+
+
 def test_two_running_copies_never_share_an_unfinished_file(tmp_path):
     with pd.unfinished_file(tmp_path, "a" * 64, 9) as first, pd.unfinished_file(tmp_path, "a" * 64, 9) as second:
         assert first != second

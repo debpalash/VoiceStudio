@@ -62,9 +62,7 @@ def unfinished_file(folder: str | os.PathLike, sha256: str, size: int, suffix: s
 
     folder = Path(folder)
     name = f"{_UNFINISHED}{sha256[:16]}"
-    for old in folder.glob(f"{_UNFINISHED}*"):
-        if not old.name.startswith(name):  # another version's
-            _remove(old)
+    _sweep_other_versions(folder, name)
     path, lock = folder / f"{name}{suffix}", FileLock(folder / f"{name}.lock")
     try:
         lock.acquire(timeout=0)
@@ -83,6 +81,30 @@ def unfinished_file(folder: str | os.PathLike, sha256: str, size: int, suffix: s
         if not keep:
             _remove(path)
         lock.release()
+
+
+def _sweep_other_versions(folder: Path, name: str) -> None:
+    """Remove what other versions left, unless one is being downloaded now.
+
+    Lock files stay: removing one that is in use would let two writers in.
+    """
+    from filelock import FileLock, Timeout
+
+    stem = len(name)
+    for other in {old.name[:stem] for old in folder.glob(f"{_UNFINISHED}*")} - {name}:
+        leftovers = [old for old in folder.glob(f"{other}*") if old.suffix != ".lock"]
+        if not leftovers:
+            continue
+        lock = FileLock(folder / f"{other}.lock")
+        try:
+            lock.acquire(timeout=0)
+        except (Timeout, OSError):
+            continue
+        try:
+            for old in leftovers:
+                _remove(old)
+        finally:
+            lock.release()
 
 
 def _remove(path: Path) -> None:

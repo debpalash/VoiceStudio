@@ -1426,7 +1426,7 @@ def _omnivoice_installed_passage(ref_audio: str) -> Optional[tuple[str, str]]:
                 try:
                     os.remove(leftover)
                 except OSError:
-                    pass
+                    pass  # a leftover temp clip is harmless; the cancel must go on
             raise
         except Exception:
             logger.warning("window transcription failed")
@@ -2422,6 +2422,8 @@ def prepare_cosyvoice_reference(kw: dict) -> None:
 _GPTSOVITS_REF_MIN_S = 3.0
 _GPTSOVITS_REF_MAX_S = 10.0
 _GPTSOVITS_REF_CUT_S = 9.5
+#: Its error answers are a line or two of JSON; no more than this is read.
+_GPTSOVITS_REFUSAL_MAX = 64 * 1024
 
 
 def prepare_gptsovits_reference(ref_audio: str, ref_text: Optional[str]) -> tuple[str, str]:
@@ -4412,7 +4414,7 @@ class GPTSoVITSBackend(TTSBackend):
                 allowed_statuses={400},  # its body says what was wrong
             ) as resp:
                 refused = getattr(resp, "status", 200) == 400
-                audio_bytes = resp.read(65536) if refused else resp.read()
+                audio_bytes = resp.read(_GPTSOVITS_REFUSAL_MAX + 1) if refused else resp.read()
         except Exception as e:
             raise RuntimeError(
                 f"GPT-SoVITS API call failed: {e}. "
@@ -4420,7 +4422,8 @@ class GPTSoVITSBackend(TTSBackend):
             )
         if refused:
             try:
-                answer = json.loads(audio_bytes)
+                # A longer answer was cut off: no JSON, whatever its start looks like.
+                answer = json.loads(audio_bytes) if len(audio_bytes) <= _GPTSOVITS_REFUSAL_MAX else {}
                 reason = str(answer.get("Exception") or answer.get("message") or "")
             except (ValueError, AttributeError):
                 reason = ""
