@@ -940,7 +940,7 @@ order:
 - **Region mirror** — if `huggingface.co` is slow/blocked where you are,
   VoiceStudio normally handles this automatically: with no endpoint explicitly
   configured (including with the China region selected) it probes both the official endpoint and the `hf-mirror.com`
-  community mirror and downloads from whichever works (downloads are
+  community mirror and downloads from whichever works. If neither does, many models come from `modelscope.cn` instead (downloads are
   checksum-verified either way; see
   [downloading-models.md](../downloading-models.md)). To check or re-test the
   automatic pick, use **Settings → Models → Hugging Face mirror → Test

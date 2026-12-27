@@ -1,0 +1,1 @@
+Many models, such as OmniVoice, VoxCPM2 and faster-whisper, now download even where Hugging Face and its mirror are both blocked: the same files come from ModelScope and are checked by fingerprint (#5047)
