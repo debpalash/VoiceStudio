@@ -112,3 +112,47 @@ def test_export_refuses_characters_xml_cannot_hold():
         _pls().to_pls([{"term": "beep", "replacement": "be\x01ep", "type": "respelling"}], "en")
     ok = [{"term": "café ☕ 𝄞", "replacement": "ka\tfay", "type": "respelling"}]
     assert _pls().parse_pls(_pls().to_pls(ok, "en"))["entries"] == ok
+
+
+@pytest.mark.parametrize(
+    ("first_preferred", "second_preferred", "expected"),
+    [
+        ("true", "false", "led"),
+        ("false", "true", "leed"),
+        ("true", "true", "led"),
+        ("false", "false", "led"),
+    ],
+)
+def test_preference_spans_repeated_lexemes(first_preferred, second_preferred, expected):
+    from services.pronunciation import apply_pronunciation
+
+    lexicon = (
+        f'<lexicon xmlns="{_pls().PLS_NS}" alphabet="ipa" xml:lang="en">'
+        f'<lexeme><grapheme>lead</grapheme><alias prefer="{first_preferred}">led</alias></lexeme>'
+        f'<lexeme><grapheme>lead</grapheme><alias prefer="{second_preferred}">leed</alias></lexeme>'
+        '</lexicon>'
+    )
+    parsed = _pls().parse_pls(lexicon)
+    rows = [{**entry, "enabled": True, "language": "en"} for entry in parsed["entries"]]
+    assert apply_pronunciation("lead", rows, language="en") == expected
+    assert parsed["entries"] == [{"term": "lead", "replacement": expected, "type": "respelling"}]
+
+
+def test_repeated_graphemes_keep_independent_neighbor_contexts():
+    lexicon = (
+        f'<lexicon xmlns="{_pls().PLS_NS}" xmlns:vs="{_pls().VS_PLS_NS}" '
+        'alphabet="ipa" xml:lang="en">'
+        '<lexeme><grapheme>lead</grapheme><alias>default</alias></lexeme>'
+        '<lexeme vs:followed-by="pipe"><grapheme>lead</grapheme>'
+        '<alias prefer="true">led</alias></lexeme>'
+        '<lexeme vs:followed-by="pipe"><grapheme>lead</grapheme>'
+        '<alias>unpreferred</alias></lexeme>'
+        '<lexeme vs:followed-by="team"><grapheme>lead</grapheme>'
+        '<alias>leed</alias></lexeme>'
+        '</lexicon>'
+    )
+    assert _pls().parse_pls(lexicon)["entries"] == [
+        {"term": "lead", "replacement": "default", "type": "respelling"},
+        {"term": "lead", "replacement": "led", "type": "respelling", "followed_by": "pipe"},
+        {"term": "lead", "replacement": "leed", "type": "respelling", "followed_by": "team"},
+    ]

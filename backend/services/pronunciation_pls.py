@@ -93,7 +93,8 @@ def _reading(element, default_alphabet: str):
 
 def _preferred_reading(lexeme, default_alphabet: str):
     """PLS picks across aliases and phonemes together: the first usable one
-    marked ``prefer="true"``, else the first usable one in document order."""
+    marked ``prefer="true"``, else the first usable one in document order.
+    The result also records whether the reading was explicitly preferred."""
     readings = []
     for child in lexeme:
         if _local(child.tag) not in ("alias", "phoneme"):
@@ -102,9 +103,9 @@ def _preferred_reading(lexeme, default_alphabet: str):
         if reading is None:
             continue
         if (child.get("prefer") or "").strip().lower() == "true":
-            return reading
+            return (*reading, True)
         readings.append(reading)
-    return readings[0] if readings else None
+    return (*readings[0], False) if readings else None
 
 
 def _lexeme_context(lexeme) -> dict[str, str]:
@@ -128,7 +129,7 @@ def parse_pls(text: str) -> dict:
     """``{"entries": [...], "language": str | None, "skipped": int}``.
 
     Each entry is ``{"term", "replacement", "type"}`` (plus optional
-    ``"preceded_by"`` / ``"followed_by"`` when present); one per grapheme.
+    ``"preceded_by"`` / ``"followed_by"`` when present); one for each grapheme and neighboring-word context.
     """
     if len(text.encode("utf-8")) > MAX_PLS_BYTES:
         raise PlsError("The lexicon is larger than 5 MB.")
@@ -142,7 +143,7 @@ def parse_pls(text: str) -> dict:
     if _local(root.tag) != "lexicon":
         raise PlsError("The file is not a pronunciation lexicon (no <lexicon> root).")
     default_alphabet = root.get("alphabet") or "ipa"
-    entries: list[dict] = []
+    chosen: dict[tuple[str, str, str], tuple[dict, bool]] = {}
     skipped = 0
     for lexeme in _children(root, "lexeme"):
         graphemes = [_text(g) for g in _children(lexeme, "grapheme") if _text(g)]
@@ -150,9 +151,17 @@ def parse_pls(text: str) -> dict:
         if reading is None:
             skipped += len(graphemes) or 1
             continue
-        kind, replacement = reading
+        kind, replacement, preferred = reading
         ctx = _lexeme_context(lexeme)
-        entries.extend({"term": g, "replacement": replacement, "type": kind, **ctx} for g in graphemes)
+        for grapheme in graphemes:
+            key = (grapheme, ctx.get("preceded_by", ""), ctx.get("followed_by", ""))
+            previous = chosen.get(key)
+            if previous is None or (preferred and not previous[1]):
+                chosen[key] = (
+                    {"term": grapheme, "replacement": replacement, "type": kind, **ctx},
+                    preferred,
+                )
+    entries = [entry for entry, _preferred in chosen.values()]
     return {"entries": entries, "language": root.get(XML_LANG), "skipped": skipped}
 
 
