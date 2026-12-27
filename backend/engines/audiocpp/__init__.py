@@ -275,10 +275,11 @@ class AudioCPPBackend(TTSBackend):
         """Spawn the server (once) and wait for ``/health``. Idempotent."""
         with self._lock:
             if self._proc is not None and self._proc.poll() is None:
-                if self._loaded_package == self._package():
+                if self._loaded_package == self._package() and not self._better_device():
                     return
                 # A higher-priority package may have been installed while
-                # the previous one was still serving requests.
+                # the previous one was still serving requests, or the GPU
+                # answered after a slow start had left the server on the CPU.
                 self._terminate_server()
             self._proc = None  # stale handle — respawn below
             from engines.audiocpp import bootstrap
@@ -341,6 +342,19 @@ class AudioCPPBackend(TTSBackend):
                 )
             atexit.register(self._terminate_server)
             self._wait_for_health()
+
+    def _better_device(self) -> bool:
+        """Whether a server started on the CPU only because the devices could
+        not be listed in time can now move to another one."""
+        if self._selection is None or not self._selection.provisional:
+            return False
+        found = self._runtime()[1]
+        if found.provisional:
+            return False
+        if found.device.backend == self._selection.device.backend:
+            self._selection = found  # the CPU after all: nothing to restart
+            return False
+        return True
 
     def _wait_for_health(self) -> None:
         if self._proc is None or self._port is None:

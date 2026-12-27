@@ -28,13 +28,14 @@ VoiceStudio never downloads executable code for this engine.
 from __future__ import annotations
 
 import errno
-import functools
 import logging
 import os
 import uuid
 import platform
 import subprocess  # nosec B404 -- fixed argv probes a user-selected executable
 import sys
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -181,16 +182,18 @@ _PKG_BIN_DIR: Path = Path(__file__).parent / "bin"
 
 # Recommended (asset filename, sha256) per platform slug, from the digests
 # GitHub publishes for the v0.9.7 release assets. Windows and Linux use the
-# vendor-neutral Vulkan build, which also exposes the native CPU backend. Linux
-# uses the portable build: the plain one is built for newer CPU instructions
-# and dies with an illegal instruction on some processors (checked: an Intel
-# i9-13900HX, v0.9.4 and v0.9.7).
+# vendor-neutral Vulkan build, which also exposes the native CPU backend. Both use
+# the portable build, which picks the processor's instructions as it starts. The
+# plain Linux one dies with an illegal instruction on some processors (checked: an
+# Intel i9-13900HX, v0.9.4 and v0.9.7). The plain Windows one needs AVX2, and
+# without vulkan-1.dll (no graphics driver) Windows does not start it at all; the
+# portable one loads Vulkan only when it is there.
 # Upstream publishes the macOS builds under the Metal package name. No
 # linux-aarch64 prebuilt exists in v0.9.7.
 _ASSETS: dict[str, tuple[str, str]] = {
     "windows-x64": (
-        "audio-v0.9.7-bin-windows-x64-vulkan.zip",
-        "cb0ba56ec98371c535703a1f2b86ea295a1298edfcd6aadb3d6d1fd468d992be",
+        "audio-v0.9.7-bin-windows-x64-vulkan-portable.zip",
+        "8adbafdc9156f6ed5b5e2d15c9e4ece773f5b21a532ff3e28f106b5e5222ae36",
     ),
     "linux-x64": (
         "audio-v0.9.7-bin-ubuntu-x64-vulkan-portable.tar.gz",
@@ -206,7 +209,7 @@ _ASSETS: dict[str, tuple[str, str]] = {
     ),
 }
 _ASSET_SIZES = {
-    "windows-x64": 88_370_681,
+    "windows-x64": 55_515_226,
     "linux-x64": 87_567_326,
     "darwin-arm64": 42_090_031,
     "darwin-x64": 44_567_786,
@@ -255,12 +258,16 @@ class AudioCPPSelection:
     device: AudioCPPDevice
     fallback_reason: str | None = None
     verified_vram_gb: float = 0.0
+    #: The devices could not be listed, so this is a stand-in and may improve.
+    provisional: bool = False
 
 
 @dataclass(frozen=True)
 class _ProbeOutcome:
     devices: tuple[AudioCPPDevice, ...] = ()
     error: str | None = None
+    #: When a slow start may be tried again; other failures stay until a change.
+    retry_at: float | None = None
 
 
 def _cpu_probe_fallback(error: RuntimeError) -> AudioCPPSelection:
@@ -276,6 +283,7 @@ def _cpu_probe_fallback(error: RuntimeError) -> AudioCPPSelection:
             hardware_family="cpu",
         ),
         f"{error}; running on CPU",
+        provisional=True,
     )
 
 
@@ -471,7 +479,15 @@ def resolve_server_binary() -> Path:
     )
 
 
-@functools.lru_cache(maxsize=4)
+#: The first start can take this long: the system scans a new program, and a GPU
+#: driver may prepare itself (16 seconds on one Mac).
+PROBE_SECONDS = 30
+_PROBE_RETRY_SECONDS = 300
+_probe_lock = threading.Lock()
+_outcomes: dict[str, _ProbeOutcome] = {}
+_probing_again: set[str] = set()
+
+
 def _probe_device_outcome(binary: str) -> _ProbeOutcome:
     try:
         proc = subprocess.run(  # nosec B603 -- executable is the resolved engine binary
@@ -480,12 +496,13 @@ def _probe_device_outcome(binary: str) -> _ProbeOutcome:
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=10,
+            timeout=PROBE_SECONDS,
             check=False,
         )
     except subprocess.TimeoutExpired:
         return _ProbeOutcome(
-            error="audiocpp_server device discovery timed out after 10 seconds"
+            error=f"audiocpp_server device discovery timed out after {PROBE_SECONDS} seconds",
+            retry_at=time.monotonic() + _PROBE_RETRY_SECONDS,
         )
     except OSError as exc:
         return _ProbeOutcome(
@@ -508,8 +525,29 @@ def _probe_device_outcome(binary: str) -> _ProbeOutcome:
         return _ProbeOutcome(error=str(exc))
 
 
-def _probe_devices(binary: str) -> tuple[AudioCPPDevice, ...]:
+def _probe_again(binary: str, timed_out: _ProbeOutcome) -> None:
     outcome = _probe_device_outcome(binary)
+    with _probe_lock:
+        _probing_again.discard(binary)
+        # An install may have replaced the runtime in the meantime.
+        if _outcomes.get(binary) is timed_out:
+            _outcomes[binary] = outcome
+
+
+def _probe_devices(binary: str) -> tuple[AudioCPPDevice, ...]:
+    # One at a time: several screens ask at once, and each start slows the others.
+    with _probe_lock:
+        outcome = _outcomes.get(binary)
+        if outcome is None:
+            outcome = _outcomes[binary] = _probe_device_outcome(binary)
+        elif (outcome.retry_at is not None and time.monotonic() >= outcome.retry_at
+              and binary not in _probing_again):
+            # Remembering a timeout would keep the engine off the GPU until a
+            # restart. In the background: speech on the CPU goes on meanwhile.
+            _probing_again.add(binary)
+            threading.Thread(
+                target=_probe_again, args=(binary, outcome), name="audiocpp-probe", daemon=True
+            ).start()
     if outcome.error:
         raise RuntimeError(outcome.error)
     return outcome.devices
@@ -706,7 +744,7 @@ def runtime_targets(devices: tuple[AudioCPPDevice, ...] | None = None) -> tuple[
 
 def invalidate() -> None:
     """Forget cached binary capability discovery after an install change."""
-    _probe_device_outcome.cache_clear()
+    _outcomes.clear()
 
 
 def default_asset() -> tuple[str, str] | None:
