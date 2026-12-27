@@ -116,6 +116,34 @@ def test_a_model_that_does_not_fit_is_not_started(blocked, monkeypatch):
     assert blocked.download._install_failures[blocked.repo]["docs_topic"] == "DISK_SPACE_LOW"
 
 
+def test_progress_counts_the_kept_half_of_a_file(blocked, monkeypatch):
+    totals = []
+    start = blocked.download.download_aggregator.start
+    monkeypatch.setattr(blocked.download.download_aggregator, "start",
+                        lambda *a, **k: totals.append(k.get("total_bytes")) or start(*a, **k))
+    blobs = blocked.repo_dir / "blobs"
+    blobs.mkdir(parents=True)
+    (blobs / f"{GIT_BLOB_OID}.part").write_bytes(b"x" * len(CONTENT))
+    _install(blocked)
+    assert totals[-1] == len(CONTENT)
+
+
+def test_damaged_files_from_the_mirror_end_the_install(blocked, monkeypatch):
+    import huggingface_hub
+
+    refused = huggingface_hub.snapshot_download
+
+    def damaged(**kwargs):
+        if kwargs.get("endpoint") != MIRROR or kwargs.get("dry_run"):
+            return refused(**kwargs)
+        raise blocked.download.DownloadIntegrityError("sha256 mismatch")
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", damaged)
+    _install(blocked)
+    assert blocked.requested == []
+    assert "sha256 mismatch" in blocked.download._install_failures[blocked.repo]["error"]
+
+
 def test_only_missing_bytes_count_against_the_disk(tmp_path):
     files = [ms.ModelFile("a", 100, "done", "x"), ms.ModelFile("b", 10_000, "half", "x"),
              ms.ModelFile("c", 7, "new", "x")]

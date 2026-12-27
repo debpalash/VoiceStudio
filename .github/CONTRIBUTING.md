@@ -729,7 +729,9 @@ test-only PR. Docker Hub overview edits still publish through the small
     archive must match a pinned SHA-256 of its files (`_SOURCE_DIGESTS` in
     `backend/services/sidecar_install.py`; update it with the commit), so it may
     come through `gh-proxy.com` when GitHub fails or crawls (owner-requested
-    2026-12-27); a shallow git clone is the last resort. A uv-managed Python from
+    2026-12-27); a shallow git clone is the last resort. The audio.cpp runtime
+    is one hash-pinned GitHub release archive with the same proxy as its second
+    source (`backend/services/audiocpp_runtime_install.py`). A uv-managed Python from
     `astral-sh/python-build-standalone` GitHub Releases (or the regional mirror)
     when the engine needs a version that is not installed; its Python packages
     from PyPI or the user's chosen mirror, and only when that fails and the

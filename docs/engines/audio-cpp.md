@@ -62,8 +62,9 @@ HIP or discrete Vulkan GPUs. Metal and Vulkan integrated GPUs use unified memory
 On a supported desktop, install the model from **Settings → Models**, then use
 **Install** on the audio.cpp engine row (the TTS rows and the Sortformer
 diarisation row install the same shared runtime). VoiceStudio fetches
-the pinned archive, verifies its published size and SHA-256, rejects unsafe
-archive paths, probes its device list, and installs it under the update-surviving
+the pinned archive from GitHub, or the same file through `gh-proxy.com` when
+GitHub is blocked, drops the connection or crawls. It resumes an interrupted
+download, verifies the published size and SHA-256, rejects unsafe archive paths, probes its device list, and installs it under the update-surviving
 app-data engine directory. The action is explicit; generation never downloads
 or updates executable code.
 

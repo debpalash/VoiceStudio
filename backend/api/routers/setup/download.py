@@ -1055,7 +1055,7 @@ async def install_model(req: InstallModelRequest):
             def _next_source(error: Exception) -> bool:
                 """After the last try: switch to a source not used yet, if any."""
                 nonlocal _hub_error, _modelscope_files, _attempt, _segmented_disabled
-                if _modelscope_files:
+                if _modelscope_files or isinstance(error, (DownloadIntegrityError, UnsafeURLError)):
                     return False
                 if _hub_error is None:
                     if not _is_retryable_download_error(error) or _gated or not modelscope_source.allowed():
@@ -1071,14 +1071,16 @@ async def install_model(req: InstallModelRequest):
                 files = _modelscope_plan()
                 if not files:
                     return False
-                _needed = modelscope_source.bytes_to_fetch(files, _hub_blobs_dir(hub_repo))
-                if disk_space_error(_needed):
+                blobs = _hub_blobs_dir(hub_repo)
+                if disk_space_error(modelscope_source.bytes_to_fetch(files, blobs)):
                     raise OSError(errno.ENOSPC, "No space left on device for this model") from error
                 logger.info("model install %s: Hugging Face and its mirror failed; trying ModelScope", req.repo_id)
                 _modelscope_files = files
+                # Kept ranges are credited when a file resumes, so they count here.
+                missing = [f for f in files if not os.path.exists(os.path.join(blobs, f.etag))]
                 download_aggregator.start(
                     req.repo_id, target=target or "local",
-                    total_bytes=_needed, files_total=len(files))
+                    total_bytes=sum(f.size for f in missing), files_total=len(missing))
                 return True
 
             if (_preflight_error is not None and _is_retryable_download_error(_preflight_error)
@@ -1231,8 +1233,11 @@ async def install_model(req: InstallModelRequest):
                         if is_disk_full_error(net_err):
                             raise
                         if not _next_source(net_err):
-                            # Hugging Face's own error is the one to act on.
-                            if _hub_error is not None and _hub_error is not net_err:
+                            # Hugging Face's own error is the one to act on, unless a
+                            # Hugging Face address sent something that must not be used.
+                            if _hub_error is not None and _hub_error is not net_err and (
+                                    _modelscope_files
+                                    or not isinstance(net_err, (DownloadIntegrityError, UnsafeURLError))):
                                 logger.info("model install %s: last source failed (%s)", req.repo_id, net_err)
                                 raise _hub_error from net_err
                             raise
