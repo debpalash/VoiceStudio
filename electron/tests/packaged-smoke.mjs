@@ -157,16 +157,19 @@ try {
     // Project synchronously: no retained Error or delayed route/permission read.
     // The sample time distinguishes the last observed backend state from the
     // error occurrence, without adding IPC/network work to a failing renderer.
-    console.error('[packaged renderer pageerror]', JSON.stringify({
-      at: new Date().toISOString(),
-      hash: ROUTES.includes(path) ? '#' + path : '#/<other>',
-      backendStage: lastBackendObservation.stage,
-      backendObservedAt: lastBackendObservation.at,
-      stack: scrubText(String(error.stack ?? '').slice(0, 16384))
-        .replace(/smk_[a-z2-7]{39}/g, '<REDACTED>')
-        .replace(/((?:https?|app|file):\/\/[^\s?#)]*)[?#][^\s)]*/g, '$1')
-        .slice(0, 8192),
-    }));
+    console.error(
+      '[packaged renderer pageerror]',
+      JSON.stringify({
+        at: new Date().toISOString(),
+        hash: ROUTES.includes(path) ? '#' + path : '#/<other>',
+        backendStage: lastBackendObservation.stage,
+        backendObservedAt: lastBackendObservation.at,
+        stack: scrubText(String(error.stack ?? '').slice(0, 16384))
+          .replace(/smk_[a-z2-7]{39}/g, '<REDACTED>')
+          .replace(/((?:https?|app|file):\/\/[^\s?#)]*)[?#][^\s)]*/g, '$1')
+          .slice(0, 8192),
+      }),
+    );
   });
   await window.waitForURL('app://voicestudio/**');
   if (firstSound) {
@@ -242,6 +245,7 @@ try {
       assert.equal(await installButton.count(), 0, 'Intel Macs must offer remote setup');
     } else {
       await installButton.waitFor();
+      await assertInView(installButton, 'Install');
     }
     assert.equal(
       await window.evaluate(() => typeof window.voicestudio.backend.cleanSetupRuntime),
@@ -304,6 +308,7 @@ try {
     if (install) {
       console.log('Testing explicit installation in', profile);
       let state = await waitForRuntimeGate(window, firstSound ? 120_000 : 30_000);
+      await shoot('start');
       if (state.stage !== 'ready') {
         const installButton = window.getByRole('button', {
           name: 'Install',
@@ -312,11 +317,17 @@ try {
         // WSLg/Wayland can report a stable DOM box while Playwright's native
         // compositor actionability check never settles. Pointer behavior is
         // covered separately; this flow verifies setup and first sound.
-        const directInstall = window.getByRole('button', { name: 'Install local runtime', exact: true });
+        const directInstall = window.getByRole('button', {
+          name: 'Install local runtime',
+          exact: true,
+        });
         await installButton.or(directInstall).first().waitFor({ state: 'visible' });
         if (await installButton.isVisible()) {
+          await assertInView(installButton, 'Install');
           await activate(installButton);
-          await activate(window.getByRole('menuitem', { name: 'Install local runtime', exact: true }));
+          await activate(
+            window.getByRole('menuitem', { name: 'Install local runtime', exact: true }),
+          );
         } else {
           await activate(directInstall);
         }
@@ -326,7 +337,9 @@ try {
         (Number(process.env.VOICESTUDIO_RUNTIME_TIMEOUT_MS) || (firstSound ? 1_800_000 : 600_000));
       let lastStage = '';
       for (;;) {
-        state = observeBackendStatus(await window.evaluate(async () => window.voicestudio.backend.getStatus()));
+        state = observeBackendStatus(
+          await window.evaluate(async () => window.voicestudio.backend.getStatus()),
+        );
         if (state.stage !== lastStage) {
           console.log('Runtime:', state.stage);
           lastStage = state.stage;
@@ -351,6 +364,7 @@ try {
         name: /^(System check|Re-check)$/,
       });
       await systemCheck.waitFor({ timeout: 120_000 });
+      await shoot('system-check');
       await activate(systemCheck);
       await continueButton.waitFor({ state: 'visible' });
       await assertEventually(
@@ -360,6 +374,14 @@ try {
       );
       await activate(continueButton);
 
+      // The full model list sits behind the step's Advanced switch.
+      const advanced = window.getByRole('button', { name: 'Advanced', exact: true });
+      const showAdvanced = async () => {
+        await advanced.waitFor({ timeout: 120_000 });
+        if ((await advanced.getAttribute('aria-pressed')) !== 'true') await activate(advanced);
+      };
+      await shoot('models');
+      await showAdvanced();
       const requiredModel = window
         .locator('#model-k2-fsa-OmniVoice')
         .locator('xpath=ancestor::*[@data-slot="settings-row"][1]');
@@ -386,11 +408,17 @@ try {
       );
       await activate(continueButton);
 
-      const decline = window.getByRole('button', {
-        name: 'No thanks',
-        exact: true,
-      });
-      if (await decline.isVisible().catch(() => false)) await activate(decline);
+      await shoot('privacy');
+      for (const name of ['Keep everything local', 'No thanks']) {
+        const choice = window.getByRole('button', { name, exact: true }).first();
+        if (
+          await choice.waitFor({ timeout: 5_000 }).then(
+            () => true,
+            () => false,
+          )
+        )
+          await activate(choice);
+      }
       await assertEventually(
         async () => continueButton.isEnabled(),
         30_000,
@@ -402,38 +430,56 @@ try {
         exact: true,
       });
       await enter.waitFor();
+      await shoot('ready');
       await activate(enter);
 
-      await window.getByRole('region', { name: 'Latest take', exact: true }).waitFor({
-        timeout: Number(process.env.VOICESTUDIO_FIRST_SOUND_TIMEOUT_MS) || 1_800_000,
+      // OmniVoice asks for its licence here. Accepting is a person's decision, so
+      // this check closes the question and speaks with KittenTTS instead.
+      await window
+        .getByRole('heading', { name: 'Licence acceptance needed', exact: true })
+        .waitFor({ timeout: 300_000 });
+      await shoot('licence');
+      console.log('PASS: onboarding reached the licence question');
+      await activate(window.getByRole('button', { name: 'Close', exact: true }).first());
+      const spoken = await window.evaluate(async () => {
+        const json = { 'Content-Type': 'application/json' };
+        const post = (path, body) =>
+          fetch('/api' + path, { method: 'POST', headers: json, body: JSON.stringify(body) });
+        const install = await post('/models/install', { repo_id: 'KittenML/kitten-tts-mini-0.8' });
+        if (!install.ok)
+          return { step: 'install', status: install.status, text: await install.text() };
+        const until = Date.now() + 900_000;
+        let last;
+        while (Date.now() < until) {
+          const started = Date.now();
+          const response = await post('/v1/audio/speech', {
+            model: 'kittentts',
+            input: 'Hello from VoiceStudio. The first sound works.',
+            response_format: 'wav',
+          });
+          if (response.ok) {
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            return {
+              ok: true,
+              size: bytes.byteLength,
+              riff: String.fromCharCode(...bytes.slice(0, 4)),
+              ms: Date.now() - started,
+              peak: new Int16Array(
+                bytes.buffer.slice(44, 44 + 2 * Math.floor((bytes.byteLength - 44) / 2)),
+              ).reduce((top, value) => Math.max(top, Math.abs(value)), 0),
+            };
+          }
+          last = { status: response.status, text: (await response.text()).slice(0, 500) };
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+        }
+        return last;
       });
-      const proof = await window.evaluate(async () => {
-        const historyResponse = await fetch('/api/history');
-        if (!historyResponse.ok) throw new Error(`History returned ${historyResponse.status}`);
-        const history = await historyResponse.json();
-        const take = Array.isArray(history) ? history[0] : null;
-        if (!take?.audio_path) throw new Error('First sound did not create a history artifact');
-        const audioResponse = await fetch('/api/audio/' + encodeURIComponent(take.audio_path));
-        if (!audioResponse.ok) throw new Error(`Audio returned ${audioResponse.status}`);
-        const bytes = new Uint8Array(await audioResponse.arrayBuffer());
-        return {
-          id: take.id,
-          size: bytes.byteLength,
-          riff: new TextDecoder('ascii').decode(bytes.slice(0, 4)),
-          wave: new TextDecoder('ascii').decode(bytes.slice(8, 12)),
-          paused: Array.from(document.querySelectorAll('audio, video')).every(
-            (media) => media.paused,
-          ),
-        };
-      });
-      assert(proof.id);
-      assert(proof.size > 44, 'First sound WAV is empty');
-      assert.equal(proof.riff, 'RIFF');
-      assert.equal(proof.wave, 'WAVE');
-      assert.equal(proof.paused, true, 'Completed first sound must await manual playback');
-      console.log(
-        `PASS: ${existing ? 'resumed' : 'uncached'} packaged onboarding produced a paused ${proof.size}-byte first-sound WAV`,
+      assert(
+        spoken.ok && spoken.size > 20_000 && spoken.riff === 'RIFF' && spoken.peak > 500,
+        `First sound failed: ${JSON.stringify(spoken)}`,
       );
+      console.log(`PASS: first sound, ${spoken.size} bytes in ${spoken.ms} ms`);
+      await shoot('first-sound');
     }
     if (!firstSound) {
       await window.getByText('VoiceStudio', { exact: true }).first().waitFor({ timeout: 120_000 });
@@ -441,7 +487,9 @@ try {
     if (existing) {
       const deadline = Date.now() + 120_000;
       for (;;) {
-        const current = observeBackendStatus(await window.evaluate(async () => window.voicestudio.backend.getStatus()));
+        const current = observeBackendStatus(
+          await window.evaluate(async () => window.voicestudio.backend.getStatus()),
+        );
         if (current.stage === 'ready') break;
         if (['setup_required', 'failed', 'crashed', 'port_in_use'].includes(current.stage))
           throw new Error(JSON.stringify(current));
@@ -493,6 +541,7 @@ try {
   }
 } catch (error) {
   const windows = app.windows();
+  await shoot('failed');
   if (windows[0])
     console.error(
       await windows[0]
@@ -502,6 +551,18 @@ try {
   throw error;
 } finally {
   try {
+    // Quitting asks first while work runs, and nobody answers that here.
+    for (let i = 0; firstSound && i < 60; i += 1) {
+      const idle = await app
+        .windows()[0]
+        ?.evaluate(async () => {
+          const activity = await (await fetch('/api/system/activity')).json();
+          return !activity.busy.length && !activity.work_requests;
+        })
+        .catch(() => true);
+      if (idle !== false) break;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
     await app.close();
     if (verifyManagedShutdown) {
       const sentinel = join(profile, 'data', 'run_sentinel.json');
@@ -521,6 +582,30 @@ try {
   }
 }
 
+/** Saves a picture of each step to VOICESTUDIO_SMOKE_SHOTS, when set: a step can pass and still look broken. */
+async function shoot(name) {
+  const dir = process.env.VOICESTUDIO_SMOKE_SHOTS;
+  if (dir)
+    await app
+      .windows()[0]
+      ?.screenshot({ path: join(dir, `${name}.png`) })
+      .catch((error) => console.log('No screenshot:', String(error).slice(0, 200)));
+}
+
+/** Playwright scrolls to what it clicks; a new user does not know to. */
+async function assertInView(locator, name) {
+  await assertEventually(
+    () =>
+      locator.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return box.bottom <= innerHeight && element.contains(hit);
+      }),
+    10_000,
+    `The ${name} button must be in view without scrolling`,
+  );
+}
+
 async function assertEventually(check, timeout, message) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -533,7 +618,9 @@ async function assertEventually(check, timeout, message) {
 async function waitForRuntimeGate(window, timeout) {
   const deadline = Date.now() + timeout;
   for (;;) {
-    const state = observeBackendStatus(await window.evaluate(async () => window.voicestudio.backend.getStatus()));
+    const state = observeBackendStatus(
+      await window.evaluate(async () => window.voicestudio.backend.getStatus()),
+    );
     if (state.stage === 'ready' || state.stage === 'setup_required') return state;
     if (['failed', 'crashed', 'port_in_use'].includes(state.stage)) {
       throw new Error(JSON.stringify(state));
