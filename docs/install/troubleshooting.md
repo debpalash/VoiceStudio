@@ -70,14 +70,17 @@ Your antivirus quarantined or refused an engine file. Restore the file, add the 
 
 ### `CERTIFICATE_UNTRUSTED`
 
-Setup refused a download because the certificate was not signed by an issuer it knows (`invalid peer certificate: UnknownIssuer`). A company proxy, or antivirus that scans HTTPS, replaces the certificate with its own, which your system trusts and the setup tool does not by default.
+A download was refused because its certificate is not signed by an issuer this computer knows (`invalid peer certificate: UnknownIssuer`). A company proxy, or antivirus that scans HTTPS, replaces the certificate with its own.
 
-Set `UV_SYSTEM_CERTS=1` so setup trusts the certificates your system trusts, then reopen VoiceStudio and press **Retry**:
+When the setup tool does not know the issuer, runtime setup and engine installs run it once more with the certificates your computer trusts (`UV_SYSTEM_CERTS=1`) and keep using them for that run. File hashes are still checked. An expired certificate or a wrong host name is not retried. If you set `UV_SYSTEM_CERTS` or `UV_NATIVE_TLS` yourself, your value is used and nothing is retried.
 
-- Windows (PowerShell), then quit and reopen VoiceStudio: `[Environment]::SetEnvironmentVariable("UV_SYSTEM_CERTS","1","User")`
-- macOS and Linux: quit VoiceStudio and start it from a terminal with the variable set, for example `UV_SYSTEM_CERTS=1 /Applications/VoiceStudio.app/Contents/MacOS/VoiceStudio` or `UV_SYSTEM_CERTS=1 ./VoiceStudio.AppImage`.
+This message therefore means the computer does not trust the certificate either:
 
-If it still fails, ask your IT team for the proxy's certificate to be installed on the computer, turn off HTTPS scanning in the antivirus for VoiceStudio, or use another network.
+- Ask your IT team to install the proxy's certificate on this computer.
+- Turn off HTTPS scanning in the antivirus.
+- Or use another network.
+
+Then press **Retry**.
 
 ### `EXEC_REFUSED`
 

@@ -1736,11 +1736,26 @@ _TRANSIENT_NETWORK_MARKERS = (
     "429 too many requests",
     "dns error",
 )
+# An untrusted issuer, which a proxy or antivirus causes; not an expired
+# certificate (the clock) or a wrong host name.
+_UNTRUSTED_CERTIFICATE = re.compile(
+    r"unknown ?issuer|unable to get local issuer|self[- ]signed certificate")
+# Either one set by the user is their choice; uv rejects an empty value.
+_UV_CERTIFICATE_ENV_VARS = ("UV_SYSTEM_CERTS", "UV_NATIVE_TLS")
+_CERTIFICATE_REMEDIATION = (
+    "A company proxy or antivirus replaces the download server's certificate and "
+    "this computer does not trust it either. Ask IT to install its certificate, "
+    "turn off HTTPS scanning, or use another network, then re-run the install."
+)
 _WINDOWS_LOCK_MARKERS = ("(os error 32)", "(os error 5)", "[winerror 32]", "[winerror 5]")
 _NETWORK_REMEDIATION = (
     "Check your internet connection, VPN or firewall; behind a proxy, set "
     "HTTPS_PROXY in Settings → Environment. Then re-run the install."
 )
+
+
+def _certificate_untrusted(lines: Iterable[str]) -> bool:
+    return bool(_UNTRUSTED_CERTIFICATE.search(_flat_output(lines)))
 
 
 def _packages_unreachable(lines: Iterable[str]) -> bool:
@@ -2832,13 +2847,17 @@ def _step_create_venv(spec: SidecarSpec, job: dict) -> None:
     uv_env = uv_subprocess_env(Path(get_engines_dir(DATA_DIR)))
     argv = [uv, "venv", str(venv_dir), *spec.venv_args]
     rc = _run_logged(job, argv, timeout=_UV_VENV_TIMEOUT_S, env=uv_env)
-    cause = _transient_cause(job.get("_last_run_output") or ()) if rc > 0 else None
+    output = job.get("_last_run_output") or ()
+    cause = _transient_cause(output) if rc > 0 and not _certificate_untrusted(output) else None
     if cause:
         _log(job, f"uv venv hit a temporary {cause} error; retrying once …")
         _pause(job, _RETRY_DELAY_S)
         _remove_tree(venv_dir)
         rc = _run_logged(job, argv, timeout=_UV_VENV_TIMEOUT_S, env=uv_env)
     if rc != 0 or not py.is_file():
+        if _certificate_untrusted(job.get("_last_run_output") or ()):
+            raise _StepError(f"uv venv failed (exit {rc}): untrusted certificate.",
+                             _CERTIFICATE_REMEDIATION)
         network = _transient_cause(job.get("_last_run_output") or ()) == "network"
         raise _StepError(
             f"uv venv failed (exit {rc}) at {venv_dir}.",
@@ -2932,6 +2951,9 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
                 f"uv pip install failed (exit {rc}): no C++ compiler found.",
                 _missing_compiler_remediation(),
             )
+        if _certificate_untrusted(job.get("_last_run_output") or ()):
+            raise _StepError(f"uv pip install failed (exit {rc}): untrusted certificate.",
+                             _CERTIFICATE_REMEDIATION)
         output = job.get("_last_run_output") or ()
         package = None if _transient_cause(output) else _failed_package(output)
         if package:
@@ -3156,7 +3178,8 @@ def _run_uv_install(job: dict, argv: list[str], env: "dict[str, str]") -> int:
     if rc <= 0:  # success, timeout, spawn failure
         return rc
     output = list(job.get("_last_run_output") or ())
-    cause = _transient_cause(output)
+    # Running again cannot change a refused certificate; other sources still follow.
+    cause = None if _certificate_untrusted(output) else _transient_cause(output)
     if not cause or _output_shows_disk_full(output) or _output_shows_missing_compiler(output):
         return rc
     mirror = _user_index_mirror(env) if cause == "network" else None
@@ -3872,6 +3895,35 @@ def _wait_unless_cancelled(job: dict, proc: "subprocess.Popen", timeout: float) 
 def _run_logged(job: dict, argv: list[str], *, timeout: float,
                 env: "dict[str, str] | None" = None,
                 stall_watch: "_UvStallWatch | None" = None) -> int:
+    """:func:`_run_logged_once`, and every uv call of an install trusts this
+    computer's certificates once one of them met an issuer uv does not know.
+
+    A company proxy or antivirus adds its certificate to the system store, not
+    to uv's own list. Hashes are checked as before.
+    """
+    def run(run_env: "dict[str, str] | None") -> int:
+        return _run_logged_once(job, argv, timeout=timeout, env=run_env, stall_watch=stall_watch)
+
+    if Path(argv[0] or "").stem.lower() != "uv":
+        return run(env)
+
+    def trusting() -> int:
+        return run({**(os.environ if env is None else env), "UV_SYSTEM_CERTS": "1"})
+
+    if job.get("_uv_system_certs"):
+        return trusting()
+    rc = run(env)
+    chosen = any(k in (os.environ if env is None else env) for k in _UV_CERTIFICATE_ENV_VARS)
+    if rc <= 0 or chosen or not _certificate_untrusted(job.get("_last_run_output") or ()):
+        return rc
+    job["_uv_system_certs"] = True
+    _log(job, "The download's certificate is not known to uv; using this computer's own certificates.")
+    return trusting()
+
+
+def _run_logged_once(job: dict, argv: list[str], *, timeout: float,
+                     env: "dict[str, str] | None" = None,
+                     stall_watch: "_UvStallWatch | None" = None) -> int:
     """Run *argv*, streaming combined stdout+stderr lines into the job log.
 
     Returns the exit code; -1 on timeout (process tree killed) or spawn

@@ -2366,7 +2366,7 @@
     "setup_outdated_system_library": "Le Microsoft Visual C++ Redistributable (x64) de ce système Windows est trop ancien : une bibliothèque vocale plante à son chargement. Installez la dernière version depuis Microsoft, puis cliquez sur Réessayer.",
     "setup_torch_dll_init_failed": "PyTorch n'a pas pu se charger et la cause n'est pas établie. Installez le dernier Microsoft Visual C++ Redistributable (x64), puis mettez à jour votre pilote graphique, puis appuyez sur Réessayer. Si cela échoue encore, utilisez « Nettoyer et réessayer » dans « Autres solutions ».",
     "setup_files_locked": "Un autre programme utilise les fichiers de VoiceStudio (OneDrive ou une autre application de synchronisation, l’antivirus, ou un backend VoiceStudio encore en cours d’exécution). Fermez-le ou suspendez la synchronisation, puis cliquez sur Réessayer.",
-    "setup_certificate": "Un proxy d’entreprise ou un antivirus remplace le certificat de la connexion sécurisée : le téléchargement a donc été refusé. Quittez VoiceStudio, définissez la variable d’environnement UV_SYSTEM_CERTS=1, rouvrez-le et appuyez sur « Réessayez ».",
+    "setup_certificate": "Un proxy d’entreprise ou un antivirus remplace le certificat du téléchargement, et cet ordinateur ne lui fait pas confiance non plus. Demandez au service informatique d’installer son certificat, désactivez l’analyse HTTPS ou utilisez un autre réseau, puis appuyez sur « Réessayez ».",
     "download_apple_silicon": "Télécharger la version Apple Silicon",
     "ready": "Moteur prêt",
     "retry": "Réessayez",

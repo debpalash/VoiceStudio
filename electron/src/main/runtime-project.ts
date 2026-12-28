@@ -6,6 +6,7 @@ import {
   primeLegacyNvidiaProbe,
 } from '../../scripts/torch-variant.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
+import { withSystemCertificates } from './setup-output';
 export { nvidiaDriverPresent, cudaOnlyPackages } from '../../scripts/torch-variant.mjs';
 import { inspectRuntimeInterpreter } from './runtime-interpreter';
 import { RuntimeLaunchRefusedError, runtimeLaunchRefusal } from './runtime-launch-refusal';
@@ -2258,6 +2259,7 @@ export async function installRuntime(
   downloads: MirrorReporter = {},
 ): Promise<void> {
   signal.throwIfAborted();
+  run = withSystemCertificates(run, signal, downloads.log);
   await primeTorchVariantProbe();
   phase('checking');
   if (process.platform === 'darwin' && process.arch === 'x64') {

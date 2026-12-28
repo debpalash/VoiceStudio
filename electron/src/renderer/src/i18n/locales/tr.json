@@ -2349,7 +2349,7 @@
     "setup_outdated_system_library": "Bu Windows sistemindeki Microsoft Visual C++ Redistributable (x64) çok eski olduğu için bir konuşma kitaplığı yüklenirken çöküyor. En son sürümü Microsoft’tan yükleyin, ardından Yeniden Dene’ye basın.",
     "setup_torch_dll_init_failed": "PyTorch yüklenemedi ve neden belirlenemedi. En son Microsoft Visual C++ Redistributable (x64) sürümünü yükleyin, ardından grafik sürücünüzü güncelleyin ve Yeniden dene'ye basın. Yine de başarısız olursa \"Diğer çözümler\" altındaki \"Temizle ve Yeniden Dene\" seçeneğini kullanın.",
     "setup_files_locked": "Başka bir program VoiceStudio dosyalarını kullanıyor (OneDrive veya başka bir eşitleme uygulaması, antivirüs ya da hâlâ çalışan bir VoiceStudio arka ucu). Onu kapatın veya eşitlemeyi duraklatın, ardından Yeniden Dene’ye basın.",
-    "setup_certificate": "Şirket proxy'si veya antivirüs güvenli bağlantının sertifikasını değiştiriyor, bu yüzden kurulum indirmeyi reddetti. VoiceStudio'dan çıkın, ortam değişkenini UV_SYSTEM_CERTS=1 olarak ayarlayın, yeniden açın ve “Tekrar dene”ye basın.",
+    "setup_certificate": "Şirket proxy'si veya antivirüs indirme sertifikasını değiştiriyor ve bu bilgisayar da ona güvenmiyor. BT ekibinden sertifikayı yüklemesini isteyin, HTTPS taramasını kapatın veya başka bir ağ kullanın, ardından “Tekrar dene”ye basın.",
     "download_apple_silicon": "Apple Silicon sürümünü indir",
     "ready": "Motor hazır",
     "retry": "Tekrar dene",

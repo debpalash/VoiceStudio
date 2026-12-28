@@ -572,6 +572,37 @@ describe('packaged runtime setup', () => {
     });
   });
 
+  it("retries a refused certificate with the computer's own and keeps them", async () => {
+    const { bundle, project } = await fixture();
+    const trusted: (string | undefined)[] = [];
+    const run = vi.fn(
+      async (command: string, args: string[], _cwd: string, env?: NodeJS.ProcessEnv) => {
+        if (command !== 'uv') return undefined;
+        trusted.push(env?.UV_SYSTEM_CERTS);
+        if (args[0] === 'sync' && !env?.UV_SYSTEM_CERTS)
+          throw Object.assign(new Error('Runtime setup exited with code 2'), {
+            stderr: 'error: invalid peer certificate: UnknownIssuer',
+          });
+        if (args[0] === 'sync') await interpreter(project);
+        return undefined;
+      },
+    );
+
+    await installRuntime(
+      bundle,
+      project,
+      'uv',
+      run,
+      new AbortController().signal,
+      undefined,
+      'global',
+    );
+
+    const first = trusted.indexOf('1');
+    expect(first).toBeGreaterThan(0);
+    expect(trusted.slice(first).every((value) => value === '1')).toBe(true);
+  });
+
   it('rejects Intel Macs before creating files or downloading dependencies', async () => {
     const { bundle, project } = await fixture();
     const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin');

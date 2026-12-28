@@ -2349,7 +2349,7 @@
     "setup_outdated_system_library": "Het Microsoft Visual C++ Redistributable (x64) op dit Windows-systeem is te oud, waardoor een spraakbibliotheek crasht bij het laden. Installeer de nieuwste versie via Microsoft en druk daarna op Opnieuw proberen.",
     "setup_torch_dll_init_failed": "PyTorch kon niet worden geladen en de oorzaak is niet vastgesteld. Installeer de nieuwste Microsoft Visual C++ Redistributable (x64), werk daarna je grafische driver bij en kies Opnieuw proberen. Mislukt het nog steeds, gebruik dan \"Wissen & Opnieuw proberen\" onder \"Meer oplossingen\".",
     "setup_files_locked": "Een ander programma gebruikt de bestanden van VoiceStudio (OneDrive of een andere sync-app, antivirus, of een VoiceStudio-backend die nog draait). Sluit het of pauzeer de synchronisatie en druk daarna op Opnieuw proberen.",
-    "setup_certificate": "Een bedrijfsproxy of antivirusprogramma vervangt het certificaat van de beveiligde verbinding, daarom is de download geweigerd. Sluit VoiceStudio af, stel de omgevingsvariabele UV_SYSTEM_CERTS=1 in, open het opnieuw en druk op “Probeer het opnieuw”.",
+    "setup_certificate": "Een bedrijfsproxy of antivirusprogramma vervangt het certificaat van de download, en deze computer vertrouwt het ook niet. Vraag IT om het certificaat te installeren, schakel HTTPS-scannen uit of gebruik een ander netwerk en druk daarna op “Probeer het opnieuw”.",
     "download_apple_silicon": "Apple Silicon-versie downloaden",
     "ready": "Engine gereed",
     "retry": "Probeer het opnieuw",
