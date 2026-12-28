@@ -52,7 +52,9 @@ afterEach(() => {
 });
 
 function wrapper(accepted: boolean) {
-  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
   client.setQueryData(['model-catalogue'], {
     models: [{ repo_id: repo, license_acceptance: { repo_id: repo, required: true, accepted } }],
   });
@@ -228,7 +230,7 @@ it('a failed check of what is loaded keeps the installed copy', async () => {
   render(<Reinstall />, { wrapper: wrapper(false) });
   fireEvent.click(screen.getByText('start'));
   fireEvent.click(await screen.findByRole('button', { name: 'modelMaintenance.reinstall' }));
-  await waitFor(() => expect(screen.getByText('true')).toBeInTheDocument(), { timeout: 15_000 });
+  await waitFor(() => expect(screen.getByText('true')).toBeInTheDocument());
   window.removeEventListener(MODEL_LICENCE_ASK_EVENT, breakNow);
   expect(api.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
   expect(downloads()).toHaveLength(0);

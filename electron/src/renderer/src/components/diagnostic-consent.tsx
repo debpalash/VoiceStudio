@@ -30,7 +30,8 @@ export function DiagnosticConsent({
   const { status, loading, saving, error } = useDiagnostics();
   // Answered before this screen; an answer given here stays on screen.
   const [answered, setAnswered] = useState<boolean>();
-  if (status && answered === undefined) setAnswered(status.prompted);
+  // An answer still being saved counts once it is stored.
+  if (status && !saving && answered === undefined) setAnswered(status.prompted);
   if (!status && error)
     return (
       <section className="rounded-lg border border-border/60 bg-muted/20 p-3">

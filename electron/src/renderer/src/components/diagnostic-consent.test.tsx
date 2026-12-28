@@ -191,3 +191,24 @@ it('later setup screens do not repeat an answered question', async () => {
   render(<DiagnosticConsent />);
   expect(await screen.findByRole('switch')).toBeVisible();
 });
+
+it('a later screen opened while the answer is still saving hides it once saved', async () => {
+  mock.state = { ...mock.state, prompted: false, opted_in: false, available: true };
+  const welcome = render(<DiagnosticConsent />);
+  await screen.findByRole('switch');
+  welcome.unmount();
+  let saved: (() => void) | undefined;
+  mock.save.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        saved = () => resolve({ ...mock.state, prompted: true });
+      }),
+  );
+  const saving = setDiagnosticConsent(false);
+  render(<DiagnosticConsent onlyUnanswered />);
+  await act(async () => {});
+  mock.state = { ...mock.state, prompted: true };
+  saved!();
+  await act(async () => void (await saving));
+  expect(screen.queryByRole('switch')).toBeNull();
+});
