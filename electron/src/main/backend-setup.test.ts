@@ -843,6 +843,37 @@ it('exposes actionable storage failures without requiring log parsing', async ()
   await supervisor.shutdown();
 });
 
+// A failed uv command rejects with only its exit code; the reason is in stderr.
+it.each([
+  ['certificate', '  Caused by: invalid peer certificate: UnknownIssuer'],
+  ['space', '  Caused by: No space left on device (os error 28)'],
+  ['access', '  Caused by: Permission denied (os error 13)'],
+  [undefined, '  Caused by: something new'],
+])('names what uv reported when setup fails (%s)', async (issue, cause) => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.install.mockRejectedValue(
+    Object.assign(new Error('Runtime setup exited with code 2'), {
+      code: 2,
+      stderr: `Resolved 200 packages\nerror: Failed to install: torch\n${cause}\n`,
+    }),
+  );
+  const supervisor = new BackendSupervisor();
+  await supervisor.start();
+  await supervisor.setupRuntime();
+  expect(supervisor.status.setupIssue).toBe(issue);
+  expect(supervisor.status.message).toBe(
+    `Runtime setup exited with code 2\nerror: Failed to install: torch\n${cause}`,
+  );
+  await supervisor.shutdown();
+});
+
 it('serializes cleanup and does not reinstall after shutdown during cleanup', async () => {
   vi.stubGlobal(
     'fetch',

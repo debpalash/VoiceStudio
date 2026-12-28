@@ -43,6 +43,7 @@ import {
   type RuntimeRegion,
   runtimeRequiredGib,
 } from './runtime-project';
+import { setupErrorOutput, setupOutputIssue, shortSetupError } from './setup-output';
 import { detectSetupHardware, type SetupHardware } from './setup-hardware';
 import { collectHostSnapshot, freeGb, type HostSnapshot } from './host-snapshot';
 import {
@@ -2058,6 +2059,7 @@ export class BackendSupervisor extends EventEmitter<{
       if (gen === this.generation) {
         this.setupFailedDownloadSource = runtimeFailureDownloadSource(error);
         const code = (error as NodeJS.ErrnoException)?.code;
+        const output = setupErrorOutput(error);
         this.setupIssue =
           code === 'INTEL_MAC_UNSUPPORTED'
             ? (platformSetupIssue() ?? 'unsupported_platform')
@@ -2073,12 +2075,14 @@ export class BackendSupervisor extends EventEmitter<{
                       ? 'files_locked'
                       : ['EACCES', 'EPERM', 'EROFS'].includes(code || '')
                         ? 'access'
-                        : undefined;
+                        : setupOutputIssue(output);
         this.setupRequiredGib =
           code === 'ENOSPC' ? (error as { requiredGib?: number }).requiredGib : undefined;
         this.runtimeRepairFailed = this.repairAttempted;
         this.runtimeInterrupted = interrupted;
-        const message = runtimeFailureMessage(error);
+        const message = [runtimeFailureMessage(error), shortSetupError(output)]
+          .filter(Boolean)
+          .join('\n');
         this.pushLog('err', message);
         this.setStage('setup_required', { message });
       }

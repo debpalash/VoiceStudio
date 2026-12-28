@@ -2349,6 +2349,7 @@
     "setup_outdated_system_library": "此 Windows 系统上的 Microsoft Visual C++ 可再发行组件 (x64) 版本过旧，导致语音库在加载时崩溃。请从 Microsoft 安装最新版本，然后点击重试。",
     "setup_torch_dll_init_failed": "PyTorch 无法加载，原因尚未确定。请安装最新的 Microsoft Visual C++ 可再发行组件 (x64)，然后更新显卡驱动，再点击重试。如果仍然失败，请使用“更多修复方法”中的“清理并重试”。",
     "setup_files_locked": "另一个程序正在使用 VoiceStudio 的文件（OneDrive 或其他同步应用、杀毒软件，或仍在运行的 VoiceStudio 后端）。请关闭该程序或暂停同步，然后点击重试。",
+    "setup_certificate": "公司代理或杀毒软件正在替换安全连接的证书，因此安装程序拒绝了下载。请退出 VoiceStudio，设置环境变量 UV_SYSTEM_CERTS=1，重新打开后点击“重试”。",
     "download_apple_silicon": "下载 Apple Silicon 版本",
     "retry": "重试",
     "ready": "引擎已就绪",

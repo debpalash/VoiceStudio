@@ -195,6 +195,11 @@ function scrubUrlQueries(text) {
   return parts.join('');
 }
 
+// The credential of a mirror or proxy address, `https://user:token@host`, up to
+// the last `@` before the host (as in backend/core/scrub.py). Other schemes hold
+// no secret there (`ssh://git@host`).
+const URL_USERINFO_RE = /(https?:\/\/)[^\s/?#"\\]+@/gi;
+
 // A home folder name can contain spaces ("Alice Smith"). Where the path goes on
 // past the name, the name is everything up to that separator; the spaced form
 // runs first and only matches when a separator follows, so "/home/bob and more"
@@ -237,6 +242,8 @@ export function scrubText(text) {
   if (text == null) return '';
   let s = String(text);
   for (const pat of TOKEN_PATTERNS) s = s.replace(pat, REDACTED);
+  // Before the queries: `user:pw&token=x@host` is one credential.
+  s = s.replace(URL_USERINFO_RE, `$1${REDACTED}@`);
   // Preserve escaped quote delimiters before the free-text fallback runs.
   s = scrubUrlQueries(s);
   s = s.replace(URL_SECRET_RE, (_m, name) => `${name}${REDACTED}`);

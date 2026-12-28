@@ -72,6 +72,7 @@ export interface BackendStatus {
     | 'outdated_system_library'
     | 'torch_dll_init_failed'
     | 'files_locked'
+    | 'certificate'
     | 'install_stuck';
   /** Free disk (GiB) the failed install needed; the CPU-only install needs less than the CUDA one. */
   setupRequiredGib?: number;

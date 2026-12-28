@@ -50,6 +50,7 @@ ERROR_DOCS: dict[str, str] = {
     "POCKETTTS_GATED_WEIGHTS":     f"{_BASE}/docs/install/troubleshooting.md#pockettts-gated-weights",
     # Install failure codes, classified by Electron main before Python can run.
     "ANTIVIRUS_BLOCKED": f"{_BASE}/docs/install/troubleshooting.md#antivirus_blocked",
+    "CERTIFICATE_UNTRUSTED": f"{_BASE}/docs/install/troubleshooting.md#certificate_untrusted",
     "EXEC_REFUSED": f"{_BASE}/docs/install/troubleshooting.md#exec_refused",
     "EXEC_NOEXEC_MOUNT": f"{_BASE}/docs/install/troubleshooting.md#exec_noexec_mount",
     "RUNTIME_DOWNLOAD_STALLED": f"{_BASE}/docs/install/troubleshooting.md#runtime_download_stalled",

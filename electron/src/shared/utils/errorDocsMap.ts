@@ -39,6 +39,7 @@ export const ERROR_DOCS: Record<string, string> = {
   POCKETTTS_GATED_WEIGHTS: `${BASE}/docs/install/troubleshooting.md#pockettts-gated-weights`,
   // Install failure codes (installFailure.ts).
   ANTIVIRUS_BLOCKED: `${BASE}/docs/install/troubleshooting.md#antivirus_blocked`,
+  CERTIFICATE_UNTRUSTED: `${BASE}/docs/install/troubleshooting.md#certificate_untrusted`,
   EXEC_REFUSED: `${BASE}/docs/install/troubleshooting.md#exec_refused`,
   EXEC_NOEXEC_MOUNT: `${BASE}/docs/install/troubleshooting.md#exec_noexec_mount`,
   RUNTIME_DOWNLOAD_STALLED: `${BASE}/docs/install/troubleshooting.md#runtime_download_stalled`,
@@ -87,6 +88,7 @@ export const ERROR_CLASS_KEYS = [
   'PYANNOTE_LICENSE_REQUIRED',
   'POCKETTTS_GATED_WEIGHTS',
   'ANTIVIRUS_BLOCKED',
+  'CERTIFICATE_UNTRUSTED',
   'EXEC_REFUSED',
   'EXEC_NOEXEC_MOUNT',
   'RUNTIME_DOWNLOAD_STALLED',

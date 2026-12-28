@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { classifyInstallFailure, type FailureEvidence, type InstallFailureCode } from './installFailure';
+import {
+  classifyInstallFailure,
+  type FailureEvidence,
+  type InstallFailureCode,
+} from './installFailure';
 
 // Text from real reports. When an issue reveals a new class, add it here.
 const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
@@ -29,7 +33,8 @@ const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
     '#4230 torch c10.dll initialisation failed (outdated Visual C++ runtime)',
     {
       stage: 'setup_required',
-      message: 'Runtime setup exited with code 1; the import check stopped while importing "faster_whisper"',
+      message:
+        'Runtime setup exited with code 1; the import check stopped while importing "faster_whisper"',
       logLines: [
         'OSError: [WinError 1114] A dynamic link library (DLL) initialization routine failed. Error loading "~\\AppData\\Roaming\\VoiceStudio\\runtime\\project\\.venv\\Lib\\site-packages\\torch\\lib\\c10.dll" or one of its dependencies.',
       ],
@@ -41,7 +46,11 @@ const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
     { stage: 'failed', message: 'spawn UNKNOWN', smartAppControl: 'on' },
     'WINDOWS_APP_CONTROL_BLOCKED',
   ],
-  ['#3801 bare refusal, nothing else known', { stage: 'failed', message: 'spawn UNKNOWN' }, 'EXEC_REFUSED'],
+  [
+    '#3801 bare refusal, nothing else known',
+    { stage: 'failed', message: 'spawn UNKNOWN' },
+    'EXEC_REFUSED',
+  ],
   [
     '#3748 torch download stuck at 12.9 MB',
     {
@@ -64,6 +73,26 @@ const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
       ],
     },
     'RUNTIME_DOWNLOAD_INTERRUPTED',
+  ],
+  // Not from a report: uv's wording for these two.
+  [
+    'uv refused a certificate an HTTPS proxy replaced',
+    {
+      stage: 'setup_required',
+      setupIssue: 'certificate',
+      message:
+        'Runtime setup exited with code 2\nerror: Failed to fetch\n  Caused by: invalid peer certificate: UnknownIssuer',
+    },
+    'CERTIFICATE_UNTRUSTED',
+  ],
+  [
+    'uv could not write a file the antivirus took for a virus',
+    {
+      stage: 'setup_required',
+      message:
+        'Runtime setup exited with code 2\nerror: Failed to install: torch\n  Caused by: Operation did not complete successfully because the file contains a virus or potentially unwanted software. (os error 225)',
+    },
+    'ANTIVIRUS_BLOCKED',
   ],
   [
     '#3772 access violation',
@@ -114,7 +143,8 @@ const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
     '#3704 port conflict',
     {
       stage: 'port_in_use',
-      message: 'Port 3900 is already in use by another application, and VoiceStudio could not free it.',
+      message:
+        'Port 3900 is already in use by another application, and VoiceStudio could not free it.',
     },
     'PORT_IN_USE',
   ],
@@ -122,7 +152,8 @@ const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
     '#3612 named startup step',
     {
       stage: 'crashed',
-      message: "Backend failed to start during 'api_routes' (exit code 1): 'NoneType' object has no attribute",
+      message:
+        "Backend failed to start during 'api_routes' (exit code 1): 'NoneType' object has no attribute",
     },
     'BACKEND_STARTUP_FAILED',
   ],
@@ -136,7 +167,9 @@ const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
     {
       stage: 'crashed',
       message: 'Backend exited (exit code 1).',
-      logLines: ['ImportError: DLL load failed while importing _sqlite3: An Application Control policy has blocked this file.'],
+      logLines: [
+        'ImportError: DLL load failed while importing _sqlite3: An Application Control policy has blocked this file.',
+      ],
     },
     'WINDOWS_APP_CONTROL_BLOCKED',
   ],
