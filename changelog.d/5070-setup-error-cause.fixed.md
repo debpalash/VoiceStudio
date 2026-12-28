@@ -1,1 +1,0 @@
-When first-time setup fails on a full disk, a locked or unwritable file, or an antivirus block, the screen now says which and what to do, and shows the installer's own error instead of only an exit code (#5070)
