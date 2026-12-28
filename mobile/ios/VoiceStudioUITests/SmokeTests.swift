@@ -124,7 +124,12 @@ extension XCUIApplication {
                 continue
             }
             let target = element.frame
-            if target.minY >= top - 0.5 && target.maxY <= bottom + 0.5 { return }
+            if target.minY >= top - 0.5 && target.maxY <= bottom + 0.5 {
+                // Still sliding in with its screen: asking whether it is hittable now is
+                // recorded as a failure ("Activation point invalid"), so look again.
+                if element.frame == target { return }
+                continue
+            }
             let band = bottom - top
             // Positive moves content up (the element lies below the band), negative down.
             let needed = target.maxY > bottom + 0.5 && target.height <= band ? target.maxY - bottom + 16 : target.minY - top - 16
