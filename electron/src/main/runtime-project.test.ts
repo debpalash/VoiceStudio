@@ -2407,6 +2407,27 @@ describe('multi-connection download of large locked wheels (#3411)', () => {
     expect(await runtimeReady(bundle, project)).toBe(true);
   }, 30_000);
 
+  it('leaves everything to uv when the prefetch itself breaks', async () => {
+    forcePlatform('win32');
+    vi.spyOn(process, 'arch', 'get').mockReturnValue('x64');
+    vi.mocked(httpsRangeTransport).mockImplementation(() => {
+      throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' });
+    });
+    const { bundle, project } = await fixture();
+    await writeFile(join(bundle, 'uv.lock'), LOCK);
+    const seen: string[] = [];
+    const run = vi.fn(async (_command: string, args: string[]) => {
+      if (args[0] === '-v') return DRY_RUN;
+      if (args[0] !== 'sync') return undefined;
+      seen.push(await readFile(join(project, 'uv.lock'), 'utf8'));
+      await interpreter(project);
+      return undefined;
+    });
+    const signal = new AbortController().signal;
+    await installRuntime(bundle, project, 'uv', run, signal, undefined, 'global');
+    expect(seen).toEqual([LOCK]);
+  });
+
   it('can be turned off with OMNIVOICE_SETUP_CONNECTIONS=1', async () => {
     vi.stubEnv('OMNIVOICE_SETUP_CONNECTIONS', '1');
     const { seen, planning } = await install();

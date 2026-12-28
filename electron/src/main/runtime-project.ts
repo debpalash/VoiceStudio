@@ -1773,8 +1773,9 @@ async function prefetchLockedWheels(
   }
   signal.throwIfAborted();
   const managedMinor = /3\.(\d+)/.exec(managedPythonRequest())?.[1];
+  const lockText = await readFile(join(project, 'uv.lock'), 'utf8');
   const plan = planWheelPrefetch(
-    await readFile(join(project, 'uv.lock'), 'utf8'),
+    lockText,
     String(output ?? ''),
     {
       platform: process.platform,
@@ -1797,6 +1798,7 @@ async function prefetchLockedWheels(
       torchMirror,
       torchFallbackMirror,
       minBytes,
+      lockText,
       reserveBytes,
       log,
       transfer,
@@ -2427,7 +2429,13 @@ export async function installRuntime(
       region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
       torchFallbackMirror,
       minBytes,
-    );
+    ).catch((error: unknown) => {
+      signal.throwIfAborted();
+      downloads.log?.(
+        `Fetching packages ahead of uv failed (${errorSummary(error)}); uv will download them.`,
+      );
+      return new Map<string, string>();
+    });
   let localUrls = await prefetch();
   let lostDownload = false;
   let pypiIndex: NodeJS.ProcessEnv = {};
@@ -2439,8 +2447,7 @@ export async function installRuntime(
       await pruneInterruptedUvDownloads(runtimeUvCache(project));
       if (lostDownload) {
         // uv would start the file over and lose it at the same place again.
-        const fetched = await prefetch(PREFETCH_RETRY_MIN_BYTES);
-        if (fetched.size) localUrls = fetched;
+        localUrls = new Map([...localUrls, ...(await prefetch(PREFETCH_RETRY_MIN_BYTES))]);
       }
       lostDownload = true;
       await syncLockedWithMirror(

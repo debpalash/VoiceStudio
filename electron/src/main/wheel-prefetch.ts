@@ -766,6 +766,8 @@ export interface PrefetchOptions {
   torchFallbackMirror?: string | null;
   /** Leave wheels below this to uv (default {@link PREFETCH_MIN_BYTES}). */
   minBytes?: number;
+  /** The lock these wheels come from: files of its other wheels are kept too. */
+  lockText?: string;
   /** Free space the rest of the install still needs after the prefetch. */
   reserveBytes?: number;
   log?: (line: string) => void;
@@ -878,7 +880,8 @@ export async function prefetchWheels(
   // Leftovers from a lock this install no longer uses only take space.
   const keep = new Set(wheels.map(folder));
   for (const entry of await readdir(options.dir).catch(() => [] as string[])) {
-    if (!keep.has(entry)) await rm(join(options.dir, entry), { recursive: true, force: true });
+    if (!keep.has(entry) && !options.lockText?.includes(`"sha256:${entry}`))
+      await rm(join(options.dir, entry), { recursive: true, force: true });
   }
   // Finished wheels already occupy disk space. Verify and reuse them before
   // budgeting new transfers, or a low-space retry downloads them again via uv.

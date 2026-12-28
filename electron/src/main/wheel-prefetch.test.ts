@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import type { get as httpsGet } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -288,12 +288,13 @@ describe('segmented download (#3411)', () => {
     const prototype = Object.getPrototypeOf(probe) as typeof probe;
     await probe.close();
     const write = prototype.write as (...args: unknown[]) => Promise<{ bytesWritten: number }>;
-    const short = vi
-      .spyOn(prototype, 'write')
-      .mockImplementation(function (this: unknown, ...args: unknown[]) {
-        const [buffer, offset, length, position] = args as [Buffer, number, number, number];
-        return write.call(this, buffer, offset, Math.min(length, 700), position);
-      } as never);
+    const short = vi.spyOn(prototype, 'write').mockImplementation(function (
+      this: unknown,
+      ...args: unknown[]
+    ) {
+      const [buffer, offset, length, position] = args as [Buffer, number, number, number];
+      return write.call(this, buffer, offset, Math.min(length, 700), position);
+    } as never);
     try {
       await downloadSegmented(join(dir, 'w.whl'), {
         urls: ['https://example.test/w.whl'],
@@ -530,6 +531,25 @@ describe('prefetching planned wheels (#3411)', () => {
     );
     expect(log).toHaveBeenCalledWith(expect.stringContaining('over 8 connections'));
     for (const [line] of log.mock.calls) expect(line).not.toMatch(/^Download(ing|ed)\b/);
+  });
+
+  it('keeps the parts of wheels the lock still names but this pass leaves out', async () => {
+    const dir = join(await scratch(), 'prefetch');
+    const other = 'ab12'.repeat(16);
+    const parts = join(dir, other.slice(0, 16));
+    const stale = join(dir, 'cd34'.repeat(4));
+    await mkdir(parts, { recursive: true });
+    await mkdir(stale);
+    await prefetchWheels([{ ...wheel, size: data.length }], {
+      dir,
+      connections: 8,
+      transport: memoryTransport(data).transport,
+      signal: new AbortController().signal,
+      chunkBytes: 16 * 1024 ** 2,
+      lockText: `hash = "sha256:${other}"`,
+    });
+    expect(existsSync(parts)).toBe(true);
+    expect(existsSync(stale)).toBe(false);
   });
 
   it('leaves a wheel to uv when its download fails, and withdraws its progress', async () => {
