@@ -64,11 +64,22 @@ def test_the_active_engines_verdict_probes_no_other_engine(monkeypatch):
 
         return Engine
 
-    # The class is only listed, never built.
-    monkeypatch.setattr(tb, "_REGISTRY", {bid: engine(bid) for bid in ("one", "two", "three")})
+    read = []
+
+    class Registry(tb._LazyRegistry):
+        def __getitem__(self, bid):
+            read.append(bid)
+            return super().__getitem__(bid)
+
+    registry = Registry()
+    for bid in ("one", "two", "three"):
+        registry[bid] = engine(bid)
+    monkeypatch.setattr(tb, "_LAZY_REGISTRY", {})
+    monkeypatch.setattr(tb, "_REGISTRY", registry)
     monkeypatch.setattr(tb, "active_backend_id", lambda: "two")
     assert tb.active_routing()["engine"] == "two"
     assert probed == ["two"]
+    assert set(read) == {"two"}
     assert [row["id"] for row in tb.list_backends()] == ["one", "two", "three"]
 
 

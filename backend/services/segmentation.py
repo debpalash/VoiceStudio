@@ -37,7 +37,7 @@ SPEAKER_GAP = 1.2     # seconds — heuristic speaker-change gap (no pyannote)
 # Sentence-end punctuation across Latin, CJK, Bengali, Arabic, Thai, Armenian, Hindi, etc.
 _CLOSERS = r'["\')\]」』”’）】》〉]*'
 _SENTENCE_END = re.compile(
-    rf'((?:[.!?؟…؛܀։՝။။।॥]["\')\]]?|[。！？]+{_CLOSERS}))(\s+|$)'
+    rf'((?:[.!?؟…؛܀։՝።။၊।॥]["\')\]]?|[。！？]+{_CLOSERS}))(\s+|$)'
 )
 _CLAUSE_END = re.compile(r'([,;:—、，；：،؍])(\s+|$)')
 # The same inside a text: Chinese and Japanese put no space after these marks.
@@ -186,8 +186,10 @@ _UNSPACED = re.compile(f"[{_NO_SPACE_SCRIPT}\u3000-\u303f\uff01-\uff0f\uff1a-\uf
 _HAN_KANA = "\u3041-\u3096\u30a1-\u30fa\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af"
 _OPENERS = "「『“‘（【《〈"
 _CJK_BREAK = re.compile(
-    rf"(?<=[{_HAN_KANA}々ー。！？、，；：」』”’）】》〉])(?=[{_HAN_KANA}{_OPENERS}])(?![ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ])"
+    rf"(?<=[{_HAN_KANA}々ー。！？、，；：」』”’）】》〉])(?=[{_HAN_KANA}{_OPENERS}])(?![ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ])(?!(?<=[”’])[“‘])"
 )
+# Curly quotes are Latin marks too: unspaced only beside Chinese or Japanese.
+_QUOTED_CJK = re.compile(rf"[{_HAN_KANA}々ー。！？、，；：][“”‘’]|[“”‘’][{_HAN_KANA}々ー。！？、，；：]")
 
 
 # Thai, Lao, Burmese and Khmer write no space between words but one between
@@ -208,7 +210,10 @@ def _join_text(parts: Iterable[object]) -> str:
         if not piece:
             continue
         phrase = str(part)[0] == " " and re.match(_PHRASE_SPACED, piece)
-        if out and (phrase or not (_UNSPACED.match(out[-1]) and _UNSPACED.match(piece[0]))):
+        unspaced = _QUOTED_CJK.match(out[-1:] + piece[0]) or (
+            _UNSPACED.match(out[-1:]) and _UNSPACED.match(piece[0])
+        )
+        if out and (phrase or not unspaced):
             out += " "
         out += piece
     return out

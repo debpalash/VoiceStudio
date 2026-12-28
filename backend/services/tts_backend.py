@@ -5142,9 +5142,9 @@ def list_backends(*, include_hidden: bool = False, only: str | None = None) -> l
     installable = _sidecar_installable_ids()
 
     out: list[dict] = []
-    for bid, cls in _REGISTRY.items():
-        if only is not None and bid != only:
-            continue
+    # Reading a lazy entry imports its module, so choose before reading.
+    for bid in [b for b in _REGISTRY if only is None or b == only]:
+        cls = _REGISTRY[bid]
         if not include_hidden and caps.family == "mps" and bid == "omnivoice-subprocess":
             continue
         # The MLX twin of OmniVoice is not listed where MLX cannot exist.

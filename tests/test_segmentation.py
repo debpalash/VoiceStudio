@@ -543,3 +543,21 @@ def test_phrase_spaces_survive_without_word_timings():
     # Spaces a recognizer adds inside Chinese or Japanese are still dropped.
     result = {"chunks": [{"text": "今日は 天気が", "timestamp": (0.0, 4.0)}]}
     assert segment_transcript(result, 4.0)[0]["text"] == "今日は天気が"
+
+
+@pytest.mark.parametrize("text", ["他说“你好”然后走了。", "日本語“テスト”です。", "“你好。”“再见。”他说。"])
+def test_curly_quotes_beside_chinese_or_japanese_gain_no_spaces(text):
+    result = {"chunks": [{"text": text, "timestamp": (0.0, 4.0)}]}
+    assert "".join(s["text"] for s in segment_transcript(result, 4.0)) == text
+
+
+@pytest.mark.parametrize("text", ["He said “hello” and left.", "เขาพูดว่า “สวัสดี” แล้ว"])
+def test_curly_quotes_beside_other_scripts_keep_their_spaces(text):
+    result = {"chunks": [{"text": text, "timestamp": (0.0, 4.0)}]}
+    assert segment_transcript(result, 4.0)[0]["text"] == text
+
+
+def test_every_scripts_sentence_mark_ends_a_sentence():
+    # Named by code point: several look alike (Ethiopic, Burmese, Armenian).
+    marks = ".!?\u3002\uff01\uff1f\u0964\u0965\u061f\u2026\u061b\u0700\u0589\u055d\u1362\u104b\u104a"
+    assert [m for m in marks if not segmentation._SENTENCE_END.search("x" + m)] == []
