@@ -31,13 +31,17 @@ interface Draft {
   rows: WordReplacement[];
 }
 
+/** Phrases the server takes for the same one: it ignores case and extra spaces. */
+const phrase = (row: WordReplacement) =>
+  row.from.trim().replace(/\s+/g, ' ').replace(/[İı]/g, 'i').toLowerCase();
+
 /**
  * The edit with the entries that were saved elsewhere since it began. Saving
  * replaces the whole list, so without them it would delete those entries.
  */
 function withNewEntries({ base, rows }: Draft, saved: WordReplacement[]): WordReplacement[] {
-  const known = new Set([...base, ...rows].map((row) => row.from));
-  return [...rows, ...saved.filter((row) => !known.has(row.from))];
+  const known = new Set([...base, ...rows].map(phrase));
+  return [...rows, ...saved.filter((row) => !known.has(phrase(row)))];
 }
 
 /**

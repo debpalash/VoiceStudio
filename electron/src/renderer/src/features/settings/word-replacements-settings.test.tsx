@@ -88,7 +88,8 @@ it('keeps the list and an unsaved edit when a later refresh fails', async () => 
   expect(screen.getByRole('button', { name: 'common.save' })).toBeDisabled();
   mock.apiJson.mockResolvedValue({
     entries: [
-      { from: 'a', to: 'b' },
+      // The same phrase to the server, which would keep the last one: not my edit.
+      { from: ' A ', to: 'b' },
       { from: 'elsewhere', to: 'kept' },
     ],
   });
