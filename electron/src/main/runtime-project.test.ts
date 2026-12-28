@@ -2769,6 +2769,16 @@ describe('retryTransientDownload (#3882)', () => {
   it('does not retry a lock timeout', async () => {
     const { isTransientDownloadFailure } = await import('./runtime-project');
     expect(isTransientDownloadFailure(new Error('lock timed out'))).toBe(false);
+    // uv's own words when neither its list nor the computer trusts the issuer.
+    expect(
+      isTransientDownloadFailure(
+        new Error(
+          'error sending request for url (https://pypi.org/simple/six/)\n' +
+            '  Caused by: client error (Connect)\n' +
+            '  Caused by: invalid peer certificate: UnknownIssuer',
+        ),
+      ),
+    ).toBe(false);
   });
 
   it('does not repeat a non-network failure', async () => {

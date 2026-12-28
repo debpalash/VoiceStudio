@@ -79,6 +79,8 @@ export function normalizePackageName(name: string): string {
 /** Unpacked size of the large torch wheels relative to their download size. */
 const WHEEL_EXPANSION = 1.75;
 const MAX_ESTIMATED_SHARE = 0.99;
+/** The interpreter's own download, as uv names it (`cpython-3.11…`). */
+const PYTHON_RUNTIME = /^cpython-\d/;
 
 /** Converts uv's human output into stable, renderer-safe progress data. */
 export class SetupProgressTracker {
@@ -288,7 +290,10 @@ export class SetupProgressTracker {
       .sort((left, right) => right[1] - left[1]);
     if (pending[0]) this.progress.activePackage = this.labels.get(pending[0][0]) ?? pending[0][0];
     else delete this.progress.activePackage;
-    if (this.planned.size > 0) this.progress.downloadsComplete = pending.length === 0;
+    // Python arrives before every package, so on its own it completes nothing.
+    const packages = [...this.planned.keys()].some((name) => !PYTHON_RUNTIME.test(name));
+    if (pending.length > 0) this.progress.downloadsComplete = false;
+    else if (packages) this.progress.downloadsComplete = true;
     else delete this.progress.downloadsComplete;
   }
 

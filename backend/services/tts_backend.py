@@ -5062,12 +5062,14 @@ def preset_voices_of(cls) -> list[str]:
     return [v for v in voices if isinstance(v, str)]
 
 
-def list_backends(*, include_hidden: bool = False) -> list[dict]:
+def list_backends(*, include_hidden: bool = False, only: str | None = None) -> list[dict]:
     """Enumerate every registered backend with its availability state.
 
     On MPS, the explicit ``omnivoice-subprocess`` compatibility entry is
     omitted unless ``include_hidden`` is true. Internal callers validating or
-    retaining that stored id must opt in to hidden entries.
+    retaining that stored id must opt in to hidden entries. ``only`` lists that
+    one engine: probing the others imports their libraries, which takes long on
+    a first run.
 
     Per-entry shape (ENGINE-05 + ENGINE-06):
 
@@ -5141,6 +5143,8 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
 
     out: list[dict] = []
     for bid, cls in _REGISTRY.items():
+        if only is not None and bid != only:
+            continue
         if not include_hidden and caps.family == "mps" and bid == "omnivoice-subprocess":
             continue
         # The MLX twin of OmniVoice is not listed where MLX cannot exist.
@@ -5561,7 +5565,7 @@ def active_routing() -> dict | None:
     try:
         # runner-agnostic on purpose: routing verdict display; generation routes map it with effective_engine_id().
         active = active_backend_id()
-        for b in list_backends(include_hidden=True):
+        for b in list_backends(include_hidden=True, only=active):
             if b.get("id") == active:
                 return {
                     "engine": active,

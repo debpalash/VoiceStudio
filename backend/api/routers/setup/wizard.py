@@ -24,7 +24,7 @@ from core.device_caps import KERNEL_RISK_MARKER, is_windows_on_arm
 # MIN_FREE_GB + disk_free_bytes are single-sourced in ``.models`` (the lowest
 # module in the setup import graph) so the wizard gate, the /models header, and
 # the per-install disk guard can't drift apart.
-from .models import KNOWN_MODELS, hf_cache_dir, is_cached, MIN_FREE_GB, INSTALL_HEADROOM_GB, disk_free_bytes
+from .models import KNOWN_MODELS, hf_cache_dir, is_installed, MIN_FREE_GB, INSTALL_HEADROOM_GB, disk_free_bytes
 from core.browser_guard import reject_cross_site_get
 
 logger = logging.getLogger("omnivoice.setup.wizard")
@@ -64,8 +64,8 @@ def _ready_other_engine(engines: list[str]) -> bool:
         # An installed package is not a usable voice: when the catalogue lists
         # weights for the chosen engine, one of them must be downloaded, so
         # the first voice works offline instead of fetching on first use.
-        own = [m["repo_id"] for m in KNOWN_MODELS if active in (m.get("engines") or [])]
-        return not own or any(is_cached(repo_id) for repo_id in own)
+        own = [m for m in KNOWN_MODELS if active in (m.get("engines") or [])]
+        return not own or any(is_installed(m) for m in own)
     except Exception:  # noqa: BLE001 — the gate falls back to the default requirement
         logger.debug("active TTS engine readiness probe failed", exc_info=True)
         return False
@@ -86,7 +86,7 @@ def setup_status():
     missing = [
         {"repo_id": model["repo_id"], "label": model["label"]}
         for model in required_models()
-        if not is_cached(model["repo_id"])
+        if not is_installed(model)
     ]
     cache = hf_cache_dir()
     free_gb = _disk_free_gb(cache)

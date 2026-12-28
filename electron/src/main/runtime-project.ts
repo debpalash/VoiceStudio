@@ -6,7 +6,7 @@ import {
   primeLegacyNvidiaProbe,
 } from '../../scripts/torch-variant.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { withSystemCertificates } from './setup-output';
+import { setupOutputIssue, withSystemCertificates } from './setup-output';
 export { nvidiaDriverPresent, cudaOnlyPackages } from '../../scripts/torch-variant.mjs';
 import { inspectRuntimeInterpreter } from './runtime-interpreter';
 import { RuntimeLaunchRefusedError, runtimeLaunchRefusal } from './runtime-launch-refusal';
@@ -1912,7 +1912,8 @@ export function isTransientDownloadFailure(error: unknown): boolean {
   const text = `${(error as { stderr?: unknown } | null)?.stderr ?? ''}\n${
     error instanceof Error ? error.message : String(error)
   }`;
-  return TRANSIENT_DOWNLOAD_RE.test(text);
+  // A refused certificate also reads "error sending request"; asking again changes nothing.
+  return TRANSIENT_DOWNLOAD_RE.test(text) && setupOutputIssue(text) !== 'certificate';
 }
 
 /**
