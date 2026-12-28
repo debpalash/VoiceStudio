@@ -56,6 +56,28 @@
   line-height: 1.65;
   text-wrap: pretty;
 }
+.pro-trial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.pro-trial a {
+  padding: 9px 20px;
+  border: 1px solid var(--primary);
+  border-radius: 9px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.pro-trial a:hover {
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+}
 .pro-plans {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

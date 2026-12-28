@@ -112,6 +112,18 @@ def set_(key: str, value: Any) -> None:
     _announce(key)
 
 
+def replace_if(key: str, expected: Any, value: Any) -> bool:
+    """Set ``key`` only while it still holds ``expected``: a newer choice wins."""
+    with _MUTATE_LOCK:
+        data = _load(strict=True)
+        if data.get(key) != expected:
+            return False
+        data[key] = value
+        _save(data)
+    _announce(key)
+    return True
+
+
 def update_mapping(key: str, changes: dict, *, replace: bool = False) -> None:
     """Atomically update one preference object without losing concurrent edits."""
     with _MUTATE_LOCK:

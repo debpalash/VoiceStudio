@@ -5,6 +5,10 @@ ONNX model with 8 preset voices that runs realtime on any CPU — no torch, no
 CUDA, no GPU of any kind. Use it when you just need quick English narration
 (voiceovers, demo reads, short phrases) with no reference sample.
 
+First-run setup offers it as the small starter voice (**Get the small voice**), so you can try
+VoiceStudio before the main voice model has downloaded. Once that model has downloaded, VoiceStudio
+switches to it. If you pick KittenTTS when the main model is already installed, your choice stays.
+
 ## When to pick it
 
 - English-only content where speed and a tiny install matter more than
@@ -28,11 +32,13 @@ Then select the engine via **Model Catalogue** (TTS tab → **Use**) or
 Eight preset voices, four male/female pairs:
 
 ```text
-expr-voice-2-m  expr-voice-2-f   (default: expr-voice-2-f)
-expr-voice-3-m  expr-voice-3-f
-expr-voice-4-m  expr-voice-4-f
-expr-voice-5-m  expr-voice-5-f
+expr-voice-2-m  Jasper    expr-voice-2-f  Bella   (default: expr-voice-2-f)
+expr-voice-3-m  Bruno     expr-voice-3-f  Luna
+expr-voice-4-m  Hugo      expr-voice-4-f  Rosie
+expr-voice-5-m  Leo       expr-voice-5-f  Kiki
 ```
+
+The app's main voice picker shows the names. Requests use the IDs.
 
 The app and the speech API refuse any other name with a message that lists
 these eight.

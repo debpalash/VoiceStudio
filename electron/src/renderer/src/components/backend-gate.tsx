@@ -601,7 +601,12 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                   : 'divide-y divide-border/50 overflow-hidden rounded-xl border border-border/50 bg-card/20 empty:hidden'
               }
             >
-              <DiagnosticConsent askUnanswered={welcome} />
+              <DiagnosticConsent
+                // Read again when installing starts: an answer given before it is done with.
+                key={installing ? 'installing' : 'asking'}
+                askUnanswered={welcome}
+                onlyUnanswered={installing}
+              />
               {setup && (
                 <SetupAnalyticsConsent
                   askUnanswered={welcome}

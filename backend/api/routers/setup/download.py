@@ -1265,8 +1265,10 @@ async def install_model(req: InstallModelRequest):
             # Reconcile after every successful local install so the new model
             # becomes usable without a restart or a second manual selection.
             try:
-                from services.performance_profiles import reconcile_active_profile
+                from services.performance_profiles import reconcile_active_profile, replace_starter_voice
 
+                if replace_starter_voice(req.repo_id):
+                    logger.info("main voice model replaced the starter voice")
                 activated = reconcile_active_profile()
                 if activated:
                     logger.info("model install activated performance profile: %s", activated)

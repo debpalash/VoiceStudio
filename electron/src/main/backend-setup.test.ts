@@ -345,12 +345,14 @@ it('drains partial output without crashing when a child output pipe closes', () 
   };
 
   internal.attachLineReader(stream as unknown as NodeJS.ReadableStream, 'out');
-  stream.emit('data', 'last useful line');
+  stream.emit('data', 'VOICESTUDIO_IMPORT=torch\nlast useful line');
   expect(() =>
     stream.emit('error', Object.assign(new Error('pipe closed'), { code: 'EPIPE' })),
   ).not.toThrow();
   expect(supervisor.status.logTail).toContain('last useful line');
   expect(supervisor.status.logTail).not.toContain('pipe closed');
+  // Setup shows these lines: a probe marker reads as words.
+  expect(supervisor.status.logTail).toContain('Checking torch');
 });
 
 it('uses the lightweight health contract for recurring liveness probes', async () => {

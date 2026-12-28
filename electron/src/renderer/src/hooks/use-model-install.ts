@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiJson, describeError } from '@/lib/api/client';
+import { askBeforeDownload } from '@/features/settings/model-license-contract';
 import { useModelInstallJobs, type ModelInstallJobsResponse } from '@/hooks/use-model-install-sync';
 import {
   ACTIVE_INSTALL_STAGES,
@@ -121,11 +122,13 @@ export function useModelInstall(repoId?: string, callbacks: ModelInstallCallback
   }, [active, failedAt, goneAfterPost, jobs.data, liveStage, repo, stale, watching]);
 
   const start = useCallback(
-    async (target?: string): Promise<'started' | 'joined' | null> => {
+    async (target?: string, licenceAsked = false): Promise<'started' | 'joined' | null> => {
       const next = target ?? repo;
       if (!next || busy) return null;
       const existing = list.find((item) => item.repo_id === next);
       const existingView = existing ? describeInstall(existing) : null;
+      const joining = existingView && ACTIVE_INSTALL_STAGES.has(existingView.stage);
+      if (!joining && !licenceAsked && !(await askBeforeDownload(client, [next]))) return null;
       if (target) setChosen(target);
       setOutcome(null);
       setGoneAfterPost(false);
@@ -133,14 +136,14 @@ export function useModelInstall(repoId?: string, callbacks: ModelInstallCallback
       cancelRequested.current = false;
       setStaleFailure(existing?.state === 'failed' ? (existing.failed_at ?? 0) : null);
       setWatching(true);
-      if (existingView && ACTIVE_INSTALL_STAGES.has(existingView.stage)) {
+      if (joining) {
         // Already downloading (started elsewhere): follow it, don't restart.
         seen.current = true;
         return 'joined';
       }
       setBusy(true);
       try {
-        await apiJson('/models/install', {
+        const answer = await apiJson<{ status?: string } | null>('/models/install', {
           method: 'POST',
           body: JSON.stringify({ repo_id: next }),
         });
@@ -153,7 +156,8 @@ export function useModelInstall(repoId?: string, callbacks: ModelInstallCallback
           !fresh.data.jobs.some((item) => item.repo_id === next)
         )
           setGoneAfterPost(true);
-        return 'started';
+        // Another window may have started it while the licence question was open.
+        return answer?.status === 'already_running' ? 'joined' : 'started';
       } catch (error) {
         setWatching(false);
         setStaleFailure(null);

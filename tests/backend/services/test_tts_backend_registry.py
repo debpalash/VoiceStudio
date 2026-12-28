@@ -214,6 +214,8 @@ def test_list_backends_shape(registry_sandbox):
         # Reference-length truth (#2281): seconds of a clone clip the engine
         # uses and how it picks them; None when not verified in-repo.
         "max_ref_seconds", "ref_strategy", "preset_voices", "default_voice",
+        # Names to show for preset ids that are not readable themselves.
+        "preset_voice_names",
         # True when services.sidecar_install can provision the engine in-app
         # (the Settings Install button keys off this).
         "one_click_install",

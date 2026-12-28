@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({
@@ -179,4 +179,36 @@ it('Retry persists a failed withdrawal instead of merely reading old consent', a
   expect(mock.save).toHaveBeenNthCalledWith(1, false);
   expect(mock.save).toHaveBeenNthCalledWith(2, false);
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+});
+
+it('later setup screens do not repeat an answered question', async () => {
+  mock.state = { ...mock.state, prompted: true, opted_in: false, available: true };
+  await setDiagnosticConsent(false);
+  const view = render(<DiagnosticConsent onlyUnanswered />);
+  await act(async () => {});
+  expect(screen.queryByRole('switch')).toBeNull();
+  view.unmount();
+  render(<DiagnosticConsent />);
+  expect(await screen.findByRole('switch')).toBeVisible();
+});
+
+it('a later screen opened while the answer is still saving hides it once saved', async () => {
+  mock.state = { ...mock.state, prompted: false, opted_in: false, available: true };
+  const welcome = render(<DiagnosticConsent />);
+  await screen.findByRole('switch');
+  welcome.unmount();
+  let saved: (() => void) | undefined;
+  mock.save.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        saved = () => resolve({ ...mock.state, prompted: true });
+      }),
+  );
+  const saving = setDiagnosticConsent(false);
+  render(<DiagnosticConsent onlyUnanswered />);
+  await act(async () => {});
+  mock.state = { ...mock.state, prompted: true };
+  saved!();
+  await act(async () => void (await saving));
+  expect(screen.queryByRole('switch')).toBeNull();
 });

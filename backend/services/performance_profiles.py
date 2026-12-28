@@ -600,6 +600,40 @@ def _activate_budgeted_profile(tier: str) -> dict:
     return activated
 
 
+_STARTER_PREF = "tts_starter_voice"
+_STARTER_ENGINE = "kittentts"
+_MAIN_MODEL = "k2-fsa/OmniVoice"
+
+
+def note_tts_selection(engine: str) -> None:
+    """Remember a small voice picked before the main model was there.
+
+    Setup offers it so nobody waits for the main download. Picked later, next
+    to an installed main model, it is a real choice and stays.
+    """
+    from api.routers.setup.models import KNOWN_MODELS, is_installed
+    from core import prefs
+
+    main = next((m for m in KNOWN_MODELS if m["repo_id"] == _MAIN_MODEL), None)
+    starter = engine == _STARTER_ENGINE and main is not None and not is_installed(main)
+    if starter or prefs.get(_STARTER_PREF):
+        prefs.set_(_STARTER_PREF, starter)
+
+
+def replace_starter_voice(repo_id: str) -> bool:
+    """Move from the starter voice to the main model once it has downloaded.
+
+    The tier plan alone would not: Fast and Balanced keep the small voice.
+    """
+    from core import prefs
+
+    if repo_id != _MAIN_MODEL or not prefs.get(_STARTER_PREF):
+        return False
+    prefs.set_(_STARTER_PREF, False)
+    # One step: an engine picked at this very moment is never overwritten.
+    return prefs.replace_if("tts_backend", _STARTER_ENGINE, "omnivoice")
+
+
 def reconcile_active_profile() -> dict[str, dict]:
     """Reapply a persisted profile after installs or an app restart.
 

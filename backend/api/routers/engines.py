@@ -1235,6 +1235,10 @@ def select_engine(req: SelectEngineRequest):
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
     prefs.set_(pref_key, req.backend_id)
+    if req.family == "tts":
+        from services.performance_profiles import note_tts_selection
+
+        note_tts_selection(req.backend_id)
     return {
         "family": req.family,
         # runner-agnostic on purpose: engine list display; generation routes map it with effective_engine_id().

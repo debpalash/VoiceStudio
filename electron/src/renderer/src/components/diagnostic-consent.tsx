@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BugIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SetupPrivacyRow } from './setup-privacy-row';
@@ -18,9 +19,19 @@ function choose(enabled: boolean): void {
   void setDiagnosticConsent(enabled).catch(() => {});
 }
 
-export function DiagnosticConsent({ askUnanswered = false }: { askUnanswered?: boolean } = {}) {
+export function DiagnosticConsent({
+  askUnanswered = false,
+  onlyUnanswered = false,
+}: {
+  askUnanswered?: boolean;
+  /** Later setup screens: nothing to see once answered. */ onlyUnanswered?: boolean;
+} = {}) {
   const { t } = useTranslation();
   const { status, loading, saving, error } = useDiagnostics();
+  // Answered before this screen; an answer given here stays on screen.
+  const [answered, setAnswered] = useState<boolean>();
+  // An answer still being saved counts once it is stored.
+  if (status && !saving && answered === undefined) setAnswered(status.prompted);
   if (!status && error)
     return (
       <section className="rounded-lg border border-border/60 bg-muted/20 p-3">
@@ -38,7 +49,7 @@ export function DiagnosticConsent({ askUnanswered = false }: { askUnanswered?: b
         </p>
       </section>
     );
-  if (!status) return null;
+  if (!status || (onlyUnanswered && answered && !error)) return null;
   const managed = Boolean(status.externally_managed && !getBridge()?.diagnostics);
   if (!status.prompted && !status.opted_in && (!status.available || managed)) return null;
   const pending =

@@ -90,3 +90,9 @@ def test_generate_rejects_an_unknown_preset(client, monkeypatch):
     assert res.status_code == 422
     assert "A1" in res.json()["detail"]
     assert fake.calls == []
+
+
+def test_kitten_voices_have_a_name_to_show():
+    entry = {e["id"]: e for e in _tts().list_backends()}["kittentts"]
+    assert set(entry["preset_voice_names"]) == set(entry["preset_voices"])
+    assert entry["preset_voice_names"][entry["default_voice"]] == "Bella"

@@ -93,6 +93,8 @@ export interface EngineBackend {
   supports_emotion?: boolean;
   /** Built-in voices a request may pick (`preset_voice`); empty or absent when the engine has none (#2938). */
   preset_voices?: string[];
+  /** Names to show for preset ids that are not readable themselves. */
+  preset_voice_names?: Record<string, string>;
   default_voice?: string | null;
   /** False: needs a reference clip, so Voice Design is unavailable. Null/absent: undeclared. */
   supports_voice_design?: boolean | null;

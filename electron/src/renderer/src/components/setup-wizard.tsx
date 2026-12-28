@@ -4,6 +4,7 @@ import { AnalyticsConsent } from './analytics-consent';
 import { AccountConsent } from './account-consent';
 import { DiagnosticConsent } from './diagnostic-consent';
 import { SetupRecovery } from './setup-recovery';
+import { StarterVoice } from './starter-voice';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +76,9 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
     enabled: step === 0,
     retry: false,
   });
+  // Keep the card, now saying it is ready, after it unlocked this step.
+  const starterShown = useRef(false);
+  if (step === 1 && status.data?.models_ready === false) starterShown.current = true;
   const canContinue =
     !enteringStudio &&
     (step === 0
@@ -173,7 +177,7 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
                 )}
                 {step === 0 && (
                   <>
-                    <DiagnosticConsent />
+                    <DiagnosticConsent onlyUnanswered />
                     <SystemPreflight />
                     <SetupMediaEngine />
                     {preflight.data?.checks?.some(
@@ -183,6 +187,9 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
                 )}
                 {step === 1 && (
                   <>
+                    {status.data && (!status.data.models_ready || starterShown.current) && (
+                      <StarterVoice />
+                    )}
                     <PerformanceModelPacks compact={!advanced} />
                     {advanced && (
                       <div className="space-y-4">

@@ -83,11 +83,13 @@ it('prioritizes required and curated models across families, with optional downl
       name: 'modelMaintenance.download',
     }),
   );
-  expect(mock.api).toHaveBeenCalledWith(
-    '/models/install',
-    expect.objectContaining({
-      body: JSON.stringify({ repo_id: 'required' }),
-    }),
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith(
+      '/models/install',
+      expect.objectContaining({
+        body: JSON.stringify({ repo_id: 'required' }),
+      }),
+    ),
   );
   await waitFor(() =>
     expect(invalidate).toHaveBeenCalledWith({
@@ -171,6 +173,33 @@ it('keeps distinct model names visible in the compact pack summary', async () =>
   expect(await screen.findByText(labels[0])).toBeVisible();
   expect(labels.slice(1).every((label) => screen.getByText(label))).toBe(true);
   expect(screen.getAllByText(/engineSidebar\.dictation/)).toHaveLength(2);
+});
+
+it('names the model when only one of the pack is left to install', async () => {
+  serveBalancedPack({ installed: false, freeGb: 40 });
+  const serve = mock.api.getMockImplementation()!;
+  const [first, second] = makeBalancedCatalogue(false);
+  let left = [first];
+  mock.api.mockImplementation((path: string) =>
+    path === '/models/install/status'
+      ? Promise.resolve({
+          jobs: left.map(({ repo_id }) => ({ repo_id, state: 'downloading', bytes_done: 1 })),
+        })
+      : serve(path),
+  );
+  const show = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PerformanceModelPacks compact />
+      </QueryClientProvider>,
+    );
+  const view = show();
+  expect(await screen.findByText(`${first.label} · `, { exact: false })).toBeInTheDocument();
+  expect(screen.queryByText(/models\.pack_installing/)).toBeNull();
+  view.unmount();
+  left = [first, second];
+  show();
+  expect(await screen.findByText(/models\.pack_installing/)).toBeInTheDocument();
 });
 
 it('lets an already installed pack be chosen even when the disk is nearly full', async () => {

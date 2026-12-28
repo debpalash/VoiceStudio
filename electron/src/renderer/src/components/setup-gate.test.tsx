@@ -34,6 +34,7 @@ vi.mock('@/features/settings/media-tools', () => ({
 vi.mock('@/features/settings/privacy-settings', () => ({
   PrivacySettings: () => <div>Privacy</div>,
 }));
+vi.mock('./starter-voice', () => ({ StarterVoice: () => <div>Starter voice</div> }));
 vi.mock('./analytics-consent', () => ({
   AnalyticsConsent: ({ onRequirementChange }: { onRequirementChange(value: boolean): void }) => {
     useEffect(() => onRequirementChange(true), [onRequirementChange]);
@@ -104,6 +105,7 @@ it('requires passing preflight and installed models before completion', async ()
   );
   fireEvent.click(screen.getByRole('button', { name: 'setup.continue_ok' }));
   await screen.findByText('Model packs');
+  expect(screen.getByText('Starter voice')).toBeVisible();
   expect(screen.queryByText('Models')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'dub.advanced' }));
   expect(screen.getByText('Models')).toBeInTheDocument();

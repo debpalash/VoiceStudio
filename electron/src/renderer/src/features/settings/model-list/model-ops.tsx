@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/features/clone/confirm-dialog';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
 import { useModelInstallJobs, type ModelInstallJob } from '@/hooks/use-model-install-sync';
 import type { CatalogueModel } from '../model-catalogue-query';
+import { askBeforeDownload } from '../model-license-contract';
 
 export interface LoadedModel {
   id: string;
@@ -120,7 +121,7 @@ export function useModelOps({
           method: 'POST',
           body: JSON.stringify({ repo_id: repo }),
         });
-      else await installRequest(repo);
+      else if (await askBeforeDownload(client, [repo])) await installRequest(repo);
       await refresh();
     });
   };
@@ -137,10 +138,10 @@ export function useModelOps({
       setCheckingAccess(null);
     }
   };
-  const residentFor = (model: CatalogueModel) =>
+  const residentFor = (model: CatalogueModel, entries = loaded.data?.models) =>
     !trackResidency
       ? undefined
-      : loaded.data?.models.find(
+      : entries?.find(
           (entry) =>
             entry.checkpoint === model.repo_id ||
             Boolean(model.dictation_id && entry.checkpoint === model.dictation_id),
@@ -153,16 +154,22 @@ export function useModelOps({
     if (result.success === false) throw new Error(result.reason || t('common.error'));
   };
   const unloadForRemoval = async (model: CatalogueModel) => {
-    const resident = residentFor(model);
+    // The licence question may have stayed open while the model was loaded. A
+    // failed check stops the removal instead of trusting the old answer.
+    const entries = trackResidency
+      ? (await loaded.refetch({ throwOnError: true })).data?.models
+      : undefined;
+    const resident = residentFor(model, entries);
     if (!resident) return;
     if (resident.unloadable) return unloadEntry(resident);
     // The co-loaded WhisperX entry is released with the owning TTS model.
-    const owner =
-      resident.id === 'asr' ? loaded.data?.models.find((entry) => entry.id === 'tts') : null;
+    const owner = resident.id === 'asr' ? entries?.find((entry) => entry.id === 'tts') : null;
     if (owner?.unloadable) await unloadEntry(owner);
   };
   const runDestructive = ({ kind, model }: DestructiveAction) =>
     run(model.repo_id, async () => {
+      // Before the old copy goes: a no must leave it in place.
+      if (kind === 'reinstall' && !(await askBeforeDownload(client, [model.repo_id]))) return;
       await unloadForRemoval(model);
       await apiJson(`/models/${modelPath(model.repo_id)}`, { method: 'DELETE' });
       if (kind === 'reinstall') await installRequest(model.repo_id);

@@ -3027,6 +3027,13 @@ class KittenTTSBackend(TTSBackend):
         "expr-voice-5-m", "expr-voice-5-f",
     ]
     DEFAULT_VOICE = "expr-voice-2-f"
+    # The model's own names for these ids (``voice_aliases`` in its config.json).
+    PRESET_VOICE_NAMES = {
+        "expr-voice-2-f": "Bella", "expr-voice-2-m": "Jasper",
+        "expr-voice-3-f": "Luna", "expr-voice-3-m": "Bruno",
+        "expr-voice-4-f": "Rosie", "expr-voice-4-m": "Hugo",
+        "expr-voice-5-f": "Kiki", "expr-voice-5-m": "Leo",
+    }
 
     def __init__(self):
         self._model = None
@@ -5100,6 +5107,7 @@ def list_backends(*, include_hidden: bool = False, only: str | None = None) -> l
           "supports_voice_design": Optional[bool],  # False = needs a reference clip;
                                                     #   None = undeclared (design allowed)
           "preset_voices":  list[str],              # built-in voice ids a request may pick (``voice``); [] = none
+          "preset_voice_names": dict[str, str],     # names to show for those ids; an id without one is shown as is
           "default_voice":  Optional[str],          # preset used when none is picked
           "max_ref_seconds": Optional[float],       # seconds of a clone clip the engine uses
           "ref_strategy": Optional[str],            # "best_window" | "head" | "full"; None = unverified
@@ -5259,6 +5267,7 @@ def list_backends(*, include_hidden: bool = False, only: str | None = None) -> l
             # engine really uses and how it picks it. None = not verified.
             "max_ref_seconds": getattr(cls, "max_ref_seconds", None),
             "preset_voices": preset_voices_of(cls),
+            "preset_voice_names": dict(getattr(cls, "PRESET_VOICE_NAMES", None) or {}),
             "default_voice": getattr(cls, "DEFAULT_VOICE", None) if preset_voices_of(cls) else None,
             "ref_strategy": getattr(cls, "ref_strategy", None),
             "install_hint": _INSTALL_HINTS.get(bid),
