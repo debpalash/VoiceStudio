@@ -44,6 +44,8 @@ def proxy(monkeypatch, tmp_path):
     for name in ("HF_ENDPOINT", "OMNIVOICE_HF_ENDPOINT_MODE", "http_proxy", "https_proxy",
                  "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "no_proxy"):
         monkeypatch.delenv(name, raising=False)
+    # CI runs the suite offline; these requests only reach the local proxy below.
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", False)
     monkeypatch.setattr(hub_proxy.urllib.request, "getproxies", lambda: {})
     monkeypatch.setattr(hub_proxy, "_active", False)
     monkeypatch.setattr(hub_proxy, "_installed", False)
