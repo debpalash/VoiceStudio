@@ -991,7 +991,7 @@ async def install_model(req: InstallModelRequest):
             _attempt = 0
             _segmented_disabled = False
             # Automatic mode only: the other Hugging Face address, then ModelScope.
-            from services import endpoint_race, modelscope_source
+            from services import endpoint_race, hub_proxy, modelscope_source
             _tried_hosts: set = set()
             _hub_error: "Exception | None" = None
             _modelscope_files: list = []
@@ -1088,6 +1088,8 @@ async def install_model(req: InstallModelRequest):
                         and req.repo_id == hub_repo
                         and _segmented_enabled()
                         and not _xet_active()
+                        # Its connections are direct; the plain downloader's are routed.
+                        and not hub_proxy.in_use()
                     ):
                         _kept_before = _kept_bytes.get(hub_repo, 0)
                         try:

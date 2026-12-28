@@ -112,6 +112,21 @@ export function refreshSystemProxy(
   return mine;
 }
 
+/**
+ * The proxy the system names for Hugging Face, for the backend to fall back to:
+ * Python cannot run PAC scripts. The backend checks it before use. Never throws.
+ */
+export async function modelDownloadProxy(timeoutMs = 2_500): Promise<string | undefined> {
+  const resolve = resolver;
+  if (!resolve) return undefined;
+  try {
+    const answer = await within(resolve('https://huggingface.co/'), timeoutMs);
+    return (answer && firstProxyUrl(answer)) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function findSystemProxy(
   urls: readonly string[],
   answers: (proxy: string) => Promise<boolean>,

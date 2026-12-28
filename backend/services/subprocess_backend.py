@@ -692,12 +692,14 @@ class SubprocessBackend(TTSBackend):
         # Hub clients in sidecars read HF_ENDPOINT at import time. Forward the
         # current download choice only to this child; setting it in the parent
         # would turn an automatic selection into a manual override.
-        from services import endpoint_race
+        from services import endpoint_race, hub_proxy
         from services.hf_auth import env_allows_token
 
         endpoint = endpoint_race.download_endpoint(gated=self.requires_hf_auth)
         if endpoint:
             env["HF_ENDPOINT"] = endpoint
+        hub_proxy.child_env(env)
+        self._spawn_hub_proxied = hub_proxy.in_use()
         self._apply_engine_env(env)
         spawn_offline = (
             self.asks_hub_when_loading
@@ -1035,9 +1037,10 @@ class SubprocessBackend(TTSBackend):
     def _retry_changed_download_endpoint(self, proc, reply: dict) -> bool:
         """Retire a child pinned to a failed automatic endpoint. Caller holds _lock."""
         from core.failure import is_hf_connectivity_error
-        from services import endpoint_race
+        from services import endpoint_race, hub_proxy
 
         previous = getattr(self, "_spawn_hf_endpoint", None)
+        proxied = getattr(self, "_spawn_hub_proxied", False)
         reason = str(reply.get("message") or "") + "\n" + str(reply.get("traceback") or "")
         if not previous or not is_hf_connectivity_error(reason) or endpoint_race.mode() != "auto":
             return False
@@ -1048,7 +1051,7 @@ class SubprocessBackend(TTSBackend):
         # this child still uses the failed one. Compare the actual child below.
         endpoint_race.reselect_after_failure(f"sidecar:{self.id}", reason)
         current = endpoint_race.download_endpoint(gated=self.requires_hf_auth) or endpoint_race.CANONICAL_ENDPOINT
-        if current.rstrip("/") == previous.rstrip("/"):
+        if current.rstrip("/") == previous.rstrip("/") and hub_proxy.in_use() == proxied:
             return False
         self._reap_unusable_process(proc)
         return True

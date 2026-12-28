@@ -204,6 +204,11 @@ from services.mlx_batch_broker import BrokerQueueFull  # noqa: E402
 
 _apply_hf_token_policy()
 
+# The same pick may have needed the computer's proxy (a PAC script, for example).
+from services.endpoint_race import restore_proxy as _restore_hub_proxy  # noqa: E402
+
+_restore_hub_proxy()
+
 # Importing it removes Electron's account-bridge capability from os.environ, so
 # engine and tool subprocesses never inherit it.
 importlib.import_module("services.cloud_account")
