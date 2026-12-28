@@ -7,7 +7,7 @@ export interface SfxStatus {
   engine_id: string;
   installed: boolean;
   available: boolean;
-  /** False on a host the model cannot run on (no NVIDIA GPU). */
+  /** False on a host the model cannot run on (neither an NVIDIA GPU nor a large enough Apple Silicon Mac). */
   supported: boolean;
   /** Why Generate is disabled, or null when it can run. */
   reason: string | null;

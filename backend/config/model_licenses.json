@@ -3001,6 +3001,49 @@
       }
     },
     {
+      "id": "mlx-community/MOSS-SoundEffect-v2.0-4bit",
+      "license": "apache-2.0",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "OpenMOSS-Team/MOSS-SoundEffect-v2.0; MLX conversion by mlx-community",
+      "source_url": "https://huggingface.co/mlx-community/MOSS-SoundEffect-v2.0-4bit",
+      "evidence_url": "https://huggingface.co/mlx-community/MOSS-SoundEffect-v2.0-4bit/blob/51d53e8b51bb5f7eff1ac28ca6faf8d14557dfcb/README.md",
+      "revision": "51d53e8b51bb5f7eff1ac28ca6faf8d14557dfcb",
+      "engines": [],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Licence identifier is the model card's metadata for this quantized conversion of OpenMOSS-Team/MOSS-SoundEffect-v2.0, not verified permission for this distribution. The repository bundles a Qwen3-1.7B text encoder and a DAC VAE; component terms and attribution text require review. Runtime: github.com/xocialize/moss-soundeffect-mlx (Apache-2.0) at 4e8e3e36d4d9c991d16a3e65a4b7099d406b9ed8.",
+      "runtime_revision": "51d53e8b51bb5f7eff1ac28ca6faf8d14557dfcb",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties"
+        ],
+        "identified_components": [
+          "DiT flow-matching weights",
+          "Qwen3-1.7B text encoder (base_model on the model card)",
+          "DAC VAE"
+        ]
+      }
+    },
+    {
       "id": "OpenMOSS-Team/MOSS-SoundEffect-v2.0",
       "license": "apache-2.0",
       "commercial_use": false,

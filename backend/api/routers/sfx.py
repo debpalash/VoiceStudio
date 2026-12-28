@@ -33,7 +33,6 @@ router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
 logger = logging.getLogger("omnivoice.sfx")
 
 ENGINE_ID = "moss-soundeffect"
-MODEL_REPO = "OpenMOSS-Team/MOSS-SoundEffect-v2.0"
 LICENSE = "Apache-2.0"
 
 
@@ -56,7 +55,7 @@ def _limits() -> dict:
 
 def _status() -> dict:
     """Install state plus a plain-language reason when generation is blocked."""
-    from engines.moss_sfx import SFX_WEIGHTS_BYTES, MossSfxBackend, host_support
+    from engines.moss_sfx import MODEL_REPO, SFX_WEIGHTS_BYTES, MossSfxBackend, host_support
 
     host_ok, host_reason = host_support()
     reason_code, reason = MossSfxBackend.availability()

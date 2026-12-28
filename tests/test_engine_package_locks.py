@@ -24,7 +24,7 @@ def _pins(text: str) -> "dict[str, str]":
 
 @pytest.mark.parametrize(("engine", "host", "flavour"), LISTS)
 def test_the_list_matches_what_the_engine_installs(engine, host, flavour):
-    spec = si.SPECS[engine]
+    spec = locks.spec_for(engine, host)
     path = locks.lock_path(engine, host, flavour)
     texts = [p.read_text(encoding="utf-8") for p in _parts(path)]
     for text in texts:
@@ -250,6 +250,7 @@ def test_source_packages_and_the_checkout_are_built_only_with_listed_tools(insta
     ("linux", "aarch64", False, "pockettts", None),
     ("darwin", "x86_64", False, "supertonic3", None),
     ("darwin", "arm64", False, "dots-tts", None),
+    ("darwin", "arm64", False, "moss-soundeffect", "mac-arm64-default.txt"),
 ])
 def test_each_host_gets_its_own_list(monkeypatch, tmp_path, platform, machine, cuda, engine, expected):
     monkeypatch.setattr(locks.sys, "platform", platform)

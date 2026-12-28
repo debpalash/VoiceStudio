@@ -127,7 +127,7 @@ reaction tags are separate from VoiceStudio's shared Generate markup.
 
 | Engine | Guide | Runs on | Enabled by |
 |---|---|---|---|
-| MOSS-SoundEffect v2.0 | [moss-soundeffect](moss-soundeffect.md) | CUDA (NVIDIA) only | Install button on Tools → Sound effects (desktop and web only; Apache-2.0) |
+| MOSS-SoundEffect v2.0 | [moss-soundeffect](moss-soundeffect.md) | CUDA (NVIDIA), or Apple Silicon with 16 GB of memory (MLX) | Install button on Tools → Sound effects (desktop and web only; Apache-2.0) |
 
 ### Reference clip length
 
