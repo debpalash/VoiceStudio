@@ -3,6 +3,7 @@ package com.voicestudio.mobile.local
 import com.voicestudio.mobile.network.ClientFailure
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.rules.TemporaryFolder
@@ -34,6 +35,17 @@ class PhoneDubTest {
     private suspend fun request(store: PhoneDubStore,chosen: List<DubTarget> = targets,consent: Boolean = true): PhoneDubRequest {
         val source=File(temporary.root,"source.wav").apply {writeText("fixture media")}
         return store.create(source,"Source clip",chosen,models,consent)
+    }
+    @Test fun languagesWithoutACodeCanBeDubbed()=runTest {
+        val root=generateSequence(File(System.getProperty("user.dir"))) {it.parentFile}.first {File(it,"electron/src/shared/languages.json").isFile}
+        val names=Json.decodeFromString<List<String>>(File(root,"electron/src/shared/languages.json").readText())-"Auto"
+        val name="Eastern Egyptian Bedawi Arabic"
+        assertTrue(name in names)
+        // The picker passes the name as the code when Android knows none.
+        assertTrue(runCatching {request(store(),listOf(DubTarget(name,name)))}.isFailure)
+        for(chunk in names.chunked(20)) assertEquals(chunk,request(store(),chunk.map {dubTarget(it,it)}).targets.map {it.name})
+        assertEquals(names.size,names.map {dubTarget(it,it).code.lowercase()}.distinct().size)
+        assertEquals(DubTarget("zh-CN","Mandarin Chinese"),dubTarget("zh-CN","Mandarin Chinese"))
     }
     private open class Engine: FakeLocalEngine() {
         var translated=0;var cloned=0;var transcribed=0

@@ -133,6 +133,7 @@ async function launch({ profile, backendPort, seed }) {
     });
   }
   let page;
+  const errors = [];
   try {
     page = await app.firstWindow();
     // A compositor may occlude the test window. Keep animation frames running
@@ -145,9 +146,20 @@ async function launch({ profile, backendPort, seed }) {
     });
     await page.bringToFront();
     await window.dispose();
+    page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      const text = message.text();
+      if (!ALLOWED_CONSOLE_ERRORS.some((pattern) => pattern.test(text))) {
+        errors.push(`console: ${text}`);
+      }
+    });
+    // The main-process guard predates the app; one reload also replays the first page's console.
+    await page.reload();
   } catch (error) {
+    // Left open, the app would keep the whole test run waiting until its time limit.
     await app.close().catch(() => {});
-    // The app died before showing a window: its own output is the only evidence of why.
+    // The app died before showing a usable window: its own output is the only evidence of why.
     let journal = '(none)';
     try {
       journal = readFileSync(join(profile, 'main-process-errors.json'), 'utf8');
@@ -159,17 +171,6 @@ async function launch({ profile, backendPort, seed }) {
       { cause: error },
     );
   }
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-  page.on('console', (message) => {
-    if (message.type() !== 'error') return;
-    const text = message.text();
-    if (!ALLOWED_CONSOLE_ERRORS.some((pattern) => pattern.test(text))) {
-      errors.push(`console: ${text}`);
-    }
-  });
-  // The main-process guard predates the app; one reload also replays the first page's console.
-  await page.reload();
   return { app, child, page, errors };
 }
 

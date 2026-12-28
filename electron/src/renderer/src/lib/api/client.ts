@@ -134,7 +134,7 @@ function detailToString(detail: unknown): string {
     detail &&
     typeof detail === "object" &&
     "code" in detail &&
-    detail.code === "dub_voice_missing"
+    (detail.code === "dub_voice_missing" || detail.code === "voice_missing")
   )
     return tr("dub.voice_deleted");
   if (

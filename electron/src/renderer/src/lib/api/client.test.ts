@@ -61,6 +61,15 @@ describe("errorFromResponse", () => {
     expect(translate).toHaveBeenCalledWith("engines.argosRuntimeUnavailable");
     expect(err.payload?.detail).toEqual(detail);
   });
+  it("says that the chosen voice was deleted, and what to do", async () => {
+    const translate = vi.spyOn(i18next, "t").mockReturnValue("Localized recovery guidance");
+    const detail = { code: "voice_missing", message: "English backend text" };
+    const err = await errorFromResponse(
+      new Response(JSON.stringify({ detail }), { status: 422 }),
+    );
+    expect(err.detail).toBe("Localized recovery guidance");
+    expect(translate).toHaveBeenCalledWith("dub.voice_deleted");
+  });
   it("localizes the unknown source language gate and retains diagnostics", async () => {
     const translate = vi
       .spyOn(i18next, "t")
