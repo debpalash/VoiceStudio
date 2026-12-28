@@ -2695,7 +2695,7 @@
     "drive_space": "{{free}} GiB tasuta · {{needed}} GiB vaja",
     "usage_stats": "Anonüümne kasutusstatistika",
     "welcome_title": "VoiceStudio",
-    "welcome_runtime": "Alustamiseks laadi alla kohalik käitus (mitu GB). Häälimudeleid saab lisada hiljem.",
+    "welcome_runtime": "Klooni hääli, dubleeri videoid ja dikteeri, kõik sinu enda arvutis. Alusta ühe allalaadimisega ja vali siis hääl.",
     "reports_summary": "Saada Supermetryle tehnilisi tõrkearuandeid.",
     "analytics_summary": "Jaga anonüümset kasutus- ja seadistusstatistikat.",
     "choose_to_continue": "Jätkamiseks tee jaotises „{{section}}“ valik.",

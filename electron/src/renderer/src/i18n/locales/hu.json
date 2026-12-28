@@ -2695,7 +2695,7 @@
     "drive_space": "{{free}} GiB ingyenes · {{needed}} GiB szükséges",
     "usage_stats": "Névtelen használati statisztikák",
     "welcome_title": "Üdvözlünk a VoiceStudio alkalmazásban!",
-    "welcome_runtime": "Töltsd le a helyi futtatókörnyezetet (several GB) a kezdéshez, később hozzáadhatsz hangmodelleket.",
+    "welcome_runtime": "Klónozz hangokat, szinkronizálj videókat és diktálj, mindezt a saját számítógépeden. Kezdd egy letöltéssel, aztán válassz hangot.",
     "reports_summary": "Műszaki hibajelentések küldése a Supermetrynek.",
     "analytics_summary": "Névtelen használati és beállítási statisztikák megosztása.",
     "choose_to_continue": "Válasszon egy lehetőséget a {{section}} alatt a folytatáshoz",

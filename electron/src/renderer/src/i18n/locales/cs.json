@@ -2735,7 +2735,7 @@
     "drive_space": "{{free}} GiB volný · {{needed}} GiB potřeba",
     "usage_stats": "Anonymní statistiky používání",
     "welcome_title": "Vítejte na VoiceStudio",
-    "welcome_runtime": "Stáhněte si lokální runtime (několik GB) a začněte. Hlasové modely můžete přidat později.",
+    "welcome_runtime": "Klonujte hlasy, dabujte videa a diktujte, vše na vlastním počítači. Začněte jedním stažením a pak si vyberte hlas.",
     "reports_summary": "Sdílet technická hlášení o selháních se službou Supermetry.",
     "analytics_summary": "Sdílet anonymní statistiky používání a nastavení.",
     "choose_to_continue": "Vyberte možnost pod {{section}} pro pokračování",

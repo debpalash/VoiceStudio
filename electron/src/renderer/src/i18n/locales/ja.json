@@ -2593,7 +2593,7 @@
     "drive_space": "空き {{free}} GiB · 必要 {{needed}} GiB",
     "usage_stats": "匿名の利用統計",
     "welcome_title": "VoiceStudio へようこそ",
-    "welcome_runtime": "まずローカルランタイム（数 GB）をダウンロードします。音声モデルは後から追加できます。",
+    "welcome_runtime": "音声クローン、動画の吹き替え、音声入力を、すべて自分のパソコンで。まず一度ダウンロードして、次に音声を選びましょう。",
     "reports_summary": "技術的なエラーのレポートを Supermetry と共有します。",
     "analytics_summary": "利用状況とセットアップの統計を匿名で共有します。",
     "choose_to_continue": "続行するには「{{section}}」で選択してください",

@@ -2695,7 +2695,7 @@
     "drive_space": "{{free}} GiB ilmainen · {{needed}} GiB tarvitaan",
     "usage_stats": "Anonyymit käyttötilastot",
     "welcome_title": "Tervetuloa VoiceStudio",
-    "welcome_runtime": "Lataa paikallinen runtime (useita GB) päästäksesi alkuun. Voit lisätä äänimalleja myöhemmin.",
+    "welcome_runtime": "Kloonaa ääniä, jälkiäänitä videoita ja sanele, kaikki omalla tietokoneellasi. Aloita yhdellä latauksella ja valitse sitten ääni.",
     "reports_summary": "Jaa tekniset virheraportit Supermetryn kanssa.",
     "analytics_summary": "Jaa anonyymejä käyttö- ja asennustilastoja.",
     "choose_to_continue": "Valitse vaihtoehto kohdasta {{section}} jatkaaksesi",

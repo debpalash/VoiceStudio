@@ -2593,7 +2593,7 @@
     "drive_space": "{{free}} GiB boş · {{needed}} GiB gerekli",
     "usage_stats": "Anonim kullanım istatistikleri",
     "welcome_title": "VoiceStudio’ya hoş geldiniz",
-    "welcome_runtime": "Başlamak için yerel çalışma ortamını (birkaç GB) indirin. Ses modellerini daha sonra ekleyebilirsiniz.",
+    "welcome_runtime": "Sesleri klonlayın, videolara dublaj yapın ve dikte edin; hepsi kendi bilgisayarınızda. Tek bir indirmeyle başlayın, ardından bir ses seçin.",
     "reports_summary": "Teknik hata raporlarını Supermetry ile paylaşın.",
     "analytics_summary": "Anonim kullanım ve kurulum istatistiklerini paylaşın.",
     "choose_to_continue": "Devam etmek için “{{section}}” bölümünden bir seçenek belirleyin",

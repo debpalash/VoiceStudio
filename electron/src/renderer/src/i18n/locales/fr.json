@@ -2613,7 +2613,7 @@
     "drive_space": "{{free}} Gio libres · {{needed}} Gio requis",
     "usage_stats": "Statistiques d’utilisation anonymes",
     "welcome_title": "Bienvenue dans VoiceStudio",
-    "welcome_runtime": "Téléchargez l’environnement d’exécution local (plusieurs Go) pour commencer. Vous pourrez ajouter des modèles vocaux ensuite.",
+    "welcome_runtime": "Clonez des voix, doublez des vidéos et dictez, le tout sur votre propre ordinateur. Commencez par un téléchargement, puis choisissez une voix.",
     "reports_summary": "Partager les rapports d’erreurs techniques avec Supermetry.",
     "analytics_summary": "Partager des statistiques anonymes sur l’utilisation et l’installation.",
     "choose_to_continue": "Choisissez une option dans « {{section}} » pour continuer",

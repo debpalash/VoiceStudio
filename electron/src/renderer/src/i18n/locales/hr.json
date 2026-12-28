@@ -2715,7 +2715,7 @@
     "drive_space": "{{free}} GiB besplatno · {{needed}} GiB potrebno",
     "usage_stats": "Anonimne statistike upotrebe",
     "welcome_title": "Dobro došli u VoiceStudio",
-    "welcome_runtime": "Preuzmite lokalno runtime (nekoliko GB) da biste započeli. Možete dodati glasovne modele kasnije.",
+    "welcome_runtime": "Klonirajte glasove, sinkronizirajte videozapise i diktirajte, sve na vlastitom računalu. Počnite jednim preuzimanjem, a zatim odaberite glas.",
     "reports_summary": "Šalji tehničke prijave kvarova servisu Supermetry.",
     "analytics_summary": "Dijeli anonimne statistike upotrebe i postavljanja.",
     "choose_to_continue": "Odaberite opciju pod {{section}} za nastavak",

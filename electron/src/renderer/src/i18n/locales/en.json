@@ -2695,7 +2695,7 @@
     "drive_space": "{{free}} GiB free · {{needed}} GiB needed",
     "usage_stats": "Anonymous usage statistics",
     "welcome_title": "Welcome to VoiceStudio",
-    "welcome_runtime": "Download the local runtime (several GB) to get started. You can add voice models later.",
+    "welcome_runtime": "Clone voices, dub videos and dictate, all on your own computer. Start with one download, then pick a voice.",
     "reports_summary": "Share technical failure reports with Supermetry.",
     "analytics_summary": "Share anonymous usage and setup statistics.",
     "choose_to_continue": "Choose an option under {{section}} to continue",

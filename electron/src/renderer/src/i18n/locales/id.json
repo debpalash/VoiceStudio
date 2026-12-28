@@ -2593,7 +2593,7 @@
     "drive_space": "{{free}} GiB tersedia · perlu {{needed}} GiB",
     "usage_stats": "Statistik penggunaan anonim",
     "welcome_title": "Selamat datang di VoiceStudio",
-    "welcome_runtime": "Unduh runtime lokal (beberapa GB) untuk memulai. Model suara dapat ditambahkan nanti.",
+    "welcome_runtime": "Kloning suara, sulih suara video, dan dikte, semuanya di komputer Anda sendiri. Mulai dengan satu unduhan, lalu pilih suara.",
     "reports_summary": "Bagikan laporan kegagalan teknis dengan Supermetry.",
     "analytics_summary": "Bagikan statistik penggunaan dan penyiapan secara anonim.",
     "choose_to_continue": "Pilih opsi di bagian {{section}} untuk melanjutkan",

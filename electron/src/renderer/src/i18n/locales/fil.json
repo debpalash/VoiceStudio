@@ -2695,7 +2695,7 @@
     "drive_space": "{{free}} GiB libre · {{needed}} GiB kailangan",
     "usage_stats": "Mga istatistika ng paggamit na walang pagkakakilanlan",
     "welcome_title": "Maligayang pagdating sa VoiceStudio",
-    "welcome_runtime": "I-download ang lokal na runtime (mga iba't ibang GB) upang magsimula. Maaari mong idagdag ang mga modelo ng boses sa ibang pagkakataon.",
+    "welcome_runtime": "Mag-clone ng boses, mag-dub ng video at magdikta, lahat sa sarili mong computer. Magsimula sa isang download, saka pumili ng boses.",
     "reports_summary": "Magpadala sa Supermetry ng mga teknikal na ulat tungkol sa mga pagkabigo.",
     "analytics_summary": "Magbahagi ng mga istatistika ng paggamit at pag-setup na walang pagkakakilanlan.",
     "choose_to_continue": "Pumili ng opsiyon sa {{section}} para magpatuloy.",

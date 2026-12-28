@@ -2633,7 +2633,7 @@
     "drive_space": "Wolne {{free}} GiB · wymagane {{needed}} GiB",
     "usage_stats": "Anonimowe statystyki użytkowania",
     "welcome_title": "Witamy w VoiceStudio",
-    "welcome_runtime": "Na początek pobierz lokalne środowisko uruchomieniowe (kilka GB). Modele głosu możesz dodać później.",
+    "welcome_runtime": "Klonuj głosy, dubbinguj filmy i dyktuj, wszystko na własnym komputerze. Zacznij od jednego pobrania, a potem wybierz głos.",
     "reports_summary": "Udostępniaj raporty o błędach technicznych usłudze Supermetry.",
     "analytics_summary": "Udostępniaj anonimowe statystyki użytkowania i konfiguracji.",
     "choose_to_continue": "Aby kontynuować, wybierz opcję w sekcji „{{section}}”",

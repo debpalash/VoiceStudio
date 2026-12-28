@@ -2695,7 +2695,7 @@
     "drive_space": "{{free}} GiB bure · {{needed}} GiB inahitajika",
     "usage_stats": "Takwimu za matumizi zisizokutambulisha",
     "welcome_title": "Kukaribisha kwa VoiceStudio",
-    "welcome_runtime": "Pakua runtime mitaa (katika GB) kuanza. Unaweza kuongeza sauti mifano baadaye.",
+    "welcome_runtime": "Nakili sauti, weka sauti kwenye video na uandike kwa kusema, yote kwenye kompyuta yako. Anza na upakuaji mmoja, kisha uchague sauti.",
     "reports_summary": "Tuma ripoti za kiufundi kuhusu hitilafu kwa Supermetry.",
     "analytics_summary": "Tuma takwimu za matumizi na usanidi zisizokutambulisha.",
     "choose_to_continue": "Chagua mojawapo ya machaguo katika sehemu ya {{section}} ili kuendelea.",

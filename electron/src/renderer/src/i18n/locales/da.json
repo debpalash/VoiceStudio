@@ -2695,7 +2695,7 @@
     "drive_space": "{{free}} GiB gratis · {{needed}} GiB nødvendigt",
     "usage_stats": "Anonym brugsstatistik",
     "welcome_title": "Velkommen til VoiceStudio",
-    "welcome_runtime": "Hent den lokale runtime (flere GB) for at komme i gang, du kan tilføje stemmemodeller senere.",
+    "welcome_runtime": "Klon stemmer, dub videoer og diktér, alt sammen på din egen computer. Start med én download, og vælg derefter en stemme.",
     "reports_summary": "Del tekniske fejlrapporter med Supermetry.",
     "analytics_summary": "Del anonym statistik om brug og opsætning.",
     "choose_to_continue": "Vælg en mulighed under {{section}} for at fortsætte",

@@ -2695,7 +2695,7 @@
     "drive_space": "{{free}} GiB bebas · {{needed}} GiB diperlukan",
     "usage_stats": "Statistik penggunaan tanpa nama",
     "welcome_title": "Selamat datang ke VoiceStudio",
-    "welcome_runtime": "Muat turun runtime setempat (berbilang GB) untuk mula. Anda boleh tambah model suara kemudian.",
+    "welcome_runtime": "Klon suara, alih suara video dan imlak, semuanya pada komputer anda sendiri. Mulakan dengan satu muat turun, kemudian pilih suara.",
     "reports_summary": "Kongsi laporan kegagalan teknikal dengan Supermetry.",
     "analytics_summary": "Kongsi statistik penggunaan dan persediaan tanpa nama.",
     "choose_to_continue": "Pilih pilihan di bawah {{section}} untuk teruskan",

@@ -2593,7 +2593,7 @@
     "drive_space": "{{free}} GiB frei · {{needed}} GiB benötigt",
     "usage_stats": "Anonyme Nutzungsstatistik",
     "welcome_title": "Willkommen bei VoiceStudio",
-    "welcome_runtime": "Lade zuerst die lokale Laufzeitumgebung herunter (mehrere GB). Sprachmodelle kannst du später hinzufügen.",
+    "welcome_runtime": "Stimmen klonen, Videos synchronisieren und diktieren, alles auf deinem eigenen Computer. Starte mit einem Download und wähle dann eine Stimme.",
     "reports_summary": "Technische Fehlerberichte mit Supermetry teilen.",
     "analytics_summary": "Anonyme Nutzungs- und Einrichtungsstatistiken teilen.",
     "choose_to_continue": "Wähle unter „{{section}}“ eine Option, um fortzufahren.",

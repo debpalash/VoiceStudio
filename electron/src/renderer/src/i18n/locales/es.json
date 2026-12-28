@@ -2613,7 +2613,7 @@
     "drive_space": "{{free}} GiB libres · {{needed}} GiB necesarios",
     "usage_stats": "Estadísticas de uso anónimas",
     "welcome_title": "Te damos la bienvenida a VoiceStudio",
-    "welcome_runtime": "Descarga el entorno de ejecución local (varios GB) para empezar. Puedes añadir modelos de voz más adelante.",
+    "welcome_runtime": "Clona voces, dobla vídeos y dicta, todo en tu propio ordenador. Empieza con una descarga y luego elige una voz.",
     "reports_summary": "Compartir informes de fallos técnicos con Supermetry.",
     "analytics_summary": "Compartir estadísticas anónimas de uso y configuración.",
     "choose_to_continue": "Elige una opción en «{{section}}» para continuar",
