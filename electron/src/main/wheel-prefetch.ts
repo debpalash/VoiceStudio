@@ -212,7 +212,9 @@ function pythonFit(filename: string, pythonMinor: number): number {
     if (abiTags!.includes(cp)) return 1000;
     return abiTags!.includes('abi3') ? 999 : 998;
   }
-  const stable = pythonTags!.map((tag) => Number(/^cp3(\d+)$/.exec(tag)?.[1] ?? 0));
+  const stable = pythonTags!
+    .map((tag) => Number(/^cp3(\d+)$/.exec(tag)?.[1] ?? 0))
+    .filter((minor) => minor <= pythonMinor);
   if (abiTags!.includes('abi3') && Math.max(...stable) > 0) return 100 + Math.max(...stable);
   return pythonTags!.includes(`py3${pythonMinor}`) ? 2 : 1;
 }
@@ -268,6 +270,8 @@ export function chooseWheel(
   const level = (wheel: LockedWheel) =>
     platform(wheel) === 'any' ? 0 : (macFit(wheel.filename, macVersion!) ?? -1);
   if (byLevel) left = left.filter((wheel) => level(wheel) >= 0);
+  // Before ranking: the best Python tag may be on a level this computer cannot run.
+  else if (new Set(left.map(platform)).size > 1) return null;
   if (!left.length) return null;
   left = best(left, (wheel) => pythonFit(wheel.filename, host.pythonMinor));
   if (byLevel) left = best(left, level);

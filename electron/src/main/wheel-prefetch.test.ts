@@ -224,6 +224,26 @@ describe('locked wheel planning (#3411)', () => {
     expect(pick(mac, ...builds)).toBe(builds[2]);
   });
 
+  it('ignores Python tags newer than the interpreter', () => {
+    const closest = 'x-1-cp310-abi3-macosx_11_0_arm64.whl';
+    expect(pick({ macVersion: '15.0' }, 'x-1-cp39.cp312-abi3-macosx_11_0_arm64.whl', closest)).toBe(
+      closest,
+    );
+  });
+
+  it('leaves unknown platform levels to uv even when one Python tag fits better', () => {
+    expect(
+      pick(
+        { platform: 'linux', arch: 'x64' },
+        'x-1-cp311-cp311-manylinux_2_34_x86_64.whl',
+        'x-1-cp310-abi3-manylinux_2_17_x86_64.whl',
+      ),
+    ).toBeUndefined();
+    expect(
+      pick({}, 'x-1-cp311-cp311-macosx_26_0_arm64.whl', 'x-1-cp310-abi3-macosx_11_0_arm64.whl'),
+    ).toBeUndefined();
+  });
+
   it('leaves two Linux C library levels to uv', () => {
     expect(
       pick(
