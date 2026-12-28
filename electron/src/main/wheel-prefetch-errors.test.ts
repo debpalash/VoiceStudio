@@ -415,6 +415,7 @@ it('trusts the certificates of this computer when the issuer is unknown', async 
 it.each([
   ['the certificate is wrong in another way', {}, 'CERT_HAS_EXPIRED', ['company']],
   ['the user turned system certificates off', { UV_SYSTEM_CERTS: '0' }, undefined, ['company']],
+  ['the user turned it off by its older name', { UV_NATIVE_TLS: 'false' }, undefined, ['company']],
   ['the computer does not know the issuer either', {}, undefined, ['other']],
   ['the computer has no certificates of its own', {}, undefined, undefined],
 ])('still refuses the server when %s', async (_reason, env, code, certificates) => {

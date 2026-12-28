@@ -376,7 +376,7 @@ function computerCertificates(): string[] | undefined {
 /**
  * HTTPS range requests through the same proxy settings uv receives. Like uv
  * (`withSystemCertificates`), a server with an unknown issuer is asked once more
- * trusting what this computer trusts, unless the user set `UV_SYSTEM_CERTS` off.
+ * trusting what this computer trusts, unless the user turned that off for uv.
  */
 export function httpsRangeTransport(
   env: NodeJS.ProcessEnv,
@@ -385,7 +385,9 @@ export function httpsRangeTransport(
 ): { transport: RangeTransport; probeSize: SizeProbe; close: () => void } {
   const agent = new ProxyAgent({ getProxyForUrl: (target) => setupProxyForUrl(target, env) });
   let ca: string[] | undefined;
-  let looked = /^(?:0|false|no|off)$/i.test(env.UV_SYSTEM_CERTS ?? '');
+  let looked = /^(?:0|false|no|off)$/i.test(
+    env.UV_SYSTEM_CERTS ?? env.UV_NATIVE_TLS ?? '',
+  );
   const ranged = async (...call: Parameters<typeof rangedOnce>): ReturnType<typeof rangedOnce> => {
     const before = ca;
     try {
