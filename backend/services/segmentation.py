@@ -190,14 +190,25 @@ _CJK_BREAK = re.compile(
 )
 
 
+# Thai, Lao, Burmese and Khmer write no space between words but one between
+# phrases, so a space their text really has is kept.
+_PHRASE_SPACED = "[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff]"
+# A space between two phrases stays on the second one; every other space goes.
+_WORD_BREAK = re.compile(rf"(?<={_PHRASE_SPACED})(?= {_PHRASE_SPACED})|(?<!{_PHRASE_SPACED}) | (?!{_PHRASE_SPACED})")
+
+
 def _join_text(parts: Iterable[object]) -> str:
-    """Join word or segment texts, with a space only where the script uses one."""
+    """Join word or segment texts, with a space only where the script uses one.
+
+    A part starting with a space (:func:`_spread_words`) had one before it.
+    """
     out = ""
     for part in parts:
         piece = _clean(str(part or ""))
         if not piece:
             continue
-        if out and not (_UNSPACED.match(out[-1]) and _UNSPACED.match(piece[0])):
+        phrase = str(part)[0] == " " and re.match(_PHRASE_SPACED, piece)
+        if out and (phrase or not (_UNSPACED.match(out[-1]) and _UNSPACED.match(piece[0]))):
             out += " "
         out += piece
     return out
@@ -245,7 +256,7 @@ def _spread_words(text: str, s: float, e: float) -> List[Word]:
     text = _clean(text)
     if not text or e <= s:
         return []
-    tokens = [piece for word in text.split(" ") for piece in _CJK_BREAK.split(word)]
+    tokens = [piece for word in _WORD_BREAK.split(text) for piece in _CJK_BREAK.split(word)]
     dur = (e - s) / max(len(tokens), 1)
     return [Word(start=s + k * dur, end=s + (k + 1) * dur, text=tok)
             for k, tok in enumerate(tokens)]

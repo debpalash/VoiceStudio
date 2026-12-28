@@ -514,7 +514,8 @@ def test_spreading_a_text_over_time_keeps_it_unchanged(text):
 
 def test_spaced_scripts_keep_one_piece_per_word():
     for text in ("The weather is nice.", "나는 집에 갔다.", "สวัสดีครับ วันนี้"):
-        assert [w.text for w in segmentation._spread_words(text, 0.0, 4.0)] == text.split()
+        words = segmentation._spread_words(text, 0.0, 4.0)
+        assert [w.text.strip() for w in words] == text.split()
 
 
 @pytest.mark.parametrize("text", [_ZH, _JA])
@@ -531,3 +532,14 @@ def test_sentence_ends_with_closing_brackets_and_double_danda(word):
 
 def test_the_full_width_comma_is_a_pause():
     assert segmentation._CLAUSE_END.search("早饭，")
+
+
+def test_phrase_spaces_survive_without_word_timings():
+    """Thai, Lao, Burmese and Khmer put a space between phrases, not words.
+    Without word timings the dub text lost those spaces and ran together."""
+    for text in ("สวัสดีครับ วันนี้อากาศดีมาก", "ສະບາຍດີ ມື້ນີ້", "မင်္ဂလာပါ ဒီနေ့", "សួស្តី ថ្ងៃនេះ"):
+        result = {"chunks": [{"text": text, "timestamp": (0.0, 4.0)}]}
+        assert " ".join(s["text"] for s in segment_transcript(result, 4.0)) == text
+    # Spaces a recognizer adds inside Chinese or Japanese are still dropped.
+    result = {"chunks": [{"text": "今日は 天気が", "timestamp": (0.0, 4.0)}]}
+    assert segment_transcript(result, 4.0)[0]["text"] == "今日は天気が"
