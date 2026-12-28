@@ -17,6 +17,9 @@ model needs one acceptance. Accepting confirms that you have the rights the
 model's licence requires for your use, for example non-commercial use only or a
 separate licence from the rights holder for commercial use.
 
+- Installing a **model pack**, also during first-run setup, asks for the licences
+  it needs first and downloads only after you accept. Closing the question
+  downloads nothing. A single model can still be downloaded without accepting.
 - Until accepted, the model card shows **Accept licence to use**. Click it,
   or focus it and press Enter or Space, to open the full terms and confirmation
   dialog for the model and its required dependencies. Every feature that would
