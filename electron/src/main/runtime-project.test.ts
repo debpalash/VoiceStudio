@@ -2360,6 +2360,74 @@ describe('multi-connection download of large locked wheels (#3411)', () => {
     expect(await runtimeReady(bundle, project)).toBe(true);
   });
 
+  it('fetches a smaller wheel itself once uv lost its connection', async () => {
+    forcePlatform('win32');
+    vi.spyOn(process, 'arch', 'get').mockReturnValue('x64');
+    const small = Buffer.alloc(5 * 1024 ** 2, 3);
+    vi.mocked(httpsRangeTransport).mockReturnValue({
+      transport: async (_url, start, end) =>
+        (async function* () {
+          yield small.subarray(start, end + 1);
+        })(),
+      probeSize: async () => small.length,
+      close: () => undefined,
+    });
+    const { bundle, project } = await fixture();
+    const lock = LOCK.replace(digest, createHash('sha256').update(small).digest('hex'));
+    await writeFile(join(bundle, 'uv.lock'), lock);
+    const seen: string[] = [];
+    const run = vi.fn(async (_command: string, args: string[]) => {
+      if (args[0] === '-v') return DRY_RUN;
+      if (args[0] !== 'sync') return undefined;
+      const now = await readFile(join(project, 'uv.lock'), 'utf8');
+      seen.push(now);
+      // What uv 0.11 prints; it starts over and is cut at the same place again.
+      if (!now.includes('file://'))
+        throw Object.assign(new Error('Runtime setup exited with code 1'), {
+          stderr:
+            '  x Failed to download `torch==2.8.0+cu128`\n  |-> error decoding response body\n' +
+            '  |-> error reading a body from connection\n  `-> end of file before message length reached',
+        });
+      await interpreter(project);
+      return undefined;
+    });
+    await installRuntime(
+      bundle,
+      project,
+      'uv',
+      run,
+      new AbortController().signal,
+      undefined,
+      'global',
+    );
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).toBe(lock);
+    expect(seen[1]).toContain('url = "file://');
+    expect(await readFile(join(project, 'uv.lock'), 'utf8')).toBe(lock);
+    expect(await runtimeReady(bundle, project)).toBe(true);
+  }, 30_000);
+
+  it('leaves everything to uv when the prefetch itself breaks', async () => {
+    forcePlatform('win32');
+    vi.spyOn(process, 'arch', 'get').mockReturnValue('x64');
+    vi.mocked(httpsRangeTransport).mockImplementation(() => {
+      throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' });
+    });
+    const { bundle, project } = await fixture();
+    await writeFile(join(bundle, 'uv.lock'), LOCK);
+    const seen: string[] = [];
+    const run = vi.fn(async (_command: string, args: string[]) => {
+      if (args[0] === '-v') return DRY_RUN;
+      if (args[0] !== 'sync') return undefined;
+      seen.push(await readFile(join(project, 'uv.lock'), 'utf8'));
+      await interpreter(project);
+      return undefined;
+    });
+    const signal = new AbortController().signal;
+    await installRuntime(bundle, project, 'uv', run, signal, undefined, 'global');
+    expect(seen).toEqual([LOCK]);
+  });
+
   it('can be turned off with OMNIVOICE_SETUP_CONNECTIONS=1', async () => {
     vi.stubEnv('OMNIVOICE_SETUP_CONNECTIONS', '1');
     const { seen, planning } = await install();
