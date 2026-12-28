@@ -45,7 +45,7 @@ import kotlin.math.min
 
 /** Human contributors and portraits mirror Electron's bundled contributor snapshot. */
 object HomeContributors {
-    val logins = listOf("debpalash", "velixio", "kevin9327", "jaketame", "psiberfunk", "rudycelekli", "paoloantinori", "Chang-Jin-Lee", "swadhinbiswas", "BichengWang", "nirmalchatur", "Shivendra-Coherent", "marreiradigital", "nvtoan0201-swe")
+    val logins = listOf("debpalash", "velixio", "DeryFerd", "kevin9327", "rudycelekli", "dutch2005", "paoloantinori", "mehdic", "jaketame", "psiberfunk", "ShuaixinHuang", "Roshan-w", "swadhinbiswas", "RerankerGuo", "swax", "Chang-Jin-Lee", "isnaenihidayat", "kellerkind84", "BichengWang", "felixpy", "adrianchen91", "EriconYu", "davidsiguenza", "nirmalchatur", "Gaazi", "Shivendra-Coherent", "sidmax7", "meosbrand", "nikhilxbuild", "alvig060121-afk", "hkarmoush", "bultodepapas", "marreiradigital", "mertkayacs", "mvanhorn", "nvtoan0201-swe", "XiaoPuOuO")
     val coreMaintainers = setOf("debpalash", "velixio")
     const val REPOSITORY = "https://github.com/debpalash/VoiceStudio"
     fun rows(items: List<String>): List<List<String>> {

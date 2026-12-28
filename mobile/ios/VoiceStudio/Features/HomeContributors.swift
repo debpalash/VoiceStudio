@@ -5,7 +5,7 @@ import VoiceStudioKit
 /// `electron/src/renderer/src/features/home/home-contributors-data.ts`.
 /// Avatars and profile metadata are bundled: nothing is fetched at runtime.
 enum HomeContributors {
-    static let logins = ["debpalash", "velixio", "kevin9327", "jaketame", "psiberfunk", "rudycelekli", "paoloantinori", "Chang-Jin-Lee", "swadhinbiswas", "BichengWang", "nirmalchatur", "Shivendra-Coherent", "marreiradigital", "nvtoan0201-swe"]
+    static let logins = ["debpalash", "velixio", "DeryFerd", "kevin9327", "rudycelekli", "dutch2005", "paoloantinori", "mehdic", "jaketame", "psiberfunk", "ShuaixinHuang", "Roshan-w", "swadhinbiswas", "RerankerGuo", "swax", "Chang-Jin-Lee", "isnaenihidayat", "kellerkind84", "BichengWang", "felixpy", "adrianchen91", "EriconYu", "davidsiguenza", "nirmalchatur", "Gaazi", "Shivendra-Coherent", "sidmax7", "meosbrand", "nikhilxbuild", "alvig060121-afk", "hkarmoush", "bultodepapas", "marreiradigital", "mertkayacs", "mvanhorn", "nvtoan0201-swe", "XiaoPuOuO"]
     static let coreMaintainers: Set<String> = ["debpalash", "velixio"]
     static let repository = URL(string: "https://github.com/debpalash/VoiceStudio")!
     static func profile(_ login: String) -> URL { URL(string: "https://github.com/" + login)! }
