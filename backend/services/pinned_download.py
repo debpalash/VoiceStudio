@@ -49,6 +49,26 @@ def github_mirrors(url: str) -> tuple[str, ...]:
     return (_GITHUB_PROXY + url,) if url.startswith("https://github.com/") else ()
 
 
+def unfinished_path(folder: str | os.PathLike, sha256: str, suffix: str = "") -> Path:
+    """Where :func:`unfinished_file` keeps what a failed download fetched."""
+    return Path(folder) / f"{_UNFINISHED}{sha256[:16]}{suffix}"
+
+
+def unfinished_bytes(folder: str | os.PathLike, sha256: str) -> int:
+    """How much of the file :func:`unfinished_file` would go on from is there."""
+    from filelock import FileLock, Timeout
+
+    path = unfinished_path(folder, sha256)
+    try:
+        if not path.is_file():
+            return 0
+        with FileLock(path.with_name(f"{path.name}.lock"), timeout=0):
+            return path.stat().st_size
+    except (OSError, Timeout):
+        # Unreadable, or another running copy writes there: we start a file of our own.
+        return 0
+
+
 @contextmanager
 def unfinished_file(folder: str | os.PathLike, sha256: str, size: int, suffix: str = "") -> Iterator[Path]:
     """Where to download the file with this hash, so a later try can go on.
@@ -63,7 +83,7 @@ def unfinished_file(folder: str | os.PathLike, sha256: str, size: int, suffix: s
     folder = Path(folder)
     name = f"{_UNFINISHED}{sha256[:16]}"
     _sweep_other_versions(folder, name)
-    path, lock = folder / f"{name}{suffix}", FileLock(folder / f"{name}.lock")
+    path, lock = unfinished_path(folder, sha256, suffix), FileLock(folder / f"{name}.lock")
     try:
         lock.acquire(timeout=0)
     except Timeout:

@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { apiJson } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
 import { useSettingsAction } from './use-settings-action';
@@ -71,23 +72,27 @@ export function VideoExportSettings() {
             : t('videoExport.encoder_note')
         }
       >
-        <Select
-          items={encoderItems}
-          value={state?.encoder ?? 'software'}
-          onValueChange={(value) => save({ encoder: value as VideoExportState['encoder'] })}
-          disabled={!state || action.busy}
-        >
-          <SelectTrigger aria-labelledby="video-encoder-label" className="min-w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent align="end">
-            {encoderItems.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {state ? (
+          <Select
+            items={encoderItems}
+            value={state.encoder}
+            onValueChange={(value) => save({ encoder: value as VideoExportState['encoder'] })}
+            disabled={action.busy}
+          >
+            <SelectTrigger aria-labelledby="video-encoder-label" className="min-w-52">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {encoderItems.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          query.isPending && <Spinner aria-label={t('common.loading')} />
+        )}
       </SettingsRow>
       <SettingsRow
         id="video-max-resolution-label"
@@ -95,23 +100,27 @@ export function VideoExportSettings() {
         descriptionOnDemand
         description={t('videoExport.max_resolution_note')}
       >
-        <Select
-          items={resolutionItems}
-          value={state?.max_resolution ?? 'original'}
-          onValueChange={(value) => save({ max_resolution: value as string })}
-          disabled={!state || action.busy}
-        >
-          <SelectTrigger aria-labelledby="video-max-resolution-label" className="min-w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent align="end">
-            {resolutionItems.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {state ? (
+          <Select
+            items={resolutionItems}
+            value={state.max_resolution}
+            onValueChange={(value) => save({ max_resolution: value as string })}
+            disabled={action.busy}
+          >
+            <SelectTrigger aria-labelledby="video-max-resolution-label" className="min-w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {resolutionItems.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          query.isPending && <Spinner aria-label={t('common.loading')} />
+        )}
       </SettingsRow>
       {(action.error || query.isError) && (
         <p role="alert" className="p-4 text-sm text-destructive">

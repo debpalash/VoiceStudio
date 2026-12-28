@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api/client';
 
 it('saves MCP access for each share independently of the startup choices', async () => {
   renderSettings({ tailscale: { installed: true, running: true } });
-  const lan = screen.getByRole('switch', { name: 'sharing.offer_mcp_lan' });
+  const lan = await screen.findByRole('switch', { name: 'sharing.offer_mcp_lan' });
   const tailscale = await screen.findByRole('switch', { name: 'sharing.offer_mcp_tailscale' });
   await waitFor(() => expect(lan).toBeChecked());
   expect(tailscale).not.toBeChecked();
@@ -55,7 +55,7 @@ it('refreshes MCP access when Serve starts and stops with a manually allowed hos
 
 it('keeps a newer Serve refresh when a delayed LAN MCP save arrives', async () => {
   renderSettings({ tailscale: { installed: true, running: true }, manualTailnetHost: true });
-  const lan = screen.getByRole('switch', { name: 'sharing.offer_mcp_lan' });
+  const lan = await screen.findByRole('switch', { name: 'sharing.offer_mcp_lan' });
   const tailscale = await screen.findByRole('switch', { name: 'sharing.offer_mcp_tailscale' });
   await waitFor(() => expect(lan).toBeChecked());
   expect(tailscale).not.toBeChecked();

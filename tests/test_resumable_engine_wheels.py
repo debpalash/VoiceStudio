@@ -23,6 +23,14 @@ import pytest
 CUT = 1_500_000
 
 
+@pytest.fixture(autouse=True)
+def _roomy_disk(monkeypatch):
+    """The free space of the machine running the tests must not decide them."""
+    from services import sidecar_install
+
+    monkeypatch.setattr(sidecar_install, "disk_free_bytes", lambda _path: 10**12)
+
+
 @pytest.fixture
 def si(monkeypatch, tmp_path):
     module = importlib.import_module("services.sidecar_install")
@@ -404,3 +412,144 @@ def test_a_full_disk_ends_the_install_without_trying_other_sources(si, monkeypat
     si.managed_checkout(spec).mkdir(parents=True)
     with pytest.raises(si._StepError, match="no space left"):
         si._install_deps(spec, si._new_job("supertonic3"))
+
+
+_GIB = 1024 ** 3
+
+
+def _planned(si, monkeypatch, runs):
+    """``_install_with_fetched_wheels`` after a drop; *runs* gives each uv run's (exit, output)."""
+    calls = []
+
+    def run(job, argv, *, stall_watch=None, **_kwargs):
+        calls.append(argv)
+        rc, line = runs[len(calls) - 1]
+        job["_last_run_output"] = [line]
+        job["_last_run_pending"] = {}
+        if "--dry-run" in argv:
+            stall_watch.observe(" + torch==2.0")
+        return rc
+
+    monkeypatch.setattr(si, "_run_logged", run)
+    monkeypatch.setattr(si, "_python_version", lambda _py: (3, 11))
+    job = si._new_job("fake-side")
+    job["_last_run_output"] = ["error decoding response body"]
+    job["_last_run_pending"] = {"torch": "2GiB"}
+    return job, calls, lambda: si._install_with_fetched_wheels(job, ["uv", "--python", "py"], {})
+
+
+@pytest.mark.parametrize("left, have", [("ready", 4 * _GIB), ("part", 3 * _GIB), ("none", 0)])
+def test_space_is_asked_only_for_what_is_still_to_be_written(si, monkeypatch, tmp_path, left, have):
+    rw = importlib.import_module("services.resumable_wheels")
+    wheel = rw.Wheel("https://a.test/t.whl", "t.whl", "1" * 64, 4 * _GIB)
+    folder = tmp_path / "engines" / "fake-side" / ".fetched-wheels"
+    key = wheel.sha256[:16]
+    path = {"ready": folder / key / "t.whl",
+            "part": folder / ".parts" / key / f".unfinished-{key}"}.get(left)
+    if path:
+        path.parent.mkdir(parents=True)
+        with open(path, "wb") as f:
+            f.truncate(have)  # sparse: the size without the bytes
+    assert rw.bytes_on_disk(wheel, folder) == have
+    monkeypatch.setattr(rw, "find_wheel", lambda *_a: wheel)
+    free = [2 * wheel.size + _GIB - have]
+    monkeypatch.setattr(si, "disk_free_bytes", lambda _p: free[0])
+    for short, asked in ((0, True), (1, False)):
+        fetched = []
+        monkeypatch.setattr(rw, "fetch", lambda *_a: fetched.append(1) or tmp_path)
+        free[0] -= short
+        _job, _calls, install = _planned(si, monkeypatch, [(0, ""), (0, "")])
+        install()
+        assert bool(fetched) is asked
+
+
+def test_bytes_another_running_copy_is_writing_are_not_counted(tmp_path):
+    from filelock import FileLock
+
+    rw = importlib.import_module("services.resumable_wheels")
+    wheel = rw.Wheel("https://a.test/t.whl", "t.whl", "1" * 64, 100)
+    parts = tmp_path / ".parts" / wheel.sha256[:16]
+    parts.mkdir(parents=True)
+    part = rw.pinned_download.unfinished_path(parts, wheel.sha256)
+    part.write_bytes(b"x" * 60)
+    with FileLock(parts / f"{part.name}.lock"):
+        assert rw.bytes_on_disk(wheel, tmp_path) == 0
+    assert rw.bytes_on_disk(wheel, tmp_path) == 60
+
+
+def test_an_unreadable_partial_file_counts_as_nothing(monkeypatch, tmp_path):
+    rw = importlib.import_module("services.resumable_wheels")
+
+    def denied(*_args, **_kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(type(tmp_path), "is_file", denied)
+    assert rw.pinned_download.unfinished_bytes(tmp_path, "1" * 64) == 0
+
+
+def test_a_damaged_finished_file_is_removed_before_it_is_fetched_again(monkeypatch, tmp_path):
+    rw = importlib.import_module("services.resumable_wheels")
+    wheel = rw.Wheel("https://a.test/a.whl", "a.whl", hashlib.sha256(b"good").hexdigest(), 4)
+    ready = tmp_path / wheel.sha256[:16] / "a.whl"
+    ready.parent.mkdir()
+    ready.write_bytes(b"bad!")
+
+    def download(_url, dest, *_args, **_kwargs):
+        assert not ready.exists()  # its space counts as free
+        with open(dest, "wb") as f:
+            f.write(b"good")
+
+    monkeypatch.setattr(rw.pinned_download, "download", download)
+    rw.fetch(wheel, tmp_path, lambda: None, lambda _share: None)
+    assert ready.read_bytes() == b"good"
+
+
+FULL = "error: failed to write to file: No space left on device (os error 28)"
+
+
+@pytest.mark.parametrize("runs", [
+    [(2, FULL)],  # planning the fetch
+    [(0, ""), (2, FULL)],  # installing with the fetched file
+    [(0, ""), (1, "error decoding response body: No space left on device")],
+], ids=["dry-run", "install", "install-that-also-looks-like-the-network"])
+def test_a_disk_that_fills_up_during_the_fetch_path_is_reported(si, monkeypatch, tmp_path, runs):
+    rw = importlib.import_module("services.resumable_wheels")
+    monkeypatch.setattr(rw, "find_wheel", lambda *_a: rw.Wheel("https://a.test/t.whl", "t.whl", "1" * 64, 9))
+    monkeypatch.setattr(rw, "fetch", lambda *_a: tmp_path)
+    monkeypatch.setattr(si, "disk_free_bytes", lambda _p: 10**12)
+    _job, calls, install = _planned(si, monkeypatch, runs)
+    with pytest.raises(si._DiskFull, match="no space left"):
+        install()
+    assert len(calls) == len(runs)
+
+
+@pytest.mark.parametrize("name", ["first-run", "checked-list"])
+def test_a_full_disk_is_not_taken_for_an_unreachable_server(si, monkeypatch, name):
+    spec = si.get_spec("supertonic3")
+    locks = importlib.import_module("services.engine_package_locks")
+    runs = []
+
+    def run(job, argv, **_kwargs):
+        runs.append(argv)
+        # The first failure is the network in "checked-list", the disk otherwise.
+        first = len(runs) <= 2 and name == "checked-list"
+        job["_last_run_output"] = ["error sending request" if first else
+                                   f"error sending request\n{FULL}"]
+        return 1
+
+    monkeypatch.setattr(si, "_run_logged", run)
+    monkeypatch.setattr(si, "_locate_uv", lambda: "uv")
+    for key in si._UV_INDEX_ENV_VARS + ("UV_OFFLINE",):
+        monkeypatch.delenv(key, raising=False)
+    if name == "first-run":
+        monkeypatch.setattr(si, "_install_locked_packages", lambda *_a: pytest.fail("switched source"))
+    else:
+        monkeypatch.setattr(locks, "mirror_install_steps", lambda *_a: [["a"], ["b"]])
+        monkeypatch.setattr(si, "_owns_venv", lambda _c: True)
+        monkeypatch.setattr(si, "_existing_venv_compatible", lambda *_a: True)
+        monkeypatch.setattr(si, "_spec_rocm_torch_args", lambda _s: None)
+    monkeypatch.setattr(si, "_install_from_slow_source", lambda *_a: pytest.fail("tried another source"))
+    si.managed_checkout(spec).mkdir(parents=True)
+    with pytest.raises(si._StepError, match="no space left"):
+        si._install_deps(spec, si._new_job("supertonic3"))
+    assert len(runs) == (1 if name == "first-run" else 3)

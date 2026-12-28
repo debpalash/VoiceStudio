@@ -168,7 +168,8 @@ export function PerformanceProfile({
           </span>
           {choices.map((tier, index) => {
             const Icon = [GaugeIcon, SparkleIcon, SparklesIcon, CrownIcon, WandSparklesIcon][index];
-            const active = supported && position === index;
+            // `position` falls back to the first tier; nothing is chosen until one is known.
+            const active = supported && (draft ?? selectedIndex) === index;
             return (
               <button
                 key={tier}

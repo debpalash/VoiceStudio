@@ -166,18 +166,35 @@ def project_indexes(argv: list[str]) -> list[str]:
     return found
 
 
+def _paths(wheel: Wheel, folder: Path) -> tuple[Path, Path]:
+    """The finished file and the folder of the unfinished one."""
+    key = wheel.sha256[:16]
+    return folder / key / wheel.filename, folder / ".parts" / key
+
+
+def bytes_on_disk(wheel: Wheel, folder: Path) -> int:
+    """How much of *wheel* a call of :func:`fetch` finds already written."""
+    ready, parts = _paths(wheel, folder)
+    try:
+        have = ready.stat().st_size
+    except OSError:
+        have = pinned_download.unfinished_bytes(parts, wheel.sha256)
+    return min(have, wheel.size)
+
+
 def fetch(wheel: Wheel, folder: Path, checkpoint: Callable[[], None],
           on_progress: Callable[[float], None]) -> Path:
     """The folder inside *folder* that holds *wheel* and nothing else.
 
     A later call goes on from what a failed one left.
     """
-    ready = folder / wheel.sha256[:16] / wheel.filename
-    if ready.is_file() and ready.stat().st_size == wheel.size:
-        with open(ready, "rb") as f:
-            if hashlib.file_digest(f, "sha256").hexdigest() == wheel.sha256:
-                return ready.parent
-    parts = folder / ".parts" / wheel.sha256[:16]
+    ready, parts = _paths(wheel, folder)
+    if ready.is_file():
+        if ready.stat().st_size == wheel.size:
+            with open(ready, "rb") as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() == wheel.sha256:
+                    return ready.parent
+        ready.unlink()  # damaged: its space is needed for the new copy
     parts.mkdir(parents=True, exist_ok=True)
     window = [time.monotonic(), -1.0]
 

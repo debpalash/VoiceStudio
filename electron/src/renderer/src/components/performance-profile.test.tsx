@@ -79,3 +79,15 @@ it('explains Auto and shows the level Auto resolved to', () => {
   const level = document.querySelector('[data-slot="performance-trigger"]');
   expect(level).toHaveTextContent('performanceProfile.quality');
 });
+
+it('checks no level in Settings until the current one is known', () => {
+  state.global = undefined as unknown as string;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <PerformanceProfile variant="settings" showHardware={false} />
+    </QueryClientProvider>,
+  );
+  for (const level of screen.getAllByRole('radio'))
+    expect(level).toHaveAttribute('aria-checked', 'false');
+});
