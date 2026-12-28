@@ -4162,6 +4162,7 @@
       "rate_limited": "Host sedang sibuk atau membatasi permintaan. Tunggu {{seconds}} detik, lalu coba lagi.",
       "redirect": "Host mencoba mengalihkan permintaan ini. Masukkan alamat HTTPS akhirnya lalu hubungkan kembali.",
       "backend": "Host tidak dapat menyelesaikan permintaan ini ({{status}}). Periksa host, lalu coba lagi.",
+      "unexpected": "Aplikasi mengalami masalah tak terduga ({{code}}). Mencoba lagi mungkin tidak membantu. Perbarui aplikasi, dan jika terjadi lagi, laporkan dengan kode ini.",
       "file": "File tidak dapat dibaca atau disimpan. Periksa penyimpanan yang tersedia dan pilih file lagi.",
       "keychain": "Sesi tidak dapat disimpan dengan aman. Buka kunci perangkat ini lalu hubungkan kembali.",
       "choose_language": "Pilih setidaknya satu bahasa target yang didukung mesin host.",

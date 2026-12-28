@@ -5,7 +5,18 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.InetAddress
 import java.net.Inet6Address
 
-class ClientFailure(val key: String, val params: Map<String, String> = emptyMap(), val status: Int? = null) : java.io.IOException(key)
+class ClientFailure(val key: String, val params: Map<String, String> = emptyMap(), val status: Int? = null) : java.io.IOException(key) {
+    companion object {
+        /** [fallback] blames the connection, storage or permissions, so it is only for errors
+         * those can cause. Anything else is a bug in the app: name it, never its message. */
+        fun from(error: Throwable, fallback: String): ClientFailure = when (error) {
+            is ClientFailure -> error
+            is java.io.IOException, is SecurityException -> ClientFailure(fallback)
+            else -> ClientFailure("mobile.errors.unexpected",
+                mapOf("code" to error.javaClass.name.substringAfterLast('.').substringAfterLast('$')))
+        }
+    }
+}
 
 data class PairingAddress(val baseUrl: HttpUrl, val pin: String?) {
     companion object {

@@ -19,6 +19,8 @@ import org.robolectric.annotation.Config
 @Config(sdk=[34])
 class PhoneDubWorkerTest {
     private val context get()=ApplicationProvider.getApplicationContext<Context>()
+    // The notification needs WorkManager; without this the class only passed after another one had started it.
+    @Before fun startWorkManager()=androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(context)
     @Test fun foregroundIsRequiredAndCancellationPropagatesWithoutNetwork()=runBlocking {
         var promoted=false
         val worker=TestListenableWorkerBuilder<PhoneDubWorker>(context).setInputData(workDataOf("job" to java.util.UUID.randomUUID().toString()))
@@ -47,6 +49,16 @@ class PhoneDubWorkerTest {
         assertEquals(failure.key,result.outputData.getString("error"))
         assertEquals("{\"message\":\"Foreground initialization failed\"}",result.outputData.getString("error_params"))
         assertEquals(failure.params,jobs.checkpoint(job.id).errorParams)
+        // #5073: a bug in the app must not send the user to check their connection and storage.
+        val broken=TestListenableWorkerBuilder<PhoneDubWorker>(app).setInputData(workDataOf("job" to job.id))
+            .setForegroundUpdater {_,_,_->CallbackToFutureAdapter.getFuture<Void> {it.setException(IllegalArgumentException("private words"));"bug"}}.build()
+        val shown=(broken.doWork() as ListenableWorker.Result.Failure).outputData
+        assertEquals("mobile.errors.unexpected",shown.getString("error"))
+        assertEquals("{\"code\":\"IllegalArgumentException\"}",shown.getString("error_params"))
+        val vm=com.voicestudio.mobile.features.StudioViewModel(app)
+        vm.restoreFailure(IllegalArgumentException("private words"))
+        assertEquals("mobile.errors.unexpected",vm.state.value.error?.key)
+        assertEquals("IllegalArgumentException",vm.state.value.error?.params?.get("code"))
     }
     @Test fun invalidCheckpointIsActionableWithoutComputerCredentials()=runBlocking {
         val worker=TestListenableWorkerBuilder<PhoneDubWorker>(context).setInputData(workDataOf("job" to java.util.UUID.randomUUID().toString()))

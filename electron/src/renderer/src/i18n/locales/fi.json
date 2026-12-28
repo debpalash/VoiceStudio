@@ -4162,6 +4162,7 @@
       "rate_limited": "Isäntä on varattu tai rajoittaa pyyntöjä. Odota {{seconds}} sekuntia ja yritä uudelleen.",
       "redirect": "Isäntä yritti ohjata pyynnön uudelleen. Enter Se muutti lopullisen HTTPS osoitteensa ja yhdisti uudelleen.",
       "backend": "Isäntä ei voinut suorittaa pyyntöä loppuun ({{status}}). Tarkista isäntä ja yritä uudelleen.",
+      "unexpected": "Sovelluksessa ilmeni odottamaton ongelma ({{code}}). Uudelleen yrittäminen ei ehkä auta. Päivitä sovellus, ja jos ongelma toistuu, ilmoita siitä tämän koodin kanssa.",
       "file": "Tiedostoa ei voitu lukea tai tallentaa, tarkista käytettävissä oleva tallennustila ja valitse tiedosto uudelleen.",
       "keychain": "Istuntoa ei voitu tallentaa turvallisesti. Avaa laitteen lukitus ja muodosta yhteys uudelleen.",
       "choose_language": "Valitse vähintään yksi kohdekieli, jota isäntäkone tukee.",

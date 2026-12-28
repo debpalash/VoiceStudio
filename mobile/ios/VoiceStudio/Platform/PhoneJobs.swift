@@ -113,7 +113,7 @@ struct PhoneJobState: Sendable {
                 let head = id.split(separator: ":", maxSplits: 1).first
                 let stage = states[id]?.engineStage == .loading ? "model_load" : (head == "dub" ? "dub" : (head == "transcript" ? "transcription" : (head == "production" ? "batch" : "generation")))
                 onFailure?(stage, error, observation)
-                states[id]?.error = error as? ClientError ?? ClientError("mobile.errors.file")
+                states[id]?.error = ClientError.from(error, fallback: "mobile.errors.file")
             }
             // NativeLocalEngine waits for the detached worker and its leases to be
             // released before returning cancellation. Only then can a fresh task run.

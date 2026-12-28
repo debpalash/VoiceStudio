@@ -4187,6 +4187,7 @@
       "rate_limited": "La màquina està ocupada o limita les peticions. Espereu {{seconds}} segons i torneu- ho a provar.",
       "redirect": "L'ordinador va intentar redireccionar aquesta petició. Enter la seva adreça final HTTPS i es va tornar a connectar.",
       "backend": "La màquina no ha pogut completar aquesta petició ({{status}}). Comproveu la màquina i torneu- ho a provar.",
+      "unexpected": "L'aplicació ha tingut un problema inesperat ({{code}}). Potser no servirà de res tornar-ho a provar. Actualitza l'aplicació i, si torna a passar, informa'n amb aquest codi.",
       "file": "No s' ha pogut llegir o desar el fitxer. Comproveu l' emmagatzematge disponible i torneu a escollir el fitxer",
       "keychain": "La sessió no s' ha pogut desar de manera segura. Desbloquejeu aquest dispositiu i reconnecteu.",
       "choose_language": "Escolliu almenys un idioma de destí acceptat pel motor de l' ordinador.",

@@ -4162,6 +4162,7 @@
       "rate_limited": "A gazdagép foglalt, vagy korlátozza a kérelmeket. Várjon {{seconds}} másodpercet, majd próbálkozzon újra.",
       "redirect": "A gazdagép megpróbálta átirányítani a kérelmet. Enter A végső HTTPS cím és újrakapcsolódás.",
       "backend": "A gép nem tudta teljesíteni a kérést ({{status}}). Ellenőrizze a gépet, majd próbálkozzon újra.",
+      "unexpected": "Az alkalmazásban váratlan hiba történt ({{code}}). Az újrapróbálás talán nem segít. Frissítsd az alkalmazást, és ha újra előfordul, jelentsd ezzel a kóddal.",
       "file": "A fájl nem olvasható vagy nem menthető, ellenőrizze a szabad tárhelyet, és válassza ki újra a fájlt.",
       "keychain": "A munkamenet nem tárolható biztonságosan. Oldja fel az eszköz zárolását, és csatlakozzon újra.",
       "choose_language": "Válasszon legalább egy olyan célnyelvet, amelyet a gazdamotor támogat.",

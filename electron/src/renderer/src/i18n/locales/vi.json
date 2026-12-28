@@ -4162,6 +4162,7 @@
       "rate_limited": "Máy chủ đang bận hoặc giới hạn yêu cầu. Hãy đợi {{seconds}} giây rồi thử lại.",
       "redirect": "Máy chủ cố chuyển hướng yêu cầu này. Hãy nhập địa chỉ HTTPS cuối cùng của nó rồi kết nối lại.",
       "backend": "Máy chủ không thể hoàn tất yêu cầu này ({{status}}). Hãy kiểm tra máy chủ rồi thử lại.",
+      "unexpected": "Ứng dụng gặp sự cố ngoài dự kiến ({{code}}). Thử lại có thể không giúp ích. Hãy cập nhật ứng dụng, và nếu sự cố lặp lại, hãy báo cáo kèm mã này.",
       "file": "Không thể đọc hoặc lưu tệp. Hãy kiểm tra dung lượng lưu trữ còn trống và chọn lại tệp.",
       "keychain": "Không thể lưu phiên một cách an toàn. Hãy mở khóa thiết bị này rồi kết nối lại.",
       "choose_language": "Hãy chọn ít nhất một ngôn ngữ đích mà engine của máy chủ hỗ trợ.",

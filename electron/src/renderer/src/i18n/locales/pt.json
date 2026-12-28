@@ -4187,6 +4187,7 @@
       "rate_limited": "O host está ocupado ou limitando solicitações. Aguarde {{seconds}} segundos e tente novamente.",
       "redirect": "O host tentou redirecionar esta solicitação. Insira o endereço HTTPS final e reconecte.",
       "backend": "O host não conseguiu concluir este pedido ({{status}}). Verifique o host e tente novamente.",
+      "unexpected": "O aplicativo encontrou um problema inesperado ({{code}}). Tentar de novo pode não ajudar. Atualize o aplicativo e, se acontecer outra vez, relate o problema com este código.",
       "file": "Não foi possível ler ou salvar o arquivo. Verifique o armazenamento disponível e escolha o arquivo novamente.",
       "keychain": "Não foi possível salvar a sessão com segurança. Desbloqueie este dispositivo e reconecte.",
       "choose_language": "Escolha pelo menos um idioma de destino compatível com o motor do host.",

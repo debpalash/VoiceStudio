@@ -4212,6 +4212,7 @@
       "rate_limited": "Hostiteľ je zaneprázdnený alebo obmedzuje požiadavky. Počkajte {{seconds}} sekúnd a skúste to znova.",
       "redirect": "Hostiteľ sa pokúsil presmerovať túto požiadavku, Enter zmenil svoju konečnú HTTPS adresu a znovu sa pripojil.",
       "backend": "Hostiteľ nemôže dokončiť túto požiadavku ({{status}}). Skontrolujte hostiteľa a skúste to znova.",
+      "unexpected": "V aplikácii nastal neočakávaný problém ({{code}}). Ďalší pokus nemusí pomôcť. Aktualizujte aplikáciu, a ak sa to zopakuje, nahláste to s týmto kódom.",
       "file": "Súbor sa nepodarilo prečítať ani uložiť, skontrolujte dostupné úložisko a znova vyberte súbor.",
       "keychain": "Reláciu sa nepodarilo bezpečne uložiť. Odomknite toto zariadenie a znova sa pripojte.",
       "choose_language": "Vyberte aspoň jeden cieľový jazyk podporovaný hostiteľským motorom.",

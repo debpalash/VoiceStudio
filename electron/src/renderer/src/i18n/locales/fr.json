@@ -4187,6 +4187,7 @@
       "rate_limited": "L'hôte est occupé ou limite les requêtes. Attendez {{seconds}} secondes, puis réessayez.",
       "redirect": "L'hôte a tenté de rediriger cette requête. Saisissez son adresse HTTPS définitive et reconnectez-vous.",
       "backend": "L'hôte n'a pas pu terminer cette requête ({{status}}). Vérifiez l'hôte, puis réessayez.",
+      "unexpected": "L'application a rencontré un problème inattendu ({{code}}). Réessayer ne servira peut-être à rien. Mettez l'application à jour et, si cela se reproduit, signalez-le avec ce code.",
       "file": "Le fichier n'a pas pu être lu ou enregistré. Vérifiez l'espace de stockage disponible et choisissez à nouveau le fichier.",
       "keychain": "La session n'a pas pu être stockée en toute sécurité. Déverrouillez cet appareil et reconnectez-vous.",
       "choose_language": "Choisissez au moins une langue cible prise en charge par le moteur de l'hôte.",

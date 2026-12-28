@@ -80,8 +80,9 @@ class PhoneDubWorker(context: Context,params: WorkerParameters): CoroutineWorker
             throw e
         } catch(e:Exception) {
             AutomaticDiagnostics.captureObservedFailure(e,diagnosticConsent,stage="dub")
-            val key=(e as? ClientFailure)?.key ?: "mobile.simple.dub_failed"
-            val params=(e as? ClientFailure)?.params.orEmpty().mapValues {it.value.toString()}
+            val failure=ClientFailure.from(e,"mobile.simple.dub_failed")
+            val key=failure.key
+            val params=failure.params
             withContext(NonCancellable) {runCatching {val checkpoint=jobs.checkpoint(job);jobs.save(job,checkpoint.copy(stage=key,errorParams=params))}}
             return Result.failure(workDataOf("job" to job,"error" to key,"error_params" to kotlinx.serialization.json.Json.encodeToString(params)))
         }

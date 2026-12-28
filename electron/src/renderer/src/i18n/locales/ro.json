@@ -4187,6 +4187,7 @@
       "rate_limited": "Gazda este ocupată sau limitează solicitările. Așteptați {{seconds}} secunde, apoi încercați din nou.",
       "redirect": "Gazda a încercat să redirecționeze această cerere. Enter Adresa finală HTTPS și să se reconecteze.",
       "backend": "Gazda nu a putut finaliza această cerere ({{status}}). Verificați gazda, apoi încercați din nou.",
+      "unexpected": "Aplicația a întâmpinat o problemă neașteptată ({{code}}). Este posibil ca o nouă încercare să nu ajute. Actualizează aplicația și, dacă se repetă, raporteaz-o cu acest cod.",
       "file": "Fișierul nu a putut fi citit sau salvat.Verificați spațiul de stocare disponibil și alegeți din nou fișierul.",
       "keychain": "Sesiunea nu a putut fi stocată în siguranță. Deblocați acest dispozitiv și reconectați-vă.",
       "choose_language": "Alegeți cel puțin o limbă țintă acceptată de motorul gazdă.",

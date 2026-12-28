@@ -21,4 +21,12 @@ class PairingTest {
             assertThrows(input,ClientFailure::class.java) {PairingAddress.parse(input)}
         }
     }
+    @Test fun onlyConnectionStorageAndPermissionErrorsBlameThem() {
+        val known=ClientFailure("mobile.local.model_required")
+        assertSame(known,ClientFailure.from(known,"fallback"))
+        listOf(java.io.IOException("secret"),java.net.SocketTimeoutException(),SecurityException("secret")).forEach {assertEquals("fallback",ClientFailure.from(it,"fallback").key)}
+        val bug=ClientFailure.from(IllegalArgumentException("private words"),"fallback")
+        assertEquals("mobile.errors.unexpected",bug.key)
+        assertEquals(mapOf("code" to "IllegalArgumentException"),bug.params)
+    }
 }

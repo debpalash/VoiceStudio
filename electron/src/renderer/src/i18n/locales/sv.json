@@ -4162,6 +4162,7 @@
       "rate_limited": "Värden är upptagen eller begränsar anrop. Vänta {{seconds}} sekunder och försök igen.",
       "redirect": "Värden försökte omdirigera begäran. Ange dess slutliga HTTPS-adress och anslut igen.",
       "backend": "Värden kunde inte slutföra begäran ({{status}}). Kontrollera värden och försök igen.",
+      "unexpected": "Appen stötte på ett oväntat problem ({{code}}). Det hjälper kanske inte att försöka igen. Uppdatera appen och rapportera det med den här koden om det händer igen.",
       "file": "Filen kunde inte läsas eller sparas. Kontrollera tillgängligt lagringsutrymme och välj filen igen.",
       "keychain": "Sessionen kunde inte lagras säkert. Lås upp enheten och anslut igen.",
       "choose_language": "Välj minst ett målspråk som värdens motor stöder.",

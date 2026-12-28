@@ -4162,6 +4162,7 @@
       "rate_limited": "Ana makine meşgul veya istekleri sınırlıyor. {{seconds}} saniye bekleyip yeniden deneyin.",
       "redirect": "Ana makine bu isteği yönlendirmeye çalıştı. Nihai HTTPS adresini girip yeniden bağlanın.",
       "backend": "Ana makine bu isteği tamamlayamadı ({{status}}). Ana makineyi kontrol edip yeniden deneyin.",
+      "unexpected": "Uygulamada beklenmeyen bir sorun oluştu ({{code}}). Yeniden denemek işe yaramayabilir. Uygulamayı güncelleyin; tekrar olursa bu kodla bildirin.",
       "file": "Dosya okunamadı veya kaydedilemedi. Kullanılabilir depolama alanını kontrol edip dosyayı yeniden seçin.",
       "keychain": "Oturum güvenli şekilde saklanamadı. Bu cihazın kilidini açıp yeniden bağlanın.",
       "choose_language": "Ana makine motorunun desteklediği en az bir hedef dil seçin.",
