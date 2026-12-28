@@ -117,7 +117,7 @@ def test_cancel_stops_it(step, monkeypatch):
 
 def test_every_engine_weight_the_list_covers_matches_what_the_installer_asks_for():
     covered = {
-        spec.weights_repo_id for spec in (*si.SPECS.values(), si._SFX_CUDA_SPEC, si._SFX_MLX_SPEC)
+        spec.weights_repo_id for spec in si.ALL_SPECS
         if spec.weights_repo_id and ms.files_for(
             spec.weights_repo_id, spec.weights_revision or "", spec.weights_allow_patterns)
     }

@@ -124,6 +124,8 @@ _RC_STALLED = -2
 # compression GitHub may change). An archive that matches is the reviewed
 # source whichever server sent it, so these may also come from the proxy.
 _SOURCE_DIGESTS = {
+    "4e8e3e36d4d9c991d16a3e65a4b7099d406b9ed8":  # MOSS-SoundEffect on MLX
+        "45c0169134b88862906c53ff348cff5eb22149c2636962f531979009ed4f9386",
     "929bfb7546387d5b4a5ef3135612af0c768a3977":  # ACE-Music
         "ad9fc98b5e1e6d54bbfc9e438095b4b63d3d3c2fd92bb5abcb51942cf8986b03",
     "074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc":  # CosyVoice
@@ -1232,6 +1234,10 @@ def _expand(value: str, checkout: Path) -> str:
     ).replace(
         "{checkout}", str(checkout)
     )
+
+
+#: Every recipe, also the ones for another kind of computer than this one.
+ALL_SPECS = (*(s for s in SPECS.values() if s.engine_id != "moss-soundeffect"), _SFX_CUDA_SPEC, _SFX_MLX_SPEC)
 
 
 def get_spec(engine_id: str) -> Optional[SidecarSpec]:

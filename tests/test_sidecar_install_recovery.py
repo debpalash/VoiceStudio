@@ -610,7 +610,7 @@ def test_an_unreviewed_source_has_no_second_server(monkeypatch, tmp_path):
 
 
 def test_every_engine_source_has_a_pinned_digest():
-    urls = [spec.tarball_url for spec in si.SPECS.values() if spec.tarball_url]
-    urls += [extra.tarball_url for spec in si.SPECS.values() for extra in spec.extra_sources]
+    urls = [spec.tarball_url for spec in si.ALL_SPECS if spec.tarball_url]
+    urls += [extra.tarball_url for spec in si.ALL_SPECS for extra in spec.extra_sources]
     assert urls
     assert [url for url in urls if not si._source_digest(url)] == []
