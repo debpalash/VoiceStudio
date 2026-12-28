@@ -79,8 +79,9 @@ it('shows pricing followed by Pro features without licence activation', () => {
 it('passes the selected user count and total to each website plan', () => {
   render(<ProPage />);
   const increase = ['yearly', 'lifetime'].map((plan) =>
-    within(screen.getByRole('group', { name: `proPage.plan_${plan}` }))
-      .getByRole('button', { name: 'proPage.increase_users' }),
+    within(screen.getByRole('group', { name: `proPage.plan_${plan}` })).getByRole('button', {
+      name: 'proPage.increase_users',
+    }),
   );
   fireEvent.click(increase[0]);
   expect(screen.getByText('$198')).toBeVisible();
