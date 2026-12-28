@@ -2,6 +2,7 @@
 any bytes on disk counted as the model, so the studio opened without a voice."""
 from __future__ import annotations
 
+import huggingface_hub
 import pytest
 
 from services import hf_revisions
@@ -19,7 +20,9 @@ def download(tmp_path, monkeypatch):
 
     monkeypatch.setenv("HF_HOME", str(tmp_path))
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
-    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_CACHE", str(tmp_path))
+    # The library binds its cache folder when first imported, maybe by another test.
+    scan = huggingface_hub.scan_cache_dir
+    monkeypatch.setattr(huggingface_hub, "scan_cache_dir", lambda: scan(tmp_path))
     monkeypatch.setattr(cache, "_hub_cache_roots", lambda: [str(tmp_path)])
     monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "omnivoice")
     snapshot = tmp_path / "models--k2-fsa--OmniVoice" / "snapshots" / COMMIT
