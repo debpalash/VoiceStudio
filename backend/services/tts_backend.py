@@ -5995,12 +5995,13 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
         if inst is None:
             # A runner switch away and back while a request still holds the
             # engine leaves the first instance retired but alive (loaded model,
-            # running broker). Take it back instead of building a second engine
+            # running broker or child process). Take it back instead of building a second engine
             # and broker next to it; it is only reused when still built for the
             # wanted model.
             retired = _RETIRED_ENGINES.get(cls) or []
             for cand in list(retired):
-                if hasattr(cand, "shutdown_broker") and not _built_for_other_model(cls, cand):
+                shared = hasattr(cand, "shutdown_broker") or hasattr(cls, "sidecar_script")
+                if shared and not _built_for_other_model(cls, cand):
                     retired.remove(cand)
                     inst = cand
                     _DROPPED_ENGINES.discard(cand)

@@ -1686,8 +1686,9 @@ async def _application_lifespan(app: FastAPI):
     # 20 s just narrows the window.
     # Not imported here: an app that quits early may never have loaded it.
     downloads = sys.modules.get("api.routers.setup.download")
+    warm_ups = getattr(downloads, "_warm_ups", ())
     await _cancel_and_await_tasks(
-        *getattr(downloads, "_warm_ups", ()),
+        *warm_ups,
         getattr(app.state, "idle_task", None),
         getattr(app.state, "worker_task", None),
         getattr(app.state, "profile_reconcile_task", None),

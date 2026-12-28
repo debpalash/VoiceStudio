@@ -183,10 +183,11 @@ def test_quitting_cancels_a_running_warm_up(monkeypatch):
 
     asyncio.run(run())
     source = inspect.getsource(main)
-    assert source.index('"_warm_ups", ()') < source.index('getattr(app.state, "preload_task", None),')
+    assert source.index("*warm_ups,") < source.index('getattr(app.state, "preload_task", None),')
 
 
-def test_streaming_and_generate_share_one_voice_process(monkeypatch):
+@pytest.fixture
+def one_mac_voice(monkeypatch):
     monkeypatch.setattr(tts_backend, "_ENGINE_INSTANCES", {})
     monkeypatch.setattr(tts_backend, "_ENGINE_LAST_USED", {})
     monkeypatch.setattr(tts_backend, "_active_instance", None)
@@ -195,7 +196,11 @@ def test_streaming_and_generate_share_one_voice_process(monkeypatch):
     monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "omnivoice")
     monkeypatch.setattr(tts_backend, "get_backend_class", lambda bid: OmniVoiceMPSSubprocessBackend)
     monkeypatch.setattr("services.omnivoice_runner.effective_engine_id", lambda engine: engine)
+    monkeypatch.setattr(tts_backend, "_ENGINE_IN_USE", {})
+    monkeypatch.setattr(tts_backend, "_RETIRED_ENGINES", {})
 
+
+def test_streaming_and_generate_share_one_voice_process(one_mac_voice, monkeypatch):
     warmed = tts_backend.get_engine_instance(OmniVoiceMPSSubprocessBackend)
     assert tts_backend.get_active_tts_backend() is warmed
     # Dropped by the idle sweep or an eviction: both paths move on together.
@@ -212,3 +217,12 @@ def test_a_closing_app_loads_nothing(mac, monkeypatch):
     monkeypatch.setattr(model_manager, "is_shutting_down", lambda: True)
     asyncio.run(model_manager.warm_installed_voice(MAIN))
     assert mac == []
+
+
+def test_switching_away_and_back_during_a_request_keeps_one_voice_process(one_mac_voice):
+    voice = tts_backend.get_engine_instance(OmniVoiceMPSSubprocessBackend)
+    with tts_backend.engine_in_use(voice):
+        assert not tts_backend._retire_engine(voice)  # still speaking: parked
+        assert tts_backend.get_active_tts_backend() is voice
+        assert tts_backend.get_engine_instance(OmniVoiceMPSSubprocessBackend) is voice
+    assert tts_backend.get_engine_instance(OmniVoiceMPSSubprocessBackend) is voice
