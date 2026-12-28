@@ -23,6 +23,14 @@ import pytest
 CUT = 1_500_000
 
 
+@pytest.fixture(autouse=True)
+def _roomy_disk(monkeypatch):
+    """The free space of the machine running the tests must not decide them."""
+    from services import sidecar_install
+
+    monkeypatch.setattr(sidecar_install, "disk_free_bytes", lambda _path: 10**12)
+
+
 @pytest.fixture
 def si(monkeypatch, tmp_path):
     module = importlib.import_module("services.sidecar_install")
