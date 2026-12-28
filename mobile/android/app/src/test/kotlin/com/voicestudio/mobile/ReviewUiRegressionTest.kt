@@ -5,7 +5,6 @@ import android.os.Looper
 import androidx.compose.runtime.*
 import androidx.compose.material3.*
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.voicestudio.mobile.data.*
@@ -27,7 +26,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class ReviewUiRegressionTest {
-    @get:Rule val compose=createComposeRule()
+    @get:Rule val compose=phoneComposeRule()
     private val app get()=ApplicationProvider.getApplicationContext<Application>()
     private fun vm(): StudioViewModel {
         val store=SessionStore(app,object:CredentialVault {

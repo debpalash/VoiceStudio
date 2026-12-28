@@ -3,7 +3,6 @@ package com.voicestudio.mobile
 import android.app.Application
 import android.os.Looper
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.voicestudio.mobile.data.*
@@ -20,7 +19,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class PhoneNavigationTest {
-    @get:Rule val compose=createComposeRule()
+    @get:Rule val compose=phoneComposeRule()
     @Test fun allTabsAndModelManagementWorkWithoutPairing() = runBlocking {
         val app=ApplicationProvider.getApplicationContext<Application>()
         androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(app)

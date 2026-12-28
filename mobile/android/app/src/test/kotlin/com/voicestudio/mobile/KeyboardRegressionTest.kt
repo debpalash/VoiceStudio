@@ -34,7 +34,7 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class KeyboardRegressionTest {
-    @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose=createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     @Before fun phoneWindow() {
         // The phone uses touch mode and an edge-to-edge Activity. Without touch
         // mode Android deliberately transfers cleared focus to its first field.

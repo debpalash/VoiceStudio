@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
@@ -24,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class PickerRegressionTest {
-    @get:Rule val compose=createComposeRule()
+    @get:Rule val compose=phoneComposeRule()
     private val context get()=ApplicationProvider.getApplicationContext<Context>()
     private fun content(block:@Composable ()->Unit) {
         val l=L10n.load(context,"en")

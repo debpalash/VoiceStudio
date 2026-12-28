@@ -30,7 +30,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class PhoneCloneUiTest {
-    @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose=createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val decodeGate=CompletableDeferred<Unit>()
     private val transcriptGate=CompletableDeferred<Unit>()
     private val cloneGate=CompletableDeferred<Unit>()
