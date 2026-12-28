@@ -225,6 +225,7 @@ it('keeps loaded gallery voices when a later page fails', async () => {
 it('says the gallery failed and retries on request, keeping the user’s voices', async () => {
   let fail = true;
   vi.mocked(apiJson).mockImplementation(async (path = '') => {
+    if (path === '/profiles') return profiles;
     if (!path.startsWith('/archetypes?')) return undefined;
     if (fail) throw new Error('offline');
     return page([{ id: 'old-sage', name: 'Old Sage' }]);

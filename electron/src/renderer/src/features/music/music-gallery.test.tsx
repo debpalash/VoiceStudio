@@ -228,3 +228,25 @@ it('allows extending a 599-second track by one second', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Details' }));
   expect(screen.getByRole('link', { name: 'Extend track' })).toBeVisible();
 });
+
+it('offers Retry over an empty gallery whose refresh failed', () => {
+  const refetch = vi.fn();
+  history.mockReturnValue({ data: [], refetch, isError: true, error: new Error('offline') });
+  render(<MusicGallery />);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(refetch).toHaveBeenCalled();
+});
+
+it('keeps the playing track when a later refresh fails', () => {
+  const data = [{ mode: 'music', id: 'a', text: 'Jazz trio', audio_path: 'a.wav' }];
+  history.mockReturnValue({ data });
+  const view = render(<MusicGallery />);
+  const player = screen.getByTestId('player');
+  const refetch = vi.fn();
+  history.mockReturnValue({ data, refetch, isError: true, error: new Error('offline') });
+  view.rerender(<MusicGallery />);
+  // The same element: a new one would start the track again.
+  expect(screen.getByTestId('player')).toBe(player);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(refetch).toHaveBeenCalled();
+});

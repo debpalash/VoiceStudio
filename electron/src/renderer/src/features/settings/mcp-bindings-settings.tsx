@@ -1,3 +1,4 @@
+import { VoicesFailed } from '@/components/voices-failed';
 import { BotIcon, LoaderCircleIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -197,6 +198,7 @@ export function McpBindingsSettings() {
               {t('settings.mcp_add')}
             </Button>
           </div>
+          <VoicesFailed />
         </SettingsRow>
       </SettingsSection>
 

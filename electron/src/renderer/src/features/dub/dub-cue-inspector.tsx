@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { VoicesFailed } from '@/components/voices-failed';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -98,6 +99,7 @@ export function DubCueInspector({
         ariaLabel={t('segment.voice')}
         menuPortal={compact ? menuLayer || false : true}
       />
+      <VoicesFailed />
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="space-y-1">
           <span>{t('player.volume')}</span>
