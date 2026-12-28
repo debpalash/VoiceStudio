@@ -1495,7 +1495,9 @@ regional mirror). Each file is checked against the sha256 pinned in `uv.lock`
 before uv installs it from disk. The setup log shows `Fetching torch (3.2 GB)
 from download-r2.pytorch.org over 8 connections` and how long it took. If a
 server refuses byte ranges or the download fails, the log says so and uv
-downloads that file as before. The files wait in the runtime's `.wheel-prefetch`
+downloads that file as before. If uv then loses a connection, setup fetches the
+packages above 1 MB that are still missing the same way before it tries again,
+so a file continues where the connection dropped. The files wait in the runtime's `.wheel-prefetch`
 folder and are deleted once the dependency install succeeds, including the
 partial parts of any file that fell back to uv's own download. Set `OMNIVOICE_SETUP_CONNECTIONS`
 to change the number of connections (up to 16), or to `1` to turn this off.

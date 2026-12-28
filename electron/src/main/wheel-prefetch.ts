@@ -38,6 +38,8 @@ import { FILE_RENAME, renameWithRetry } from './rename-retry';
 
 /** Wheels smaller than this gain little from extra connections; uv fetches them. */
 export const PREFETCH_MIN_BYTES = 64 * 1024 ** 2;
+/** The limit once uv lost a download: it starts a cut file over, the prefetch goes on. */
+export const PREFETCH_RETRY_MIN_BYTES = 1024 ** 2;
 export const PREFETCH_CHUNK_BYTES = 8 * 1024 ** 2;
 export const DEFAULT_PREFETCH_CONNECTIONS = 8;
 const MAX_PREFETCH_CONNECTIONS = 16;

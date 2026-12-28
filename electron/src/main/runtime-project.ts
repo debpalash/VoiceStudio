@@ -63,6 +63,8 @@ import {
   planWheelPrefetch,
   prefetchConnections,
   prefetchWheels,
+  PREFETCH_MIN_BYTES,
+  PREFETCH_RETRY_MIN_BYTES,
   RangeUnsupportedError,
   wheelMatchesHost,
   type LockedWheel,
@@ -1755,6 +1757,7 @@ async function prefetchLockedWheels(
   { log = () => {}, transfer, torchMirror = null }: MirrorReporter,
   fallbackMirror: string | null = null,
   torchFallbackMirror: string | null = null,
+  minBytes = PREFETCH_MIN_BYTES,
 ): Promise<Map<string, string>> {
   const connections = prefetchConnections();
   if (connections < 2) return new Map();
@@ -1778,6 +1781,7 @@ async function prefetchLockedWheels(
       arch: process.arch,
       pythonMinor: managedMinor ? Number(managedMinor) : undefined,
     },
+    minBytes,
   );
   if (!plan.length) return new Map();
   const { transport, probeSize, close } = httpsRangeTransport(env);
@@ -1792,6 +1796,7 @@ async function prefetchLockedWheels(
       fallbackMirror,
       torchMirror,
       torchFallbackMirror,
+      minBytes,
       reserveBytes,
       log,
       transfer,
@@ -1861,7 +1866,7 @@ function errorSummary(error: unknown): string {
 }
 
 const TRANSIENT_DOWNLOAD_RE =
-  /HTTP status server error|(?:status|HTTP)[^\n]{0,40}\b50[0234]\b|\b50[0234] (?:Gateway|Service|Bad)|Gateway Time-?out|Service Unavailable|Bad Gateway|Request failed after \d+ retries|(?:download|request|connect\w*|operation|read) timed out|failed to download distribution due to network timeout|ETIMEDOUT|ECONNRESET|connection (?:reset|closed)|error sending request|dns error|Temporary failure/i;
+  /HTTP status server error|(?:status|HTTP)[^\n]{0,40}\b50[0234]\b|\b50[0234] (?:Gateway|Service|Bad)|Gateway Time-?out|Service Unavailable|Bad Gateway|Request failed after \d+ retries|(?:download|request|connect\w*|operation|read) timed out|failed to download distribution due to network timeout|ETIMEDOUT|ECONNRESET|connection (?:reset|closed)|error decoding response body|error reading a body from connection|end of file before message length|error sending request|dns error|Temporary failure/i;
 
 /** Delays before the extra whole-sync attempts when a download hit a temporary server/network fault. */
 export const TRANSIENT_SYNC_DELAYS_MS: readonly number[] = [5_000, 20_000];
@@ -2407,20 +2412,24 @@ export async function installRuntime(
   // Auto may still move to it when PyTorch's server turns out blocked or crawling.
   const torchFallbackMirror =
     usesPytorchServer && region === 'auto' && !torchMirror ? PYTORCH_FILES_MIRROR : null;
-  const localUrls = await prefetchLockedWheels(
-    uv,
-    project,
-    syncArgs,
-    env,
-    run,
-    signal,
-    mirror,
-    requiredBytes,
-    { ...downloads, torchMirror },
-    // Auto may leave a crawling PyPI link for the mirror, as the sync does.
-    region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
-    torchFallbackMirror,
-  );
+  const prefetch = (minBytes?: number) =>
+    prefetchLockedWheels(
+      uv!,
+      project,
+      syncArgs,
+      env,
+      run,
+      signal,
+      mirror,
+      requiredBytes,
+      { ...downloads, torchMirror },
+      // Auto may leave a crawling PyPI link for the mirror, as the sync does.
+      region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
+      torchFallbackMirror,
+      minBytes,
+    );
+  let localUrls = await prefetch();
+  let lostDownload = false;
   let pypiIndex: NodeJS.ProcessEnv = {};
   // A mirror failure falls back to the origin first; only when that also hits a
   // temporary server or network fault does the whole sync repeat.
@@ -2428,6 +2437,12 @@ export async function installRuntime(
     async () => {
       // A stalled uv leaves unfinished wheels it cannot resume; drop them before each attempt.
       await pruneInterruptedUvDownloads(runtimeUvCache(project));
+      if (lostDownload) {
+        // uv would start the file over and lose it at the same place again.
+        const fetched = await prefetch(PREFETCH_RETRY_MIN_BYTES);
+        if (fetched.size) localUrls = fetched;
+      }
+      lostDownload = true;
       await syncLockedWithMirror(
         project,
         mirror,
