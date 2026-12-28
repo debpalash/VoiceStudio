@@ -32,11 +32,11 @@ lives in **Tools → Sound effects**.
   build of PyTorch. Allow about 22 GB of free disk and a GPU with enough memory
   for an ~11 GB bf16 model.
 - **Apple Silicon Mac** with 16 GB of memory or more and macOS 14 or newer: the
-  MLX port. Allow about 9 GB of free disk. The model
-  itself uses about 6 GB of memory. It makes a sound in 25 steps instead of 100,
-  which took between 2.5 and 6 minutes on a 16 GB MacBook Air M2, whatever the
-  length of the clip; faster chips need less. `OMNIVOICE_SFX_STEPS=100` gives the
-  full number of steps.
+  MLX port. Allow about 9 GB of free disk; the model itself uses about 6 GB of
+  memory. It makes a sound in 25 steps instead of 100. On a 16 GB MacBook Air M2
+  that took about 5 minutes, and a longer clip takes no longer, because the model
+  always works on 30 seconds. `OMNIVOICE_SFX_STEPS=100` gives the full number of
+  steps.
 - Upstream has no AMD, Intel Mac or CPU version. There the page says so and
   **Generate** stays disabled.
 - The same description and seed give a different sound on a Mac than on an NVIDIA
@@ -56,8 +56,8 @@ lives in **Tools → Sound effects**.
    setting is on, and use the same GPU queue as speech generation.
 
 The engine installs into its own folder and Python 3.12 environment (its
-pinned packages cannot share an interpreter with the app). **Delete**, at the top of **Tools → Sound effects**
-once it is installed, removes that folder, including the weights.
+pinned packages cannot share an interpreter with the app). **Delete**, at the top
+of **Tools → Sound effects** once it is installed, removes that folder, including the weights.
 
 ## API
 

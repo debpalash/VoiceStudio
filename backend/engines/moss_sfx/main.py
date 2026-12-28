@@ -41,7 +41,7 @@ _MAX_SECONDS = 30.0
 
 #: Recommended inference hyperparameters from the model card.
 _DEFAULT_STEPS = 100
-#: A quarter of that on a Mac: minutes instead of a quarter of an hour on an M2,
+#: A quarter of that on a Mac: about 5 minutes instead of 17 on an M2,
 #: for a sound about as close to the 100-step one as 50 steps give.
 _MLX_STEPS = 25
 _DEFAULT_CFG = 4.0
