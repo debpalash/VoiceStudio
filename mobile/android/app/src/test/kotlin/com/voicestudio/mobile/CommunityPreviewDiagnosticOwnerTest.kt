@@ -87,6 +87,7 @@ class CommunityPreviewDiagnosticOwnerTest {
             }
             compose.waitUntil(15000) {shadowOf(Looper.getMainLooper()).idle();compose.onAllNodesWithText("Fixture preview").fetchSemanticsNodes().isNotEmpty()}
             compose.onNodeWithText("Play").performScrollTo().performClick()
+            compose.waitForIdle() // The click's work runs on this thread, which now blocks.
             assertTrue("The actual gallery recording fetch must be held",entered.await(15,TimeUnit.SECONDS))
             if(changeGrant) {if(startEnabled)reporter.setConsent(false);reporter.setConsent(true)}
             release.countDown()
