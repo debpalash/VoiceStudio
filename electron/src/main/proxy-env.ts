@@ -66,7 +66,7 @@ export const DEFAULT_SETUP_HOSTS: readonly string[] = [
 ];
 
 /** True when NO_PROXY entry `host` would also exclude a contacted subdomain of it. */
-function hasUncoveredSubdomain(
+export function hasUncoveredSubdomain(
   host: string,
   contacted: readonly string[],
   covered: (candidate: string) => boolean,
@@ -105,7 +105,8 @@ function globMatchedHosts(
 function ruleMatcher(rule: string): ((host: string) => boolean) | null {
   if (!rule || rule.includes('<')) return null;
   if (rule === '*') return () => true;
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(rule) || /:\d*$/.test(rule) || /[/\\]/.test(rule)) return null;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(rule) || /:\d*$/.test(rule) || /[/\\]/.test(rule))
+    return null;
   const pattern = new RegExp(
     `^${rule
       .split('*')
@@ -165,7 +166,11 @@ export function proxyBypassHosts(
     }
     // NO_PROXY `foo.com` also bypasses `sub.foo.com`, WinINET's plain `foo.com`
     // does not. If setup contacts such a subdomain, keep the whole entry proxied.
-    if (contactedHosts && !host.startsWith('.') && hasUncoveredSubdomain(host, contactedHosts, covered)) {
+    if (
+      contactedHosts &&
+      !host.startsWith('.') &&
+      hasUncoveredSubdomain(host, contactedHosts, covered)
+    ) {
       console.info('[proxy-env] not bypassing a host rule that would also bypass its subdomains');
       continue;
     }
@@ -223,6 +228,18 @@ function configuredDownloadHosts(input: NodeJS.ProcessEnv): string[] {
   return [...hosts];
 }
 
+/** What system-proxy.ts last found; hosts in `bypass` connect directly. */
+interface ResolvedProxy {
+  server: string;
+  bypass: string[];
+}
+
+let resolvedProxy: ResolvedProxy | undefined;
+
+export function useResolvedProxy(proxy: ResolvedProxy | undefined): void {
+  resolvedProxy = proxy;
+}
+
 /** uv download subprocess settings; explicit caller proxies always take precedence. */
 export function downloadProxyEnv(
   input: NodeJS.ProcessEnv = process.env,
@@ -247,6 +264,10 @@ export function downloadProxyEnv(
       Object.assign(env, parseWinInetProxy(settings.server));
       systemBypass = hosts;
     }
+  }
+  if (!explicit && !env.HTTP_PROXY && !env.HTTPS_PROXY && resolvedProxy) {
+    env.HTTP_PROXY = env.HTTPS_PROXY = resolvedProxy.server;
+    systemBypass = resolvedProxy.bypass;
   }
   const bypass = new Set([
     ...`${env.NO_PROXY ?? ''},${env.no_proxy ?? ''}`

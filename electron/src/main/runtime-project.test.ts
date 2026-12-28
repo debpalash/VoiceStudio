@@ -1752,7 +1752,7 @@ describe('packaged runtime setup', () => {
     const run = vi.fn();
     await expect(
       installRuntime(bundle, project, null, run, new AbortController().signal),
-    ).rejects.toThrow(/needs at least \d+ GiB/);
+    ).rejects.toThrow(/needs at least \d+ GB/);
     expect(fetch).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
   });
@@ -1768,7 +1768,7 @@ describe('packaged runtime setup', () => {
     });
     await expect(
       installRuntime(bundle, project, null, vi.fn(), new AbortController().signal),
-    ).rejects.toThrow('GiB');
+    ).rejects.toThrow('GB of free disk space');
     expect(partialAtCheck).toBe(false);
   });
   it('reuses the app-private uv after a cancelled or failed installation', async () => {

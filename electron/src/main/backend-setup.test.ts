@@ -2,8 +2,11 @@
 import { beforeEach, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { downloadProxyEnv, useResolvedProxy } from './proxy-env';
+import { setProxyResolver } from './system-proxy';
 const mocks = vi.hoisted(() => ({
   saveTorchVariant: vi.fn(),
   runtimeConfig: null as {
@@ -2035,5 +2038,40 @@ it('never puts the environment in the folder an update replaces (#4962)', async 
     expect(basename(chosen)).toBe('VoiceStudio');
   } finally {
     getPath.mockRestore();
+  }
+});
+
+it('looks up the system proxy before the first setup download', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  for (const name of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY']) {
+    vi.stubEnv(name, undefined);
+    vi.stubEnv(name.toLowerCase(), undefined);
+  }
+  const listener = createServer((socket) => socket.end()).listen(0, '127.0.0.1');
+  await vi.waitFor(() => expect(listener.listening).toBe(true));
+  const address = `127.0.0.1:${(listener.address() as AddressInfo).port}`;
+  setProxyResolver(async () => `PROXY ${address}`);
+  let proxy: string | undefined;
+  mocks.install.mockImplementation(async () => {
+    proxy = downloadProxyEnv({}, 'linux').HTTPS_PROXY;
+    throw new Error('offline');
+  });
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    await supervisor.setupRuntime();
+    expect(proxy).toBe(`http://${address}`);
+  } finally {
+    setProxyResolver(undefined);
+    useResolvedProxy(undefined);
+    listener.close();
+    await supervisor.shutdown();
   }
 });

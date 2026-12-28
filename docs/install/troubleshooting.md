@@ -120,6 +120,8 @@ interrupted wheel is kept incomplete rather than published as a finished file.
 
 The connection dropped during a runtime download, as in `peer closed connection without sending TLS close_notify`. Retry keeps finished packages and resumes large multi-connection downloads (including the CPU, ROCm and cu126 PyTorch wheels), but other partial downloads start again. The same advice as `RUNTIME_DOWNLOAD_STALLED` applies if it repeats. The setup screen names the host that could not be reached: when it is `github.com`, choose the China, Russia or Restricted download region so GitHub downloads go through its proxy.
 
+Setup uses the proxy set on your computer, including an automatic proxy script (PAC), on macOS, Windows and Linux. `HTTP_PROXY`, `HTTPS_PROXY` or `ALL_PROXY`, if set before VoiceStudio starts, take precedence. A proxy that does not answer is skipped. Model downloads after setup use the proxy in **Settings → Network**; set it there if your computer uses a PAC script.
+
 ### `DISK_FULL`
 
 The drive holding the runtime is full. The setup screen shows the free and needed space beside the runtime folder and offers **Choose another folder** as its main action; or free space and press **Retry**.

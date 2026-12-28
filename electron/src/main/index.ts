@@ -28,6 +28,7 @@ import {
   Tray,
 } from 'electron';
 import { createSleepGuard } from './sleep-guard';
+import { setProxyResolver } from './system-proxy';
 import { electronApp, is, optimizer } from '@electron-toolkit/utils';
 import { BackendSupervisor, backendRoot, setBackendOnlyEnv } from './backend';
 import { DiagnosticReports } from './diagnostics';
@@ -683,6 +684,7 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
       configureSystemAudio(systemAudioSupport(process.platform, process.getSystemVersion()));
       setSystemAudioEnabled(readSystemAudioEnabled(app.getPath('userData')));
       installRendererPermissions(session.defaultSession, process.env.ELECTRON_RENDERER_URL);
+      setProxyResolver((url) => session.defaultSession.resolveProxy(url));
       app.on('browser-window-created', (_event, window) => optimizer.watchWindowShortcuts(window));
       closeDirectoryScopes = restoreSecurityScopedDirectories();
 
