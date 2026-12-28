@@ -20,6 +20,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { downloadRuntimeInstaller } from './runtime-download';
 import { createHash } from 'node:crypto';
 import {
@@ -2757,6 +2758,73 @@ describe('installManagedPython', () => {
     ).rejects.toMatchObject({ code: 'EPERM' });
     expect(run).toHaveBeenCalledTimes(2);
     expect(refused).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Python archive fetched in parts', () => {
+  const file = 'cpython-3.11.16+20260901-x86_64-pc-windows-msvc-install_only_stripped.tar.gz';
+  const base = 'https://releases.astral.sh/github/python-build-standalone/releases/download';
+  const listing = `warning: something\n${JSON.stringify([
+    { implementation: 'pypy', variant: 'default', url: 'https://example.org/pypy.tar.gz' },
+    {
+      implementation: 'cpython',
+      variant: 'default',
+      url: `${base}/20260901/${encodeURIComponent(file)}`,
+    },
+  ])}\n`;
+  const data = Buffer.alloc(3 * 1024 ** 2 + 7, 5);
+  const lost = Object.assign(new Error('Runtime setup exited with code 1'), {
+    stderr: 'error: Failed to install cpython\n  Caused by: Request failed after 5 retries in 9s',
+  });
+
+  async function install(refuse = false) {
+    const asked: string[] = [];
+    vi.mocked(httpsRangeTransport).mockReturnValue({
+      transport: async (url, start, end) => {
+        asked.push(url);
+        return (async function* () {
+          yield data.subarray(start, end + 1);
+        })();
+      },
+      probeSize: async () => data.length,
+      close: () => undefined,
+    });
+    const { bundle, project } = await fixture();
+    const mirrors: (string | undefined)[] = [];
+    let copy: Buffer | undefined;
+    const run = vi.fn(async (_c: string, args: string[], _p: string, env?: NodeJS.ProcessEnv) => {
+      if (args[0] === 'python' && args[1] === 'list') return listing;
+      if (args[0] === 'python' && args[1] === 'install') {
+        const mirror = env?.UV_PYTHON_INSTALL_MIRROR;
+        mirrors.push(mirror);
+        if (!mirror?.startsWith('file:')) throw lost;
+        copy = await readFile(join(fileURLToPath(mirror), '20260901', file));
+        if (refuse) throw new Error('Hash mismatch');
+        return undefined;
+      }
+      if (args[0] === 'sync') await interpreter(project);
+      return undefined;
+    });
+    const log = vi.fn();
+    const signal = new AbortController().signal;
+    await installRuntime(bundle, project, 'uv', run, signal, undefined, 'global', { log });
+    return { project, mirrors, asked, log, copy };
+  }
+
+  it('offers uv the archive its own download kept losing', async () => {
+    const { project, mirrors, asked, copy } = await install();
+    expect(mirrors).toEqual([undefined, expect.stringMatching(/^file:\/\//)]);
+    expect(copy?.equals(data)).toBe(true);
+    // A chosen region names one source; nothing else is asked.
+    expect(new Set(asked)).toEqual(new Set([`${base}/20260901/${encodeURIComponent(file)}`]));
+    expect(existsSync(join(project, '..', '.tmp', 'python-archive'))).toBe(false);
+  });
+
+  it('drops a copy uv refuses and goes on as before', async () => {
+    const { project, log } = await install(true);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('Hash mismatch'));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('Skipping the interpreter check'));
+    expect(existsSync(join(project, '..', '.tmp', 'python-archive'))).toBe(false);
   });
 });
 

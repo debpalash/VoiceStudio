@@ -356,7 +356,7 @@ export function httpsRangeTransport(
 
 interface PartState {
   url: string;
-  sha256: string;
+  sha256: string | null;
   size: number;
   chunkBytes: number;
   done: number[];
@@ -408,7 +408,8 @@ async function writeFully(handle: FileHandle, buffer: Buffer, position: number):
 export interface SegmentedDownloadOptions {
   /** Candidate URLs for the same file, tried in order (a mirror, then the origin). */
   urls: readonly string[];
-  sha256: string;
+  /** Null when the caller has no hash and whatever reads the file checks it. */
+  sha256: string | null;
   size: number;
   connections: number;
   transport: RangeTransport;
@@ -736,7 +737,7 @@ export async function downloadSegmented(
   }
   report(true);
   signal.throwIfAborted();
-  if ((await fileSha256(part)) !== sha256) {
+  if (sha256 !== null && (await fileSha256(part)) !== sha256) {
     await rm(part, { force: true });
     await rm(statePath, { force: true });
     throw new Error('The downloaded file does not match the hash pinned for it');
