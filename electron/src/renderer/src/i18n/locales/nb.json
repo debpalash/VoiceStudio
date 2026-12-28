@@ -2662,6 +2662,7 @@
   "demo": {
     "clone_coachmark": "Dette er en guidet demo – prøv den foreslåtte ledeteksten eller skriv din egen.",
     "clone_prompt": "Jeg var bare et tre sekunders klipp for et øyeblikk siden – nå kan jeg si hva du vil, med din stemme eller min.",
+    "first_sound": "Velkommen til VoiceStudio. Denne stemmen ble laget på din egen datamaskin, og den kan si alt du skriver.",
     "hear_demo": "Hør demo",
     "stop_demo": "Stopp demo",
     "prerendered_chip": "Forhåndsgjengitt eksempel — installer en TTS motor for å syntetisere ny tekst.",

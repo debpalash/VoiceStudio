@@ -2556,6 +2556,7 @@
   "demo": {
     "clone_coachmark": "这是引导演示——可试用建议提示词，也可自行编写。",
     "clone_prompt": "欢迎使用。片刻之前，我还只是一段三秒钟的音频；现在，无论你想说什么，我都能用你的声音或我的声音说出来。",
+    "first_sound": "欢迎使用 VoiceStudio。这个声音是在您自己的电脑上生成的，您输入什么，它就能说什么。",
     "prerendered_chip": "预渲染示例——安装 TTS 引擎后可合成新文本。",
     "dictation_status_ok": "已验证——快捷键可在此设备上使用",
     "dictation_status_pending": "在任意位置按下快捷键进行测试",

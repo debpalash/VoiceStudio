@@ -2560,6 +2560,7 @@
   "demo": {
     "clone_coachmark": "Đây là bản demo có hướng dẫn — hãy thử lời nhắc gợi ý hoặc viết lời nhắc của riêng bạn.",
     "clone_prompt": "Chào mừng bạn. Chỉ ít phút trước tôi còn là một đoạn âm thanh ba giây — giờ tôi có thể nói bất cứ điều gì bạn muốn, bằng giọng của bạn hoặc của tôi.",
+    "first_sound": "Chào mừng bạn đến với VoiceStudio. Giọng nói này được tạo ngay trên máy tính của bạn và có thể đọc mọi điều bạn nhập.",
     "hear_demo": "Nghe demo",
     "stop_demo": "Dừng bản demo",
     "prerendered_chip": "Mẫu được kết xuất trước - cài đặt công cụ TTS để tổng hợp văn bản mới.",

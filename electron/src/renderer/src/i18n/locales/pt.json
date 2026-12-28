@@ -2580,6 +2580,7 @@
   "demo": {
     "clone_coachmark": "Esta é uma demonstração guiada – experimente o prompt sugerido ou escreva o seu próprio.",
     "clone_prompt": "Boas-vindas. Há pouco eu era apenas um clipe de três segundos — agora posso dizer tudo o que quiser, com a sua voz ou com a minha.",
+    "first_sound": "Boas-vindas ao VoiceStudio. Esta voz foi criada no seu próprio computador e pode dizer tudo o que você escrever.",
     "hear_demo": "Ouça a demonstração",
     "stop_demo": "Parar demonstração",
     "prerendered_chip": "Amostra pré-renderizada — instale um mecanismo TTS para sintetizar novo texto.",

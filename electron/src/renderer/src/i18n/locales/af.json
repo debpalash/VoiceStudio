@@ -2662,6 +2662,7 @@
   "demo": {
     "clone_coachmark": "Hierdie is 'n geleide demo - probeer die voorgestelde por of skryf jou eie.",
     "clone_prompt": "Welkom aan boord, ek was net 'n drie sekonde klippie 'n oomblik gelede - nou kan ek alles sê wat jy wil, in jou stem of myne",
+    "first_sound": "Welkom by VoiceStudio. Hierdie stem is op jou eie rekenaar gemaak, en dit kan enigiets sê wat jy tik.",
     "hear_demo": "Luister na demo",
     "stop_demo": "Stop die demo",
     "prerendered_chip": "Vooraf-geweerbeeld voorbeeld — installeer 'n TTS masjien om nuwe teks te sintetiseer.",

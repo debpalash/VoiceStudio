@@ -2600,6 +2600,7 @@
   "demo": {
     "clone_coachmark": "To jest demonstracja z przewodnikiem — wypróbuj sugerowany monit lub napisz własny.",
     "clone_prompt": "Witamy na pokładzie. Jeszcze przed chwilą byłem tylko trzysekundowym nagraniem — teraz mogę powiedzieć wszystko, czego zechcesz, twoim lub moim głosem.",
+    "first_sound": "Witamy w VoiceStudio. Ten głos powstał na Twoim komputerze i może powiedzieć wszystko, co wpiszesz.",
     "hear_demo": "Posłuchaj demonstracji",
     "stop_demo": "Zatrzymaj demonstrację",
     "prerendered_chip": "Wstępnie wyrenderowana próbka — zainstaluj silnik TTS w celu syntezy nowego tekstu.",
