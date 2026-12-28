@@ -12,6 +12,11 @@ import java.security.MessageDigest
 import java.util.UUID
 
 @Serializable data class DubTarget(val code: String,val name: String)
+/**
+ * The target for a picked language. Android has no code for many languages, so the
+ * picker passes their English name; a job only takes letters, digits, "-" and "_" (#5073).
+ */
+fun dubTarget(code: String,name: String)=DubTarget(code.replace(Regex("[^A-Za-z0-9_-]+"),"-").trim('-').take(80),name)
 @Serializable data class DubModelPin(val id: String,val identity: String)
 @Serializable data class PhoneDubRequest(val id: String,val title: String,val sourceFile: String,val targets: List<DubTarget>,
     val models: List<DubModelPin>,val createdAt: Long,val consentAt: Long,val referenceText: String? = null,val audioOnly: Boolean = false,val sourceHash: String? = null)
