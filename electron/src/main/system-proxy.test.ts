@@ -5,7 +5,9 @@ import { downloadProxyEnv, useResolvedProxy } from './proxy-env';
 import { setupProxyForUrl } from './runtime-download';
 import { firstProxyUrl, proxyAnswers, refreshSystemProxy, setProxyResolver } from './system-proxy';
 
-const HOSTS = ['pypi.org', 'files.pythonhosted.org', 'astral.sh', 'mirror.company.test'];
+const HOSTS = ['pypi.org', 'files.pythonhosted.org', 'astral.sh', 'mirror.company.test'].map(
+  (host) => `https://${host}/`,
+);
 const yes = async () => true;
 
 afterEach(() => {
@@ -19,6 +21,8 @@ describe('the proxy this computer uses', () => {
       'http://proxy.company.test:8080',
     );
     expect(firstProxyUrl('SOCKS5 127.0.0.1:1080')).toBe('socks5h://127.0.0.1:1080');
+    // Chromium writes version 4 as plain SOCKS.
+    expect(firstProxyUrl('SOCKS old.test:1080')).toBe('socks4://old.test:1080');
     expect(firstProxyUrl('HTTPS secure.test:443')).toBe('https://secure.test:443');
     expect(firstProxyUrl('DIRECT; PROXY late.test:80')).toBeNull();
     expect(firstProxyUrl('')).toBeNull();
@@ -81,6 +85,40 @@ describe('the proxy this computer uses', () => {
     }
   });
 
+  it.each([
+    ['UV_PYTHON_INSTALL_MIRROR', 'http://python.intranet.test:8081/builds'],
+    ['OMNIVOICE_TORCH_INDEX', 'https://torch.intranet.test:8443/whl'],
+  ])('asks about the exact address in %s', async (name, address) => {
+    vi.stubEnv(name, address);
+    try {
+      const { hostname, port } = new URL(address);
+      const other = (url: string) => new URL(url).hostname !== hostname;
+      setProxyResolver(async (url) =>
+        other(url) || new URL(url).port !== port ? 'PROXY p.test:80' : 'DIRECT',
+      );
+      await refreshSystemProxy(undefined, yes);
+      expect(setupProxyForUrl(address, downloadProxyEnv({}, 'linux'))).toBe('');
+      setProxyResolver(async (url) =>
+        other(url) || new URL(url).port === port ? 'PROXY p.test:80' : 'DIRECT',
+      );
+      await refreshSystemProxy(undefined, yes);
+      expect(setupProxyForUrl(address, downloadProxyEnv({}, 'linux'))).toBe('http://p.test:80');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('ignores an older lookup that finishes after a newer one', async () => {
+    let finishOld = (_answer: string) => {};
+    setProxyResolver(() => new Promise((resolve) => (finishOld = resolve)));
+    const old = refreshSystemProxy(['https://pypi.org/'], yes);
+    setProxyResolver(async () => 'PROXY new.test:80');
+    await refreshSystemProxy(HOSTS, yes);
+    finishOld('PROXY old.test:80');
+    await old;
+    expect(downloadProxyEnv({}, 'linux').HTTPS_PROXY).toBe('http://new.test:80');
+  });
+
   it('uses the proxy that serves most hosts when a script names several', async () => {
     setProxyResolver(async (url) =>
       url.includes('pypi.org') ? 'PROXY one.test:80' : 'PROXY two.test:80',
@@ -93,7 +131,7 @@ describe('the proxy this computer uses', () => {
     setProxyResolver(async (url) =>
       url === 'https://company.test/' ? 'DIRECT' : 'PROXY p.test:80',
     );
-    await refreshSystemProxy(['company.test', 'files.company.test'], yes);
+    await refreshSystemProxy(['https://company.test/', 'https://files.company.test/'], yes);
     const env = downloadProxyEnv({}, 'darwin');
     expect(setupProxyForUrl('https://files.company.test/x', env)).toBe('http://p.test:80');
   });

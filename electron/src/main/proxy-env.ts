@@ -206,11 +206,12 @@ const DOWNLOAD_ENDPOINT_KEYS = [
   'PIP_INDEX_URL',
   'PIP_EXTRA_INDEX_URL',
   'HF_ENDPOINT',
+  'OMNIVOICE_TORCH_INDEX',
 ];
 
-/** Hostnames of the download endpoints the user configured through the environment. */
-export function configuredDownloadHosts(input: NodeJS.ProcessEnv): string[] {
-  const hosts = new Set<string>();
+/** The download endpoints the user configured through the environment, without credentials. */
+export function configuredDownloadUrls(input: NodeJS.ProcessEnv): URL[] {
+  const urls: URL[] = [];
   for (const key of DOWNLOAD_ENDPOINT_KEYS) {
     // uv splits UV_FIND_LINKS on commas; the index lists are whitespace-separated.
     const delimiter = key === 'UV_FIND_LINKS' ? /[,\s]+/ : /\s+/;
@@ -218,14 +219,19 @@ export function configuredDownloadHosts(input: NodeJS.ProcessEnv): string[] {
       // UV_INDEX entries may be `name=url`.
       const value = entry.replace(/^[A-Za-z0-9_-]+=(?=[a-z][a-z0-9+.-]*:\/\/)/i, '');
       try {
-        const host = new URL(value).hostname.toLowerCase();
-        if (host) hosts.add(host);
+        const url = new URL(value);
+        url.username = url.password = url.search = url.hash = '';
+        if (url.hostname) urls.push(url);
       } catch {
         /* Not a URL (a local path or empty value). */
       }
     }
   }
-  return [...hosts];
+  return urls;
+}
+
+function configuredDownloadHosts(input: NodeJS.ProcessEnv): string[] {
+  return [...new Set(configuredDownloadUrls(input).map((url) => url.hostname.toLowerCase()))];
 }
 
 /** What system-proxy.ts last found; hosts in `bypass` connect directly. */

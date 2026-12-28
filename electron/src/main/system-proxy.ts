@@ -1,6 +1,6 @@
 import { connect } from 'node:net';
 import {
-  configuredDownloadHosts,
+  configuredDownloadUrls,
   DEFAULT_SETUP_HOSTS,
   hasUncoveredSubdomain,
   useResolvedProxy,
@@ -23,7 +23,7 @@ export function setProxyResolver(resolve: ResolveProxy | undefined): void {
 const SCHEMES: Record<string, string> = {
   PROXY: 'http',
   HTTPS: 'https',
-  SOCKS: 'socks5h',
+  SOCKS: 'socks4', // Chromium's name for version 4; version 5 is always SOCKS5
   SOCKS5: 'socks5h',
   SOCKS4: 'socks4',
 };
@@ -79,46 +79,65 @@ function mostUsed(proxies: readonly (string | null)[]): string | undefined {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+/** What setup downloads from: its default hosts and any configured mirror, port and all. */
+function setupUrls(): string[] {
+  return [
+    ...DEFAULT_SETUP_HOSTS.map((host) => `https://${host}/`),
+    ...configuredDownloadUrls(process.env)
+      .filter((url) => /^https?:$/.test(url.protocol))
+      .map(String),
+  ];
+}
+
+let latest = 0;
+
 /**
  * Ask again before each setup run: a laptop changes networks. A proxy that does
  * not answer (a closed VPN app leaves its setting behind) is not used, so setup
  * then connects as it did before. Never throws.
  */
 export async function refreshSystemProxy(
-  // Mirrors the user configured count too: an internal one is often direct.
-  hosts: readonly string[] = [
-    ...new Set([...DEFAULT_SETUP_HOSTS, ...configuredDownloadHosts(process.env)]),
-  ],
+  urls: readonly string[] = setupUrls(),
   answers: (proxy: string) => Promise<boolean> = proxyAnswers,
   timeoutMs = 8_000,
 ): Promise<void> {
-  useResolvedProxy(undefined);
+  const turn = ++latest;
+  const found = await findSystemProxy(urls, answers, timeoutMs);
+  // A slower, older lookup must not replace what a newer one found.
+  if (turn === latest) useResolvedProxy(found);
+}
+
+async function findSystemProxy(
+  urls: readonly string[],
+  answers: (proxy: string) => Promise<boolean>,
+  timeoutMs: number,
+): Promise<{ server: string; bypass: string[] } | undefined> {
   const resolve = resolver;
-  if (!resolve) return;
+  if (!resolve) return undefined;
   try {
     const choices = await within(
-      Promise.all(
-        hosts.map(
-          async (host) => [host, firstProxyUrl(await resolve(`https://${host}/`))] as const,
-        ),
-      ),
+      Promise.all(urls.map(async (url) => [url, firstProxyUrl(await resolve(url))] as const)),
       timeoutMs,
     );
     const server = choices && mostUsed(choices.map(([, proxy]) => proxy));
-    if (!server) return;
+    if (!server) return undefined;
     if (!(await answers(server))) {
       console.info('[system-proxy] the system proxy does not answer; connecting without it');
-      return;
+      return undefined;
     }
     // The environment holds one proxy, so the one serving most hosts is used for
-    // all that are not direct. NO_PROXY also excludes subdomains, so a host with a
-    // proxied subdomain stays proxied.
-    const direct = new Set(choices.filter(([, proxy]) => !proxy).map(([host]) => host));
+    // all that are not direct. NO_PROXY knows only hosts and also excludes their
+    // subdomains, so a host with any proxied address or subdomain stays proxied.
+    const host = (url: string) => new URL(url).hostname.toLowerCase();
+    const proxied = new Set(choices.filter(([, proxy]) => proxy).map(([url]) => host(url)));
+    const hosts = [...new Set(urls.map(host))];
+    const direct = new Set(hosts.filter((name) => !proxied.has(name)));
     const bypass = [...direct].filter(
-      (host) => !hasUncoveredSubdomain(host, hosts, (other) => direct.has(other)),
+      (name) => !hasUncoveredSubdomain(name, hosts, (other) => direct.has(other)),
     );
-    useResolvedProxy({ server, bypass });
+    return { server, bypass };
   } catch {
     console.info('[system-proxy] the system proxy could not be read');
+    return undefined;
   }
 }

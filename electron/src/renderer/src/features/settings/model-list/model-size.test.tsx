@@ -26,3 +26,10 @@ it('shows what is on disk when the full size is unknown', () => {
   );
   expect(container.textContent).toBe('512.0 MB');
 });
+
+it('shows only the full size while nothing is on disk yet', () => {
+  const { container } = render(
+    <ModelSize model={model({ incomplete: true, size_on_disk_bytes: 0 })} />,
+  );
+  expect(container.textContent).toBe('3.27 GB');
+});
