@@ -78,14 +78,25 @@ def trial(through_proxy: bool) -> Iterator[None]:
         _trial.route = before
 
 
-def child_env(env: MutableMapping[str, str]) -> None:
-    """Give an engine process the proxy while it is in use here."""
+def user_choice_changed() -> None:
+    """The user set a proxy or a download server: stop, until a check needs it again."""
+    use(False)
+    if _installed:
+        # The next request builds a client that reads the user's proxy, if any.
+        from huggingface_hub.utils import close_session
+
+        close_session()
+
+
+def child_env(env: MutableMapping[str, str]) -> bool:
+    """Give an engine process the proxy while it is in use here; True if it got it."""
     address = candidate() if _active else None
     if not address:
-        return
+        return False
     env["HTTP_PROXY"] = env["HTTPS_PROXY"] = address
     local = [h.strip() for h in (env.get("NO_PROXY") or env.get("no_proxy") or "").split(",") if h.strip()]
     env["NO_PROXY"] = env["no_proxy"] = ",".join(dict.fromkeys([*local, "localhost", "127.0.0.1", "::1"]))
+    return True
 
 
 def _through_proxy() -> bool:

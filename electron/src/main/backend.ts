@@ -1803,8 +1803,9 @@ export class BackendSupervisor extends EventEmitter<{
         this.setStage('failed', { message: plan.error });
         return;
       }
-      setBackendOnlyEnv({ OMNIVOICE_SYSTEM_PROXY: await modelDownloadProxy() });
+      const modelProxy = await modelDownloadProxy();
       if (gen !== this.generation) return;
+      setBackendOnlyEnv({ OMNIVOICE_SYSTEM_PROXY: modelProxy });
       this.spawnChild(plan, gen);
       if (gen !== this.generation || this.stage !== 'starting') return;
       void this.waitUntilReady(gen, startupBudgetMs());

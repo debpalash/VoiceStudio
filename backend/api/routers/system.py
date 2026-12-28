@@ -1471,6 +1471,11 @@ async def set_env_var(body: dict):
             except Exception:
                 raise HTTPException(status_code=500, detail="Could not clear local Hugging Face token files") from None
 
+    if key.lower().endswith("_proxy"):
+        from services import hub_proxy
+
+        hub_proxy.user_choice_changed()
+
     # HF_TOKEN persistence is handled above via persist_hub_token()/
     # clear_hf_cli_tokens() — it never touches prefs.json. Everything else in
     # the persistent set is stored after the process environment is updated.

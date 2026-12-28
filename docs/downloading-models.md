@@ -157,7 +157,7 @@ an untrusted mirror safe. Opt out with `OMNIVOICE_HF_ENDPOINT_MODE=manual`.
 **Behind a proxy script.** If neither address answers directly, the desktop app
 tries them through the proxy your computer names for Hugging Face, including one
 from an automatic (PAC) script, and keeps using it while that works. Only model
-downloads go through it. A proxy set in **Settings → Network** or in the
+downloads go through it, made by the app or by a voice engine it starts. A proxy set in **Settings → Network** or in the
 environment always wins, and SOCKS4 proxies are not supported here.
 
 **When both are blocked.** If neither address delivers a model you install,

@@ -698,8 +698,7 @@ class SubprocessBackend(TTSBackend):
         endpoint = endpoint_race.download_endpoint(gated=self.requires_hf_auth)
         if endpoint:
             env["HF_ENDPOINT"] = endpoint
-        hub_proxy.child_env(env)
-        self._spawn_hub_proxied = hub_proxy.in_use()
+        self._spawn_hub_proxied = hub_proxy.child_env(env)
         self._apply_engine_env(env)
         spawn_offline = (
             self.asks_hub_when_loading

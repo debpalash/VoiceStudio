@@ -5,7 +5,9 @@ only the proxy can reach, so a request that arrives proves the route.
 """
 from __future__ import annotations
 
+import asyncio
 import http.server
+import importlib
 import json
 import os
 from pathlib import Path
@@ -17,9 +19,15 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from services import endpoint_race, hub_proxy
-
 HUB = "http://hub.invalid"  # never resolves, so a direct request always fails
+
+
+@pytest.fixture(autouse=True)
+def _live_modules():
+    # Resolved per test: other tests replace service modules in sys.modules.
+    global endpoint_race, hub_proxy
+    endpoint_race = importlib.import_module("services.endpoint_race")
+    hub_proxy = importlib.import_module("services.hub_proxy")
 
 
 @pytest.fixture
@@ -66,7 +74,7 @@ def fetch() -> int:
     return get_session().get(f"{HUB}/x").status_code
 
 
-def probe(endpoint: str) -> endpoint_race.ProbeResult:
+def probe(endpoint: str):
     try:
         reachable = fetch() == 200
     except Exception:  # noqa: BLE001
@@ -154,6 +162,37 @@ def test_engine_processes_get_it_only_while_in_use(proxy, monkeypatch):
     assert env["NO_PROXY"] == "nas.local,localhost,127.0.0.1,::1"
 
 
+def test_a_proxy_saved_later_replaces_it_at_once(proxy, monkeypatch):
+    endpoint_race.ensure_decision(force=True, prober=probe)
+    assert fetch() == 200
+    system = importlib.import_module("api.routers.system")
+    monkeypatch.setattr(system, "prefs_set", lambda *_a: None)
+    monkeypatch.setattr(hub_proxy.urllib.request, "getproxies", lambda: {"http": "http://127.0.0.1:9"})
+    monkeypatch.setenv("HTTP_PROXY", "placeholder")  # restored after the test
+    asyncio.run(system.set_env_var({"key": "HTTP_PROXY", "value": "http://127.0.0.1:9"}))
+    seen = len(proxy)
+    with pytest.raises(Exception):  # noqa: B017 -- the user's proxy, closed here, was asked
+        fetch()
+    assert len(proxy) == seen and not hub_proxy.in_use()
+
+
+def test_choosing_a_download_server_ends_it(proxy, monkeypatch):
+    endpoint_race.ensure_decision(force=True, prober=probe)
+    settings = importlib.import_module("api.routers.settings")
+    monkeypatch.setenv("HF_ENDPOINT", "placeholder")
+    monkeypatch.setattr("core.user_env.set_user_env", lambda *_a: None)
+    monkeypatch.setattr(settings, "_hf_mirror_url_problem", lambda _url: None)
+    settings.set_hf_mirror(settings._HFMirrorBody(url="https://models.intranet.test"))
+    assert not hub_proxy.in_use()
+
+
+def test_only_what_an_engine_was_given_counts(proxy, monkeypatch):
+    env: dict = {}
+    assert hub_proxy.child_env(env) is False and not env
+    endpoint_race.ensure_decision(force=True, prober=probe)
+    assert hub_proxy.child_env(env) is True and env["HTTP_PROXY"]
+
+
 def test_an_engine_started_without_it_is_restarted_once_it_is_needed(proxy, monkeypatch):
     from services.subprocess_backend import SubprocessBackend
 
@@ -183,6 +222,8 @@ def test_the_parallel_downloader_stands_aside(proxy):
     source = inspect.getsource(download)
     gate = source[source.index("not _segmented_disabled\n"):]
     assert "and not hub_proxy.in_use()" in gate[:gate.index("):")]
+    # and what it left behind is freed, as the space check has already counted it.
+    assert "if _handed_over or _segmented_disabled or hub_proxy.in_use():" in source
 
 
 @pytest.mark.parametrize("saved_proxy", [None, "http://mine.test:1"])

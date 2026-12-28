@@ -1136,7 +1136,7 @@ async def install_model(req: InstallModelRequest):
                                 raise
                             _handed_over = True
                     if _snapshot_path is None:
-                        if _handed_over or _segmented_disabled:
+                        if _handed_over or _segmented_disabled or hub_proxy.in_use():
                             # The plain path fetches those files whole: free the
                             # space and take back the progress before it starts.
                             _discard_segmented_leftovers(hub_repo)
