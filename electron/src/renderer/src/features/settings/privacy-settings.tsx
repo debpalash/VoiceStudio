@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { apiJson } from '@/lib/api/client';
 import { SettingsSection, SettingsRow } from './settings-layout';
@@ -21,13 +22,22 @@ export function PrivacySettings({ showAnalytics = true }: { showAnalytics?: bool
     <>
       <SettingsSection icon={ShieldCheckIcon} title={t('settings.privacy')}>
         <SettingsRow id="privacy-translator" title={t('about.translator')}>
-          <span className="text-sm text-muted-foreground">
-            {t(
-              'privacy.translator_' +
-                translatorPrivacy(info.isError ? undefined : info.data?.translate_provider),
-              { provider: info.data?.translate_provider },
-            )}
-          </span>
+          {info.isError ? (
+            <span role="alert" className="text-sm text-destructive">
+              {t('common.error')}{' '}
+              <Button size="sm" variant="ghost" onClick={() => void info.refetch()}>
+                {t('common.retry')}
+              </Button>
+            </span>
+          ) : (
+            <span className="text-sm text-muted-foreground">
+              {info.isPending
+                ? t('common.loading')
+                : t('privacy.translator_' + translatorPrivacy(info.data.translate_provider), {
+                    provider: info.data.translate_provider,
+                  })}
+            </span>
+          )}
           <Link
             to="/settings/models/$family"
             params={{ family: 'translation' }}
@@ -73,25 +83,30 @@ function PrivacyToggle({ kind }: { kind: 'watermark' | 'analytics' }) {
         title={watermark ? t('privacy.watermark_title') : t('privacy.analytics_title')}
         description={watermark ? t('privacy.watermark_subtitle') : t('privacy.analytics_subtitle')}
       >
-        <Switch
-          aria-label={watermark ? t('privacy.watermark_title') : t('privacy.analytics_title')}
-          checked={!!(watermark ? state?.invisible_enabled : state?.opted_in)}
-          disabled={!state || action.busy}
-          onCheckedChange={(enabled) =>
-            void action.run(async () => {
-              const next = await apiJson<PrivacyState>(
-                watermark ? '/watermark/settings?invisible=' + enabled : path,
-                watermark
-                  ? { method: 'POST' }
-                  : { method: 'PUT', body: JSON.stringify({ enabled }) },
-              );
-              client.setQueryData(key, (prior: PrivacyState | undefined) => ({
-                ...prior,
-                ...next,
-              }));
-            })
-          }
-        />
+        {state ? (
+          <Switch
+            aria-label={watermark ? t('privacy.watermark_title') : t('privacy.analytics_title')}
+            checked={!!(watermark ? state.invisible_enabled : state.opted_in)}
+            disabled={action.busy}
+            onCheckedChange={(enabled) =>
+              void action.run(async () => {
+                const next = await apiJson<PrivacyState>(
+                  watermark ? '/watermark/settings?invisible=' + enabled : path,
+                  watermark
+                    ? { method: 'POST' }
+                    : { method: 'PUT', body: JSON.stringify({ enabled }) },
+                );
+                client.setQueryData(key, (prior: PrivacyState | undefined) => ({
+                  ...prior,
+                  ...next,
+                }));
+              })
+            }
+          />
+        ) : (
+          // No switch until the value is known: an unchecked one would read as off.
+          query.isPending && <Spinner aria-label={t('common.loading')} />
+        )}
       </SettingsRow>
       {(query.isError || action.error) && (
         <p role="alert" className="px-4 pb-3 text-sm text-destructive">
