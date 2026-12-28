@@ -22,7 +22,10 @@ function choose(enabled: boolean): void {
 export function DiagnosticConsent({
   askUnanswered = false,
   onlyUnanswered = false,
-}: { askUnanswered?: boolean; /** Later setup screens: nothing to see once answered. */ onlyUnanswered?: boolean } = {}) {
+}: {
+  askUnanswered?: boolean;
+  /** Later setup screens: nothing to see once answered. */ onlyUnanswered?: boolean;
+} = {}) {
   const { t } = useTranslation();
   const { status, loading, saving, error } = useDiagnostics();
   // Answered before this screen; an answer given here stays on screen.

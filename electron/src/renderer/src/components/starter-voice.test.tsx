@@ -32,8 +32,7 @@ beforeEach(() => {
   mock.api.mockReset();
   mock.api.mockImplementation(async (path: string) => {
     if (path === '/models/install') mock.installed = true;
-    if (path === '/models')
-      return { models: [{ repo_id: repo, installed: mock.installed }] };
+    if (path === '/models') return { models: [{ repo_id: repo, installed: mock.installed }] };
     if (path === '/engines/select') return { active: 'kittentts', routing: null };
     return { jobs: [] };
   });
@@ -55,7 +54,9 @@ it('downloads the small voice on a click and then uses it', async () => {
     () =>
       expect(mock.api).toHaveBeenCalledWith(
         '/engines/select',
-        expect.objectContaining({ body: JSON.stringify({ family: 'tts', backend_id: 'kittentts' }) }),
+        expect.objectContaining({
+          body: JSON.stringify({ family: 'tts', backend_id: 'kittentts' }),
+        }),
       ),
     { timeout: 10_000 },
   );
