@@ -315,6 +315,8 @@ export function ModelLicenceGate() {
   const [done, setDone] = useState(false);
   /** Set while a feature waits for the answer; every way out must give one. */
   const waiting = useRef<ModelLicenceAsk['answer'] | null>(null);
+  /** The request on screen now; an acceptance still being saved may belong to an earlier one. */
+  const shown = useRef<ModelLicenceRequirement[] | null>(null);
   const answer = (accepted: boolean) => {
     const waiter = waiting.current;
     waiting.current = null;
@@ -325,6 +327,7 @@ export function ModelLicenceGate() {
   useEffect(() => {
     const show = (required: ModelLicenceRequirement[]) => {
       answer(false);
+      shown.current = required;
       setModels(required);
       setDone(false);
     };
@@ -358,6 +361,7 @@ export function ModelLicenceGate() {
 
   const close = () => {
     answer(false);
+    shown.current = null;
     setModels(null);
     setDone(false);
   };
@@ -378,6 +382,16 @@ export function ModelLicenceGate() {
       termsLoaded: queries[index]?.isSuccess === true,
     };
   });
+
+  // The catalogue that asked may be older than an acceptance made elsewhere:
+  // with nothing left to accept there is no button, so go on without one.
+  const nothingLeft =
+    !!models &&
+    queries.every((query) => query.isSuccess && !query.isFetching) &&
+    acceptable.every((model) => !model.required || model.accepted);
+  useEffect(() => {
+    if (nothingLeft && answer(true)) close();
+  }, [nothingLeft, models]);
 
   return (
     <Dialog open={!!models} onOpenChange={(open) => !open && close()}>
@@ -425,7 +439,11 @@ export function ModelLicenceGate() {
           <LicenceAcceptanceFooter
             models={acceptable}
             // A feature that asked goes on by itself; otherwise say what to do next.
-            onAccepted={() => (answer(true) ? close() : setDone(true))}
+            onAccepted={() => {
+              if (shown.current !== models) return;
+              if (answer(true)) close();
+              else setDone(true);
+            }}
             onClose={close}
           >
             <div className="space-y-3 px-5 pt-4 pb-2">

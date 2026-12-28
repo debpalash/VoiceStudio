@@ -269,6 +269,52 @@ describe('model licence acceptance', () => {
     expect(await fourth.answer).toBe(false);
   });
 
+  it('never answers a newer question with an earlier acceptance', async () => {
+    let saveFirst!: (value: unknown) => void;
+    mock.api.mockImplementation((path: string) =>
+      path === '/models/licenses/accept'
+        ? new Promise((resolve) => (saveFirst = resolve))
+        : Promise.resolve({
+            repo_id: gated.repo_id,
+            info: { license: gated.license, credit: 'Holder', license_category: gated.category },
+            acceptance: { ...gated, required: true, accepted: false, state: 'not_accepted' },
+            history: [],
+          }),
+    );
+    await render(<ModelLicenceGate />);
+    const answers: boolean[][] = [[], []];
+    const ask = (index: number) =>
+      act(async () => {
+        void askModelLicences([{ ...gated }]).then((value) => answers[index].push(value));
+      });
+    await ask(0);
+    await vi.waitFor(() => expect(boxes()).toHaveLength(1));
+    await act(async () => boxes()[0].click());
+    await act(async () => button(en.modelLicense.accept)!.click());
+    await ask(1);
+    expect(answers).toEqual([[false], []]);
+    await act(async () => saveFirst({ accepted: true }));
+    expect(answers).toEqual([[false], []]);
+    await vi.waitFor(() => expect(button(en.common.close)!.disabled).toBe(false));
+    await act(async () => button(en.common.close)!.click());
+    expect(answers).toEqual([[false], [false]]);
+  });
+
+  it('goes on when the licence turns out to be accepted already', async () => {
+    mock.api.mockImplementation(async () => ({
+      repo_id: gated.repo_id,
+      info: { license: gated.license, credit: 'Holder', license_category: gated.category },
+      acceptance: { ...gated, required: true, accepted: true, state: 'accepted' },
+      history: [],
+    }));
+    await render(<ModelLicenceGate />);
+    const answers: boolean[] = [];
+    await act(async () => {
+      void askModelLicences([gated]).then((value) => answers.push(value));
+    });
+    await vi.waitFor(() => expect(answers).toEqual([true]));
+  });
+
   it('says the licences are accepted once they are, without assuming an action ran', async () => {
     mock.api.mockImplementation(async (path: string) =>
       path === '/models/licenses/accept'

@@ -2580,7 +2580,7 @@
   "demo": {
     "clone_coachmark": "Il s'agit d'une démo guidée : essayez l'invite suggérée ou écrivez la vôtre.",
     "clone_prompt": "Bienvenue à bord. Il y a un instant, je n’étais qu’un extrait de trois secondes — maintenant, je peux dire tout ce que vous voulez, avec votre voix ou la mienne.",
-    "first_sound": "Bienvenue dans VoiceStudio. Cette voix a été créée sur votre propre ordinateur et peut dire tout ce que vous écrivez.",
+    "first_sound": "Bienvenue dans VoiceStudio. Vous entendez une voix conçue sur mesure, qui peut dire tout ce que vous écrivez.",
     "hear_demo": "Écoutez la démo",
     "stop_demo": "Arrêter la démo",
     "prerendered_chip": "Échantillon pré-rendu : installez un moteur TTS pour synthétiser un nouveau texte.",

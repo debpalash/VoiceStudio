@@ -2662,7 +2662,7 @@
   "demo": {
     "clone_coachmark": "Ito ay isang naka-guide na demo — subukan ang iminungkahing prompt o sumulat ng iyong sarili.",
     "clone_prompt": "Ako ay isang tatlong-segundong clip lamang ng ilang sandali na ang nakakaraan — ngayon ay maaari kong sabihin ang anumang gusto mo, sa iyong boses o sa akin.",
-    "first_sound": "Maligayang pagdating sa VoiceStudio. Ginawa ang boses na ito sa sarili mong computer, at kaya nitong sabihin ang anumang i-type mo.",
+    "first_sound": "Maligayang pagdating sa VoiceStudio. Isang dinisenyong boses ang naririnig mo, at kaya nitong sabihin ang anumang i-type mo.",
     "hear_demo": "Makinig demo",
     "stop_demo": "I-stop ang demo",
     "prerendered_chip": "Pre-render sample — i-install ang isang TTS engine upang synthesize bagong teksto.",

@@ -2682,7 +2682,7 @@
   "demo": {
     "clone_coachmark": "Ovo je demo s vodičem – isprobajte predloženi odzivnik ili napišite vlastiti.",
     "clone_prompt": "Prije trenutka sam bio samo tri sekunde dug isječak — sada mogu reći sve što želite, vašim glasom ili mojim.",
-    "first_sound": "Dobro došli u VoiceStudio. Ovaj je glas nastao na vašem računalu i može izgovoriti sve što upišete.",
+    "first_sound": "Dobro došli u VoiceStudio. Slušate dizajnirani glas koji može izgovoriti sve što upišete.",
     "hear_demo": "Poslušajte demo",
     "stop_demo": "Zaustavi demo",
     "prerendered_chip": "Uzorak pred-renderiranja: instalirajte motor TTS za sintezu novog teksta.",

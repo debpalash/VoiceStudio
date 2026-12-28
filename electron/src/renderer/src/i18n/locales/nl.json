@@ -2560,7 +2560,7 @@
   "demo": {
     "clone_coachmark": "Dit is een begeleide demo. Probeer de voorgestelde prompt of schrijf er zelf een.",
     "clone_prompt": "Welkom aan boord. Een ogenblik geleden was ik nog maar een fragment van drie seconden — nu kan ik alles zeggen wat je wilt, met jouw stem of de mijne.",
-    "first_sound": "Welkom bij VoiceStudio. Deze stem is op je eigen computer gemaakt en kan alles zeggen wat je typt.",
+    "first_sound": "Welkom bij VoiceStudio. Je hoort een ontworpen stem, en die kan alles zeggen wat je typt.",
     "hear_demo": "Demo horen",
     "stop_demo": "Demo stoppen",
     "prerendered_chip": "Vooraf gerenderd voorbeeld: installeer een TTS-engine om nieuwe tekst te synthetiseren.",

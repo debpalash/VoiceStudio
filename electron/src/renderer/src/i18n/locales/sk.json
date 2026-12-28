@@ -2702,7 +2702,7 @@
   "demo": {
     "clone_coachmark": "Toto je ukážka so sprievodcom – vyskúšajte navrhovaný príkaz alebo napíšte vlastný.",
     "clone_prompt": "Pred chvíľou som bol len trojsekundový klip – teraz môžem povedať čokoľvek, čo chcete, vaším hlasom alebo mojím hlasom.",
-    "first_sound": "Vitajte v aplikácii VoiceStudio. Tento hlas vznikol na vašom počítači a dokáže povedať čokoľvek, čo napíšete.",
+    "first_sound": "Vitajte v aplikácii VoiceStudio. Počujete navrhnutý hlas, ktorý dokáže povedať čokoľvek, čo napíšete.",
     "hear_demo": "Vypočujte si demo",
     "stop_demo": "Zastaviť demo",
     "prerendered_chip": "Predrenderovaná ukážka: nainštalujte engine TTS na syntetizáciu nového textu.",

@@ -2560,7 +2560,7 @@
   "demo": {
     "clone_coachmark": "Det här är en guidad demo - prova den föreslagna uppmaningen eller skriv din egen.",
     "clone_prompt": "Välkommen ombord. För ett ögonblick sedan var jag bara ett tre sekunder långt klipp — nu kan jag säga vad du vill, med din röst eller min.",
-    "first_sound": "Välkommen till VoiceStudio. Den här rösten skapades på din egen dator och kan säga allt du skriver.",
+    "first_sound": "Välkommen till VoiceStudio. Du hör en designad röst, och den kan säga allt du skriver.",
     "hear_demo": "Hör demo",
     "stop_demo": "Sluta demo",
     "prerendered_chip": "Förrenderat exempel — installera en TTS-motor för att syntetisera ny text.",

@@ -2560,7 +2560,7 @@
   "demo": {
     "clone_coachmark": "Ini adalah demo terpandu — coba perintah yang disarankan atau tulis sendiri.",
     "clone_prompt": "Selamat datang. Sesaat lalu saya hanya klip berdurasi tiga detik — sekarang saya dapat mengatakan apa pun yang Anda inginkan, dengan suara Anda atau suara saya.",
-    "first_sound": "Selamat datang di VoiceStudio. Suara ini dibuat di komputer Anda sendiri, dan bisa mengucapkan apa pun yang Anda ketik.",
+    "first_sound": "Selamat datang di VoiceStudio. Anda sedang mendengar suara rancangan, dan suara ini bisa mengucapkan apa pun yang Anda ketik.",
     "hear_demo": "Dengarkan demo",
     "stop_demo": "Hentikan demo",
     "prerendered_chip": "Sampel yang telah dirender sebelumnya — pasang mesin TTS untuk mensintesis teks baru.",

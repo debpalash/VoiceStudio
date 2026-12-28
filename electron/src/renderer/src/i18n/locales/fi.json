@@ -2662,7 +2662,7 @@
   "demo": {
     "clone_coachmark": "Tämä on ohjattu esittely. Kokeile ehdotettua kehotetta tai kirjoita oma.",
     "clone_prompt": "Olin hetki sitten vain kolmen sekunnin leike – nyt voin sanoa mitä tahansa haluat, sinun äänelläsi tai minun ääneni.",
-    "first_sound": "Tervetuloa VoiceStudioon. Tämä ääni luotiin omalla tietokoneellasi, ja se voi sanoa mitä tahansa kirjoitat.",
+    "first_sound": "Tervetuloa VoiceStudioon. Kuulet suunnitellun äänen, ja se voi sanoa mitä tahansa kirjoitat.",
     "hear_demo": "Kuuntele demo",
     "stop_demo": "Lopeta esittely",
     "prerendered_chip": "Esirenderöity näyte — asenna TTS-moottori syntetisoimaan uutta tekstiä.",

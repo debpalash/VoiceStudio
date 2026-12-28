@@ -2560,7 +2560,7 @@
   "demo": {
     "clone_coachmark": "Dies ist eine geführte Demo – probieren Sie die vorgeschlagene Eingabeaufforderung aus oder schreiben Sie Ihre eigene.",
     "clone_prompt": "Willkommen an Bord. Vor einem Moment war ich nur ein drei Sekunden langer Clip — jetzt kann ich alles sagen, was du möchtest, mit deiner oder meiner Stimme.",
-    "first_sound": "Willkommen bei VoiceStudio. Diese Stimme ist auf deinem eigenen Computer entstanden und kann alles sagen, was du eintippst.",
+    "first_sound": "Willkommen bei VoiceStudio. Du hörst eine gestaltete Stimme, und sie kann alles sagen, was du eintippst.",
     "hear_demo": "Demo anhören",
     "stop_demo": "Stoppen Sie die Demo",
     "prerendered_chip": "Vorgerendertes Beispiel – Installieren Sie eine TTS-Engine, um neuen Text zu synthetisieren.",

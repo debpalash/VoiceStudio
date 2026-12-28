@@ -2682,7 +2682,7 @@
   "demo": {
     "clone_coachmark": "Aquesta és una demostració guiada - proveu el suggeriment suggerit o escriviu el vostre propi.",
     "clone_prompt": "Benvingut a bord. Fa un moment era només un clip de tres segons — ara puc dir el que vulguis, amb la teva veu o la meva.",
-    "first_sound": "Us donem la benvinguda a VoiceStudio. Aquesta veu s'ha creat al vostre ordinador i pot dir qualsevol cosa que escriviu.",
+    "first_sound": "Us donem la benvinguda a VoiceStudio. Escolteu una veu dissenyada, que pot dir qualsevol cosa que escriviu.",
     "hear_demo": "Escolta la demostració",
     "stop_demo": "Atura la demostració",
     "prerendered_chip": "Mostra de pre- renderització — instal· la un motor TTS per sintetitzar text nou.",

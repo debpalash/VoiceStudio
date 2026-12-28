@@ -2682,7 +2682,7 @@
   "demo": {
     "clone_coachmark": "Acesta este un demo ghidat — încercați solicitarea sugerată sau scrieți-vă propria solicitare.",
     "clone_prompt": "Am fost doar un clip de trei secunde acum câteva momente – acum pot spune orice vrei tu, cu vocea ta sau cu a mea.",
-    "first_sound": "Bun venit în VoiceStudio. Această voce a fost creată pe calculatorul tău și poate spune orice scrii.",
+    "first_sound": "Bun venit în VoiceStudio. Auzi o voce proiectată, care poate spune orice scrii.",
     "hear_demo": "Ascultați demo-ul",
     "stop_demo": "Oprește demo-ul",
     "prerendered_chip": "Exemplu pre-renderat — instalați un motor TTS pentru a sintetiza text nou.",

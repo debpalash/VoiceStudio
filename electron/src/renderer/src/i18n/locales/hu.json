@@ -2662,7 +2662,7 @@
   "demo": {
     "clone_coachmark": "Ez egy vezetett bemutató – próbálja ki a javasolt promptot, vagy írjon sajátot.",
     "clone_prompt": "Egy pillanattal ezelőtt még csak egy három másodperces klip voltam, most már bármit el tudok mondani, amit csak akarsz, a te vagy az én hangommal.",
-    "first_sound": "Üdvözöljük a VoiceStudio alkalmazásban. Ez a hang az Ön számítógépén készült, és bármit ki tud mondani, amit beír.",
+    "first_sound": "Üdvözöljük a VoiceStudio alkalmazásban. Egy tervezett hangot hall, amely bármit ki tud mondani, amit beír.",
     "hear_demo": "Hallgassa meg a demót",
     "stop_demo": "A demó leállítása",
     "prerendered_chip": "Előre renderelt minta — telepíts egy TTS motort az új szöveg szintetizálására.",

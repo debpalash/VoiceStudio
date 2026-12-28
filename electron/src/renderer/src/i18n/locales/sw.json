@@ -2662,7 +2662,7 @@
   "demo": {
     "clone_coachmark": "Hii ni demo kuongozwa — jaribu kupendekezwa kuuliza au kuandika yako mwenyewe.",
     "clone_prompt": "Karibu kwenye bodi. Nilikuwa tu clip tatu-sekunde wakati mmoja uliopita - sasa naweza kusema chochote unataka, katika sauti yako au yangu.",
-    "first_sound": "Karibu VoiceStudio. Sauti hii imetengenezwa kwenye kompyuta yako mwenyewe, na inaweza kusema chochote unachoandika.",
+    "first_sound": "Karibu VoiceStudio. Unasikia sauti iliyobuniwa, na inaweza kusema chochote unachoandika.",
     "hear_demo": "Kusikia demo",
     "stop_demo": "Kuacha demo",
     "prerendered_chip": "Mapema-kuonyesha sampuli — kufunga TTS injini kwa synthesize maandishi mpya.",

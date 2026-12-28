@@ -2662,7 +2662,7 @@
   "demo": {
     "clone_coachmark": "This is a guided demo — try the suggested prompt or write your own.",
     "clone_prompt": "Welcome aboard. I was just a three-second clip a moment ago — now I can say anything you'd like, in your voice or mine.",
-    "first_sound": "Welcome to VoiceStudio. This voice was made on your own computer, and it can say anything you type.",
+    "first_sound": "Welcome to VoiceStudio. You are hearing a designed voice, and it can say anything you type.",
     "hear_demo": "Hear demo",
     "stop_demo": "Stop demo",
     "prerendered_chip": "Pre-rendered sample — install a TTS engine to synthesize new text.",

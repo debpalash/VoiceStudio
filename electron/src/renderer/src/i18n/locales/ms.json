@@ -2662,7 +2662,7 @@
   "demo": {
     "clone_coachmark": "Ini adalah demo yang dipandu - cuba prompt yang disumbangkan atau tulis sendiri.",
     "clone_prompt": "Selamat datang, saya cuma klip 3 saat dulu sekarang saya boleh cakap apa saja yang awak nak, dengan suara awak atau saya.",
-    "first_sound": "Selamat datang ke VoiceStudio. Suara ini dibuat pada komputer anda sendiri, dan boleh menyebut apa sahaja yang anda taip.",
+    "first_sound": "Selamat datang ke VoiceStudio. Anda sedang mendengar suara yang direka, dan suara ini boleh menyebut apa sahaja yang anda taip.",
     "hear_demo": "Dengar demo",
     "stop_demo": "Henti Demo",
     "prerendered_chip": "Contoh pra-dihasilkan — pasang enjin TTS untuk sintesis teks baru.",

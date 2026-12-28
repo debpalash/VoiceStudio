@@ -223,7 +223,7 @@ export function ProjectsPage() {
   const counts = useMemo(() => countByFilter(rows.map((row) => row.kind)), [rows]);
   // A count is shown only once every list it adds up has arrived.
   const counted: Partial<Record<Filter, boolean>> = {
-    all: [query, books, profiles, history, exports, renders].every((source) => source.data),
+    all: Boolean(query.data && books.data && renders.data),
     dub: Boolean(query.data),
     stories: Boolean(books.data && renders.data),
     audiobooks: Boolean(books.data && renders.data),

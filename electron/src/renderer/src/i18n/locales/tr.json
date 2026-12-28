@@ -2560,7 +2560,7 @@
   "demo": {
     "clone_coachmark": "Bu rehberli bir demodur; önerilen istemi deneyin veya kendinizinkini yazın.",
     "clone_prompt": "Aramıza hoş geldiniz. Biraz önce yalnızca üç saniyelik bir kliptim — şimdi istediğiniz her şeyi sizin ya da kendi sesimle söyleyebilirim.",
-    "first_sound": "VoiceStudio'ya hoş geldiniz. Bu ses kendi bilgisayarınızda oluşturuldu ve yazdığınız her şeyi söyleyebilir.",
+    "first_sound": "VoiceStudio'ya hoş geldiniz. Tasarlanmış bir ses dinliyorsunuz ve bu ses yazdığınız her şeyi söyleyebilir.",
     "hear_demo": "Demoyu dinleyin",
     "stop_demo": "Demoyu durdur",
     "prerendered_chip": "Önceden oluşturulmuş örnek — yeni metni sentezlemek için bir TTS motoru yükleyin.",

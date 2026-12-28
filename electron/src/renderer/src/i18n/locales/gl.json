@@ -2662,7 +2662,7 @@
   "demo": {
     "clone_coachmark": "Esta é unha demostración guiada: proba a indicación suxerida ou escribe a túa.",
     "clone_prompt": "Benvido a bordo. Hai só un clip de tres segundos, agora podo dicir o que queiras, coa túa voz ou coa miña.",
-    "first_sound": "Dámosche a benvida a VoiceStudio. Esta voz creouse no teu propio ordenador e pode dicir todo o que escribas.",
+    "first_sound": "Dámosche a benvida a VoiceStudio. Estás a escoitar unha voz deseñada, que pode dicir todo o que escribas.",
     "hear_demo": "Escoita a demostración",
     "stop_demo": "Deter a demostración",
     "prerendered_chip": "Mostra renderizada previamente: instala un motor TTS para sintetizar texto novo.",

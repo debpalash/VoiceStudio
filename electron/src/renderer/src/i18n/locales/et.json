@@ -2662,7 +2662,7 @@
   "demo": {
     "clone_coachmark": "See on juhendatud demo – proovige soovitatud viipa või kirjutage oma.",
     "clone_prompt": "Hetk tagasi olin ma vaid kolmesekundiline klipp – nüüd võin öelda kõike, mida soovite, teie häälega või minu häälega.",
-    "first_sound": "Tere tulemast VoiceStudiosse. See hääl loodi sinu enda arvutis ja see oskab öelda kõike, mida sa kirjutad.",
+    "first_sound": "Tere tulemast VoiceStudiosse. Sa kuuled kujundatud häält ja see oskab öelda kõike, mida sa kirjutad.",
     "hear_demo": "Kuula demo",
     "stop_demo": "Demo peatamine",
     "prerendered_chip": "Eelnevalt renderdunud näidis — paigalda TTS mootor uue teksti sünteesimiseks.",

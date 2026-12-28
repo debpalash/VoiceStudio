@@ -380,7 +380,8 @@ it('shows no project count for a list that has not arrived', async () => {
     path === '/export/history' ? new Promise(() => {}) : answered(path, options),
   );
   await mount();
-  expect(screen.getByRole('button', { name: /^All projects$/ })).toBeTruthy();
+  // Exports are not projects, so they do not hold that total back.
+  expect(screen.getByRole('button', { name: /^All projects\s*\d+$/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: /^Exports$/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: /^Dubbing Projects\s*1$/ })).toBeTruthy();
 });
