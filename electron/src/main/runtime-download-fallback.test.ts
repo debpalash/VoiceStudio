@@ -317,6 +317,31 @@ it('fetches in parts once after a cut transfer, then still leaves it all to uv',
   }
 });
 
+it('resumes a cut transfer from the mirror in use before it switches servers', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
+  roots.push(root);
+  await writeFile(join(root, 'uv.lock'), source);
+  const url = `${PYPI_FILES_ORIGIN}${artifact}`;
+  const cut = Object.assign(new Error('Runtime setup exited with code 1'), {
+    stderr: 'error decoding response body',
+  });
+  const locks: string[] = [];
+  const sync = vi.fn(async () => {
+    locks.push(await readFile(join(root, 'uv.lock'), 'utf8'));
+    if (locks.length < 3) throw cut;
+  });
+  const resumeDownloads = vi.fn(async () => new Map([[url, 'file:///parts/antlr4']]));
+  await syncLockedWithMirror(root, AUTO_PYPI_MIRROR, sync, new AbortController().signal, {
+    resumeDownloads,
+  });
+  expect(locks[0]).toContain(AUTO_PYPI_MIRROR);
+  expect(locks[1]).toContain('file:///parts/antlr4');
+  // Cut once more: the switch to the package's own server is still there.
+  expect(resumeDownloads).toHaveBeenCalledTimes(1);
+  expect(locks).toHaveLength(3);
+  expect(locks[2]).not.toContain(AUTO_PYPI_MIRROR);
+});
+
 it('does not start the fallback after cancellation', async () => {
   const root = await mkdtemp(join(tmpdir(), 'voice-runtime-fallback-'));
   roots.push(root);

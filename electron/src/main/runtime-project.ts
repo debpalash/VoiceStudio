@@ -1687,6 +1687,20 @@ export async function syncLockedWithMirror(
           log('The package index at pypi.org cannot be reached; continuing without it.');
           continue;
         }
+        // A transfer was cut: uv would start that file over, from here or from
+        // another server, so first fetch what is missing in resumable parts.
+        if (resumeDownloads && !resumed && isCutTransfer(error)) {
+          resumed = true;
+          log('The connection dropped during a download; fetching the missing packages in parts.');
+          // The plan reads the lock: it must name the real addresses again.
+          await writeFile(lockPath, original);
+          const fetched = await resumeDownloads();
+          signal.throwIfAborted();
+          if ([...fetched.keys()].some((url) => !wheels.has(url))) {
+            wheels = new Map([...wheels, ...fetched]);
+            continue;
+          }
+        }
         // Back to a family's own server: only that family, or, when uv does not
         // say what failed, every family on a mirror.
         const back = families.filter(
@@ -1716,20 +1730,6 @@ export async function syncLockedWithMirror(
         // uv could not use a prefetched copy (removed or locked by an antivirus
         // after it was verified): let uv download everything itself (#3411).
         if (!wheels.size) throw error;
-        // Another package's transfer was cut: uv would start it over, so fetch
-        // what is missing in resumable parts before leaving it all to uv.
-        if (resumeDownloads && !resumed && isCutTransfer(error)) {
-          resumed = true;
-          log('The connection dropped during a download; fetching the missing packages in parts.');
-          // The plan reads the lock: it must name the real addresses again.
-          await writeFile(lockPath, original);
-          const fetched = await resumeDownloads();
-          signal.throwIfAborted();
-          if ([...fetched.keys()].some((url) => !wheels.has(url))) {
-            wheels = new Map([...wheels, ...fetched]);
-            continue;
-          }
-        }
         log(
           `Install from the pre-downloaded wheels failed (${errorSummary(error)}); letting uv download them.`,
         );
