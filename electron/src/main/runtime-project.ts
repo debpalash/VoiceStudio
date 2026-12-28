@@ -2095,7 +2095,8 @@ async function interpreterCanary(
     );
   /** The same with the archive fetched in resumable parts, once uv keeps losing it. */
   const install = async () => {
-    const source = env.UV_PYTHON_INSTALL_MIRROR;
+    // The subprocess also inherits the user's own setting.
+    const source = env.UV_PYTHON_INSTALL_MIRROR ?? process.env.UV_PYTHON_INSTALL_MIRROR;
     try {
       await installPython();
     } catch (error) {
@@ -2122,6 +2123,8 @@ async function interpreterCanary(
         }
       } catch (second) {
         signal.throwIfAborted();
+        // Python did arrive: the caller repairs the link, or names what refused to start.
+        if (MINOR_LINK_ERROR_RE.test(errorText(second)) || refused(uv, second)) throw second;
         if (second !== error)
           downloads.log?.(`Python could not be fetched in parts either (${errorSummary(second)}).`);
         throw error;

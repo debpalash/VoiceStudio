@@ -2777,7 +2777,7 @@ describe('Python archive fetched in parts', () => {
     stderr: 'error: Failed to install cpython\n  Caused by: Request failed after 5 retries in 9s',
   });
 
-  async function install(refuse = false) {
+  async function install(refuse: false | string = false) {
     const asked: string[] = [];
     vi.mocked(httpsRangeTransport).mockReturnValue({
       transport: async (url, start, end) => {
@@ -2799,7 +2799,7 @@ describe('Python archive fetched in parts', () => {
         mirrors.push(mirror);
         if (!mirror?.startsWith('file:')) throw lost;
         copy = await readFile(join(fileURLToPath(mirror), '20260901', file));
-        if (refuse) throw new Error('Hash mismatch');
+        if (refuse) throw new Error(refuse);
         return undefined;
       }
       if (args[0] === 'sync') await interpreter(project);
@@ -2820,8 +2820,23 @@ describe('Python archive fetched in parts', () => {
     expect(existsSync(join(project, '..', '.tmp', 'python-archive'))).toBe(false);
   });
 
+  it('asks the mirror the user set', async () => {
+    vi.stubEnv('UV_PYTHON_INSTALL_MIRROR', 'https://mirror.example/python');
+    const { asked } = await install();
+    expect(new Set(asked)).toEqual(
+      new Set([`https://mirror.example/python/20260901/${encodeURIComponent(file)}`]),
+    );
+  });
+
+  it('leaves a broken version link to its own repair', async () => {
+    const { log } = await install(
+      'Missing expected target directory for Python minor version link at /rt/cpython-3.11.16',
+    );
+    expect(log).not.toHaveBeenCalledWith(expect.stringContaining('in parts either'));
+  });
+
   it('drops a copy uv refuses and goes on as before', async () => {
-    const { project, log } = await install(true);
+    const { project, log } = await install('Hash mismatch');
     expect(log).toHaveBeenCalledWith(expect.stringContaining('Hash mismatch'));
     expect(log).toHaveBeenCalledWith(expect.stringContaining('Skipping the interpreter check'));
     expect(existsSync(join(project, '..', '.tmp', 'python-archive'))).toBe(false);
