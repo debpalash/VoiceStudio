@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 /** Additive legal projection of the existing /models catalogue. */
 export interface ModelLicenseVariant {
   id: string;
@@ -180,6 +181,18 @@ export function askModelLicences(models: ModelLicenceRequirement[]): Promise<boo
     // The dialog takes the question by cancelling the event.
     if (window.dispatchEvent(event)) answer(true);
   });
+}
+
+/** Ask for the licences these downloads need, as far as the loaded catalogue knows them. */
+export function askBeforeDownload(client: QueryClient, repos: readonly string[]) {
+  const catalogue = client.getQueryData<{
+    models: ({ repo_id: string } & Parameters<typeof pendingModelLicences>[0][number])[];
+  }>(['model-catalogue']);
+  return askModelLicences(
+    pendingModelLicences(
+      (catalogue?.models ?? []).filter((model) => repos.includes(model.repo_id)),
+    ),
+  );
 }
 
 export interface ModelReviewDocument {

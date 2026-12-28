@@ -83,11 +83,13 @@ it('prioritizes required and curated models across families, with optional downl
       name: 'modelMaintenance.download',
     }),
   );
-  expect(mock.api).toHaveBeenCalledWith(
-    '/models/install',
-    expect.objectContaining({
-      body: JSON.stringify({ repo_id: 'required' }),
-    }),
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith(
+      '/models/install',
+      expect.objectContaining({
+        body: JSON.stringify({ repo_id: 'required' }),
+      }),
+    ),
   );
   await waitFor(() =>
     expect(invalidate).toHaveBeenCalledWith({

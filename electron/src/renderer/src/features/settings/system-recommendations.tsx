@@ -18,6 +18,7 @@ import { TERMINAL_MODEL_INSTALL_STATES, useModelInstallJobs } from '@/hooks/use-
 import { SettingsSection } from './settings-layout';
 import { useModelCatalogue } from './model-catalogue-query';
 import { modelDiskShortfall } from './model-disk-space';
+import { askBeforeDownload } from './model-license-contract';
 import { fmtGb } from '@shared/components/settings/models/format';
 import type { ModelRecommendations, RecommendedModel } from './model-library';
 
@@ -76,6 +77,8 @@ export function SystemRecommendations() {
     }
     setStarting((current) => new Set([...current, ...requested.map((model) => model.repo_id)]));
     try {
+      const repos = requested.map((model) => model.repo_id);
+      if (!(await askBeforeDownload(client, repos))) return;
       await Promise.all(
         requested.map((model) =>
           apiJson('/models/install', {

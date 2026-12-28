@@ -12,6 +12,7 @@ import { SpeechToTextOff, useSpeechToTextOff } from '@/components/speech-to-text
 import { InstallProgress } from '@/components/model-install-progress';
 import { useModelInstall } from '@/hooks/use-model-install';
 import { apiJson, describeError } from '@/lib/api/client';
+import { askBeforeDownload } from '@/features/settings/model-license-contract';
 import { fmtBytes } from '@shared/components/settings/models/format';
 
 interface DictationModel {
@@ -151,13 +152,15 @@ function DictationModelSetup({
     setFailed(null);
     setActivating(true);
     try {
+      // A no must leave the model in use as it was.
+      if (!model.installed && !(await askBeforeDownload(client, [model.repo_id]))) return;
       await apiJson('/dictation/prefs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model_id: model.id, enabled: true }),
       });
       // The download outlives this page, so persist the choice before starting it.
-      if (!model.installed) await install.start(model.repo_id);
+      if (!model.installed) await install.start(model.repo_id, true);
       await refresh();
       setPicked('');
     } catch (error) {

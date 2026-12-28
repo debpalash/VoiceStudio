@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/features/clone/confirm-dialog';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
 import { useModelInstallJobs, type ModelInstallJob } from '@/hooks/use-model-install-sync';
 import type { CatalogueModel } from '../model-catalogue-query';
+import { askBeforeDownload } from '../model-license-contract';
 
 export interface LoadedModel {
   id: string;
@@ -120,7 +121,7 @@ export function useModelOps({
           method: 'POST',
           body: JSON.stringify({ repo_id: repo }),
         });
-      else await installRequest(repo);
+      else if (await askBeforeDownload(client, [repo])) await installRequest(repo);
       await refresh();
     });
   };
@@ -163,6 +164,8 @@ export function useModelOps({
   };
   const runDestructive = ({ kind, model }: DestructiveAction) =>
     run(model.repo_id, async () => {
+      // Before the old copy goes: a no must leave it in place.
+      if (kind === 'reinstall' && !(await askBeforeDownload(client, [model.repo_id]))) return;
       await unloadForRemoval(model);
       await apiJson(`/models/${modelPath(model.repo_id)}`, { method: 'DELETE' });
       if (kind === 'reinstall') await installRequest(model.repo_id);
