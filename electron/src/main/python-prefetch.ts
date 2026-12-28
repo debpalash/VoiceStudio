@@ -50,6 +50,8 @@ export async function fetchPythonArchive(options: {
   run: RuntimeRunner;
   signal: AbortSignal;
   log?: (line: string) => void;
+  /** Told which of `sources` the archive came from, once it is complete. */
+  onFetched?: (source: string | null) => void;
 }): Promise<string | null> {
   const { project, env, signal, log = () => {} } = options;
   const connections = prefetchConnections();
@@ -63,13 +65,16 @@ export async function fetchPythonArchive(options: {
   );
   const archive = pythonArchive(String(listing ?? ''));
   if (!archive) return null;
-  const urls = options.sources
-    .map((prefix) =>
-      prefix
-        ? `${prefix.replace(/\/+$/, '')}/${archive.release}/${encodeURIComponent(archive.file)}`
+  const candidates = options.sources
+    .map((source) => ({
+      source,
+      url: source
+        ? `${source.replace(/\/+$/, '')}/${archive.release}/${encodeURIComponent(archive.file)}`
         : archive.url,
-    )
-    .filter((url) => url.startsWith('https://'));
+    }))
+    .filter(({ url }) => url.startsWith('https://'));
+  const urls = candidates.map(({ url }) => url);
+  let used = candidates[0];
   const { transport, probeSize, close } = httpsRangeTransport(env);
   try {
     let size = 0;
@@ -96,9 +101,12 @@ export async function fetchPythonArchive(options: {
       transport,
       signal,
       resumeKey: archive.url,
-      onSourceSwitch: (from, to) =>
-        log(`Python is blocked or too slow from ${from}; switching to ${to}.`),
+      onSourceSwitch: (from, to) => {
+        used = candidates.find(({ url }) => new URL(url).host === to) ?? used;
+        log(`Python is blocked or too slow from ${from}; switching to ${to}.`);
+      },
     });
+    if (used) options.onFetched?.(used.source);
     return pathToFileURL(dir).href;
   } finally {
     close();

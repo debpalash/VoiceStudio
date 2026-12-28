@@ -2909,7 +2909,8 @@ def _install_deps(spec: SidecarSpec, job: dict) -> None:
         raise
     except _StepError as exc:  # stalled twice
         rc, stalled = _RC_STALLED, exc
-    if stalled or (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
+    output = job.get("_last_run_output") or ()
+    if stalled or (rc > 0 and _packages_unreachable(output) and not _output_shows_disk_full(output)):
         settled = 0 if _install_locked_packages(spec, job, py, env) else None
         if settled is None and stalled:
             mirror = _user_index_mirror(env)  # the second stalled try went without it
@@ -3008,6 +3009,7 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
             rc = _run_logged(job, argv, timeout=_UV_PIP_INSTALL_TIMEOUT_S, env=env,
                              stall_watch=_UvStallWatch(_uv_cache_dir(env), patient=patient))
             if rc != 0:
+                _raise_if_disk_full(job, rc)
                 return rc
         return 0
 
@@ -3019,6 +3021,15 @@ def _install_locked_packages(spec: SidecarSpec, job: dict, py: Path, env: "dict[
     _log(job, f"The mirror could not provide the packages either (exit {rc}).")
     job.update(failed)
     return False
+
+
+def _raise_if_disk_full(job: dict, rc: int) -> None:
+    """End the install when the run that just failed filled the disk: another
+    source would only write more, and restoring the first failure would hide it.
+    A stalled or timed-out run (``rc`` below 0) is left to the caller."""
+    if rc > 0 and _output_shows_disk_full(job.get("_last_run_output") or ()):
+        raise _DiskFull(f"uv pip install failed (exit {rc}): no space left on device.",
+                        _DISK_FULL_REMEDIATION)
 
 
 def _first_failure(job: dict) -> dict:
@@ -3160,7 +3171,9 @@ def _run_uv_install(job: dict, argv: list[str], env: "dict[str, str]") -> int:
               f"{f' from PyPI instead of {mirror}' if mirror else ''} …")
     _pause(job, _RETRY_DELAY_S)
     rc = _run_uv_install_with_stall_retry(job, argv, env)
-    if mirror and rc > 0 and _transient_cause(job.get("_last_run_output") or ()) == "network":
+    output = job.get("_last_run_output") or ()
+    if (mirror and rc > 0 and _transient_cause(output) == "network"
+            and not _output_shows_disk_full(output)):
         settled = _install_with_fetched_wheels(job, argv, env)  # PyPI's connection drops too
         if settled is not None:
             return settled
@@ -3211,8 +3224,11 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
             _log(job, "The connection breaks off before a large package is complete; fetching it in resumable parts …")
             python = _python_version(argv[argv.index("--python") + 1]) if "--python" in argv else None
             resolved = _ResolvedVersions(None)
-            if python is None or _run_logged(job, [*argv, "--dry-run"], timeout=600, env=env,
-                                             stall_watch=resolved) != 0:
+            if python is None:
+                break
+            planned = _run_logged(job, [*argv, "--dry-run"], timeout=600, env=env, stall_watch=resolved)
+            if planned != 0:
+                _raise_if_disk_full(job, planned)
                 break
             versions = resolved.versions
         fetched = False
@@ -3223,7 +3239,9 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
             if not wheel:
                 _log(job, f"{name}: no resumable copy found; leaving it to uv.")
                 continue
-            if disk_free_bytes(folder) < 2 * wheel.size + _GIB:
+            # The download and uv's unpacked copy, less what is already here.
+            have = resumable_wheels.bytes_on_disk(wheel, folder)
+            if disk_free_bytes(folder) < 2 * wheel.size - have + _GIB:
                 _log(job, f"{name}: not enough free space to fetch it separately.")
                 continue
             shown = [-1]
@@ -3251,6 +3269,7 @@ def _install_with_fetched_wheels(job: dict, argv: list[str], env: "dict[str, str
                          stall_watch=_UvStallWatch(_uv_cache_dir(env)))
         if rc == 0:
             return 0
+        _raise_if_disk_full(job, rc)
         if rc != _RC_STALLED and not (rc > 0 and _packages_unreachable(job.get("_last_run_output") or ())):
             return rc
     job.update(failed)

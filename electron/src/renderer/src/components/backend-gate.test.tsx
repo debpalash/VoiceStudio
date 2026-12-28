@@ -1511,7 +1511,8 @@ it('reports a language load failure and clears it on a successful choice', async
     renderGate('setup_required');
     const choose = () => {
       fireEvent.click(screen.getByRole('button', { name: i18n.t('settings.language') }));
-      fireEvent.click(screen.getByRole('option', { name: /Deutsch/i }));
+      // By text: a role query computes the name of all 51 options, seconds on a busy machine.
+      fireEvent.click(screen.getByText(/Deutsch/i).closest('[role="option"]')!);
     };
     choose();
     const message = await screen.findByText(i18n.t('settings.save_failed'));

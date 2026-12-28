@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { apiJson } from '@/lib/api/client';
 import { SettingsRow } from './settings-layout';
@@ -96,14 +97,16 @@ function SharingPreferenceRow({
             {t('common.retry')}
           </Button>
         </span>
-      ) : (
+      ) : saved.data ? (
         <Switch
           aria-label={title}
           aria-describedby={descriptionId}
-          checked={Boolean(saved.data?.[row.field])}
-          disabled={!saved.data || busy}
+          checked={Boolean(saved.data[row.field])}
+          disabled={busy}
           onCheckedChange={(on) => void save(on)}
         />
+      ) : (
+        <Spinner aria-label={t('common.loading')} />
       )}
     </SettingsRow>
   );
