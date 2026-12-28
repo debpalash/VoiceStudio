@@ -156,7 +156,9 @@ export function useModelOps({
   const unloadForRemoval = async (model: CatalogueModel) => {
     // The licence question may have stayed open while the model was loaded. A
     // failed check stops the removal instead of trusting the old answer.
-    const entries = trackResidency ? (await loaded.refetch({ throwOnError: true })).data?.models : undefined;
+    const entries = trackResidency
+      ? (await loaded.refetch({ throwOnError: true })).data?.models
+      : undefined;
     const resident = residentFor(model, entries);
     if (!resident) return;
     if (resident.unloadable) return unloadEntry(resident);

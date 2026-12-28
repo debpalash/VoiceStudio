@@ -1474,6 +1474,16 @@ it('offers independent diagnostic consent before setup and keeps the choice thro
     fireEvent.click(toggle);
     await waitFor(() => expect(setConsent).toHaveBeenCalledWith(false));
     await waitFor(() => expect(toggle).not.toBeChecked());
+    // Answered: the installing screen does not bring the question back.
+    backendStatus.stage = 'installing';
+    view.rerender(
+      <BackendGate>
+        <div>workspace</div>
+      </BackendGate>,
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('switch', { name: i18n.t('diagnostics.title') })).toBeNull(),
+    );
   } finally {
     localStorage.removeItem('voicestudio.setup.analytics-consent.v1');
   }

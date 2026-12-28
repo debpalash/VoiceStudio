@@ -24,7 +24,7 @@ export function StarterVoice() {
   const { data, activeTts } = useEngines();
   const { busy, failed, select } = useEngineSelect('tts');
   // The engine in use when the small voice was asked for; empty when nobody asked.
-  const askedFrom = useRef<string>();
+  const askedFrom = useRef<string | undefined>(undefined);
   const activate = async () => {
     await select(STARTER_ENGINE);
     await client.invalidateQueries({ queryKey: ['setup-status'] });
@@ -59,7 +59,9 @@ export function StarterVoice() {
         <p className="text-xs leading-relaxed text-muted-foreground">
           {t(inUse ? 'setup.starter_ready' : 'setup.starter_body')}
         </p>
-        <p className="text-xs text-muted-foreground">{['KittenTTS', fmtGb(STARTER_GB), 'Apache-2.0'].join(' · ')}</p>
+        <p className="text-xs text-muted-foreground">
+          {['KittenTTS', fmtGb(STARTER_GB), 'Apache-2.0'].join(' · ')}
+        </p>
         {failed && (
           <p role="alert" className="text-xs text-destructive">
             {failed}
