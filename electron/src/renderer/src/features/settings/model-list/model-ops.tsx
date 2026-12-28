@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/features/clone/confirm-dialog';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
 import { useModelInstallJobs, type ModelInstallJob } from '@/hooks/use-model-install-sync';
 import type { CatalogueModel } from '../model-catalogue-query';
+import { askBeforeDownload } from '../model-license-contract';
 
 export interface LoadedModel {
   id: string;
@@ -120,7 +121,7 @@ export function useModelOps({
           method: 'POST',
           body: JSON.stringify({ repo_id: repo }),
         });
-      else await installRequest(repo);
+      else if (await askBeforeDownload(client, [repo])) await installRequest(repo);
       await refresh();
     });
   };
