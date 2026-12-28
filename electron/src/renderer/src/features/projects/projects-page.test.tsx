@@ -373,3 +373,14 @@ it('offers the three project workspaces only on the unfiltered overview', async 
   expect(screen.queryByText('Start creating')).toBeNull();
   expect(screen.getByRole('button', { name: 'Dub project' })).toBeTruthy();
 });
+
+it('shows no project count for a list that has not arrived', async () => {
+  const answered = mocks.api.getMockImplementation()!;
+  mocks.api.mockImplementation((path: string, options?: { method?: string }) =>
+    path === '/export/history' ? new Promise(() => {}) : answered(path, options),
+  );
+  await mount();
+  expect(screen.getByRole('button', { name: /^All projects$/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Exports$/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Dubbing Projects\s*1$/ })).toBeTruthy();
+});

@@ -1,3 +1,4 @@
+import { MissingVoiceLabels } from './missing-voice-label';
 import type { MediaPlayerInstance } from '@/components/media-player';
 import { NarrationSettings, NarrationReview } from './narration-check';
 import type { Verification } from './longform-session';
@@ -84,7 +85,15 @@ export function LongformPage({ mode }: { mode: Mode }) {
   // rendered); the runtime under the script matches the timeline's length.
   const storyTiming = useStoryTimeline(draft);
   const runtimeSec = mode === 'stories' ? storyTiming.total : stats.runtimeSec;
-  const { data: profiles = [] } = useProfiles();
+  const voiceList = useProfiles();
+  const profiles = voiceList.data ?? [];
+  const voicesFailed = !voiceList.data && voiceList.isError;
+  const voicesPending = !voiceList.data && voiceList.isPending;
+  const voices = voicesFailed
+    ? { note: t('pronunciation.voices_error'), retry: () => void voiceList.refetch() }
+    : voicesPending
+      ? { note: t('common.loading') }
+      : undefined;
   const [importing, setImporting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -172,6 +181,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
         mode={mode}
         session={session}
         blocker={blocker}
+        voices={voices}
         onGenerate={startRender}
         onStop={stopLongform}
       />
@@ -582,8 +592,16 @@ export function LongformPage({ mode }: { mode: Mode }) {
 }
 
 export function StoriesPage() {
-  return <LongformPage key="stories" mode="stories" />;
+  return (
+    <MissingVoiceLabels key="stories">
+      <LongformPage mode="stories" />
+    </MissingVoiceLabels>
+  );
 }
 export function AudiobookPage() {
-  return <LongformPage key="audiobook" mode="audiobook" />;
+  return (
+    <MissingVoiceLabels key="audiobook">
+      <LongformPage mode="audiobook" />
+    </MissingVoiceLabels>
+  );
 }

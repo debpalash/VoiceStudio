@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { MissingVoiceLabel } from './missing-voice-label';
 import { UsersIcon } from 'lucide-react';
 import { castVoice } from './cast-map';
 import { SettingsSection } from './settings-section';
@@ -17,6 +19,7 @@ export function CastSettings({
   onChange: (cast: Record<string, string>) => void;
 }) {
   const { t } = useTranslation();
+  const missingVoice = useContext(MissingVoiceLabel);
   return (
     <SettingsSection
       title={t('audiobook.cast')}
@@ -34,7 +37,7 @@ export function CastSettings({
             <span className="min-w-0 truncate text-xs text-muted-foreground">
               {castVoice(cast, name)
                 ? profiles.find((profile) => profile.id === castVoice(cast, name))?.name ||
-                  t('modelSettings.unavailable')
+                  (missingVoice ?? t('modelSettings.unavailable'))
                 : t('audiobook.cast_uses_default')}
             </span>
           </summary>

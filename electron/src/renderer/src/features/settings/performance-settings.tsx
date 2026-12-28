@@ -91,6 +91,8 @@ export function PerformanceSettings() {
     refetchInterval: () => relaxWhenBackendBusy(5000),
   });
   const gpu = useGpuReading(hardware.isError ? undefined : hardware.data, 2);
+  // A failed load is not still loading.
+  const waiting = (query: { isError: boolean }) => (query.isError ? '—' : t('common.loading'));
   const gb = (value: number | undefined) =>
     value == null || !Number.isFinite(value) ? '-' : value.toFixed(2) + ' GB';
   const memoryPercent = hardware.data?.total_ram
@@ -164,7 +166,7 @@ export function PerformanceSettings() {
               {t('settings.device_family_cpu')}
             </span>
           }
-          description={hardware.data?.cpu_model || t('common.loading')}
+          description={hardware.data?.cpu_model || waiting(hardware)}
         >
           <div className="w-full space-y-2">
             <p className="text-xs tabular-nums text-muted-foreground">
@@ -178,7 +180,7 @@ export function PerformanceSettings() {
                   ]
                     .filter(Boolean)
                     .join(' · ')
-                : t('common.loading')}
+                : waiting(hardware)}
             </p>
             <UsageBar
               label={t('settings.device_family_cpu')}
@@ -197,7 +199,11 @@ export function PerformanceSettings() {
               {t('settings.device_family_gpu')}
             </span>
           }
-          description={hardware.data?.gpu_name || t('modelSettings.unavailable')}
+          description={
+            hardware.data
+              ? hardware.data.gpu_name || t('modelSettings.unavailable')
+              : waiting(hardware)
+          }
         >
           <div className="w-full space-y-2">
             {gpu.memory && (
@@ -205,7 +211,7 @@ export function PerformanceSettings() {
             )}
             {gpu.percent == null ? (
               <p className="text-xs text-muted-foreground">
-                {hardware.isLoading ? t('common.loading') : gpu.value}
+                {hardware.data ? gpu.value : waiting(hardware)}
               </p>
             ) : (
               <UsageBar
@@ -229,7 +235,7 @@ export function PerformanceSettings() {
           description={
             hardware.data
               ? `${gb(hardware.data.ram)} / ${gb(hardware.data.total_ram)}`
-              : t('common.loading')
+              : waiting(hardware)
           }
         >
           <UsageBar
@@ -248,9 +254,7 @@ export function PerformanceSettings() {
               {t('about.platform')}
             </span>
           }
-          description={
-            info.data ? `${info.data.platform} · ${info.data.arch}` : t('common.loading')
-          }
+          description={info.data ? `${info.data.platform} · ${info.data.arch}` : waiting(info)}
         >
           <p className="text-xs text-muted-foreground">
             {t('about.python')}:{' '}
@@ -566,7 +570,13 @@ function ComputeDevice() {
       </SettingsRow>
       <SettingsRow id="compute-active" title={t('settings.compute_active_pytorch')}>
         <span className="text-sm">
-          {state ? t('settings.device_family_' + state.effective_family) : t('common.loading')}
+          {state ? (
+            t('settings.device_family_' + state.effective_family)
+          ) : query.isError ? (
+            '—'
+          ) : (
+            <Spinner aria-label={t('common.loading')} />
+          )}
         </span>
       </SettingsRow>
       {cuda && (cuda.devices.length > 1 || cuda.value !== 'auto') && (

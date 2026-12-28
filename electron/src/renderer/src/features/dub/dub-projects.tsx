@@ -1,3 +1,4 @@
+import { LoadFailed } from '@/components/load-failed';
 import {
   Dialog,
   DialogContent,
@@ -255,9 +256,14 @@ export function DubProjects({
                 {confirmation === row.id && (
                   <div className="mx-1 mt-1 space-y-2 rounded-md bg-muted/40 p-2 text-xs">
                     <p>
-                      {t(hasStagedInputs ? 'projectActions.open_discard_inputs' : 'projectActions.open', {
-                        name: row.name,
-                      })}
+                      {t(
+                        hasStagedInputs
+                          ? 'projectActions.open_discard_inputs'
+                          : 'projectActions.open',
+                        {
+                          name: row.name,
+                        },
+                      )}
                     </p>
                     <div className="flex gap-2">
                       <Button
@@ -288,9 +294,9 @@ export function DubProjects({
           </p>
         )}
         {query.isError && (
-          <p role="alert" className="px-2 py-3 text-xs text-destructive">
-            {t('common.error')}
-          </p>
+          <div className="px-2 py-3">
+            <LoadFailed retry={() => void query.refetch()} />
+          </div>
         )}
       </div>
       {error && (
