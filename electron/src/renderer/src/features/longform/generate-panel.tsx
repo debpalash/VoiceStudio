@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { LoadFailed } from '@/components/load-failed';
 import { LongformActivityCard } from '@/components/longform-activity-card';
 import { cn } from '@/lib/utils';
 import { GenerationProgress } from './generation-progress';
@@ -63,19 +64,28 @@ export function GeneratePanel({
   mode,
   session,
   blocker,
+  voices,
   onGenerate,
   onStop,
 }: {
   mode: 'stories' | 'audiobook';
   session: GenerateSession;
   blocker: GenerateBlocker | null;
+  /** Set while the saved voices are unknown: nobody can say one is missing yet. */
+  voices?: { note: string; retry?: () => void };
   onGenerate: () => void;
   onStop: () => void;
 }) {
   const { t } = useTranslation();
   const mine = session.active === mode;
   const busyElsewhere = session.active !== null && !mine;
-  const status = statusLine(t, session, mine, blocker);
+  // While the saved voices are unknown, none of them can be called missing.
+  const status =
+    !mine && blocker === 'voice' && voices
+      ? voices.retry
+        ? ''
+        : voices.note
+      : statusLine(t, session, mine, blocker);
   const hideStatus = session.active === null && blocker === 'engine';
 
   return (
@@ -104,6 +114,7 @@ export function GeneratePanel({
           {status}
         </p>
       )}
+      {!mine && voices?.retry && <LoadFailed message={voices.note} retry={voices.retry} />}
       {mine ? (
         <Button variant="outline" className="w-full" onClick={onStop}>
           {t('common.stop')}

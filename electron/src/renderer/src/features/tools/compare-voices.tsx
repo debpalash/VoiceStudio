@@ -1,3 +1,5 @@
+import { Spinner } from '@/components/ui/spinner';
+import { LoadFailed } from '@/components/load-failed';
 import { createGenerationSession } from './generation-session';
 import { useComparison, setComparison } from './comparison-state';
 import { useQueryClient } from '@tanstack/react-query';
@@ -119,6 +121,13 @@ export function CompareVoices() {
           className="w-full resize-y rounded-field border border-input bg-card p-3 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
+      {profiles.isPending && <Spinner aria-label={t('common.loading')} />}
+      {profiles.isError && !profiles.data && (
+        <LoadFailed
+          message={t('pronunciation.voices_error')}
+          retry={() => void profiles.refetch()}
+        />
+      )}
       <div className="grid gap-4 @min-[37rem]:grid-cols-2">
         {[0, 1].map((side) => (
           <section

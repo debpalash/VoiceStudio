@@ -1,3 +1,4 @@
+import { LoadFailed } from '@/components/load-failed';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -173,6 +174,15 @@ function DictationModelSetup({
         className="border-b border-border/50 px-6 py-4 text-sm text-muted-foreground"
       >
         {t('preferences.loading')}
+      </div>
+    );
+  }
+
+  // A list that never arrived says nothing about which models are installed.
+  if (catalogue.isError && !catalogue.data) {
+    return (
+      <div className="border-b border-border/50 px-6 py-4">
+        <LoadFailed retry={() => void catalogue.refetch()} />
       </div>
     );
   }

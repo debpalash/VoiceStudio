@@ -1,5 +1,6 @@
+import { MissingVoiceLabel } from './missing-voice-label';
 import { StoryDirections } from './story-directions';
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDownIcon,
@@ -112,6 +113,7 @@ export function StoryBlock({
   onToggleMark?: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const missingVoice = useContext(MissingVoiceLabel);
   const heading = isChapterLine(line.text);
   const canSplit = splitGaps(line.text).length > 0;
   const character = draft.cast.find((c) => c.id === line.character);
@@ -121,7 +123,7 @@ export function StoryBlock({
   const voiceId = line.profileId || character?.profileId;
   const voice = voiceId ? profiles.find((p) => p.id === voiceId) : undefined;
   const voiceName = voiceId
-    ? (voice?.name ?? t('modelSettings.unavailable'))
+    ? (voice?.name ?? missingVoice ?? t('modelSettings.unavailable'))
     : t('stories.defaultVoice');
   const speakerName = character?.name || t('stories.speakerNone');
   const ownSpeed = hasOwnSpeed(line);

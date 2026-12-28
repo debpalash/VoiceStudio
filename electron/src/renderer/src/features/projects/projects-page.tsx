@@ -221,6 +221,16 @@ export function ProjectsPage() {
   ]);
 
   const counts = useMemo(() => countByFilter(rows.map((row) => row.kind)), [rows]);
+  // A count is shown only once every list it adds up has arrived.
+  const counted: Partial<Record<Filter, boolean>> = {
+    all: [query, books, profiles, history, exports, renders].every((source) => source.data),
+    dub: Boolean(query.data),
+    stories: Boolean(books.data && renders.data),
+    audiobooks: Boolean(books.data && renders.data),
+    profiles: Boolean(profiles.data),
+    history: Boolean(history.data),
+    exports: Boolean(exports.data),
+  };
   const visible = rows.filter((row) => {
     if (!matchesFilter(row.kind, filter)) return false;
     const term = search.trim().toLocaleLowerCase();
@@ -311,7 +321,7 @@ export function ProjectsPage() {
                   <Icon />
                   <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
                   <span className="px-1 text-[11px] tabular-nums text-muted-foreground">
-                    {counts[item.id]}
+                    {counted[item.id] === false ? '' : counts[item.id]}
                   </span>
                 </Button>
               </Fragment>
