@@ -248,6 +248,10 @@
 body:has(.setup-community-footer) {
   --setup-community-height: calc(3rem + env(safe-area-inset-bottom));
 }
+/* The welcome screen's Install button is taller than the Discord link alone. */
+body:has(.setup-community-footer [aria-haspopup='menu']) {
+  --setup-community-height: calc(4.25rem + env(safe-area-inset-bottom));
+}
 .setup-community-footer {
   min-height: var(--setup-community-height);
   padding-bottom: env(safe-area-inset-bottom);

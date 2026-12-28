@@ -180,84 +180,89 @@ export function LicenceAcceptanceFooter({
     <>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {children}
-        {(pending.length > 0 || error) && (
+        {pending.length > 0 && (
           <div
             data-licence-acceptance
             data-platform={platform}
-            className="space-y-2 border-t border-border/65 px-5 py-3"
+            className="border-t border-border/65 px-5 py-3"
           >
-            {pending.length > 0 && (
-              <>
-                <p className="text-sm leading-relaxed text-foreground/85">
-                  {t('modelLicense.acceptNotice')}
-                </p>
-                <ul
-                  className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border"
-                  aria-live="polite"
-                >
-                  {pending.map((model, index) => {
-                    const id = `${baseId}-${index}`;
-                    const checkedModel = !!checked[model.repo_id];
-                    return (
-                      <li key={model.repo_id}>
-                        <label
-                          htmlFor={id}
-                          className={cn(
-                            'flex cursor-pointer items-start gap-3 px-3 py-2.5 text-sm transition-colors motion-reduce:transition-none',
-                            checkedModel ? 'bg-primary/[0.06]' : 'hover:bg-muted/50',
-                          )}
-                        >
-                          <input
-                            id={id}
-                            type="checkbox"
-                            checked={checkedModel}
-                            disabled={busy || model.termsLoaded === false}
-                            onChange={(event) => {
-                              const value = event.currentTarget.checked;
-                              setChecked((prev) => ({ ...prev, [model.repo_id]: value }));
-                            }}
-                            className={cn(
-                              'mt-0.5 size-4 shrink-0 accent-primary focus-visible:ring-2 focus-visible:ring-ring',
-                              platform === 'windows' && 'rounded-[4px]',
-                            )}
-                          />
-                          <span className="min-w-0 flex-1 space-y-0.5">
-                            {pending.length > 1 && (
-                              <span
-                                aria-hidden="true"
-                                className="flex items-center gap-1.5 font-medium text-foreground"
-                              >
-                                <ModelLicenseIcon
-                                  category={modelLicenseCategory(model.category)}
-                                  className="size-3.5 shrink-0"
-                                />
-                                <span
-                                  data-model-label={model.label}
-                                  className="break-all after:content-[attr(data-model-label)]"
-                                />
-                              </span>
-                            )}
-                            <span className="block leading-snug text-foreground/80">
-                              {t('modelLicense.acceptCheckbox', { model: model.label })}
-                            </span>
-                          </span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {t(
-                  error === 'changed' ? 'modelLicense.acceptChanged' : 'modelLicense.acceptFailed',
-                )}
-              </p>
-            )}
+            <p className="text-sm leading-relaxed text-foreground/85">
+              {t('modelLicense.acceptNotice')}
+            </p>
           </div>
         )}
       </div>
+      {/* Outside the scrolling text: in a small window the boxes were below the
+          edge, and the disabled Accept button gave no hint that they exist. */}
+      {(pending.length > 0 || error) && (
+        <div
+          data-licence-boxes
+          className="max-h-[35dvh] shrink-0 space-y-2 overflow-y-auto border-t border-border/65 px-5 py-2.5"
+        >
+          {pending.length > 0 && (
+            <ul
+              className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border"
+              aria-live="polite"
+            >
+              {pending.map((model, index) => {
+                const id = `${baseId}-${index}`;
+                const checkedModel = !!checked[model.repo_id];
+                return (
+                  <li key={model.repo_id}>
+                    <label
+                      htmlFor={id}
+                      className={cn(
+                        'flex cursor-pointer items-start gap-3 px-3 py-2.5 text-sm transition-colors motion-reduce:transition-none',
+                        checkedModel ? 'bg-primary/[0.06]' : 'hover:bg-muted/50',
+                      )}
+                    >
+                      <input
+                        id={id}
+                        type="checkbox"
+                        checked={checkedModel}
+                        disabled={busy || model.termsLoaded === false}
+                        onChange={(event) => {
+                          const value = event.currentTarget.checked;
+                          setChecked((prev) => ({ ...prev, [model.repo_id]: value }));
+                        }}
+                        className={cn(
+                          'mt-0.5 size-4 shrink-0 accent-primary focus-visible:ring-2 focus-visible:ring-ring',
+                          platform === 'windows' && 'rounded-[4px]',
+                        )}
+                      />
+                      <span className="min-w-0 flex-1 space-y-0.5">
+                        {pending.length > 1 && (
+                          <span
+                            aria-hidden="true"
+                            className="flex items-center gap-1.5 font-medium text-foreground"
+                          >
+                            <ModelLicenseIcon
+                              category={modelLicenseCategory(model.category)}
+                              className="size-3.5 shrink-0"
+                            />
+                            <span
+                              data-model-label={model.label}
+                              className="break-all after:content-[attr(data-model-label)]"
+                            />
+                          </span>
+                        )}
+                        <span className="block leading-snug text-foreground/80">
+                          {t('modelLicense.acceptCheckbox', { model: model.label })}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {t(error === 'changed' ? 'modelLicense.acceptChanged' : 'modelLicense.acceptFailed')}
+            </p>
+          )}
+        </div>
+      )}
       <div data-licence-actions className={footerActionsClass(platform)}>
         {accepted.map((model) => (
           <Button

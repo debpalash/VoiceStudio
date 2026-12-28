@@ -119,10 +119,12 @@ export function SetupHeaderLinks() {
   );
 }
 
-export function SetupCommunityFooter() {
+/** Always in view below the setup screen: the welcome's Install button (as children) and Discord. */
+export function SetupCommunityFooter({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <footer className="setup-community-footer flex shrink-0 items-center justify-center border-t border-border/50 bg-background">
+    <footer className="setup-community-footer flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-border/50 bg-background">
+      {children}
       <ExternalLink
         href={DISCORD_URL}
         showIcon={false}
