@@ -68,8 +68,10 @@ export function browserCandidates(
     for (const path of paths) candidates.push({ id, name, path });
   }
   if (platform === 'darwin') {
-    candidates.push({ id: 'safari', name: 'Safari', path: '/Applications/Safari.app' });
-    candidates.push({ id: 'arc', name: 'Arc', path: '/Applications/Arc.app' });
+    for (const root of ['/Applications', join(home, 'Applications')]) {
+      candidates.push({ id: 'safari', name: 'Safari', path: join(root, 'Safari.app') });
+      candidates.push({ id: 'arc', name: 'Arc', path: join(root, 'Arc.app') });
+    }
   }
   return candidates;
 }
