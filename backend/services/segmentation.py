@@ -35,10 +35,14 @@ ULTRA_SHORT_CHARS = 4 # chars — same tier
 SPEAKER_GAP = 1.2     # seconds — heuristic speaker-change gap (no pyannote)
 
 # Sentence-end punctuation across Latin, CJK, Bengali, Arabic, Thai, Armenian, Hindi, etc.
+_CLOSERS = r'["\')\]」』”’）】》〉]*'
 _SENTENCE_END = re.compile(
-    r'([.!?。！？।؟…؛܀։՝።။၊।]["\')\]]?)(\s+|$)'
+    rf'((?:[.!?؟…؛܀։՝။။।॥]["\')\]]?|[。！？]+{_CLOSERS}))(\s+|$)'
 )
-_CLAUSE_END = re.compile(r'([,;:—、،؍])(\s+|$)')
+_CLAUSE_END = re.compile(r'([,;:—、，；：،؍])(\s+|$)')
+# The same inside a text: Chinese and Japanese put no space after these marks.
+_SENTENCE_BREAK = re.compile(rf'{_SENTENCE_END.pattern}|([。！？]+{_CLOSERS})')
+_CLAUSE_BREAK = re.compile(rf'{_CLAUSE_END.pattern}|([、，；：])')
 _WS = re.compile(r'\s+')
 
 
@@ -175,6 +179,17 @@ def _clean(text: str) -> str:
 _UNSPACED = re.compile(f"[{_NO_SPACE_SCRIPT}\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65\uffe0-\uffe6]")
 
 
+# Where Chinese or Japanese text may be cut into timed pieces: between two
+# characters, but not before a mark, small kana or closing bracket, nor after an
+# opening one. Other scripts keep their words whole; joined again with
+# _join_text the pieces give the same text.
+_HAN_KANA = "\u3041-\u3096\u30a1-\u30fa\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af"
+_OPENERS = "「『“‘（【《〈"
+_CJK_BREAK = re.compile(
+    rf"(?<=[{_HAN_KANA}々ー。！？、，；：」』”’）】》〉])(?=[{_HAN_KANA}{_OPENERS}])(?![ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ])"
+)
+
+
 def _join_text(parts: Iterable[object]) -> str:
     """Join word or segment texts, with a space only where the script uses one."""
     out = ""
@@ -206,12 +221,12 @@ def _best_boundary(text: str, ideal_pos: int) -> int:
             return None
         return min(offsets, key=lambda o: abs(o - ideal_pos))
 
-    sentence_offsets = [m.end(1) for m in _SENTENCE_END.finditer(text)]
+    sentence_offsets = [m.end(m.lastindex if m.lastindex == 3 else 1) for m in _SENTENCE_BREAK.finditer(text)]
     pick = _closest(sentence_offsets)
     if pick is not None:
         return pick
 
-    clause_offsets = [m.end(1) for m in _CLAUSE_END.finditer(text)]
+    clause_offsets = [m.end(m.lastindex if m.lastindex == 3 else 1) for m in _CLAUSE_BREAK.finditer(text)]
     pick = _closest(clause_offsets)
     if pick is not None:
         return pick
@@ -230,7 +245,7 @@ def _spread_words(text: str, s: float, e: float) -> List[Word]:
     text = _clean(text)
     if not text or e <= s:
         return []
-    tokens = text.split(" ")
+    tokens = [piece for word in text.split(" ") for piece in _CJK_BREAK.split(word)]
     dur = (e - s) / max(len(tokens), 1)
     return [Word(start=s + k * dur, end=s + (k + 1) * dur, text=tok)
             for k, tok in enumerate(tokens)]
