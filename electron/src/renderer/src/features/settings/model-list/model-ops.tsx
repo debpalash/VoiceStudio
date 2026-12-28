@@ -160,8 +160,7 @@ export function useModelOps({
     if (!resident) return;
     if (resident.unloadable) return unloadEntry(resident);
     // The co-loaded WhisperX entry is released with the owning TTS model.
-    const owner =
-      resident.id === 'asr' ? entries?.find((entry) => entry.id === 'tts') : null;
+    const owner = resident.id === 'asr' ? entries?.find((entry) => entry.id === 'tts') : null;
     if (owner?.unloadable) await unloadEntry(owner);
   };
   const runDestructive = ({ kind, model }: DestructiveAction) =>
