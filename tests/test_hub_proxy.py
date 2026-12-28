@@ -186,6 +186,24 @@ def test_choosing_a_download_server_ends_it(proxy, monkeypatch):
     assert not hub_proxy.in_use()
 
 
+def test_a_choice_made_during_a_check_wins(proxy):
+    def user_acts_meanwhile(endpoint):
+        found = probe(endpoint)
+        if found.reachable:
+            hub_proxy.user_choice_changed()
+        return found
+
+    endpoint_race.ensure_decision(force=True, prober=user_acts_meanwhile)
+    assert not hub_proxy.in_use()
+
+
+def test_an_inherited_empty_setting_does_not_hide_it(proxy):
+    endpoint_race.ensure_decision(force=True, prober=probe)
+    env = {"https_proxy": "", "http_proxy": ""}
+    hub_proxy.child_env(env)
+    assert env["https_proxy"] == env["http_proxy"] == env["HTTPS_PROXY"] != ""
+
+
 def test_only_what_an_engine_was_given_counts(proxy, monkeypatch):
     env: dict = {}
     assert hub_proxy.child_env(env) is False and not env

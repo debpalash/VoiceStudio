@@ -535,13 +535,14 @@ def _race_routes(
         return run
 
     probe, sample = prober or probe_endpoint, throughput_prober or throughput_probe
+    asked_at = hub_proxy.choices()
     decision = race(prober=routed(probe, False), throughput_prober=sample)
     if not decision["reachable"] and hub_proxy.candidate():
         # The throughput sample does not use the hub client, so latency decides.
         proxied = race(prober=routed(probe, True), throughput_prober=lambda _endpoint: None)
         if proxied["reachable"]:
             decision = {**proxied, "via_proxy": True}
-    hub_proxy.use(bool(decision.get("via_proxy")))
+    hub_proxy.use(bool(decision.get("via_proxy")), asked_at=asked_at)
     return decision
 
 

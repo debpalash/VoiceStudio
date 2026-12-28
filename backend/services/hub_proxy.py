@@ -26,6 +26,7 @@ PROXY_ENV = "OMNIVOICE_SYSTEM_PROXY"
 _SCHEMES = {"http", "https", "socks5", "socks5h"}  # what the hub client speaks
 
 _active = False
+_choices = 0  # how often the user chose a proxy or download server
 _trial = threading.local()  # one probe's route, without touching other requests
 _install_lock = threading.Lock()
 _installed = False
@@ -56,10 +57,18 @@ def in_use() -> bool:
     return _active and candidate() is not None
 
 
-def use(active: bool) -> None:
-    """Send this process's Hugging Face requests through the proxy, or stop."""
+def choices() -> int:
+    return _choices
+
+
+def use(active: bool, *, asked_at: Optional[int] = None) -> None:
+    """Send this process's Hugging Face requests through the proxy, or stop.
+
+    ``asked_at`` is ``choices()`` from before the check that decided this; a
+    choice the user made meanwhile wins.
+    """
     global _active
-    if active == _active:
+    if active == _active or (active and asked_at not in (None, _choices)):
         return
     if active and not _install():
         return
@@ -80,6 +89,8 @@ def trial(through_proxy: bool) -> Iterator[None]:
 
 def user_choice_changed() -> None:
     """The user set a proxy or a download server: stop, until a check needs it again."""
+    global _choices
+    _choices += 1
     use(False)
     if _installed:
         # The next request builds a client that reads the user's proxy, if any.
@@ -93,7 +104,9 @@ def child_env(env: MutableMapping[str, str]) -> bool:
     address = candidate() if _active else None
     if not address:
         return False
-    env["HTTP_PROXY"] = env["HTTPS_PROXY"] = address
+    # Lower case too: Python prefers it, even when it is inherited and empty.
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+        env[name] = address
     local = [h.strip() for h in (env.get("NO_PROXY") or env.get("no_proxy") or "").split(",") if h.strip()]
     env["NO_PROXY"] = env["no_proxy"] = ",".join(dict.fromkeys([*local, "localhost", "127.0.0.1", "::1"]))
     return True
