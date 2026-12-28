@@ -6,7 +6,13 @@ only the proxy can reach, so a request that arrives proves the route.
 from __future__ import annotations
 
 import http.server
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -175,3 +181,43 @@ def test_the_parallel_downloader_stands_aside(proxy):
     source = inspect.getsource(download)
     gate = source[source.index("not _segmented_disabled\n"):]
     assert "and not hub_proxy.in_use()" in gate[:gate.index("):")]
+
+
+@pytest.mark.parametrize("saved_proxy", [None, "http://mine.test:1"])
+def test_a_restart_restores_it_after_the_users_settings(tmp_path, saved_proxy):
+    """A fresh process: huggingface_hub fixes its settings when first imported."""
+    data = tmp_path / "data"
+    data.mkdir()
+    prefs = {endpoint_race._DECISION_PREF: {
+        "endpoint": endpoint_race.CANONICAL_ENDPOINT, "reachable": True,
+        "via_proxy": True, "checked_at": time.time()}}
+    if saved_proxy:
+        prefs["env.HTTPS_PROXY"] = saved_proxy
+    (data / "prefs.json").write_text(json.dumps(prefs), encoding="utf-8")
+    script = """
+import sys
+import main
+
+class Stop(Exception): pass
+steps = []
+def begin_step(name):
+    steps.append(name)
+    if len(steps) > 1: raise Stop  # only the settings step, not the heavy imports
+main._startup_progress.begin_step = begin_step
+try: main._phase_a_build()
+except Stop: pass
+from services import hub_proxy
+from huggingface_hub import constants
+print("RESULT", hub_proxy.in_use(), constants.HF_HUB_CACHE, constants.HF_HUB_DISABLE_XET,
+      constants.HF_HUB_DOWNLOAD_TIMEOUT)
+"""
+    env = {k: v for k, v in os.environ.items()
+           if not k.lower().endswith("_proxy") and not k.startswith(("HF_", "PYTEST", "OMNIVOICE"))}
+    cache = str(tmp_path / "models")
+    env.update(OMNIVOICE_DATA_DIR=str(data), OMNIVOICE_CACHE_DIR=cache, PYTHONUTF8="1",
+               OMNIVOICE_ENV_FILE=str(tmp_path / "none"), OMNIVOICE_SYSTEM_PROXY="http://p.test:3128",
+               PYTHONPATH=str(Path(__file__).resolve().parents[1] / "backend"))
+    done = subprocess.run([sys.executable, "-c", script], env=env, cwd=tmp_path,
+                          capture_output=True, text=True, encoding="utf-8", timeout=120)
+    result = [line for line in done.stdout.splitlines() if line.startswith("RESULT")]
+    assert result == [f"RESULT {saved_proxy is None} {cache} True 30"], done.stderr[-2000:]
