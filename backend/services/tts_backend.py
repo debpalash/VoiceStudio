@@ -5691,6 +5691,15 @@ def ensure_active_engine_licence() -> None:
     ensure_engine_licence(cls)
 
 
+def shares_engine_instance(cls) -> bool:
+    """Whether the active-engine slot follows the shared engine cache for ``cls``.
+
+    One MLX engine per process, and one child process per isolated engine:
+    otherwise streaming and Generate would each keep the same model in memory.
+    """
+    return getattr(cls, "id", None) == "omnivoice-mlx" or hasattr(cls, "sidecar_script")
+
+
 def get_active_tts_backend(*, model=None) -> TTSBackend:
     """Return the configured backend, reusing a cached instance and releasing
     the previous engine on a switch (MM2-01).
@@ -5749,11 +5758,8 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
         # already released any *different* previous engine.
         return OmniVoiceBackend(model=model)
 
-    # One MLX engine per process, and one child process per isolated engine: the
-    # API path's cached instance is shared, or streaming and Generate would each
-    # keep the same model in memory.
     mlx = bid == "omnivoice-mlx"
-    shares_instance = mlx or hasattr(cls, "sidecar_script")
+    shares_instance = shares_engine_instance(cls)
     if shares_instance and _active_instance_id == bid:
         # The shared cache entry may have been dropped (runner switch) or swept
         # since this slot was filled: follow it, never keep a second copy.

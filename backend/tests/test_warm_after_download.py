@@ -213,10 +213,31 @@ def test_streaming_and_generate_share_one_voice_process(one_mac_voice, monkeypat
     assert not unloaded
 
 
-def test_a_closing_app_loads_nothing(mac, monkeypatch):
-    monkeypatch.setattr(model_manager, "is_shutting_down", lambda: True)
+@pytest.mark.parametrize("change", ["closing", "other engine", "deleted"])
+def test_what_changes_while_the_load_waits_its_turn_stops_it(mac, monkeypatch, change):
+    async def queued(*, backend, engine, **_):
+        if change == "closing":
+            monkeypatch.setattr(model_manager, "is_shutting_down", lambda: True)
+        elif change == "other engine":
+            monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "kittentts")
+        else:
+            monkeypatch.setattr(model_manager, "_checkpoint_in_local_cache", lambda checkpoint: False)
+        backend.ensure_ready()
+
+    monkeypatch.setattr(gpu_gateway, "prewarm", queued)
     asyncio.run(model_manager.warm_installed_voice(MAIN))
     assert mac == []
+
+
+def test_an_explicit_stream_follows_the_shared_voice_after_the_idle_sweep(one_mac_voice, monkeypatch):
+    from api.routers.tts_stream import _resolve_stream_backend
+
+    monkeypatch.setattr(OmniVoiceMPSSubprocessBackend, "unload", lambda self: None)
+    swept = tts_backend.get_active_tts_backend()
+    tts_backend._ENGINE_INSTANCES.clear()
+    streamed = asyncio.run(_resolve_stream_backend("omnivoice"))
+    assert streamed is not swept
+    assert tts_backend.get_active_tts_backend() is streamed
 
 
 def test_switching_away_and_back_during_a_request_keeps_one_voice_process(one_mac_voice):
