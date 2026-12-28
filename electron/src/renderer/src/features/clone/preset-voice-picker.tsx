@@ -18,7 +18,10 @@ export function PresetVoicePicker({ disabled = false }: { disabled?: boolean }) 
     <label className="flex items-center gap-1.5 px-2 text-xs">
       <span className="text-muted-foreground">{t('presetVoice.label')}</span>
       <SearchableSelect
-        options={voices.map((voice) => ({ value: voice, label: voice }))}
+        options={voices.map((voice) => ({
+          value: voice,
+          label: activeTts?.preset_voice_names?.[voice] ?? voice,
+        }))}
         value={value}
         onChange={(voice: string) => setCloneSetting('presetVoice', voice)}
         ariaLabel={t('presetVoice.label')}
