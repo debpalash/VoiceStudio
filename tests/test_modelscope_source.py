@@ -63,6 +63,25 @@ def test_no_minutes_are_spent_on_addresses_that_do_not_answer(blocked, monkeypat
     assert any(e.get("phase") == "install_done" for e in blocked.events)
 
 
+@pytest.mark.parametrize("last_check_reached_one", [False, True])
+def test_a_line_known_to_be_blocked_skips_the_slow_file_listing(blocked, monkeypatch, last_check_reached_one):
+    import huggingface_hub
+
+    refused, listings = huggingface_hub.snapshot_download, []
+
+    def listing(**kwargs):
+        listings.append(bool(kwargs.get("dry_run")))
+        return refused(**kwargs)
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", listing)
+    monkeypatch.setattr(ms, "hub_blocked", lambda: True)
+    monkeypatch.setattr(endpoint_race, "cached_decision", lambda: {
+        "endpoint": endpoint_race.CANONICAL_ENDPOINT, "reachable": last_check_reached_one, "checked_at": 1.0})
+    _install(blocked)
+    assert listings == ([True] if last_check_reached_one else [])
+    assert any(e.get("phase") == "install_done" for e in blocked.events)
+
+
 @pytest.mark.parametrize(("up", "blocked_"), [((), True), ((MIRROR,), False), ((ms.HUB_HOSTS[0],), False)])
 def test_blocked_means_neither_address_answers(monkeypatch, up, blocked_):
     assert ms.HUB_HOSTS == (endpoint_race.CANONICAL_ENDPOINT, MIRROR)

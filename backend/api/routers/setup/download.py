@@ -889,7 +889,32 @@ async def install_model(req: InstallModelRequest):
             _main_plan = None  # file list of this repo's revision; None = preflight failed
             _preflight_error: "Exception | None" = None
             _dependency_plans: dict = {}
+            # Automatic mode only: the other Hugging Face address, then ModelScope.
+            from services import endpoint_race, hub_proxy, modelscope_source
+            _tried_hosts: set = set()
+            _hub_blocked: "bool | None" = None
+
+            def _modelscope_plan() -> list:
+                if model_spec.get("dependencies"):
+                    return []
+                return modelscope_source.files_for(hub_repo, dl_kwargs["revision"], allow_patterns)
+
+            def _hub_is_blocked() -> bool:
+                """Neither Hugging Face address answers, so more tries there only
+                cost minutes. Asked once, and only where ModelScope can help."""
+                nonlocal _hub_blocked
+                if _hub_blocked is None:
+                    _hub_blocked = bool(
+                        not _gated and modelscope_source.allowed() and _modelscope_plan()
+                        and modelscope_source.hub_blocked())
+                    if _hub_blocked:
+                        _tried_hosts.update(modelscope_source.HUB_HOSTS)
+                return _hub_blocked
+
             try:
+                # Listing the files is retried for a long time on a blocked line.
+                if endpoint_race.last_check_failed() and _hub_is_blocked():
+                    raise ConnectionError("Hugging Face and its mirror do not answer")
                 _main_plan = list(snapshot_download(**_preflight_kwargs))  # nosec B615 -- immutable revision_for pin
                 _plan = list(_main_plan)
                 for dependency in model_spec.get("dependencies") or ():
@@ -990,12 +1015,8 @@ async def install_model(req: InstallModelRequest):
             _max_attempts = 5
             _attempt = 0
             _segmented_disabled = False
-            # Automatic mode only: the other Hugging Face address, then ModelScope.
-            from services import endpoint_race, hub_proxy, modelscope_source
-            _tried_hosts: set = set()
             _hub_error: "Exception | None" = None
             _modelscope_files: list = []
-            _asked_hub = False
 
             def _use_endpoint(endpoint) -> None:
                 nonlocal _endpoint, _hub_token
@@ -1009,23 +1030,6 @@ async def install_model(req: InstallModelRequest):
                     dl_kwargs.pop("token", None)
                 else:
                     dl_kwargs["token"] = _hub_token
-
-            def _modelscope_plan() -> list:
-                if model_spec.get("dependencies"):
-                    return []
-                return modelscope_source.files_for(hub_repo, dl_kwargs["revision"], allow_patterns)
-
-            def _hub_is_blocked() -> bool:
-                """Neither Hugging Face address answers, so more tries there only
-                cost minutes. Asked once, and only where ModelScope can help."""
-                nonlocal _asked_hub
-                if _asked_hub or _gated or not modelscope_source.allowed() or not _modelscope_plan():
-                    return False
-                _asked_hub = True
-                if not modelscope_source.hub_blocked():
-                    return False
-                _tried_hosts.update(modelscope_source.HUB_HOSTS)
-                return True
 
             def _next_source(error: Exception) -> bool:
                 """After the last try: switch to a source not used yet, if any."""

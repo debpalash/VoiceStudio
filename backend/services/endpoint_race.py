@@ -414,6 +414,12 @@ def _store_decision(decision: dict) -> None:
         logger.warning("could not persist endpoint decision", exc_info=True)
 
 
+def last_check_failed() -> bool:
+    """Whether the last check in automatic mode reached no Hugging Face address."""
+    decision = cached_decision() if mode() == "auto" else None
+    return bool(decision) and not decision.get("reachable")
+
+
 def decision_is_fresh(decision: Optional[dict], now: Optional[float] = None) -> bool:
     if not decision:
         return False
