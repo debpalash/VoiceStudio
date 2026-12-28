@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
@@ -37,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk=[34],qualifiers="w320dp-h640dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SupportPagesTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
     private val app get()=ApplicationProvider.getApplicationContext<Application>()
     private val opened=mutableListOf<String>()
     private val links=object:UriHandler {override fun openUri(uri:String) {opened+=uri}}

@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.voicestudio.mobile.data.AutomaticDiagnosticState
 import com.voicestudio.mobile.designsystem.VoiceStudioTheme
@@ -23,7 +24,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class DiagnosticConsentFeedbackTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
     private fun failedChoiceStillOffersRetry(saving:Boolean=false,failed:Boolean=true) {
         val app=ApplicationProvider.getApplicationContext<Application>();val l=L10n.load(app,"en")
         var retried=0

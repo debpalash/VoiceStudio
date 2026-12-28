@@ -3,6 +3,7 @@ package com.voicestudio.mobile
 import android.app.Application
 import android.view.SurfaceView
 import androidx.compose.runtime.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -52,7 +53,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class LocalVideoPlaybackTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
 
     private fun playbackOwner(local:Boolean) {
         val player=mock(Player::class.java)

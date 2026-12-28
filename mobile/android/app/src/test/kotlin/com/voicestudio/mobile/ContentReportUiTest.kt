@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.voicestudio.mobile.designsystem.VoiceStudioTheme
 import com.voicestudio.mobile.features.*
@@ -22,7 +23,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class ContentReportUiTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
     private fun show(subject: ReportSubject): ContentReports {
         val app=ApplicationProvider.getApplicationContext<Application>()
         val reports=ContentReports(CoroutineScope(Dispatchers.Unconfined))

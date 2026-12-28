@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
@@ -24,7 +25,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34],qualifiers="w360dp-h800dp")
 class PresentationParityTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
 
     @Test fun phoneHomeKeepsTheFirstTwoTasksTogether()=withApp {
         compose.onNodeWithTag("home.speak").performScrollTo()

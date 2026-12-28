@@ -3,6 +3,7 @@ package com.voicestudio.mobile
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.viewModelScope
@@ -22,7 +23,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class StudioSmokeTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
     private fun awaitCondition(condition:()->Boolean) {
         compose.waitUntil(15000) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()

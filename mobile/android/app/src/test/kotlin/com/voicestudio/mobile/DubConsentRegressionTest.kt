@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.workDataOf
@@ -26,7 +27,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class DubConsentRegressionTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
     private val engineBody="""{"active":"deepl","engines":[{"id":"deepl","display_name":"DeepL","category":"online","installed":true,"ready":true}]}"""
     @Test fun onlineServiceIsNamedAndDeclineNeverStartsDub() = declineFlow(engineBody,"DeepL")
     @Test fun remoteOrUnknownLlmIsNamedAndDeclineNeverStartsDub() = declineFlow(

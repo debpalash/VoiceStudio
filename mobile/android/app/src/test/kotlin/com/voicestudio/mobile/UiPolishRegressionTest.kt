@@ -3,6 +3,7 @@ package com.voicestudio.mobile
 import android.app.Application
 import android.os.Looper
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -20,7 +21,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class UiPolishRegressionTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
     @Test fun tabsHaveOneDownloadCardAndNoRawModelLabelsOrToolbarGear()=runBlocking {
         val app=ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app.getSystemService(android.app.ActivityManager::class.java)).setMemoryInfo(

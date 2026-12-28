@@ -2,6 +2,7 @@ package com.voicestudio.mobile
 
 import android.app.Application
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.voicestudio.mobile.data.*
@@ -16,7 +17,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class ProductionNavigationTest {
-    @get:Rule val compose=phoneComposeRule()
+    @get:Rule val compose=createComposeRule()
     @Test fun allProductionWorkspacesOpenWithoutAHostOrAutomaticDownloads() {
         val app=ApplicationProvider.getApplicationContext<Application>()
         androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(app)

@@ -6,10 +6,12 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import android.os.Looper
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.voicestudio.mobile.data.*
@@ -28,7 +30,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class PhoneCloneUiTest {
-    @get:Rule val compose=phoneActivityRule()
+    @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
     private val decodeGate=CompletableDeferred<Unit>()
     private val transcriptGate=CompletableDeferred<Unit>()
     private val cloneGate=CompletableDeferred<Unit>()
