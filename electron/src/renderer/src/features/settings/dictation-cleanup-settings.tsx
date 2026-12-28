@@ -40,7 +40,7 @@ export function DictationCleanupSettings() {
       setBusy(false);
     }
   };
-  if (query.isError)
+  if (query.isError && !query.data)
     return (
       <SettingsSection collapsible title={t('dictation.cleanup_title')}>
         <p role="alert" className="p-4 text-sm text-destructive">

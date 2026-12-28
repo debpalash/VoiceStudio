@@ -2,6 +2,9 @@ import { useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { LockIcon, PhoneOutgoingIcon, ShieldCheckIcon, TriangleAlertIcon } from 'lucide-react';
+import { VoicesFailed } from '@/components/voices-failed';
+import { Spinner } from '@/components/ui/spinner';
+import { useProfiles } from '@/hooks/use-profiles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -80,6 +83,7 @@ export function NewCallForm({
   onStart: (request: StartRequest) => void | Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
+  const profiles = useProfiles();
   const ids = useId();
   const [touched, setTouched] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -213,11 +217,15 @@ export function NewCallForm({
               ))}
             </SelectContent>
           </Select>
-        ) : (
+        ) : profiles.data ? (
           <p className="rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
             {t('calls.voice_none')}
           </p>
+        ) : (
+          profiles.isPending && <Spinner aria-label={t('common.loading')} />
         )}
+        {/* Always mounted: mounting it after a failure would start the load again. */}
+        <VoicesFailed />
         <p className="text-xs text-muted-foreground">
           {t('calls.voice_rule')}{' '}
           <Link to="/personas" className="text-primary underline underline-offset-2">

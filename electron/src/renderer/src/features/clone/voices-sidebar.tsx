@@ -169,7 +169,8 @@ export function SavedVoices({
         {t('preferences.loading')}
       </p>
     );
-  if (profiles.isError)
+  // A refresh that fails keeps the voices already on screen.
+  if (profiles.isError && !profiles.data)
     return (
       <div role="alert" className="p-4 text-sm">
         <p>{profiles.error.message}</p>
@@ -737,7 +738,7 @@ function RecentTakes({ scrollRef }: RecentTakesProps) {
         <p role="status" className="p-4 text-sm text-muted-foreground">
           {t('preferences.loading')}
         </p>
-      ) : history.isError ? (
+      ) : history.isError && !history.data ? (
         <div role="alert" className="p-4 text-sm">
           <p>{history.error.message}</p>
           <Button variant="ghost" onClick={() => void history.refetch()}>

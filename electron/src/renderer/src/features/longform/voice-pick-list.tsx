@@ -1,3 +1,4 @@
+import { VoicesFailed } from '@/components/voices-failed';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { CheckIcon, LoaderIcon, SearchIcon } from 'lucide-react';
@@ -338,6 +339,7 @@ export function VoicePickList({
           className="h-8 w-full rounded-md border border-input bg-transparent ps-7 pe-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
+      <VoicesFailed />
       {catalogue.isError && !catalogue.data && (
         <p
           role="status"

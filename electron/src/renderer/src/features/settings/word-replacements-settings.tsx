@@ -61,7 +61,7 @@ export function WordReplacementsSettings() {
     }
   };
 
-  if (query.isError)
+  if (query.isError && !query.data)
     return (
       <SettingsSection collapsible title={t('dictation.replacements_title')}>
         <p role="alert" className="p-4 text-sm text-destructive">

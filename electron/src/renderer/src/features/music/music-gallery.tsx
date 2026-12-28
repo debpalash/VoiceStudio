@@ -113,7 +113,8 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
   const tracks: Track[] =
     history.data?.filter((item) => item.mode === 'music' && item.audio_path) ?? [];
   const track = tracks.find((item) => item.id === selected) ?? tracks[0];
-  if (history.isError)
+  // A refresh that fails keeps the tracks, and the one that is playing.
+  if (history.isError && !history.data)
     return (
       <PipelineFailure
         fallback={describeError(history.error)}
