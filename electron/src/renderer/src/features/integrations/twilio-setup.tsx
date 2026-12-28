@@ -1,3 +1,4 @@
+import { VoicesFailed } from '@/components/voices-failed';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
@@ -846,6 +847,7 @@ export function TwilioSetup({ hero, rail }: IntegrationPanelProps) {
               ))}
             </SelectContent>
           </Select>
+          <VoicesFailed />
         </Field>
         <Field label={t('twilioIntegration.engine')} htmlFor="twilio-engine">
           <Select

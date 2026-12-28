@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UploadIcon, XIcon } from 'lucide-react';
+import { VoicesFailed } from '@/components/voices-failed';
 import { useProfiles } from '@/hooks/use-profiles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +30,7 @@ export function WorkflowInputs({ step, onChange }: { step: WorkflowStep; onChang
     <VoiceSelector value={step.voiceId || ''} onChange={(voiceId: string) => onChange({ voiceId })}
       profiles={profiles.data || []} gallery={false} engineDefault={false} menuPortal menuClassName="workflow-shared-select" buttonClassName="workflow-select-trigger"
       ariaLabel={t('convert.target_voice')} placeholder={t('convert.pick_voice')} />
+    <VoicesFailed />
     {step.kind === 'speak' && <><label>{t('clone.language')}</label>
     <SearchableSelect value={step.language || 'Auto'} onChange={(language: string) => onChange({ language })}
       options={LANGUAGES.map((value) => ({ value, label: value === 'Auto' ? t('clone.auto') : value }))}

@@ -37,7 +37,13 @@ export function useDeleteHistoryItem(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteHistoryItem,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.history }),
+    onSuccess: (_result, id) => {
+      // Gone from every list even when the refresh below fails.
+      queryClient.setQueriesData<HistoryItem[]>({ queryKey: queryKeys.history }, (old) =>
+        Array.isArray(old) ? old.filter((item) => item.id !== id) : old,
+      );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.history });
+    },
     onError: (err) => {
       toast.error(tr('clone.history_delete_failed', { message: describeError(err) }));
     },
@@ -48,7 +54,12 @@ export function useClearHistory(): UseMutationResult<void, Error, void> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: clearHistory,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.history }),
+    onSuccess: () => {
+      queryClient.setQueriesData<HistoryItem[]>({ queryKey: queryKeys.history }, (old) =>
+        Array.isArray(old) ? [] : old,
+      );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.history });
+    },
     onError: (err) => {
       toast.error(tr('clone.history_clear_failed', { message: describeError(err) }));
     },

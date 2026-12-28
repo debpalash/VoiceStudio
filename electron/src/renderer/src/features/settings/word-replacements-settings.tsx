@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { apiJson } from '@/lib/api/client';
+import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SettingsSection } from './settings-layout';
@@ -24,6 +25,25 @@ interface Saved {
 const same = (a: WordReplacement[], b: WordReplacement[]) =>
   a.length === b.length && a.every((row, i) => row.from === b[i].from && row.to === b[i].to);
 
+/** An unsaved edit, and the saved list it was made from. */
+interface Draft {
+  base: WordReplacement[];
+  rows: WordReplacement[];
+}
+
+/** Phrases the server takes for the same one: it ignores case and extra spaces. */
+const phrase = (row: WordReplacement) =>
+  row.from.trim().replace(/\s+/g, ' ').replace(/[İı]/g, 'i').toLowerCase();
+
+/**
+ * The edit with the entries that were saved elsewhere since it began. Saving
+ * replaces the whole list, so without them it would delete those entries.
+ */
+function withNewEntries({ base, rows }: Draft, saved: WordReplacement[]): WordReplacement[] {
+  const known = new Set([...base, ...rows].map(phrase));
+  return [...rows, ...saved.filter((row) => !known.has(phrase(row)))];
+}
+
 /**
  * Find-and-replace list for transcripts (#4751): fixes names and terms every
  * recognizer gets wrong, for dictation, Transcribe and reference transcripts.
@@ -35,13 +55,14 @@ export function WordReplacementsSettings() {
     queryKey: QUERY_KEY,
     queryFn: ({ signal }) => apiJson<Saved>(ENDPOINT, { signal }),
   });
-  // null while the rows mirror the saved list; an array only for an unsaved edit.
-  const [draft, setDraft] = useState<WordReplacement[] | null>(null);
+  // null while the rows mirror the saved list; set only for an unsaved edit.
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const saved = query.data?.entries ?? [];
-  const rows = draft ?? saved;
-  const edit = (next: WordReplacement[]) => setDraft(same(next, saved) ? null : next);
+  const rows = draft ? withNewEntries(draft, saved) : saved;
+  const edit = (next: WordReplacement[]) =>
+    setDraft(same(next, saved) ? null : { base: saved, rows: next });
   const save = async () => {
     if (busy || !draft) return;
     setBusy(true);
@@ -50,7 +71,7 @@ export function WordReplacementsSettings() {
       const result = await apiJson<Saved>(ENDPOINT, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entries: draft.filter((row) => row.from.trim()) }),
+        body: JSON.stringify({ entries: rows.filter((row) => row.from.trim()) }),
       });
       client.setQueryData(QUERY_KEY, result);
       setDraft(null);
@@ -61,7 +82,7 @@ export function WordReplacementsSettings() {
     }
   };
 
-  if (query.isError)
+  if (query.isError && !query.data)
     return (
       <SettingsSection collapsible title={t('dictation.replacements_title')}>
         <p role="alert" className="p-4 text-sm text-destructive">
@@ -79,6 +100,7 @@ export function WordReplacementsSettings() {
     <SettingsSection collapsible title={t('dictation.replacements_title')}>
       <div className="space-y-3 px-3.5 py-2.5">
         <p className="text-sm text-muted-foreground">{t('dictation.replacements_desc')}</p>
+        {query.isError && <LoadFailed retry={() => void query.refetch()} />}
         {rows.length > 0 && (
           <ul className="space-y-2">
             {rows.map((row, index) => (
@@ -131,7 +153,8 @@ export function WordReplacementsSettings() {
             <PlusIcon aria-hidden="true" className="size-4" />
             {t('dictation.replacements_add')}
           </Button>
-          <Button size="sm" disabled={busy || !draft} onClick={() => void save()}>
+          {/* Saving replaces the whole list, so not from one that may be out of date. */}
+          <Button size="sm" disabled={busy || !draft || query.isError} onClick={() => void save()}>
             {t('common.save')}
           </Button>
           {error && (
