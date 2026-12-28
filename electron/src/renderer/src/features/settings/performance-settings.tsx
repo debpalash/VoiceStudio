@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { Spinner } from '@/components/ui/spinner';
 import { apiJson, describeError } from '@/lib/api/client';
 import { useAppActivities } from '@/lib/app-activity';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
@@ -426,20 +427,24 @@ function OffloadAfterGeneration() {
             : t('settings.offload_after_generation_note')
         }
       >
-        <Switch
-          aria-label={t('settings.offload_after_generation')}
-          checked={!!state?.enabled}
-          disabled={!state || action.busy || state.env_pinned}
-          onCheckedChange={(enabled) =>
-            void action.run(async () => {
-              const saved = await apiJson<OffloadState>(
-                '/api/settings/perf/offload-after-generation',
-                { method: 'PUT', body: JSON.stringify({ enabled }) },
-              );
-              client.setQueryData(['offload-after-generation'], saved);
-            })
-          }
-        />
+        {state ? (
+          <Switch
+            aria-label={t('settings.offload_after_generation')}
+            checked={!!state.enabled}
+            disabled={action.busy || state.env_pinned}
+            onCheckedChange={(enabled) =>
+              void action.run(async () => {
+                const saved = await apiJson<OffloadState>(
+                  '/api/settings/perf/offload-after-generation',
+                  { method: 'PUT', body: JSON.stringify({ enabled }) },
+                );
+                client.setQueryData(['offload-after-generation'], saved);
+              })
+            }
+          />
+        ) : (
+          query.isPending && <Spinner aria-label={t('common.loading')} />
+        )}
       </SettingsRow>
       {state?.env_pinned && (
         <p className="p-4 text-sm text-muted-foreground">
@@ -564,7 +569,7 @@ function ComputeDevice() {
           {state ? t('settings.device_family_' + state.effective_family) : t('common.loading')}
         </span>
       </SettingsRow>
-      {((cuda?.devices.length || 0) > 1 || cuda?.value !== 'auto') && (
+      {cuda && (cuda.devices.length > 1 || cuda.value !== 'auto') && (
         <SettingsRow
           id="cuda-device"
           title={t('settings.device_family_cuda')}
@@ -654,7 +659,6 @@ function CompileSetting() {
         signal,
       }),
   });
-  const isLoading = query.isPending;
   // #2135 made this a host-independent recovery control, including Linux CUDA.
   return (
     <SettingsSection icon={CpuIcon} title={t('settings.perf_title')}>
@@ -664,20 +668,24 @@ function CompileSetting() {
         descriptionOnDemand
         description={query.data === undefined ? undefined : t('settings.perf_torch_compile_note')}
       >
-        <Switch
-          aria-label={t('settings.perf_torch_compile')}
-          checked={!!query.data?.enabled}
-          disabled={isLoading || action.busy}
-          onCheckedChange={(enabled) =>
-            void action.run(async () => {
-              const state = await apiJson('/api/settings/perf/torch-compile-disabled', {
-                method: 'PUT',
-                body: JSON.stringify({ enabled }),
-              });
-              client.setQueryData(['torch-compile-disabled'], state);
-            })
-          }
-        />
+        {query.data ? (
+          <Switch
+            aria-label={t('settings.perf_torch_compile')}
+            checked={!!query.data.enabled}
+            disabled={action.busy}
+            onCheckedChange={(enabled) =>
+              void action.run(async () => {
+                const state = await apiJson('/api/settings/perf/torch-compile-disabled', {
+                  method: 'PUT',
+                  body: JSON.stringify({ enabled }),
+                });
+                client.setQueryData(['torch-compile-disabled'], state);
+              })
+            }
+          />
+        ) : (
+          query.isPending && <Spinner aria-label={t('common.loading')} />
+        )}
       </SettingsRow>
       <p className="p-4 text-xs text-muted-foreground">{t('settings.compute_device_restart')}</p>
       {(action.error || query.isError) && <ErrorRow retry={() => void query.refetch()} />}

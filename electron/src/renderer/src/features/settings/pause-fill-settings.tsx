@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AudioLinesIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { apiJson } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
@@ -51,12 +52,16 @@ export function PauseFillSettings() {
         descriptionOnDemand
         description={t('pauseFill.room_tone_note')}
       >
-        <Switch
-          aria-label={t('pauseFill.room_tone')}
-          checked={state?.mode === 'room_tone'}
-          disabled={!state || action.busy || state.env_pinned}
-          onCheckedChange={(on) => save(on ? 'room_tone' : 'silence')}
-        />
+        {state ? (
+          <Switch
+            aria-label={t('pauseFill.room_tone')}
+            checked={state.mode === 'room_tone'}
+            disabled={action.busy || state.env_pinned}
+            onCheckedChange={(on) => save(on ? 'room_tone' : 'silence')}
+          />
+        ) : (
+          query.isPending && <Spinner aria-label={t('common.loading')} />
+        )}
       </SettingsRow>
       {state?.env_pinned && (
         <p className="p-4 text-sm text-muted-foreground">

@@ -1,1 +1,1 @@
-Privacy settings no longer show the watermark and report switches as off, or the translator as unknown, before they have loaded (#5067)
+Settings no longer show switches and choices as off, unknown or a default before they have loaded, or after loading fails (#5067)
