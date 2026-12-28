@@ -6,8 +6,8 @@ CUDA, no GPU of any kind. Use it when you just need quick English narration
 (voiceovers, demo reads, short phrases) with no reference sample.
 
 First-run setup offers it as the small starter voice (**Get the small voice**), so you can try
-VoiceStudio before the main voice model has downloaded. When that model arrives later, the
-performance profile switches to it.
+VoiceStudio before the main voice model has downloaded. Once that model has downloaded, VoiceStudio
+switches to it. If you pick KittenTTS when the main model is already installed, your choice stays.
 
 ## When to pick it
 

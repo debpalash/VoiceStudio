@@ -156,6 +156,7 @@ it('a no in dictation setup keeps the model in use; a yes asks only once', async
 it('a reinstall unloads a model that was loaded while the question was open', async () => {
   const model = { repo_id: repo, installed: true } as CatalogueModel;
   let loaded = false;
+  let unloaded: (() => void) | undefined;
   const serve = api.getMockImplementation()!;
   api.mockImplementation((path: string) =>
     path === '/model/loaded'
@@ -163,7 +164,9 @@ it('a reinstall unloads a model that was loaded while the question was open', as
           models: loaded ? [{ id: 'tts', checkpoint: repo, unloadable: true }] : [],
           count: 0,
         })
-      : serve(path),
+      : path === '/model/unload/tts'
+        ? new Promise((resolve) => (unloaded = () => resolve({ success: true })))
+        : serve(path),
   );
   answer = true;
   const loadNow = () => (loaded = true);
@@ -180,11 +183,14 @@ it('a reinstall unloads a model that was loaded while the question was open', as
   render(<Reinstall />, { wrapper: wrapper(false) });
   fireEvent.click(screen.getByText('start'));
   fireEvent.click(await screen.findByRole('button', { name: 'modelMaintenance.reinstall' }));
+  const removals = () => api.mock.calls.filter(([, init]) => init?.method === 'DELETE');
+  await waitFor(() => expect(unloaded).toBeTypeOf('function'));
+  await act(async () => {});
+  expect(removals()).toHaveLength(0);
+  unloaded!();
   await waitFor(() => expect(downloads()).toHaveLength(1));
+  expect(removals()).toHaveLength(1);
   window.removeEventListener(MODEL_LICENCE_ASK_EVENT, loadNow);
-  const paths = api.mock.calls.map(([path]) => path);
-  expect(paths.indexOf('/model/unload/tts')).toBeGreaterThan(-1);
-  expect(paths.indexOf('/model/unload/tts')).toBeLessThan(paths.indexOf('/models/install'));
 });
 
 it('joins a download that began elsewhere while the question was open', async () => {
@@ -197,4 +203,33 @@ it('joins a download that began elsewhere while the question was open', async ()
   let outcome: unknown;
   await act(async () => void (outcome = await result.current.start()));
   expect(outcome).toBe('joined');
+});
+
+it('a failed check of what is loaded keeps the installed copy', async () => {
+  const model = { repo_id: repo, installed: true } as CatalogueModel;
+  let broken = false;
+  const serve = api.getMockImplementation()!;
+  api.mockImplementation((path: string) =>
+    path === '/model/loaded' && broken ? Promise.reject(new Error('offline')) : serve(path),
+  );
+  answer = true;
+  const breakNow = () => (broken = true);
+  window.addEventListener(MODEL_LICENCE_ASK_EVENT, breakNow);
+  function Reinstall() {
+    const ops = useModelOps();
+    return (
+      <>
+        <button onClick={() => ops.requestReinstall(model)}>start</button>
+        <output>{String(ops.failed)}</output>
+        {ops.confirmDialog}
+      </>
+    );
+  }
+  render(<Reinstall />, { wrapper: wrapper(false) });
+  fireEvent.click(screen.getByText('start'));
+  fireEvent.click(await screen.findByRole('button', { name: 'modelMaintenance.reinstall' }));
+  await waitFor(() => expect(screen.getByText('true')).toBeInTheDocument(), { timeout: 15_000 });
+  window.removeEventListener(MODEL_LICENCE_ASK_EVENT, breakNow);
+  expect(api.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  expect(downloads()).toHaveLength(0);
 });

@@ -78,3 +78,26 @@ it('is not offered where its engine cannot run', () => {
   mount();
   expect(screen.queryByText('setup.starter_title')).toBeNull();
 });
+
+it('leaves an engine picked during the download alone', async () => {
+  const serve = mock.api.getMockImplementation()!;
+  mock.api.mockImplementation((path: string) => {
+    if (path === '/models/install') mock.active = 'supertonic3';
+    return serve(path);
+  });
+  const client = new QueryClient();
+  const card = () => (
+    <QueryClientProvider client={client}>
+      <StarterVoice />
+    </QueryClientProvider>
+  );
+  const view = render(card());
+  fireEvent.click(await screen.findByRole('button', { name: 'setup.starter_action' }));
+  await waitFor(() => expect(mock.installed).toBe(true));
+  view.rerender(card());
+  await waitFor(
+    () => expect(screen.getByRole('button', { name: 'setup.starter_action' })).toBeEnabled(),
+    { timeout: 10_000 },
+  );
+  expect(mock.api.mock.calls.some(([path]) => path === '/engines/select')).toBe(false);
+});

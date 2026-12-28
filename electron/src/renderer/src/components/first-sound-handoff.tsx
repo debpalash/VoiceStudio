@@ -85,7 +85,8 @@ export function FirstSoundHandoff() {
     // The text above reaches the readiness check one render later.
     if (!presetPending.current || cloneBlocker === 'text' || cloneBlocker === 'loading') return;
     presetPending.current = false;
-    if (!cloneBlocker) void generate();
+    // Someone already typed something else: theirs is not ours to start.
+    if (!cloneBlocker && cloneSettingsStore.state.text === defaults.presetText) void generate();
   }, [cloneBlocker, generate]);
 
   return null;

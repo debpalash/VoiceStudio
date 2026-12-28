@@ -73,3 +73,19 @@ it('a built-in voice speaks the welcome from the main workspace', async () => {
   expect(mocks.generate).not.toHaveBeenCalled();
   setCloneSetting('text', '');
 });
+
+it('does not start a text typed while the voice was loading', async () => {
+  setCloneSetting('text', '');
+  mocks.blocker = 'design';
+  mocks.cloneBlocker = 'loading';
+  mocks.preset = true;
+  const view = render(<FirstSoundHandoff />);
+  act(() => void window.dispatchEvent(new Event(FIRST_SOUND_EVENT)));
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: '/clone' }));
+  setCloneSetting('text', 'My own words');
+  mocks.cloneBlocker = null;
+  view.rerender(<FirstSoundHandoff />);
+  await act(async () => {});
+  expect(mocks.speak).not.toHaveBeenCalled();
+  setCloneSetting('text', '');
+});
