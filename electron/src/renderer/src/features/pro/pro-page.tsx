@@ -12,8 +12,9 @@ import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { ExternalLink } from '@/components/external-link';
 import './pro-page.css';
 
+// The checkout itself: the pricing page drops the plan and the number of users.
 const planUrl = (plan: string, quantity: number) =>
-  `https://voicestudio.sh/pro?plan=${plan}&quantity=${quantity}`;
+  `https://app.voicestudio.sh/pro/buy?plan=${plan}&quantity=${quantity}`;
 const plans = [
   {
     id: 'yearly',
@@ -52,7 +53,8 @@ const enterpriseFeatures = [
   'enterprise_private',
   'enterprise_support',
 ] as const;
-const ENTERPRISE_URL = 'https://voicestudio.sh/commercial';
+const ENTERPRISE_URL = 'https://voicestudio.sh/pro#enterprise';
+const TRIAL_URL = 'https://app.voicestudio.sh/pro/download';
 const benefits = [
   {
     icon: BriefcaseBusinessIcon,
@@ -99,6 +101,12 @@ export function ProPage() {
             <div className="pro-section-head">
               <h2 id="pro-pricing-title">{t('proPage.hero_title')}</h2>
               <p>{t('proPage.hero_body')}</p>
+              <div className="pro-trial">
+                <ExternalLink href={TRIAL_URL} showIcon={false}>
+                  {t('proPage.try_free')}
+                </ExternalLink>
+                <span>{t('proPage.try_free_note')}</span>
+              </div>
             </div>
             <div className="pro-plans">
               {plans.map((plan) => {
