@@ -32,7 +32,11 @@ lives in **Tools → Sound effects**.
   build of PyTorch. Allow about 22 GB of free disk and a GPU with enough memory
   for an ~11 GB bf16 model.
 - **Apple Silicon Mac** with 16 GB of memory or more and macOS 14 or newer: the
-  MLX port. Allow about 9 GB of free disk. @@SPEED@@
+  MLX port. Allow about 9 GB of free disk. The model
+  itself uses about 6 GB of memory. It makes a sound in 25 steps instead of 100,
+  which took between 2.5 and 6 minutes on a 16 GB MacBook Air M2, whatever the
+  length of the clip; faster chips need less. `OMNIVOICE_SFX_STEPS=100` gives the
+  full number of steps.
 - Upstream has no AMD, Intel Mac or CPU version. There the page says so and
   **Generate** stays disabled.
 - The same description and seed give a different sound on a Mac than on an NVIDIA
@@ -74,4 +78,5 @@ once it is installed, removes that folder, including the weights.
 |---|---|
 | `OMNIVOICE_MOSS_SFX_DIR` | Set by the installer to the install folder. |
 | `OMNIVOICE_MOSS_SFX_RECV_TIMEOUT_S` | Silence allowed from the engine (default 900 s). |
+| `OMNIVOICE_SFX_STEPS` | Steps per sound, 1 to 200 (default 100 on NVIDIA, 25 on a Mac). More steps take longer. |
 | `OMNIVOICE_SFX_COMPILE=1` | Keep upstream's `torch.compile` path. |

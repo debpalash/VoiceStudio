@@ -457,3 +457,25 @@ def test_the_mac_runtime_keeps_only_what_it_needs_in_memory(monkeypatch):
     assert decoded == [150, 1500]
     assert "decode" not in vars(vae) and "encode_prompt" not in vars(prompter)
     assert sidecar._to_pcm_b64(audio, 48000)[2] == 96000
+
+
+@pytest.mark.parametrize(("mlx", "chosen", "steps"), [
+    (False, None, 100), (True, None, 25), (True, "60", 60), (True, "fast", 25), (True, "9999", 200),
+])
+def test_a_mac_uses_fewer_steps_unless_the_user_chose(monkeypatch, mlx, chosen, steps):
+    from engines.moss_sfx import main as sidecar
+
+    monkeypatch.delenv("OMNIVOICE_SFX_STEPS", raising=False)
+    if chosen is not None:
+        monkeypatch.setenv("OMNIVOICE_SFX_STEPS", chosen)
+    monkeypatch.setattr(sidecar, "MLX", mlx)
+    used = []
+
+    def pipe(**kwargs):
+        used.append(kwargs["num_inference_steps"])
+        return torch.zeros(1, 1, 480)
+
+    monkeypatch.setattr(sidecar, "_load_pipeline", lambda _stdout: pipe)
+    monkeypatch.setattr(sidecar, "_run_mlx", lambda pipe, _stdout, **kwargs: pipe(**kwargs))
+    sidecar._handle_synthesize({"op": "synthesize", "text": "rain", "seconds": 1}, io.BytesIO())
+    assert used == [steps]

@@ -41,6 +41,9 @@ _MAX_SECONDS = 30.0
 
 #: Recommended inference hyperparameters from the model card.
 _DEFAULT_STEPS = 100
+#: A quarter of that on a Mac: minutes instead of a quarter of an hour on an M2,
+#: for a sound about as close to the 100-step one as 50 steps give.
+_MLX_STEPS = 25
 _DEFAULT_CFG = 4.0
 _MAX_STEPS = 200
 
@@ -218,6 +221,13 @@ def _to_pcm_b64(audio, sample_rate: int) -> tuple:
     return base64.b64encode(pcm).decode("ascii"), int(sample_rate), int(arr.shape[0])
 
 
+def _default_steps() -> int:
+    try:
+        return int(os.environ["OMNIVOICE_SFX_STEPS"])
+    except (KeyError, ValueError):
+        return _MLX_STEPS if MLX else _DEFAULT_STEPS
+
+
 def _handle_synthesize(msg: dict, stdout) -> None:
     prompt = msg.get("text")
     if not prompt or not isinstance(prompt, str) or not prompt.strip():
@@ -225,7 +235,7 @@ def _handle_synthesize(msg: dict, stdout) -> None:
     seconds = float(msg.get("seconds", 10.0))
     if not 0.0 < seconds <= _MAX_SECONDS:
         raise ValueError(f"seconds must be between 0 and {_MAX_SECONDS:g}")
-    steps = max(1, min(int(msg.get("num_steps", _DEFAULT_STEPS)), _MAX_STEPS))
+    steps = max(1, min(int(msg.get("num_steps") or _default_steps()), _MAX_STEPS))
 
     pipe = _load_pipeline(stdout)
     run = (lambda **kwargs: _run_mlx(pipe, stdout, **kwargs)) if MLX else pipe
