@@ -33,8 +33,12 @@ _installed = False
 
 
 def _user_proxy() -> bool:
+    """The user set a proxy, or said Hugging Face must not go through one."""
     try:
         found = urllib.request.getproxies()
+        no_proxy = os.environ.get("no_proxy") or os.environ.get("NO_PROXY") or ""
+        if urllib.request.proxy_bypass_environment("huggingface.co", {"no": no_proxy}):
+            return True
     except Exception:  # noqa: BLE001 -- unreadable settings: leave them in charge
         return True
     return any(found.get(kind) for kind in ("https", "http", "all"))

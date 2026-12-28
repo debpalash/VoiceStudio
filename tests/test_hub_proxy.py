@@ -152,6 +152,14 @@ def test_a_proxy_the_user_set_wins(proxy, monkeypatch):
     assert hub_proxy.candidate() is None
 
 
+@pytest.mark.parametrize(("bypass", "usable"), [
+    ("*", False), ("localhost,huggingface.co", False), ("localhost,nas.local", True)])
+def test_a_host_kept_off_proxies_stays_off(proxy, monkeypatch, bypass, usable):
+    monkeypatch.setenv("NO_PROXY", bypass)
+    assert (hub_proxy.candidate() is not None) is usable
+    assert bool(endpoint_race.ensure_decision(force=True, prober=probe).get("via_proxy")) is usable
+
+
 def test_engine_processes_get_it_only_while_in_use(proxy, monkeypatch):
     env = {"NO_PROXY": "nas.local"}
     hub_proxy.child_env(env)
