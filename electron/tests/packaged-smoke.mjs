@@ -596,7 +596,10 @@ try {
       new Promise((resolve) => setTimeout(resolve, 120_000, false).unref()),
     ]);
     if (!closed) {
-      app.process().kill('SIGKILL');
+      // On Windows the child is a cmd.exe wrapper: end the app below it too.
+      if (process.platform === 'win32')
+        spawnSync('taskkill.exe', ['/PID', String(app.process().pid), '/T', '/F']);
+      else app.process().kill('SIGKILL');
       assert.fail('The app did not quit within two minutes');
     }
     if (verifyManagedShutdown) {
