@@ -194,8 +194,7 @@ it('names the model when only one of the pack is left to install', async () => {
       </QueryClientProvider>,
     );
   const view = show();
-  // Once in the list and once above the progress bar.
-  await waitFor(() => expect(screen.getAllByText(first.label)).toHaveLength(2));
+  expect(await screen.findByText(`${first.label} · `, { exact: false })).toBeInTheDocument();
   expect(screen.queryByText(/models\.pack_installing/)).toBeNull();
   view.unmount();
   left = [first, second];

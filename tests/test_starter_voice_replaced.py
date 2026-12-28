@@ -12,7 +12,7 @@ def profiles(monkeypatch, tmp_path):
     module = importlib.import_module("services.performance_profiles")
     prefs = importlib.import_module("core.prefs")
     models = importlib.import_module("api.routers.setup.models")
-    monkeypatch.setattr(prefs, "PREFS_PATH", str(tmp_path / "prefs.json"))
+    monkeypatch.setattr(prefs, "_PREFS_PATH", str(tmp_path / "prefs.json"))
     monkeypatch.setattr(models, "is_installed", lambda model: model["repo_id"] in INSTALLED)
     INSTALLED.clear()
     return module
