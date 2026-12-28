@@ -183,6 +183,7 @@ export function SavedVoices({
   if (allItems.length === 0) {
     return (
       <div className="mx-auto flex min-h-72 max-w-md flex-col items-center justify-center px-6 py-10 text-center">
+        {profiles.isError && <LoadFailed retry={() => void profiles.refetch()} />}
         <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <FingerprintIcon className="size-5" aria-hidden="true" />
         </div>

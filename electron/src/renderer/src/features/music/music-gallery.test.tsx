@@ -229,6 +229,14 @@ it('allows extending a 599-second track by one second', () => {
   expect(screen.getByRole('link', { name: 'Extend track' })).toBeVisible();
 });
 
+it('offers Retry over an empty gallery whose refresh failed', () => {
+  const refetch = vi.fn();
+  history.mockReturnValue({ data: [], refetch, isError: true, error: new Error('offline') });
+  render(<MusicGallery />);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(refetch).toHaveBeenCalled();
+});
+
 it('keeps the playing track when a later refresh fails', () => {
   const data = [{ mode: 'music', id: 'a', text: 'Jazz trio', audio_path: 'a.wav' }];
   history.mockReturnValue({ data });

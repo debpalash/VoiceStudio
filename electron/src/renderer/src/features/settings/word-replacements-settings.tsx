@@ -25,6 +25,21 @@ interface Saved {
 const same = (a: WordReplacement[], b: WordReplacement[]) =>
   a.length === b.length && a.every((row, i) => row.from === b[i].from && row.to === b[i].to);
 
+/** An unsaved edit, and the saved list it was made from. */
+interface Draft {
+  base: WordReplacement[];
+  rows: WordReplacement[];
+}
+
+/**
+ * The edit with the entries that were saved elsewhere since it began. Saving
+ * replaces the whole list, so without them it would delete those entries.
+ */
+function withNewEntries({ base, rows }: Draft, saved: WordReplacement[]): WordReplacement[] {
+  const known = new Set([...base, ...rows].map((row) => row.from));
+  return [...rows, ...saved.filter((row) => !known.has(row.from))];
+}
+
 /**
  * Find-and-replace list for transcripts (#4751): fixes names and terms every
  * recognizer gets wrong, for dictation, Transcribe and reference transcripts.
@@ -36,13 +51,14 @@ export function WordReplacementsSettings() {
     queryKey: QUERY_KEY,
     queryFn: ({ signal }) => apiJson<Saved>(ENDPOINT, { signal }),
   });
-  // null while the rows mirror the saved list; an array only for an unsaved edit.
-  const [draft, setDraft] = useState<WordReplacement[] | null>(null);
+  // null while the rows mirror the saved list; set only for an unsaved edit.
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const saved = query.data?.entries ?? [];
-  const rows = draft ?? saved;
-  const edit = (next: WordReplacement[]) => setDraft(same(next, saved) ? null : next);
+  const rows = draft ? withNewEntries(draft, saved) : saved;
+  const edit = (next: WordReplacement[]) =>
+    setDraft(same(next, saved) ? null : { base: saved, rows: next });
   const save = async () => {
     if (busy || !draft) return;
     setBusy(true);
@@ -51,7 +67,7 @@ export function WordReplacementsSettings() {
       const result = await apiJson<Saved>(ENDPOINT, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entries: draft.filter((row) => row.from.trim()) }),
+        body: JSON.stringify({ entries: rows.filter((row) => row.from.trim()) }),
       });
       client.setQueryData(QUERY_KEY, result);
       setDraft(null);

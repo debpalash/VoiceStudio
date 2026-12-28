@@ -132,6 +132,7 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
           </span>
         ) : (
           <>
+            {history.isError && <LoadFailed retry={() => void history.refetch()} />}
             <Disc3Icon aria-hidden className="size-16 rounded-2xl bg-primary/10 p-3 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">{t('common.empty')}</h2>
             <Link to="/music/create" className={buttonVariants()}>

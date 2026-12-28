@@ -138,3 +138,13 @@ it('removes a deleted voice and deleted takes at once, even if the refresh fails
   expect(client.getQueryData(queryKeys.history)).toEqual([]);
   expect(client.getQueryData(music)).toEqual([]);
 });
+
+it('offers Retry when an empty voice list could not be refreshed', async () => {
+  const { client, wrapper } = setup();
+  client.setQueryData(queryKeys.profiles, []);
+  render(<VoicesSidebar />, { wrapper });
+  await act(() => client.invalidateQueries({ queryKey: queryKeys.profiles }));
+  vi.mocked(listProfiles).mockResolvedValue([ava]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+  expect((await screen.findAllByText('Ava')).length).toBeGreaterThan(0);
+});
