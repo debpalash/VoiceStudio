@@ -94,7 +94,7 @@ PARENT_INBOUND_OPS = frozenset({
 
 #: Reference list of ops the sidecar accepts (informational — enforced on
 #: the sidecar side, not in this module).
-SIDECAR_INBOUND_OPS = frozenset({"ping", "synthesize", "transcribe", "shutdown"})
+SIDECAR_INBOUND_OPS = frozenset({"ping", "load", "synthesize", "transcribe", "shutdown"})
 
 #: Timeout for the initial ready handshake. Some engines (IndexTTS, large
 #: torch.compile graphs) take 20–25 s to import their dependencies before

@@ -1,0 +1,160 @@
+"""The main voice loads as soon as its download has finished, on every system."""
+import asyncio
+import inspect
+import textwrap
+from pathlib import Path
+
+import pytest
+
+from engines.omnivoice_subprocess import OmniVoiceMPSSubprocessBackend
+from services import gpu_gateway, model_manager, tts_backend
+
+MAIN = "k2-fsa/OmniVoice"
+
+# The real child loop, with only the model itself replaced.
+CHILD = """
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("child_main", {main!r})
+child = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(child)
+def load(stdout):
+    with open({marker!r}, "a") as f:
+        f.write("loaded\\n")
+    child._send(stdout, {{"op": "progress", "stage": "loading_model", "percent": 50}})
+    if {fail!r}:
+        raise RuntimeError("weights unreadable")
+child._load_model = load
+child._measure_vram_mb = lambda: 0
+sys.exit(child.main())
+"""
+
+
+def _child(tmp_path, monkeypatch, fail=False):
+    marker = tmp_path / "loads.txt"
+    script = tmp_path / "child.py"
+    script.write_text(
+        textwrap.dedent(CHILD).format(
+            main=str(OmniVoiceMPSSubprocessBackend.sidecar_script()), marker=str(marker), fail=fail
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        OmniVoiceMPSSubprocessBackend, "sidecar_script", classmethod(lambda cls: Path(script))
+    )
+    monkeypatch.setattr(OmniVoiceMPSSubprocessBackend, "_validate_generate_authorization", lambda self: None)
+    monkeypatch.setattr(OmniVoiceMPSSubprocessBackend, "_free_idle_gpu_models", lambda self: None)
+    return marker
+
+
+def test_the_voice_process_loads_its_model_without_speaking(tmp_path, monkeypatch):
+    marker = _child(tmp_path, monkeypatch)
+    backend = OmniVoiceMPSSubprocessBackend()
+    try:
+        backend.warm()
+        assert marker.read_text(encoding="utf-8") == "loaded\n"
+        assert backend.health_check() == (True, "pong")
+    finally:
+        backend.shutdown()
+
+
+def test_a_failed_load_leaves_the_voice_process_usable(tmp_path, monkeypatch):
+    _child(tmp_path, monkeypatch, fail=True)
+    backend = OmniVoiceMPSSubprocessBackend()
+    try:
+        with pytest.raises(RuntimeError, match="weights unreadable"):
+            backend.warm()
+        assert backend.health_check() == (True, "pong")
+    finally:
+        backend.shutdown()
+
+
+@pytest.fixture
+def mac(monkeypatch):
+    from core.device_caps import HostCaps
+
+    warmed = []
+
+    class Voice:
+        def warm(self):
+            warmed.append("mac")
+
+    async def prewarm(*, backend, engine, **_):
+        backend.ensure_ready()
+
+    monkeypatch.setattr(
+        "core.device_caps.detect_host_caps",
+        lambda: HostCaps(family="mps", available_families=("mps", "cpu")),
+    )
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "omnivoice")
+    monkeypatch.setattr("services.omnivoice_runner.effective_engine_id", lambda engine: engine)
+    monkeypatch.setattr(model_manager, "model", None)
+    monkeypatch.setattr(model_manager, "resolve_omnivoice_checkpoint", lambda: MAIN)
+    monkeypatch.setattr(model_manager, "_ensure_omnivoice_licence", lambda: None)
+    monkeypatch.setattr(model_manager, "_checkpoint_in_local_cache", lambda checkpoint: True)
+    monkeypatch.setattr(tts_backend, "get_engine_instance", lambda cls: Voice())
+    monkeypatch.setattr(gpu_gateway, "prewarm", prewarm)
+
+    async def in_process():
+        warmed.append("in the app's own process")
+
+    monkeypatch.setattr(model_manager, "_load_model_with_timeout", in_process)
+    return warmed
+
+
+def test_a_mac_warms_after_the_download_but_not_at_startup(mac):
+    asyncio.run(model_manager.preload_model())
+    asyncio.run(model_manager.warm_installed_voice("Systran/faster-whisper-tiny"))
+    assert mac == []
+    asyncio.run(model_manager.warm_installed_voice(MAIN))
+    assert mac == ["mac"]
+
+
+def test_another_selected_engine_or_a_failure_warms_nothing(mac, monkeypatch):
+    async def broken(**_):
+        raise RuntimeError("out of memory")
+
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "kittentts")
+    asyncio.run(model_manager.warm_installed_voice(MAIN))
+    assert mac == []
+    monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "omnivoice")
+    monkeypatch.setattr(gpu_gateway, "prewarm", broken)
+    asyncio.run(model_manager.warm_installed_voice(MAIN))
+    assert mac == []  # never falls back to a load inside the app process
+
+
+def test_other_systems_use_the_startup_loader(mac, monkeypatch):
+    from core.device_caps import HostCaps
+
+    async def load():
+        return object()
+
+    monkeypatch.setattr(
+        "core.device_caps.detect_host_caps",
+        lambda: HostCaps(family="cpu", available_families=("cpu",)),
+    )
+    monkeypatch.setattr(model_manager, "_load_model_with_timeout", load)
+    asyncio.run(model_manager.warm_installed_voice(MAIN))
+    assert model_manager.model is not None and mac == []
+
+
+def test_a_finished_download_starts_it_and_a_closing_app_does_not_fail(monkeypatch):
+    from api.routers.setup import download
+
+    asked = []
+
+    async def warm(repo_id):
+        asked.append(repo_id)
+
+    monkeypatch.setattr(model_manager, "warm_installed_voice", warm)
+
+    async def run():
+        loop = asyncio.get_running_loop()
+        await asyncio.to_thread(download._warm_in_background, MAIN, loop)
+        await asyncio.sleep(0.05)
+
+    asyncio.run(run())
+    assert asked == [MAIN] and not download._warm_ups
+    closed = asyncio.new_event_loop()
+    closed.close()
+    download._warm_in_background(MAIN, closed)
+    assert "_warm_in_background(req.repo_id, loop)" in inspect.getsource(download.install_model)
