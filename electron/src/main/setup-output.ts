@@ -3,6 +3,8 @@
  * what uv printed. Without that the screen could not say what to do.
  */
 
+import { scrubText } from '../shared/utils/scrub';
+
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
 /** uv's closing error block, or '' when the failure is not a command's. */
@@ -13,7 +15,8 @@ export function setupErrorOutput(error: unknown): string {
       const lines = stderr.replace(ANSI, '').trimEnd().split(/\r?\n/);
       let start = lines.length - 1;
       while (start >= 0 && !/^\s*(?:error:|×)/.test(lines[start]!)) start--;
-      return start < 0 ? '' : lines.slice(start).join('\n');
+      // Shown on screen and quoted in reports: no home folder, password or token.
+      return start < 0 ? '' : scrubText(lines.slice(start).join('\n'));
     }
     at = cause;
   }

@@ -19,6 +19,16 @@ describe('setupErrorOutput', () => {
     expect(setupErrorOutput(failed('Downloading torch'))).toBe('');
   });
 
+  it('hides the home folder and a mirror password', () => {
+    const output = setupErrorOutput(
+      failed(
+        'error: Failed to fetch https://ann:hunter2@mirror.example/simple\n  Caused by: /Users/annsmith/x: Permission denied (os error 13)',
+      ),
+    );
+    expect(output).not.toMatch(/hunter2|annsmith/);
+    expect(output).toContain('Permission denied (os error 13)');
+  });
+
   it('keeps the start and the root cause of a long block', () => {
     const short = shortSetupError(`error: first ${'x'.repeat(900)} last cause`);
     expect(short.length).toBeLessThan(700);
