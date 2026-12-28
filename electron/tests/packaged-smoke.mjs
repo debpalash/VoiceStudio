@@ -590,7 +590,15 @@ try {
       if (idle !== false) break;
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    await app.close();
+    // Still busy after that: the question waits for an answer nobody gives.
+    const closed = await Promise.race([
+      app.close().then(() => true),
+      new Promise((resolve) => setTimeout(resolve, 120_000, false).unref()),
+    ]);
+    if (!closed) {
+      app.process().kill('SIGKILL');
+      assert.fail('The app did not quit within two minutes');
+    }
     if (verifyManagedShutdown) {
       const sentinel = join(profile, 'data', 'run_sentinel.json');
       const deadline = Date.now() + 5_000;
