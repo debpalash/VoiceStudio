@@ -1,5 +1,10 @@
 import { connect } from 'node:net';
-import { DEFAULT_SETUP_HOSTS, hasUncoveredSubdomain, useResolvedProxy } from './proxy-env';
+import {
+  configuredDownloadHosts,
+  DEFAULT_SETUP_HOSTS,
+  hasUncoveredSubdomain,
+  useResolvedProxy,
+} from './proxy-env';
 
 /**
  * The proxy this computer uses, as Chromium resolves it: macOS and Linux system
@@ -67,13 +72,23 @@ function within<T>(work: Promise<T>, timeoutMs: number): Promise<T | undefined> 
   ]).finally(() => clearTimeout(timer));
 }
 
+/** The proxy most hosts use; the first one on a tie. */
+function mostUsed(proxies: readonly (string | null)[]): string | undefined {
+  const counts = new Map<string, number>();
+  for (const proxy of proxies) if (proxy) counts.set(proxy, (counts.get(proxy) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 /**
  * Ask again before each setup run: a laptop changes networks. A proxy that does
  * not answer (a closed VPN app leaves its setting behind) is not used, so setup
  * then connects as it did before. Never throws.
  */
 export async function refreshSystemProxy(
-  hosts: readonly string[] = DEFAULT_SETUP_HOSTS,
+  // Mirrors the user configured count too: an internal one is often direct.
+  hosts: readonly string[] = [
+    ...new Set([...DEFAULT_SETUP_HOSTS, ...configuredDownloadHosts(process.env)]),
+  ],
   answers: (proxy: string) => Promise<boolean> = proxyAnswers,
   timeoutMs = 8_000,
 ): Promise<void> {
@@ -89,14 +104,15 @@ export async function refreshSystemProxy(
       ),
       timeoutMs,
     );
-    const server = choices?.find(([, proxy]) => proxy)?.[1];
-    if (!choices || !server) return;
+    const server = choices && mostUsed(choices.map(([, proxy]) => proxy));
+    if (!server) return;
     if (!(await answers(server))) {
       console.info('[system-proxy] the system proxy does not answer; connecting without it');
       return;
     }
-    // One proxy serves every host the script does not send directly. NO_PROXY
-    // also excludes subdomains, so a host with a proxied subdomain stays proxied.
+    // The environment holds one proxy, so the one serving most hosts is used for
+    // all that are not direct. NO_PROXY also excludes subdomains, so a host with a
+    // proxied subdomain stays proxied.
     const direct = new Set(choices.filter(([, proxy]) => !proxy).map(([host]) => host));
     const bypass = [...direct].filter(
       (host) => !hasUncoveredSubdomain(host, hosts, (other) => direct.has(other)),

@@ -68,6 +68,27 @@ describe('the proxy this computer uses', () => {
     expect(none()).toBeUndefined();
   });
 
+  it('keeps a configured internal mirror direct', async () => {
+    vi.stubEnv('UV_PYTHON_INSTALL_MIRROR', 'https://python.intranet.test/builds');
+    try {
+      setProxyResolver(async (url) => (url.includes('intranet') ? 'DIRECT' : 'PROXY p.test:80'));
+      await refreshSystemProxy(undefined, yes);
+      const env = downloadProxyEnv({}, 'linux');
+      expect(setupProxyForUrl('https://python.intranet.test/builds/x', env)).toBe('');
+      expect(setupProxyForUrl('https://pypi.org/simple/', env)).toBe('http://p.test:80');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('uses the proxy that serves most hosts when a script names several', async () => {
+    setProxyResolver(async (url) =>
+      url.includes('pypi.org') ? 'PROXY one.test:80' : 'PROXY two.test:80',
+    );
+    await refreshSystemProxy(HOSTS, yes);
+    expect(downloadProxyEnv({}, 'linux').HTTPS_PROXY).toBe('http://two.test:80');
+  });
+
   it('keeps a direct host proxied when that would also bypass a proxied subdomain', async () => {
     setProxyResolver(async (url) =>
       url === 'https://company.test/' ? 'DIRECT' : 'PROXY p.test:80',

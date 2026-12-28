@@ -209,7 +209,7 @@ const DOWNLOAD_ENDPOINT_KEYS = [
 ];
 
 /** Hostnames of the download endpoints the user configured through the environment. */
-function configuredDownloadHosts(input: NodeJS.ProcessEnv): string[] {
+export function configuredDownloadHosts(input: NodeJS.ProcessEnv): string[] {
   const hosts = new Set<string>();
   for (const key of DOWNLOAD_ENDPOINT_KEYS) {
     // uv splits UV_FIND_LINKS on commas; the index lists are whitespace-separated.
