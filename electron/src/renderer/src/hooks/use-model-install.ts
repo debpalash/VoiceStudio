@@ -122,13 +122,13 @@ export function useModelInstall(repoId?: string, callbacks: ModelInstallCallback
   }, [active, failedAt, goneAfterPost, jobs.data, liveStage, repo, stale, watching]);
 
   const start = useCallback(
-    async (target?: string): Promise<'started' | 'joined' | null> => {
+    async (target?: string, licenceAsked = false): Promise<'started' | 'joined' | null> => {
       const next = target ?? repo;
       if (!next || busy) return null;
       const existing = list.find((item) => item.repo_id === next);
       const existingView = existing ? describeInstall(existing) : null;
       const joining = existingView && ACTIVE_INSTALL_STAGES.has(existingView.stage);
-      if (!joining && !(await askBeforeDownload(client, [next]))) return null;
+      if (!joining && !licenceAsked && !(await askBeforeDownload(client, [next]))) return null;
       if (target) setChosen(target);
       setOutcome(null);
       setGoneAfterPost(false);

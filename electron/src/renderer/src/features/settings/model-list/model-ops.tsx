@@ -164,6 +164,8 @@ export function useModelOps({
   };
   const runDestructive = ({ kind, model }: DestructiveAction) =>
     run(model.repo_id, async () => {
+      // Before the old copy goes: a no must leave it in place.
+      if (kind === 'reinstall' && !(await askBeforeDownload(client, [model.repo_id]))) return;
       await unloadForRemoval(model);
       await apiJson(`/models/${modelPath(model.repo_id)}`, { method: 'DELETE' });
       if (kind === 'reinstall') await installRequest(model.repo_id);

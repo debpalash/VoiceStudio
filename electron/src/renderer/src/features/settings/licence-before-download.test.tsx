@@ -1,8 +1,18 @@
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useModelInstall } from '@/hooks/use-model-install';
+import { DictationSetup } from '@/features/transcriptions/dictation-setup';
+import type { CatalogueModel } from './model-catalogue-query';
 import { useModelOps } from './model-list/model-ops';
 import { MODEL_LICENCE_ASK_EVENT, type ModelLicenceAsk } from './model-license-contract';
 
@@ -84,4 +94,61 @@ it('does not ask again for an accepted licence', async () => {
   await act(async () => void (await result.current.install(repo)));
   expect(asked).toEqual([]);
   expect(downloads()).toHaveLength(1);
+});
+
+it('a no to a reinstall keeps the installed copy', async () => {
+  answer = false;
+  const model = { repo_id: repo, installed: true } as CatalogueModel;
+  function Reinstall() {
+    const ops = useModelOps();
+    return (
+      <>
+        <button onClick={() => ops.requestReinstall(model)}>start</button>
+        {ops.confirmDialog}
+      </>
+    );
+  }
+  render(<Reinstall />, { wrapper: wrapper(false) });
+  fireEvent.click(screen.getByText('start'));
+  fireEvent.click(await screen.findByRole('button', { name: 'modelMaintenance.reinstall' }));
+  await waitFor(() => expect(asked).toEqual([[repo]]));
+  await act(async () => {});
+  expect(api.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  expect(downloads()).toHaveLength(0);
+});
+
+it('a no in dictation setup keeps the model in use; a yes asks only once', async () => {
+  const serve = api.getMockImplementation()!;
+  api.mockImplementation((path: string) =>
+    path === '/dictation/models'
+      ? Promise.resolve({
+          engine_available: true,
+          models: [
+            {
+              id: 'new',
+              repo_id: repo,
+              label: 'New',
+              tag: 'offline',
+              recommended: true,
+              size_gb: 1,
+            },
+          ],
+        })
+      : serve(path),
+  );
+  const saved = () => api.mock.calls.filter(([path]) => path === '/dictation/prefs');
+  answer = false;
+  render(<DictationSetup onReady={vi.fn()} />, { wrapper: wrapper(false) });
+  const button = await screen.findByRole('button', { name: 'asr_missing.download' });
+  fireEvent.click(button);
+  await waitFor(() => expect(asked).toHaveLength(1));
+  await waitFor(() => expect(button).toBeEnabled());
+  expect(saved()).toHaveLength(0);
+  expect(downloads()).toHaveLength(0);
+
+  answer = true;
+  fireEvent.click(button);
+  await waitFor(() => expect(downloads()).toHaveLength(1));
+  expect(saved()).toHaveLength(1);
+  expect(asked).toHaveLength(2);
 });
