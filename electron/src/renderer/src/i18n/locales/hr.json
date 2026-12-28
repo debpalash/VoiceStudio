@@ -4187,7 +4187,7 @@
       "rate_limited": "Host je zauzet ili ograničava zahtjeve. Pričekajte {{seconds}} sekundi, a zatim pokušajte ponovno.",
       "redirect": "Host je pokušao preusmjeriti ovaj zahtjev. Enter To je konačno. HTTPS Adresa i ponovno povezivanje.",
       "backend": "Host nije mogao dovršiti ovaj zahtjev ({{status}}). Provjerite host, a zatim pokušajte ponovno.",
-      "unexpected": "Aplikacija je naišla na neočekivan problem ({{code}}). Ponovni pokušaj možda neće pomoći. Ažurirajte aplikaciju, a ako se ponovi, prijavite to s ovim kodom.",
+      "unexpected": "Došlo je do neočekivane pogreške ({{code}}). Ako ste odabrali datoteku, pokušajte s drugom. Ako se nastavi događati, ažurirajte aplikaciju i prijavite ovaj kod.",
       "file": "Datoteka se nije mogla pročitati ili spremiti. Provjerite raspoloživu pohranu i ponovno odaberite datoteku.",
       "keychain": "Sesija se nije mogla sigurno pohraniti. Otključajte ovaj uređaj i ponovno se povežite.",
       "choose_language": "Odaberite barem jedan ciljni jezik koji podržava host motor.",

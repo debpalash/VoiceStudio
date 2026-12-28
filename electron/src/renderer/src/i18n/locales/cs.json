@@ -4212,7 +4212,7 @@
       "rate_limited": "Hostitel je zaneprázdněn nebo omezuje požadavky. Počkejte {{seconds}} sekund a zkuste to znovu.",
       "redirect": "Hostitel se pokusil přesměrovat tento požadavek. Enter Je to finále. HTTPS adresu a znovu se připojte.",
       "backend": "Hostitel nemohl dokončit tento požadavek ({{status}}). Zkontrolujte hostitele a zkuste to znovu.",
-      "unexpected": "V aplikaci došlo k neočekávanému problému ({{code}}). Další pokus nemusí pomoci. Aktualizujte aplikaci, a pokud se to stane znovu, nahlaste to s tímto kódem.",
+      "unexpected": "Došlo k neočekávané chybě ({{code}}). Pokud jste vybrali soubor, zkuste jiný. Pokud se to opakuje, aktualizujte aplikaci a nahlaste tento kód.",
       "file": "Soubor se nepodařilo načíst nebo uložit, zkontrolujte dostupné úložiště a soubor znovu vyberte.",
       "keychain": "Relaci nelze bezpečně uložit. Odemkněte zařízení a znovu se připojte.",
       "choose_language": "Vyberte alespoň jeden cílový jazyk podporovaný hostitelským enginem.",

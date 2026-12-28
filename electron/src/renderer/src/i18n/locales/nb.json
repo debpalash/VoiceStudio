@@ -4162,7 +4162,7 @@
       "rate_limited": "Verten er opptatt eller begrenser forespørsler. Vent {{seconds}} sekunder, og prøv deretter på nytt.",
       "redirect": "Verten forsøkte å omdirigere denne forespørselen. Enter dens endelige HTTPS adresse og koble til igjen.",
       "backend": "Verten kunne ikke fullføre denne forespørselen ({{status}}). Sjekk verten, og prøv igjen.",
-      "unexpected": "Appen støtte på et uventet problem ({{code}}). Det hjelper kanskje ikke å prøve igjen. Oppdater appen, og rapporter det med denne koden hvis det skjer igjen.",
+      "unexpected": "Det oppstod en uventet feil ({{code}}). Hvis du valgte en fil, prøv en annen. Hvis det fortsetter, oppdater appen og rapporter denne koden.",
       "file": "Fila kunne ikke leses eller lagres. Sjekk tilgjengelig lagringsplass og velg fila på nytt.",
       "keychain": "Økta kunne ikke lagres sikkert. Lås opp denne enheten og koble til igjen.",
       "choose_language": "Velg minst ett målspråk som støttes av vertsmotoren.",

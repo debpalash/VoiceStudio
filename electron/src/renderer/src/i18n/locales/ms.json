@@ -4162,7 +4162,7 @@
       "rate_limited": "Hos sibuk atau membatasi permintaan. Tunggu {{seconds}} saat, kemudian cuba lagi.",
       "redirect": "Hos cuba mengarahkan semula permintaan ini. Enter alamat HTTPS akhirnya dan sambung semula.",
       "backend": "Hos tidak dapat menyelesaikan permintaan ini ({{status}}). Semak hos, kemudian cuba lagi.",
-      "unexpected": "Aplikasi mengalami masalah yang tidak dijangka ({{code}}). Mencuba lagi mungkin tidak membantu. Kemas kini aplikasi, dan jika ia berlaku lagi, laporkan dengan kod ini.",
+      "unexpected": "Ralat yang tidak dijangka berlaku ({{code}}). Jika anda memilih fail, cuba fail lain. Jika ia terus berlaku, kemas kini aplikasi dan laporkan kod ini.",
       "file": "Fail tidak dapat dibaca atau disimpan. Semak storan yang ada dan pilih fail lagi.",
       "keychain": "Sesi tidak dapat disimpan dengan selamat. Nyahkunci peranti ini dan sambung semula.",
       "choose_language": "Pilih sekurang- kurangnya satu bahasa sasaran yang disokong oleh enjin hos.",

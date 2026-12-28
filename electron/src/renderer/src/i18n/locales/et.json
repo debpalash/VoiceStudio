@@ -4162,7 +4162,7 @@
       "rate_limited": "Host on hõivatud või piirab taotlusi. Oodake {{seconds}} sekundit ja proovige uuesti.",
       "redirect": "Host üritas seda taotlust ümber suunata, Enter oma lõplikku HTTPS aadressi ja uuesti ühendada.",
       "backend": "Host ei suutnud seda taotlust täita ({{status}}). Kontrollige host ja proovige uuesti.",
-      "unexpected": "Rakenduses tekkis ootamatu probleem ({{code}}). Uuesti proovimine ei pruugi aidata. Uuenda rakendust ja kui see kordub, teata sellest koos selle koodiga.",
+      "unexpected": "Tekkis ootamatu viga ({{code}}). Kui valisid faili, proovi mõnda teist. Kui see kordub, uuenda rakendust ja teata sellest koodist.",
       "file": "Faili ei saanud lugeda ega salvestada. Kontrollige vaba mäluruumi ja valige fail uuesti.",
       "keychain": "Seanssi ei saanud turvaliselt salvestada. Avage see seade ja looge uuesti ühendus.",
       "choose_language": "Valige vähemalt üks sihtkeel, mida hosti mootor toetab.",

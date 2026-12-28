@@ -4162,7 +4162,7 @@
       "rate_limited": "Die bediener is besig of beperking versoeke. Wag {{seconds}} sekondes, dan probeer weer.",
       "redirect": "Die bediener het probeer om hierdie versoek om te skakel. Enter sy finale HTTPS adres en herkoppel.",
       "backend": "Die bediener kon nie hierdie versoek voltooi nie ({{status}}). Bevestig die bediener en probeer weer.",
-      "unexpected": "Die toep het 'n onverwagte probleem gehad ({{code}}). Dit help dalk nie om weer te probeer nie. Dateer die toep op, en rapporteer dit met hierdie kode as dit weer gebeur.",
+      "unexpected": "Iets het onverwags verkeerd geloop ({{code}}). As jy 'n lêer gekies het, probeer 'n ander een. As dit aanhou gebeur, dateer die toep op en rapporteer hierdie kode.",
       "file": "Die lêer kon nie gelees of gestoor word nie. Bevestig beskikbare stoorplek en kies die lêer weer.",
       "keychain": "Die sessie kon nie veilig gestoor word nie. Ontsluit hierdie toestel en herkoppel.",
       "choose_language": "Kies ten minste een doel taal ondersteunde deur die bediener agterkant.",

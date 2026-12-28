@@ -13,7 +13,8 @@ public struct ClientError: Error, Codable, Sendable, Equatable {
         key == "mobile.connect.error_unreachable" || key == "mobile.errors.timeout" || [429, 500, 502, 503, 504].contains(status ?? 0)
     }
     /// `fallback` blames a file, the connection or storage, so it is only for errors those can
-    /// cause. Anything else is a bug in the app: name its type and number, never its message.
+    /// cause. Anything else may be a damaged file or a bug in the app: name its type and number,
+    /// never its message.
     public static func from(_ error: any Error, fallback: String) -> ClientError {
         if let known = error as? ClientError { return known }
         let system = error as NSError

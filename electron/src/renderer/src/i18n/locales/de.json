@@ -4162,7 +4162,7 @@
       "rate_limited": "Der Host ist ausgelastet oder begrenzt Anfragen. Warte {{seconds}} Sekunden und versuche es erneut.",
       "redirect": "Der Host hat versucht, diese Anfrage umzuleiten. Gib seine endgültige HTTPS-Adresse ein und verbinde dich erneut.",
       "backend": "Der Host konnte diese Anfrage nicht abschließen ({{status}}). Prüfe den Host und versuche es erneut.",
-      "unexpected": "In der App ist ein unerwartetes Problem aufgetreten ({{code}}). Ein neuer Versuch hilft möglicherweise nicht. Aktualisiere die App und melde das Problem mit diesem Code, falls es wieder auftritt.",
+      "unexpected": "Es ist ein unerwarteter Fehler aufgetreten ({{code}}). Wenn du eine Datei ausgewählt hast, versuche es mit einer anderen. Falls es wieder passiert, aktualisiere die App und melde diesen Code.",
       "file": "Die Datei konnte nicht gelesen oder gespeichert werden. Prüfe den freien Speicher und wähle die Datei erneut aus.",
       "keychain": "Die Sitzung konnte nicht sicher gespeichert werden. Entsperre dieses Gerät und verbinde dich erneut.",
       "choose_language": "Wähle mindestens eine Zielsprache, die die Engine des Hosts unterstützt.",

@@ -4162,7 +4162,7 @@
       "rate_limited": "mwenyeji ni busy au kudhibiti maombi. kusubiri {{seconds}} sekunde, kisha jaribu tena.",
       "redirect": "mwenyeji alijaribu kurekebisha ombi hili. Enter yake ya mwisho HTTPS anwani na kuungana tena.",
       "backend": "mwenyeji hakuweza kukamilisha ombi hili ({{status}}). Angalia mwenyeji, kisha jaribu tena.",
-      "unexpected": "Programu imepata tatizo lisilotarajiwa ({{code}}). Kujaribu tena huenda kusisaidie. Sasisha programu, na likitokea tena, liripoti pamoja na msimbo huu.",
+      "unexpected": "Hitilafu isiyotarajiwa imetokea ({{code}}). Ikiwa ulichagua faili, jaribu nyingine. Ikiendelea kutokea, sasisha programu na uripoti msimbo huu.",
       "file": "faili haiwezi kusomewa au kuhifadhiwa. Angalia hifadhi inapatikana na kuchagua faili tena.",
       "keychain": "kikao haiwezi kuhifadhiwa kwa usalama. Unlock kifaa hiki na kuungana tena.",
       "choose_language": "Chagua angalau moja lengo lugha inayofadhiliwa na injini mwenyeji.",

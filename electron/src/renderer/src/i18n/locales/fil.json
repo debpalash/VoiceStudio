@@ -4162,7 +4162,7 @@
       "rate_limited": "Ang host ay abala o limitado ang mga kahilingan. Maghintay ng {{seconds}} segundo, pagkatapos ay subukan muli.",
       "redirect": "Ang host ay sinubukan upang i-redirect ang mga kahilingan na ito. Enter nito huling HTTPS address at muling kumonekta.",
       "backend": "Ang host ay hindi maaaring makumpleto ang kahilingan na ito ({{status}}). Tingnan ang host, pagkatapos ay subukan muli.",
-      "unexpected": "Nagkaroon ng hindi inaasahang problema ang app ({{code}}). Maaaring hindi makatulong ang pagsubok muli. I-update ang app, at kung maulit ito, iulat ito kasama ang code na ito.",
+      "unexpected": "May hindi inaasahang nangyaring mali ({{code}}). Kung pumili ka ng file, subukan ang iba. Kung patuloy itong mangyari, i-update ang app at iulat ang code na ito.",
       "file": "Ang file ay hindi maaaring basahin o i-save. Tingnan ang magagamit na imbakan at piliin ang file muli.",
       "keychain": "Hindi na-secure na naka-imbak ang session. I-unlock ang device na ito at muling kumonekta.",
       "choose_language": "Pumili ng hindi bababa sa isang target na wika suportado ng host engine.",

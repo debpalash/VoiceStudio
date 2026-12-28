@@ -8,7 +8,8 @@ import java.net.Inet6Address
 class ClientFailure(val key: String, val params: Map<String, String> = emptyMap(), val status: Int? = null) : java.io.IOException(key) {
     companion object {
         /** [fallback] blames the connection, storage or permissions, so it is only for errors
-         * those can cause. Anything else is a bug in the app: name it, never its message. */
+         * those can cause. Anything else may be a damaged file or a bug in the app: name its type,
+         * never its message. */
         fun from(error: Throwable, fallback: String): ClientFailure = when (error) {
             is ClientFailure -> error
             is java.io.IOException, is SecurityException -> ClientFailure(fallback)

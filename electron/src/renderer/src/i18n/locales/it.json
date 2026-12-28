@@ -4187,7 +4187,7 @@
       "rate_limited": "L'host è occupato o limita le richieste. Attendi {{seconds}} secondi, poi riprova.",
       "redirect": "L'host ha tentato di reindirizzare questa richiesta. Inserisci il suo indirizzo HTTPS definitivo e riconnettiti.",
       "backend": "L'host non ha potuto completare questa richiesta ({{status}}). Controlla l'host, poi riprova.",
-      "unexpected": "L'app ha riscontrato un problema imprevisto ({{code}}). Riprovare potrebbe non servire. Aggiorna l'app e, se succede di nuovo, segnalalo con questo codice.",
+      "unexpected": "Si è verificato un errore imprevisto ({{code}}). Se hai scelto un file, provane un altro. Se continua a succedere, aggiorna l'app e segnala questo codice.",
       "file": "Impossibile leggere o salvare il file. Controlla lo spazio disponibile e scegli di nuovo il file.",
       "keychain": "Impossibile memorizzare la sessione in modo sicuro. Sblocca questo dispositivo e riconnettiti.",
       "choose_language": "Scegli almeno una lingua di destinazione supportata dal motore dell'host.",

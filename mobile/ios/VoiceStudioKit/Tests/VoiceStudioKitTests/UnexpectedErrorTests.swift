@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 @testable import VoiceStudioKit
@@ -17,4 +18,21 @@ private enum Broken: Error { case first, second }
     let decoding = ClientError.from(unreadable, fallback: "fallback")
     #expect(decoding.key == "mobile.errors.unexpected")
     #expect(decoding.params["code"]?.contains("private") == false)
+}
+
+/// Core Audio reports a damaged file with its own error domain, so the message must also
+/// suggest another file instead of only blaming the app.
+@Test func aDamagedRecordingSuggestsAnotherFile() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).wav")
+    try Data("not a recording".utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    do { _ = try AVAudioFile(forReading: file); Issue.record("the damaged file opened") }
+    catch {
+        let shown = ClientError.from(error, fallback: "mobile.simple.error")
+        #expect(shown.key == "mobile.errors.unexpected")
+        #expect(shown.params["code"]?.isEmpty == false)
+    }
+    let shared = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../contract/strings.mobile.en.json").standardizedFileURL
+    let text = try String(contentsOf: shared, encoding: .utf8)
+    #expect(text.contains("If you chose a file, try a different one."))
 }
