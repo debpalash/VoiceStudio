@@ -1,4 +1,5 @@
 import { assertOutsideAppFolder, isInAppFolder } from './app-folder';
+import { readableProbeLine } from './runtime-import-probe';
 import { renameSyncWithRetry } from './rename-retry';
 import { replaceFileSync } from './replace-file-sync';
 import { localDataIdentity } from './local-data-identity';
@@ -2724,7 +2725,8 @@ export class BackendSupervisor extends EventEmitter<{
       pending += chunk;
       const lines = pending.split(/[\r\n]+/);
       pending = lines.pop() ?? '';
-      for (const line of lines) if (line.length > 0) this.pushLog(stream, line, true, stale());
+      for (const line of lines)
+        if (line.length > 0) this.pushLog(stream, readableProbeLine(line), true, stale());
     });
     readable.on('end', flushPending);
     readable.on('error', (error: unknown) => {

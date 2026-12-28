@@ -4,47 +4,62 @@ import importlib
 import pytest
 
 MAIN = "k2-fsa/OmniVoice"
+INSTALLED = set()
 
 
 @pytest.fixture
-def profiles(monkeypatch):
+def profiles(monkeypatch, tmp_path):
     module = importlib.import_module("services.performance_profiles")
     prefs = importlib.import_module("core.prefs")
-    tts = importlib.import_module("services.tts_backend")
     models = importlib.import_module("api.routers.setup.models")
-    stored = {}
-    module.test_state = {"stored": stored, "installed": False}
-    monkeypatch.setattr(prefs, "get", lambda key, default=None: stored.get(key, default))
-    monkeypatch.setattr(prefs, "set_", lambda key, value: stored.__setitem__(key, value))
-    monkeypatch.setattr(tts, "active_backend_id", lambda: stored.get("tts_backend", "omnivoice"))
-    monkeypatch.setattr(models, "is_installed", lambda model: module.test_state["installed"])
-    yield module
-    del module.test_state
+    monkeypatch.setattr(prefs, "PREFS_PATH", str(tmp_path / "prefs.json"))
+    monkeypatch.setattr(models, "is_installed", lambda model: model["repo_id"] in INSTALLED)
+    INSTALLED.clear()
+    return module
 
 
 def _select(profiles, engine):
-    profiles.test_state["stored"]["tts_backend"] = engine
+    importlib.import_module("core.prefs").set_("tts_backend", engine)
     profiles.note_tts_selection(engine)
+
+
+def _engine():
+    return importlib.import_module("core.prefs").get("tts_backend")
 
 
 def test_main_model_replaces_the_starter_voice(profiles):
     _select(profiles, "kittentts")
     assert not profiles.replace_starter_voice("Systran/faster-whisper-tiny")
-    assert profiles.test_state["stored"]["tts_backend"] == "kittentts"
+    assert _engine() == "kittentts"
     assert profiles.replace_starter_voice(MAIN)
-    assert profiles.test_state["stored"]["tts_backend"] == "omnivoice"
+    assert _engine() == "omnivoice"
     # Once only: picking the small voice again afterwards is a real choice.
-    profiles.test_state["installed"] = True
+    INSTALLED.add(MAIN)
     _select(profiles, "kittentts")
     assert not profiles.replace_starter_voice(MAIN)
-    assert profiles.test_state["stored"]["tts_backend"] == "kittentts"
+    assert _engine() == "kittentts"
 
 
 def test_another_engine_chosen_meanwhile_stays(profiles):
     _select(profiles, "kittentts")
     _select(profiles, "supertonic3")
     assert not profiles.replace_starter_voice(MAIN)
-    assert profiles.test_state["stored"]["tts_backend"] == "supertonic3"
+    assert _engine() == "supertonic3"
+
+
+def test_a_choice_made_at_the_same_moment_wins(profiles, monkeypatch):
+    prefs = importlib.import_module("core.prefs")
+    _select(profiles, "kittentts")
+    clear_marker = prefs.set_
+
+    def pick_meanwhile(key, value):
+        clear_marker(key, value)
+        if key == "tts_starter_voice":
+            clear_marker("tts_backend", "supertonic3")
+
+    monkeypatch.setattr(prefs, "set_", pick_meanwhile)
+    assert not profiles.replace_starter_voice(MAIN)
+    assert _engine() == "supertonic3"
 
 
 def test_the_download_and_the_selection_use_it():

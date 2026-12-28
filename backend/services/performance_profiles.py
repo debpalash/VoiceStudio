@@ -626,16 +626,12 @@ def replace_starter_voice(repo_id: str) -> bool:
     The tier plan alone would not: Fast and Balanced keep the small voice.
     """
     from core import prefs
-    from services import tts_backend
 
     if repo_id != _MAIN_MODEL or not prefs.get(_STARTER_PREF):
         return False
     prefs.set_(_STARTER_PREF, False)
-    # runner-agnostic on purpose: compares the stored preference, not the runner; generation routes map it with effective_engine_id().
-    if tts_backend.active_backend_id() != _STARTER_ENGINE:
-        return False
-    prefs.set_("tts_backend", "omnivoice")
-    return True
+    # One step: an engine picked at this very moment is never overwritten.
+    return prefs.replace_if("tts_backend", _STARTER_ENGINE, "omnivoice")
 
 
 def reconcile_active_profile() -> dict[str, dict]:

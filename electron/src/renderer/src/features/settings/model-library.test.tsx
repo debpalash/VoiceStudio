@@ -175,6 +175,34 @@ it('keeps distinct model names visible in the compact pack summary', async () =>
   expect(screen.getAllByText(/engineSidebar\.dictation/)).toHaveLength(2);
 });
 
+it('names the model when only one of the pack is left to install', async () => {
+  serveBalancedPack({ installed: false, freeGb: 40 });
+  const serve = mock.api.getMockImplementation()!;
+  const [first, second] = makeBalancedCatalogue(false);
+  let left = [first];
+  mock.api.mockImplementation((path: string) =>
+    path === '/models/install/status'
+      ? Promise.resolve({
+          jobs: left.map(({ repo_id }) => ({ repo_id, state: 'downloading', bytes_done: 1 })),
+        })
+      : serve(path),
+  );
+  const show = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PerformanceModelPacks compact />
+      </QueryClientProvider>,
+    );
+  const view = show();
+  // Once in the list and once above the progress bar.
+  await waitFor(() => expect(screen.getAllByText(first.label)).toHaveLength(2));
+  expect(screen.queryByText(/models\.pack_installing/)).toBeNull();
+  view.unmount();
+  left = [first, second];
+  show();
+  expect(await screen.findByText(/models\.pack_installing/)).toBeInTheDocument();
+});
+
 it('lets an already installed pack be chosen even when the disk is nearly full', async () => {
   serveBalancedPack({ installed: true, freeGb: 0.2 });
   render(

@@ -288,7 +288,12 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
         {packView && (
           <InstallProgress
             view={packView}
-            name={t('models.pack_installing', { count: activeJobs.length })}
+            name={
+              // One model left: its name says more than "1 pack models".
+              (activeJobs.length === 1 &&
+                pack.models.find((model) => model.repo_id === activeJobs[0].repo_id)?.label) ||
+              t('models.pack_installing', { count: activeJobs.length })
+            }
           />
         )}
 
