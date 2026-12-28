@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { openSettingsSection } from './settings-disclosures.mjs';
 import { _electron as electron } from 'playwright';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
