@@ -1497,14 +1497,18 @@ from download-r2.pytorch.org over 8 connections` and how long it took. If a
 server refuses byte ranges or the download fails, the log says so and uv
 downloads that file as before. If uv then loses a connection, setup fetches the
 packages above 1 MB that are still missing the same way before it tries again,
-so a file continues where the connection dropped. The files wait in the runtime's `.wheel-prefetch`
+so a file continues where the connection dropped. When a package was cut while
+others came from these downloads, setup fetches the missing ones first, before
+uv makes another pass of its own. The files wait in the runtime's `.wheel-prefetch`
 folder and are deleted once the dependency install succeeds, including the
 partial parts of any file that fell back to uv's own download. Set `OMNIVOICE_SETUP_CONNECTIONS`
 to change the number of connections (up to 16), or to `1` to turn this off.
 
 **Python itself:** uv also starts Python's own archive (about 30 MB) over when the
-connection drops. If its tries fail, setup fetches the archive from the same
-address in resumable parts and hands it to uv, which checks its hash. Unfinished
+connection drops. When that download is cut partway, setup first fetches the
+archive from the same address in resumable parts, and only then tries the second
+server. After any other network failure the parts come after both servers.
+Setup hands the fetched archive to uv, which checks its hash. Unfinished
 parts wait in the runtime's `.tmp/python-archive` folder for the next attempt.
 
 **CPU, ROCm and older NVIDIA cards:** these get PyTorch in a separate step after

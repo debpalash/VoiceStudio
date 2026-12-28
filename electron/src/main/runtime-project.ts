@@ -1577,6 +1577,11 @@ export interface MirrorReporter {
   torchMirror?: string | null;
   /** uv arguments that build packages with pinned tools instead of an index's (see build-tools.ts). */
   buildTools?: (mirror: string | null) => Promise<readonly string[]>;
+  /**
+   * Fetches what uv still misses in resumable parts after a transfer was cut;
+   * returns the locked URL to local copy map. Runs with the bundled lock in place.
+   */
+  resumeDownloads?: () => Promise<ReadonlyMap<string, string>>;
   /** The project folder was there before setup: move a broken environment aside, never delete it. */
   keepExistingFiles?: boolean;
 }
@@ -1593,6 +1598,7 @@ export async function syncLockedWithMirror(
     allowOriginMirrorFallback = false,
     torchMirror = null,
     buildTools,
+    resumeDownloads,
   }: MirrorReporter = {},
   /** Locked artifact URL to the `file://` copy already downloaded and verified (#3411). */
   localUrls: ReadonlyMap<string, string> = new Map(),
@@ -1628,6 +1634,7 @@ export async function syncLockedWithMirror(
   };
   const hostOf = (family: Family) => (use[family] ? new URL(use[family]).host : origins[family]);
   let wheels = localUrls;
+  let resumed = false;
   const lockNow = () => mirrorLockUrls(localizeLockUrls(base, wheels), use.pypi, use.pytorch);
   if (lockNow() === original && !allowOriginMirrorFallback) {
     await sync({}, []);
@@ -1709,6 +1716,20 @@ export async function syncLockedWithMirror(
         // uv could not use a prefetched copy (removed or locked by an antivirus
         // after it was verified): let uv download everything itself (#3411).
         if (!wheels.size) throw error;
+        // Another package's transfer was cut: uv would start it over, so fetch
+        // what is missing in resumable parts before leaving it all to uv.
+        if (resumeDownloads && !resumed && isCutTransfer(error)) {
+          resumed = true;
+          log('The connection dropped during a download; fetching the missing packages in parts.');
+          // The plan reads the lock: it must name the real addresses again.
+          await writeFile(lockPath, original);
+          const fetched = await resumeDownloads();
+          signal.throwIfAborted();
+          if ([...fetched.keys()].some((url) => !wheels.has(url))) {
+            wheels = new Map([...wheels, ...fetched]);
+            continue;
+          }
+        }
         log(
           `Install from the pre-downloaded wheels failed (${errorSummary(error)}); letting uv download them.`,
         );
@@ -1873,6 +1894,15 @@ function errorSummary(error: unknown): string {
 const TRANSIENT_DOWNLOAD_RE =
   /HTTP status server error|(?:status|HTTP)[^\n]{0,40}\b50[0234]\b|\b50[0234] (?:Gateway|Service|Bad)|Gateway Time-?out|Service Unavailable|Bad Gateway|Request failed after \d+ retries|(?:download|request|connect\w*|operation|read) timed out|failed to download distribution due to network timeout|ETIMEDOUT|ECONNRESET|connection (?:reset|closed)|error decoding response body|error reading a body from connection|end of file before message length|error sending request|dns error|Temporary failure/i;
 
+/** uv's words for a response body that ended early: the server answered, the line dropped. */
+const CUT_TRANSFER_RE =
+  /error decoding response body|error reading a body from connection|end of file before message length|request or response body error/i;
+
+/** True when a transfer that had started was cut, not refused or unreachable. */
+export function isCutTransfer(error: unknown): boolean {
+  return CUT_TRANSFER_RE.test(errorText(error));
+}
+
 /** Delays before the extra whole-sync attempts when a download hit a temporary server/network fault. */
 export const TRANSIENT_SYNC_DELAYS_MS: readonly number[] = [5_000, 20_000];
 
@@ -1906,8 +1936,12 @@ export async function retryTransientDownload(
       if (attempt >= delays.length) {
         throw Object.assign(
           new Error(
-            `A download server returned a temporary error (${errorSummary(error)}). ` +
-              'This is a server or network problem, not your computer: press Retry, finished downloads are kept.',
+            (isCutTransfer(error)
+              ? `The connection dropped during a download (${errorSummary(error)}). ` +
+                'This is a network problem, not your computer: '
+              : `A download server returned a temporary error (${errorSummary(error)}). ` +
+                'This is a server or network problem, not your computer: ') +
+              'press Retry, finished downloads are kept.',
           ),
           {
             cause: error,
@@ -1918,7 +1952,8 @@ export async function retryTransientDownload(
         );
       }
       log(
-        `Download failed on a temporary server error; retrying in ${Math.round(delays[attempt]! / 1000)}s ` +
+        `${isCutTransfer(error) ? 'The connection dropped during a download' : 'Download failed on a temporary server error'}; ` +
+          `retrying in ${Math.round(delays[attempt]! / 1000)}s ` +
           `(attempt ${attempt + 2} of ${delays.length + 1}). Finished downloads are kept.`,
       );
       try {
@@ -1949,6 +1984,8 @@ export async function installManagedPython(
   signal: AbortSignal,
   allowFallback: boolean,
   log: (line: string) => void = () => {},
+  /** Tried before the other source when the first transfer was cut; true when it installed. */
+  resume?: () => Promise<boolean>,
 ): Promise<void> {
   try {
     await run(uv, args, project, env);
@@ -1956,6 +1993,11 @@ export async function installManagedPython(
   } catch (error) {
     signal.throwIfAborted();
     if (!allowFallback || runtimeLaunchRefusal(uv, error)) throw error;
+    if (resume && isCutTransfer(error)) {
+      log('The connection dropped during the Python download; fetching it in parts.');
+      if (await resume()) return;
+      signal.throwIfAborted();
+    }
     const original = env.UV_PYTHON_INSTALL_MIRROR;
     const mirrorHost = new URL(PYTHON_DOWNLOAD_MIRROR).host;
     const viaMirror = original === PYTHON_DOWNLOAD_MIRROR;
@@ -2083,54 +2125,57 @@ async function interpreterCanary(
   };
   const request = managedPythonRequest();
   const installArgs = ['python', 'install', '--no-bin', '--no-registry', request];
-  // Stays inside the runtime: no user-wide python on PATH, no Windows registry entry.
-  const installPython = () =>
-    installManagedPython(
-      uv,
-      installArgs,
-      project,
-      env,
-      run,
-      signal,
-      allowMirrorFallback,
-      downloads.log,
-    );
-  /** The same with the archive fetched in resumable parts, once uv keeps losing it. */
+  /** The archive fetched in resumable parts and installed from disk; false when it cannot be. */
+  const installInParts = async (source: string | undefined): Promise<boolean> => {
+    const other = source === PYTHON_DOWNLOAD_MIRROR ? null : PYTHON_DOWNLOAD_MIRROR;
+    try {
+      const local = await fetchPythonArchive({
+        uv,
+        request,
+        project,
+        sources: [source || null, ...(allowMirrorFallback ? [other] : [])],
+        env,
+        run,
+        signal,
+        log: downloads.log,
+      });
+      if (!local) return false;
+      try {
+        await run(uv, installArgs, project, { ...env, UV_PYTHON_INSTALL_MIRROR: local });
+      } finally {
+        // Installed, or refused by uv's own hash check: no use for it either way.
+        await rm(pythonArchiveDir(project), { recursive: true, force: true });
+      }
+      return true;
+    } catch (error) {
+      signal.throwIfAborted();
+      // Python did arrive: the caller repairs the link, or names what refused to start.
+      if (MINOR_LINK_ERROR_RE.test(errorText(error)) || refused(uv, error)) throw error;
+      downloads.log?.(`Python could not be fetched in parts either (${errorSummary(error)}).`);
+      return false;
+    }
+  };
+  /** uv's own download, with the parts above once it keeps losing the file. */
   const install = async () => {
     // The subprocess also inherits the user's own setting.
     const source = env.UV_PYTHON_INSTALL_MIRROR ?? process.env.UV_PYTHON_INSTALL_MIRROR;
     try {
-      await installPython();
+      // Stays inside the runtime: no user-wide python on PATH, no Windows registry entry.
+      await installManagedPython(
+        uv,
+        installArgs,
+        project,
+        env,
+        run,
+        signal,
+        allowMirrorFallback,
+        downloads.log,
+        () => installInParts(source),
+      );
     } catch (error) {
       signal.throwIfAborted();
       if (!isTransientDownloadFailure(error) || refused(uv, error)) throw error;
-      const other = source === PYTHON_DOWNLOAD_MIRROR ? null : PYTHON_DOWNLOAD_MIRROR;
-      try {
-        const local = await fetchPythonArchive({
-          uv,
-          request,
-          project,
-          sources: [source || null, ...(allowMirrorFallback ? [other] : [])],
-          env,
-          run,
-          signal,
-          log: downloads.log,
-        });
-        if (!local) throw error;
-        try {
-          await run(uv, installArgs, project, { ...env, UV_PYTHON_INSTALL_MIRROR: local });
-        } finally {
-          // Installed, or refused by uv's own hash check: no use for it either way.
-          await rm(pythonArchiveDir(project), { recursive: true, force: true });
-        }
-      } catch (second) {
-        signal.throwIfAborted();
-        // Python did arrive: the caller repairs the link, or names what refused to start.
-        if (MINOR_LINK_ERROR_RE.test(errorText(second)) || refused(uv, second)) throw second;
-        if (second !== error)
-          downloads.log?.(`Python could not be fetched in parts either (${errorSummary(second)}).`);
-        throw error;
-      }
+      if (!(await installInParts(source))) throw error;
     }
   };
   let python = '';
@@ -2503,6 +2548,12 @@ export async function installRuntime(
         {
           ...downloads,
           torchMirror,
+          resumeDownloads: async () => {
+            await pruneInterruptedUvDownloads(runtimeUvCache(project));
+            const fetched = await prefetch(PREFETCH_RETRY_MIN_BYTES);
+            localUrls = new Map([...localUrls, ...fetched]);
+            return fetched;
+          },
           allowOriginMirrorFallback: region === 'auto',
           buildTools: (from) =>
             pinnedBuildToolArgs({
