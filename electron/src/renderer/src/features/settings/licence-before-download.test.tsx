@@ -152,3 +152,49 @@ it('a no in dictation setup keeps the model in use; a yes asks only once', async
   expect(saved()).toHaveLength(1);
   expect(asked).toHaveLength(2);
 });
+
+it('a reinstall unloads a model that was loaded while the question was open', async () => {
+  const model = { repo_id: repo, installed: true } as CatalogueModel;
+  let loaded = false;
+  const serve = api.getMockImplementation()!;
+  api.mockImplementation((path: string) =>
+    path === '/model/loaded'
+      ? Promise.resolve({
+          models: loaded ? [{ id: 'tts', checkpoint: repo, unloadable: true }] : [],
+          count: 0,
+        })
+      : serve(path),
+  );
+  answer = true;
+  const loadNow = () => (loaded = true);
+  window.addEventListener(MODEL_LICENCE_ASK_EVENT, loadNow);
+  function Reinstall() {
+    const ops = useModelOps();
+    return (
+      <>
+        <button onClick={() => ops.requestReinstall(model)}>start</button>
+        {ops.confirmDialog}
+      </>
+    );
+  }
+  render(<Reinstall />, { wrapper: wrapper(false) });
+  fireEvent.click(screen.getByText('start'));
+  fireEvent.click(await screen.findByRole('button', { name: 'modelMaintenance.reinstall' }));
+  await waitFor(() => expect(downloads()).toHaveLength(1));
+  window.removeEventListener(MODEL_LICENCE_ASK_EVENT, loadNow);
+  const paths = api.mock.calls.map(([path]) => path);
+  expect(paths.indexOf('/model/unload/tts')).toBeGreaterThan(-1);
+  expect(paths.indexOf('/model/unload/tts')).toBeLessThan(paths.indexOf('/models/install'));
+});
+
+it('joins a download that began elsewhere while the question was open', async () => {
+  const serve = api.getMockImplementation()!;
+  api.mockImplementation((path: string) =>
+    path === '/models/install' ? Promise.resolve({ status: 'already_running' }) : serve(path),
+  );
+  answer = true;
+  const { result } = renderHook(() => useModelInstall(repo), { wrapper: wrapper(false) });
+  let outcome: unknown;
+  await act(async () => void (outcome = await result.current.start()));
+  expect(outcome).toBe('joined');
+});

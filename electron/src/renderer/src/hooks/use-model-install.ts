@@ -143,7 +143,7 @@ export function useModelInstall(repoId?: string, callbacks: ModelInstallCallback
       }
       setBusy(true);
       try {
-        await apiJson('/models/install', {
+        const answer = await apiJson<{ status?: string } | null>('/models/install', {
           method: 'POST',
           body: JSON.stringify({ repo_id: next }),
         });
@@ -156,7 +156,8 @@ export function useModelInstall(repoId?: string, callbacks: ModelInstallCallback
           !fresh.data.jobs.some((item) => item.repo_id === next)
         )
           setGoneAfterPost(true);
-        return 'started';
+        // Another window may have started it while the licence question was open.
+        return answer?.status === 'already_running' ? 'joined' : 'started';
       } catch (error) {
         setWatching(false);
         setStaleFailure(null);

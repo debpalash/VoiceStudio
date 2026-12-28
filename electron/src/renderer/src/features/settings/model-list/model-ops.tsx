@@ -138,10 +138,10 @@ export function useModelOps({
       setCheckingAccess(null);
     }
   };
-  const residentFor = (model: CatalogueModel) =>
+  const residentFor = (model: CatalogueModel, entries = loaded.data?.models) =>
     !trackResidency
       ? undefined
-      : loaded.data?.models.find(
+      : entries?.find(
           (entry) =>
             entry.checkpoint === model.repo_id ||
             Boolean(model.dictation_id && entry.checkpoint === model.dictation_id),
@@ -154,12 +154,14 @@ export function useModelOps({
     if (result.success === false) throw new Error(result.reason || t('common.error'));
   };
   const unloadForRemoval = async (model: CatalogueModel) => {
-    const resident = residentFor(model);
+    // The licence question may have stayed open while the model was loaded.
+    const entries = trackResidency ? (await loaded.refetch()).data?.models : undefined;
+    const resident = residentFor(model, entries);
     if (!resident) return;
     if (resident.unloadable) return unloadEntry(resident);
     // The co-loaded WhisperX entry is released with the owning TTS model.
     const owner =
-      resident.id === 'asr' ? loaded.data?.models.find((entry) => entry.id === 'tts') : null;
+      resident.id === 'asr' ? entries?.find((entry) => entry.id === 'tts') : null;
     if (owner?.unloadable) await unloadEntry(owner);
   };
   const runDestructive = ({ kind, model }: DestructiveAction) =>
