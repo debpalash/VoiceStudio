@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -68,4 +68,20 @@ it('offers Retry when the list cannot be loaded', async () => {
   mount();
   fireEvent.click(await screen.findByRole('button', { name: 'backend.retry' }));
   expect(await screen.findByRole('button', { name: 'dictation.replacements_add' })).toBeEnabled();
+});
+
+it('keeps the list and an unsaved edit when a later refresh fails', async () => {
+  mock.apiJson.mockResolvedValueOnce({ entries: [{ from: 'a', to: 'b' }] });
+  mock.apiJson.mockRejectedValue(new Error('offline'));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <WordReplacementsSettings />
+    </QueryClientProvider>,
+  );
+  const field = await screen.findByRole('textbox', { name: 'dictation.replacements_to' });
+  fireEvent.change(field, { target: { value: 'edited' } });
+  await act(() => client.invalidateQueries());
+  await waitFor(() => expect(client.getQueryCache().getAll()[0].state.status).toBe('error'));
+  expect(screen.getByRole('textbox', { name: 'dictation.replacements_to' })).toHaveValue('edited');
 });
