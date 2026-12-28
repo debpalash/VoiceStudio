@@ -443,30 +443,55 @@ try {
       await activate(window.getByRole('button', { name: 'Close', exact: true }).first());
       const spoken = await window.evaluate(async () => {
         const json = { 'Content-Type': 'application/json' };
-        const post = (path, body) =>
-          fetch('/api' + path, { method: 'POST', headers: json, body: JSON.stringify(body) });
+        const post = (path, body, signal) =>
+          fetch('/api' + path, {
+            method: 'POST',
+            headers: json,
+            body: JSON.stringify(body),
+            signal,
+          });
+        // Loudest PCM16 sample of the WAV's data chunk; other chunks hold no sound.
+        const peakOf = (buffer) => {
+          const view = new DataView(buffer);
+          const name = (at) => String.fromCharCode(...new Uint8Array(buffer, at, 4));
+          if (name(0) !== 'RIFF' || name(8) !== 'WAVE') return 0;
+          for (let at = 12; at + 8 <= view.byteLength;) {
+            const size = view.getUint32(at + 4, true);
+            if (name(at) === 'data') {
+              let peak = 0;
+              const end = Math.min(at + 8 + size, view.byteLength);
+              for (let i = at + 8; i + 2 <= end; i += 2)
+                peak = Math.max(peak, Math.abs(view.getInt16(i, true)));
+              return peak;
+            }
+            at += 8 + size + (size % 2);
+          }
+          return 0;
+        };
         const install = await post('/models/install', { repo_id: 'KittenML/kitten-tts-mini-0.8' });
         if (!install.ok)
           return { step: 'install', status: install.status, text: await install.text() };
         const until = Date.now() + 900_000;
+        const deadline = AbortSignal.timeout(900_000);
         let last;
         while (Date.now() < until) {
           const started = Date.now();
-          const response = await post('/v1/audio/speech', {
-            model: 'kittentts',
-            input: 'Hello from VoiceStudio. The first sound works.',
-            response_format: 'wav',
-          });
+          const response = await post(
+            '/v1/audio/speech',
+            {
+              model: 'kittentts',
+              input: 'Hello from VoiceStudio. The first sound works.',
+              response_format: 'wav',
+            },
+            deadline,
+          );
           if (response.ok) {
-            const bytes = new Uint8Array(await response.arrayBuffer());
+            const buffer = await response.arrayBuffer();
             return {
               ok: true,
-              size: bytes.byteLength,
-              riff: String.fromCharCode(...bytes.slice(0, 4)),
+              size: buffer.byteLength,
               ms: Date.now() - started,
-              peak: new Int16Array(
-                bytes.buffer.slice(44, 44 + 2 * Math.floor((bytes.byteLength - 44) / 2)),
-              ).reduce((top, value) => Math.max(top, Math.abs(value)), 0),
+              peak: peakOf(buffer),
             };
           }
           last = { status: response.status, text: (await response.text()).slice(0, 500) };
@@ -475,7 +500,7 @@ try {
         return last;
       });
       assert(
-        spoken.ok && spoken.size > 20_000 && spoken.riff === 'RIFF' && spoken.peak > 500,
+        spoken.ok && spoken.size > 20_000 && spoken.peak > 500,
         `First sound failed: ${JSON.stringify(spoken)}`,
       );
       console.log(`PASS: first sound, ${spoken.size} bytes in ${spoken.ms} ms`);

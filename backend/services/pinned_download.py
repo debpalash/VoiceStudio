@@ -54,6 +54,20 @@ def unfinished_path(folder: str | os.PathLike, sha256: str, suffix: str = "") ->
     return Path(folder) / f"{_UNFINISHED}{sha256[:16]}{suffix}"
 
 
+def unfinished_bytes(folder: str | os.PathLike, sha256: str) -> int:
+    """How much of the file :func:`unfinished_file` would go on from is there."""
+    from filelock import FileLock, Timeout
+
+    path = unfinished_path(folder, sha256)
+    if not path.is_file():
+        return 0
+    try:
+        with FileLock(path.with_name(f"{path.name}.lock"), timeout=0):
+            return path.stat().st_size
+    except (OSError, Timeout):
+        return 0  # another running copy of the app writes there: we start a file of our own
+
+
 @contextmanager
 def unfinished_file(folder: str | os.PathLike, sha256: str, size: int, suffix: str = "") -> Iterator[Path]:
     """Where to download the file with this hash, so a later try can go on.

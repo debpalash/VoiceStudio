@@ -1508,6 +1508,9 @@ to change the number of connections (up to 16), or to `1` to turn this off.
 connection drops. When that download is cut partway, setup first fetches the
 archive from the same address in resumable parts, and only then tries the second
 server. After any other network failure the parts come after both servers.
+The second server is used only with the Auto region and without a
+`UV_PYTHON_INSTALL_MIRROR` of your own, and `OMNIVOICE_SETUP_CONNECTIONS=1` turns
+the parts off here too.
 Setup hands the fetched archive to uv, which checks its hash. Unfinished
 parts wait in the runtime's `.tmp/python-archive` folder for the next attempt.
 

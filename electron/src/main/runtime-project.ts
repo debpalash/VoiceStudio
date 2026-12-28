@@ -2128,6 +2128,7 @@ async function interpreterCanary(
   /** The archive fetched in resumable parts and installed from disk; false when it cannot be. */
   const installInParts = async (source: string | undefined): Promise<boolean> => {
     const other = source === PYTHON_DOWNLOAD_MIRROR ? null : PYTHON_DOWNLOAD_MIRROR;
+    let used: string | null = source || null;
     try {
       const local = await fetchPythonArchive({
         uv,
@@ -2138,6 +2139,7 @@ async function interpreterCanary(
         run,
         signal,
         log: downloads.log,
+        onFetched: (from) => (used = from),
       });
       if (!local) return false;
       try {
@@ -2145,6 +2147,11 @@ async function interpreterCanary(
       } finally {
         // Installed, or refused by uv's own hash check: no use for it either way.
         await rm(pythonArchiveDir(project), { recursive: true, force: true });
+      }
+      // Later GitHub downloads start where this one worked (see githubReleaseProxy).
+      if (used !== (source || null)) {
+        if (used) env.UV_PYTHON_INSTALL_MIRROR = used;
+        else delete env.UV_PYTHON_INSTALL_MIRROR;
       }
       return true;
     } catch (error) {

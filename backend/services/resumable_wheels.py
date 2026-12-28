@@ -175,12 +175,11 @@ def _paths(wheel: Wheel, folder: Path) -> tuple[Path, Path]:
 def bytes_on_disk(wheel: Wheel, folder: Path) -> int:
     """How much of *wheel* a call of :func:`fetch` finds already written."""
     ready, parts = _paths(wheel, folder)
-    for path in (ready, pinned_download.unfinished_path(parts, wheel.sha256)):
-        try:
-            return min(path.stat().st_size, wheel.size)
-        except OSError:
-            continue
-    return 0
+    try:
+        have = ready.stat().st_size
+    except OSError:
+        have = pinned_download.unfinished_bytes(parts, wheel.sha256)
+    return min(have, wheel.size)
 
 
 def fetch(wheel: Wheel, folder: Path, checkpoint: Callable[[], None],

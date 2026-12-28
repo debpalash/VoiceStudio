@@ -463,6 +463,20 @@ def test_space_is_asked_only_for_what_is_still_to_be_written(si, monkeypatch, tm
         assert bool(fetched) is asked
 
 
+def test_bytes_another_running_copy_is_writing_are_not_counted(tmp_path):
+    from filelock import FileLock
+
+    rw = importlib.import_module("services.resumable_wheels")
+    wheel = rw.Wheel("https://a.test/t.whl", "t.whl", "1" * 64, 100)
+    parts = tmp_path / ".parts" / wheel.sha256[:16]
+    parts.mkdir(parents=True)
+    part = rw.pinned_download.unfinished_path(parts, wheel.sha256)
+    part.write_bytes(b"x" * 60)
+    with FileLock(parts / f"{part.name}.lock"):
+        assert rw.bytes_on_disk(wheel, tmp_path) == 0
+    assert rw.bytes_on_disk(wheel, tmp_path) == 60
+
+
 def test_a_damaged_finished_file_is_removed_before_it_is_fetched_again(monkeypatch, tmp_path):
     rw = importlib.import_module("services.resumable_wheels")
     wheel = rw.Wheel("https://a.test/a.whl", "a.whl", hashlib.sha256(b"good").hexdigest(), 4)

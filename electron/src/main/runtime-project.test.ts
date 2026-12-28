@@ -2919,7 +2919,7 @@ describe('Python archive fetched in parts', () => {
   });
 
   describe('with a second server to fall back to', () => {
-    async function auto(failure: Error | null, ranges = true) {
+    async function auto(failure: Error | null, ranges = true, blocked = '') {
       // github.com answers the region probe; nothing else does.
       vi.stubGlobal(
         'fetch',
@@ -2929,16 +2929,19 @@ describe('Python archive fetched in parts', () => {
         }),
       );
       vi.mocked(httpsRangeTransport).mockReturnValue({
-        transport: async (_url, start, end) =>
-          (async function* () {
+        transport: async (url, start, end) => {
+          if (blocked && url.startsWith(blocked)) throw new RangeUnsupportedError(url);
+          return (async function* () {
             yield data.subarray(start, end + 1);
-          })(),
+          })();
+        },
         probeSize: async () => (ranges ? data.length : 0),
         close: () => undefined,
       });
       const { bundle, project } = await fixture();
       const installs: string[] = [];
       let listed = 0;
+      let after: string | undefined;
       const run = vi.fn(async (_c: string, args: string[], _p: string, env?: NodeJS.ProcessEnv) => {
         if (args[0] === 'python' && args[1] === 'list') {
           listed++;
@@ -2950,12 +2953,15 @@ describe('Python archive fetched in parts', () => {
           if (failure && !mirror?.startsWith('file:')) throw failure;
           return undefined;
         }
-        if (args[0] === 'sync') await interpreter(project);
+        if (args[0] === 'sync') {
+          after = env?.UV_PYTHON_INSTALL_MIRROR;
+          await interpreter(project);
+        }
         return undefined;
       });
       const signal = new AbortController().signal;
       await installRuntime(bundle, project, 'uv', run, signal, undefined, 'auto');
-      return { installs, listed };
+      return { installs, listed, after };
     }
     const cut = Object.assign(new Error('Runtime setup exited with code 1'), {
       stderr:
@@ -2963,7 +2969,15 @@ describe('Python archive fetched in parts', () => {
     });
 
     it('fetches in parts right after a cut download', async () => {
-      expect((await auto(cut)).installs).toEqual(['github', 'parts']);
+      const { installs, after } = await auto(cut);
+      expect(installs).toEqual(['github', 'parts']);
+      expect(after).toBeUndefined();
+    });
+
+    it('keeps the second server for later GitHub files when only it had the parts', async () => {
+      const { installs, after } = await auto(cut, true, base);
+      expect(installs).toEqual(['github', 'parts']);
+      expect(after).toMatch(/^https:\/\/gh-proxy\.com\//);
     });
 
     it('goes on to the second server when the parts cannot be had', async () => {
@@ -2974,7 +2988,7 @@ describe('Python archive fetched in parts', () => {
     });
 
     it('asks nothing extra on a line that works', async () => {
-      expect(await auto(null)).toEqual({ installs: ['github'], listed: 0 });
+      expect(await auto(null)).toMatchObject({ installs: ['github'], listed: 0 });
     });
   });
 
