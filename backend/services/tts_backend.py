@@ -5749,7 +5749,12 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
         # already released any *different* previous engine.
         return OmniVoiceBackend(model=model)
 
-    if bid == "omnivoice-mlx" and _active_instance_id == bid:
+    # One MLX engine per process, and one child process per isolated engine: the
+    # API path's cached instance is shared, or streaming and Generate would each
+    # keep the same model in memory.
+    mlx = bid == "omnivoice-mlx"
+    shares_instance = mlx or hasattr(cls, "sidecar_script")
+    if shares_instance and _active_instance_id == bid:
         # The shared cache entry may have been dropped (runner switch) or swept
         # since this slot was filled: follow it, never keep a second copy.
         # Resolve, publish and return under one hold of the cache lock: a
@@ -5764,16 +5769,16 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
             _active_instance = shared
             _active_instance_id = bid
             _active_mlx_model_key = mlx_model_key
-        if stale is not None:
+        # A child process dropped from the cache was stopped there, and its
+        # ``unload`` goes by engine id: it would stop the shared one instead.
+        if stale is not None and mlx:
             _retire_and_stop(stale)
         return shared
 
     if _active_instance is None or _active_instance_id != bid:
         if cls is OmniVoiceBackend:
             _active_instance = OmniVoiceBackend(model=model)
-        elif bid == "omnivoice-mlx":
-            # One MLX engine per process: share the API path's cached instance
-            # so there is a single model, broker and lock (not two copies).
+        elif shares_instance:
             # Published and returned under the cache lock, as above.
             with _ENGINE_CACHE_LOCK:
                 shared = _active_instance = get_engine_instance(cls)

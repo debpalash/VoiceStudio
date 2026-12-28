@@ -158,3 +158,50 @@ def test_a_finished_download_starts_it_and_a_closing_app_does_not_fail(monkeypat
     closed.close()
     download._warm_in_background(MAIN, closed)
     assert "_warm_in_background(req.repo_id, loop)" in inspect.getsource(download.install_model)
+
+
+def test_quitting_cancels_a_running_warm_up(monkeypatch):
+    import main
+    from api.routers.setup import download
+
+    async def run():
+        started = asyncio.Event()
+
+        async def warm(repo_id):
+            started.set()
+            await asyncio.sleep(60)
+
+        monkeypatch.setattr(model_manager, "warm_installed_voice", warm)
+        download._warm_in_background(MAIN, asyncio.get_running_loop())
+        await asyncio.wait_for(started.wait(), 5)
+        (task,) = download._warm_ups
+        await main._cancel_and_await_tasks(*download._warm_ups)
+        assert task.cancelled()
+        await asyncio.sleep(0)
+        assert not download._warm_ups
+
+    asyncio.run(run())
+    source = inspect.getsource(main)
+    assert source.index('"_warm_ups", ()') < source.index('getattr(app.state, "preload_task", None),')
+
+
+def test_streaming_and_generate_share_one_voice_process(monkeypatch):
+    monkeypatch.setattr(tts_backend, "_ENGINE_INSTANCES", {})
+    monkeypatch.setattr(tts_backend, "_ENGINE_LAST_USED", {})
+    monkeypatch.setattr(tts_backend, "_active_instance", None)
+    monkeypatch.setattr(tts_backend, "_active_instance_id", None)
+    monkeypatch.setattr(tts_backend, "ensure_engine_licence", lambda cls: None)
+    monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "omnivoice")
+    monkeypatch.setattr(tts_backend, "get_backend_class", lambda bid: OmniVoiceMPSSubprocessBackend)
+    monkeypatch.setattr("services.omnivoice_runner.effective_engine_id", lambda engine: engine)
+
+    warmed = tts_backend.get_engine_instance(OmniVoiceMPSSubprocessBackend)
+    assert tts_backend.get_active_tts_backend() is warmed
+    # Dropped by the idle sweep or an eviction: both paths move on together.
+    tts_backend._ENGINE_INSTANCES.clear()
+    unloaded = []
+    monkeypatch.setattr(OmniVoiceMPSSubprocessBackend, "unload", lambda self: unloaded.append(self))
+    fresh = tts_backend.get_active_tts_backend()
+    assert fresh is not warmed
+    assert tts_backend.get_engine_instance(OmniVoiceMPSSubprocessBackend) is fresh
+    assert not unloaded
