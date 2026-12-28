@@ -364,3 +364,89 @@ it('aborts peers still trickling from a source an HTTP error abandoned (#4712)',
     await rm(root, { recursive: true, force: true });
   }
 }, 5_000);
+
+/** A server whose issuer is only known once the request brings `company`. */
+function interceptedGet(code = 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY') {
+  const seen: Array<string[] | undefined> = [];
+  const get = ((
+    _url: unknown,
+    options: { ca?: string[]; agent: { connectOpts?: { ca?: string[] } } },
+    callback: (body: unknown) => void,
+  ) => {
+    seen.push(options.ca);
+    // A proxy reached over HTTPS brings the same certificate as the server behind it.
+    expect(options.agent.connectOpts?.ca).toEqual(options.ca);
+    const request = Object.assign(new EventEmitter(), { setTimeout: () => undefined });
+    setImmediate(() => {
+      if (!options.ca?.includes('company')) {
+        request.emit('error', Object.assign(new Error('refused'), { code }));
+        return;
+      }
+      const response = Object.assign(new PassThrough(), {
+        statusCode: 206,
+        headers: { 'content-range': 'bytes 0-0/1000' },
+        setTimeout: () => undefined,
+      });
+      callback(response);
+      response.end('a');
+    });
+    return request;
+  }) as unknown as typeof httpsGet;
+  return { get, seen };
+}
+
+it('trusts the certificates of this computer when the issuer is unknown', async () => {
+  const { get, seen } = interceptedGet();
+  const lookup = vi.fn(() => ['built-in', 'company']);
+  const { probeSize, close } = httpsRangeTransport({}, get, lookup);
+  try {
+    const signal = new AbortController().signal;
+    const url = 'https://files.pythonhosted.org/runtime.whl';
+    // Connections that failed side by side all recover, and later ones start with it.
+    expect(await Promise.all([probeSize(url, signal), probeSize(url, signal)])).toEqual([
+      1000, 1000,
+    ]);
+    expect(await probeSize(url, signal)).toBe(1000);
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(seen.map(Boolean)).toEqual([false, false, true, true, true]);
+  } finally {
+    close();
+  }
+});
+
+it.each(['UV_SYSTEM_CERTS', 'UV_NATIVE_TLS'])(
+  'respects %s=0 the app was started with',
+  async (name) => {
+    vi.stubEnv(name, '0');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const { get, seen } = interceptedGet();
+    const { probeSize, close } = httpsRangeTransport({}, get, () => ['company']);
+    try {
+      await expect(
+        probeSize('https://files.pythonhosted.org/runtime.whl', new AbortController().signal),
+      ).rejects.toThrow('refused');
+      expect(seen).toEqual([undefined]);
+    } finally {
+      close();
+    }
+  },
+);
+
+it.each([
+  ['the certificate is wrong in another way', {}, 'CERT_HAS_EXPIRED', ['company']],
+  ['the user turned system certificates off', { UV_SYSTEM_CERTS: '0' }, undefined, ['company']],
+  ['the user turned it off by its older name', { UV_NATIVE_TLS: 'false' }, undefined, ['company']],
+  ['the computer does not know the issuer either', {}, undefined, ['other']],
+  ['the computer has no certificates of its own', {}, undefined, undefined],
+])('still refuses the server when %s', async (_reason, env, code, certificates) => {
+  const { get, seen } = interceptedGet(code);
+  const { probeSize, close } = httpsRangeTransport(env, get, () => certificates);
+  try {
+    await expect(
+      probeSize('https://files.pythonhosted.org/runtime.whl', new AbortController().signal),
+    ).rejects.toThrow('refused');
+    expect(seen.length).toBeLessThanOrEqual(2);
+  } finally {
+    close();
+  }
+});

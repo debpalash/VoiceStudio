@@ -22,6 +22,35 @@ def _runtime(monkeypatch, server: Path):
     monkeypatch.setattr(bootstrap, "resolve_server_binary", lambda: server)
 
 
+@pytest.fixture(autouse=True)
+def _nothing_logged_yet(monkeypatch):
+    monkeypatch.setattr(dr, "_lookup_log", {"failure": None}, raising=False)
+
+
+def test_a_missing_model_is_logged_once_until_something_changes(tmp_path, monkeypatch, caplog):
+    def fail(error):
+        def lookup():
+            raise error
+        monkeypatch.setattr(dr, "sortformer_model_path", lookup)
+
+    _runtime(monkeypatch, tmp_path / "none" / "audiocpp_server")
+    model = tmp_path / "sortformer.gguf"
+    model.write_bytes(b"GGUF" + b"\0" * 8)
+    with caplog.at_level("INFO"):
+        fail(FileNotFoundError())
+        for _ in range(3):
+            dr.sortformer_status()
+        assert caplog.text.count("Sortformer model not found") == 1
+        fail(PermissionError())
+        dr.sortformer_status()
+        assert "PermissionError" in caplog.text
+        monkeypatch.setattr(dr, "sortformer_model_path", lambda: model)
+        dr.sortformer_status()
+        fail(PermissionError())
+        dr.sortformer_status()
+    assert caplog.text.count("Sortformer model not found") == 3
+
+
 def test_model_lookup_failure_reports_model(monkeypatch, caplog):
     def boom():
         raise FileNotFoundError("/secret/path")

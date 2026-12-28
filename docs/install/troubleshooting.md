@@ -72,7 +72,7 @@ Your antivirus quarantined or refused an engine file. Restore the file, add the 
 
 A download was refused because its certificate is not signed by an issuer this computer knows (`invalid peer certificate: UnknownIssuer`). A company proxy, or antivirus that scans HTTPS, replaces the certificate with its own.
 
-When the setup tool does not know the issuer, runtime setup and engine installs run it once more with the certificates your computer trusts (`UV_SYSTEM_CERTS=1`) and keep using them for that run. The checks of pinned file hashes stay the same. An expired certificate or a wrong host name is not retried. If you set `UV_SYSTEM_CERTS` or `UV_NATIVE_TLS` yourself, your value is used and nothing is retried: if it is `0`, remove it first, because the computer's certificates were then never tried.
+When the setup tool does not know the issuer, runtime setup and engine installs run it once more with the certificates your computer trusts (`UV_SYSTEM_CERTS=1`) and keep using them for that run. The app's own resumable downloads of large packages do the same. The checks of pinned file hashes stay the same. An expired certificate or a wrong host name is not retried. If you set `UV_SYSTEM_CERTS` or `UV_NATIVE_TLS` yourself, your value is used and nothing is retried: if it is `0`, remove it first, because the computer's certificates were then never tried.
 
 This message therefore means the computer does not trust the certificate either:
 
