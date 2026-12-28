@@ -76,6 +76,7 @@ def mac(monkeypatch):
 
     class Voice:
         def warm(self):
+            assert tts_backend._ENGINE_IN_USE.get(Voice) == 1  # safe from an engine switch
             warmed.append("mac")
 
     async def prewarm(*, backend, engine, **_):
@@ -205,3 +206,9 @@ def test_streaming_and_generate_share_one_voice_process(monkeypatch):
     assert fresh is not warmed
     assert tts_backend.get_engine_instance(OmniVoiceMPSSubprocessBackend) is fresh
     assert not unloaded
+
+
+def test_a_closing_app_loads_nothing(mac, monkeypatch):
+    monkeypatch.setattr(model_manager, "is_shutting_down", lambda: True)
+    asyncio.run(model_manager.warm_installed_voice(MAIN))
+    assert mac == []

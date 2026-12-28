@@ -4023,8 +4023,16 @@ async def _warm_isolated_voice() -> None:
     if not _checkpoint_in_local_cache(resolve_omnivoice_checkpoint()):
         return
     backend = tts_backend.get_engine_instance(tts_backend.get_backend_class("omnivoice"))
+
+    def load() -> None:
+        if is_shutting_down():  # the app began closing while this was queued
+            raise ModelLoadInterruptedByShutdown("the app is closing")
+        backend.warm()
+
     # Through the GPU queue, so a sentence requested meanwhile waits its turn.
-    await gpu_gateway.prewarm(backend=SimpleNamespace(ensure_ready=backend.warm), engine="omnivoice")
+    # Leased, so switching engines cannot drop it half loaded and start another.
+    with tts_backend.engine_in_use(backend):
+        await gpu_gateway.prewarm(backend=SimpleNamespace(ensure_ready=load), engine="omnivoice")
     logger.info("The downloaded voice is loaded and ready.")
 
 
