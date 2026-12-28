@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -169,7 +170,8 @@ export function SavedVoices({
         {t('preferences.loading')}
       </p>
     );
-  if (profiles.isError)
+  // A refresh that fails keeps the voices already on screen.
+  if (profiles.isError && !profiles.data)
     return (
       <div role="alert" className="p-4 text-sm">
         <p>{profiles.error.message}</p>
@@ -181,6 +183,7 @@ export function SavedVoices({
   if (allItems.length === 0) {
     return (
       <div className="mx-auto flex min-h-72 max-w-md flex-col items-center justify-center px-6 py-10 text-center">
+        {profiles.isError && <LoadFailed retry={() => void profiles.refetch()} />}
         <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <FingerprintIcon className="size-5" aria-hidden="true" />
         </div>
@@ -214,6 +217,7 @@ export function SavedVoices({
 
   return (
     <>
+      {profiles.isError && <LoadFailed retry={() => void profiles.refetch()} />}
       {showLibraryTools ? (
         <div
           className={cn(
@@ -733,11 +737,12 @@ function RecentTakes({ scrollRef }: RecentTakesProps) {
           </Button>
         ) : null}
       </div>
+      {history.isError && history.data && <LoadFailed retry={() => void history.refetch()} />}
       {history.isPending ? (
         <p role="status" className="p-4 text-sm text-muted-foreground">
           {t('preferences.loading')}
         </p>
-      ) : history.isError ? (
+      ) : history.isError && !history.data ? (
         <div role="alert" className="p-4 text-sm">
           <p>{history.error.message}</p>
           <Button variant="ghost" onClick={() => void history.refetch()}>

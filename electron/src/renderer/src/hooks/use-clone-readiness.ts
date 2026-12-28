@@ -17,7 +17,8 @@ export function useCloneInputsReadiness() {
   return cloneBlocker({
     text: settings.text,
     profileId: settings.selectedProfileId,
-    profiles: profiles.isError ? [] : profiles.data,
+    // Voices already loaded still count when a later refresh fails.
+    profiles: profiles.data ?? (profiles.isError ? [] : undefined),
     fileSize: reference.file?.size ?? 0,
     busy: recording || reference.pending,
     needsReference: !isPresetOnly(activeTts),

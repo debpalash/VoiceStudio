@@ -111,6 +111,10 @@ export function useDeleteProfile(): UseMutationResult<void, Error, string> {
     onSuccess: (_result, id) => {
       forgetProfile(id);
       toast.success(tr('clone.profile_deleted'));
+      // Gone from the list even when the refresh below fails.
+      queryClient.setQueryData<Profile[]>(queryKeys.profiles, (old) =>
+        old?.filter((profile) => profile.id !== id),
+      );
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles });
     },
     onError: (err, id) => {

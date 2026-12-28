@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -44,4 +44,18 @@ it('offers Retry when the settings cannot be loaded', async () => {
   );
   fireEvent.click(await screen.findByRole('button', { name: 'backend.retry' }));
   expect(await screen.findByRole('switch', { name: 'dictation.spoken_punctuation' })).toBeEnabled();
+});
+it('keeps the switch, with Retry, when a later refresh fails', async () => {
+  mock.apiJson.mockResolvedValueOnce({ spoken_punctuation: true });
+  mock.apiJson.mockRejectedValue(new Error('offline'));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <DictationCleanupSettings />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('switch', { name: 'dictation.spoken_punctuation' });
+  await act(() => client.invalidateQueries());
+  expect(await screen.findByRole('button', { name: 'common.retry' })).toBeEnabled();
+  expect(screen.getByRole('switch', { name: 'dictation.spoken_punctuation' })).toBeChecked();
 });

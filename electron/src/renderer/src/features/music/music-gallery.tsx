@@ -23,6 +23,7 @@ import { MusicExport, MusicPlayer } from './music-export';
 import { formatClock } from '@/components/media-clock';
 import { formatRelative } from '@/features/clone/format';
 import { Link } from '@tanstack/react-router';
+import { LoadFailed } from '@/components/load-failed';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
 
@@ -113,7 +114,8 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
   const tracks: Track[] =
     history.data?.filter((item) => item.mode === 'music' && item.audio_path) ?? [];
   const track = tracks.find((item) => item.id === selected) ?? tracks[0];
-  if (history.isError)
+  // A refresh that fails keeps the tracks, and the one that is playing.
+  if (history.isError && !history.data)
     return (
       <PipelineFailure
         fallback={describeError(history.error)}
@@ -130,6 +132,7 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
           </span>
         ) : (
           <>
+            {history.isError && <LoadFailed retry={() => void history.refetch()} />}
             <Disc3Icon aria-hidden className="size-16 rounded-2xl bg-primary/10 p-3 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">{t('common.empty')}</h2>
             <Link to="/music/create" className={buttonVariants()}>
@@ -190,6 +193,7 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
   }
   return (
     <div className="@container flex min-h-0 flex-1 flex-col gap-3 py-3">
+      {history.isError && <LoadFailed retry={() => void history.refetch()} />}
       <div className={cn('flex flex-wrap items-center gap-2', panel && '@max-[44rem]:hidden')}>
         {!compact && (
           <Link to="/music/create" className={buttonVariants({ size: 'sm' })}>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiJson } from '@/lib/api/client';
+import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { SettingsSection, SettingsRow } from './settings-layout';
@@ -40,7 +41,7 @@ export function DictationCleanupSettings() {
       setBusy(false);
     }
   };
-  if (query.isError)
+  if (query.isError && !query.data)
     return (
       <SettingsSection collapsible title={t('dictation.cleanup_title')}>
         <p role="alert" className="p-4 text-sm text-destructive">
@@ -60,6 +61,11 @@ export function DictationCleanupSettings() {
         <p role="alert" className="p-4 text-sm text-destructive">
           {t('common.error')}
         </p>
+      )}
+      {query.isError && (
+        <div className="px-4 pt-3">
+          <LoadFailed retry={() => void query.refetch()} />
+        </div>
       )}
       <SettingsRow
         id="dictation-spoken-punctuation"

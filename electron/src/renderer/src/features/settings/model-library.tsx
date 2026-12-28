@@ -1,3 +1,4 @@
+import { LoadFailed } from '@/components/load-failed';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -382,14 +383,13 @@ export function ModelLibrary({ title, icon }: { title?: string; icon?: LucideIco
         icon={icon}
         contentVariant="cards"
       >
-        {catalogue.isError ? (
-          <Button variant="ghost" onClick={() => void catalogue.refetch()}>
-            {t('backend.retry')}
-          </Button>
+        {catalogue.isError && !catalogue.data ? (
+          <LoadFailed retry={() => void catalogue.refetch()} />
         ) : !models ? (
           <p className="p-4 text-sm">{t('preferences.loading')}</p>
         ) : (
           <>
+            {catalogue.isError && <LoadFailed retry={() => void catalogue.refetch()} />}
             {primary?.map(renderModel)}
             {optional.length > 0 && (
               <details className="group/models col-span-full">
