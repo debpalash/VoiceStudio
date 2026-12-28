@@ -104,12 +104,11 @@ def select_backend(backend: str) -> None:
 
 #: The last logged lookup failure: pages ask every few seconds, and the repeated
 #: line pushed the ones that matter out of the logs people attach to reports.
-_logged_lookup_failure: str | None = None
+_lookup_log: dict[str, str | None] = {"failure": None}
 
 
 def sortformer_status() -> dict:
     """Return path-free readiness for the model and its native executable."""
-    global _logged_lookup_failure
     status = {
         "model": SORTFORMER_REPO,
         "model_installed": False,
@@ -126,11 +125,11 @@ def sortformer_status() -> dict:
         # pinned-revision lookup finds no file; name the class so a report
         # says which of the two disagrees (never the path or message).
         failure = type(exc).__name__
-        if failure != _logged_lookup_failure:
-            _logged_lookup_failure = failure
+        if failure != _lookup_log["failure"]:
+            _lookup_log["failure"] = failure
             _logger.info("Sortformer model not found at its pinned revision (%s)", failure)
         return status
-    _logged_lookup_failure = None
+    _lookup_log["failure"] = None
     try:
         if not is_gguf_path(model):
             return status

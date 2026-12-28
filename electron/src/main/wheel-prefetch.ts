@@ -383,10 +383,18 @@ export function httpsRangeTransport(
   request: typeof httpsGet = httpsGet,
   systemCertificates: () => string[] | undefined = computerCertificates,
 ): { transport: RangeTransport; probeSize: SizeProbe; close: () => void } {
-  const agent = new ProxyAgent({ getProxyForUrl: (target) => setupProxyForUrl(target, env) });
+  const proxied = (ca?: string[]) =>
+    new ProxyAgent({
+      getProxyForUrl: (target) => setupProxyForUrl(target, env),
+      ...(ca && { ca }), // for a proxy that is itself reached over HTTPS
+    });
+  let agent = proxied();
+  const agents = [agent];
   let ca: string[] | undefined;
+  // Setup hands over download settings only, so the user's own choice is in process.env.
+  const setting = (name: string) => env[name] ?? process.env[name];
   let looked = /^(?:0|false|no|off)$/i.test(
-    env.UV_SYSTEM_CERTS ?? env.UV_NATIVE_TLS ?? '',
+    setting('UV_SYSTEM_CERTS') ?? setting('UV_NATIVE_TLS') ?? '',
   );
   const ranged = async (...call: Parameters<typeof rangedOnce>): ReturnType<typeof rangedOnce> => {
     const before = ca;
@@ -397,6 +405,7 @@ export function httpsRangeTransport(
       if (!looked) {
         looked = true;
         ca = systemCertificates();
+        if (ca) agents.push((agent = proxied(ca)));
       }
       // Another connection may have looked them up while this one was failing.
       if (ca === before) throw error;
@@ -478,7 +487,7 @@ export function httpsRangeTransport(
       body.resume();
       return total;
     },
-    close: () => agent.destroy(),
+    close: () => agents.forEach((used) => used.destroy()),
   };
 }
 

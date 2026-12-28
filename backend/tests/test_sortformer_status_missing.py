@@ -24,7 +24,7 @@ def _runtime(monkeypatch, server: Path):
 
 @pytest.fixture(autouse=True)
 def _nothing_logged_yet(monkeypatch):
-    monkeypatch.setattr(dr, "_logged_lookup_failure", None, raising=False)
+    monkeypatch.setattr(dr, "_lookup_log", {"failure": None}, raising=False)
 
 
 def test_a_missing_model_is_logged_once_until_something_changes(tmp_path, monkeypatch, caplog):

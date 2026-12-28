@@ -370,10 +370,12 @@ function interceptedGet(code = 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY') {
   const seen: Array<string[] | undefined> = [];
   const get = ((
     _url: unknown,
-    options: { ca?: string[] },
+    options: { ca?: string[]; agent: { connectOpts?: { ca?: string[] } } },
     callback: (body: unknown) => void,
   ) => {
     seen.push(options.ca);
+    // A proxy reached over HTTPS brings the same certificate as the server behind it.
+    expect(options.agent.connectOpts?.ca).toEqual(options.ca);
     const request = Object.assign(new EventEmitter(), { setTimeout: () => undefined });
     setImmediate(() => {
       if (!options.ca?.includes('company')) {
@@ -411,6 +413,24 @@ it('trusts the certificates of this computer when the issuer is unknown', async 
     close();
   }
 });
+
+it.each(['UV_SYSTEM_CERTS', 'UV_NATIVE_TLS'])(
+  'respects %s=0 the app was started with',
+  async (name) => {
+    vi.stubEnv(name, '0');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const { get, seen } = interceptedGet();
+    const { probeSize, close } = httpsRangeTransport({}, get, () => ['company']);
+    try {
+      await expect(
+        probeSize('https://files.pythonhosted.org/runtime.whl', new AbortController().signal),
+      ).rejects.toThrow('refused');
+      expect(seen).toEqual([undefined]);
+    } finally {
+      close();
+    }
+  },
+);
 
 it.each([
   ['the certificate is wrong in another way', {}, 'CERT_HAS_EXPIRED', ['company']],
