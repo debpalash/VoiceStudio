@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SetupPrivacyRow } from './setup-privacy-row';
 import { getBridge } from './bridge';
 import { Button } from './ui/button';
+import { Spinner } from './ui/spinner';
 import { Switch } from './ui/switch';
 import { SettingsRow } from '@/features/settings/settings-layout';
 import { useDiagnostics } from '@/hooks/use-diagnostics';
@@ -93,12 +94,16 @@ export function DiagnosticPrivacySetting() {
         title={t('diagnostics.title')}
         description={t('diagnostics.body')}
       >
-        <Switch
-          aria-label={t('diagnostics.title')}
-          checked={Boolean(status?.opted_in)}
-          disabled={!status || saving || managed || (!status.available && !status.opted_in)}
-          onCheckedChange={choose}
-        />
+        {status ? (
+          <Switch
+            aria-label={t('diagnostics.title')}
+            checked={status.opted_in}
+            disabled={saving || managed || (!status.available && !status.opted_in)}
+            onCheckedChange={choose}
+          />
+        ) : (
+          !error && <Spinner aria-label={t('common.loading')} />
+        )}
       </SettingsRow>
       {status && !status.available && (
         <p className="px-4 pb-3 text-sm text-muted-foreground">{t('diagnostics.unavailable')}</p>

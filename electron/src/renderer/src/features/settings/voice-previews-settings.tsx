@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AudioLinesIcon, RefreshCwIcon } from 'lucide-react';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { apiJson, describeError } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
@@ -75,12 +76,22 @@ export function VoicePreviewsSettings() {
     actionError || status?.last_error || (query.isError ? describeError(query.error) : '');
 
   return (
-    <SettingsSection collapsible defaultOpen icon={AudioLinesIcon} title={t('models.voice_previews')}>
+    <SettingsSection
+      collapsible
+      defaultOpen
+      icon={AudioLinesIcon}
+      title={t('models.voice_previews')}
+    >
       <SettingsRow
         id="voice-previews"
         title={t('models.voice_previews')}
         titleHidden
-        description={`${t('models.voice_previews_desc')} ${description}`}
+        // Without a status there is no on/off line to add.
+        description={
+          status
+            ? `${t('models.voice_previews_desc')} ${description}`
+            : t('models.voice_previews_desc')
+        }
       >
         {enabled && (
           <Button
@@ -93,12 +104,18 @@ export function VoicePreviewsSettings() {
             {t('models.voice_previews_check')}
           </Button>
         )}
-        <Switch
-          checked={enabled}
-          disabled={busy || query.isPending}
-          aria-label={t('models.voice_previews')}
-          onCheckedChange={(value) => void send('/archetypes/previews', 'PUT', { enabled: value })}
-        />
+        {status ? (
+          <Switch
+            checked={enabled}
+            disabled={busy}
+            aria-label={t('models.voice_previews')}
+            onCheckedChange={(value) =>
+              void send('/archetypes/previews', 'PUT', { enabled: value })
+            }
+          />
+        ) : (
+          query.isPending && <Spinner aria-label={t('common.loading')} />
+        )}
       </SettingsRow>
       {failure && (
         <div className="p-4">

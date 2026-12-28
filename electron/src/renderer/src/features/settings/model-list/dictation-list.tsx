@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { Spinner } from '@/components/ui/spinner';
 import { apiJson, describeError } from '@/lib/api/client';
 import { useModelCatalogue } from '../model-catalogue-query';
 import { familyIcons } from '../model-family';
@@ -153,12 +154,16 @@ export function DictationList() {
         items={items}
         header={
           <SettingsRow id="dictation-enabled" title={t('modelSettings.dictation_enabled')}>
-            <Switch
-              aria-labelledby="dictation-enabled"
-              checked={Boolean(data?.enabled)}
-              disabled={toggling || !data || (!data.enabled && !canEnable)}
-              onCheckedChange={(value) => void setEnabled(value)}
-            />
+            {data ? (
+              <Switch
+                aria-labelledby="dictation-enabled"
+                checked={Boolean(data.enabled)}
+                disabled={toggling || (!data.enabled && !canEnable)}
+                onCheckedChange={(value) => void setEnabled(value)}
+              />
+            ) : (
+              dictation.isPending && <Spinner aria-label={t('common.loading')} />
+            )}
           </SettingsRow>
         }
         error={

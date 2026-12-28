@@ -3,7 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-const mock = vi.hoisted(() => ({ api: vi.fn() }));
+const mock = vi.hoisted(() => ({
+  api: vi.fn(),
+  diagnostics: { status: null, loading: false, saving: false, error: false },
+}));
+
+// The real store outlives a test, so its state is set here instead.
+vi.mock('@/hooks/use-diagnostics', () => ({ useDiagnostics: () => mock.diagnostics }));
 
 vi.mock('@/lib/api/client', async (load) => {
   const actual = await load<typeof import('@/lib/api/client')>();
@@ -24,6 +30,7 @@ import { PrivacySettings } from './privacy-settings';
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mock.diagnostics.error = false;
 });
 
 function renderWith(node: ReactNode) {
@@ -112,4 +119,26 @@ it('renders only privacy copy that exists in the English catalog', async () => {
     'analytics_subtitle',
   ])
     expect(privacy[key], key).toBeTruthy();
+});
+
+const names = ['privacy.watermark_title', 'privacy.analytics_title', 'diagnostics.title'];
+
+it('asserts no value while the settings are still loading', () => {
+  mock.api.mockImplementation(() => new Promise(() => {}));
+  renderWith(<PrivacySettings showAnalytics />);
+  for (const name of names) expect(screen.queryByRole('switch', { name })).not.toBeInTheDocument();
+  expect(screen.queryByText('privacy.translator_unknown')).not.toBeInTheDocument();
+  expect(screen.getByText('common.loading')).toBeInTheDocument();
+  expect(screen.getAllByRole('status', { name: 'common.loading' })).toHaveLength(names.length);
+});
+
+it('reports a failed load instead of showing a value', async () => {
+  mock.api.mockImplementation(() => Promise.reject(new Error('down')));
+  mock.diagnostics.error = true;
+  renderWith(<PrivacySettings showAnalytics />);
+  // Translator, watermark, analytics, diagnostics and history retention.
+  await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(5));
+  for (const name of names) expect(screen.queryByRole('switch', { name })).not.toBeInTheDocument();
+  expect(screen.queryByText('privacy.translator_unknown')).not.toBeInTheDocument();
+  expect(screen.queryByRole('status', { name: 'common.loading' })).not.toBeInTheDocument();
 });
