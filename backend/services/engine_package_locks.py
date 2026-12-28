@@ -36,7 +36,7 @@ LOCKED_ENGINES: dict[str, tuple[tuple[str, str], ...]] = {
     "cohere-transcribe": _PINNED_TORCH,
     "voxcpm2": _PINNED_TORCH,
     "cosyvoice": _PINNED_TORCH,
-    "moss-soundeffect": _PINNED_TORCH[3:],
+    "moss-soundeffect": (*_PINNED_TORCH[3:], ("mac-arm64", "default")),
     "indextts2": (("linux-x64", "cu128"), ("win-x64", "cu128"), ("mac-arm64", "default")),
     "moss-tts-v15": _PINNED_TORCH[3:],
     "moss-tts-nano": _CUDA_INDEX,
@@ -46,6 +46,15 @@ LOCKED_ENGINES: dict[str, tuple[tuple[str, str], ...]] = {
     "zonos3-small": (("mac-arm64", "default"),),
     "ace-music-flash": (("linux-x64", "default"), ("win-x64", "cu130"), ("mac-arm64", "default")),
 }
+
+
+def spec_for(engine_id: str, host: str) -> "SidecarSpec":
+    """The engine's install recipe on *host*, whatever runs this."""
+    from services import sidecar_install as si
+
+    if engine_id == "moss-soundeffect":
+        return si._SFX_MLX_SPEC if host == "mac-arm64" else si._SFX_CUDA_SPEC
+    return si.SPECS[engine_id]
 
 
 def install_args(spec: "SidecarSpec", host: str) -> list[str]:

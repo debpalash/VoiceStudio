@@ -1475,7 +1475,11 @@ def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, m
     expected = set(expected) | {"indextts2", "confucius4-tts", "supertonic3"}
     if (platform, machine) != ("darwin", "x86_64"):
         expected.add("ace-music-flash")
-    if family == "cuda":
+    # The runtime is chosen at start-up from the real host (engines/moss_sfx).
+    monkeypatch.setattr("engines.moss_sfx.MLX", (platform, machine) == ("darwin", "arm64"))
+    monkeypatch.setattr("engines.moss_sfx._total_memory_bytes", lambda: 16 * 1024 ** 3)
+    monkeypatch.setattr(platform_mod, "mac_ver", lambda: ("15.1", ("", "", ""), machine))
+    if family == "cuda" or (platform, machine) == ("darwin", "arm64"):
         expected.add("moss-soundeffect")
     assert si.installable_engine_ids() == frozenset(expected)
 

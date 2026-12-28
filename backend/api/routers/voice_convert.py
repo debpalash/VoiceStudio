@@ -606,8 +606,7 @@ async def convert_speech(
     from core.db import db_conn
     from api.routers.generation import _resolve_profile_conditioning, _TempReferenceLease
 
-    # ── Profile first: strict 404, unlike /generate's silent skip — Convert
-    # has no meaning without a target voice.
+    # ── Profile first: Convert has no meaning without a target voice.
     with db_conn() as conn:
         row = conn.execute(
             "SELECT * FROM voice_profiles WHERE id=?", (profile_id,)

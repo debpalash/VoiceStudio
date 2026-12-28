@@ -454,6 +454,14 @@ def _design_request_diverges(row, *, instruct=None, seed=None, engine_id=None):
     return row["seed"] is None or int(seed) != int(row["seed"])
 
 
+def _voice_missing() -> HTTPException:
+    """A named voice that is gone is refused, never replaced by another voice."""
+    return HTTPException(status_code=422, detail={
+        "code": "voice_missing",
+        "message": "The saved voice was deleted. Choose another voice, then generate again.",
+    })
+
+
 def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
                           instruct=None, seed=None, design_recipe=None):
     """Why this request can't run on ``backend_cls``, else None.
@@ -2393,6 +2401,13 @@ async def generate_speech(
     from services.tts_backend import ensure_engine_licence
     ensure_engine_licence(backend_cls)
 
+    if profile_id:
+        with db_conn() as conn:
+            if conn.execute(
+                "SELECT 1 FROM voice_profiles WHERE id=?", (profile_id,)
+            ).fetchone() is None:
+                raise _voice_missing()
+
     # A design request on an engine that needs a reference clip would only
     # fail inside the engine, after a model load, and a reference on an
     # engine that can't clone would be silently dropped. Say so before any work.
@@ -2586,27 +2601,28 @@ async def generate_speech(
     if profile_id:
         with db_conn() as conn:
             row = conn.execute("SELECT * FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
-        if row:
-            # Shared with POST /convert — see _resolve_profile_conditioning
-            # for the resolution rules (kind-authoritative, lock wins, #533
-            # language fill, #1032 transcript-cache signal).
-            _cond = _resolve_profile_conditioning(
-                row, ref_text=ref_text, instruct=instruct, seed=used_seed,
-                language=language, engine_id=engine_id,
-            )
-            # An edited design is a new voice, not a take of this profile.
-            resolved_profile_id = None if _cond["diverged"] else profile_id
-            history_mode = _cond["kind"]
-            ref_audio_path = _cond["ref_audio_path"]
-            ref_text = _cond["ref_text"]
-            instruct = _cond["instruct"]
-            used_seed = _cond["seed"]
-            language = _cond["language"]
-            language_from_profile = _cond["language_from_profile"]
-            if _cond["persist_ref_text"]:
-                persist_ref_text_profile_id = profile_id
-                persist_replace_ref_text = _cond.get("replace_ref_text")
-                persist_ref_audio_file = _cond.get("ref_audio_file")
+        if row is None:  # deleted while the model loaded
+            raise _voice_missing()
+        # Shared with POST /convert — see _resolve_profile_conditioning
+        # for the resolution rules (kind-authoritative, lock wins, #533
+        # language fill, #1032 transcript-cache signal).
+        _cond = _resolve_profile_conditioning(
+            row, ref_text=ref_text, instruct=instruct, seed=used_seed,
+            language=language, engine_id=engine_id,
+        )
+        # An edited design is a new voice, not a take of this profile.
+        resolved_profile_id = None if _cond["diverged"] else profile_id
+        history_mode = _cond["kind"]
+        ref_audio_path = _cond["ref_audio_path"]
+        ref_text = _cond["ref_text"]
+        instruct = _cond["instruct"]
+        used_seed = _cond["seed"]
+        language = _cond["language"]
+        language_from_profile = _cond["language_from_profile"]
+        if _cond["persist_ref_text"]:
+            persist_ref_text_profile_id = profile_id
+            persist_replace_ref_text = _cond.get("replace_ref_text")
+            persist_ref_audio_file = _cond.get("ref_audio_file")
     elif ref_audio is not None:
         try:
             suffix = _ref_upload_suffix(ref_audio.filename)

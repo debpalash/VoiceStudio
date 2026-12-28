@@ -376,7 +376,7 @@ class ProductionTests(unittest.TestCase):
 
     def test_production_rows_never_use_synthetic_positive_fixtures(self):
         registry = ml.load_registry()
-        self.assertEqual(len(registry["models"]), 95)
+        self.assertEqual(len(registry["models"]), 96)
         self.assertEqual(len(registry["dynamic_assets"]), 7)
         for row in registry["models"]:
             self.assertEqual(row["component_closure"], "incomplete")
@@ -407,7 +407,7 @@ class ProductionTests(unittest.TestCase):
         expected = {r["id"]: r["runtime_revision"] for r in data["models"]
                     if r["runtime_pin_scope"] == "central"}
         self.assertEqual(CURATED_REVISIONS, expected)
-        self.assertEqual(len(expected), 70)
+        self.assertEqual(len(expected), 71)
         speech_pins = {
             "handy-computer/parakeet-tdt-0.6b-v3-gguf": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
             "handy-computer/cohere-transcribe-2.0-gguf": "c5ee570b152bafdede71a08da15a10526d889209",
@@ -447,6 +447,8 @@ class ProductionTests(unittest.TestCase):
         # Sound effects (#3577): the installer pins the same revision.
         self.assertEqual(expected.pop("OpenMOSS-Team/MOSS-SoundEffect-v2.0"),
                          "e35df4d82fbe87fcd5d14e5d100e349c0c3c076d")
+        self.assertEqual(expected.pop("mlx-community/MOSS-SoundEffect-v2.0-4bit"),
+                         "51d53e8b51bb5f7eff1ac28ca6faf8d14557dfcb")
         self.assertEqual(expected.pop("mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit"),
                          "50f45ef0047cde7e84c2ef04326acb8ada2436a7")
         # ROCm 4 GB dictation checkpoint (#4335).

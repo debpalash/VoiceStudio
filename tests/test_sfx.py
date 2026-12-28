@@ -38,6 +38,9 @@ def _init_db():
 
 def _host(monkeypatch, family):
     import core.device_caps as caps
+    import engines.moss_sfx as sfx
+
+    monkeypatch.setattr(sfx, "MLX", False)  # the same answers whatever runs this
 
     class _Caps:
         pass
@@ -71,6 +74,8 @@ class _FakeSfx:
 
 
 def test_status_not_installed_offers_size_and_licence(client, monkeypatch):
+    import engines.moss_sfx as sfx
+
     _host(monkeypatch, "cuda")
     _installed(monkeypatch, False)
     body = client.get("/api/sfx/status").json()
@@ -78,7 +83,7 @@ def test_status_not_installed_offers_size_and_licence(client, monkeypatch):
     assert "not installed" in body["reason"].lower()
     assert body["reason_code"] == "not_installed"
     assert body["license"] == "Apache-2.0"
-    assert body["download_bytes"] > 10 * 1024**3
+    assert body["download_bytes"] == sfx.SFX_WEIGHTS_BYTES > 5 * 1024**3
     assert (body["min_seconds"], body["max_seconds"]) == (1.0, 30.0)
 
 
@@ -305,14 +310,19 @@ def test_sfx_catalogue_role_is_not_a_speech_role_and_is_hidden_from_models(clien
 # ── install spec pins ──────────────────────────────────────────────────────
 
 
-def test_install_spec_is_pinned_and_matches_the_licence_row():
+@pytest.mark.parametrize(("name", "repo", "gigabytes"), [
+    ("_SFX_CUDA_SPEC", "OpenMOSS-Team/MOSS-SoundEffect-v2.0", 11.2),
+    ("_SFX_MLX_SPEC", "mlx-community/MOSS-SoundEffect-v2.0-4bit", 6.4),
+])
+def test_install_spec_is_pinned_and_matches_the_licence_row(name, repo, gigabytes):
     from services import hf_revisions
     from services import sidecar_install as si
 
-    spec = si.SPECS["moss-soundeffect"]
+    spec = getattr(si, name)
+    assert round(spec.weights_bytes / 1e9, 1) == gigabytes and spec.required_bytes > spec.weights_bytes
     assert len(spec.source_revision) == 40 and spec.source_revision in spec.tarball_url
     assert len(spec.weights_revision) == 40
-    assert spec.weights_repo_id == "OpenMOSS-Team/MOSS-SoundEffect-v2.0"
+    assert spec.weights_repo_id == repo
     assert hf_revisions.revision_for(spec.weights_repo_id) == spec.weights_revision
     assert "--python" in spec.venv_args
     licences = json.loads((ROOT / "backend/config/model_licenses.json").read_text(encoding="utf-8"))
@@ -345,7 +355,7 @@ def test_sidecar_pcm_conversion_keeps_time_axis():
 def test_backend_is_not_registered_and_carries_the_pinned_limits():
     from engines.moss_sfx import MAX_SECONDS, MossSfxBackend
 
-    assert MAX_SECONDS == 30.0 and MossSfxBackend.gpu_compat == ("cuda",)
+    assert MAX_SECONDS == 30.0 and MossSfxBackend.gpu_compat == ("cuda", "mps")
     assert MossSfxBackend._is_subprocess_isolated is True
 
 
@@ -368,3 +378,104 @@ def test_backend_round_trips_through_a_fake_sidecar(monkeypatch):
         assert audio.ndim == 2 and audio.shape[0] == 1 and audio.shape[1] > 0
     finally:
         backend.shutdown()
+
+
+# ── Apple Silicon (#5071) ──────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(("release", "gigabytes", "ok", "word"), [
+    ("15.1", 16, True, ""), ("13.6", 64, False, "macOS 14"), ("15.1", 8, False, "16 GB"),
+])
+def test_apple_silicon_is_offered_when_the_mac_can_hold_it(monkeypatch, release, gigabytes, ok, word):
+    import engines.moss_sfx as sfx
+
+    monkeypatch.setattr(sfx, "MLX", True)
+    monkeypatch.setattr(sfx.platform, "mac_ver", lambda: (release, ("", "", ""), "arm64"))
+    monkeypatch.setattr(sfx, "_total_memory_bytes", lambda: gigabytes * 1024 ** 3)
+    supported, reason = sfx.host_support()
+    assert supported is ok and word in reason
+
+
+def test_each_host_gets_one_runtime():
+    import engines.moss_sfx as sfx
+    from services import sidecar_install as si
+
+    spec = si.SPECS["moss-soundeffect"]
+    assert spec is (si._SFX_MLX_SPEC if sfx.MLX else si._SFX_CUDA_SPEC)
+    assert (spec.weights_repo_id, spec.weights_revision, spec.weights_bytes) == (
+        sfx.MODEL_REPO, sfx.MODEL_REVISION, sfx.SFX_WEIGHTS_BYTES)
+
+
+def test_the_mac_runtime_keeps_only_what_it_needs_in_memory(monkeypatch):
+    """A 16 GB Mac cannot hold the text encoder and decode all 30 seconds as well."""
+    import types
+
+    import numpy as np
+    from engines.moss_sfx import main as sidecar
+
+    core = types.SimpleNamespace(float32=np.float32, clear_cache=lambda: None, eval=lambda *a: None)
+    monkeypatch.setitem(sys.modules, "mlx", types.SimpleNamespace(core=core))
+    monkeypatch.setitem(sys.modules, "mlx.core", core)
+    decoded = []
+
+    class _Vae:
+        hop_length = 960
+
+        def decode(self, latents):
+            decoded.append(latents.shape[-1])
+            return np.repeat(latents[:, :1], self.hop_length, axis=-1)
+
+    vae = _Vae()
+
+    class _Prompter:
+        text_encoder = "loaded with the model"
+
+        def encode_prompt(self, prompt):
+            assert self.text_encoder
+            return prompt
+
+    prompter = _Prompter()
+    monkeypatch.setattr(sidecar, "_load_text_encoder", lambda: "loaded again")
+
+    class _Pipe:
+        sample_rate = 48000
+        engine = types.SimpleNamespace(vae=vae, prompter=prompter, text_encoder="loaded with the model")
+
+        def __call__(self, seconds, progress_bar_cmd, **kwargs):
+            assert kwargs == {"prompt": "rain", "seed": 3}
+            assert prompter.encode_prompt("rain") == "rain"
+            for _ in progress_bar_cmd(range(2)):
+                assert self.engine.text_encoder is None and prompter.text_encoder is None
+            return vae.decode(np.ones((1, 128, 1500), np.float32))[:, :, :int(48000 * seconds)]
+
+    out = io.BytesIO()
+    audio = sidecar._run_mlx(_Pipe(), out, seconds=2.0, prompt="rain", seed=3)
+    assert audio.shape == (1, 1, 96000) and decoded == [150]
+    out.seek(0)
+    assert [sidecar._recv(out)["percent"] for _ in range(2)] == [50, 100]
+    sidecar._run_mlx(_Pipe(), io.BytesIO(), seconds=30.0, prompt="rain", seed=3)
+    assert decoded == [150, 1500]
+    assert "decode" not in vars(vae) and "encode_prompt" not in vars(prompter)
+    assert sidecar._to_pcm_b64(audio, 48000)[2] == 96000
+
+
+@pytest.mark.parametrize(("mlx", "chosen", "steps"), [
+    (False, None, 100), (True, None, 25), (True, "60", 60), (True, "fast", 25), (True, "9999", 200),
+])
+def test_a_mac_uses_fewer_steps_unless_the_user_chose(monkeypatch, mlx, chosen, steps):
+    from engines.moss_sfx import main as sidecar
+
+    monkeypatch.delenv("OMNIVOICE_SFX_STEPS", raising=False)
+    if chosen is not None:
+        monkeypatch.setenv("OMNIVOICE_SFX_STEPS", chosen)
+    monkeypatch.setattr(sidecar, "MLX", mlx)
+    used = []
+
+    def pipe(**kwargs):
+        used.append(kwargs["num_inference_steps"])
+        return torch.zeros(1, 1, 480)
+
+    monkeypatch.setattr(sidecar, "_load_pipeline", lambda _stdout: pipe)
+    monkeypatch.setattr(sidecar, "_run_mlx", lambda pipe, _stdout, **kwargs: pipe(**kwargs))
+    sidecar._handle_synthesize({"op": "synthesize", "text": "rain", "seconds": 1}, io.BytesIO())
+    assert used == [steps]

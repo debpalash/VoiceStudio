@@ -54,7 +54,7 @@ BUILD_TOOLS = {
     "cosyvoice": [*OLD_SETUPTOOLS, "cython"],
     "zonos3-small": ["setuptools>=84.1", "wheel"],
 }
-MLX_ENGINES = {"zonos3-small", "ace-music-flash"}
+MLX_ENGINES = {"zonos3-small", "ace-music-flash", "moss-soundeffect"}
 # Mirrors need a few days to carry a new release.
 SETTLED_DAYS = 14
 
@@ -122,7 +122,7 @@ def compile_inputs(spec: si.SidecarSpec, host: str, flavour: str, tmp: Path) -> 
 
 
 def write_lock(engine_id: str, host: str, flavour: str) -> str:
-    spec = si.SPECS[engine_id]
+    spec = locks.spec_for(engine_id, host)
     python = spec.venv_args[spec.venv_args.index("--python") + 1]
     index = f"https://download.pytorch.org/whl/{flavour}"
     settled = datetime.date.today() - datetime.timedelta(days=SETTLED_DAYS)

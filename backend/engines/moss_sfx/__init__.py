@@ -12,23 +12,43 @@ pyproject.toml``), which cannot share an interpreter with the app. The venv and
 the ~11 GB of weights are installed only when the user clicks Install (never by
 default) through the shared sidecar installer.
 
-Host support (verified against the upstream pins, not assumed): upstream ships a
-CUDA 12.8 build of PyTorch and no MPS or ROCm path, so the one-click install is
-offered on NVIDIA hosts only. Apple Silicon has community MLX conversions
-(``mlx-community/MOSS-SoundEffect-v2.0-*``); they are not wired here because no
-MLX runtime has been reviewed for this app.
+Two runtimes, chosen by the host when the app starts:
+
+* NVIDIA: upstream's own pipeline and weights (a CUDA 12.8 build of PyTorch).
+* Apple Silicon: the community MLX port ``xocialize/moss-soundeffect-mlx``
+  (Apache-2.0, reviewed at the pinned commit) with its 4-bit conversion.
+
+Upstream has no AMD, Intel Mac or CPU path, so no install is offered there.
 """
 from __future__ import annotations
 
 import math
 import os
+import platform
+import sys
 import threading
 from pathlib import Path
 
 from services.subprocess_backend import SubprocessBackend
 
-#: Weights are 11.2 GB on disk (sum of the repository file sizes).
-SFX_WEIGHTS_BYTES = 11_230_170_282
+#: Apple Silicon runs the MLX port; every other host runs upstream's pipeline.
+MLX = sys.platform == "darwin" and platform.machine().lower() == "arm64"
+
+#: Pinned weights: (repository, revision, sum of its file sizes).
+CUDA_WEIGHTS = (
+    "OpenMOSS-Team/MOSS-SoundEffect-v2.0",
+    "e35df4d82fbe87fcd5d14e5d100e349c0c3c076d",
+    11_230_170_282,
+)
+MLX_WEIGHTS = (
+    "mlx-community/MOSS-SoundEffect-v2.0-4bit",
+    "51d53e8b51bb5f7eff1ac28ca6faf8d14557dfcb",
+    6_396_875_902,
+)
+MODEL_REPO, MODEL_REVISION, SFX_WEIGHTS_BYTES = MLX_WEIGHTS if MLX else CUDA_WEIGHTS
+
+#: Smallest Mac the MLX model is offered on.
+MIN_MAC_MEMORY_BYTES = 16 * 1024 ** 3
 #: Longest clip upstream supports per call (model_index.json max_inference_seconds).
 MAX_SECONDS = 30.0
 MIN_SECONDS = 1.0
@@ -37,8 +57,21 @@ DEFAULT_SECONDS = 10.0
 MAX_PROMPT_CHARS = 500
 
 
+def _total_memory_bytes() -> int:
+    import psutil
+
+    return int(psutil.virtual_memory().total)
+
+
 def host_support() -> tuple[bool, str]:
     """(ok, reason): can this machine run the engine at all."""
+    if MLX:
+        release = platform.mac_ver()[0]
+        if release and int(release.split(".")[0]) < 14:
+            return False, "Sound effects need macOS 14 or newer on a Mac (the MLX runtime)."
+        if _total_memory_bytes() < MIN_MAC_MEMORY_BYTES:
+            return False, "Sound effects need a Mac with at least 16 GB of memory."
+        return True, ""
     try:
         from core.device_caps import detect_host_caps
 
@@ -48,9 +81,8 @@ def host_support() -> tuple[bool, str]:
     if family == "cuda":
         return True, ""
     return False, (
-        "Sound effects need an NVIDIA GPU: the model's upstream release ships a "
-        "CUDA build of PyTorch only (no Apple Silicon, AMD or CPU path is "
-        "verified). Your other engines are unaffected."
+        "Sound effects need an NVIDIA GPU or an Apple Silicon Mac: the model has "
+        "no AMD, Intel Mac or CPU version. Your other engines are unaffected."
     )
 
 
@@ -61,7 +93,7 @@ class MossSfxBackend(SubprocessBackend):
     id = "moss-soundeffect"
     display_name = "MOSS-SoundEffect v2.0 (sound effects, 48 kHz, Apache-2.0)"
     supports_voice_design = False
-    gpu_compat = ("cuda",)
+    gpu_compat = ("cuda", "mps")
     _DEFAULT_SAMPLE_RATE = 48000
 
     @classmethod
@@ -120,7 +152,7 @@ class MossSfxBackend(SubprocessBackend):
 
     @property
     def recv_timeout_s(self) -> float:
-        # Cold load of ~11 GB plus 100 flow-matching steps; progress frames
+        # Cold load of 6 to 11 GB plus 100 flow-matching steps; progress frames
         # re-arm this deadline, so it only bounds silence.
         try:
             v = float(os.environ.get("OMNIVOICE_MOSS_SFX_RECV_TIMEOUT_S", "900"))
@@ -152,5 +184,5 @@ def get_backend() -> MossSfxBackend:
 
 __all__ = [
     "DEFAULT_SECONDS", "MAX_PROMPT_CHARS", "MAX_SECONDS", "MIN_SECONDS",
-    "MossSfxBackend", "SFX_WEIGHTS_BYTES", "get_backend", "host_support",
+    "MLX", "MODEL_REPO", "MODEL_REVISION", "MossSfxBackend", "SFX_WEIGHTS_BYTES", "get_backend", "host_support",
 ]

@@ -2287,6 +2287,91 @@
    ]
   }
  },
+ "mlx-community/MOSS-SoundEffect-v2.0-4bit": {
+  "revision": "51d53e8b51bb5f7eff1ac28ca6faf8d14557dfcb",
+  "files": {
+   "README.md": [
+    2312,
+    "717e97b2b0af8f03dd019d69eb6eed158fa73fc4",
+    "f534a6ebcf2eead96014ebc69a83afeb56c7477e187fd0fde0755262d2f0462c"
+   ],
+   "mlx/dit.safetensors": [
+    831262348,
+    "714d055e7d686d6c3f57611941671701f279e354be9bc29b6d08278bdbb1cc20",
+    "714d055e7d686d6c3f57611941671701f279e354be9bc29b6d08278bdbb1cc20"
+   ],
+   "mlx/vae.safetensors": [
+    1486185128,
+    "158ab5fd08134598aec356e914bc147ccb6fac369f95042ca0560675a1b0ebdb",
+    "158ab5fd08134598aec356e914bc147ccb6fac369f95042ca0560675a1b0ebdb"
+   ],
+   "model_index.json": [
+    686,
+    "84206009a174a84f164edbce5130ccdcc1d7fe1f",
+    "1df58c0a191b5623b24b5a0400051a13403e94412d21b1542d39b7de27741f39"
+   ],
+   "scheduler/scheduler_config.json": [
+    134,
+    "63d930b308ad1b05dd71b91a747d7f87ff903a11",
+    "060d9ee9ea73310ff1a47e589a5e37d3e03d99711a6277646b3f679030606977"
+   ],
+   "text_encoder/config.json": [
+    726,
+    "044a86ecf7cb32238f3fae4184e55d354787edec",
+    "1ddb5b89ebc90dcb417a45c213d818577e65976454d29385c8f6140771d95197"
+   ],
+   "text_encoder/generation_config.json": [
+    239,
+    "20a8a9156fc8c3f25295ca067f61fdf120d517c5",
+    "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2"
+   ],
+   "text_encoder/model-00001-of-00002.safetensors": [
+    3441185608,
+    "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5",
+    "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5"
+   ],
+   "text_encoder/model-00002-of-00002.safetensors": [
+    622329984,
+    "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9",
+    "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9"
+   ],
+   "text_encoder/model.safetensors.index.json": [
+    25605,
+    "986d7db875b47d21f68530f6baac038f1b297b39",
+    "0d660e94b165eb912669a5249dff44b83188c4777a07ddb9611fb78d91b0578d"
+   ],
+   "tokenizer/merges.txt": [
+    1671853,
+    "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+    "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+   ],
+   "tokenizer/tokenizer.json": [
+    11422654,
+    "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+   ],
+   "tokenizer/tokenizer_config.json": [
+    9732,
+    "417d038a63fa3de29cfde265caedae14d1a58d92",
+    "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+   ],
+   "tokenizer/vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   ],
+   "transformer/config.json": [
+    311,
+    "8828d73f1202f94ef006db4655a6340659147f6e",
+    "168ed701ba50c85d15a4a052a29038b81a8dbde0590cda3c5672b3cb1a263906"
+   ],
+   "vae/config.json": [
+    169,
+    "cb812e0f17f290b47131f3c6fb49d3e7af57d636",
+    "92cdfc4c26b7f88efc15316e70faa6c53695f933ebaf1300c636b040d8e69d04"
+   ]
+  }
+ },
  "mlx-community/MeloTTS-English-v3-MLX": {
   "revision": "837d15fd72bc35a15033234ce5ea242367ca1960",
   "files": {

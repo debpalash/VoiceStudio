@@ -891,6 +891,14 @@ models:
     size_gb: 10.5
     note: "Installed from Tools > Sound effects. NVIDIA GPU only. Apache-2.0."
 
+  - repo_id: "mlx-community/MOSS-SoundEffect-v2.0-4bit"
+    label: "MOSS-SoundEffect v2.0 for Apple Silicon (text to sound effects, 48 kHz)"
+    role: SFX
+    engines: []
+    size_gb: 6.0
+    platforms: [darwin-arm64]
+    note: "Installed from Tools > Sound effects. Apple Silicon only. Apache-2.0."
+
   # Installed only through the music tool, which selects one LM variant.
   - repo_id: "ACE-Music/ACE-Music-V1-Flash"
     label: "ACE Music v1 Flash"
