@@ -38,14 +38,22 @@ def _refused(response):
 
 
 @pytest.mark.parametrize("stream", [False, True])
-def test_a_deleted_voice_is_refused_before_any_synthesis(client_engine, stream):
+def test_a_deleted_voice_is_refused_before_any_synthesis(client_engine, monkeypatch, stream):
+    from services import gpu_gateway
+
     client, engine = client_engine
+    loads = []
+
+    async def load(**kwargs):
+        loads.append(kwargs)
+
+    monkeypatch.setattr(gpu_gateway, "prewarm", load)
     data = {"text": "Hello", "engine": engine.id, "stream": str(stream).lower()}
     _refused(client.post("/generate", data={**data, "profile_id": uuid.uuid4().hex}))
-    assert not engine.calls
+    assert not engine.calls and not loads
     # No voice at all still means the engine's own voice.
     assert client.post("/generate", data=data).status_code == 200
-    assert engine.calls
+    assert engine.calls and loads
 
 
 def test_a_voice_deleted_while_the_model_loads_is_refused(client_engine, monkeypatch):
