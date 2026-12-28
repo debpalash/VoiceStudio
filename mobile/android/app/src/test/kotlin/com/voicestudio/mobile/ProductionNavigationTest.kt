@@ -8,7 +8,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.voicestudio.mobile.data.*
 import com.voicestudio.mobile.features.StudioViewModel
 import kotlinx.coroutines.*
-import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
@@ -18,10 +17,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class ProductionNavigationTest {
-    // The default dispatcher resumes work where it finished, so a file read on a
-    // worker thread could draw the screen from there and fail the test.
-    @OptIn(ExperimentalTestApi::class,ExperimentalCoroutinesApi::class)
-    @get:Rule val compose=createComposeRule(StandardTestDispatcher())
+    @get:Rule val compose=createComposeRule()
     @Test fun allProductionWorkspacesOpenWithoutAHostOrAutomaticDownloads() {
         val app=ApplicationProvider.getApplicationContext<Application>()
         androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(app)
