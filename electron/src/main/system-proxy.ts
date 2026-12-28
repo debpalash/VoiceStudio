@@ -89,22 +89,27 @@ function setupUrls(): string[] {
   ];
 }
 
-let latest = 0;
+let latest: Promise<void> | undefined;
 
 /**
  * Ask again before each setup run: a laptop changes networks. A proxy that does
  * not answer (a closed VPN app leaves its setting behind) is not used, so setup
  * then connects as it did before. Never throws.
  */
-export async function refreshSystemProxy(
+export function refreshSystemProxy(
   urls: readonly string[] = setupUrls(),
   answers: (proxy: string) => Promise<boolean> = proxyAnswers,
   timeoutMs = 8_000,
 ): Promise<void> {
-  const turn = ++latest;
-  const found = await findSystemProxy(urls, answers, timeoutMs);
-  // A slower, older lookup must not replace what a newer one found.
-  if (turn === latest) useResolvedProxy(found);
+  const mine: Promise<void> = findSystemProxy(urls, answers, timeoutMs).then((found) => {
+    // A slower, older lookup must not replace what a newer one found, and its
+    // caller must not go on before that newer answer is in place.
+    if (mine !== latest) return latest;
+    useResolvedProxy(found);
+    return undefined;
+  });
+  latest = mine;
+  return mine;
 }
 
 async function findSystemProxy(

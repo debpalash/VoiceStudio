@@ -93,10 +93,13 @@ describe('the proxy this computer uses', () => {
     try {
       const { hostname, port } = new URL(address);
       const other = (url: string) => new URL(url).hostname !== hostname;
-      setProxyResolver(async (url) =>
-        other(url) || new URL(url).port !== port ? 'PROXY p.test:80' : 'DIRECT',
-      );
+      const asked: string[] = [];
+      setProxyResolver(async (url) => {
+        asked.push(url);
+        return other(url) || new URL(url).port !== port ? 'PROXY p.test:80' : 'DIRECT';
+      });
       await refreshSystemProxy(undefined, yes);
+      expect(asked).toContain(address);
       expect(setupProxyForUrl(address, downloadProxyEnv({}, 'linux'))).toBe('');
       setProxyResolver(async (url) =>
         other(url) || new URL(url).port === port ? 'PROXY p.test:80' : 'DIRECT',
@@ -116,6 +119,21 @@ describe('the proxy this computer uses', () => {
     await refreshSystemProxy(HOSTS, yes);
     finishOld('PROXY old.test:80');
     await old;
+    expect(downloadProxyEnv({}, 'linux').HTTPS_PROXY).toBe('http://new.test:80');
+  });
+
+  it('makes an overtaken caller wait for the newer answer', async () => {
+    let finishNew = (_answer: string) => {};
+    setProxyResolver(async () => 'PROXY old.test:80');
+    const old = refreshSystemProxy(['https://pypi.org/'], yes);
+    setProxyResolver(() => new Promise((resolve) => (finishNew = resolve)));
+    const newer = refreshSystemProxy(['https://pypi.org/'], yes);
+    let done = false;
+    void old.then(() => (done = true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(done).toBe(false);
+    finishNew('PROXY new.test:80');
+    await Promise.all([old, newer]);
     expect(downloadProxyEnv({}, 'linux').HTTPS_PROXY).toBe('http://new.test:80');
   });
 
