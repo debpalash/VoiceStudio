@@ -59,13 +59,14 @@ def unfinished_bytes(folder: str | os.PathLike, sha256: str) -> int:
     from filelock import FileLock, Timeout
 
     path = unfinished_path(folder, sha256)
-    if not path.is_file():
-        return 0
     try:
+        if not path.is_file():
+            return 0
         with FileLock(path.with_name(f"{path.name}.lock"), timeout=0):
             return path.stat().st_size
     except (OSError, Timeout):
-        return 0  # another running copy of the app writes there: we start a file of our own
+        # Unreadable, or another running copy writes there: we start a file of our own.
+        return 0
 
 
 @contextmanager

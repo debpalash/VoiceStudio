@@ -477,6 +477,16 @@ def test_bytes_another_running_copy_is_writing_are_not_counted(tmp_path):
     assert rw.bytes_on_disk(wheel, tmp_path) == 60
 
 
+def test_an_unreadable_partial_file_counts_as_nothing(monkeypatch, tmp_path):
+    rw = importlib.import_module("services.resumable_wheels")
+
+    def denied(*_args, **_kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(type(tmp_path), "is_file", denied)
+    assert rw.pinned_download.unfinished_bytes(tmp_path, "1" * 64) == 0
+
+
 def test_a_damaged_finished_file_is_removed_before_it_is_fetched_again(monkeypatch, tmp_path):
     rw = importlib.import_module("services.resumable_wheels")
     wheel = rw.Wheel("https://a.test/a.whl", "a.whl", hashlib.sha256(b"good").hexdigest(), 4)

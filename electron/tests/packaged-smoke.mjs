@@ -577,11 +577,13 @@ try {
 } finally {
   try {
     // Quitting asks first while work runs, and nobody answers that here.
-    for (let i = 0; firstSound && i < 60; i += 1) {
+    const idleBy = Date.now() + 60_000;
+    while (firstSound && Date.now() < idleBy) {
       const idle = await app
         .windows()[0]
         ?.evaluate(async () => {
-          const activity = await (await fetch('/api/system/activity')).json();
+          const signal = AbortSignal.timeout(5000);
+          const activity = await (await fetch('/api/system/activity', { signal })).json();
           return !activity.busy.length && !activity.work_requests;
         })
         .catch(() => true);
