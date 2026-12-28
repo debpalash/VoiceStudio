@@ -382,6 +382,29 @@ try {
         if ((await advanced.getAttribute('aria-pressed')) !== 'true') await activate(advanced);
       };
       await shoot('models');
+      // The pack button asks for OmniVoice's licence before it downloads 3 GB.
+      // Accepting is a person's decision: this check closes the question.
+      const packButton = window.getByRole('button', { name: /^Install .+ pack · / });
+      const licence = window.getByRole('heading', {
+        name: 'Licence acceptance needed',
+        exact: true,
+      });
+      if (
+        await packButton.waitFor({ timeout: 60_000 }).then(
+          () => packButton.isEnabled(),
+          () => false,
+        )
+      ) {
+        await activate(packButton);
+        await licence.waitFor({ timeout: 60_000 });
+        await shoot('licence-before-download');
+        await activate(window.getByRole('button', { name: 'Close', exact: true }).first());
+        const jobs = await window.evaluate(
+          async () => (await (await fetch('/api/models/install/status')).json()).jobs,
+        );
+        assert.deepEqual(jobs, [], 'A closed licence question still started a download');
+        console.log('PASS: the model pack asks for its licence before it downloads');
+      } else console.log('SKIP: the model pack button is not available on this machine');
       await showAdvanced();
       const requiredModel = window
         .locator('#model-k2-fsa-OmniVoice')
@@ -436,9 +459,7 @@ try {
 
       // OmniVoice asks for its licence here. Accepting is a person's decision, so
       // this check closes the question and speaks with KittenTTS instead.
-      await window
-        .getByRole('heading', { name: 'Licence acceptance needed', exact: true })
-        .waitFor({ timeout: 300_000 });
+      await licence.waitFor({ timeout: 300_000 });
       await shoot('licence');
       console.log('PASS: onboarding reached the licence question');
       await activate(window.getByRole('button', { name: 'Close', exact: true }).first());

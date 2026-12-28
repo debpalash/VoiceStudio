@@ -32,6 +32,7 @@ import {
   type ModelMemoryEstimate,
 } from './model-catalogue-query';
 import { ModelLicense } from './model-license';
+import { askModelLicences, pendingModelLicences } from './model-license-contract';
 import { largestFittingTier, resolvePerformanceModelPack } from './performance-model-packs';
 import { modelDiskShortfall } from './model-disk-space';
 import { fmtGb } from '@shared/components/settings/models/format';
@@ -138,6 +139,8 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
     if (!profile.data || lowDisk) return;
     setStarting(true);
     try {
+      // Ask before the download: these models cannot be used without a yes.
+      if (!(await askModelLicences(pendingModelLicences(pack.missing)))) return;
       // Persist the requested policy before starting downloads. The backend
       // reconciles this profile after each successful model install, making
       // the pack active without another selection or an app restart.

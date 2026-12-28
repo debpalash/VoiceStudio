@@ -6,8 +6,7 @@ import en from '@/i18n/locales/en.json';
 import {
   MODEL_LICENCE_REQUIRED_EVENT,
   modelLicenceRequirements,
-  type ModelLicenceRequirement,
-} from './model-license-contract';
+  type ModelLicenceRequirement, askModelLicences } from './model-license-contract';
 
 const mock = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock('@/lib/api/client', () => {
@@ -236,6 +235,38 @@ describe('model licence acceptance', () => {
     });
     await vi.waitFor(() => expect(boxes()).toHaveLength(1));
     expect((boxes()[0] as HTMLInputElement).disabled || boxes()[0].getAttribute('aria-disabled') === 'true' || boxes()[0].hasAttribute('data-disabled')).toBe(true);
+  });
+
+  it('answers a feature that asked: true once accepted, false when closed or replaced', async () => {
+    mock.api.mockImplementation(async () => ({
+      repo_id: gated.repo_id,
+      info: { license: gated.license, credit: 'Holder', license_category: gated.category },
+      acceptance: { ...gated, required: true, accepted: false, state: 'not_accepted' },
+      history: [],
+    }));
+    await render(<ModelLicenceGate />);
+    const ask = async () => {
+      let answer!: Promise<boolean>;
+      await act(async () => {
+        answer = askModelLicences([gated]);
+      });
+      await vi.waitFor(() => expect(boxes()).toHaveLength(1));
+      return { answer };
+    };
+    const first = await ask();
+    await act(async () => boxes()[0].click());
+    await act(async () => button(en.modelLicense.accept)!.click());
+    expect(await first.answer).toBe(true);
+    // It goes on by itself, so there is nothing left to say.
+    expect(text()).not.toContain(en.modelLicense.retryHint);
+    const second = await ask();
+    await act(async () => button(en.common.close)!.click());
+    expect(await second.answer).toBe(false);
+    const third = await ask();
+    const fourth = await ask();
+    expect(await third.answer).toBe(false);
+    await act(async () => button(en.common.close)!.click());
+    expect(await fourth.answer).toBe(false);
   });
 
   it('says the licences are accepted once they are, without assuming an action ran', async () => {
