@@ -6,6 +6,10 @@ import { browserCandidates, listInstalledBrowsers, openInBrowser } from './insta
 const mocks = vi.hoisted(() => ({ access: vi.fn(), stat: vi.fn(), spawn: vi.fn(), external: vi.fn() }));
 vi.mock('node:fs/promises', () => ({ access: mocks.access, stat: mocks.stat }));
 vi.mock('node:child_process', () => ({ spawn: mocks.spawn }));
+vi.mock('node:os', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('node:os')>()),
+  homedir: () => '/Users/browser-user',
+}));
 vi.mock('electron', () => ({ shell: { openExternal: mocks.external } }));
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
 afterEach(() => {
@@ -171,4 +175,51 @@ it('ignores a candidate that disappears between access and stat', async () => {
   mocks.access.mockResolvedValue(undefined);
   mocks.stat.mockRejectedValue(Object.assign(new Error('removed'), { code: 'ENOENT' }));
   expect(await listInstalledBrowsers()).toEqual([]);
+});
+
+
+it.each([
+  ['arc', 'Arc', 'Arc.app'],
+  ['safari', 'Safari', 'Safari.app'],
+])('discovers and opens the per-user %s app', async (id, name, bundle) => {
+  fakeHost('darwin');
+  const path = '/Users/browser-user/Applications/' + bundle;
+  mocks.access.mockImplementation(async (candidate: string) => {
+    if (candidate !== path) throw new Error('missing');
+  });
+  expect(await listInstalledBrowsers()).toEqual([{ id, name }]);
+  mocks.spawn.mockImplementation(() => {
+    const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
+    queueMicrotask(() => {
+      child.emit('spawn');
+      child.emit('exit', 0, null);
+    });
+    return child;
+  });
+  await openInBrowser(id, 'https://example.com');
+  expect(mocks.spawn).toHaveBeenCalledWith(
+    '/usr/bin/open',
+    ['-a', path, 'https://example.com/'],
+    expect.objectContaining({ stdio: 'ignore', windowsHide: true }),
+  );
+});
+
+it('prefers a system Arc installation when both app folders contain it', async () => {
+  fakeHost('darwin');
+  mocks.access.mockImplementation(async (path: string) => {
+    if (!path.endsWith('/Arc.app')) throw new Error('missing');
+  });
+  expect(await listInstalledBrowsers()).toEqual([{ id: 'arc', name: 'Arc' }]);
+  mocks.spawn.mockImplementation(() => {
+    const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
+    queueMicrotask(() => {
+      child.emit('spawn');
+      child.emit('exit', 0, null);
+    });
+    return child;
+  });
+  await openInBrowser('arc', 'https://example.com');
+  expect(mocks.spawn.mock.calls[0][1]).toEqual([
+    '-a', '/Applications/Arc.app', 'https://example.com/',
+  ]);
 });
