@@ -213,15 +213,21 @@ def test_streaming_and_generate_share_one_voice_process(one_mac_voice, monkeypat
     assert not unloaded
 
 
-@pytest.mark.parametrize("change", ["closing", "other engine", "deleted"])
+def _refuse():
+    raise RuntimeError("the licence is not accepted")
+
+
+@pytest.mark.parametrize("change", ["closing", "other engine", "deleted", "licence withdrawn"])
 def test_what_changes_while_the_load_waits_its_turn_stops_it(mac, monkeypatch, change):
     async def queued(*, backend, engine, **_):
         if change == "closing":
             monkeypatch.setattr(model_manager, "is_shutting_down", lambda: True)
         elif change == "other engine":
             monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "kittentts")
-        else:
+        elif change == "deleted":
             monkeypatch.setattr(model_manager, "_checkpoint_in_local_cache", lambda checkpoint: False)
+        else:
+            monkeypatch.setattr(model_manager, "_ensure_omnivoice_licence", _refuse)
         backend.ensure_ready()
 
     monkeypatch.setattr(gpu_gateway, "prewarm", queued)

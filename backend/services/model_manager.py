@@ -4037,7 +4037,9 @@ async def _warm_isolated_voice() -> None:
     backend = tts_backend.get_engine_instance(tts_backend.get_backend_class("omnivoice"))
 
     def load() -> None:
-        if still_wanted():  # asked again: this may have waited behind other work
+        # Both asked again: this may have waited behind other work.
+        _ensure_omnivoice_licence()
+        if still_wanted():
             backend.warm()
             logger.info("The downloaded voice is loaded and ready.")
 
