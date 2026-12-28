@@ -117,6 +117,31 @@ class OmniVoiceSubprocessBackend(SubprocessBackend):
                 except OSError:
                     pass
 
+    def warm(self) -> None:
+        """Load the model in the child before anyone waits for speech.
+
+        Optional and separate from ``ensure_ready``: :meth:`generate` still
+        loads on its own and owns every recovery (offline, mirror, retry).
+        """
+        with self._turn():
+            self._validate_generate_authorization()
+            self._spawn()
+            proc = self._proc
+            self._make_room_before_first_request(proc)
+            try:
+                self._send({"op": "load"})
+                reply = self._recv_with_timeout(self.recv_timeout_s)
+                while reply and reply.get("op") == "progress":
+                    reply = self._recv_with_timeout(self.recv_timeout_s)
+            except (RuntimeError, OSError):
+                self._reap_unusable_process(proc)
+                raise
+            if not reply:
+                self._reap_unusable_process(proc)
+                raise RuntimeError("the voice process stopped while loading its model")
+            if reply.get("op") != "pong":
+                raise RuntimeError(str(reply.get("message") or "the voice model did not load"))
+
     @classmethod
     def is_available(cls) -> tuple[bool, str]:
         # The package must be installed. This engine runs the model in a

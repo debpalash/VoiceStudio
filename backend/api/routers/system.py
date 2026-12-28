@@ -1091,24 +1091,10 @@ def system_notifications():
     """
     notes = []
 
-    # 1. Missing HF_TOKEN (env var OR canonical ~/.cache/huggingface/token)
-    if not _has_hf_token():
-        notes.append({
-            "id": "hf-token-missing",
-            "level": "warn",
-            "title": "HuggingFace token not set",
-            "message": (
-                "Downloads may be rate-limited and speaker diarization "
-                "won't work without a HuggingFace token."
-            ),
-            "action": {
-                "label": "Set token",
-                "type": "navigate",
-                "target": "settings",
-            },
-        })
+    # A missing Hugging Face token is not listed: the app works without one, and
+    # what does need it (pyannote speakers, gated models) says so when used.
 
-    # 1b. GPU compute capability unsupported by this torch build (#284) —
+    # 1. GPU compute capability unsupported by this torch build (#284) —
     # the model "runs" but emits pure noise, the worst silent failure mode
     # (RTX 50-series Blackwell sm_120 on pre-cu128 wheels). The loader logs
     # this, but a log line never reached the affected users — surface it in

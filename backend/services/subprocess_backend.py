@@ -94,7 +94,7 @@ PARENT_INBOUND_OPS = frozenset({
 
 #: Reference list of ops the sidecar accepts (informational — enforced on
 #: the sidecar side, not in this module).
-SIDECAR_INBOUND_OPS = frozenset({"ping", "synthesize", "transcribe", "shutdown"})
+SIDECAR_INBOUND_OPS = frozenset({"ping", "load", "synthesize", "transcribe", "shutdown"})
 
 #: Timeout for the initial ready handshake. Some engines (IndexTTS, large
 #: torch.compile graphs) take 20–25 s to import their dependencies before
@@ -560,12 +560,14 @@ class SubprocessBackend(TTSBackend):
         return time.monotonic() - self._last_used
 
     def unload(self) -> None:
-        """Release this engine's sidecar (MM2-02). Routes to the same
+        """Release this instance's sidecar (MM2-02). Routes to the same
         force-reap path the manual /model/unload endpoint uses, so a busy
-        sidecar (mid-synth) is skipped, not interrupted. Idempotent: a no-op
-        when no sidecar is running. Inherited by every subprocess engine."""
+        sidecar (mid-synth) is skipped, not interrupted. Only its own process:
+        a dropped instance may already have a replacement with the same id.
+        Idempotent: a no-op when no sidecar is running. Inherited by every
+        subprocess engine."""
         try:
-            unload_sidecar(self.id)
+            _force_reap(lambda b: b is self)
         except Exception:
             pass
 

@@ -147,6 +147,18 @@ it('keeps speaker labels and warns when identification was unavailable', async (
   respond(() => Promise.resolve({ text: 'hi', diarization_error: 'MODEL_MISSING' }));
   await job.startTranscription(audio, 'accurate', { diarize: true });
   expect(toast.warning).toHaveBeenCalledOnce();
+  expect(toast.warning.mock.calls[0][1]).toBeUndefined();
+
+  // Missing access: say what to do and lead there.
+  respond(() => Promise.resolve({ text: 'hi', diarization_error: 'NO_TOKEN' }));
+  await job.startTranscription(audio, 'accurate', { diarize: true });
+  expect(toast.warning).toHaveBeenLastCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      description: expect.any(String),
+      action: expect.objectContaining({ onClick: expect.any(Function) }),
+    }),
+  );
 });
 
 it('keeps the chosen audio available to retry after model setup', async () => {

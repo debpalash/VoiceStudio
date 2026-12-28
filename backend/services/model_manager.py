@@ -4000,12 +4000,63 @@ def _checkpoint_in_local_cache(checkpoint: str) -> bool:
         return False
 
 
-async def preload_model():
+async def warm_installed_voice(repo_id: str) -> None:
+    """Load the main voice as soon as its download has finished.
+
+    At startup a fresh install has nothing to warm, so its first sentence used
+    to wait for the whole load. Never raises: speech loads the model itself.
+    """
+    try:
+        if repo_id == resolve_omnivoice_checkpoint():
+            await preload_model(isolated=True)
+    except Exception as exc:  # noqa: BLE001 -- optional warm-up
+        from core.scrub import scrub_text
+
+        logger.info("Warming the downloaded voice failed; it loads on first use: %s", scrub_text(str(exc)))
+
+
+async def _warm_isolated_voice() -> None:
+    """Warm OmniVoice in its own process (macOS)."""
+    from types import SimpleNamespace
+
+    from services import gpu_gateway, tts_backend
+
+    from services.omnivoice_runner import effective_engine_id
+
+    def still_wanted() -> bool:
+        """False once the app closes, another engine is picked or the model is deleted."""
+        return (
+            not is_shutting_down()
+            and effective_engine_id(tts_backend.active_backend_id()) == "omnivoice"
+            and _checkpoint_in_local_cache(resolve_omnivoice_checkpoint())
+        )
+
+    _ensure_omnivoice_licence()
+    if not still_wanted():
+        return
+    backend = tts_backend.get_engine_instance(tts_backend.get_backend_class("omnivoice"))
+
+    def load() -> None:
+        # Both asked again: this may have waited behind other work.
+        _ensure_omnivoice_licence()
+        if still_wanted():
+            backend.warm()
+            logger.info("The downloaded voice is loaded and ready.")
+
+    # Through the GPU queue, so a sentence requested meanwhile waits its turn.
+    # Leased, so switching engines cannot drop it half loaded and start another.
+    with tts_backend.engine_in_use(backend):
+        await gpu_gateway.prewarm(backend=SimpleNamespace(ensure_ready=load), engine="omnivoice")
+
+
+async def preload_model(*, isolated: bool = False):
     """Background model warm-up — call from lifespan startup.
 
     Loads native OmniVoice on the GPU pool thread only when it is selected,
     so its first /generate call avoids waiting for weight loading.
     Non-blocking: if models aren't installed yet, silently exits.
+    ``isolated`` also warms the separate voice process macOS uses; at startup
+    that would hold its memory whether or not anyone speaks.
     """
     global model, _last_used
     if model is not None:
@@ -4031,16 +4082,21 @@ async def preload_model():
     # sidecar. Warming the native singleton here would put the same fatal MPS
     # allocator risk back into the API process before the isolated engine is
     # ever asked to synthesize.
+    runs_isolated = False
     try:
         from core.device_caps import detect_host_caps
 
-        if detect_host_caps().family == "mps":
-            logger.info(
-                "Native TTS preload skipped: OmniVoice uses crash isolation on this host."
-            )
-            return
+        runs_isolated = detect_host_caps().family == "mps"
     except Exception:  # noqa: BLE001 -- preload selection must stay best-effort
         logger.debug("effective TTS preload selection failed", exc_info=True)
+    # Outside the guard above: a failed isolated load must never fall through
+    # to the in-process one.
+    if runs_isolated and isolated:
+        await _warm_isolated_voice()
+        return
+    if runs_isolated:
+        logger.info("Native TTS preload skipped: OmniVoice uses crash isolation on this host.")
+        return
 
     # Installed but not accepted: nothing to warm. The user is asked when they
     # first generate, so a boot-time error here would only be noise.

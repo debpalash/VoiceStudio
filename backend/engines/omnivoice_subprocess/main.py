@@ -14,6 +14,7 @@ Op flow:
     1. sidecar -> parent: {"op":"ready","engine":"omnivoice-subprocess",
                             "sample_rate":24000}
     2. parent -> sidecar: {"op":"ping"} -> {"op":"pong","vram_mb":N}
+       parent -> sidecar: {"op":"load"} -> {"op":"progress",...} then the same pong
     3. parent -> sidecar: {"op":"synthesize","text":"...",
                             "ref_audio":"/path","ref_text":"...",
                             "language":"...","num_step":16,
@@ -498,6 +499,9 @@ def main() -> int:
         op = msg.get("op") if isinstance(msg, dict) else None
         try:
             if op == "ping":
+                _send(stdout, {"op": "pong", "vram_mb": _measure_vram_mb()})
+            elif op == "load":
+                _load_model(stdout)
                 _send(stdout, {"op": "pong", "vram_mb": _measure_vram_mb()})
             elif op == "synthesize":
                 _handle_synthesize(msg, stdout)

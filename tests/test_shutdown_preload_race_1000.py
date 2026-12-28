@@ -126,7 +126,7 @@ def test_shutdown_wait_bound_is_long_enough_for_a_cold_import():
                   "preload_task", "capture_preload_task", "watermark_preload_task")
     )
     m = re.search(
-        rf"await _cancel_and_await_tasks\(\s*{names}\s*,\s*timeout=([0-9.]+)\s*,?\s*\)", src
+        rf"await _cancel_and_await_tasks\(\s*\*warm_ups,\s*{names}\s*,\s*timeout=([0-9.]+)\s*,?\s*\)", src
     )
     assert m, "production _cancel_and_await_tasks(...) call not found in backend/main.py"
     assert float(m.group(1)) >= 15.0, (

@@ -5691,6 +5691,15 @@ def ensure_active_engine_licence() -> None:
     ensure_engine_licence(cls)
 
 
+def shares_engine_instance(cls) -> bool:
+    """Whether the active-engine slot follows the shared engine cache for ``cls``.
+
+    One MLX engine per process, and one child process per isolated engine:
+    otherwise streaming and Generate would each keep the same model in memory.
+    """
+    return getattr(cls, "id", None) == "omnivoice-mlx" or hasattr(cls, "sidecar_script")
+
+
 def get_active_tts_backend(*, model=None) -> TTSBackend:
     """Return the configured backend, reusing a cached instance and releasing
     the previous engine on a switch (MM2-01).
@@ -5749,7 +5758,9 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
         # already released any *different* previous engine.
         return OmniVoiceBackend(model=model)
 
-    if bid == "omnivoice-mlx" and _active_instance_id == bid:
+    mlx = bid == "omnivoice-mlx"
+    shares_instance = shares_engine_instance(cls)
+    if shares_instance and _active_instance_id == bid:
         # The shared cache entry may have been dropped (runner switch) or swept
         # since this slot was filled: follow it, never keep a second copy.
         # Resolve, publish and return under one hold of the cache lock: a
@@ -5764,16 +5775,16 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
             _active_instance = shared
             _active_instance_id = bid
             _active_mlx_model_key = mlx_model_key
-        if stale is not None:
+        # A child process dropped from the cache was stopped there, and its
+        # ``unload`` goes by engine id: it would stop the shared one instead.
+        if stale is not None and mlx:
             _retire_and_stop(stale)
         return shared
 
     if _active_instance is None or _active_instance_id != bid:
         if cls is OmniVoiceBackend:
             _active_instance = OmniVoiceBackend(model=model)
-        elif bid == "omnivoice-mlx":
-            # One MLX engine per process: share the API path's cached instance
-            # so there is a single model, broker and lock (not two copies).
+        elif shares_instance:
             # Published and returned under the cache lock, as above.
             with _ENGINE_CACHE_LOCK:
                 shared = _active_instance = get_engine_instance(cls)
@@ -5990,12 +6001,13 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
         if inst is None:
             # A runner switch away and back while a request still holds the
             # engine leaves the first instance retired but alive (loaded model,
-            # running broker). Take it back instead of building a second engine
+            # running broker or child process). Take it back instead of building a second engine
             # and broker next to it; it is only reused when still built for the
             # wanted model.
             retired = _RETIRED_ENGINES.get(cls) or []
             for cand in list(retired):
-                if hasattr(cand, "shutdown_broker") and not _built_for_other_model(cls, cand):
+                shared = hasattr(cand, "shutdown_broker") or hasattr(cls, "sidecar_script")
+                if shared and not _built_for_other_model(cls, cand):
                     retired.remove(cand)
                     inst = cand
                     _DROPPED_ENGINES.discard(cand)

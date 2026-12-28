@@ -113,6 +113,8 @@ _unfinished_file: dict[str, str] = {}
 _active_installs = _modelscope.writing
 _active_installs_lock = _modelscope.writing_lock
 _install_tasks: set[asyncio.Task] = set()
+#: Running warm-ups; shutdown cancels them before it unloads models.
+_warm_ups: set[asyncio.Task] = set()
 _install_tasks_by_repo: dict[str, asyncio.Task] = {}
 
 from core import activity as _activity  # noqa: E402
@@ -1277,6 +1279,7 @@ async def install_model(req: InstallModelRequest):
                 # reconciliation fails; readiness refresh and manual selection
                 # remain available instead of misreporting the download.
                 logger.exception("performance profile reconciliation failed after model install")
+            _warm_in_background(req.repo_id, loop)
         except _InstallCancelled:
             _resolving.set()
             logger.info("model install cancelled: %s", req.repo_id)
@@ -1402,6 +1405,21 @@ async def install_model(req: InstallModelRequest):
 
     task.add_done_callback(install_finished)
     return {"status": "install_started", "repo_id": req.repo_id}
+
+
+def _warm_in_background(repo_id: str, loop: asyncio.AbstractEventLoop) -> None:
+    """Load a just downloaded main voice; the finished install never depends on it."""
+    from services.model_manager import warm_installed_voice
+
+    def start() -> None:
+        task = loop.create_task(warm_installed_voice(repo_id))
+        _warm_ups.add(task)
+        task.add_done_callback(_warm_ups.discard)
+
+    try:
+        loop.call_soon_threadsafe(start)
+    except RuntimeError:  # the app is closing
+        logger.debug("warm-up skipped: the app is closing")
 
 
 async def cancel_install_and_wait(repo_id: str) -> None:

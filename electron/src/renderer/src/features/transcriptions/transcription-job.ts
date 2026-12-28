@@ -178,6 +178,23 @@ function waitFor(ms: number, signal: AbortSignal): Promise<void> {
 
 type TranscriptResult = Partial<TranscriptEntry> & { diarization_error?: string };
 
+/** The transcript is saved without speakers; name what to do when access is missing. */
+function warnWithoutSpeakers(code: string): void {
+  const access = code === 'NO_TOKEN' || code === 'PYANNOTE_LICENSE_REQUIRED';
+  toast.warning(
+    i18next.t('transcriptions.speakers_unavailable'),
+    access
+      ? {
+          description: i18next.t('failureClass.pyannote_license_required'),
+          action: {
+            label: i18next.t('modelMaintenance.addHfToken'),
+            onClick: openCredentials,
+          },
+        }
+      : undefined,
+  );
+}
+
 /**
  * Not the job's answer: the desktop proxies answer 502/503 while the backend
  * is unreachable or restarting, and a sleeping computer drops the connection
@@ -297,6 +314,13 @@ function openTranscriptions(): void {
   });
 }
 
+function openCredentials(): void {
+  runRendererTask('Navigate to credentials', async () => {
+    const { router } = await import('@/router');
+    await router.navigate({ to: '/settings/credentials' });
+  });
+}
+
 export async function startTranscription(
   audio: File,
   mode: TranscriptionMode,
@@ -377,7 +401,7 @@ export async function startTranscription(
     // Saved first: a failed history write keeps the kept answer for a reload.
     const saved = addTranscription({ ...result, request_id: requestId });
     if (retained) settlePending(requestId);
-    if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
+    if (result.diarization_error) warnWithoutSpeakers(result.diarization_error);
     transcriptionJob.setState((state) => ({ ...state, saved: { id: saved.id, file: audio } }));
     outcome = 'saved';
     if (!viewing) {
@@ -489,7 +513,7 @@ async function resumeOne(
     if (signal.aborted) return 'cancelled';
     addTranscription({ ...result, request_id: pending.id });
     settlePending(pending.id);
-    if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
+    if (result.diarization_error) warnWithoutSpeakers(result.diarization_error);
     if (!viewing) {
       toast.success(i18next.t('transcriptions.title'), {
         description: pending.name,
