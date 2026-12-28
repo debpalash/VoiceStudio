@@ -421,6 +421,7 @@
     "setup_outdated_system_library": "Microsoft Visual C++ Redistributable (x64) al acestui sistem Windows este prea vechi sau corupt, astfel încât PyTorch sau o bibliotecă de vorbire nu se încarcă.Instalați cea mai recentă versiune de la Microsoft, apoi apăsați Reîncercați.",
     "setup_torch_dll_init_failed": "PyTorch nu a putut încărca, iar cauza nu este stabilită. Încercați să instalați ultima versiune Microsoft Visual C++ Redistributable (x64), apoi actualizați driverul grafic, apoi apăsați Reîncercați. Dacă tot nu reușește, utilizați \"Curățați și reîncercați\" sub \"Mai multe remedieri\".",
     "setup_files_locked": "Un alt program folosește fișierele VoiceStudio(OneDrive sau o altă aplicație de sincronizare, antivirus, sau un VoiceStudio backend care rulează încă) Închideți-l sau puneți sincronizarea pe pauză, apoi apăsați Reîncercați.",
+    "setup_certificate": "Un proxy al companiei sau un antivirus înlocuiește certificatul descărcării, iar nici acest computer nu are încredere în el. Cereți departamentului IT să instaleze certificatul, dezactivați scanarea HTTPS sau folosiți altă rețea, apoi apăsați „Încearcă din nou”.",
     "download_apple_silicon": "Descărcaţi versiunea pentru Apple Silicon",
     "proxy_bypass_help": "Închideți complet VoiceStudio, setați HTTP_PROXY/HTTPS_PROXY la proxy-ul dvs. URL și NO_PROXY la host-urile excluse într-un terminal, apoi lansați VoiceStudio din acel terminal. Reîncercarea în aplicația curentă nu poate încărca noi variabile de mediu.",
     "hint_spawn_blocked": "Sistemul de operare sau software-ul de securitate a refuzat să lanseze motorul local. Adăugați folderul runtime al VoiceStudiola excluderile antivirus (Windows: Windows Securitate → Protecție împotriva virușilor și amenințărilor → Setări de gestionare → Excluderi), asigurați-vă că nu este într-un folder sincronizat cu cloud-ul, cum ar fi OneDrive, apoi încercați din nou.",
@@ -2681,6 +2682,7 @@
   "demo": {
     "clone_coachmark": "Acesta este un demo ghidat — încercați solicitarea sugerată sau scrieți-vă propria solicitare.",
     "clone_prompt": "Am fost doar un clip de trei secunde acum câteva momente – acum pot spune orice vrei tu, cu vocea ta sau cu a mea.",
+    "first_sound": "Bun venit în VoiceStudio. Auzi o voce proiectată, care poate spune orice scrii.",
     "hear_demo": "Ascultați demo-ul",
     "stop_demo": "Oprește demo-ul",
     "prerendered_chip": "Exemplu pre-renderat — instalați un motor TTS pentru a sintetiza text nou.",

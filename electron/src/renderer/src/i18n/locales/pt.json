@@ -2366,6 +2366,7 @@
     "setup_outdated_system_library": "O Microsoft Visual C++ Redistributable (x64) deste sistema Windows é demasiado antigo, por isso uma biblioteca de voz falha ao carregar. Instale a versão mais recente a partir da Microsoft e prima Tentar novamente.",
     "setup_torch_dll_init_failed": "Não foi possível carregar o PyTorch e a causa não foi determinada. Instale o Microsoft Visual C++ Redistributable (x64) mais recente, depois atualize o driver da placa de vídeo e toque em Tentar novamente. Se ainda falhar, use \"Limpar e Repetir\" em \"Mais soluções\".",
     "setup_files_locked": "Outro programa está a usar os ficheiros do VoiceStudio (OneDrive ou outra app de sincronização, antivírus, ou um backend do VoiceStudio ainda em execução). Feche-o ou pause a sincronização e prima Tentar novamente.",
+    "setup_certificate": "Um proxy da empresa ou um antivírus substitui o certificado do download, e este computador também não confia nele. Peça à TI para instalar o certificado, desative a verificação HTTPS ou use outra rede e pressione “Tente novamente”.",
     "download_apple_silicon": "Baixar a versão para Apple Silicon",
     "ready": "Motor pronto",
     "retry": "Tente novamente",
@@ -2579,6 +2580,7 @@
   "demo": {
     "clone_coachmark": "Esta é uma demonstração guiada – experimente o prompt sugerido ou escreva o seu próprio.",
     "clone_prompt": "Boas-vindas. Há pouco eu era apenas um clipe de três segundos — agora posso dizer tudo o que quiser, com a sua voz ou com a minha.",
+    "first_sound": "Boas-vindas ao VoiceStudio. Você está ouvindo uma voz projetada, que pode dizer tudo o que você escrever.",
     "hear_demo": "Ouça a demonstração",
     "stop_demo": "Parar demonstração",
     "prerendered_chip": "Amostra pré-renderizada — instale um mecanismo TTS para sintetizar novo texto.",

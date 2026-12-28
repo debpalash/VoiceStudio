@@ -2349,6 +2349,7 @@
     "setup_outdated_system_library": "Microsoft Visual C++ Redistributable (x64) trên hệ thống Windows này quá cũ nên một thư viện giọng nói bị lỗi khi tải. Hãy cài phiên bản mới nhất từ Microsoft rồi nhấn Thử lại.",
     "setup_torch_dll_init_failed": "Không thể tải PyTorch và chưa xác định được nguyên nhân. Hãy cài Microsoft Visual C++ Redistributable (x64) mới nhất, sau đó cập nhật trình điều khiển đồ họa rồi nhấn Thử lại. Nếu vẫn lỗi, hãy dùng \"Dọn dẹp & Thử lại\" trong \"Cách khắc phục khác\".",
     "setup_files_locked": "Một chương trình khác đang dùng tệp của VoiceStudio (OneDrive hoặc ứng dụng đồng bộ khác, phần mềm diệt virus, hoặc backend VoiceStudio vẫn đang chạy). Hãy đóng chương trình đó hoặc tạm dừng đồng bộ rồi nhấn Thử lại.",
+    "setup_certificate": "Proxy công ty hoặc phần mềm diệt virus thay chứng chỉ của bản tải xuống, và máy tính này cũng không tin cậy chứng chỉ đó. Hãy nhờ bộ phận CNTT cài chứng chỉ, tắt quét HTTPS hoặc dùng mạng khác, rồi nhấn “Thử lại”.",
     "download_apple_silicon": "Tải bản Apple Silicon",
     "retry": "Thử lại",
     "ready": "Bộ máy sẵn sàng",
@@ -2559,6 +2560,7 @@
   "demo": {
     "clone_coachmark": "Đây là bản demo có hướng dẫn — hãy thử lời nhắc gợi ý hoặc viết lời nhắc của riêng bạn.",
     "clone_prompt": "Chào mừng bạn. Chỉ ít phút trước tôi còn là một đoạn âm thanh ba giây — giờ tôi có thể nói bất cứ điều gì bạn muốn, bằng giọng của bạn hoặc của tôi.",
+    "first_sound": "Chào mừng bạn đến với VoiceStudio. Bạn đang nghe một giọng nói được thiết kế, và giọng này có thể đọc mọi điều bạn nhập.",
     "hear_demo": "Nghe demo",
     "stop_demo": "Dừng bản demo",
     "prerendered_chip": "Mẫu được kết xuất trước - cài đặt công cụ TTS để tổng hợp văn bản mới.",

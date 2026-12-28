@@ -1,3 +1,5 @@
+import { Spinner } from '@/components/ui/spinner';
+import { LoadFailed } from '@/components/load-failed';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -280,10 +282,17 @@ function SoundtrackEditor({
           {t('stories.addEffect')}
         </Button>
       </div>
-      {cues.length > 0 && !status.data?.available && (
+      {cues.length > 0 &&
+        !status.data &&
+        (status.isError ? (
+          <LoadFailed retry={() => void status.refetch()} />
+        ) : (
+          <Spinner aria-label={t('common.loading')} />
+        ))}
+      {cues.length > 0 && status.data && !status.data.available && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground">{t(sfxReasonKey(status.data?.reason_code))}</span>
-          {status.data?.supported && !status.data.installed && (
+          <span className="text-muted-foreground">{t(sfxReasonKey(status.data.reason_code))}</span>
+          {status.data.supported && !status.data.installed && (
             <EngineInstall id={SFX_ENGINE_ID} active={visible} />
           )}
         </div>

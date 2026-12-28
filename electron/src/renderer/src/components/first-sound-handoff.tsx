@@ -31,7 +31,8 @@ export function FirstSoundHandoff() {
       if (designBlocker) return;
       pending.current = false;
       running.current = true;
-      const text = t('demo.clone_prompt');
+      // A designed voice: nobody has given a clip yet.
+      const text = t('demo.first_sound');
       const seed = pickDesignSeed(false, null);
       writeDraft(
         replaceRecipe(readDraft(), {

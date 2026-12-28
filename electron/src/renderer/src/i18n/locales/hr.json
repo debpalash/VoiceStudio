@@ -421,6 +421,7 @@
     "setup_outdated_system_library": "Ovo. Windows Sistemi. Microsoft Visual C++ Redistributable (x64) je prestar ili oštećen, tako da. PyTorch Ne učitava se ili ne učitava govorna biblioteka. Instalirajte najnoviju inačicu iz. Microsoft, a zatim pritisnite Pokušaj ponovno.",
     "setup_torch_dll_init_failed": "PyTorch nije mogao učitati, a uzrok nije utvrđen. Pokušajte instalirati najnoviju Microsoft Visual C++ Redistributable (x64), zatim ažurirati grafički upravljački program, a zatim pritisnite Ponovi. Ako i dalje ne uspije, upotrijebite \"Očisti i pokušaj ponovno\" u odjeljku \"Više popravaka\".",
     "setup_files_locked": "Drugi program koristi datoteke VoiceStudio(OneDrive ili druga aplikacija za sinkronizaciju, antivirus ili VoiceStudio backend koji je još uvijek pokrenut).Zatvorite ga ili pauzirajte sinkronizaciju i pritisnite Ponovi.",
+    "setup_certificate": "Tvrtkin proxy ili antivirus zamjenjuje certifikat preuzimanja, a ni ovo mu računalo ne vjeruje. Zamolite IT da instalira certifikat, isključite HTTPS skeniranje ili upotrijebite drugu mrežu, a zatim pritisnite „Pokušaj ponovno”.",
     "download_apple_silicon": "Preuzmite verziju za Apple Silicon",
     "proxy_bypass_help": "Potpuno zatvorite VoiceStudio, postavite HTTP_PROXY/HTTPS_PROXY na proxy URL i NO_PROXY na isključene hostove u terminalu, zatim pokrenite VoiceStudio s tog terminala. Ponovnim pokušajem u trenutnoj aplikaciji ne mogu se učitati nove varijable okruženja.",
     "hint_spawn_blocked": "Vaš operacijski sustav ili sigurnosni softver odbio je pokrenuti lokalni motor. Dodajte VoiceStudio’s runtime mapu u antivirusne isključenja (Windows: Windows Sigurnost → Virus i zaštita od prijetnji → Upravljanje postavkama → Izuzimanja), provjerite da nije unutar mape sinkronizirane s oblakom kao što je OneDrive, a zatim pokušajte ponovno.",
@@ -2681,6 +2682,7 @@
   "demo": {
     "clone_coachmark": "Ovo je demo s vodičem – isprobajte predloženi odzivnik ili napišite vlastiti.",
     "clone_prompt": "Prije trenutka sam bio samo tri sekunde dug isječak — sada mogu reći sve što želite, vašim glasom ili mojim.",
+    "first_sound": "Dobro došli u VoiceStudio. Slušate dizajnirani glas koji može izgovoriti sve što upišete.",
     "hear_demo": "Poslušajte demo",
     "stop_demo": "Zaustavi demo",
     "prerendered_chip": "Uzorak pred-renderiranja: instalirajte motor TTS za sintezu novog teksta.",

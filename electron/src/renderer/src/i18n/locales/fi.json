@@ -417,6 +417,7 @@
     "setup_outdated_system_library": "Tämän Windows järjestelmän Microsoft Visual C++ Redistributable (x64) on liian vanha tai vahingoittunut, joten PyTorch tai puhekirjasto ei lataudu. Asenna viimeisin versio Microsoft:sta, paina sitten Yritä uudelleen.",
     "setup_torch_dll_init_failed": "PyTorch ei voinut ladata, ja syy ei ole vahvistettu. Kokeile asentaa viimeisin Microsoft Visual C++ Redistributable (x64), päivittää näytönohjain ja paina sitten Retry. Jos se epäonnistuu edelleen, käytä \"Puhdista ja yritä uudelleen\" -vaihtoehtoa \"Lisää korjauksia\" -kohdassa.",
     "setup_files_locked": "Toinen ohjelma käyttää VoiceStudio:n tiedostoja (OneDrive tai toinen synkronointisovellus, virustorjunta tai VoiceStudio taustaohjelma, joka on yhä käynnissä).Sulje se tai keskeytä synkronoiminen ja paina sitten Yritä uudelleen.",
+    "setup_certificate": "Yrityksen välityspalvelin tai virustorjunta korvaa latauksen varmenteen, eikä tämäkään tietokone luota siihen. Pyydä IT-tukea asentamaan varmenne, poista HTTPS-tarkistus käytöstä tai käytä toista verkkoa ja paina sitten ”Yritä uudelleen”.",
     "download_apple_silicon": "Lataa Apple Silicon-rakenne",
     "proxy_bypass_help": "Sulje VoiceStudiokokonaan, aseta HTTP_PROXY/HTTPS_PROXY välityspalvelimeksi URL ja NO_PROXY poissuljetuiksi palvelimiksi päätteessä, käynnistä sitten VoiceStudio kyseisestä päätteestä. Uusi yritys nykyisessä sovelluksessa ei voi ladata uusia ympäristömuuttujia.",
     "hint_spawn_blocked": "Käyttöjärjestelmä tai tietoturvaohjelmisto ei ole käynnistänyt paikallista moottoria. Lisää VoiceStudio:n runtime-kansio virustorjuntaohjelmien poikkeuksiin (Windows: Windows Turvallisuus → Virus- ja uhkasuojaus → Hallitse asetuksia → Poikkeukset), varmista, että se ei ole pilvisynkronoitujen kansioiden sisällä, kuten OneDrive, ja yritä sitten uudelleen.",
@@ -2661,6 +2662,7 @@
   "demo": {
     "clone_coachmark": "Tämä on ohjattu esittely. Kokeile ehdotettua kehotetta tai kirjoita oma.",
     "clone_prompt": "Olin hetki sitten vain kolmen sekunnin leike – nyt voin sanoa mitä tahansa haluat, sinun äänelläsi tai minun ääneni.",
+    "first_sound": "Tervetuloa VoiceStudioon. Kuulet suunnitellun äänen, ja se voi sanoa mitä tahansa kirjoitat.",
     "hear_demo": "Kuuntele demo",
     "stop_demo": "Lopeta esittely",
     "prerendered_chip": "Esirenderöity näyte — asenna TTS-moottori syntetisoimaan uutta tekstiä.",

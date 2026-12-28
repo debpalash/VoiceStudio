@@ -70,6 +70,19 @@ describe('SetupProgressTracker', () => {
     });
   });
 
+  it('does not call downloads complete when only Python has arrived', () => {
+    const tracker = new SetupProgressTracker();
+    const python = tracker.observeTransfer('cpython-3.11.16', 27_000_000, 27_000_000);
+    expect(python.completedDownloads).toBe(1);
+    expect(python).not.toHaveProperty('downloadsComplete');
+    tracker.ingest('Downloading cpython-3.11.16-macos-aarch64-none (download) (25.7MiB)');
+    expect(
+      tracker.ingest('Downloaded cpython-3.11.16-macos-aarch64-none (download)'),
+    ).not.toHaveProperty('downloadsComplete');
+    tracker.ingest('Downloading torch (76 MiB)');
+    expect(tracker.ingest('Downloaded torch')?.downloadsComplete).toBe(true);
+  });
+
   it('keeps the largest concurrent artifact visible while small downloads finish', () => {
     const tracker = new SetupProgressTracker();
     tracker.ingest('Downloading torch (3.2 GiB)');

@@ -1,5 +1,6 @@
+import { MissingVoiceLabel } from './missing-voice-label';
 import { ChevronDownIcon, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
@@ -86,6 +87,7 @@ export function VoicePickerButton({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const missingVoice = useContext(MissingVoiceLabel);
   const fallback = required
     ? t('cloneFlow.choose_voice')
     : (defaultLabel ?? t('voiceSelector.engineDefault'));
@@ -93,6 +95,7 @@ export function VoicePickerButton({
   const name = value
     ? (current?.name ??
       extra?.options.find((option) => option.id === value)?.name ??
+      missingVoice ??
       t('modelSettings.unavailable'))
     : fallback;
   return (

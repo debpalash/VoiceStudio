@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/ui/spinner';
 import { Link } from '@tanstack/react-router';
 import {
   CrownIcon,
@@ -83,6 +84,9 @@ export function PerformanceProfile({
   const applicable = profile.data?.applicable_families ?? profile.data?.implemented_families ?? [];
   const supported = family === null ? true : applicable.includes(family);
   const disabled = busy || !profile.data || !supported;
+  // Until the profile arrives, nothing is known to be unavailable or selected.
+  const unsupported = Boolean(profile.data) && !supported;
+  const pending = !profile.data && !profile.isError;
   const selectedIndex = selected ? choices.indexOf(selected) : -1;
   const position = draft ?? Math.max(0, selectedIndex);
   const accent = [
@@ -164,7 +168,7 @@ export function PerformanceProfile({
           )}
         >
           <span id={groupId} className="sr-only">
-            {t(supported ? 'performanceProfile.title' : 'modelSettings.unavailable')}
+            {t(unsupported ? 'modelSettings.unavailable' : 'performanceProfile.title')}
           </span>
           {choices.map((tier, index) => {
             const Icon = [GaugeIcon, SparkleIcon, SparklesIcon, CrownIcon, WandSparklesIcon][index];
@@ -194,7 +198,8 @@ export function PerformanceProfile({
             );
           })}
         </div>
-        {family && (
+        {family && pending && <Spinner className="mx-1 mt-2" aria-label={t('common.loading')} />}
+        {family && profile.data && (
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted-foreground">
             {supported && selectedModel ? (
               <>
@@ -333,7 +338,15 @@ export function PerformanceProfile({
   const tierName = shownTier && shownTier !== 'auto' ? t('performanceProfile.' + shownTier) : null;
   // The current level, beside the slider it reads from. In the sidebar it also opens the details.
   const tierLabel = (
-    <span className="min-w-0 truncate">{tierName ?? t('performanceProfile.auto')}</span>
+    <span className="min-w-0 truncate">
+      {profile.data ? (
+        (tierName ?? t('performanceProfile.auto'))
+      ) : pending ? (
+        <Spinner className="size-3" aria-label={t('common.loading')} />
+      ) : (
+        '—'
+      )}
+    </span>
   );
   const body = (
     <div ref={compactControl} data-slot="performance-control" className="min-w-0 space-y-0.5 py-1">
@@ -343,7 +356,7 @@ export function PerformanceProfile({
           id={groupId}
           className="min-w-0 truncate text-[11px] font-medium whitespace-nowrap text-muted-foreground"
         >
-          {t(supported ? 'performanceProfile.title' : 'modelSettings.unavailable')}
+          {t(unsupported ? 'modelSettings.unavailable' : 'performanceProfile.title')}
         </span>
         <Tooltip>
           <TooltipTrigger
@@ -477,7 +490,7 @@ export function PerformanceProfile({
       )}
       <p id={groupId + '-help'} className="sr-only">
         {t(
-          !supported
+          unsupported
             ? 'performanceProfile.noTarget'
             : busy
               ? 'sidebarTools.wait'

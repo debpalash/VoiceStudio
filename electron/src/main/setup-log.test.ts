@@ -62,7 +62,7 @@ it('exports from memory when the log directory cannot be written', async () => {
 
 it('redacts home paths, tokens and short proxy passwords before saving', () => {
   const text = scrubSetupText('https://a:b@proxy.example /home/alice/cache hf_' + 'x'.repeat(35));
-  expect(text).toContain('https://REDACTED@proxy.example/');
+  expect(text).toMatch(/https:\/\/\**REDACTED\**@proxy\.example\//);
   expect(text).not.toContain('alice');
   expect(text).not.toContain('hf_');
 });

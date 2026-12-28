@@ -417,6 +417,7 @@
     "setup_outdated_system_library": "Ang Windows system na ito Microsoft Visual C++ Redistributable (x64) ay masyadong luma o nasira, kaya PyTorch o isang library ng pagsasalita ay nabigo na mag-load. I-install ang pinakabagong bersyon mula sa Microsoft, pagkatapos ay pindutin ang Retry.",
     "setup_torch_dll_init_failed": "PyTorch ay hindi maaaring i-load, at ang sanhi ay hindi itinatag. Subukan ang pag-install ng pinakabagong Microsoft Visual C++ Redistributable (x64), pagkatapos ay pag-update ng iyong graphics driver, pagkatapos ay pindutin ang Retry. Kung ito ay hindi pa rin, gamitin ang \"Clean & Retry\" sa ilalim ng \"Marami pang mga pag-aayos\".",
     "setup_files_locked": "Ang ibang programa ay gumagamit ng mga file ng VoiceStudio(OneDrive o ibang app na sync, antivirus, o isang VoiceStudio backend na pa rin tumatakbo). Isara ito o i-pause ang pag-sync, pagkatapos ay pindutin ang Subukan muli.",
+    "setup_certificate": "Pinapalitan ng proxy ng kumpanya o ng antivirus ang certificate ng download, at hindi rin ito pinagkakatiwalaan ng computer na ito. Ipa-install sa IT ang certificate nito, patayin ang HTTPS scanning, o gumamit ng ibang network, saka pindutin ang “Subukan muli”.",
     "download_apple_silicon": "I-download ang Apple Silicon bumuo",
     "proxy_bypass_help": "Buo ang umalis VoiceStudio, itakda ang HTTP_PROXY/HTTPS_PROXY sa iyong proxy URL at NO_PROXY sa hindi kasama host sa isang terminal, pagkatapos ay ilunsad ang VoiceStudio mula sa terminal na iyon. Pag-retry sa kasalukuyang app ay hindi maaaring mag-load ng bagong variable kapaligiran.",
     "hint_spawn_blocked": "Ang iyong operating system o software ng seguridad ay tumanggi na ilunsad ang lokal na engine. Idagdag ang runtime folder ng VoiceStudio sa iyong mga antivirus exclusions (Windows: Windows Security → Virus & threat protection → Manage settings → Exclusions), siguraduhin na ito ay hindi sa loob ng isang cloud-synced folder tulad ng OneDrive, pagkatapos ay subukan muli.",
@@ -2661,6 +2662,7 @@
   "demo": {
     "clone_coachmark": "Ito ay isang naka-guide na demo — subukan ang iminungkahing prompt o sumulat ng iyong sarili.",
     "clone_prompt": "Ako ay isang tatlong-segundong clip lamang ng ilang sandali na ang nakakaraan — ngayon ay maaari kong sabihin ang anumang gusto mo, sa iyong boses o sa akin.",
+    "first_sound": "Maligayang pagdating sa VoiceStudio. Isang dinisenyong boses ang naririnig mo, at kaya nitong sabihin ang anumang i-type mo.",
     "hear_demo": "Makinig demo",
     "stop_demo": "I-stop ang demo",
     "prerendered_chip": "Pre-render sample — i-install ang isang TTS engine upang synthesize bagong teksto.",

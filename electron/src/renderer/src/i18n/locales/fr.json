@@ -2366,6 +2366,7 @@
     "setup_outdated_system_library": "Le Microsoft Visual C++ Redistributable (x64) de ce système Windows est trop ancien : une bibliothèque vocale plante à son chargement. Installez la dernière version depuis Microsoft, puis cliquez sur Réessayer.",
     "setup_torch_dll_init_failed": "PyTorch n'a pas pu se charger et la cause n'est pas établie. Installez le dernier Microsoft Visual C++ Redistributable (x64), puis mettez à jour votre pilote graphique, puis appuyez sur Réessayer. Si cela échoue encore, utilisez « Nettoyer et réessayer » dans « Autres solutions ».",
     "setup_files_locked": "Un autre programme utilise les fichiers de VoiceStudio (OneDrive ou une autre application de synchronisation, l’antivirus, ou un backend VoiceStudio encore en cours d’exécution). Fermez-le ou suspendez la synchronisation, puis cliquez sur Réessayer.",
+    "setup_certificate": "Un proxy d’entreprise ou un antivirus remplace le certificat du téléchargement, et cet ordinateur ne lui fait pas confiance non plus. Demandez au service informatique d’installer son certificat, désactivez l’analyse HTTPS ou utilisez un autre réseau, puis appuyez sur « Réessayez ».",
     "download_apple_silicon": "Télécharger la version Apple Silicon",
     "ready": "Moteur prêt",
     "retry": "Réessayez",
@@ -2579,6 +2580,7 @@
   "demo": {
     "clone_coachmark": "Il s'agit d'une démo guidée : essayez l'invite suggérée ou écrivez la vôtre.",
     "clone_prompt": "Bienvenue à bord. Il y a un instant, je n’étais qu’un extrait de trois secondes — maintenant, je peux dire tout ce que vous voulez, avec votre voix ou la mienne.",
+    "first_sound": "Bienvenue dans VoiceStudio. Vous entendez une voix conçue sur mesure, qui peut dire tout ce que vous écrivez.",
     "hear_demo": "Écoutez la démo",
     "stop_demo": "Arrêter la démo",
     "prerendered_chip": "Échantillon pré-rendu : installez un moteur TTS pour synthétiser un nouveau texte.",

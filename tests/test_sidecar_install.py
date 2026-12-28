@@ -2700,3 +2700,77 @@ def test_manifest_progress_counts_finished_and_incomplete_weights(tmp_path):
     (partial / "weights.incomplete").write_bytes(b"abcd")
     (partial / "weights.lock").write_bytes(b"ignored")
     assert si._manifest_download_bytes(tmp_path, (("model", 3), ("dit/model", 6))) == 7
+
+
+# ── a proxy's certificate: uv trusts what the computer trusts ──────────────
+
+
+def _fake_uv(monkeypatch, outputs):
+    """``spawn_owned`` answering each call with the next ``(exit code, output)``."""
+    envs: list = []
+
+    def spawn(argv, *, env=None, **_kwargs):
+        rc, line = outputs[min(len(envs), len(outputs) - 1)]
+        envs.append(env)
+        return SimpleNamespace(pid=0, stdout=iter([line + "\n"]),
+                               wait=lambda timeout=None: rc, poll=lambda: rc)
+
+    monkeypatch.setattr(si, "spawn_owned", spawn)
+    for name in si_certificate_vars:
+        monkeypatch.delenv(name, raising=False)
+    return envs
+
+
+si_certificate_vars = ("UV_SYSTEM_CERTS", "UV_NATIVE_TLS")
+_UNKNOWN_ISSUER = (1, "  Caused by: invalid peer certificate: UnknownIssuer")
+
+
+def test_untrusted_certificate_retries_uv_with_system_certificates(monkeypatch):
+    envs = _fake_uv(monkeypatch, [_UNKNOWN_ISSUER, (0, "Installed")])
+    job = si._new_job("indextts2")
+    env = {"UV_NO_CONFIG": "1"}
+    assert si._run_logged(job, ["/x/uv", "venv"], timeout=60, env=env) == 0
+    assert si._run_logged(job, ["/x/uv.exe", "pip", "install"], timeout=60, env=env) == 0
+    assert si._run_logged(job, ["git", "clone"], timeout=60, env=env) == 0
+    trusting = {**env, "UV_SYSTEM_CERTS": "1"}
+    assert envs == [env, trusting, trusting, env]
+    assert sum("own certificates" in line for line in job["log"]) == 1
+
+
+@pytest.mark.parametrize("output", [
+    "invalid peer certificate: Expired",
+    "invalid peer certificate: NotValidForName",
+    "error sending request: connection reset",
+])
+def test_other_failures_do_not_switch_certificates(monkeypatch, output):
+    envs = _fake_uv(monkeypatch, [(1, output)])
+    env = {"UV_NO_CONFIG": "1"}
+    assert si._run_logged(si._new_job("indextts2"), ["uv", "venv"], timeout=60, env=env) == 1
+    assert envs == [env]
+
+
+@pytest.mark.parametrize("name", si_certificate_vars)
+def test_the_users_certificate_setting_is_kept(monkeypatch, name):
+    envs = _fake_uv(monkeypatch, [_UNKNOWN_ISSUER])
+    env = {name: "0"}
+    assert si._run_logged(si._new_job("indextts2"), ["uv", "venv"], timeout=60, env=env) == 1
+    assert envs == [env]
+
+
+def test_a_certificate_the_computer_refuses_is_not_reported_as_network(monkeypatch, tmp_path):
+    error = "error sending request: invalid peer certificate: UnknownIssuer"
+    envs = _fake_uv(monkeypatch, [(1, error)])
+    monkeypatch.setattr(si, "_pause", lambda job, seconds: None)
+    job = si._new_job("indextts2")
+    assert si._run_uv_install(job, ["uv", "pip", "install", "x"], {}) == 1
+    assert len(envs) == 2  # as is, then the computer's certificates
+    assert not any("temporary" in line for line in job["log"])  # no network retry
+
+
+def test_an_untrusted_certificate_names_its_own_fix(monkeypatch):
+    spec = _mk_spec()
+    _fake_uv(monkeypatch, [_UNKNOWN_ISSUER])
+    monkeypatch.setattr(si, "_locate_uv", lambda: "/fake/uv")
+    with pytest.raises(si._StepError) as err:
+        si._step_install_deps(spec, si._new_job(spec.engine_id))
+    assert "HTTPS scanning" in err.value.remediation

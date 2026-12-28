@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 const mock = vi.hoisted(() => ({
   api: vi.fn(),
   toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
@@ -19,6 +19,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 import { ModelLibrary, PerformanceModelPacks, SystemRecommendations } from './model-library';
+import { MODEL_LICENCE_ASK_EVENT, type ModelLicenceAsk } from './model-license-contract';
 import { modelFamilies } from './model-family';
 import { EngineFamilyList } from './model-list/engine-family-list';
 import { DiarisationSettings } from './model-list/diarisation-list';
@@ -205,6 +206,80 @@ it('disables a pack that still needs downloads when reserve space is missing', a
   fireEvent.click(blockedAction);
   expect(blockedAction).toBeDisabled();
   expect(mock.api).not.toHaveBeenCalledWith('/models/install', expect.anything());
+});
+
+describe('a pack with a model whose licence is not accepted', () => {
+  const licence = {
+    repo_id: performancePackRepos.balanced[0],
+    license: 'CC-BY-NC-4.0',
+    category: 'noncommercial',
+    fingerprint: 'v1:a',
+    required: true,
+    accepted: false,
+  };
+  const downloads = () => mock.api.mock.calls.filter(([path]) => path === '/models/install');
+
+  async function press(answer: 'yes' | 'no' | 'nobody', accepted = false) {
+    serveBalancedPack({ installed: false, freeGb: 40 });
+    const serve = mock.api.getMockImplementation()!;
+    mock.api.mockImplementation((path: string) =>
+      path === '/models'
+        ? Promise.resolve({
+            models: makeBalancedCatalogue(false).map((model, index) =>
+              index ? model : { ...model, license_acceptance: { ...licence, accepted } },
+            ),
+            disk_free_gb: 40,
+            disk_headroom_gb: 10,
+          })
+        : serve(path),
+    );
+    const asked: string[][] = [];
+    const dialog = (event: Event) => {
+      const ask = (event as CustomEvent<ModelLicenceAsk>).detail;
+      event.preventDefault();
+      // Nothing may be fetched while the question is open.
+      expect(downloads()).toHaveLength(0);
+      asked.push(ask.models.map((model) => model.repo_id));
+      ask.answer(answer === 'yes');
+    };
+    if (answer !== 'nobody') window.addEventListener(MODEL_LICENCE_ASK_EVENT, dialog);
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <PerformanceModelPacks />
+        </QueryClientProvider>,
+      );
+      const button = await screen.findByRole('button', { name: /models\.pack_install/ });
+      fireEvent.click(button);
+      await waitFor(() => expect(button).toBeEnabled());
+    } finally {
+      window.removeEventListener(MODEL_LICENCE_ASK_EVENT, dialog);
+    }
+    return asked;
+  }
+
+  it('asks first and downloads after a yes', async () => {
+    expect(await press('yes')).toEqual([[licence.repo_id]]);
+    expect(downloads()).toHaveLength(4);
+  });
+
+  it('downloads and changes nothing after a no', async () => {
+    expect(await press('no')).toHaveLength(1);
+    expect(downloads()).toHaveLength(0);
+    expect(mock.api).not.toHaveBeenCalledWith(
+      '/api/settings/performance-profile',
+      expect.objectContaining({ method: 'PUT' }),
+    );
+  });
+
+  it('does not ask again once accepted, and downloads when no dialog can ask', async () => {
+    expect(await press('yes', true)).toEqual([]);
+    expect(downloads()).toHaveLength(4);
+    cleanup();
+    vi.clearAllMocks();
+    await press('nobody');
+    expect(downloads()).toHaveLength(4);
+  });
 });
 
 it('unloads a resident model before deleting its slash-separated repository', async () => {

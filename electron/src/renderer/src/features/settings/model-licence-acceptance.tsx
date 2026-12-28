@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -13,9 +13,11 @@ import { platformFamily, type PlatformFamily } from '@/components/bridge';
 import { ApiError, apiJson } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import {
+  MODEL_LICENCE_ASK_EVENT,
   MODEL_LICENCE_REQUIRED_EVENT,
   modelLicenseCategory,
   type ModelLicenceAcceptance,
+  type ModelLicenceAsk,
   type ModelLicenceDetails,
   type ModelLicenceRequirement,
 } from './model-license-contract';
@@ -302,23 +304,50 @@ export function LicenceAcceptanceFooter({
   );
 }
 
-/** App-level dialog for a `model_licence_required` error from any feature. */
+/**
+ * App-level dialog for a `model_licence_required` error from any feature, and
+ * for a feature that asks before it downloads (`askModelLicences`).
+ */
 export function ModelLicenceGate() {
   const { t } = useTranslation();
   const platform = platformFamily();
   const [models, setModels] = useState<ModelLicenceRequirement[] | null>(null);
   const [done, setDone] = useState(false);
+  /** Set while a feature waits for the answer; every way out must give one. */
+  const waiting = useRef<ModelLicenceAsk['answer'] | null>(null);
+  /** The request on screen now; an acceptance still being saved may belong to an earlier one. */
+  const shown = useRef<ModelLicenceRequirement[] | null>(null);
+  const answer = (accepted: boolean) => {
+    const waiter = waiting.current;
+    waiting.current = null;
+    waiter?.(accepted);
+    return !!waiter;
+  };
 
   useEffect(() => {
+    const show = (required: ModelLicenceRequirement[]) => {
+      answer(false);
+      shown.current = required;
+      setModels(required);
+      setDone(false);
+    };
     const onRequired = (event: Event) => {
       const detail = (event as CustomEvent<ModelLicenceRequirement[]>).detail;
-      if (Array.isArray(detail) && detail.length) {
-        setModels(detail);
-        setDone(false);
-      }
+      if (Array.isArray(detail) && detail.length) show(detail);
+    };
+    const onAsk = (event: Event) => {
+      const ask = (event as CustomEvent<ModelLicenceAsk>).detail;
+      event.preventDefault();
+      show(ask.models);
+      waiting.current = ask.answer;
     };
     window.addEventListener(MODEL_LICENCE_REQUIRED_EVENT, onRequired);
-    return () => window.removeEventListener(MODEL_LICENCE_REQUIRED_EVENT, onRequired);
+    window.addEventListener(MODEL_LICENCE_ASK_EVENT, onAsk);
+    return () => {
+      window.removeEventListener(MODEL_LICENCE_REQUIRED_EVENT, onRequired);
+      window.removeEventListener(MODEL_LICENCE_ASK_EVENT, onAsk);
+      answer(false);
+    };
   }, []);
 
   const queries = useQueries({
@@ -331,6 +360,8 @@ export function ModelLicenceGate() {
   });
 
   const close = () => {
+    answer(false);
+    shown.current = null;
     setModels(null);
     setDone(false);
   };
@@ -351,6 +382,16 @@ export function ModelLicenceGate() {
       termsLoaded: queries[index]?.isSuccess === true,
     };
   });
+
+  // The catalogue that asked may be older than an acceptance made elsewhere:
+  // with nothing left to accept there is no button, so go on without one.
+  const nothingLeft =
+    !!models &&
+    queries.every((query) => query.isSuccess && !query.isFetching) &&
+    acceptable.every((model) => !model.required || model.accepted);
+  useEffect(() => {
+    if (nothingLeft && answer(true)) close();
+  }, [nothingLeft, models]);
 
   return (
     <Dialog open={!!models} onOpenChange={(open) => !open && close()}>
@@ -397,7 +438,12 @@ export function ModelLicenceGate() {
         {models ? (
           <LicenceAcceptanceFooter
             models={acceptable}
-            onAccepted={() => setDone(true)}
+            // A feature that asked goes on by itself; otherwise say what to do next.
+            onAccepted={() => {
+              if (shown.current !== models) return;
+              if (answer(true)) close();
+              else setDone(true);
+            }}
             onClose={close}
           >
             <div className="space-y-3 px-5 pt-4 pb-2">

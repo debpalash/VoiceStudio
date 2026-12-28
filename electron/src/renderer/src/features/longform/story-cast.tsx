@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { MissingVoiceLabel } from './missing-voice-label';
+import { useContext, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FingerprintIcon, PlusIcon, TrashIcon, UsersIcon } from 'lucide-react';
 import { ChipPopover } from './story-chips';
@@ -19,6 +20,7 @@ interface Props {
 
 export function StoryCast({ draft, profiles, disabled, onChange }: Props) {
   const { t } = useTranslation();
+  const missingVoice = useContext(MissingVoiceLabel);
   const traits = useTraits();
   // Voice picks can land a moment after they are made (a gallery voice is saved
   // first), so they apply to the cast as it is then, not as it was.
@@ -38,6 +40,7 @@ export function StoryCast({ draft, profiles, disabled, onChange }: Props) {
       {draft.cast.map((character) => {
         const voiceName = character.profileId
           ? (profiles.find((p) => p.id === character.profileId)?.name ??
+            missingVoice ??
             t('modelSettings.unavailable'))
           : t('stories.defaultVoice');
         const about = traits(character);

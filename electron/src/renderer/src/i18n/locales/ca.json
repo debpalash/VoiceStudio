@@ -421,6 +421,7 @@
     "setup_outdated_system_library": "El Microsoft Visual C++ Redistributable (x64) d' aquest Windows sistema és massa antic o malmès, per tant PyTorch o una biblioteca de veu no es pot carregar. Instal· leu la versió més recent des de Microsoft, llavors premeu Torna a provar.",
     "setup_torch_dll_init_failed": "PyTorch no es va poder carregar, i la causa no està establerta. Intenteu instal· lar l' últim Microsoft Visual C++ Redistributable (x64), actualitzeu el controlador de gràfics, i premeu Reintentar. Si encara falla, useu \"Neteja i reintenta\" sota \"Més correccions\".",
     "setup_files_locked": "Un altre programa està usant els fitxers de VoiceStudio(OneDrive o una altra aplicació de sincronització, antivirus, o un dorsal VoiceStudio que encara s' està executant). Tanqueu- lo o poseu en pausa la sincronitzar, i després premeu Reintentar.",
+    "setup_certificate": "Un servidor intermediari d’empresa o un antivirus substitueix el certificat de la baixada, i aquest ordinador tampoc hi confia. Demaneu a informàtica que n’instal·li el certificat, desactiveu l’anàlisi HTTPS o feu servir una altra xarxa, i premeu «Torna-ho a provar».",
     "download_apple_silicon": "Baixa la compilació Apple Silicon",
     "proxy_bypass_help": "Surt completament VoiceStudio, estableix HTTP_PROXY/HTTPS_PROXY al teu intermediari URL i NO_PROXY a màquines excloses en un terminal, llavors engega VoiceStudio des d' aquest terminal. Tornant- ho a provar en l' aplicació actual no es poden carregar noves variables d' entorn.",
     "hint_spawn_blocked": "El vostre sistema operatiu o programari de seguretat ha refusat engegar el motor local. Afegiu la carpeta d' execució de VoiceStudioa les vostres exclusions antivirus (Windows: Windows Seguretat → Protecció contra virus i amenaces → Gestiona l' arranjament → Exclusions), assegureu- vos que no està dins d' una carpeta sincronitzada amb el núvol com OneDrive, i torneu- ho a provar.",
@@ -2681,6 +2682,7 @@
   "demo": {
     "clone_coachmark": "Aquesta és una demostració guiada - proveu el suggeriment suggerit o escriviu el vostre propi.",
     "clone_prompt": "Benvingut a bord. Fa un moment era només un clip de tres segons — ara puc dir el que vulguis, amb la teva veu o la meva.",
+    "first_sound": "Us donem la benvinguda a VoiceStudio. Escolteu una veu dissenyada, que pot dir qualsevol cosa que escriviu.",
     "hear_demo": "Escolta la demostració",
     "stop_demo": "Atura la demostració",
     "prerendered_chip": "Mostra de pre- renderització — instal· la un motor TTS per sintetitzar text nou.",

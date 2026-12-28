@@ -1,3 +1,4 @@
+import { LoadFailed } from '@/components/load-failed';
 import { CaptureSession } from './capture-session';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import { focusSidebarControl, SecondarySidebar } from '@/components/workspace-sidebar';
@@ -138,6 +139,10 @@ export function TranscriptionsPage() {
   });
   const speechToTextOff = useSpeechToTextOff();
   const fileReadiness = mode === 'accurate' ? accurateReadiness : dictationReadiness;
+  // Without an answer the buttons stay off, and only a new request can turn them on.
+  const unchecked = [fileReadiness, dictationReadiness].filter(
+    (check) => check.isError && !check.data,
+  );
   const selectedModel = useMemo(() => {
     if (mode === 'fast') return dictation.data?.model?.label;
     const modelId = engines.data?.asr.active_model;
@@ -533,10 +538,15 @@ export function TranscriptionsPage() {
                     />
                   </div>
                 )}
+                {unchecked.length > 0 && (
+                  <div className="flex justify-center border-b border-border/50 px-6 py-3">
+                    <LoadFailed retry={() => unchecked.forEach((check) => void check.refetch())} />
+                  </div>
+                )}
                 {mode === 'accurate' &&
                   !speechToTextOff &&
-                  !accurateReadiness.data?.ready &&
-                  !accurateReadiness.isPending && (
+                  accurateReadiness.data &&
+                  !accurateReadiness.data.ready && (
                     <div className="border-b border-border/50 px-6 py-3">
                       <NotReadyNotice
                         compact

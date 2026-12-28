@@ -68,6 +68,20 @@ Windows Smart App Control, WDAC or AppLocker refused to run the engine or load o
 
 Your antivirus quarantined or refused an engine file. Restore the file, add the runtime folder to its exclusions, then retry.
 
+### `CERTIFICATE_UNTRUSTED`
+
+A download was refused because its certificate is not signed by an issuer this computer knows (`invalid peer certificate: UnknownIssuer`). A company proxy, or antivirus that scans HTTPS, replaces the certificate with its own.
+
+When the setup tool does not know the issuer, runtime setup and engine installs run it once more with the certificates your computer trusts (`UV_SYSTEM_CERTS=1`) and keep using them for that run. The checks of pinned file hashes stay the same. An expired certificate or a wrong host name is not retried. If you set `UV_SYSTEM_CERTS` or `UV_NATIVE_TLS` yourself, your value is used and nothing is retried: if it is `0`, remove it first, because the computer's certificates were then never tried.
+
+This message therefore means the computer does not trust the certificate either:
+
+- Ask your IT team to install the proxy's certificate on this computer.
+- Turn off HTTPS scanning in the antivirus.
+- Or use another network.
+
+Then press **Retry**.
+
 ### `EXEC_REFUSED`
 
 The OS refused to run the engine and left no evidence of what refused it. Smart App Control in Evaluation mode only audits launches, so that setting alone leaves this failure under `EXEC_REFUSED`. Add the runtime folder to your security software's exclusions, make sure it is not in a cloud-synced folder, then retry. If it persists, send the in-app report: it records the program, its signature and any blocks Windows logged.

@@ -20,7 +20,7 @@ def seen(monkeypatch, tmp_path, ov):
     """Record every Hub-facing call made by ``OmniVoice.from_pretrained``."""
     import huggingface_hub
 
-    calls = {"model": [], "tokenizer": [], "snapshot": [], "audio": [], "extractor": []}
+    calls = {"model": [], "tokenizer": [], "tokenizer_source": [], "snapshot": [], "audio": [], "extractor": []}
     snap = tmp_path / "snap"
     (snap / "audio_tokenizer").mkdir(parents=True)
 
@@ -30,7 +30,7 @@ def seen(monkeypatch, tmp_path, ov):
     )
     monkeypatch.setattr(
         ov.AutoTokenizer, "from_pretrained",
-        lambda *a, **k: calls["tokenizer"].append(k) or object(),
+        lambda *a, **k: calls["tokenizer_source"].extend(a) or calls["tokenizer"].append(k) or object(),
     )
 
     def fake_snapshot(repo_id, *a, **k):
@@ -78,6 +78,15 @@ def test_unpinned_custom_repo_is_unchanged(seen, ov):
     assert "revision" not in seen["model"][0]
     assert "revision" not in seen["tokenizer"][0]
     assert seen["snapshot"] == [{"local_files_only": True}, {}]
+
+
+def test_a_downloaded_text_tokenizer_loads_without_asking_the_hub(seen, ov):
+    """By repo id transformers contacts the Hub on every load, so a network that
+    blocks huggingface.co delayed speech from an installed model for minutes."""
+    (seen["snap"] / "tokenizer.json").write_text("{}", encoding="utf-8")
+    ov.OmniVoice.from_pretrained("k2-fsa/OmniVoice", revision=PIN)
+    assert seen["tokenizer_source"] == [str(seen["snap"])]
+    assert seen["tokenizer"] == [{"local_files_only": True}]
 
 
 def test_fallback_audio_tokenizer_is_pinned(seen, ov):

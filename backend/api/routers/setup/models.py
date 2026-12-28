@@ -324,6 +324,17 @@ def cache_is_complete(model: dict) -> bool:
     return any(snapshot_is_complete(model, snapshot) for snapshot in dirs)
 
 
+def is_installed(model: dict) -> bool:
+    """True when this catalogue entry's download has finished.
+
+    :func:`is_cached` answers for any bytes on disk, so it is already true a
+    few seconds into a download that has gigabytes to go.
+    """
+    if shares_repo(model):
+        return package_cache_usage(model) is not None
+    return is_cached(model["repo_id"]) and cache_is_complete(model)
+
+
 def installed_snapshot_path(repo_id: str) -> "str | None":
     """Complete local snapshot directory of an installed catalogue repo, else None.
 

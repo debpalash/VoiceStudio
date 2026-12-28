@@ -417,6 +417,7 @@
     "setup_outdated_system_library": "A Windows rendszer Microsoft Visual C++ Redistributable (x64)-je túl régi vagy sérült, így PyTorch vagy egy beszédkönyvtár nem tölthető be. Telepítsd a legújabb verziót a Microsoft-ről, majd nyomd meg az Újra gombot.",
     "setup_torch_dll_init_failed": "PyTorch nem tudta betölteni, és az ok nem került megállapításra. Próbáld meg telepíteni a legújabb Microsoft Visual C++ Redistributable (x64)-et, majd frissítsd a grafikus vezérlődet, majd nyomd meg az Újra gombot. Ha továbbra is sikertelen, használja a \"További javítások\" alatt található \"Tisztítás és újrapróbálkozás\" lehetőséget.",
     "setup_files_locked": "Egy másik program használja a VoiceStudiofájljait (OneDrive vagy egy másik szinkronizálási alkalmazás, vírusirtó, vagy egy VoiceStudio háttér, amely még mindig fut) Zárja be, vagy szüneteltesse a szinkronizást, majd nyomja meg az Újra gombot.",
+    "setup_certificate": "Egy vállalati proxy vagy víruskereső lecseréli a letöltés tanúsítványát, és ez a számítógép sem bízik benne. Kérje meg az informatikát a tanúsítvány telepítésére, kapcsolja ki a HTTPS-vizsgálatot, vagy használjon másik hálózatot, majd nyomja meg az „Újra” gombot.",
     "download_apple_silicon": "Töltse le a Apple Silicon verziót",
     "proxy_bypass_help": "Lépj ki teljesen VoiceStudio, állítsd be a HTTP_PROXY/HTTPS_PROXY-at a proxy-dra URL és a NO_PROXY-t a kizárt gépekre egy terminálon, majd indítsd el a VoiceStudio-t onnan. Az aktuális alkalmazásban történő újbóli próbálkozás nem tudja betölteni az új környezeti változókat.",
     "hint_spawn_blocked": "Az operációs rendszer vagy a biztonsági szoftver nem indította el a helyi motort. Add hozzá a VoiceStudiofutásidejű mappáját a vírusvédelmi kizárásokhoz (Windows: Windows Biztonság → Vírus- és fenyegetésvédelem → Beállítások kezelése → Kizárások), győződj meg róla, hogy nem egy felhővel szinkronizált mappában van, mint például a OneDrive, majd próbáld újra.",
@@ -2661,6 +2662,7 @@
   "demo": {
     "clone_coachmark": "Ez egy vezetett bemutató – próbálja ki a javasolt promptot, vagy írjon sajátot.",
     "clone_prompt": "Egy pillanattal ezelőtt még csak egy három másodperces klip voltam, most már bármit el tudok mondani, amit csak akarsz, a te vagy az én hangommal.",
+    "first_sound": "Üdvözöljük a VoiceStudio alkalmazásban. Egy tervezett hangot hall, amely bármit ki tud mondani, amit beír.",
     "hear_demo": "Hallgassa meg a demót",
     "stop_demo": "A demó leállítása",
     "prerendered_chip": "Előre renderelt minta — telepíts egy TTS motort az új szöveg szintetizálására.",

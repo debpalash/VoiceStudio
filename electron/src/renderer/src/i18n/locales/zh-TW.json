@@ -2349,6 +2349,7 @@
     "setup_outdated_system_library": "此 Windows 系統上的 Microsoft Visual C++ 可轉散發套件 (x64) 版本過舊，導致語音程式庫在載入時當機。請從 Microsoft 安裝最新版本，然後按下重試。",
     "setup_torch_dll_init_failed": "PyTorch 無法載入，原因尚未確定。請安裝最新的 Microsoft Visual C++ 可轉散發套件 (x64)，接著更新顯示卡驅動程式，再按重試。若仍然失敗，請使用「更多修復方法」中的「清理並重試」。",
     "setup_files_locked": "另一個程式正在使用 VoiceStudio 的檔案（OneDrive 或其他同步應用程式、防毒軟體，或仍在執行的 VoiceStudio 後端）。請關閉該程式或暫停同步，然後按下重試。",
+    "setup_certificate": "公司代理伺服器或防毒軟體替換了下載的憑證，而這台電腦也不信任該憑證。請讓 IT 部門安裝其憑證、關閉 HTTPS 掃描或改用其他網路，然後按「再試一次」。",
     "download_apple_silicon": "下載 Apple Silicon 版本",
     "ready": "引擎已就緒",
     "retry": "再試一次",
@@ -2559,6 +2560,7 @@
   "demo": {
     "clone_coachmark": "這是一個引導演示 - 嘗試建議的提示或編寫您自己的提示。",
     "clone_prompt": "歡迎使用。片刻之前，我還只是一段三秒鐘的音訊；現在，無論你想說什麼，我都能用你的聲音或我的聲音說出來。",
+    "first_sound": "歡迎使用 VoiceStudio。您聽到的是一個設計出來的聲音，您輸入什麼，它就能說什麼。",
     "hear_demo": "聽演示",
     "stop_demo": "停止演示",
     "prerendered_chip": "預先渲染範例 — 安裝 TTS 引擎來合成新文字。",

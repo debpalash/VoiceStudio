@@ -46,6 +46,43 @@ def test_verdict_degrades_when_no_active_engine(monkeypatch):
     assert v["host_family"] == "cpu"
 
 
+def test_the_active_engines_verdict_probes_no_other_engine(monkeypatch):
+    """Probing imports an engine's libraries: all of them made setup's first
+    system check wait many seconds for engines nobody had chosen."""
+    from services import tts_backend as tb
+    probed = []
+
+    def engine(bid):
+        class Engine(tb.TTSBackend):
+            id = bid
+            display_name = bid
+
+            @classmethod
+            def is_available(cls):
+                probed.append(bid)
+                return True, "ready"
+
+        return Engine
+
+    read = []
+
+    class Registry(tb._LazyRegistry):
+        def __getitem__(self, bid):
+            read.append(bid)
+            return super().__getitem__(bid)
+
+    registry = Registry()
+    for bid in ("one", "two", "three"):
+        registry[bid] = engine(bid)
+    monkeypatch.setattr(tb, "_LAZY_REGISTRY", {})
+    monkeypatch.setattr(tb, "_REGISTRY", registry)
+    monkeypatch.setattr(tb, "active_backend_id", lambda: "two")
+    assert tb.active_routing()["engine"] == "two"
+    assert probed == ["two"]
+    assert set(read) == {"two"}
+    assert [row["id"] for row in tb.list_backends()] == ["one", "two", "three"]
+
+
 # ── diagnose._check_gpu_routing status mapping ──────────────────────────────
 
 @pytest.mark.parametrize("verdict,expected_status", [

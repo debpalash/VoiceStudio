@@ -1,3 +1,4 @@
+import { LoadFailed } from '@/components/load-failed';
 import { VoiceStrip } from '@/features/clone/voice-strip';
 import { ArrowLeftIcon, CheckIcon, PencilIcon, SearchIcon } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -245,8 +246,15 @@ export function VoiceSetup({ onChosen, onBack }: { onChosen: () => void; onBack:
         </div>
         <div ref={scrollRef} className="-m-1 studio-scrollbar max-h-[19rem] overflow-y-auto p-1">
           {eligibleVoices.length === 0 ? (
-            !profiles.isPending && (
-              <p className="text-sm text-muted-foreground">{t('cloneFlow.choose_hint')}</p>
+            profiles.isError && !profiles.data ? (
+              <LoadFailed
+                message={t('pronunciation.voices_error')}
+                retry={() => void profiles.refetch()}
+              />
+            ) : (
+              !profiles.isPending && (
+                <p className="text-sm text-muted-foreground">{t('cloneFlow.choose_hint')}</p>
+              )
             )
           ) : voices.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">

@@ -1,3 +1,5 @@
+import { Spinner } from '@/components/ui/spinner';
+import { LoadFailed } from '@/components/load-failed';
 import { MicPreviewButton } from './mic-preview-button';
 import { createGenerationSession } from './generation-session';
 import { useConversion, setConversion } from './conversion-state';
@@ -280,13 +282,21 @@ export function ConvertVoice() {
                   {p.name}
                 </Button>
               ))}
-            {!voices.length && (
-              <p className="text-sm text-muted-foreground">
-                {keepDelivery && profiles.data?.length
-                  ? t('convert.keep_delivery_no_voices')
-                  : t('clone.no_profiles')}
-              </p>
-            )}
+            {!voices.length &&
+              (profiles.data ? (
+                <p className="text-sm text-muted-foreground">
+                  {keepDelivery && profiles.data.length
+                    ? t('convert.keep_delivery_no_voices')
+                    : t('clone.no_profiles')}
+                </p>
+              ) : profiles.isError ? (
+                <LoadFailed
+                  message={t('pronunciation.voices_error')}
+                  retry={() => void profiles.refetch()}
+                />
+              ) : (
+                <Spinner aria-label={t('common.loading')} />
+              ))}
           </div>
         </section>
       )}
@@ -359,7 +369,10 @@ export function ConvertVoice() {
           </Button>
         </div>
       )}
-      {!singing && !ready && !(engines.isError && !engines.data) && !busy && (
+      {!singing && !engines.data && !engines.isError && !busy && (
+        <Spinner aria-label={t('common.loading')} />
+      )}
+      {!singing && !ready && engines.data && !busy && (
         <div
           role="status"
           className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"

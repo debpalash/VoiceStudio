@@ -1,7 +1,10 @@
 """Unit tests for services.segmentation — the dub-grade segmentation pipeline."""
 
+import time
+
 import pytest
 
+from services import segmentation
 from services.segmentation import (
     MIN_DUR,
     MIN_CHARS,
@@ -480,3 +483,92 @@ def test_fullwidth_letters_and_digits_are_not_unspaced_punctuation():
         assert not _UNSPACED.match(ch)
     for ch in ("\uff0c", "\uff01", "\uff1f", "\u3002", "\uff71"):
         assert _UNSPACED.match(ch)
+
+
+_ZH = "今天天气很好。我们打算去公园散步吧！你觉得怎么样？我想先吃早饭，然后再出门。路上可能会有点堵车。"
+_JA = "今日はいい天気です。公園に行きましょう。どう思いますか？朝ごはんを食べてから出かけます。道が混んでいるかもしれません。"
+
+
+@pytest.mark.parametrize("text", [_ZH, _JA])
+@pytest.mark.parametrize("shape", ["chunks", "segments"])
+def test_unspaced_sentences_split_without_word_timings(text, shape):
+    # Engines without word timings return whole sentences and no space to cut at.
+    piece = ({"timestamp": (0.0, 16.0), "text": text} if shape == "chunks"
+             else {"start": 0.0, "end": 16.0, "text": text, "words": []})
+    result = {"chunks": [{"timestamp": (0.0, 16.0), "text": text}], shape: [piece]}
+    segs = segment_transcript(result, 16.0)
+    assert len(segs) >= 2
+    assert all(s["text"][-1] in "。！？" for s in segs)
+    assert "".join(s["text"] for s in segs) == text
+    assert segs[0]["start"] == 0.0 and segs[-1]["end"] == 16.0
+
+
+@pytest.mark.parametrize("text", [
+    "他说：「走吧。」然后离开了（很快）。", "ちょっとコーヒーを、買ってきました。", "我用iPhone 15拍照。",
+    "人々のデータセンター", "나는 집에 갔다. 그리고 잤다.", "Hello, world. 3.5 km!",
+])
+def test_spreading_a_text_over_time_keeps_it_unchanged(text):
+    words = segmentation._spread_words(text, 0.0, 10.0)
+    assert segmentation._join_text(w.text for w in words) == text
+    # Small kana and closing marks never start a piece.
+    assert not any(w.text[0] in "ょゃっー々」）。、，" for w in words)
+
+
+def test_spaced_scripts_keep_one_piece_per_word():
+    for text in ("The weather is nice.", "나는 집에 갔다.", "สวัสดีครับ วันนี้"):
+        words = segmentation._spread_words(text, 0.0, 4.0)
+        assert [w.text.strip() for w in words] == text.split()
+
+
+@pytest.mark.parametrize("text", [_ZH, _JA])
+def test_a_scene_cut_splits_unspaced_text_after_a_sentence(text):
+    segs = segmentation._apply_scene_cuts([Segment(0.0, 16.0, text)], [8.0])
+    assert len(segs) == 2 and segs[0].text[-1] in "。！？"
+    assert "".join(s.text for s in segs) == text
+
+
+@pytest.mark.parametrize("word", ["好。」", "吗？", "समाप्त॥"])
+def test_sentence_ends_with_closing_brackets_and_double_danda(word):
+    assert segmentation._SENTENCE_END.search(word)
+
+
+def test_the_full_width_comma_is_a_pause():
+    assert segmentation._CLAUSE_END.search("早饭，")
+
+
+def test_phrase_spaces_survive_without_word_timings():
+    """Thai, Lao, Burmese and Khmer put a space between phrases, not words.
+    Without word timings the dub text lost those spaces and ran together."""
+    for text in ("สวัสดีครับ วันนี้อากาศดีมาก", "ສະບາຍດີ ມື້ນີ້", "မင်္ဂလာပါ ဒီနေ့", "សួស្តី ថ្ងៃនេះ"):
+        result = {"chunks": [{"text": text, "timestamp": (0.0, 4.0)}]}
+        assert " ".join(s["text"] for s in segment_transcript(result, 4.0)) == text
+    # Spaces a recognizer adds inside Chinese or Japanese are still dropped.
+    result = {"chunks": [{"text": "今日は 天気が", "timestamp": (0.0, 4.0)}]}
+    assert segment_transcript(result, 4.0)[0]["text"] == "今日は天気が"
+
+
+@pytest.mark.parametrize("text", ["他说“你好”然后走了。", "日本語“テスト”です。", "“你好。”“再见。”他说。"])
+def test_curly_quotes_beside_chinese_or_japanese_gain_no_spaces(text):
+    result = {"chunks": [{"text": text, "timestamp": (0.0, 4.0)}]}
+    assert "".join(s["text"] for s in segment_transcript(result, 4.0)) == text
+
+
+@pytest.mark.parametrize("text", ["He said “hello” and left.", "เขาพูดว่า “สวัสดี” แล้ว"])
+def test_curly_quotes_beside_other_scripts_keep_their_spaces(text):
+    result = {"chunks": [{"text": text, "timestamp": (0.0, 4.0)}]}
+    assert segment_transcript(result, 4.0)[0]["text"] == text
+
+
+def test_every_scripts_sentence_mark_ends_a_sentence():
+    # Named by code point: several look alike (Ethiopic, Burmese, Armenian).
+    marks = ".!?\u3002\uff01\uff1f\u0964\u0965\u061f\u2026\u061b\u0700\u0589\u055d\u1362\u104b\u104a"
+    assert [m for m in marks if not segmentation._SENTENCE_END.search("x" + m)] == []
+
+
+def test_a_long_run_of_marks_is_searched_in_linear_time():
+    text = "。" * 20_000 + "a"
+    start = time.perf_counter()
+    assert segmentation._SENTENCE_END.search(text) is None
+    # Quadratic matching took over ten seconds here.
+    assert time.perf_counter() - start < 2
+    assert segmentation._SENTENCE_END.search("终于。。。").start() == 2

@@ -54,8 +54,6 @@ underneath was never touched.
 """
 from __future__ import annotations
 
-import hashlib
-import http.client
 import logging
 import os
 import re
@@ -64,7 +62,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 from collections.abc import Callable
 import zipfile
 

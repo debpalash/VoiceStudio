@@ -31,7 +31,7 @@ def setup(monkeypatch):
     from services import tts_backend
 
     cached: set[str] = set()
-    monkeypatch.setattr(wizard, "is_cached", lambda repo_id: repo_id in cached)
+    monkeypatch.setattr(wizard, "is_installed", lambda model: model["repo_id"] in cached)
     monkeypatch.setattr(wizard, "_disk_free_gb", lambda path: 100.0)
 
     def choose(engine: str, cls, *, downloaded=()) -> None:

@@ -417,6 +417,7 @@
     "setup_outdated_system_library": "Selle Windows süsteemi Microsoft Visual C++ Redistributable (x64) on liiga vana või rikutud, nii et PyTorch või kõneteeki ei saa laadida. Paigalda uusim versioon Microsoftalt, seejärel vajuta Retry.",
     "setup_torch_dll_init_failed": "PyTorch ei saanud laadida ja põhjus ei ole kindlaks tehtud. Proovige installida uusim Microsoft Visual C++ Redistributable (x64), seejärel uuendage oma graafikadraiverit ja vajutage Retry. Kui see ikka ebaõnnestub, kasutage \"Puhasta ja proovi uuesti\" all \"Rohkem parandusi\".",
     "setup_files_locked": "Teine programm kasutab VoiceStudiofaile (OneDrive või mõni muu sünkroonimisrakendus, viirusetõrje või VoiceStudio taust, mis on veel töös). Sulgege see või peatage sünkroonimine, seejärel vajutage Retry.",
+    "setup_certificate": "Ettevõtte puhverserver või viirusetõrje asendab allalaadimise sertifikaadi ja ka see arvuti ei usalda seda. Paluge IT-osakonnal sertifikaat paigaldada, lülitage HTTPS-i kontroll välja või kasutage teist võrku ning vajutage „Proovi uuesti“.",
     "download_apple_silicon": "Laadige alla versioon Apple Silicon",
     "proxy_bypass_help": "Sulgege täielikult VoiceStudio, seadke HTTP_PROXY/HTTPS_PROXY oma puhverserveriks URL ja NO_PROXY terminalis väljajäetud hostideks, seejärel käivitage VoiceStudio terminalist. Praeguses rakenduses uuesti proovimine ei saa uusi keskkonnamuutujaid laadida.",
     "hint_spawn_blocked": "Teie operatsioonisüsteem või turbetarkvara keeldus kohaliku mootori käivitamisest. Lisa VoiceStudiokäivituskaustas olev kaust oma viirusetõrje väljajätmiste hulka (Windows: Windows Turvalisus → Viiruste ja ohtude kaitse → Seadete haldamine → Väljajätmised), veendu, et see ei ole pilve sünkroonimise kausta sees, nagu OneDrive, ja proovi uuesti.",
@@ -2661,6 +2662,7 @@
   "demo": {
     "clone_coachmark": "See on juhendatud demo – proovige soovitatud viipa või kirjutage oma.",
     "clone_prompt": "Hetk tagasi olin ma vaid kolmesekundiline klipp – nüüd võin öelda kõike, mida soovite, teie häälega või minu häälega.",
+    "first_sound": "Tere tulemast VoiceStudiosse. Sa kuuled kujundatud häält ja see oskab öelda kõike, mida sa kirjutad.",
     "hear_demo": "Kuula demo",
     "stop_demo": "Demo peatamine",
     "prerendered_chip": "Eelnevalt renderdunud näidis — paigalda TTS mootor uue teksti sünteesimiseks.",
