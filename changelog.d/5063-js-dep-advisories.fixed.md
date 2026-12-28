@@ -1,0 +1,1 @@
+The JavaScript dependencies are updated and pinned past their advisories, clearing all 40 findings in the dependency audit (#5063) — thanks @thuanphamsoftware!
