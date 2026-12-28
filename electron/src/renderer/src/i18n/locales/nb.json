@@ -407,7 +407,7 @@
     "setup_hint": "Programmet er installert. Sett opp den lokale kjøretiden ved å laste ned bibliotekene Python og AI (flere GB). Stemmemodeller lastes ned separat når du velger dem.",
     "setup_smart_app_control": "Windows Smart App Control er på og kan blokkere den lokale motoren etter at den er lastet ned. Den har ingen per-app unntak. Du kan slå den av i Windows Sikkerhet → App & nettleserkontroll, koble til en motor på en annen datamaskin, kjøre motoren i WSL eller Docker, eller installere uansett.",
     "installing": "Installerer…",
-    "setup_space": "Gratis minst {{gib}} GiB på appens stasjon, og prøv deretter på nytt.",
+    "setup_space": "Frigjør minst {{gib}} GB på appens stasjon, og prøv igjen.",
     "repair_failed": "Automatisk reparasjon av Python miljøet ble ikke fullført. Sjekk motorloggen, og trykk deretter Prøv på nytt.",
     "setup_access": "Tillat skrivetilgang til appens datamappe, og prøv deretter på nytt.",
     "setup_install_stuck": "Den gamle nedlastingen stoppet ikke. Start på nytt VoiceStudio, og prøv igjen.",
@@ -2533,7 +2533,7 @@
     "all_size": "Alle ~{{size}} GB",
     "download_all_remaining_title": "Last ned alle gjenværende anbefalte modeller",
     "reco_disk_free": "{{free}} GB ledig på modelldisken",
-    "reco_low_disk": "Ikke nok plass for hele pakken: den laster ned ~{{need}} GB og holder {{headroom}} GB gratis etterpå ({{total}} GB totalt), men bare {{free}} GB er gratis. Installer bare de nødvendige modellene, eller frigjør plass først.",
+    "reco_low_disk": "Ikke nok plass for hele pakken: den laster ned ~{{need}} GB og holder {{headroom}} GB ledig etterpå ({{total}} GB totalt), men bare {{free}} GB er ledig. Installer bare de nødvendige modellene, eller frigjør plass først.",
     "pack_low_disk": "Ikke nok plass for denne pakken: den laster ned ~{{need}} GB og holder {{headroom}} GB fritt etterpå ({{total}} GB totalt), men bare {{free}} GB er fritt. Frigjør plass eller flytt modellmappen til en større stasjon først.",
     "req_tag": "arv",
     "reco_install_one": "Installer {{label}}"
@@ -2692,7 +2692,7 @@
     "aria_replay": "Replay {{label}} gjennom transkripsjon"
   },
   "setup": {
-    "drive_space": "{{free}} GiB gratis · {{needed}} GiB nødvendig",
+    "drive_space": "{{free}} GB ledig · {{needed}} GB nødvendig",
     "usage_stats": "Anonym bruksstatistikk",
     "welcome_title": "Velkommen til VoiceStudio",
     "welcome_runtime": "Klon stemmer, dubb videoer og dikter, alt på din egen datamaskin. Start med én nedlasting, og velg deretter en stemme.",
@@ -2833,7 +2833,7 @@
     "change": "Endre …",
     "reset_default": "Tilbakestill til standard",
     "region_label": "Nedlastingsområde",
-    "free_space": "{{free}} GiB ledig på denne stasjonen; minst {{needed}} GiB nødvendig for kjøretid"
+    "free_space": "{{free}} GB ledig på denne stasjonen; minst {{needed}} GB nødvendig for kjøretid"
   },
   "asr_missing": {
     "off": "Tale til tekst er slått av.",
@@ -4284,7 +4284,7 @@
       "licence_confirm": "Jeg har de rettighetene denne lisensen krever for min bruk.",
       "licensor_notice": "VoiceStudio er ikke modelllisensgiver og kan ikke gi rettigheter. Les gjennom den erklærte lisensen og restriksjonene før du godtar. Godtakelse gjelder bare for disse eksakte vilkårene.",
       "terms_fingerprint": "Vilkår fingeravtrykk: {{fingerprint}}",
-      "licence_storage": "Modelllisensposter kunne ikke leses eller lagres. Gratis lagring og prøv igjen. Modeller forblir blokkert.",
+      "licence_storage": "Modelllisensposter kunne ikke leses eller lagres. Frigjør lagringsplass og prøv igjen. Modeller forblir blokkert.",
       "licence_required": "Godta lisensen i Modeller først.",
       "ram_required": "{{ram}} GB RAM anbefales. Denne modellen kan kjøre sakte eller lukke programmet på denne enheten. Du kan prøve det likevel.",
       "wifi_required": "Koble til Wi-Fi, eller tillat mobildata i Modeller.",

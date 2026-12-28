@@ -2356,7 +2356,7 @@
     "setup_hint": "O aplicativo está instalado. Configure agora o ambiente de execução local: baixe o Python e as bibliotecas de IA (vários GB). Os modelos de voz são baixados separadamente quando você os escolhe.",
     "setup_smart_app_control": "O Controle Inteligente de Aplicativos do Windows está ativado e pode bloquear o mecanismo local após o download. Ele não tem exceções por aplicativo. Você pode desativá-lo em Segurança do Windows → Controle de aplicativos e do navegador, conectar-se a um mecanismo em outro computador, executar o mecanismo no WSL ou Docker, ou instalar mesmo assim.",
     "installing": "Instalando…",
-    "setup_space": "Liberte pelo menos {{gib}} GiB na unidade da aplicação e tente novamente.",
+    "setup_space": "Liberte pelo menos {{gib}} GB na unidade da aplicação e tente novamente.",
     "repair_failed": "O reparo automático do ambiente Python não terminou. Veja o registro do motor e clique em Tentar novamente.",
     "setup_access": "Permita a escrita na pasta de dados da aplicação e tente novamente.",
     "setup_install_stuck": "Não foi possível parar o download anterior. Reinicie o VoiceStudio e tente novamente.",
@@ -2610,7 +2610,7 @@
     "aria_replay": "Reproduzir {{label}} através do transcritor"
   },
   "setup": {
-    "drive_space": "{{free}} GiB livres · {{needed}} GiB necessários",
+    "drive_space": "{{free}} GB livres · {{needed}} GB necessários",
     "usage_stats": "Estatísticas de uso anônimas",
     "welcome_title": "Boas-vindas ao VoiceStudio",
     "welcome_runtime": "Clone vozes, duble vídeos e dite, tudo no seu próprio computador. Comece com um download e depois escolha uma voz.",
@@ -2751,7 +2751,7 @@
     "change": "Alterar…",
     "reset_default": "Redefinir para o padrão",
     "region_label": "Região de download",
-    "free_space": "{{free}} GiB livres nesta unidade; o ambiente de execução precisa de pelo menos {{needed}} GiB"
+    "free_space": "{{free}} GB livres nesta unidade; o ambiente de execução precisa de pelo menos {{needed}} GB"
   },
   "asr_missing": {
     "off": "A conversão de fala para texto está desativada.",

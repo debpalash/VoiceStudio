@@ -2339,7 +2339,7 @@
     "setup_hint": "Die App ist installiert. Richten Sie nun die lokale Laufzeitumgebung ein: Python und KI-Bibliotheken werden heruntergeladen (mehrere GB). Sprachmodelle werden separat heruntergeladen, wenn Sie sie auswählen.",
     "setup_smart_app_control": "Windows Smart App Control ist aktiv und blockiert die lokale Engine möglicherweise nach dem Download. Es gibt keine Ausnahmen pro App. Sie können es unter Windows-Sicherheit → App- und Browsersteuerung ausschalten, eine Engine auf einem anderen Computer verbinden, die Engine in WSL oder Docker ausführen oder trotzdem installieren.",
     "installing": "Abhängigkeiten…",
-    "setup_space": "Gib mindestens {{gib}} GiB auf dem Laufwerk der App frei und versuche es erneut.",
+    "setup_space": "Gib mindestens {{gib}} GB auf dem Laufwerk der App frei und versuche es erneut.",
     "repair_failed": "Die automatische Reparatur der Python-Umgebung wurde nicht abgeschlossen. Prüfe das Engine-Protokoll und klicke dann auf Erneut versuchen.",
     "setup_access": "Erlaube Schreibzugriff auf den Datenordner der App und versuche es erneut.",
     "setup_install_stuck": "Der vorherige Download ließ sich nicht stoppen. Starte VoiceStudio neu und versuche es dann erneut.",
@@ -2590,7 +2590,7 @@
     "aria_replay": "Wiederholen Sie {{label}} durch den Transkriptor"
   },
   "setup": {
-    "drive_space": "{{free}} GiB frei · {{needed}} GiB benötigt",
+    "drive_space": "{{free}} GB frei · {{needed}} GB benötigt",
     "usage_stats": "Anonyme Nutzungsstatistik",
     "welcome_title": "Willkommen bei VoiceStudio",
     "welcome_runtime": "Stimmen klonen, Videos synchronisieren und diktieren, alles auf deinem eigenen Computer. Starte mit einem Download und wähle dann eine Stimme.",
@@ -2731,7 +2731,7 @@
     "change": "Ändern…",
     "reset_default": "Auf Standard zurücksetzen",
     "region_label": "Download-Region",
-    "free_space": "{{free}} GiB auf diesem Laufwerk frei; mindestens {{needed}} GiB für die Laufzeitumgebung erforderlich"
+    "free_space": "{{free}} GB auf diesem Laufwerk frei; mindestens {{needed}} GB für die Laufzeitumgebung erforderlich"
   },
   "asr_missing": {
     "off": "Sprache in Text ist ausgeschaltet.",

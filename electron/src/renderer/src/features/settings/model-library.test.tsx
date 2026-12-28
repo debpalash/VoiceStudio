@@ -503,7 +503,7 @@ it('surfaces an interrupted cache as repairable and removable', async () => {
   );
 
   await screen.findByText('modelMaintenance.incomplete');
-  expect(screen.getByText('512.0 MB')).toBeInTheDocument();
+  expect(screen.getByText('512.0 MB / 2.00 GB')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'modelMaintenance.repair' }));
   await waitFor(() => expect(mock.api).toHaveBeenCalledWith('/models/install', expect.anything()));
   expect(screen.getByRole('button', { name: 'modelMaintenance.delete' })).toBeInTheDocument();

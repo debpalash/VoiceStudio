@@ -415,7 +415,7 @@
     "setup_hint": "Aplikace je nainstalována. Dále nastavte lokální runtime: stáhněte Python a AI knihovny (několik GB). Hlasové modely jsou staženy samostatně, když je vyberete.",
     "setup_smart_app_control": "Windows Funkce Smart App Control je zapnutá a může blokovat místní engine po stažení. Nemá žádné výjimky pro jednotlivé aplikace. Můžete ho vypnout v Windows Zabezpečení → Ovládání aplikací a prohlížečů, připojit se k jádru na jiném počítači, spustit jádro v WSL nebo Docker, nebo jej nainstalovat stejně.",
     "installing": "Instalace…",
-    "setup_space": "Uvolněte alespoň {{gib}} GiB na jednotce aplikace a zkuste to znovu.",
+    "setup_space": "Uvolněte alespoň {{gib}} GB na jednotce aplikace a zkuste to znovu.",
     "repair_failed": "Automatická oprava prostředí Python nebyla dokončena, zkontrolujte protokol motoru a stiskněte tlačítko Znovu.",
     "setup_access": "Povolte přístup k zápisu do datové složky aplikace a zkuste to znovu.",
     "setup_install_stuck": "Staré stahování se nezastavilo. Restartujte VoiceStudioa zkuste to znovu.",
@@ -2732,7 +2732,7 @@
     "aria_replay": "Přehrát {{label}} přes přepisovač"
   },
   "setup": {
-    "drive_space": "{{free}} GiB volný · {{needed}} GiB potřeba",
+    "drive_space": "Volné {{free}} GB · potřeba {{needed}} GB",
     "usage_stats": "Anonymní statistiky používání",
     "welcome_title": "Vítejte na VoiceStudio",
     "welcome_runtime": "Klonujte hlasy, dabujte videa a diktujte, vše na vlastním počítači. Začněte jedním stažením a pak si vyberte hlas.",
@@ -2873,7 +2873,7 @@
     "change": "Změnit…",
     "reset_default": "Obnovit na výchozí nastavení",
     "region_label": "Stáhnout region",
-    "free_space": "{{free}} GiB volné místo na tomto disku; alespoň {{needed}} GiB potřebné pro runtime"
+    "free_space": "{{free}} GB volné místo na tomto disku; alespoň {{needed}} GB potřebné pro runtime"
   },
   "asr_missing": {
     "off": "Převod řeči na text je vypnutý.",

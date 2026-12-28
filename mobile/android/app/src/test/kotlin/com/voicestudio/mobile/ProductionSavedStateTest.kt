@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.SemanticsMatcher
@@ -64,7 +63,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34],application=Application::class)
 class ProductionSavedStateTest {
-    @get:Rule val compose=createComposeRule()
+    @get:Rule val compose=phoneComposeRule()
     @get:Rule val temporary=TemporaryFolder()
 
     private fun fixture(kind: String)=ProductionProject(

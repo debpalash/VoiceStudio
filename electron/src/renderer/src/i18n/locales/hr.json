@@ -411,7 +411,7 @@
     "setup_hint": "Aplikacija je instalirana. Sljedeće što trebate učiniti je postaviti lokalno runtime: preuzmite Python i AI biblioteke (nekoliko GB). Modeli glasa se preuzimaju odvojeno kada ih odaberete.",
     "setup_smart_app_control": "Windows Uključena je kontrola pametnih aplikacija i može blokirati lokalni motor nakon preuzimanja. Nema iznimke po aplikaciji. Možete ga isključiti u Windows Sigurnost → Kontrola aplikacija i preglednika, povezati se s motorom na drugom računalu, pokrenuti motor u WSL ili Docker, ili instalirati svejedno.",
     "installing": "Instaliram…",
-    "setup_space": "Besplatno najmanje {{gib}} GiB na pogonu aplikacije, a zatim pokušajte ponovno.",
+    "setup_space": "Oslobodite najmanje {{gib}} GB na pogonu aplikacije, a zatim pokušajte ponovno.",
     "repair_failed": "Automatsko popravljanje Python okruženja nije završeno. Provjerite dnevnik motora, a zatim pritisnite Ponovno pokušajte.",
     "setup_access": "Dopustite pristup zapisivanju u podatkovnu mapu aplikacije, a zatim pokušajte ponovno.",
     "setup_install_stuck": "Staro preuzimanje nije prestalo. Ponovno pokrenite VoiceStudio, a zatim pokušajte ponovno.",
@@ -2549,8 +2549,8 @@
     "all_size": "Sve ~{{size}} GB",
     "download_all_remaining_title": "Preuzmite sve preostale preporučene modele",
     "reco_disk_free": "{{free}} GB slobodan na modelu diskova",
-    "reco_low_disk": "Nema dovoljno prostora za cijeli paket: preuzima ~{{need}} GB i nakon toga zadržava {{headroom}} GB besplatno ({{total}} GB ukupno), ali samo {{free}} GB je besplatno. Instalirajte samo potrebne modele ili prvo oslobodite prostor.",
-    "pack_low_disk": "Nema dovoljno prostora za ovaj paket: preuzima ~{{need}} GB i nakon toga zadržava {{headroom}} GB besplatno ({{total}} GB ukupno), ali samo {{free}} GB je besplatno. Oslobodite prostor ili prvo premjestite mapu modela na veći pogon.",
+    "reco_low_disk": "Nema dovoljno prostora za cijeli paket: preuzima ~{{need}} GB i nakon toga ostavlja {{headroom}} GB slobodno ({{total}} GB ukupno), ali samo {{free}} GB je slobodno. Instalirajte samo potrebne modele ili prvo oslobodite prostor.",
+    "pack_low_disk": "Nema dovoljno prostora za ovaj paket: preuzima ~{{need}} GB i nakon toga ostavlja {{headroom}} GB slobodno ({{total}} GB ukupno), ali samo {{free}} GB je slobodno. Oslobodite prostor ili prvo premjestite mapu modela na veći pogon.",
     "req_tag": "obvezno",
     "reco_install_one": "Ugradnja {{label}}",
     "started_downloading_few": "Pokrenuto je preuzimanje za {{count}} modela"
@@ -2712,7 +2712,7 @@
     "aria_replay": "Ponovite {{label}} putem transkriptora"
   },
   "setup": {
-    "drive_space": "{{free}} GiB besplatno · {{needed}} GiB potrebno",
+    "drive_space": "{{free}} GB slobodno · potrebno {{needed}} GB",
     "usage_stats": "Anonimne statistike upotrebe",
     "welcome_title": "Dobro došli u VoiceStudio",
     "welcome_runtime": "Klonirajte glasove, sinkronizirajte videozapise i diktirajte, sve na vlastitom računalu. Počnite jednim preuzimanjem, a zatim odaberite glas.",
@@ -2853,7 +2853,7 @@
     "change": "Promijeni…",
     "reset_default": "Vrati zadano",
     "region_label": "Regija za preuzimanje",
-    "free_space": "{{free}} GiB slobodno na ovom pogonu; barem {{needed}} GiB potrebno za vrijeme izvođenja"
+    "free_space": "{{free}} GB slobodno na ovom pogonu; barem {{needed}} GB potrebno za vrijeme izvođenja"
   },
   "asr_missing": {
     "off": "Pretvaranje govora u tekst je isključeno.",
@@ -4309,7 +4309,7 @@
       "licence_confirm": "Imam prava koja ova licenca zahtijeva za moju uporabu.",
       "licensor_notice": "VoiceStudio nije davatelj licence modela i ne može dodijeliti prava. Prije prihvaćanja pregledajte izjavu o licenci i ograničenjima, prihvaćanje se odnosi samo na ove točne uvjete.",
       "terms_fingerprint": "Pojmovi otisak prsta: {{fingerprint}}",
-      "licence_storage": "Zapisi o licenci modela nisu mogli biti pročitani ili spremljeni. Besplatno pohranite i pokušajte ponovno; modeli ostaju blokirani.",
+      "licence_storage": "Zapisi o licenci modela nisu mogli biti pročitani ili spremljeni. Oslobodite prostor i pokušajte ponovno; modeli ostaju blokirani.",
       "licence_required": "Prvo prihvatite licencu u Modelima.",
       "ram_required": "{{ram}} GB RAM Preporučuje se. Ovaj model može raditi sporo ili zatvoriti aplikaciju na ovom uređaju. Svejedno možete pokušati.",
       "wifi_required": "Povežite se s Wi-Fiili omogućite mobilne podatke u Modeli.",

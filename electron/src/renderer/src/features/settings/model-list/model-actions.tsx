@@ -19,11 +19,13 @@ import { InstallControl, type WeightDownload } from './install-control';
 import type { JobInfo } from './model-job';
 
 export function ModelSize({ model }: { model: CatalogueModel }) {
+  const sizes = [
+    model.incomplete && model.size_on_disk_bytes ? fmtBytes(model.size_on_disk_bytes) : '',
+    model.size_gb ? fmtGb(model.size_gb) : '',
+  ].filter(Boolean);
   return (
     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-      {model.incomplete && model.size_on_disk_bytes
-        ? fmtBytes(model.size_on_disk_bytes)
-        : fmtGb(model.size_gb)}
+      {sizes.join(' / ') || fmtGb(model.size_gb)}
     </span>
   );
 }

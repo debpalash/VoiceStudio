@@ -411,7 +411,7 @@
     "setup_hint": "L' aplicació està instal· lada. A continuació, configureu l' execució local: descarregueu les biblioteques Python i AI (diverses GB). Els models de veu es descarreguen per separat quan els seleccioneu.",
     "setup_smart_app_control": "Windows Smart App Control està activat i pot bloquejar el motor local després de descarregar-lo. No té excepcions per a cada aplicació. Podeu desactivar- lo en Windows Seguretat → Control d' aplicacions i navegadors, connectar- vos a un motor en un altre ordinador, executar el motor en WSL o Docker, o instal· lar- lo igualment.",
     "installing": "S' està instal· lant…",
-    "setup_space": "Deixeu lliure almenys {{gib}} GiB en la unitat de l'aplicació, i torneu-ho a provar.",
+    "setup_space": "Deixeu lliure almenys {{gib}} GB en la unitat de l'aplicació, i torneu-ho a provar.",
     "repair_failed": "La reparació automàtica de l' entorn Python no ha finalitzat. Comproveu la bitàcola del motor, i premeu Reintentar.",
     "setup_access": "Permeteu l' accés d' escriptura a la carpeta de dades de l' aplicació i torneu- ho a provar.",
     "setup_install_stuck": "La baixada antiga no s' ha aturat. Reinicieu VoiceStudio, i torneu- ho a provar.",
@@ -2712,7 +2712,7 @@
     "aria_replay": "Reprodueix {{label}} a través del transcriptor"
   },
   "setup": {
-    "drive_space": "{{free}} GiB lliure · {{needed}} GiB necessari",
+    "drive_space": "{{free}} GB lliure · {{needed}} GB necessari",
     "usage_stats": "Estadístiques d’ús anònimes",
     "welcome_title": "Benvingut a VoiceStudio",
     "welcome_runtime": "Clona veus, dobla vídeos i dicta, tot al teu ordinador. Comença amb una descàrrega i després tria una veu.",
@@ -2853,7 +2853,7 @@
     "change": "Canvia…",
     "reset_default": "Reinicialitza a l' omissió",
     "region_label": "Regió de baixada",
-    "free_space": "{{free}} GiB lliure en aquesta unitat; almenys {{needed}} GiB necessari per a l' execució"
+    "free_space": "{{free}} GB lliure en aquesta unitat; almenys {{needed}} GB necessari per a l' execució"
   },
   "asr_missing": {
     "off": "La conversió de veu a text està desactivada.",

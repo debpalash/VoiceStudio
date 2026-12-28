@@ -2339,7 +2339,7 @@
     "setup_hint": "Ứng dụng đã được cài đặt. Tiếp theo, hãy thiết lập môi trường chạy cục bộ: tải Python và các thư viện AI (vài GB). Các mô hình giọng nói được tải riêng khi bạn chọn chúng.",
     "setup_smart_app_control": "Smart App Control của Windows đang bật và có thể chặn công cụ cục bộ sau khi tải xuống. Tính năng này không có ngoại lệ theo ứng dụng. Bạn có thể tắt trong Bảo mật Windows → Kiểm soát ứng dụng và trình duyệt, kết nối với công cụ trên máy khác, chạy công cụ trong WSL hoặc Docker, hoặc vẫn cài đặt.",
     "installing": "Đang…",
-    "setup_space": "Giải phóng ít nhất {{gib}} GiB trên ổ đĩa của ứng dụng rồi thử lại.",
+    "setup_space": "Giải phóng ít nhất {{gib}} GB trên ổ đĩa của ứng dụng rồi thử lại.",
     "repair_failed": "Tự động sửa môi trường Python chưa hoàn tất. Hãy kiểm tra nhật ký công cụ rồi nhấn Thử lại.",
     "setup_access": "Cho phép ghi vào thư mục dữ liệu của ứng dụng rồi thử lại.",
     "setup_install_stuck": "Không thể dừng lượt tải trước. Hãy khởi động lại VoiceStudio rồi thử lại.",
@@ -2590,7 +2590,7 @@
     "aria_replay": "Phát lại {{label}} thông qua người ghi âm"
   },
   "setup": {
-    "drive_space": "Trống {{free}} GiB · cần {{needed}} GiB",
+    "drive_space": "Trống {{free}} GB · cần {{needed}} GB",
     "usage_stats": "Thống kê sử dụng ẩn danh",
     "welcome_title": "Chào mừng bạn đến với VoiceStudio",
     "welcome_runtime": "Nhân bản giọng nói, lồng tiếng video và đọc chính tả, tất cả trên máy tính của bạn. Bắt đầu với một lần tải xuống, rồi chọn giọng nói.",
@@ -2731,7 +2731,7 @@
     "change": "Thay đổi…",
     "reset_default": "Đặt lại về mặc định",
     "region_label": "Khu vực tải xuống",
-    "free_space": "Ổ đĩa này còn trống {{free}} GiB; môi trường chạy cần ít nhất {{needed}} GiB"
+    "free_space": "Ổ đĩa này còn trống {{free}} GB; môi trường chạy cần ít nhất {{needed}} GB"
   },
   "asr_missing": {
     "off": "Giọng nói thành văn bản đang tắt.",

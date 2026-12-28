@@ -2339,7 +2339,7 @@
     "setup_hint": "Appen är installerad. Konfigurera nu den lokala körmiljön: ladda ner Python och AI-bibliotek (flera GB). Röstmodeller laddas ner separat när du väljer dem.",
     "setup_smart_app_control": "Smart App Control i Windows är på och kan blockera den lokala motorn efter hämtningen. Det finns inga undantag per app. Du kan stänga av det i Windows-säkerhet → Appar och webbläsarkontroll, ansluta till en motor på en annan dator, köra motorn i WSL eller Docker eller installera ändå.",
     "installing": "Installerar…",
-    "setup_space": "Frigör minst {{gib}} GiB på appens disk och försök igen.",
+    "setup_space": "Frigör minst {{gib}} GB på appens disk och försök igen.",
     "repair_failed": "Den automatiska reparationen av Python-miljön blev inte klar. Kontrollera motorloggen och tryck på Försök igen.",
     "setup_access": "Tillåt skrivåtkomst till appens datamapp och försök igen.",
     "setup_install_stuck": "Den tidigare nedladdningen gick inte att stoppa. Starta om VoiceStudio och försök igen.",
@@ -2590,7 +2590,7 @@
     "aria_replay": "Spela om {{label}} genom transcriber"
   },
   "setup": {
-    "drive_space": "{{free}} GiB ledigt · {{needed}} GiB krävs",
+    "drive_space": "{{free}} GB ledigt · {{needed}} GB krävs",
     "usage_stats": "Anonym användningsstatistik",
     "welcome_title": "Välkommen till VoiceStudio",
     "welcome_runtime": "Klona röster, dubba videor och diktera, allt på din egen dator. Börja med en nedladdning och välj sedan en röst.",
@@ -2731,7 +2731,7 @@
     "change": "Ändra…",
     "reset_default": "Återställ till standard",
     "region_label": "Nedladdningsregion",
-    "free_space": "{{free}} GiB ledigt på den här enheten; körmiljön behöver minst {{needed}} GiB"
+    "free_space": "{{free}} GB ledigt på den här enheten; körmiljön behöver minst {{needed}} GB"
   },
   "asr_missing": {
     "off": "Tal till text är avstängt.",

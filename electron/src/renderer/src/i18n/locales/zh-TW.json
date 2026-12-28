@@ -2339,7 +2339,7 @@
     "setup_hint": "應用程式已安裝。接下來設定本機執行環境：下載 Python 和 AI 程式庫（數 GB）。語音模型會在您選擇時另外下載。",
     "setup_smart_app_control": "Windows 智慧型應用程式控制已開啟,可能會在下載後封鎖本機引擎。它不支援依應用程式設定例外。你可以在 Windows 安全性 → 應用程式與瀏覽器控制中關閉它,連線到另一台電腦上的引擎,在 WSL 或 Docker 中執行引擎,或者繼續安裝。",
     "installing": "正在安裝依賴項…",
-    "setup_space": "請在應用程式所在磁碟上釋出至少 {{gib}} GiB 空間，然後重試。",
+    "setup_space": "請在應用程式所在磁碟上釋出至少 {{gib}} GB 空間，然後重試。",
     "repair_failed": "Python 環境的自動修復未完成。請查看引擎記錄，然後按一下重試。",
     "setup_access": "請允許寫入應用程式資料夾，然後重試。",
     "setup_install_stuck": "無法停止先前的下載。請重新啟動 VoiceStudio 後再試一次。",
@@ -2590,7 +2590,7 @@
     "aria_replay": "透過轉錄器重播 {{label}}"
   },
   "setup": {
-    "drive_space": "可用 {{free}} GiB · 需要 {{needed}} GiB",
+    "drive_space": "可用 {{free}} GB · 需要 {{needed}} GB",
     "usage_stats": "匿名使用統計",
     "welcome_title": "歡迎使用 VoiceStudio",
     "welcome_runtime": "複製聲音、為影片配音、語音輸入，全部在你自己的電腦上完成。先下載一次，然後選擇聲音。",
@@ -2731,7 +2731,7 @@
     "change": "變更…",
     "reset_default": "重設為預設值",
     "region_label": "下載區域",
-    "free_space": "此磁碟可用空間 {{free}} GiB；執行環境至少需要 {{needed}} GiB"
+    "free_space": "此磁碟可用空間 {{free}} GB；執行環境至少需要 {{needed}} GB"
   },
   "asr_missing": {
     "off": "語音轉文字已關閉。",

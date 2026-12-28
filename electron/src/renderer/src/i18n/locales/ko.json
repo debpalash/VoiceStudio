@@ -2339,7 +2339,7 @@
     "setup_hint": "앱이 설치되었습니다. 다음으로 로컬 실행 환경을 설정하고 Python 및 AI 라이브러리(수 GB)를 다운로드하세요. 음성 모델은 선택할 때 별도로 다운로드됩니다.",
     "setup_smart_app_control": "Windows 스마트 앱 컨트롤이 켜져 있어 다운로드 후 로컬 엔진을 차단할 수 있습니다. 앱별 예외는 없습니다. Windows 보안 → 앱 및 브라우저 컨트롤에서 끄거나, 다른 컴퓨터의 엔진에 연결하거나, WSL 또는 Docker에서 엔진을 실행하거나, 그대로 설치할 수 있습니다.",
     "installing": "종속성…",
-    "setup_space": "앱 드라이브에 최소 {{gib}} GiB의 여유 공간을 확보한 후 다시 시도하세요.",
+    "setup_space": "앱 드라이브에 최소 {{gib}} GB의 여유 공간을 확보한 후 다시 시도하세요.",
     "repair_failed": "Python 환경 자동 복구가 완료되지 않았습니다. 엔진 로그를 확인한 뒤 다시 시도를 누르세요.",
     "setup_access": "앱 데이터 폴더에 쓰기 권한을 허용한 후 다시 시도하세요.",
     "setup_install_stuck": "이전 다운로드를 중지할 수 없습니다. VoiceStudio를 다시 시작한 후 다시 시도하세요.",
@@ -2590,7 +2590,7 @@
     "dictation_transcribing": "전사 중…"
   },
   "setup": {
-    "drive_space": "여유 공간 {{free}} GiB · 필요 공간 {{needed}} GiB",
+    "drive_space": "여유 공간 {{free}} GB · 필요 공간 {{needed}} GB",
     "usage_stats": "익명 사용 통계",
     "welcome_title": "VoiceStudio에 오신 것을 환영합니다",
     "welcome_runtime": "음성 복제, 동영상 더빙, 받아쓰기를 모두 내 컴퓨터에서 하세요. 한 번 다운로드한 다음 음성을 선택하세요.",
@@ -2730,7 +2730,7 @@
     "change": "변경…",
     "reset_default": "기본값으로 재설정",
     "region_label": "다운로드 지역",
-    "free_space": "이 드라이브의 여유 공간: {{free}} GiB. 실행 환경에 최소 {{needed}} GiB가 필요합니다",
+    "free_space": "이 드라이브의 여유 공간: {{free}} GB. 실행 환경에 최소 {{needed}} GB가 필요합니다",
     "storage_temp": "임시 파일"
   },
   "asr_missing": {

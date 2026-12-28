@@ -146,7 +146,7 @@ it('shows the disk shortfall and storage action without exposing paths', async (
   });
   renderInstall({ repairOnly: false });
   const alert = await screen.findByRole('alert');
-  expect(alert.textContent).toContain('5.1 GiB');
+  expect(alert.textContent).toContain('5.1 GB');
   expect(alert.textContent).toContain('failureAction.storage');
   expect(alert.textContent).not.toContain('/private/path');
   expect(screen.getByRole('button', { name: 'common.retry' })).toBeTruthy();

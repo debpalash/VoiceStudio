@@ -411,7 +411,7 @@
     "setup_hint": "Aplicația este instalată. Configurați runtime-ul local: descărcați Python și AI bibliotecile (mai multe GB). Modelele de voce sunt descărcate separat atunci când le alegeți.",
     "setup_smart_app_control": "Windows Smart App Control este activat şi poate bloca motorul local după descărcare. Nu are excepții per-app. Puteți să-l dezactivați în Windows Securitate → Controlul aplicațiilor și browserelor, să vă conectați la un motor pe alt calculator, să rulați motorul în WSL sau Docker, sau să instalați oricum.",
     "installing": "Se instalează…",
-    "setup_space": "Liber cel puțin {{gib}} GiB pe unitatea aplicației, apoi încercați din nou.",
+    "setup_space": "Eliberați cel puțin {{gib}} GB pe unitatea aplicației, apoi încercați din nou.",
     "repair_failed": "Repararea automată a mediului Python nu a fost finalizată. Verificaţi jurnalul motorului, apoi apăsaţi Reîncercare.",
     "setup_access": "Permite accesul de scriere la dosarul de date al aplicației, apoi încearcă din nou.",
     "setup_install_stuck": "Descărcarea veche nu se opreşte. Reporniţi VoiceStudio, apoi încercaţi din nou.",
@@ -2712,7 +2712,7 @@
     "aria_replay": "Reluarea {{label}} prin transcriere"
   },
   "setup": {
-    "drive_space": "{{free}} GiB gratuit · {{needed}} GiB necesar",
+    "drive_space": "{{free}} GB liberi · {{needed}} GB necesari",
     "usage_stats": "Statistici anonime de utilizare",
     "welcome_title": "Bine ati venit la VoiceStudio",
     "welcome_runtime": "Clonează voci, dublează videoclipuri și dictează, totul pe propriul computer. Începe cu o descărcare, apoi alege o voce.",
@@ -2853,7 +2853,7 @@
     "change": "Schimbă…",
     "reset_default": "Resetare la valoarea implicită",
     "region_label": "Regiunea de descărcare",
-    "free_space": "{{free}} GiB liber pe această unitate; cel puțin {{needed}} GiB necesar pentru timpul de execuție"
+    "free_space": "{{free}} GB liber pe această unitate; cel puțin {{needed}} GB necesar pentru timpul de execuție"
   },
   "asr_missing": {
     "off": "Conversia vorbirii în text este dezactivată.",
@@ -4309,7 +4309,7 @@
       "licence_confirm": "Am drepturile pe care această licență le cere pentru utilizarea mea.",
       "licensor_notice": "VoiceStudio nu este licenţiatorul model şi nu poate acorda drepturi. Consultaţi licenţa şi restricţiile declarate înainte de a accepta, acceptarea se aplică doar acestor termeni exacti.",
       "terms_fingerprint": "Termenii amprentei digitale: {{fingerprint}}",
-      "licence_storage": "Înregistrările de licență ale modelelor nu au putut fi citite sau salvate. Stocare gratuită și încercați din nou; modelele rămân blocate.",
+      "licence_storage": "Înregistrările de licență ale modelelor nu au putut fi citite sau salvate. Eliberați spațiu și încercați din nou; modelele rămân blocate.",
       "licence_required": "Acceptați mai întâi licența în Modele.",
       "ram_required": "{{ram}} GB RAM Recomandat. Acest model poate rula lent sau poate închide aplicația pe acest dispozitiv. Puteți încerca oricum.",
       "wifi_required": "Conectaţi-vă la Wi-Fisau permiteţi datele mobile în Modele.",

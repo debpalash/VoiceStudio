@@ -24,6 +24,7 @@ import { pypiFilesHost } from './pypi-mirror';
 import { SetupLog, scrubSetupText } from './setup-log';
 import { checkSetupConnection, setupProbeUrl } from './setup-connection-check';
 import { downloadProxyEnv } from './proxy-env';
+import { refreshSystemProxy } from './system-proxy';
 import {
   installRuntime,
   MISSING_SYSTEM_LIBRARY_CODE,
@@ -1447,6 +1448,7 @@ export class BackendSupervisor extends EventEmitter<{
         torchVariant: resolveTorchVariant().variant,
       });
       if (!url) return { status: 'unavailable', checkedAt: Date.now() };
+      await refreshSystemProxy();
       const result = await checkSetupConnection(url, downloadProxyEnv());
       this.setupLog.append(`Connection check: ${JSON.stringify(result)}`);
       return result;
@@ -1905,6 +1907,8 @@ export class BackendSupervisor extends EventEmitter<{
         // Keep reused Tauri environments unowned so uninstall never removes them.
         writeRuntimeLocation(runtimeRoot, true);
       }
+      await refreshSystemProxy();
+      if (gen !== this.generation || controller.signal.aborted) return;
       await installRuntime(
         backendRoot(),
         project,

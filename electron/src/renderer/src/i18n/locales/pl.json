@@ -2373,7 +2373,7 @@
     "setup_hint": "Aplikacja jest zainstalowana. Teraz skonfiguruj lokalne środowisko uruchomieniowe: pobierz Python i biblioteki AI (kilka GB). Modele głosowe są pobierane osobno, gdy je wybierzesz.",
     "setup_smart_app_control": "Inteligentne sterowanie aplikacjami systemu Windows jest włączone i może zablokować lokalny silnik po pobraniu. Nie ma wyjątków dla poszczególnych aplikacji. Możesz je wyłączyć w Zabezpieczenia Windows → Kontrola aplikacji i przeglądarki, połączyć się z silnikiem na innym komputerze, uruchomić silnik w WSL lub Dockerze albo mimo to zainstalować.",
     "installing": "Instalowanie…",
-    "setup_space": "Zwolnij co najmniej {{gib}} GiB na dysku aplikacji i spróbuj ponownie.",
+    "setup_space": "Zwolnij co najmniej {{gib}} GB na dysku aplikacji i spróbuj ponownie.",
     "repair_failed": "Automatyczna naprawa środowiska Python nie została ukończona. Sprawdź dziennik silnika i naciśnij Ponów.",
     "setup_access": "Zezwól na zapis w folderze danych aplikacji i spróbuj ponownie.",
     "setup_install_stuck": "Nie udało się zatrzymać poprzedniego pobierania. Uruchom ponownie VoiceStudio i spróbuj jeszcze raz.",
@@ -2630,7 +2630,7 @@
     "aria_replay": "Odtwórz ponownie {{label}} przez transkrypcję"
   },
   "setup": {
-    "drive_space": "Wolne {{free}} GiB · wymagane {{needed}} GiB",
+    "drive_space": "Wolne {{free}} GB · wymagane {{needed}} GB",
     "usage_stats": "Anonimowe statystyki użytkowania",
     "welcome_title": "Witamy w VoiceStudio",
     "welcome_runtime": "Klonuj głosy, dubbinguj filmy i dyktuj, wszystko na własnym komputerze. Zacznij od jednego pobrania, a potem wybierz głos.",
@@ -2771,7 +2771,7 @@
     "change": "Zmień…",
     "reset_default": "Przywróć ustawienia domyślne",
     "region_label": "Region pobierania",
-    "free_space": "{{free}} GiB wolnego miejsca na tym dysku; środowisko uruchomieniowe wymaga co najmniej {{needed}} GiB"
+    "free_space": "{{free}} GB wolnego miejsca na tym dysku; środowisko uruchomieniowe wymaga co najmniej {{needed}} GB"
   },
   "asr_missing": {
     "off": "Zamiana mowy na tekst jest wyłączona.",

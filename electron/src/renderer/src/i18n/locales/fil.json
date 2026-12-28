@@ -407,7 +407,7 @@
     "setup_hint": "Ang app ay naka-install. I-set up ang lokal na runtime susunod: i-download ang Python at AI mga aklatan (ilang GB). Ang mga modelo ng boses ay nai-download nang hiwalay kapag pinili mo ang mga ito.",
     "setup_smart_app_control": "Windows Ang Smart App Control ay naka-on at maaaring i-block ang lokal na engine pagkatapos na ito ay mag-download. Walang mga per-app exception. Maaari mong i-off ito sa Windows Seguridad → App & browser control, kumonekta sa isang engine sa ibang computer, patakbuhin ang engine sa WSL o Docker, o i-install kahit papaano.",
     "installing": "Pag-install…",
-    "setup_space": "Libre hindi bababa sa {{gib}} GiB sa drive ng app, pagkatapos ay subukan muli.",
+    "setup_space": "Magbakante ng hindi bababa sa {{gib}} GB sa drive ng app, pagkatapos ay subukan muli.",
     "repair_failed": "Ang awtomatikong pag-aayos ng Python na kapaligiran ay hindi natapos. Tingnan ang log ng engine at pindutin ang Subukan muli.",
     "setup_access": "Payagan ang access sa pagsulat sa folder ng data ng app, at pagkatapos ay subukang muli.",
     "setup_install_stuck": "Hindi tumitigil ang lumang pag-download. I-restart VoiceStudio, pagkatapos ay subukan muli.",
@@ -2692,7 +2692,7 @@
     "aria_replay": "Pag-play muli {{label}} sa pamamagitan ng transcriber"
   },
   "setup": {
-    "drive_space": "{{free}} GiB libre · {{needed}} GiB kailangan",
+    "drive_space": "{{free}} GB libre · {{needed}} GB kailangan",
     "usage_stats": "Mga istatistika ng paggamit na walang pagkakakilanlan",
     "welcome_title": "Maligayang pagdating sa VoiceStudio",
     "welcome_runtime": "Mag-clone ng boses, mag-dub ng video at magdikta, lahat sa sarili mong computer. Magsimula sa isang download, saka pumili ng boses.",
@@ -2833,7 +2833,7 @@
     "change": "Baguhin…",
     "reset_default": "Ibalik sa default",
     "region_label": "Rehiyon ng pag-download",
-    "free_space": "{{free}} GiB libreng sa drive na ito; hindi bababa sa {{needed}} GiB kailangan para sa runtime"
+    "free_space": "{{free}} GB libreng sa drive na ito; hindi bababa sa {{needed}} GB kailangan para sa runtime"
   },
   "asr_missing": {
     "off": "Naka-off ang pagsasalita-sa-text.",
