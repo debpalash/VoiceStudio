@@ -1502,6 +1502,11 @@ folder and are deleted once the dependency install succeeds, including the
 partial parts of any file that fell back to uv's own download. Set `OMNIVOICE_SETUP_CONNECTIONS`
 to change the number of connections (up to 16), or to `1` to turn this off.
 
+**Python itself:** uv also starts Python's own archive (about 30 MB) over when the
+connection drops. If its tries fail, setup fetches the archive from the same
+address in resumable parts and hands it to uv, which checks its hash. Unfinished
+parts wait in the runtime's `.tmp/python-archive` folder for the next attempt.
+
 **CPU, ROCm and older NVIDIA cards:** these get PyTorch in a separate step after
 the locked packages (the CPU, ROCm or CUDA 12.6 build). Its large wheel is
 fetched the same way, from the same PyTorch index (or `OMNIVOICE_TORCH_INDEX`),

@@ -69,6 +69,7 @@ import {
   wheelMatchesHost,
   type LockedWheel,
 } from './wheel-prefetch';
+import { fetchPythonArchive, pythonArchiveDir } from './python-prefetch';
 import { installTorchOverlay, torchOverlayDir } from './torch-overlay-prefetch';
 import { CUDNN8_WHEELS, fetchCudnn8Wheel } from './cudnn8-wheel';
 import { execFile } from 'node:child_process';
@@ -2081,7 +2082,7 @@ async function interpreterCanary(
   const request = managedPythonRequest();
   const installArgs = ['python', 'install', '--no-bin', '--no-registry', request];
   // Stays inside the runtime: no user-wide python on PATH, no Windows registry entry.
-  const install = () =>
+  const installPython = () =>
     installManagedPython(
       uv,
       installArgs,
@@ -2092,6 +2093,44 @@ async function interpreterCanary(
       allowMirrorFallback,
       downloads.log,
     );
+  /** The same with the archive fetched in resumable parts, once uv keeps losing it. */
+  const install = async () => {
+    // The subprocess also inherits the user's own setting.
+    const source = env.UV_PYTHON_INSTALL_MIRROR ?? process.env.UV_PYTHON_INSTALL_MIRROR;
+    try {
+      await installPython();
+    } catch (error) {
+      signal.throwIfAborted();
+      if (!isTransientDownloadFailure(error) || refused(uv, error)) throw error;
+      const other = source === PYTHON_DOWNLOAD_MIRROR ? null : PYTHON_DOWNLOAD_MIRROR;
+      try {
+        const local = await fetchPythonArchive({
+          uv,
+          request,
+          project,
+          sources: [source || null, ...(allowMirrorFallback ? [other] : [])],
+          env,
+          run,
+          signal,
+          log: downloads.log,
+        });
+        if (!local) throw error;
+        try {
+          await run(uv, installArgs, project, { ...env, UV_PYTHON_INSTALL_MIRROR: local });
+        } finally {
+          // Installed, or refused by uv's own hash check: no use for it either way.
+          await rm(pythonArchiveDir(project), { recursive: true, force: true });
+        }
+      } catch (second) {
+        signal.throwIfAborted();
+        // Python did arrive: the caller repairs the link, or names what refused to start.
+        if (MINOR_LINK_ERROR_RE.test(errorText(second)) || refused(uv, second)) throw second;
+        if (second !== error)
+          downloads.log?.(`Python could not be fetched in parts either (${errorSummary(second)}).`);
+        throw error;
+      }
+    }
+  };
   let python = '';
   let direct: string | undefined;
   try {

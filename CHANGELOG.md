@@ -10,29 +10,72 @@ metadata and the backend fallback mirror it.
 
 **Highlights**
 
+- Setup, voice engines and models install on slow, unsteady or restricted connections: downloads continue where they stopped and other servers are tried automatically
+- Voice engine installs have a Cancel button that keeps finished downloads
 - Offline translation keeps every sentence with NLLB, and Argos works without internet and no longer drops Arabic and Chinese sentences
 - Interrupted dubs keep their finished lines with OmniVoice on Apple Silicon Macs, VoxCPM2, Qwen3-TTS, CosyVoice and IndexTTS 2.5
-- Batch dubbing keeps finished videos after a restart and lists lines that were cut off, not spoken or not translated
-- Apps built with the ElevenLabs libraries can list and copy voices and play whole live MP3 streams, and OpenAI and ElevenLabs apps show the real reason for an error
-- Setup rebuilds a half-made Python folder by itself instead of failing on every retry
+- Voice agents built with LiveKit, Pipecat or the ElevenLabs libraries can use VoiceStudio's voices live, and see the real reason for an error
 
 ### Changed
 
+- Models that download only some files of a repository can now resume too, and the catalogue shows the real sizes (#5060)
+- When Hugging Face is blocked, Whisper large-v3 and Turbo (PyTorch), CosyVoice GGUF and two live-dictation models also come from ModelScope (#5060)
 - The OpenAI- and ElevenLabs-compatible speech APIs refuse a voice name that does not exist, instead of speaking in the engine's default voice (#5036)
 - A dub that uses a deleted saved voice now stops before speaking and lists the lines, instead of quietly using the default voice (#5025)
 
 ### Added
 
+- The audio.cpp runtime install has a Cancel button too; a runtime already in use stays as it is. (#5050)
+- Many models, such as OmniVoice, VoxCPM2 and faster-whisper, now download even where Hugging Face and its mirror are both blocked: the same files come from ModelScope and are checked by fingerprint (#5047)
+- Voice engine installs have a Cancel button; finished downloads are kept, so installing again continues from them (#5046)
+- Voice agents built with LiveKit or Pipecat can use VoiceStudio's live ElevenLabs-compatible connection, which speaks a reply while it is still being written (#5040)
 - Dubbing: save a single line's recording as a WAV file from the line's More menu (#5003) — thanks @LuisMalhadas!
 
 ### Docs
 
+- The voice agent guide now works with your own voices in Pipecat and with long replies in LiveKit, and the Mac guide explains a failed signature check in a restricted shell (#5039)
 - The speaker detection guide no longer says recordings are split into one track per speaker (#4990)
 - The performance guide gives a measured result for the optional faster OmniVoice kernels on NVIDIA cards (#4987)
 - The Windows guide explains the false "VoiceStudio cannot be closed" message of installers up to 0.6.2 and which version gets past it (#4986)
 
 ### Fixed
 
+- First-run setup finishes the Python download on lines that keep dropping it, by fetching the file in resumable parts (#5065)
+- First-run setup no longer fails when the connection drops partway through a package: it fetches the missing packages in resumable parts and tries again (#5064)
+- The JavaScript dependencies are updated and pinned past their advisories, clearing all 40 findings in the dependency audit (#5063) — thanks @thuanphamsoftware!
+- Voice engine installs finish on a connection that drops often: a large package such as PyTorch continues where it stopped instead of starting over (#5062)
+- First-run setup continues PyTorch and other large downloads where they stopped, and on a slow line stays with the fastest source instead of starting over (#5061)
+- Model downloads continue where they stopped, even inside a piece, so a slow or unsteady connection that drops every few minutes still finishes (#5061)
+- The FFmpeg and audio.cpp downloads keep going on a connection that drops often, and a later try continues from what a failed one fetched (#5061)
+- GPT-SoVITS errors show the reason its server gave instead of saying the server is not running (#5061)
+- GPT-SoVITS clones voices from recordings longer than 10 seconds, which its server refuses: they are cut and transcribed automatically (#5061)
+- Cancelling while a long voice clip is being prepared stops the job, and no longer marks that voice as having no speech (#5061)
+- Whisper large-v3 (PyTorch), Parakeet v3 and five live-dictation models download only the files the app uses: Whisper large-v3 fetches 3.1 GB instead of 24.7 GB (#5060)
+- Setup hints for the bundled PyTorch Whisper engine no longer speak of electrical transformers in 26 languages (#5060)
+- Moonshine speech recognition works without an extra package: its setup asked for one that does not exist and read other files than the catalogue installed; long recordings no longer lose sentences (#5060)
+- If the graphics card cannot run an audio.cpp voice model, speech now continues on the CPU instead of failing every time (#5058)
+- The macOS signing verifier stops on invalid paths and unmounts disk images after checking them (#5057) — thanks @bultodepapas!
+- In a small window, a line number typed right after closing a line's options is no longer lost (#5056)
+- A slow first start of audio.cpp no longer keeps it off the GPU until a restart, and Cancel also stops an install during its final check (#5056)
+- audio.cpp installs on Windows without a graphics driver or a recent processor, and runs on the CPU there (#5056)
+- You can choose another take for clip export if the saved selection is damaged or its recording is missing (#5055) — thanks @bultodepapas!
+- PLS dictionary imports honor preferred pronunciations across repeated lexemes (#5053) — thanks @isnaenihidayat!
+- Running from source: `bun run setup:api` goes on from mirrors when PyPI, PyTorch or GitHub is blocked, with every file still checked against its pinned fingerprint. (#5051)
+- On Windows, a refused or cut connection now counts as a network failure, in any display language, so model downloads move on to the next server instead of stopping. (#5050)
+- MOSS-TTS 1.5, Supertonic-3 and VoxCPM2 can get their model on first use where Hugging Face and its mirror are blocked: the files come from ModelScope, each checked by fingerprint. (#5050)
+- CosyVoice 3, MOSS-SoundEffect and MOSS-TTS-Nano now also install where Hugging Face and its mirror are blocked: their model files come from ModelScope, each checked by fingerprint. (#5049)
+- The invisible watermark now works where Hugging Face is blocked: its model also comes from the mirror you set, hf-mirror.com or ModelScope, checked by fingerprint, instead of audio silently going out unmarked. (#5048)
+- The audio.cpp runtime now installs when GitHub is blocked or drops the connection: it resumes, tries a second server, and says what to do if both fail (#5045)
+- Voice engine installs now finish on slow connections: a download that keeps moving is no longer stopped after an hour, and speeds down to 1 KB/s are accepted once every source was tried (#5044)
+- Voice engines now install where PyPI or PyTorch's server is blocked: the packages come from a second server, with every file checked (#5043)
+- Setup recovers from a connection that goes silent after one minute, and the other downloads keep going (#5042)
+- Voice engine installs can get their source code where GitHub is blocked or very slow: a second server is tried automatically and every file is checked against a fixed fingerprint (#5042)
+- First-time setup gets PyTorch, its largest download, from a second server when PyTorch's own is blocked, very slow or clearly slower, for the NVIDIA, older-NVIDIA and CPU versions (#5041)
+- The FFmpeg download continues where it stopped after a dropped connection and has a second source where GitHub is blocked or very slow (#5041)
+- First-time setup finishes where Python's package servers are blocked: the tools that build a few packages now come as fixed, checked files instead of from an index (#5041)
+- Pipecat and other voice agents no longer lose replies longer than about 8 seconds through the ElevenLabs-compatible API (#5039)
+- A voice sample joined from several lines no longer ends up just over the length limit, which made dubbing pass it over (#5039)
+- Dubbed lines no longer start with a stray sound or lose words when the voice sample was cut inside a word (#5038) — thanks @sk230144!
 - Text-to-speech requests with no text, and uploads that hold no readable audio, now get a clear error that OpenAI's and ElevenLabs' libraries show at once (#5036)
 - A recording that cannot be read as audio is refused when you save the voice, instead of failing every later generation (#5035)
 - A playlist renamed to look like a recording is refused before anything opens it when you replace, import or confirm a voice (#5035)
@@ -120,6 +163,173 @@ metadata and the backend fallback mirror it.
 
 ### CI
 
+- The job that cancels leftover runs of closed pull requests waits for runs GitHub lists some seconds late, instead of failing (#5058)
+- A contributor who signs the CLA after their first CI run was approved now gets the skipped tests run automatically (#5030)
+- For maintainers: the Microsoft Store build refuses a beta version at once instead of failing after the long build (#5023)
+- Python test runs delete their temporary data folders when they finish (#4993)
+- The Python tests use a throwaway model folder, so running them no longer marks your own models as unfinished downloads (#4992)
+- App Store submission stops at once when another version is already in review, instead of after waiting for the build (#4990)
+
+## [0.6.4-beta.3] — 2026-12-28
+
+Everything from beta 2, plus installs that finish on bad connections. First-run setup, voice engine installs and model downloads now go on where a dropped connection stopped them, and try other servers when one is blocked or very slow. Every file from another server is checked before it is used. This was tested against servers that cut or block downloads, not yet on many real slow lines, so if an install still fails for you, please report it with the setup log.
+
+**Highlights**
+
+- Setup, voice engines and models install on slow, unsteady or restricted connections: downloads continue where they stopped and other servers are tried automatically
+- Voice engine installs have a Cancel button that keeps finished downloads
+- Offline translation keeps every sentence with NLLB, and Argos works without internet and no longer drops Arabic and Chinese sentences
+- Interrupted dubs keep their finished lines with OmniVoice on Apple Silicon Macs, VoxCPM2, Qwen3-TTS, CosyVoice and IndexTTS 2.5
+- Voice agents built with LiveKit, Pipecat or the ElevenLabs libraries can use VoiceStudio's voices live, and see the real reason for an error
+
+### Changed
+
+- Models that download only some files of a repository can now resume too, and the catalogue shows the real sizes (#5060)
+- When Hugging Face is blocked, Whisper large-v3 and Turbo (PyTorch), CosyVoice GGUF and two live-dictation models also come from ModelScope (#5060)
+- The OpenAI- and ElevenLabs-compatible speech APIs refuse a voice name that does not exist, instead of speaking in the engine's default voice (#5036)
+- A dub that uses a deleted saved voice now stops before speaking and lists the lines, instead of quietly using the default voice (#5025)
+
+### Added
+
+- The audio.cpp runtime install has a Cancel button too; a runtime already in use stays as it is. (#5050)
+- Many models, such as OmniVoice, VoxCPM2 and faster-whisper, now download even where Hugging Face and its mirror are both blocked: the same files come from ModelScope and are checked by fingerprint (#5047)
+- Voice engine installs have a Cancel button; finished downloads are kept, so installing again continues from them (#5046)
+- Voice agents built with LiveKit or Pipecat can use VoiceStudio's live ElevenLabs-compatible connection, which speaks a reply while it is still being written (#5040)
+- Dubbing: save a single line's recording as a WAV file from the line's More menu (#5003) — thanks @LuisMalhadas!
+
+### Docs
+
+- The voice agent guide now works with your own voices in Pipecat and with long replies in LiveKit, and the Mac guide explains a failed signature check in a restricted shell (#5039)
+- The speaker detection guide no longer says recordings are split into one track per speaker (#4990)
+- The performance guide gives a measured result for the optional faster OmniVoice kernels on NVIDIA cards (#4987)
+- The Windows guide explains the false "VoiceStudio cannot be closed" message of installers up to 0.6.2 and which version gets past it (#4986)
+
+### Fixed
+
+- First-run setup finishes the Python download on lines that keep dropping it, by fetching the file in resumable parts (#5065)
+- First-run setup no longer fails when the connection drops partway through a package: it fetches the missing packages in resumable parts and tries again (#5064)
+- The JavaScript dependencies are updated and pinned past their advisories, clearing all 40 findings in the dependency audit (#5063) — thanks @thuanphamsoftware!
+- Voice engine installs finish on a connection that drops often: a large package such as PyTorch continues where it stopped instead of starting over (#5062)
+- First-run setup continues PyTorch and other large downloads where they stopped, and on a slow line stays with the fastest source instead of starting over (#5061)
+- Model downloads continue where they stopped, even inside a piece, so a slow or unsteady connection that drops every few minutes still finishes (#5061)
+- The FFmpeg and audio.cpp downloads keep going on a connection that drops often, and a later try continues from what a failed one fetched (#5061)
+- GPT-SoVITS errors show the reason its server gave instead of saying the server is not running (#5061)
+- GPT-SoVITS clones voices from recordings longer than 10 seconds, which its server refuses: they are cut and transcribed automatically (#5061)
+- Cancelling while a long voice clip is being prepared stops the job, and no longer marks that voice as having no speech (#5061)
+- Whisper large-v3 (PyTorch), Parakeet v3 and five live-dictation models download only the files the app uses: Whisper large-v3 fetches 3.1 GB instead of 24.7 GB (#5060)
+- Setup hints for the bundled PyTorch Whisper engine no longer speak of electrical transformers in 26 languages (#5060)
+- Moonshine speech recognition works without an extra package: its setup asked for one that does not exist and read other files than the catalogue installed; long recordings no longer lose sentences (#5060)
+- If the graphics card cannot run an audio.cpp voice model, speech now continues on the CPU instead of failing every time (#5058)
+- The macOS signing verifier stops on invalid paths and unmounts disk images after checking them (#5057) — thanks @bultodepapas!
+- In a small window, a line number typed right after closing a line's options is no longer lost (#5056)
+- A slow first start of audio.cpp no longer keeps it off the GPU until a restart, and Cancel also stops an install during its final check (#5056)
+- audio.cpp installs on Windows without a graphics driver or a recent processor, and runs on the CPU there (#5056)
+- You can choose another take for clip export if the saved selection is damaged or its recording is missing (#5055) — thanks @bultodepapas!
+- PLS dictionary imports honor preferred pronunciations across repeated lexemes (#5053) — thanks @isnaenihidayat!
+- Running from source: `bun run setup:api` goes on from mirrors when PyPI, PyTorch or GitHub is blocked, with every file still checked against its pinned fingerprint. (#5051)
+- On Windows, a refused or cut connection now counts as a network failure, in any display language, so model downloads move on to the next server instead of stopping. (#5050)
+- MOSS-TTS 1.5, Supertonic-3 and VoxCPM2 can get their model on first use where Hugging Face and its mirror are blocked: the files come from ModelScope, each checked by fingerprint. (#5050)
+- CosyVoice 3, MOSS-SoundEffect and MOSS-TTS-Nano now also install where Hugging Face and its mirror are blocked: their model files come from ModelScope, each checked by fingerprint. (#5049)
+- The invisible watermark now works where Hugging Face is blocked: its model also comes from the mirror you set, hf-mirror.com or ModelScope, checked by fingerprint, instead of audio silently going out unmarked. (#5048)
+- The audio.cpp runtime now installs when GitHub is blocked or drops the connection: it resumes, tries a second server, and says what to do if both fail (#5045)
+- Voice engine installs now finish on slow connections: a download that keeps moving is no longer stopped after an hour, and speeds down to 1 KB/s are accepted once every source was tried (#5044)
+- Voice engines now install where PyPI or PyTorch's server is blocked: the packages come from a second server, with every file checked (#5043)
+- Setup recovers from a connection that goes silent after one minute, and the other downloads keep going (#5042)
+- Voice engine installs can get their source code where GitHub is blocked or very slow: a second server is tried automatically and every file is checked against a fixed fingerprint (#5042)
+- First-time setup gets PyTorch, its largest download, from a second server when PyTorch's own is blocked, very slow or clearly slower, for the NVIDIA, older-NVIDIA and CPU versions (#5041)
+- The FFmpeg download continues where it stopped after a dropped connection and has a second source where GitHub is blocked or very slow (#5041)
+- First-time setup finishes where Python's package servers are blocked: the tools that build a few packages now come as fixed, checked files instead of from an index (#5041)
+- Pipecat and other voice agents no longer lose replies longer than about 8 seconds through the ElevenLabs-compatible API (#5039)
+- A voice sample joined from several lines no longer ends up just over the length limit, which made dubbing pass it over (#5039)
+- Dubbed lines no longer start with a stray sound or lose words when the voice sample was cut inside a word (#5038) — thanks @sk230144!
+- Text-to-speech requests with no text, and uploads that hold no readable audio, now get a clear error that OpenAI's and ElevenLabs' libraries show at once (#5036)
+- A recording that cannot be read as audio is refused when you save the voice, instead of failing every later generation (#5035)
+- A playlist renamed to look like a recording is refused before anything opens it when you replace, import or confirm a voice (#5035)
+- Apps built on ElevenLabs' own libraries can list voices from JavaScript, copy a voice without labels, play every sentence of a live MP3 stream, and see why an uploaded file was refused (#5035)
+- Editing a long dub stays fast after a line fails to generate — thanks @v1h44n17! (#5034)
+- Projects → Start creating → Dubbing asks to start a new project instead of silently reopening the last one, and the New project button has a label — thanks @Raphfriend! (#5031)
+- Editing a dub stays fast when a line is very long, and batch dubs check such lines quickly too — thanks @v1h44n17! (#5031)
+- When Argos has no model for a dub's language, the message offers NLLB with one click instead of a retry that can never work — thanks @Raphfriend! (#5031)
+- The MCP server reports the VoiceStudio version, not the version of its MCP library (#5028)
+- An MCP agent on another computer now gets an audio link to the VoiceStudio computer, not to itself (#5028)
+- The documented Hermes and Claude Code read-aloud setups use the active speech engine on every system, and the Claude Code script shows why when it is refused (#5028)
+- `list_engines` over MCP sends agents about 15,000 characters instead of 86,000, so it no longer fills their context (#5028)
+- Saving a dub line's take suggests a name that includes the take, so saving a second take of the same line no longer replaces the first — thanks @v1h44n17! (#5027)
+- On Windows, installing a model that another program already downloaded into the shared Hugging Face cache no longer fails with "incomplete snapshot" (#5026)
+- `omnivoice-infer-batch` can make voices from a description, no longer stops everything for one bad line, names the lines that failed, and no longer ends the script that started it (#5025)
+- `omnivoice-infer` and `omnivoice-demo` explain a missing recording, missing reference words or a half-removed Gradio in one sentence (#5025)
+- `omnivoice-dub` says so when the app did not confirm a result, instead of claiming that the dub stopped (#5025)
+- A translation request that names no translator uses the one chosen in Settings (Argos by default) instead of Google; this made the `omnivoice-dub` command fail on a normal install (#5024)
+- A client that opens a task's progress while the task is finishing no longer misses that it finished (#5024)
+- The `omnivoice-dub` command tells the translator which language the video is in, refuses a voice that does not exist, fits long lines to their time as the app does, reports a failed dub as failed, prints a download link that works, and explains problems in one line (#5024)
+- Setup that failed on every retry with exit code 2 because its Python folder was left half-made now rebuilds that folder by itself (#5023) — thanks @danteold666!
+- The `omnivoice-dub` command finds the running app by default; it looked on port 8000 instead of 3900 (#5023)
+- The `omnivoice-dub` command stops and lists the lines that could not be translated instead of speaking their original text (#5023)
+- NLLB translation no longer drops sentences: about half of the lines with three or four sentences lost one, usually the last (#5020)
+- Offline Argos dubs no longer lose whole sentences from Arabic lines, or from Chinese lines punctuated with "." or spaces (#5019)
+- Offline Argos translation through English (such as Chinese to Spanish) works right after its language pack is installed, without restarting the app (#5018)
+- Batch dubs and the editor also spot lines left untranslated in Chinese, Japanese, Thai, Lao, Burmese and Khmer (#5017)
+- Batch dubs say why a translation failed and on how many lines, and failed translations no longer put your text in the log (#5016)
+- MOSS-TTS-Nano speaks a line once more when it rambled on or stopped early, and keeps the better take (#5015)
+- Batch dubbing lists lines whose speech was longer than their place in the video and lost its end (#5014)
+- Language names on the batch, dubbing, voice and transcription screens follow the language of the app instead of staying in English (#5013)
+- Streaming speech and phone calls no longer pause inside file names, web addresses and version numbers such as "report.pdf", or move a closing quote or bracket to the next sentence (#5012) — thanks @Roshan-w!
+- Uploading an oversized consent recording now fails with a clear message instead of loading the whole file into memory (#5011) — thanks @nikhilxbuild!
+- Importing an oversized subtitle file into a dub now fails with a clear message instead of loading the whole file into memory (#5010) — thanks @nikhilxbuild!
+- Batch dubbing marks a finished video as needing attention, and lists the lines, when some could not be spoken; before, it looked complete (#5009)
+- Without internet, MOSS-TTS-Nano and six other engines start from their own files at once instead of first trying Hugging Face for up to four minutes (#5008)
+- Karaoke captions follow the spoken words in Chinese, Japanese and Thai, and long transcripts in those languages no longer get stray spaces between words (#5007) — thanks @Roshan-w!
+- Ordinals such as "1.º lugar", "2ª vez" and "1° posto" are read as "primer", "segunda" and "primo" in Spanish, Portuguese and Italian (#5006) — thanks @Roshan-w!
+- Argos can translate from Azerbaijani, Bengali, Esperanto, Malay, Swahili and Tagalog; before, every line failed (#5005)
+- Batch dubbing lists the lines its translator left in the original language, so a finished video no longer hides them (#5005)
+- Argos, the default translator, works without internet: it no longer contacts GitHub on every start, and a missing sentence splitter no longer fails the translation (#5005)
+- Batch dubbing: videos that finished, failed or were cancelled stay in the list after a restart, so finished dubs can still be downloaded (#5004)
+- KittenTTS no longer prints the text it speaks, and WhisperX no longer prints lines it cannot align, into the app's log (#5001)
+- When a speech engine stops mid-sentence, the error now says how it ended, such as running out of memory or crashing (#5001)
+- Speech engines that print the text they speak, such as CosyVoice, no longer put it in VoiceStudio's log or error messages (#5001)
+- Speech no longer runs a heading into the next line, or glues two words together, when pasted text uses unusual line breaks (#5000)
+- Dub review: copied German lines are now listed under "Not translated" too (#5000)
+- Offline Argos translation no longer writes your sentences into VoiceStudio's log (#5000)
+- Dates such as "le 1 mai", "il 1 maggio" and "1 de maio" are read as "premier", "primo" and "primeiro" instead of the plain number (#4999) — thanks @Roshan-w!
+- Dub review: the "Not translated" list now includes lines the translator copied instead of translating (#4998)
+- Dub: exporting a text transcript before transcribing now gives a clear message instead of an internal error (#4998)
+- Windows: MOSS-TTS-Nano speech and offline Argos translation no longer fail when their folder or your Windows user name has a non-English letter such as é (#4997)
+- Windows: IndexTTS and other engines can be installed from a folder whose name has Chinese or other non-English characters, and a failed install is repaired on retry (#4997)
+- Engine setup that runs out of time on a slow connection says so and tells you to try again, instead of showing a raw command (#4996)
+- Windows: KittenTTS works from a long install path when VoiceStudio runs as administrator (#4995)
+- An engine whose first setup was interrupted (IndexTTS, MOSS-TTS 1.5, dots.tts, Ming, Confucius4) can be set up again instead of failing with "already exists" (#4995)
+- Temporary copies of voice clips are deleted after use or when the app closes, and VoxCPM2, CosyVoice and MOSS-TTS-Nano copies left by earlier runs are cleared at start (#4994)
+- MOSS-TTS-Nano no longer leaves your last recording in the temp folder after the engine stops (#4993)
+- A failed model or engine download now says what stopped it, such as a refused connection, a proxy sign-in or too many requests, instead of only "check your connection" (#4992)
+- "Retry failed" translations, story stems and the batch watch folder now say why they are unavailable, and a story with only pauses asks for text instead of a voice (#4991)
+- The dub page's buttons for generating several languages or only the changed lines now say why they are unavailable (#4990)
+- The Mac App Store app includes the licence and source details of the FFmpeg tools it ships (#4989)
+- For contributors: `bun run lint:py` and `fix:py` no longer replace a CPU or ROCm PyTorch with the CUDA one (#4989)
+- The iPhone app no longer crashes on Apple silicon Macs when you tap Report on a result (#4989)
+- A voice card's menu in the gallery stays open when you opened it with the keyboard after scrolling (#4989)
+- OmniVoice no longer gives polytonic Greek, Tifinagh, Coptic and other scripts about twice the speaking time they need (#4988) — thanks @thejesh23!
+- Opening the app after an interrupted OmniVoice install no longer continues that download by itself (#4987)
+- Lines split in the dub editor can use the source voice of the line they came from (#4987)
+- Engines that cannot change speed no longer list the slow, fast and emphasis tags in the API, and the guide names them (#4987)
+- Speaker detection works again after its Sortformer model is deleted and downloaded again (#4987)
+- A generation that already timed out no longer starts loading the model afterwards and holds up the next one (#4987)
+- API keys and text for a language model or speech server on your own computer or network no longer pass through a system proxy over plain HTTP (#4987)
+- "Keep original text" in a dub now works for Chinese, clears languages set on single lines, and no longer translates into extra target languages (#4987)
+- On Linux, a replaced NVIDIA card is tested again instead of reusing the old card's result (#4987)
+- ACE Music can no longer be deleted while it is making a song, and the music gallery shows its required credit link (#4987)
+- CosyVoice and IndexTTS 2.5 dubs keep their finished lines after an interruption, and dubbing again speaks only the lines you changed (#4985)
+- VoxCPM2 and Qwen3-TTS dubs keep their finished lines after an interruption, and dubbing again speaks only the lines you changed (#4984)
+- The first setup screen now shows usage statistics and error reports as off until you choose; they looked switched on, although nothing was sent without a yes (#4982) — thanks @LuisMalhadas!
+- On Apple Silicon Macs, an interrupted dub now keeps its finished lines, and dubbing again speaks only the lines you changed, as on Windows and Linux (#4981)
+- A crash or full disk while saving no longer makes the app forget the install folder or Python you chose (#4980)
+- Speech that plays while it is still being generated no longer has a faint click where two parts join (#4979)
+- Live dictation no longer cuts a soft voice or a low microphone mid-sentence, which garbled words and numbers (#4977)
+- First-time setup no longer lags behind on slow computers when an install prints many log lines (#4976)
+- Voice cloning opens the audio trimmer for clips over 15 seconds instead of refusing long ones (#4973)
+
+### CI
+
+- The job that cancels leftover runs of closed pull requests waits for runs GitHub lists some seconds late, instead of failing (#5058)
 - A contributor who signs the CLA after their first CI run was approved now gets the skipped tests run automatically (#5030)
 - For maintainers: the Microsoft Store build refuses a beta version at once instead of failing after the long build (#5023)
 - Python test runs delete their temporary data folders when they finish (#4993)
