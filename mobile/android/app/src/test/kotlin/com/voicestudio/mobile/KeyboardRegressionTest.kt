@@ -4,13 +4,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.ViewGroup
-import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -34,7 +32,7 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class KeyboardRegressionTest {
-    @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose=phoneActivityRule()
     @Before fun phoneWindow() {
         // The phone uses touch mode and an edge-to-edge Activity. Without touch
         // mode Android deliberately transfers cleared focus to its first field.

@@ -148,6 +148,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.test.core)
+    testImplementation(libs.espresso.idling)
     testImplementation(libs.compose.test)
     testImplementation(libs.mockwebserver)
     testImplementation(libs.mockito)

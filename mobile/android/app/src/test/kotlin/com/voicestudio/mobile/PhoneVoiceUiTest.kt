@@ -3,7 +3,6 @@ package com.voicestudio.mobile
 import android.app.Application
 import android.os.Looper
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.voicestudio.mobile.data.*
@@ -22,7 +21,7 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class PhoneVoiceUiTest {
-    @get:Rule val compose=createComposeRule()
+    @get:Rule val compose=phoneComposeRule()
     @Test fun phoneVoiceCanBeRenamedDeletedAndSelectedWithoutComputer()=runBlocking {
         val app=ApplicationProvider.getApplicationContext<Application>()
         val id=UUID.randomUUID().toString()
