@@ -640,11 +640,19 @@ class OmniVoice(PreTrainedModel):
                     **({"revision": revision} if revision else {}),
                 )
 
-                tokenizer_pin = {"revision": revision} if revision else {}
-                model.text_tokenizer = AutoTokenizer.from_pretrained(
-                    pretrained_model_name_or_path, local_files_only=local_checkpoint,
-                    **tokenizer_pin,
-                )
+                # From the folder once the files are there: given a repo id,
+                # transformers asks the Hub for extra chat templates each time,
+                # so a blocked or silent huggingface.co held up every load of
+                # an installed model for minutes.
+                if os.path.isfile(os.path.join(resolved_path, "tokenizer.json")):
+                    tokenizer_source, tokenizer_kwargs = resolved_path, {"local_files_only": True}
+                else:
+                    tokenizer_source = pretrained_model_name_or_path
+                    tokenizer_kwargs = {
+                        "local_files_only": local_checkpoint,
+                        **({"revision": revision} if revision else {}),
+                    }
+                model.text_tokenizer = AutoTokenizer.from_pretrained(tokenizer_source, **tokenizer_kwargs)
 
                 audio_tokenizer_path = os.path.join(resolved_path, "audio_tokenizer")
 
