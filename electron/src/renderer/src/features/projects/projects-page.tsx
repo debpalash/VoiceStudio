@@ -360,6 +360,7 @@ export function ProjectsPage() {
               rows={rows}
               filterItems={filterItems}
               filter={filter}
+              counted={counted[filter] !== false}
             />
             <ProjectLibraryRows
               visible={visible}

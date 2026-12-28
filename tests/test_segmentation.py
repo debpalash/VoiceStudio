@@ -1,5 +1,7 @@
 """Unit tests for services.segmentation — the dub-grade segmentation pipeline."""
 
+import time
+
 import pytest
 
 from services import segmentation
@@ -561,3 +563,12 @@ def test_every_scripts_sentence_mark_ends_a_sentence():
     # Named by code point: several look alike (Ethiopic, Burmese, Armenian).
     marks = ".!?\u3002\uff01\uff1f\u0964\u0965\u061f\u2026\u061b\u0700\u0589\u055d\u1362\u104b\u104a"
     assert [m for m in marks if not segmentation._SENTENCE_END.search("x" + m)] == []
+
+
+def test_a_long_run_of_marks_is_searched_in_linear_time():
+    text = "。" * 20_000 + "a"
+    start = time.perf_counter()
+    assert segmentation._SENTENCE_END.search(text) is None
+    # Quadratic matching took over ten seconds here.
+    assert time.perf_counter() - start < 2
+    assert segmentation._SENTENCE_END.search("终于。。。").start() == 2

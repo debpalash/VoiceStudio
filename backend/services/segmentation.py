@@ -36,8 +36,10 @@ SPEAKER_GAP = 1.2     # seconds — heuristic speaker-change gap (no pyannote)
 
 # Sentence-end punctuation across Latin, CJK, Bengali, Arabic, Thai, Armenian, Hindi, etc.
 _CLOSERS = r'["\')\]」』”’）】》〉]*'
+# A run of marks is tried once, from its first mark: from each one, a long run
+# that ends no sentence took quadratic time.
 _SENTENCE_END = re.compile(
-    rf'((?:[.!?؟…؛܀։՝።။၊।॥]["\')\]]?|[。！？]+{_CLOSERS}))(\s+|$)'
+    rf'((?:[.!?؟…؛܀։՝።။၊।॥]["\')\]]?|(?<![。！？])[。！？]+{_CLOSERS}))(\s+|$)'
 )
 _CLAUSE_END = re.compile(r'([,;:—、，；：،؍])(\s+|$)')
 # The same inside a text: Chinese and Japanese put no space after these marks.

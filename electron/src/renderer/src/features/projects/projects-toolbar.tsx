@@ -67,6 +67,8 @@ interface ProjectsToolbarProps {
   rows: LibraryRow[];
   filterItems: { id: Filter; label: string; icon: typeof FolderOpenIcon }[];
   filter: Filter;
+  /** False until every list behind the current filter has arrived. */
+  counted: boolean;
 }
 
 export function ProjectsToolbar({
@@ -96,6 +98,7 @@ export function ProjectsToolbar({
   rows,
   filterItems,
   filter,
+  counted,
 }: ProjectsToolbarProps) {
   const overview = filter === 'all' && !search.trim();
   return (
@@ -108,9 +111,11 @@ export function ProjectsToolbar({
               ? t('homeUi.continueWorking')
               : filterItems.find((item) => item.id === filter)?.label}
           </span>
-          <span className="rounded-md bg-muted/60 px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-            {visible.length}
-          </span>
+          {counted && (
+            <span className="rounded-md bg-muted/60 px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              {visible.length}
+            </span>
+          )}
         </h2>
         <div className="relative min-w-0 flex-1 @min-[36rem]/library:max-w-xs">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
