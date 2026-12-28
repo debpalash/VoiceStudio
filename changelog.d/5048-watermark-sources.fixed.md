@@ -1,1 +1,0 @@
-The invisible watermark now works where Hugging Face is blocked: its model also comes from the mirror you set, hf-mirror.com or ModelScope, checked by fingerprint, instead of audio silently going out unmarked. (#5048)

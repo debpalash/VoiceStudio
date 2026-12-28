@@ -1,1 +1,0 @@
-Moonshine speech recognition works without an extra package: its setup asked for one that does not exist and read other files than the catalogue installed; long recordings no longer lose sentences (#5060)
