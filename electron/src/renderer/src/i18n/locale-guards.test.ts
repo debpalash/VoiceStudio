@@ -88,3 +88,43 @@ describe('failure copy keeps the real error', () => {
     expect(instance.t('dub.paste_translation_more_rows', { count: 2 })).toBe(other);
   });
 });
+
+describe('disk space texts', () => {
+  const KEYS = [
+    'setup.drive_space',
+    'firstrun.free_space',
+    'backend.setup_space',
+    'settings.storage_warn_critical',
+    'settings.storage_warn_low',
+    'settings.storage_volume_free',
+    'models.reco_disk_free',
+    'models.reco_low_disk',
+    'models.pack_low_disk',
+    'mobile.local.licence_storage',
+    'mobile.local.storage_required',
+    'modelInstall.nextDisk',
+  ];
+  /** "Free of charge" in the languages where it was once used for free space. */
+  const NO_COST =
+    /gratis|gratuit|kostenlos|ingyen|безплатн|бесплатн|безкоштовн|besplatn|δωρεάν|ilmai|tasuta|zdarma|zadarmo|darmow|ücretsiz|miễn phí|বিনামূল্যে|मोफत|निःशुल्क|मुफ़्त|ਮੁ[\u0a2b\u0a5e]|இலவச|ఉచిత|مفت|رایگان|percuma|ฟรี|\bbure\b/iu;
+  const text = (catalog: Record<string, unknown>, key: string) =>
+    key
+      .split('.')
+      .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], catalog);
+
+  it.each(SUPPORTED_LOCALES.map((code) => [code]))('%s means empty, not at no cost', (code) => {
+    const catalog = catalogs[`./locales/${code}.json`].default;
+    // Two long Swahili bundle texts still need a full translation.
+    const keys = code === 'sw' ? KEYS.filter((key) => !key.endsWith('_low_disk')) : KEYS;
+    for (const key of keys) expect(text(catalog, key), key).not.toMatch(NO_COST);
+  });
+
+  it.each(SUPPORTED_LOCALES.map((code) => [code]))(
+    '%s uses one unit with the size labels',
+    (code) => {
+      const catalog = catalogs[`./locales/${code}.json`].default;
+      for (const key of KEYS)
+        expect(text(catalog, key), key).not.toMatch(/GiB|Gio|ГиБ|ГіБ|غيبيبايت/);
+    },
+  );
+});

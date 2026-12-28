@@ -407,7 +407,7 @@
     "setup_hint": "Sovellus on asennettu. Aseta paikallinen runtime seuraavaksi: lataa Python ja AI kirjastot (useita GB). Ääni mallit ladataan erikseen, kun valitset ne.",
     "setup_smart_app_control": "Windows Smart App Control on käytössä ja saattaa estää paikallisen moottorin latauksen. Siinä ei ole sovelluskohtaisia poikkeuksia. Voit poistaa sen käytöstä kohdassa Windows Turvallisuus → Sovellusten ja selaimen hallinta, muodostaa yhteyden toisen tietokoneen moottoriin, käynnistää moottorin WSL tai Dockertai asentaa sen joka tapauksessa.",
     "installing": "Asennetaan…",
-    "setup_space": "Vapaa vähintään {{gib}} GiB sovelluksen asemalle, yritä sitten uudelleen.",
+    "setup_space": "Vapauta vähintään {{gib}} GB sovelluksen asemalta ja yritä uudelleen.",
     "repair_failed": "Ympäristön Python automaattinen korjaus ei päättynyt. Tarkista moottorin loki ja paina sitten Yritä uudelleen.",
     "setup_access": "Salli kirjoitusoikeudet ohjelman datakansioon ja yritä sitten uudelleen.",
     "setup_install_stuck": "Vanha lataus ei pysähtynyt. Käynnistä VoiceStudiouudelleen ja yritä uudelleen.",
@@ -2692,7 +2692,7 @@
     "aria_replay": "Toisto {{label}} transkriptorin kautta"
   },
   "setup": {
-    "drive_space": "{{free}} GiB ilmainen · {{needed}} GiB tarvitaan",
+    "drive_space": "{{free}} GB vapaana · tarvitaan {{needed}} GB",
     "usage_stats": "Anonyymit käyttötilastot",
     "welcome_title": "Tervetuloa VoiceStudio",
     "welcome_runtime": "Kloonaa ääniä, jälkiäänitä videoita ja sanele, kaikki omalla tietokoneellasi. Aloita yhdellä latauksella ja valitse sitten ääni.",
@@ -2833,7 +2833,7 @@
     "change": "Muuta…",
     "reset_default": "Palauta oletusarvo",
     "region_label": "Lataa alue",
-    "free_space": "{{free}} GiB vapaata tällä asemalla; vähintään {{needed}} GiB tarvitaan ajonaikaiseen käyttöön"
+    "free_space": "{{free}} GB vapaata tällä asemalla; vähintään {{needed}} GB tarvitaan ajonaikaiseen käyttöön"
   },
   "asr_missing": {
     "off": "Puheen muuntaminen tekstiksi on poissa käytöstä.",

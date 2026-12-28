@@ -197,7 +197,7 @@ export function EngineInstall({
           />
           <span className="min-w-0 flex-1 basis-48">
             {t('modelMaintenance.freeSpace', {
-              size: Math.ceil(((disk.required - disk.free) * 10) / 2 ** 30) / 10 + ' GiB',
+              size: Math.ceil(((disk.required - disk.free) * 10) / 2 ** 30) / 10 + ' GB',
             })}
           </span>
           <Link to="/settings/storage" className="font-medium underline underline-offset-4">

@@ -935,7 +935,7 @@ it('labels the binary disk preflight units as GiB and a minimum rather than a do
   backendStatus.runtimeFreeGib = 6;
   renderGate('setup_required');
   expect(screen.getByTestId('setup-free-space')).toHaveTextContent(
-    '6 GiB free on this drive; at least 5 GiB needed for the runtime',
+    '6 GB free on this drive; at least 5 GB needed for the runtime',
   );
 });
 

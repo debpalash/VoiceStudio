@@ -407,7 +407,7 @@
     "setup_hint": "Rakenduse installeerimiseks seadistage järgmine kohalik käitus: laadige alla Python ja AI teeki (mitu GB). Häälmudelid laaditakse alla eraldi, kui valite need.",
     "setup_smart_app_control": "Windows Smart App Control on sisse lülitatud ja võib pärast allalaadimist kohaliku mootori blokeerida. Sellel pole rakenduse kohta erandeid. Sa saad selle välja lülitada Windows Turvalisus → Rakendused ja brauserid, ühendada mootoriga teises arvutis, käivitada mootori WSL või Dockervõi installida selle niikuinii.",
     "installing": "Paigaldamine…",
-    "setup_space": "Vaba vähemalt {{gib}} GiB app drive, siis proovige uuesti.",
+    "setup_space": "Vabastage rakenduse kettal vähemalt {{gib}} GB ja proovige uuesti.",
     "repair_failed": "Keskkonna Python automaatne parandamine ei lõppenud. Kontrollige mootori logifaili ja vajutage siis nuppu Retry (Proovi uuesti).",
     "setup_access": "Luba rakenduse andmekausta kirjutamise õigus ja proovi uuesti.",
     "setup_install_stuck": "Vana allalaadimine ei peatunud. Taaskäivitage VoiceStudioja proovige uuesti.",
@@ -2692,7 +2692,7 @@
     "aria_replay": "Replay {{label}} läbi transkriptori"
   },
   "setup": {
-    "drive_space": "{{free}} GiB tasuta · {{needed}} GiB vaja",
+    "drive_space": "{{free}} GB vaba · vaja {{needed}} GB",
     "usage_stats": "Anonüümne kasutusstatistika",
     "welcome_title": "VoiceStudio",
     "welcome_runtime": "Klooni hääli, dubleeri videoid ja dikteeri, kõik sinu enda arvutis. Alusta ühe allalaadimisega ja vali siis hääl.",
@@ -2833,7 +2833,7 @@
     "change": "Muuda…",
     "reset_default": "Lähtestamine vaikeväärtusele",
     "region_label": "Allalaadimispiirkond",
-    "free_space": "{{free}} GiB sellel kettal vaba; käitusaja jaoks on vaja vähemalt {{needed}} GiB"
+    "free_space": "{{free}} GB sellel kettal vaba; käitusaja jaoks on vaja vähemalt {{needed}} GB"
   },
   "asr_missing": {
     "off": "Kõne tekstiks teisendamine on välja lülitatud.",
@@ -4284,7 +4284,7 @@
       "licence_confirm": "Mul on õigused, mida see litsents minu kasutamiseks nõuab.",
       "licensor_notice": "VoiceStudio ei ole mudeli litsentsiandja ja ei saa õigusi anda. Enne nõustumist vaadake läbi väljakuulutatud litsents ja piirangud. Nõustumine kehtib ainult nende täpsete tingimuste suhtes.",
       "terms_fingerprint": "Sõrmejälje mõiste: {{fingerprint}}",
-      "licence_storage": "Mudeli litsentsi kirjed ei õnnestunud lugeda või salvestada. Tasuta salvestusruumi ja proovige uuesti; mudelid jäävad blokeeritud.",
+      "licence_storage": "Mudeli litsentsi kirjed ei õnnestunud lugeda või salvestada. Vabastage salvestusruumi ja proovige uuesti; mudelid jäävad blokeeritud.",
       "licence_required": "Nõustuge esmalt litsentsitingimustega Modellide lehel.",
       "ram_required": "{{ram}} GB RAM soovitatav. See mudel võib töötada aeglaselt või sulgeda rakenduse selles seadmes. Võite seda siiski proovida.",
       "wifi_required": "Ühendage Wi-Fivõi lubage mobiilsideandmed mudelites.",

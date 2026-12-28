@@ -2287,7 +2287,7 @@ export async function installRuntime(
   if (tooSmall) {
     throw Object.assign(
       new Error(
-        `Runtime setup needs at least ${requiredBytes / 1024 ** 3} GiB of free disk space.`,
+        `Runtime setup needs at least ${requiredBytes / 1024 ** 3} GB of free disk space.`,
       ),
       { code: 'ENOSPC', requiredGib: requiredBytes / 1024 ** 3 },
     );

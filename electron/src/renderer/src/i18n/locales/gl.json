@@ -407,7 +407,7 @@
     "setup_hint": "A aplicación está instalada. Configura agora o contorno de execución local: descarga Python e as bibliotecas de IA (varios GB). Os modelos de voz descárganse por separado cando os escolles.",
     "setup_smart_app_control": "O control intelixente de aplicacións de Windows está activado e pode bloquear o motor local tras a descarga. Non admite excepcións por app. Podes desactivalo en Seguranza de Windows → Control de aplicacións e navegador, conectarte a un motor noutro ordenador, executar o motor en WSL ou Docker, ou instalar igualmente.",
     "installing": "Instalando…",
-    "setup_space": "Libera polo menos {{gib}} GiB na unidade da aplicación e, a continuación, téntao de novo.",
+    "setup_space": "Libera polo menos {{gib}} GB na unidade da aplicación e, a continuación, téntao de novo.",
     "repair_failed": "A reparación automática do ambiente Python non rematou. Comprobe o rexistro do motor e prema Reintento.",
     "setup_access": "Permite o acceso de escritura ao cartafol de datos da aplicación e, a continuación, téntao de novo.",
     "setup_install_stuck": "Non se puido deter a descarga anterior. Reinicia VoiceStudio e téntao de novo.",
@@ -2692,7 +2692,7 @@
     "aria_replay": "Volve reproducir {{label}} a través do transcriptor"
   },
   "setup": {
-    "drive_space": "{{free}} GiB libres · {{needed}} GiB necesarios",
+    "drive_space": "{{free}} GB libres · {{needed}} GB necesarios",
     "usage_stats": "Estatísticas de uso anónimas",
     "welcome_title": "Benvido a VoiceStudio",
     "welcome_runtime": "Clona voces, dobra vídeos e dita, todo no teu propio ordenador. Comeza cunha descarga e despois escolle unha voz.",
@@ -2833,7 +2833,7 @@
     "change": "Cambiar…",
     "reset_default": "Restablecer os valores predeterminados",
     "region_label": "Descargar region",
-    "free_space": "{{free}} GiB libres nesta unidade; o contorno de execución precisa polo menos {{needed}} GiB"
+    "free_space": "{{free}} GB libres nesta unidade; o contorno de execución precisa polo menos {{needed}} GB"
   },
   "asr_missing": {
     "off": "A conversión de voz a texto está desactivada.",

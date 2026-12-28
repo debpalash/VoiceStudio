@@ -2339,7 +2339,7 @@
     "setup_hint": "De app is geïnstalleerd. Stel nu de lokale runtime in: download Python en AI-bibliotheken (enkele GB). Stemmodellen worden afzonderlijk gedownload wanneer u ze kiest.",
     "setup_smart_app_control": "Slim app-beheer van Windows staat aan en kan de lokale engine na het downloaden blokkeren. Er zijn geen uitzonderingen per app. Je kunt het uitzetten via Windows-beveiliging → App- en browserbeheer, verbinding maken met een engine op een andere computer, de engine in WSL of Docker uitvoeren, of toch installeren.",
     "installing": "Afhankelijkheden…",
-    "setup_space": "Maak minstens {{gib}} GiB vrij op de schijf van de app en probeer het opnieuw.",
+    "setup_space": "Maak minstens {{gib}} GB vrij op de schijf van de app en probeer het opnieuw.",
     "repair_failed": "Het automatisch herstellen van de Python-omgeving is niet voltooid. Bekijk het enginelogboek en kies Opnieuw proberen.",
     "setup_access": "Sta schrijftoegang toe tot de gegevensmap van de app en probeer het opnieuw.",
     "setup_install_stuck": "De vorige download kon niet worden gestopt. Start VoiceStudio opnieuw en probeer het nog eens.",
@@ -2590,7 +2590,7 @@
     "aria_replay": "Speel {{label}} opnieuw af via de transcriber"
   },
   "setup": {
-    "drive_space": "{{free}} GiB vrij · {{needed}} GiB nodig",
+    "drive_space": "{{free}} GB vrij · {{needed}} GB nodig",
     "usage_stats": "Anonieme gebruiksstatistieken",
     "welcome_title": "Welkom bij VoiceStudio",
     "welcome_runtime": "Kloon stemmen, dub video’s en dicteer, allemaal op je eigen computer. Begin met één download en kies daarna een stem.",
@@ -2731,7 +2731,7 @@
     "change": "Wijzigen…",
     "reset_default": "Resetten naar standaard",
     "region_label": "Downloadregio",
-    "free_space": "{{free}} GiB vrij op deze schijf; minstens {{needed}} GiB nodig voor de runtime"
+    "free_space": "{{free}} GB vrij op deze schijf; minstens {{needed}} GB nodig voor de runtime"
   },
   "asr_missing": {
     "off": "Spraak naar tekst is uitgeschakeld.",

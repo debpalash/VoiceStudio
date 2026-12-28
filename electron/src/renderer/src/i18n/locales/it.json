@@ -2356,7 +2356,7 @@
     "setup_hint": "L’app è installata. Configura ora l’ambiente di esecuzione locale: scarica Python e le librerie di IA (diversi GB). I modelli vocali vengono scaricati separatamente quando li scegli.",
     "setup_smart_app_control": "Smart App Control di Windows è attivo e potrebbe bloccare il motore locale dopo il download. Non prevede eccezioni per singola app. Puoi disattivarlo in Sicurezza di Windows → Controllo app e browser, connetterti a un motore su un altro computer, eseguire il motore in WSL o Docker, oppure installare comunque.",
     "installing": "Installazione…",
-    "setup_space": "Libera almeno {{gib}} GiB sull’unità dell’app, poi riprova.",
+    "setup_space": "Libera almeno {{gib}} GB sull’unità dell’app, poi riprova.",
     "repair_failed": "La riparazione automatica dell’ambiente Python non è terminata. Controlla il registro del motore, poi premi Riprova.",
     "setup_access": "Consenti l’accesso in scrittura alla cartella dati dell’app, poi riprova.",
     "setup_install_stuck": "Impossibile interrompere il download precedente. Riavvia VoiceStudio e riprova.",
@@ -2610,7 +2610,7 @@
     "aria_replay": "Riproduci {{label}} tramite il trascrittore"
   },
   "setup": {
-    "drive_space": "{{free}} GiB liberi · {{needed}} GiB necessari",
+    "drive_space": "{{free}} GB liberi · {{needed}} GB necessari",
     "usage_stats": "Statistiche di utilizzo anonime",
     "welcome_title": "Benvenuto in VoiceStudio",
     "welcome_runtime": "Clona voci, doppia video e detta, tutto sul tuo computer. Inizia con un download, poi scegli una voce.",
@@ -2751,7 +2751,7 @@
     "change": "Cambia…",
     "reset_default": "Ripristina le impostazioni predefinite",
     "region_label": "Area di download",
-    "free_space": "{{free}} GiB liberi su questa unità; l’ambiente di esecuzione richiede almeno {{needed}} GiB"
+    "free_space": "{{free}} GB liberi su questa unità; l’ambiente di esecuzione richiede almeno {{needed}} GB"
   },
   "asr_missing": {
     "off": "La conversione da voce a testo è disattivata.",

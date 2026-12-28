@@ -407,7 +407,7 @@
     "setup_hint": "Die program is geïnstalleer. Stel die plaaslike looptyd volgende op: laai Python en AI biblioteke af (verskeie GB). Stemmodelle word apart afgelaai wanneer jy hulle kies.",
     "setup_smart_app_control": "Windows Slim App Kontrole is op en mag blokkeer die plaaslike masjien nadat dit afgelaai het. Dit het geen per-app uitsonderings nie. Jy kan dit afskakel in Windows Sekuriteit → Toepassing & blaaierbeheer, verbind aan 'n masjien op 'n ander rekenaar, loop die masjien in WSL of Docker, of installeer in elk geval.",
     "installing": "Installeer tans…",
-    "setup_space": "Maak ten minste {{gib}} GiB op die app se skyf vry, en probeer dan weer.",
+    "setup_space": "Maak ten minste {{gib}} GB op die app se skyf vry, en probeer dan weer.",
     "repair_failed": "Outomatiese herstel van die Python omgewing het nie voltooi nie. Bekyk die masjien log, dan druk Herprobeer.",
     "setup_access": "Laat skryftoegang tot die program se datagids toe en probeer dan weer.",
     "setup_install_stuck": "Die ou aflaai sou nie stop nie. Herbegin VoiceStudio, en probeer dan weer.",
@@ -2692,7 +2692,7 @@
     "aria_replay": "Herspeel {{label}} deur transkripsie"
   },
   "setup": {
-    "drive_space": "{{free}} GiB vry · {{needed}} GiB nodig",
+    "drive_space": "{{free}} GB vry · {{needed}} GB nodig",
     "usage_stats": "Anonieme gebruikstatistiek",
     "welcome_title": "Welkom by VoiceStudio",
     "welcome_runtime": "Kloon stemme, klank video’s oor en dikteer, alles op jou eie rekenaar. Begin met een aflaai en kies dan ’n stem.",
@@ -2833,7 +2833,7 @@
     "change": "Verander…",
     "reset_default": "Herstel na verstek",
     "region_label": "Aflaaistreek",
-    "free_space": "{{free}} GiB vry op hierdie aandrywer; ten minste {{needed}} GiB nodig vir die looptyd"
+    "free_space": "{{free}} GB vry op hierdie aandrywer; ten minste {{needed}} GB nodig vir die looptyd"
   },
   "asr_missing": {
     "off": "Spraak-na-teks is afgeskakel.",

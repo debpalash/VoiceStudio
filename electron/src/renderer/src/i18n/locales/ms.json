@@ -407,7 +407,7 @@
     "setup_hint": "Aplikasi telah dipasang. Tetapkan runtime setempat seterusnya: muat turun pustaka Python dan AI (berbagai GB). Model suara dimuat turun secara berasingan bila anda memilihnya.",
     "setup_smart_app_control": "Windows Kawalan Aplikasi Pintar dihidupkan dan mungkin menghalang enjin setempat selepas ia dimuat turun. Ia tidak mempunyai pengecualian per-app. Anda boleh mematikannya dalam Windows Keselamatan → Kawalan Aplikasi & Pelayar, sambung ke enjin pada komputer lain, jalankan enjin dalam WSL atau Docker, atau pasang apa pun.",
     "installing": "Memasang…",
-    "setup_space": "Bebaskan sekurang-kurangnya {{gib}} GiB pada pemacu aplikasi, kemudian cuba lagi.",
+    "setup_space": "Bebaskan sekurang-kurangnya {{gib}} GB pada pemacu aplikasi, kemudian cuba lagi.",
     "repair_failed": "Penyelenggaraan automatik persekitaran Python tidak selesai. Semak log enjin, kemudian tekan Cuba Semula.",
     "setup_access": "Benarkan akses menulis ke folder data aplikasi, kemudian cuba lagi.",
     "setup_install_stuck": "Muat turun lama tidak akan berhenti. Mula semula VoiceStudio, kemudian cuba lagi.",
@@ -2533,7 +2533,7 @@
     "all_size": "Semua ~{{size}} GB",
     "download_all_remaining_title": "Muat turun semua model yang disyorkan yang tinggal",
     "reco_disk_free": "{{free}} GB bebas pada cakera model",
-    "reco_low_disk": "Tidak cukup ruang untuk bundle penuh: ia muat turun ~{{need}} GB dan menyimpan {{headroom}} GB percuma selepas itu ({{total}} GB keseluruhannya), tetapi hanya {{free}} GB adalah percuma. Pasang model yang diperlukan sahaja, atau bebaskan ruang terlebih dahulu.",
+    "reco_low_disk": "Tidak cukup ruang untuk bundle penuh: ia muat turun ~{{need}} GB dan mengekalkan {{headroom}} GB kosong selepas itu ({{total}} GB keseluruhannya), tetapi hanya {{free}} GB yang kosong. Pasang model yang diperlukan sahaja, atau bebaskan ruang terlebih dahulu.",
     "pack_low_disk": "Tiada ruang yang cukup untuk pakej ini: ia memuat turun ~{{need}} GB dan menyimpan {{headroom}} GB bebas selepas itu ({{total}} GB keseluruhannya), tetapi hanya {{free}} GB yang bebas. Bebaskan ruang atau alihkan folder model ke pemacu yang lebih besar terlebih dahulu.",
     "req_tag": "wajib",
     "reco_install_one": "Pasang {{label}}"
@@ -2692,7 +2692,7 @@
     "aria_replay": "Main semula {{label}} melalui pentranskripsi"
   },
   "setup": {
-    "drive_space": "{{free}} GiB bebas · {{needed}} GiB diperlukan",
+    "drive_space": "{{free}} GB bebas · {{needed}} GB diperlukan",
     "usage_stats": "Statistik penggunaan tanpa nama",
     "welcome_title": "Selamat datang ke VoiceStudio",
     "welcome_runtime": "Klon suara, alih suara video dan imlak, semuanya pada komputer anda sendiri. Mulakan dengan satu muat turun, kemudian pilih suara.",
@@ -2833,7 +2833,7 @@
     "change": "Ubah…",
     "reset_default": "Set semula ke piawai",
     "region_label": "Rantau muat turun",
-    "free_space": "{{free}} GiB bebas pada pemacu ini; sekurang-kurangnya {{needed}} GiB diperlukan untuk masa jalan"
+    "free_space": "{{free}} GB bebas pada pemacu ini; sekurang-kurangnya {{needed}} GB diperlukan untuk masa jalan"
   },
   "asr_missing": {
     "off": "Pertuturan kepada teks dimatikan.",

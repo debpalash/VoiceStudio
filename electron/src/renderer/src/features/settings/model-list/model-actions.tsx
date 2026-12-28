@@ -22,7 +22,7 @@ export function ModelSize({ model }: { model: CatalogueModel }) {
   return (
     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
       {model.incomplete && model.size_on_disk_bytes
-        ? fmtBytes(model.size_on_disk_bytes)
+        ? `${fmtBytes(model.size_on_disk_bytes)} / ${fmtGb(model.size_gb)}`
         : fmtGb(model.size_gb)}
     </span>
   );
