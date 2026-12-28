@@ -180,3 +180,14 @@ it('Retry persists a failed withdrawal instead of merely reading old consent', a
   expect(mock.save).toHaveBeenNthCalledWith(2, false);
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
 });
+
+it('later setup screens do not repeat an answered question', async () => {
+  mock.state = { ...mock.state, prompted: true, opted_in: false, available: true };
+  await setDiagnosticConsent(false);
+  const view = render(<DiagnosticConsent onlyUnanswered />);
+  await act(async () => {});
+  expect(screen.queryByRole('switch')).toBeNull();
+  view.unmount();
+  render(<DiagnosticConsent />);
+  expect(await screen.findByRole('switch')).toBeVisible();
+});

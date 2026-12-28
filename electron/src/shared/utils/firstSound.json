@@ -1,4 +1,5 @@
 {
   "instruct": "middle-aged, low pitch",
-  "num_step": 16
+  "num_step": 16,
+  "presetText": "Welcome to VoiceStudio. This voice runs on your own computer, and it can say anything you type."
 }

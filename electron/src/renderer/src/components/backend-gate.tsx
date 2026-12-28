@@ -601,7 +601,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                   : 'divide-y divide-border/50 overflow-hidden rounded-xl border border-border/50 bg-card/20 empty:hidden'
               }
             >
-              <DiagnosticConsent askUnanswered={welcome} />
+              <DiagnosticConsent askUnanswered={welcome} onlyUnanswered={installing} />
               {setup && (
                 <SetupAnalyticsConsent
                   askUnanswered={welcome}
