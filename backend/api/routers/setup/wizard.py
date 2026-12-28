@@ -449,9 +449,11 @@ def _network_check() -> dict:
             detail = "No Hugging Face endpoint reachable"
             fix = (
                 "Neither huggingface.co nor the hf-mirror.com community mirror "
-                "responded — check internet connection, VPN, or firewall. You "
-                "can continue — models already downloaded keep working "
-                "offline; a custom mirror can be configured below."
+                "responded. If your internet connection works, you can "
+                "continue: the main models then download from ModelScope. "
+                "Otherwise check your connection, VPN or firewall. Models "
+                "already downloaded keep working offline, and a custom mirror "
+                "can be configured below."
             )
         return {
             "id": "network", "label": f"Network ({picked_host})",

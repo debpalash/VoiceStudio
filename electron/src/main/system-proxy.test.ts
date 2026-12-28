@@ -3,7 +3,13 @@ import { createServer, type AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { downloadProxyEnv, useResolvedProxy } from './proxy-env';
 import { setupProxyForUrl } from './runtime-download';
-import { firstProxyUrl, proxyAnswers, refreshSystemProxy, setProxyResolver } from './system-proxy';
+import {
+  firstProxyUrl,
+  modelDownloadProxy,
+  proxyAnswers,
+  refreshSystemProxy,
+  setProxyResolver,
+} from './system-proxy';
 
 const HOSTS = ['pypi.org', 'files.pythonhosted.org', 'astral.sh', 'mirror.company.test'].map(
   (host) => `https://${host}/`,
@@ -135,6 +141,22 @@ describe('the proxy this computer uses', () => {
     finishNew('PROXY new.test:80');
     await Promise.all([old, newer]);
     expect(downloadProxyEnv({}, 'linux').HTTPS_PROXY).toBe('http://new.test:80');
+  });
+
+  it('names the proxy for model downloads, or nothing', async () => {
+    const asked: string[] = [];
+    setProxyResolver(async (url) => {
+      asked.push(url);
+      return 'PROXY models.test:3128; DIRECT';
+    });
+    expect(await modelDownloadProxy()).toBe('http://models.test:3128');
+    expect(asked).toEqual(['https://huggingface.co/']);
+    setProxyResolver(async () => 'DIRECT');
+    expect(await modelDownloadProxy()).toBeUndefined();
+    setProxyResolver(() => new Promise(() => {}));
+    expect(await modelDownloadProxy(20)).toBeUndefined();
+    setProxyResolver(() => Promise.reject(new Error('no')));
+    expect(await modelDownloadProxy()).toBeUndefined();
   });
 
   it('uses the proxy that serves most hosts when a script names several', async () => {

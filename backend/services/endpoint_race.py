@@ -52,6 +52,7 @@ from dataclasses import asdict, dataclass
 from typing import Callable, Optional
 from urllib.parse import urlsplit
 
+from services import hub_proxy
 from services.hf_auth import CANONICAL_ENDPOINT, host_gets_auth
 
 logger = logging.getLogger("omnivoice.endpoint_race")
@@ -189,7 +190,9 @@ def hub_unreachable(endpoint: Optional[str], timeout: float = 3.0) -> bool:
     import threading
 
     try:
-        if any(urllib.request.getproxies().get(kind) for kind in ("https", "http", "all")):
+        if hub_proxy.in_use() or any(
+            urllib.request.getproxies().get(kind) for kind in ("https", "http", "all")
+        ):
             return False
         host = urlsplit(endpoint or CANONICAL_ENDPOINT).hostname
         if not host:
@@ -411,6 +414,12 @@ def _store_decision(decision: dict) -> None:
         logger.warning("could not persist endpoint decision", exc_info=True)
 
 
+def last_check_failed() -> bool:
+    """Whether the last check in automatic mode reached no Hugging Face address."""
+    decision = cached_decision() if mode() == "auto" else None
+    return bool(decision) and not decision.get("reachable")
+
+
 def decision_is_fresh(decision: Optional[dict], now: Optional[float] = None) -> bool:
     if not decision:
         return False
@@ -505,12 +514,45 @@ def ensure_decision(
         return None
     with _race_lock:
         d = cached_decision()
-        if not force and decision_is_fresh(d):
+        # A pick made through a proxy that is not in use now says nothing.
+        if not force and decision_is_fresh(d) and (not d.get("via_proxy") or hub_proxy.in_use()):
             return d
-        d = race(prober=prober, throughput_prober=throughput_prober)
+        d = _race_routes(prober, throughput_prober)
         _store_decision(d)
         _sync_process(d)
         return d
+
+
+def _race_routes(
+    prober: Optional[Callable[[str], ProbeResult]],
+    throughput_prober: Optional[Callable[[str], Optional[float]]],
+) -> dict:
+    """Race directly; only when no endpoint answers, through the computer's proxy."""
+    def routed(probe, through_proxy: bool):
+        def run(endpoint: str):
+            with hub_proxy.trial(through_proxy):
+                return probe(endpoint)
+        return run
+
+    probe, sample = prober or probe_endpoint, throughput_prober or throughput_probe
+    asked_at = hub_proxy.choices()
+    decision = race(prober=routed(probe, False), throughput_prober=sample)
+    if not decision["reachable"] and hub_proxy.candidate():
+        # The throughput sample does not use the hub client, so latency decides.
+        proxied = race(prober=routed(probe, True), throughput_prober=lambda _endpoint: None)
+        if proxied["reachable"]:
+            decision = {**proxied, "via_proxy": True}
+    hub_proxy.use(bool(decision.get("via_proxy")), asked_at=asked_at)
+    return decision
+
+
+def restore_proxy() -> None:
+    """After a restart, keep the proxy the remembered pick was made through."""
+    try:
+        if mode() == "auto" and (cached_decision() or {}).get("via_proxy") and hub_proxy.candidate():
+            hub_proxy.use(True)
+    except Exception:
+        logger.warning("Could not restore the computer's proxy for Hugging Face", exc_info=True)
 
 
 def effective_endpoint() -> Optional[str]:
@@ -646,7 +688,7 @@ def explicit_mirror() -> str:
 
 def reselect_after_failure(repo_id: str, reason: Optional[str] = None) -> bool:
     """After a network-classified download failure: re-race once and report
-    whether the effective endpoint changed (the caller then retries on it).
+    whether the endpoint or the route to it changed (the caller then retries).
 
     Guarded once per repo per process (mirrors the cache-recovery ladder's
     retry-once guard) so a network that stays broken can't loop probe↔retry.
@@ -662,10 +704,10 @@ def reselect_after_failure(repo_id: str, reason: Optional[str] = None) -> bool:
         if repo_id in _FAILOVER_ATTEMPTED:
             return False
         _FAILOVER_ATTEMPTED.add(repo_id)
-        before = effective_endpoint()
+        before, proxied = effective_endpoint(), hub_proxy.in_use()
         ensure_decision(force=True)
         after = effective_endpoint()
-        if after != before:
+        if after != before or hub_proxy.in_use() != proxied:
             logger.warning(
                 "HF endpoint failover for %s: %s → %s (download failed with a "
                 "network error; retrying on the new endpoint)",

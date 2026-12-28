@@ -1531,6 +1531,10 @@ def set_hf_mirror(body: _HFMirrorBody):
             # "switch to official" doesn't actually switch.
             prefs.delete("hf_endpoint")
         endpoint_race.set_mode_pref(mode)
+        if mode != "auto":
+            from services import hub_proxy
+
+            hub_proxy.user_choice_changed()
     except Exception:
         logger.exception("set_hf_mirror failed")
         raise HTTPException(status_code=500, detail="Failed to persist mirror setting")

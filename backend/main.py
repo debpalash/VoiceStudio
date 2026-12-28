@@ -722,6 +722,12 @@ def _phase_a_build_inner() -> None:
         restore_env(_load_all_prefs(), read_secret=read_secret, write_secret=write_secret)
     except Exception:
         pass
+    # The remembered Hugging Face pick may have needed the computer's proxy. Not
+    # earlier: this imports huggingface_hub, which fixes the cache folder, timeouts
+    # and trusted certificates set above, and a proxy saved in Settings wins.
+    from services.endpoint_race import restore_proxy
+
+    restore_proxy()
     # MIOpen's default find mode runs an exhaustive algorithm search the first
     # time it sees each convolution *shape*, and shape-varying vocoders pay it
     # again on nearly every call — ~18 s per new BigVGAN input shape on an

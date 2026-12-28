@@ -24,7 +24,7 @@ import { pypiFilesHost } from './pypi-mirror';
 import { SetupLog, scrubSetupText } from './setup-log';
 import { checkSetupConnection, setupProbeUrl } from './setup-connection-check';
 import { downloadProxyEnv } from './proxy-env';
-import { refreshSystemProxy } from './system-proxy';
+import { modelDownloadProxy, refreshSystemProxy } from './system-proxy';
 import {
   installRuntime,
   MISSING_SYSTEM_LIBRARY_CODE,
@@ -1803,6 +1803,9 @@ export class BackendSupervisor extends EventEmitter<{
         this.setStage('failed', { message: plan.error });
         return;
       }
+      const modelProxy = await modelDownloadProxy();
+      if (gen !== this.generation) return;
+      setBackendOnlyEnv({ OMNIVOICE_SYSTEM_PROXY: modelProxy });
       this.spawnChild(plan, gen);
       if (gen !== this.generation || this.stage !== 'starting') return;
       void this.waitUntilReady(gen, startupBudgetMs());
