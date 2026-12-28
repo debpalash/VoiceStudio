@@ -76,6 +76,10 @@ async def _resolve_stream_backend(engine_id: str | None):
     if not engine_id:
         return tts_backend.get_active_tts_backend()
 
+    if tts_backend.shares_engine_instance(cls):
+        # The cache decides: the active slot may still name a dropped instance.
+        return tts_backend.get_engine_instance_for(selected_id)
+
     active = tts_backend._active_instance
     if tts_backend._active_instance_id == selected_id and isinstance(active, cls):
         if not tts_backend._built_for_other_model(cls, active):

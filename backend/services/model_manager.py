@@ -4010,7 +4010,9 @@ async def warm_installed_voice(repo_id: str) -> None:
         if repo_id == resolve_omnivoice_checkpoint():
             await preload_model(isolated=True)
     except Exception as exc:  # noqa: BLE001 -- optional warm-up
-        logger.info("Warming the downloaded voice failed; it loads on first use: %s", exc)
+        from core.scrub import scrub_text
+
+        logger.info("Warming the downloaded voice failed; it loads on first use: %s", scrub_text(str(exc)))
 
 
 async def _warm_isolated_voice() -> None:
@@ -4019,21 +4021,32 @@ async def _warm_isolated_voice() -> None:
 
     from services import gpu_gateway, tts_backend
 
+    from services.omnivoice_runner import effective_engine_id
+
+    def still_wanted() -> bool:
+        """False once the app closes, another engine is picked or the model is deleted."""
+        return (
+            not is_shutting_down()
+            and effective_engine_id(tts_backend.active_backend_id()) == "omnivoice"
+            and _checkpoint_in_local_cache(resolve_omnivoice_checkpoint())
+        )
+
     _ensure_omnivoice_licence()
-    if not _checkpoint_in_local_cache(resolve_omnivoice_checkpoint()):
+    if not still_wanted():
         return
     backend = tts_backend.get_engine_instance(tts_backend.get_backend_class("omnivoice"))
 
     def load() -> None:
-        if is_shutting_down():  # the app began closing while this was queued
-            raise ModelLoadInterruptedByShutdown("the app is closing")
-        backend.warm()
+        # Both asked again: this may have waited behind other work.
+        _ensure_omnivoice_licence()
+        if still_wanted():
+            backend.warm()
+            logger.info("The downloaded voice is loaded and ready.")
 
     # Through the GPU queue, so a sentence requested meanwhile waits its turn.
     # Leased, so switching engines cannot drop it half loaded and start another.
     with tts_backend.engine_in_use(backend):
         await gpu_gateway.prewarm(backend=SimpleNamespace(ensure_ready=load), engine="omnivoice")
-    logger.info("The downloaded voice is loaded and ready.")
 
 
 async def preload_model(*, isolated: bool = False):

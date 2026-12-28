@@ -149,6 +149,19 @@ def test_unload_sidecar_force_kills_regardless_of_idle(echo):
     assert ok and echo._proc.pid != pid
 
 
+def test_unloading_a_dropped_instance_keeps_its_replacement_running(echo):
+    replacement = type(echo)()
+    try:
+        replacement.generate("hi")
+        process = replacement._proc
+        echo.unload()  # never started, but it has the same engine id
+        assert process.poll() is None
+        replacement.unload()
+        assert process.poll() is not None
+    finally:
+        replacement.shutdown()
+
+
 def test_unload_sidecar_skips_busy(echo):
     _spawn_alive(echo)
     acquired = echo._lock.acquire(blocking=False)
