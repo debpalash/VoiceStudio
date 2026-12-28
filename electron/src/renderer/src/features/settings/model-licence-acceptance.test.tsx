@@ -136,6 +136,20 @@ describe('model licence acceptance', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps the boxes in view, outside the text that scrolls', async () => {
+    await render(
+      <LicenceAcceptanceFooter models={[pending('a/one')]} onClose={() => {}}>
+        <p>long licence text</p>
+      </LicenceAcceptanceFooter>,
+    );
+    const scrolling = Array.from(document.querySelectorAll('p')).find(
+      (element) => element.textContent === 'long licence text',
+    )!.parentElement!;
+    expect(scrolling.className).toContain('overflow-y-auto');
+    expect(boxes()).toHaveLength(1);
+    expect(scrolling.contains(boxes()[0])).toBe(false);
+  });
+
   it('records each model separately with the fingerprint it showed', async () => {
     const onAccepted = vi.fn();
     mock.api.mockResolvedValue({ accepted: true });

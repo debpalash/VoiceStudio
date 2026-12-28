@@ -987,6 +987,10 @@ it('offers help links before opening either install option', () => {
     expect.stringContaining('social/discord.svg'),
   );
   expect(screen.getByTestId('backend-gate-scroll')).not.toContainElement(footer);
+  // The one step a new user must take stays in view in the smallest window.
+  expect(footer).toContainElement(
+    screen.getByRole('button', { name: i18n.t('modelMaintenance.install') }),
+  );
   const header = within(screen.getByRole('banner'));
   expect(header.getByRole('link', { name: i18n.t('setupHelp.discord_short') })).toHaveAttribute(
     'href',
@@ -1234,7 +1238,7 @@ it('shows the install action, region and Python on first launch, and opens remot
     );
     const install = screen.getByRole('button', { name: i18n.t('modelMaintenance.install') });
     expect(install).toBeEnabled();
-    expect(screen.getByTestId('setup-help-links').parentElement).toContainElement(install);
+    expect(screen.getByRole('contentinfo')).toContainElement(install);
     const runtimeSection = screen
       .getByRole('heading', {
         name: i18n.t('settings.python_runtime_title'),

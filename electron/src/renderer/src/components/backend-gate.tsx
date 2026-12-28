@@ -794,11 +794,6 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                 welcome ? 'mt-2 border-t border-border/40 pt-5' : 'border-t border-border/40 pt-3'
               }
             >
-              {welcome && (
-                <div className="mb-3 flex justify-center">
-                  <SetupInstallMenu disabled={setupBusy} onInstall={() => void runSetup()} />
-                </div>
-              )}
               <SetupHelpLinks
                 leading={setup || installing ? <SetupLogButton /> : undefined}
                 report={
@@ -826,7 +821,11 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
         </div>
       </div>
       {!recovering && repairDock}
-      {showSetupLinks && <SetupCommunityFooter />}
+      {showSetupLinks && (
+        <SetupCommunityFooter>
+          {welcome && <SetupInstallMenu disabled={setupBusy} onInstall={() => void runSetup()} />}
+        </SetupCommunityFooter>
+      )}
     </div>
   );
 

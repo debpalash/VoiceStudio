@@ -116,6 +116,13 @@ export interface WheelHost {
   arch: string;
   /** CPython minor version, e.g. 11 for 3.11. */
   pythonMinor: number;
+  /** The macOS version, e.g. 15.5, where it is known. */
+  macVersion?: string;
+}
+
+/** This Mac's version, or undefined elsewhere and outside Electron. */
+export function hostMacVersion(): string | undefined {
+  return process.platform === 'darwin' ? process.getSystemVersion?.() : undefined;
 }
 
 function normalizeName(name: string): string {
@@ -193,11 +200,90 @@ export function wheelMatchesHost(filename: string, host: WheelHost): boolean {
   return abiOk && pythonOk && platformTags!.some((tag) => platformTagMatches(tag, host));
 }
 
+/** How well a wheel's Python and ABI tags fit, best first, in uv's order. */
+function pythonFit(filename: string, pythonMinor: number): number {
+  const [pythonTags, abiTags] = filename
+    .replace(/\.whl$/, '')
+    .split('-')
+    .slice(-3)
+    .map((part) => part.split('.'));
+  const cp = `cp3${pythonMinor}`;
+  if (pythonTags!.includes(cp)) {
+    if (abiTags!.includes(cp)) return 1000;
+    return abiTags!.includes('abi3') ? 999 : 998;
+  }
+  const stable = pythonTags!
+    .map((tag) => Number(/^cp3(\d+)$/.exec(tag)?.[1] ?? 0))
+    .filter((minor) => minor <= pythonMinor);
+  if (abiTags!.includes('abi3') && Math.max(...stable) > 0) return 100 + Math.max(...stable);
+  return pythonTags!.includes(`py3${pythonMinor}`) ? 2 : 1;
+}
+
+/** The newest macOS level of a wheel this Mac runs (arm64 before universal2), or null. */
+function macFit(filename: string, macVersion: string): number | null {
+  const [hostMajor = 0, hostMinor = 0] = macVersion.split('.').map(Number);
+  const fits = filename
+    .replace(/\.whl$/, '')
+    .split('-')
+    .at(-1)!
+    .split('.')
+    .map((tag) => /^macosx_(\d+)_(\d+)_(arm64|universal2)$/.exec(tag))
+    .filter((match) => match !== null)
+    .map((match) => ({
+      major: Number(match[1]),
+      minor: Number(match[2]),
+      arm: match[3] === 'arm64',
+    }))
+    .filter(({ major, minor }) => major < hostMajor || (major === hostMajor && minor <= hostMinor))
+    .map(({ major, minor, arm }) => major * 1000 + minor * 2 + (arm ? 1 : 0));
+  return fits.length ? Math.max(...fits) : null;
+}
+
+/** The optional build number of a wheel (`torch-2.10.0-2-cp311-…`); none sorts first. */
+function buildNumber(filename: string): number {
+  const parts = filename.replace(/\.whl$/, '').split('-');
+  return parts.length === 6 ? Number.parseInt(parts[2]!, 10) : -1;
+}
+
 /**
- * The large wheels uv is about to download. A distribution qualifies only when
- * exactly one of its locked wheels fits this host: an ambiguous choice (two
- * manylinux levels, say) is uv's to make, and a wrong guess would download
- * the same package twice.
+ * The wheel uv installs out of several that fit this host: the closest Python
+ * tag, then the newest macOS level, then the highest build number. Null where
+ * that cannot be told (two manylinux levels depend on the C library).
+ */
+export function chooseWheel(
+  candidates: readonly LockedWheel[],
+  host: WheelHost,
+): LockedWheel | null {
+  const platform = (wheel: LockedWheel) =>
+    wheel.filename
+      .replace(/\.whl$/, '')
+      .split('-')
+      .at(-1)!;
+  const best = <T extends LockedWheel>(wheels: T[], rank: (wheel: T) => number) => {
+    const top = Math.max(...wheels.map(rank));
+    return wheels.filter((wheel) => rank(wheel) === top);
+  };
+  let left = [...candidates];
+  const { macVersion } = host;
+  const byLevel = host.platform === 'darwin' && macVersion !== undefined;
+  // `any` wheels carry no macOS level and always run.
+  const level = (wheel: LockedWheel) =>
+    platform(wheel) === 'any' ? 0 : (macFit(wheel.filename, macVersion!) ?? -1);
+  if (byLevel) left = left.filter((wheel) => level(wheel) >= 0);
+  // Before ranking: the best Python tag may be on a level this computer cannot run.
+  else if (new Set(left.map(platform)).size > 1) return null;
+  if (!left.length) return null;
+  left = best(left, (wheel) => pythonFit(wheel.filename, host.pythonMinor));
+  if (byLevel) left = best(left, level);
+  if (new Set(left.map(platform)).size > 1) return null;
+  left = best(left, (wheel) => buildNumber(wheel.filename));
+  return left.length === 1 ? left[0]! : null;
+}
+
+/**
+ * The large wheels uv is about to download, each the file uv itself would
+ * choose. A distribution whose choice cannot be told is left to uv: a wrong
+ * guess would download the same package twice.
  */
 export function planWheelPrefetch(
   lockText: string,
@@ -220,8 +306,8 @@ export function planWheelPrefetch(
         wheelMatchesHost(wheel.filename, resolvedHost),
     );
     // An unknown size (0) is measured before downloading.
-    const [only] = candidates;
-    if (candidates.length === 1 && (only!.size === 0 || only!.size >= minBytes)) plan.push(only!);
+    const wheel = chooseWheel(candidates, resolvedHost);
+    if (wheel && (wheel.size === 0 || wheel.size >= minBytes)) plan.push(wheel);
   }
   return plan;
 }

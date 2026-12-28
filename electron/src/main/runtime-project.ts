@@ -60,6 +60,7 @@ import {
   httpsRangeTransport,
   localizeLockUrls,
   lockedWheels,
+  hostMacVersion,
   planWheelPrefetch,
   prefetchConnections,
   prefetchWheels,
@@ -1782,6 +1783,7 @@ async function prefetchLockedWheels(
       platform: process.platform,
       arch: process.arch,
       pythonMinor: managedMinor ? Number(managedMinor) : undefined,
+      macVersion: hostMacVersion(),
     },
     minBytes,
   );
