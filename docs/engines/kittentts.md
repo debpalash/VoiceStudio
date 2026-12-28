@@ -5,6 +5,10 @@ ONNX model with 8 preset voices that runs realtime on any CPU — no torch, no
 CUDA, no GPU of any kind. Use it when you just need quick English narration
 (voiceovers, demo reads, short phrases) with no reference sample.
 
+First-run setup offers it as the small starter voice (**Get the small voice**), so you can try
+VoiceStudio before the main voice model has downloaded. When that model arrives later, the
+performance profile switches to it.
+
 ## When to pick it
 
 - English-only content where speed and a tiny install matter more than
