@@ -2349,7 +2349,7 @@
     "setup_outdated_system_library": "Das Microsoft Visual C++ Redistributable (x64) auf diesem Windows-System ist zu alt, deshalb stürzt eine Sprachbibliothek beim Laden ab. Installiere die neueste Version von Microsoft und drücke dann auf „Erneut versuchen“.",
     "setup_torch_dll_init_failed": "PyTorch konnte nicht geladen werden, die Ursache ist nicht geklärt. Installiere das neueste Microsoft Visual C++ Redistributable (x64), aktualisiere dann den Grafiktreiber und drücke auf „Erneut versuchen“. Hilft das nicht, nutze „Bereinigen & Wiederholen“ unter „Weitere Lösungen“.",
     "setup_files_locked": "Ein anderes Programm verwendet die Dateien von VoiceStudio (OneDrive oder eine andere Sync-App, ein Virenscanner oder ein noch laufendes VoiceStudio-Backend). Schließe es oder pausiere die Synchronisierung und drücke dann auf „Erneut versuchen“.",
-    "setup_certificate": "Ein Firmen-Proxy oder Virenscanner ersetzt das Zertifikat der sicheren Verbindung, deshalb wurde der Download abgelehnt. Beenden Sie VoiceStudio, setzen Sie die Umgebungsvariable UV_SYSTEM_CERTS=1, öffnen Sie es erneut und drücken Sie „Versuchen Sie es erneut“.",
+    "setup_certificate": "Ein Firmen-Proxy oder Virenscanner ersetzt das Zertifikat des Downloads, und auch dieser Computer vertraut ihm nicht. Lassen Sie die IT das Zertifikat installieren, schalten Sie die HTTPS-Prüfung ab oder nutzen Sie ein anderes Netzwerk und drücken Sie dann „Versuchen Sie es erneut“.",
     "download_apple_silicon": "Apple-Silicon-Version herunterladen",
     "ready": "Engine bereit",
     "retry": "Versuchen Sie es erneut",

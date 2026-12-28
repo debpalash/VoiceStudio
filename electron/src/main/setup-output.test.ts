@@ -1,6 +1,11 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
-import { setupErrorOutput, setupOutputIssue, shortSetupError } from './setup-output';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  setupErrorOutput,
+  setupOutputIssue,
+  shortSetupError,
+  withSystemCertificates,
+} from './setup-output';
 
 const failed = (stderr: string) => Object.assign(new Error('exit 2'), { code: 2, stderr });
 
@@ -51,5 +56,60 @@ describe('setupOutputIssue', () => {
     ['darwin', 'error: self-signed certificate in certificate chain', 'certificate'],
   ] as const)('%s: %s', (platform, output, issue) => {
     expect(setupOutputIssue(output, platform)).toBe(issue);
+  });
+});
+
+describe('withSystemCertificates', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const untrusted = () => failed('error: invalid peer certificate: UnknownIssuer');
+  const signal = new AbortController().signal;
+  const env = { TMP: 'x' };
+
+  it('runs a refused uv command once more and keeps the certificates for later ones', async () => {
+    const run = vi.fn().mockRejectedValueOnce(untrusted()).mockResolvedValue('done');
+    const log = vi.fn();
+    const trusting = withSystemCertificates(run, signal, log);
+    await expect(trusting('/tools/uv', ['sync'], 'project', env)).resolves.toBe('done');
+    await trusting('C:\\tools\\uv.exe', ['pip'], 'project', env, { timeoutMs: 1 });
+    await trusting('python', ['-V'], 'project', env);
+    expect(run.mock.calls.map((call) => call[3])).toEqual([
+      env,
+      { ...env, UV_SYSTEM_CERTS: '1' },
+      { ...env, UV_SYSTEM_CERTS: '1' },
+      env,
+    ]);
+    expect(run.mock.calls[2]![4]).toEqual({ timeoutMs: 1 });
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries only once when the computer does not trust it either', async () => {
+    const run = vi.fn().mockRejectedValue(untrusted());
+    await expect(withSystemCertificates(run, signal)('uv', [], 'p', env)).rejects.toThrow('exit 2');
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['Expired', 'NotValidForName'])('leaves %s alone', async (reason) => {
+    const run = vi.fn().mockRejectedValue(failed(`error: invalid peer certificate: ${reason}`));
+    await expect(withSystemCertificates(run, signal)('uv', [], 'p', env)).rejects.toThrow();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['UV_SYSTEM_CERTS', 'UV_NATIVE_TLS'])('respects the user setting %s', async (name) => {
+    vi.stubEnv(name, '0');
+    const run = vi.fn().mockRejectedValue(untrusted());
+    await expect(withSystemCertificates(run, signal)('uv', [], 'p', env)).rejects.toThrow();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not run again after Cancel', async () => {
+    const controller = new AbortController();
+    const run = vi.fn(async () => {
+      controller.abort(new Error('cancelled'));
+      throw untrusted();
+    });
+    await expect(withSystemCertificates(run, controller.signal)('uv', [], 'p')).rejects.toThrow(
+      'cancelled',
+    );
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });
