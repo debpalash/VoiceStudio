@@ -84,4 +84,10 @@ it('keeps the list and an unsaved edit when a later refresh fails', async () => 
   await act(() => client.invalidateQueries());
   await waitFor(() => expect(client.getQueryCache().getAll()[0].state.status).toBe('error'));
   expect(screen.getByRole('textbox', { name: 'dictation.replacements_to' })).toHaveValue('edited');
+  // Saving would replace the whole list, including anything added elsewhere.
+  expect(screen.getByRole('button', { name: 'common.save' })).toBeDisabled();
+  mock.apiJson.mockResolvedValue({ entries: [{ from: 'a', to: 'b' }] });
+  fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'common.save' })).toBeEnabled());
+  expect(screen.getByRole('textbox', { name: 'dictation.replacements_to' })).toHaveValue('edited');
 });

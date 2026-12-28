@@ -384,11 +384,12 @@ export function ModelLibrary({ title, icon }: { title?: string; icon?: LucideIco
         contentVariant="cards"
       >
         {catalogue.isError && !catalogue.data ? (
-          <LoadFailed message={t('modelSettings.failed')} retry={() => void catalogue.refetch()} />
+          <LoadFailed retry={() => void catalogue.refetch()} />
         ) : !models ? (
           <p className="p-4 text-sm">{t('preferences.loading')}</p>
         ) : (
           <>
+            {catalogue.isError && <LoadFailed retry={() => void catalogue.refetch()} />}
             {primary?.map(renderModel)}
             {optional.length > 0 && (
               <details className="group/models col-span-full">

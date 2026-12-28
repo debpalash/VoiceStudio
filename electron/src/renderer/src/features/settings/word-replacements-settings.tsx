@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { apiJson } from '@/lib/api/client';
+import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SettingsSection } from './settings-layout';
@@ -79,6 +80,7 @@ export function WordReplacementsSettings() {
     <SettingsSection collapsible title={t('dictation.replacements_title')}>
       <div className="space-y-3 px-3.5 py-2.5">
         <p className="text-sm text-muted-foreground">{t('dictation.replacements_desc')}</p>
+        {query.isError && <LoadFailed retry={() => void query.refetch()} />}
         {rows.length > 0 && (
           <ul className="space-y-2">
             {rows.map((row, index) => (
@@ -131,7 +133,8 @@ export function WordReplacementsSettings() {
             <PlusIcon aria-hidden="true" className="size-4" />
             {t('dictation.replacements_add')}
           </Button>
-          <Button size="sm" disabled={busy || !draft} onClick={() => void save()}>
+          {/* Saving replaces the whole list, so not from one that may be out of date. */}
+          <Button size="sm" disabled={busy || !draft || query.isError} onClick={() => void save()}>
             {t('common.save')}
           </Button>
           {error && (

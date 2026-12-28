@@ -234,8 +234,11 @@ it('keeps the playing track when a later refresh fails', () => {
   history.mockReturnValue({ data });
   const view = render(<MusicGallery />);
   const player = screen.getByTestId('player');
-  history.mockReturnValue({ data, isError: true, error: new Error('offline') });
+  const refetch = vi.fn();
+  history.mockReturnValue({ data, refetch, isError: true, error: new Error('offline') });
   view.rerender(<MusicGallery />);
   // The same element: a new one would start the track again.
   expect(screen.getByTestId('player')).toBe(player);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(refetch).toHaveBeenCalled();
 });

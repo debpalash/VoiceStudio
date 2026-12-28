@@ -6,7 +6,8 @@ import '@/i18n';
 import { listProfiles } from '@/lib/api/profiles';
 import { queryKeys } from '@/lib/query';
 import type { Profile } from '@/lib/api/types';
-import { useProfiles } from '@/hooks/use-profiles';
+import { useClearHistory, useDeleteHistoryItem } from '@/hooks/use-history';
+import { useDeleteProfile, useProfiles } from '@/hooks/use-profiles';
 import { useCloneInputsReadiness } from '@/hooks/use-clone-readiness';
 import { patchCloneSettings } from '@/lib/store/clone-settings';
 import { EMPTY_DRAFT, NewCallForm } from '@/features/calls/new-call-form';
@@ -17,6 +18,12 @@ import { WorkflowInputs } from '@/features/workflows/workflow-inputs';
 vi.mock('@/lib/api/profiles', async (original) => ({
   ...(await original<typeof import('@/lib/api/profiles')>()),
   listProfiles: vi.fn(),
+  deleteProfile: vi.fn(async () => undefined),
+}));
+vi.mock('@/lib/api/history', async (original) => ({
+  ...(await original<typeof import('@/lib/api/history')>()),
+  deleteHistoryItem: vi.fn(async () => undefined),
+  clearHistory: vi.fn(async () => undefined),
 }));
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
@@ -103,4 +110,31 @@ it('keeps the loaded voices, and the chosen one usable, when a refresh fails', a
   expect(screen.getAllByText('Ava').length).toBeGreaterThan(0);
   expect(before).toBeNull();
   expect(readiness.result.current).toBe(before);
+  vi.mocked(listProfiles).mockResolvedValue([ava, { ...ava, id: 'p2', name: 'Ben' }]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+  expect((await screen.findAllByText('Ben')).length).toBeGreaterThan(0);
+});
+
+it('removes a deleted voice and deleted takes at once, even if the refresh fails', async () => {
+  const { client, wrapper } = setup();
+  const music = [...queryKeys.history, 'music'];
+  client.setQueryData(queryKeys.profiles, [ava, { ...ava, id: 'p2' }]);
+  client.setQueryData(queryKeys.history, [{ id: 'h1' }, { id: 'h2' }]);
+  client.setQueryData(music, [{ id: 'h1' }, { id: 'h2' }]);
+  const { result } = renderHook(
+    () => ({
+      voice: useDeleteProfile(),
+      take: useDeleteHistoryItem(),
+      clear: useClearHistory(),
+    }),
+    { wrapper },
+  );
+  await act(() => result.current.voice.mutateAsync('p1'));
+  await act(() => result.current.take.mutateAsync('h1'));
+  expect(client.getQueryData(queryKeys.profiles)).toMatchObject([{ id: 'p2' }]);
+  expect(client.getQueryData(queryKeys.history)).toEqual([{ id: 'h2' }]);
+  expect(client.getQueryData(music)).toEqual([{ id: 'h2' }]);
+  await act(() => result.current.clear.mutateAsync());
+  expect(client.getQueryData(queryKeys.history)).toEqual([]);
+  expect(client.getQueryData(music)).toEqual([]);
 });

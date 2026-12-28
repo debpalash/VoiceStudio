@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -215,6 +216,7 @@ export function SavedVoices({
 
   return (
     <>
+      {profiles.isError && <LoadFailed retry={() => void profiles.refetch()} />}
       {showLibraryTools ? (
         <div
           className={cn(
@@ -734,6 +736,7 @@ function RecentTakes({ scrollRef }: RecentTakesProps) {
           </Button>
         ) : null}
       </div>
+      {history.isError && history.data && <LoadFailed retry={() => void history.refetch()} />}
       {history.isPending ? (
         <p role="status" className="p-4 text-sm text-muted-foreground">
           {t('preferences.loading')}

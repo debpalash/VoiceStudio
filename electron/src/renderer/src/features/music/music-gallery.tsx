@@ -23,6 +23,7 @@ import { MusicExport, MusicPlayer } from './music-export';
 import { formatClock } from '@/components/media-clock';
 import { formatRelative } from '@/features/clone/format';
 import { Link } from '@tanstack/react-router';
+import { LoadFailed } from '@/components/load-failed';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
 
@@ -191,6 +192,7 @@ export function MusicGallery({ compact = false }: { compact?: boolean } = {}) {
   }
   return (
     <div className="@container flex min-h-0 flex-1 flex-col gap-3 py-3">
+      {history.isError && <LoadFailed retry={() => void history.refetch()} />}
       <div className={cn('flex flex-wrap items-center gap-2', panel && '@max-[44rem]:hidden')}>
         {!compact && (
           <Link to="/music/create" className={buttonVariants({ size: 'sm' })}>

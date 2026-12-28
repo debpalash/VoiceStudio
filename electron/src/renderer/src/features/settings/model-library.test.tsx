@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -836,4 +836,27 @@ it('sends a gated install that failed on a chosen mirror to the mirror settings'
     'href',
     '/settings/models',
   );
+});
+it('keeps the loaded models, with Retry, when a later refresh fails', async () => {
+  let fail = false;
+  mock.api.mockImplementation(async (path: string) => {
+    if (path !== '/models') return {};
+    if (fail) throw new Error('offline');
+    return {
+      models: [
+        { repo_id: 'one', label: 'One', role: 'ASR', size_gb: 1, supported: true, curated: true },
+      ],
+    };
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ModelLibrary />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('One');
+  fail = true;
+  await act(() => client.invalidateQueries());
+  expect(await screen.findByRole('button', { name: 'common.retry' })).toBeEnabled();
+  expect(screen.getByText('One')).toBeTruthy();
 });
