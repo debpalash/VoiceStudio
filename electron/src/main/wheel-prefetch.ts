@@ -30,6 +30,7 @@ import { mkdir, open, readFile, readdir, rm, stat, statfs, writeFile } from 'nod
 import { get as httpsGet } from 'node:https';
 import type { IncomingMessage } from 'node:http';
 import { join } from 'node:path';
+import { getCACertificates } from 'node:tls';
 import { pathToFileURL } from 'node:url';
 import { ProxyAgent } from 'proxy-agent';
 import { setupProxyForUrl } from './runtime-download';
@@ -356,13 +357,51 @@ function isCertificateError(error: unknown): boolean {
   );
 }
 
-/** HTTPS range requests through the same proxy settings uv receives. */
+/** An issuer the built-in list does not know: a company proxy or antivirus brings its own. */
+function isUnknownIssuer(error: unknown): boolean {
+  const code = String((error as { code?: unknown } | null)?.code ?? '');
+  return /^(?:UNABLE_TO_|SELF_SIGNED_CERT|DEPTH_ZERO_SELF_SIGNED)/.test(code);
+}
+
+/** The built-in issuers and the ones this computer trusts; undefined when it adds none. */
+function computerCertificates(): string[] | undefined {
+  try {
+    const system = getCACertificates('system');
+    return system.length ? [...getCACertificates('default'), ...system] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * HTTPS range requests through the same proxy settings uv receives. Like uv
+ * (`withSystemCertificates`), a server with an unknown issuer is asked once more
+ * trusting what this computer trusts, unless the user set `UV_SYSTEM_CERTS` off.
+ */
 export function httpsRangeTransport(
   env: NodeJS.ProcessEnv,
   request: typeof httpsGet = httpsGet,
+  systemCertificates: () => string[] | undefined = computerCertificates,
 ): { transport: RangeTransport; probeSize: SizeProbe; close: () => void } {
   const agent = new ProxyAgent({ getProxyForUrl: (target) => setupProxyForUrl(target, env) });
-  const ranged = (
+  let ca: string[] | undefined;
+  let looked = /^(?:0|false|no|off)$/i.test(env.UV_SYSTEM_CERTS ?? '');
+  const ranged = async (...call: Parameters<typeof rangedOnce>): ReturnType<typeof rangedOnce> => {
+    const before = ca;
+    try {
+      return await rangedOnce(...call);
+    } catch (error) {
+      if (!isUnknownIssuer(error)) throw error;
+      if (!looked) {
+        looked = true;
+        ca = systemCertificates();
+      }
+      // Another connection may have looked them up while this one was failing.
+      if (ca === before) throw error;
+      return rangedOnce(...call);
+    }
+  };
+  const rangedOnce = (
     url: string,
     start: number,
     end: number,
@@ -383,6 +422,7 @@ export function httpsRangeTransport(
           {
             agent,
             signal,
+            ...(ca && { ca }),
             // Some mirrors (mirrors.aliyun.com) refuse requests without a User-Agent.
             headers: { Range: `bytes=${start}-${end}`, 'User-Agent': 'VoiceStudio-setup' },
           },
