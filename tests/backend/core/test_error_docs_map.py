@@ -59,6 +59,7 @@ def test_all_keys_match_taxonomy():
         "PYANNOTE_LICENSE_REQUIRED",
         "POCKETTTS_GATED_WEIGHTS",
         "ANTIVIRUS_BLOCKED",
+        "CERTIFICATE_UNTRUSTED",
         "EXEC_REFUSED",
         "EXEC_NOEXEC_MOUNT",
         "RUNTIME_DOWNLOAD_STALLED",

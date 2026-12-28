@@ -56,6 +56,7 @@ describe('errorDocsMap', () => {
         'PKG_RESOURCES_MISSING',
         'POCKETTTS_GATED_WEIGHTS',
         'ANTIVIRUS_BLOCKED',
+        'CERTIFICATE_UNTRUSTED',
         'EXEC_REFUSED',
         'EXEC_NOEXEC_MOUNT',
         'RUNTIME_DOWNLOAD_STALLED',

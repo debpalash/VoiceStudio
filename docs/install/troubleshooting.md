@@ -68,6 +68,17 @@ Windows Smart App Control, WDAC or AppLocker refused to run the engine or load o
 
 Your antivirus quarantined or refused an engine file. Restore the file, add the runtime folder to its exclusions, then retry.
 
+### `CERTIFICATE_UNTRUSTED`
+
+Setup refused a download because the certificate was not signed by an issuer it knows (`invalid peer certificate: UnknownIssuer`). A company proxy, or antivirus that scans HTTPS, replaces the certificate with its own, which your system trusts and the setup tool does not by default.
+
+Set `UV_SYSTEM_CERTS=1` so setup trusts the certificates your system trusts, then reopen VoiceStudio and press **Retry**:
+
+- Windows (PowerShell), then quit and reopen VoiceStudio: `[Environment]::SetEnvironmentVariable("UV_SYSTEM_CERTS","1","User")`
+- macOS and Linux: quit VoiceStudio and start it from a terminal with the variable set, for example `UV_SYSTEM_CERTS=1 /Applications/VoiceStudio.app/Contents/MacOS/VoiceStudio` or `UV_SYSTEM_CERTS=1 ./VoiceStudio.AppImage`.
+
+If it still fails, ask your IT team for the proxy's certificate to be installed on the computer, turn off HTTPS scanning in the antivirus for VoiceStudio, or use another network.
+
 ### `EXEC_REFUSED`
 
 The OS refused to run the engine and left no evidence of what refused it. Smart App Control in Evaluation mode only audits launches, so that setting alone leaves this failure under `EXEC_REFUSED`. Add the runtime folder to your security software's exclusions, make sure it is not in a cloud-synced folder, then retry. If it persists, send the in-app report: it records the program, its signature and any blocks Windows logged.

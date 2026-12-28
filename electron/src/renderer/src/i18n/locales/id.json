@@ -2349,6 +2349,7 @@
     "setup_outdated_system_library": "Microsoft Visual C++ Redistributable (x64) di sistem Windows ini terlalu lama, sehingga sebuah pustaka suara mogok saat dimuat. Pasang versi terbaru dari Microsoft, lalu tekan Coba Lagi.",
     "setup_torch_dll_init_failed": "PyTorch tidak dapat dimuat dan penyebabnya belum dipastikan. Pasang Microsoft Visual C++ Redistributable (x64) terbaru, lalu perbarui driver grafis, kemudian tekan Coba lagi. Jika masih gagal, gunakan \"Bersihkan & Coba Lagi\" di \"Solusi lain\".",
     "setup_files_locked": "Program lain sedang menggunakan file VoiceStudio (OneDrive atau aplikasi sinkronisasi lain, antivirus, atau backend VoiceStudio yang masih berjalan). Tutup program itu atau jeda sinkronisasi, lalu tekan Coba Lagi.",
+    "setup_certificate": "Proksi perusahaan atau antivirus mengganti sertifikat koneksi aman, sehingga penyiapan menolak unduhan. Keluar dari VoiceStudio, atur variabel lingkungan UV_SYSTEM_CERTS=1, buka lagi, lalu tekan “Coba lagi”.",
     "download_apple_silicon": "Unduh build Apple Silicon",
     "ready": "Mesin siap",
     "retry": "Coba lagi",
