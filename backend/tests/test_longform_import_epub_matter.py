@@ -340,3 +340,60 @@ def test_toc_titles_reports_the_landmarks_start():
         budget = li._ReadBudget(10**6, 10**7)
         titles, start = li._toc_titles(zf, "OPS", ["TOC.xhtml"], set(zf.namelist()), budget)
     assert titles == {"OPS/c1.xhtml": "One"} and start == "OPS/c1.xhtml"
+
+
+_NOTE = '<aside role="doc-footnote"><p>1 See Smith.</p></aside>'
+
+
+@pytest.mark.parametrize("head", ["", "<head><title>My Book</title></head>"])
+@pytest.mark.parametrize("notes", [
+    f"<h1>Footnotes</h1>{_NOTE}{_NOTE}",
+    f"<h2>Notes</h2>{_NOTE}",
+    f'<h1>Notes<a epub:type="noteref" href="#n"><sup>1</sup></a></h1>{_NOTE}',
+    f'<p><a epub:type="noteref" href="#n">1</a></p>{_NOTE}{_NOTE}',
+    f"<h1>Footnotes</h1><h2>Chapter One</h2>{_NOTE}",
+    f"{_NOTE}{_NOTE}",
+    '<section role="doc-endnotes"><h1>Sources</h1><p>See Smith.</p></section>',
+    '<h1>Sources</h1><section role="doc-endnotes"><p>See Smith.</p></section>',
+])
+def test_notes_page_is_skipped_and_still_opens_the_back_matter(notes, head):
+    epub = _epub(
+        {
+            "c1.xhtml": _doc("<h1>One</h1><p>First chapter text.</p>"),
+            "notes.xhtml": f"<html>{head}<body>{notes}</body></html>",
+            "ad.xhtml": _doc("<p>Buy more books.</p>"),
+        },
+        nav=_plain_nav([("c1.xhtml", "One"), ("notes.xhtml", "Sources")]),
+    )
+    assert li.epub_to_chapter_script(epub) == "# One\n\nFirst chapter text."
+
+
+@pytest.mark.parametrize("notes_heading", ["", "<h2>Notes</h2>"])
+@pytest.mark.parametrize("head", ["", "<head><title>My Book</title></head>"])
+def test_part_page_with_a_footnote_is_not_taken_for_back_matter(head, notes_heading):
+    epub = _epub(
+        {
+            "c1.xhtml": _doc("<h1>One</h1><p>First chapter text.</p>"),
+            "p2.xhtml": f"<html>{head}<body><h1>Part Two</h1>{notes_heading}{_NOTE}</body></html>",
+            "p2b.xhtml": _doc("<p>In which we sail.</p>"),
+        },
+        nav=_plain_nav([("c1.xhtml", "One"), ("p2.xhtml", "Part Two")]),
+    )
+    script = li.epub_to_chapter_script(epub)
+    if head:
+        assert "Part Two" in script
+    assert "In which we sail." in script and "Smith" not in script
+
+
+@pytest.mark.parametrize("head", ["", "<head><title>My Book</title></head>"])
+def test_page_with_one_footnote_and_no_heading_does_not_end_the_book(head):
+    epub = _epub(
+        {
+            "c1.xhtml": _doc("<h1>One</h1><p>First chapter text.</p>"),
+            "p2.xhtml": f"<html>{head}<body>{_NOTE}</body></html>",
+            "p2b.xhtml": _doc("<p>In which we sail.</p>"),
+        },
+        nav=_plain_nav([("c1.xhtml", "One"), ("p2.xhtml", "Part Two")]),
+    )
+    script = li.epub_to_chapter_script(epub)
+    assert "In which we sail." in script and "Smith" not in script
