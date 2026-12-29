@@ -164,6 +164,47 @@ def test_full_disk_at_the_final_mix_is_an_error_and_keeps_the_speech(dub, monkey
     assert dub.generated == []
 
 
+@pytest.mark.asyncio
+async def test_cancel_waits_for_the_mix_file_before_deleting_it(dub, monkeypatch):
+    """Windows cannot delete a file that is still being written."""
+    import threading
+
+    from services import dub_mix
+
+    started, release = threading.Event(), threading.Event()
+    present_after_write = []
+    original = dub_mix.reserve_mix
+
+    def reserve(path, samples):
+        started.set()
+        assert release.wait(10), "test did not release the writer"
+        original(path, samples)
+        present_after_write.append(os.path.exists(path))
+
+    monkeypatch.setattr(dub_mix, "reserve_mix", reserve)
+    draining = asyncio.Queue()
+    original_wait = asyncio.wait
+
+    async def acknowledged_wait(*args, **kwargs):
+        draining.put_nowait(None)
+        return await original_wait(*args, **kwargs)
+
+    monkeypatch.setattr(dub.dg.asyncio, "wait", acknowledged_wait)
+    task = asyncio.create_task(dub.run_async())
+    try:
+        assert await asyncio.to_thread(started.wait, 10)
+        task.cancel()
+        await asyncio.wait_for(draining.get(), 10)
+        assert not task.done()
+        assert list(dub.path.rglob("*.mix"))
+    finally:
+        release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert present_after_write == [True]
+    assert not list(dub.path.rglob("*.mix"))
+
+
 def test_reused_segment_is_byte_identical_to_what_was_rendered(dub):
     _crash_after(dub, 2)
     recovered = (dub.journal / "seg_a.wav").read_bytes()

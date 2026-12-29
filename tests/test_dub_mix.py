@@ -50,21 +50,14 @@ def test_the_mix_takes_its_disk_space_before_it_is_mapped(tmp_path, samples):
     """A sparse file takes it while the mix is written, where a full disk cannot raise."""
     import os
 
-    from services.dub_mix import open_mix
+    from services.dub_mix import reserve_mix
 
     path = tmp_path / "mix"
     path.touch()
-    mix = open_mix(str(path), samples)
-    try:
-        assert mix.shape == (samples,)
-        if hasattr(os.stat_result, "st_blocks"):
-            with open(path, "rb") as handle:
-                os.fsync(handle.fileno())  # some file systems allocate on flush
-            assert path.stat().st_blocks * 512 >= samples * 4
-        assert not mix.any()
-        mix[-1] = 0.5
-        mix.flush()
-    finally:
-        mix._mmap.close()
+    reserve_mix(str(path), samples)
     assert path.stat().st_size == samples * 4
-    assert np.fromfile(path, dtype=np.float32)[-1] == 0.5
+    if hasattr(os.stat_result, "st_blocks"):
+        with open(path, "rb") as handle:
+            os.fsync(handle.fileno())  # some file systems allocate on flush
+        assert path.stat().st_blocks * 512 >= samples * 4
+    assert not np.fromfile(path, dtype=np.float32).any()

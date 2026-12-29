@@ -3137,7 +3137,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         track_path = _track_path(job_id, lang_code)
         import gc
 
-        from services.dub_mix import open_mix
+        import numpy as np
+
+        from services.dub_mix import reserve_mix
 
         os.makedirs(os.path.dirname(track_path), exist_ok=True)
         mix_samples = max(total_samples, 1)
@@ -3149,7 +3151,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         os.close(mix_fd)
         mix_audio = None
         try:
-            mix_audio = await asyncio.to_thread(open_mix, mix_file, mix_samples)
+            # A cancel waits for the writer, so the cleanup below can delete the file.
+            await _run_journal_io(reserve_mix, mix_file, mix_samples)
+            mix_audio = np.memmap(mix_file, dtype=np.float32, mode="r+", shape=(mix_samples,))
 
             def _linear_resize(tensor, target):
                 return torch.nn.functional.interpolate(
