@@ -20,6 +20,7 @@ the same code path as snapshot generation, so the comparison is deterministic
 model load.
 """
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -44,7 +45,8 @@ def live_routes():
         cwd=str(_REPO), env=env, capture_output=True, text=True, timeout=180,
     )
     assert proc.returncode == 0, f"route dump failed:\n{proc.stderr}"
-    return {ln.strip() for ln in proc.stdout.splitlines() if ln.strip()}
+    # A library may log to stdout too: keep only "METHOD /path" lines.
+    return {ln.strip() for ln in proc.stdout.splitlines() if re.match(r"[A-Z,]+ /", ln)}
 
 
 # Features that MUST stay reachable. Each entry is "METHOD /path" exactly as the

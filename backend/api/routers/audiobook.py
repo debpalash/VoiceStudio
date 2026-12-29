@@ -1713,6 +1713,14 @@ async def _render_longform_sse(
                 recorded = False
                 logger.debug("[%s] completion status unavailable", job_id, exc_info=True)
         if recorded or (verification == "off" and not selected_takes):
+            if job_store is not None and not failed:
+                try:
+                    longform_resume.clear_earlier_attempts(
+                        job_type, job_id,
+                        lambda other: (job_store.get(other) or {}).get("status") in ("pending", "running"),
+                    )
+                except Exception:
+                    logger.debug("[%s] earlier resume checkpoints kept", job_id, exc_info=True)
             longform_resume.clear_manifest(job_type, job_id)
             if on_completed is not None and not failed:
                 try:
