@@ -821,7 +821,7 @@ def epub_to_chapter_script(
 _PDF_MAX_PAGES = 5000
 # A line holding only a page number: "12", "- 12 -", "Page 12", "12 / 300".
 _PAGE_NUMBER_RE = re.compile(
-    r"(?:page |[-\u2013\u2014] ?)?([0-9]{1,4})(?: ?[-\u2013\u2014]|(?: of | ?/ ?)[0-9]{1,4})?",
+    r"([-\u2013\u2014] ?)?(?:page )?(?P<number>[0-9]{1,4})(?: of [0-9]{1,4}| ?/ ?[0-9]{1,4})?(?(1) ?[-\u2013\u2014])",
     re.IGNORECASE,
 )
 _PAGE_NUMBER_LINE_MAX = 24
@@ -830,7 +830,7 @@ _PAGE_NUMBER_LINE_MAX = 24
 def _page_number(line: str) -> int | None:
     line = line.strip()
     found = _PAGE_NUMBER_RE.fullmatch(line) if len(line) <= _PAGE_NUMBER_LINE_MAX else None
-    return int(found[1]) if found else None
+    return int(found["number"]) if found else None
 
 
 def _drop_page_numbers(pages: list[str]) -> list[str]:

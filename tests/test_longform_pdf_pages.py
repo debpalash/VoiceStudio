@@ -61,6 +61,7 @@ def test_a_chapter_number_beside_the_page_number_is_kept(monkeypatch):
     ["Chapter 1\nA.", "Chapter 2\nB.", "Chapter 3\nC."],
     ["1000\nA flood.", "1001\nA drought.", "1002\nA harvest."],
     ["1. Apples", "2. Pears", "3. Plums"],
+    ["At noon it was\n-1", "By dusk\n-2", "At midnight\n-3"],
 ])
 def test_other_numbers_at_a_page_edge_are_still_narrated(monkeypatch, pages):
     script = _script(monkeypatch, pages)
