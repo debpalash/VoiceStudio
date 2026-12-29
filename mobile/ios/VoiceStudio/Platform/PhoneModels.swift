@@ -84,7 +84,7 @@ final class WifiState: @unchecked Sendable {
         } catch {
             // A stale active intent must never undo an explicit stop after relaunch.
             if let queueURL { try? FileManager.default.removeItem(at: queueURL) }
-            self.error = ClientError("mobile.simple.checkpoint_failed"); return false
+            self.error = ClientError.storageFull(error) ?? ClientError("mobile.simple.checkpoint_failed"); return false
         }
     }
     init(bundle: Bundle = .main, modelStore suppliedStore: (root: URL, store: ModelStore)? = nil, downloadTransport: (any HTTPTransport)? = nil,
@@ -124,7 +124,7 @@ final class WifiState: @unchecked Sendable {
         } catch {
             // Initialization remains usable for the paired-host flows; the Models page explains the failure.
 
-            self.error = error as? ClientError ?? ClientError("mobile.local.catalogue_failed")
+            self.error = error as? ClientError ?? ClientError.storageFull(error) ?? ClientError("mobile.local.catalogue_failed")
         }
         if let queueURL,let data = try? Data(contentsOf: queueURL),let saved = try? JSONDecoder().decode([DownloadIntent].self,from: data) {
             intents = saved.filter { item in models.contains { $0.id == item.id && (try? phoneModelPin($0)) == item.pin } }
@@ -293,14 +293,17 @@ final class WifiState: @unchecked Sendable {
             } catch is CancellationError {} catch {
                 if !Task.isCancelled && downloadGenerations[model.id, default: 0] == generation {
                     let historical = error as? HistoricalModelDownloadFailure
-                    let failure = historical?.failure ?? (error as? ClientError) ?? ClientError("mobile.local.download_failed")
+                    let full = ClientError.storageFull(error)
+                    let failure = historical?.failure ?? (error as? ClientError) ?? full ?? ClientError("mobile.local.download_failed")
                     if let historical { onFailure?("download", historical.failure, nil) }
-                    else { onFailure?("download", error, observation) }
+                    else { onFailure?("download", full ?? error, observation) }
                     self.error = failure; downloadFailures[model.id] = failure
                     for index in intents.indices where intents[index].id == model.id {
                         intents[index].paused = true; intents[index].failure = failure.key
                     }
-                    paused.insert(model.id); saveIntents()
+                    paused.insert(model.id)
+                    // A full phone also fails this save: keep telling the user to free space.
+                    if !saveIntents(), failure.key == "mobile.local.storage_required" { self.error = failure }
                 }
             }
             await refresh()
@@ -324,7 +327,7 @@ final class WifiState: @unchecked Sendable {
         cancel(model); await downloads[model.id]?.value
         await ModelDownloadSessions.remove(modelID: model.id)
         do { try await store.delete(model); await refresh() }
-        catch { self.error = error as? ClientError ?? ClientError("mobile.errors.file") }
+        catch { self.error = ClientError.from(error, fallback: "mobile.errors.file") }
     }
     @discardableResult func accept(_ model: PhoneModel, accepted: Bool) async -> Bool {
         guard let store else { return false }
@@ -334,7 +337,7 @@ final class WifiState: @unchecked Sendable {
             try await store.accept(model, fingerprint: model.licence.terms_fingerprint, appVersion: version, accepted: accepted)
             await refresh()
             return true
-        } catch { self.error = error as? ClientError ?? ClientError("mobile.errors.file"); return false }
+        } catch { self.error = ClientError.from(error, fallback: "mobile.errors.file"); return false }
     }
     var dubModels: [PhoneModel] { [selectedModel("dub-asr",.asr), selectedModel("dub-translate",.translate), selectedModel("dub",.clone)].compactMap { $0 } }
     var dubReady: Bool { dubModels.count == 3 && dubModels.allSatisfy(ready) }

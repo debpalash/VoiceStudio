@@ -381,6 +381,16 @@ class LocalPolicyTest {
             assertFalse(d.installed(model()));d.delete(model());assertEquals(0L,d.usedBytes())
         }
     }
+    @Test fun aPhoneThatFillsUpAsksForSpaceWithoutRetrying() = runTest {
+        MockWebServer().use {server ->server.start()
+            var requests=0
+            val client=OkHttpClient.Builder().addInterceptor {requests++;throw java.io.IOException("write failed: ENOSPC (No space left on device)")}.build()
+            val d=ModelDownloads(File(temporary.root,"models"),gate(),8_000_000_000,{true},{Long.MAX_VALUE},client,listOf(server.url("/").toString()),true)
+            failure("mobile.local.storage_required") {d.download(model(),false)}
+            assertEquals(1,requests)
+            assertEquals("mobile.local.storage_required",d.progress.value["fixture"]?.error)
+        }
+    }
     @Test fun wifiStorageAndLicenceBlockBeforeNetwork() = runTest {
         MockWebServer().use {server ->server.start()
             failure("mobile.local.wifi_required") {downloads(server,wifi={false}).download(model(),false)}

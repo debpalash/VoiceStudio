@@ -190,6 +190,25 @@ class ModelDownloadJobsTest {
         assertTrue(scheduler.allPendingJobs.isEmpty())
         assertEquals("[]",app.getSharedPreferences("model-downloads",0).getString("queue",null))
     }
+    @Test fun aFullPhoneKeepsAskingForSpaceWhenTheQueueCannotBeSavedEither() {
+        ModelDownloadJobs.enqueue(app,model,false)
+        val preferences=app.getSharedPreferences("model-downloads",0)
+        val editor=org.mockito.Mockito.mock(android.content.SharedPreferences.Editor::class.java)
+        org.mockito.Mockito.`when`(editor.putString(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.anyString())).thenReturn(editor)
+        org.mockito.Mockito.`when`(editor.commit()).thenReturn(false)
+        val failingPreferences=org.mockito.Mockito.mock(android.content.SharedPreferences::class.java)
+        org.mockito.Mockito.`when`(failingPreferences.getString("queue","[]")).thenAnswer {preferences.getString("queue","[]")}
+        org.mockito.Mockito.`when`(failingPreferences.edit()).thenReturn(editor)
+        val context=object: android.content.ContextWrapper(app) {
+            override fun getSharedPreferences(name: String,mode: Int)=if(name=="model-downloads") failingPreferences else super.getSharedPreferences(name,mode)
+        }
+        val downloads=com.voicestudio.mobile.local.PhoneRuntime.get(app).downloads
+        downloads.paused(model.id,error="mobile.local.storage_required")
+        // The saved intent still says "running": reopening the app must not restart it.
+        ModelDownloadJobs.restore(context,listOf(model))
+        assertTrue(scheduler.allPendingJobs.isEmpty())
+        assertEquals("mobile.local.storage_required",downloads.progress.value[model.id]?.error)
+    }
     @Test fun failedPauseStillStopsScheduledWorkAndCancelRetriesIntentRemoval() {
         ModelDownloadJobs.enqueue(app,model,false)
         val preferences=app.getSharedPreferences("model-downloads",0)

@@ -29,4 +29,12 @@ class PairingTest {
         assertEquals("mobile.errors.unexpected",bug.key)
         assertEquals(mapOf("code" to "IllegalArgumentException"),bug.params)
     }
+    @Test fun aFullDeviceIsNeverBlamedOnTheConnection() {
+        for(text in listOf("write failed: ENOSPC (No space left on device)","No space left on device")) {
+            assertEquals("mobile.local.storage_required",ClientFailure.from(java.io.IOException(text),"fallback").key)
+            assertEquals("mobile.local.storage_required",ClientFailure.from(IllegalStateException("wrapped",java.io.IOException(text)).let {java.io.IOException(it)},"fallback").key)
+        }
+        assertEquals("fallback",ClientFailure.from(java.io.IOException("timeout"),"fallback").key)
+        assertEquals("fallback",ClientFailure.from(java.io.IOException(),"fallback").key)
+    }
 }

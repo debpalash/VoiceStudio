@@ -12,10 +12,15 @@ class ClientFailure(val key: String, val params: Map<String, String> = emptyMap(
          * never its message. */
         fun from(error: Throwable, fallback: String): ClientFailure = when (error) {
             is ClientFailure -> error
-            is java.io.IOException, is SecurityException -> ClientFailure(fallback)
+            is java.io.IOException, is SecurityException -> storageFull(error) ?: ClientFailure(fallback)
             else -> ClientFailure("mobile.errors.unexpected",
                 mapOf("code" to error.javaClass.name.substringAfterLast('.').substringAfterLast('$')))
         }
+        /** The device ran out of space while writing. Java has no type for it, only the system's
+         * own wording; blaming the connection instead would send people to the wrong fix. */
+        fun storageFull(error: Throwable): ClientFailure? =
+            if(generateSequence(error) {it.cause}.take(8).any {cause -> cause !is ClientFailure &&
+                cause.message?.let {"ENOSPC" in it || "No space left on device" in it} == true}) ClientFailure("mobile.local.storage_required") else null
     }
 }
 

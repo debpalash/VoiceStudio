@@ -874,6 +874,18 @@ private actor WholeRangeFallbackServer: HTTPTransport {
     let installed = try await store.authorize(model)
     #expect(try Data(contentsOf: installed.appendingPathComponent("model.bin")) == bytes)
 }
+private actor FullDeviceTransport: HTTPTransport {
+    private(set) var requests = 0
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { requests += 1; throw CocoaError(.fileWriteOutOfSpace) }
+}
+@Test func aPhoneThatFillsUpAsksForSpaceWithoutRetrying() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let store = try ModelStore(root: root,available: { _ in Int64.max/2 }), transport = FullDeviceTransport()
+    do { try await store.download(try localFixture(id: "full"),wifi: { true },transport: transport); Issue.record("the download succeeded") }
+    catch let error as ClientError { #expect(error.key == "mobile.local.storage_required") }
+    #expect(await transport.requests == 1)
+}
 private struct LargeRangeTransport: HTTPTransport {
     let server: RangeServer
     var preferredRangeBytes: Int64 { 67_108_864 }

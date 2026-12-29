@@ -163,7 +163,7 @@ struct RootView: View {
                 .presentationDragIndicator(.visible)
         }
         .task { await model.phone.refresh(); inbox.collect() }
-        .onOpenURL { url in do { try inbox.receive(url) } catch { model.error = error as? ClientError ?? ClientError("mobile.errors.file") } }
+        .onOpenURL { url in do { try inbox.receive(url) } catch { model.error = ClientError.from(error, fallback: "mobile.errors.file") } }
         .onChange(of: inbox.route,initial: true) { _,value in if let value { shortcut = value; inbox.route = nil } }
         .vsSheet(item: Binding(get: { model.privacyChoicesAnswered ? inbox.incoming : nil },set: { inbox.incoming = $0 })) { incoming in
             NavigationStack { IncomingView(incoming: incoming).toolbar { Button(model.t("common.close")) { inbox.incoming = nil } } }.environment(model).environment(\.vsTheme,theme)

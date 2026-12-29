@@ -203,7 +203,8 @@ All tabs work without pairing once on-device models are installed (see M2); the 
   happened + what to do), mirroring desktop error copy where it exists.
   Only an error that a file, the connection, storage or permissions can cause may
   blame them; any other one (a damaged file or a bug) shows `mobile.errors.unexpected` with the
-  error's type as `{{code}}`, never its message.
+  error's type as `{{code}}`, never its message. A device that runs out of space always shows
+  `mobile.local.storage_required`, and a model download does not retry it.
 - Accessibility: every control labelled, Dynamic Type / font scale up to the
   largest size without clipping, minimum 44pt / 48dp touch targets, contrast
   from tokens.
