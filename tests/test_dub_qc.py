@@ -164,3 +164,83 @@ def test_seg_ids_override():
     dub = [_seg(0, 3, "x")]
     out = score_dub(dub, [_seg(0, 3, "x")], seg_ids=["custom"])
     assert out[0].seg_id == "custom"
+
+
+# ── recognized segments that do not end where the dub lines do ───────────────
+
+_LINES = [
+    _seg(0, 2, "Where are you going?", "a"),
+    _seg(2, 4, "To the market.", "b"),
+    _seg(4, 7, "Bring some bread back, please.", "c"),
+]
+
+
+@pytest.mark.parametrize("recog", [
+    # A tenth of a second late, so each segment touches the next line.
+    [_seg(0, 2.1, "Where are you going?"), _seg(2.1, 4.1, "To the market."),
+     _seg(4.1, 7, "Bring some bread back, please.")],
+    # Two lines, or all of them, heard as one segment.
+    [_seg(0, 4, "Where are you going? To the market."), _seg(4, 7, "Bring some bread back, please.")],
+    [_seg(0, 7, "Where are you going? To the market. Bring some bread back, please.")],
+    # A segment that ends in the middle of a line.
+    [_seg(0, 3, "Where are you going? To the"), _seg(3, 7, "market. Bring some bread back, please.")],
+])
+def test_words_of_a_neighbouring_line_are_not_drift(recog):
+    out = score_dub(_LINES, recog)
+    assert [(q.drift, q.flagged, q.recognized_text) for q in out] == [
+        (0.0, False, line["text"]) for line in _LINES
+    ]
+
+
+@pytest.mark.parametrize("lines, recog", [
+    # The first line's other word was heard before the shared segment ...
+    (["thank you", "you too"], [_seg(0, 0.5, "thank"), _seg(0.5, 2.5, "you you"), _seg(2.5, 4, "too")]),
+    # ... and here the second line's other word comes after it.
+    (["me too", "too late"], [_seg(0, 1.5, "me"), _seg(1.5, 3.5, "too too"), _seg(3.5, 4, "late")]),
+])
+def test_a_line_cut_in_two_shares_only_the_rest_of_its_words(lines, recog):
+    dub = [_seg(2 * i, 2 * i + 2, line) for i, line in enumerate(lines)]
+    out = score_dub(dub, recog)
+    assert [(q.drift, q.recognized_text) for q in out] == [(0.0, line) for line in lines]
+
+
+def test_a_touching_segment_does_not_stretch_the_measured_time():
+    recog = [_seg(0, 2.1, "Where are you going?"), _seg(2.1, 4, "To the market.")]
+    out = score_dub(_LINES[:2], recog)
+    assert [(q.new_start, q.new_end) for q in out] == [(0, 2.1), (2.1, 4)]
+
+
+@pytest.mark.parametrize("recog, flagged", [
+    # The first line is wrong, the second is right.
+    ([_seg(0, 4, "Wear argue go in to the market.")], ["a"]),
+    # The second line was not spoken; its neighbour only touches it, or was
+    # timed right across it.
+    ([_seg(0, 2.1, "Where are you going?")], ["b"]),
+    ([_seg(0, 4, "Where are you going?")], ["b"]),
+    # Repeated or added words belong to the line they were heard in.
+    ([_seg(0, 4, "Where are you going where are you going to the market")], ["a"]),
+    ([_seg(0, 2.1, "Where are you going hello there"), _seg(2.1, 4, "To the market.")], ["a"]),
+])
+def test_only_the_wrong_line_is_flagged_when_a_segment_is_shared(recog, flagged):
+    out = score_dub(_LINES[:2], recog)
+    assert [q.seg_id for q in out if q.flagged] == flagged
+
+
+@pytest.mark.parametrize("lines, text", [
+    (["今天天气很好。", "「我们去公园吧。」"], "今天天气很好。「我们去公园吧。」"),
+    (["¡Hola!", "¿Qué tal?"], "¡Hola! ¿Qué tal?"),
+])
+def test_shared_text_is_split_with_its_punctuation(lines, text):
+    dub = [_seg(i, i + 1, line) for i, line in enumerate(lines)]
+    out = score_dub(dub, [_seg(0, 2, text)])
+    assert [q.recognized_text for q in out] == lines
+    assert [q.drift for q in out] == [0.0, 0.0]
+
+
+def test_a_line_without_words_does_not_take_its_neighbours():
+    dub = [_seg(0, 2, "Hello there."), _seg(2, 4, "")]
+    out = score_dub(dub, [_seg(0, 2.2, "Hello there.")])
+    assert [q.flagged for q in out] == [False, False]
+    # Speech inside the silent line itself is still reported.
+    out = score_dub(dub, [_seg(0, 2, "Hello there."), _seg(2, 4, "la la")])
+    assert [q.flagged for q in out] == [False, True]
