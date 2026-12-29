@@ -39,4 +39,16 @@ class WorkflowGraphTest {
         try {store.runGraph(workflow,"Hello","v1",execute=execute);fail()} catch(_:com.voicestudio.mobile.network.ClientFailure) {}
         assertFalse(store.graphRuns(workflow).first().done)
     }
+    @Test fun failedRunKeepsWhatItsMessageNames()=runTest {
+        val workflow=PhoneWorkflow(name="Speak",graph=WorkflowGraph.create("Speak"));val store=PhoneWorkflowStore(File(temporary.root,"failures"))
+        suspend fun fails(version: String,error: Exception): WorkflowGraphRun {
+            try {store.runGraph(workflow,"Hello",version,execute={_,_,_->throw error});fail()} catch(_:Exception) {}
+            return store.graphRuns(workflow).maxBy {it.updatedAt}
+        }
+        val step=fails("v1",com.voicestudio.mobile.network.ClientFailure("mobile.workflowParity.unsupported",mapOf("kind" to "call")))
+        assertEquals("mobile.workflowParity.unsupported",step.failure);assertEquals(mapOf("kind" to "call"),step.failureParams)
+        Thread.sleep(5)
+        val bug=fails("v2",IllegalStateException("private words"))
+        assertEquals("mobile.errors.unexpected",bug.failure);assertEquals(mapOf("code" to "IllegalStateException"),bug.failureParams)
+    }
 }

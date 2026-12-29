@@ -354,7 +354,9 @@ class WorkerDiagnosticConsentTest {
                 else -> TestListenableWorkerBuilder<PhoneTranscriptionWorker>(app).setInputData(data).build()
             }
             val result = worker.doWork() as ListenableWorker.Result.Failure
-            assertEquals(if (kind == "transcription") "transcriptions.failed" else "mobile.errors.file", result.outputData.getString("error"))
+            val shown = requireNotNull(result.outputData.clientFailure())
+            assertEquals("mobile.errors.unexpected", shown.key)
+            assertEquals(mapOf("code" to "IllegalArgumentException"), shown.params)
             reporter.flush()
             assertEquals("original unexpected error was discarded by $kind", 1, collector.bodies.size)
         }
