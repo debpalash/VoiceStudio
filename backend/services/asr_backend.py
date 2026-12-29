@@ -4064,14 +4064,18 @@ def _load_model_id(engine: str) -> str:
 
 
 def _whisper_models_key() -> str:
-    """The configured faster-whisper model and the Whisper models that could
-    stand in for it: installed, with their licence accepted."""
+    """The configured faster-whisper model, whether the user chose it (a chosen
+    one is never replaced), and the Whisper models that could stand in for it:
+    installed, with their licence accepted."""
+    from core import prefs
+
+    chosen = prefs.resolve("asr_model_faster", env="ASR_MODEL_FASTER", default=None)
     try:
         usable = [repo for repo in _STAND_IN_MLX + _STAND_IN_CT2 + _STAND_IN_MLX_SMALL
                   if _whisper_on_disk(repo) and _licence_accepted(repo)]
     except Exception:  # noqa: BLE001 — same as a failed lookup in the pick
         usable = []
-    return ",".join([faster_whisper_model_id(), *usable])
+    return ",".join([faster_whisper_model_id(), "chosen" if chosen else "auto", *usable])
 
 
 def _capture_whisper_pick(engine: str) -> tuple[str, str]:
@@ -5076,15 +5080,19 @@ def _release_retired_capture() -> None:
     with _capture_backend_lock:
         if _capture_leases > 0:
             return
-        retired = _retired_capture[:]
+        mlx = [b for b in _retired_capture if isinstance(b, MLXWhisperBackend)]
+        retired = [b for b in _retired_capture if b not in mlx]
         _retired_capture.clear()
-        in_use = (_capture_backend, _transcribe_backend)
-    for backend in retired:
         # MLX Whisper has one library-level model: unloading an old instance
-        # would drop the weights a current one is using.
-        if isinstance(backend, MLXWhisperBackend) and any(
-                isinstance(other, MLXWhisperBackend) for other in in_use):
-            continue
+        # would drop the weights a current one is using. Checked and unloaded
+        # (it only drops references) under the lock that installs a new one.
+        if mlx and not any(isinstance(other, MLXWhisperBackend)
+                           for other in (_capture_backend, _transcribe_backend)):
+            try:
+                _unload_when_idle(mlx[0])
+            except Exception:  # noqa: BLE001 — a failed release must not fail dictation
+                logger.warning("releasing a replaced dictation model failed", exc_info=True)
+    for backend in retired:
         try:
             _unload_when_idle(backend)
         except Exception:  # noqa: BLE001 — a failed release must not fail dictation
