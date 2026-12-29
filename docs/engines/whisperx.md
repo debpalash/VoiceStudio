@@ -30,7 +30,8 @@ prefers it wherever CTranslate2 can use the GPU.
 
 ## Model selection
 
-- `ASR_MODEL_WHISPERX` — default `large-v3`. Accepts the usual size aliases
+- `ASR_MODEL_WHISPERX` — default `large-v3`, or another
+  [installed Whisper model](README.md#speech-to-text) when that one is missing. Accepts the usual size aliases
   (`tiny` … `large-v3`, `distil-large-v3`) or a full HF repo id. Weights
   download on first load — see [downloading-models](../downloading-models.md).
 - `OMNIVOICE_ALIGN_DEVICE` — force the wav2vec2 aligner's device. Aligners
