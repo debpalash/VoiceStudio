@@ -276,10 +276,8 @@ class _TextExtractor(HTMLParser):
 
     def _separator(self, tag: str) -> None:
         separator = "\n" if tag in self._BREAK else " "
-        if self._in_title:
-            self._title_parts.append(" ")
-        else:
-            self._parts.append(separator)
+        # A title becomes one line at the end; until then a mark needs its line breaks.
+        (self._title_parts if self._in_title else self._parts).append(separator)
 
     def _pagebreak_separator(self, tag: str) -> None:
         if tag in self._BREAK and tag not in {"br", "hr"}:
@@ -437,6 +435,9 @@ def _html_to_title_body(xhtml: str) -> tuple[str, str]:
     return title, body
 
 
+_MAX_UNCLOSED_NOTE_LEVELS = 4  # each one reads the page again
+
+
 def _parse_xhtml(xhtml: str, *, read_notes: frozenset[int] = frozenset()) -> _TextExtractor:
     """Read one XHTML entry; whatever was read before the parser gave up is kept."""
     extractor = _TextExtractor(read_notes=read_notes)
@@ -454,10 +455,15 @@ def _parse_xhtml(xhtml: str, *, read_notes: frozenset[int] = frozenset()) -> _Te
 def _html_extract(xhtml: str) -> tuple[set[str], str, str]:
     """Parse one XHTML entry into its structural epub types, title and body."""
     extractor = _parse_xhtml(xhtml)
-    unclosed = extractor.unclosed_notes()
-    if unclosed:
+    read: frozenset[int] = frozenset()
+    for _ in range(_MAX_UNCLOSED_NOTE_LEVELS):
         # Nothing tells where such a note ends: read it rather than lose the chapter.
-        extractor = _parse_xhtml(xhtml, read_notes=unclosed)
+        # Reading it can show that a note inside it never ended either.
+        unclosed = extractor.unclosed_notes()
+        if not unclosed:
+            break
+        read |= unclosed
+        extractor = _parse_xhtml(xhtml, read_notes=read)
     body = extractor.text()
     title = extractor.title
     if title:

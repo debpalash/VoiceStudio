@@ -215,6 +215,17 @@ def test_only_the_note_that_never_ends_is_read():
     assert _body(markup).split("\n\n") == ["Intro.", "2 Open.", "Later.", "End."]
 
 
+def test_an_unclosed_note_inside_an_unclosed_note_keeps_the_text():
+    inner = '<div><p epub:type="footnote">1 Inner.<p>Later prose.</div>'
+    assert _body(f'<aside epub:type="footnote">{inner}<p>End.</p>').split() == [
+        "1", "Inner.", "Later", "prose.", "End."]
+
+
+def test_a_number_that_opens_a_line_of_the_title_stays():
+    markup = '<h1>The Voyage<br/><a href="#n"><sup>3</sup></a> And it was so</h1><p>Text.</p>'
+    assert li._html_extract(f"<html><body>{markup}</body></html>")[1] == "The Voyage 3 And it was so"
+
+
 def test_unclosed_items_inside_a_note_list_are_still_skipped():
     notes = '<section role="doc-endnotes"><ol><li epub:type="endnote">A.<li epub:type="endnote">B.</ol></section>'
     assert _body(f"<p>Before.</p>{notes}<p>After.</p>").split() == ["Before.", "After."]
