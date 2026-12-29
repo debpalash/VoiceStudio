@@ -198,6 +198,16 @@ const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
     { stage: 'failed', message: 'spawn UNKNOWN' },
     'EXEC_REFUSED',
   ],
+  [
+    '#5087 the engine before it still held the data folder',
+    {
+      stage: 'crashed',
+      exitCode: 3,
+      message:
+        'Backend exited unexpectedly (exit code 3). Last output: frames = "".join(traceback.format_stack(limit=6)).strip()\nLast stderr:\ncore.runtime_owner.DataDirectoryBusy: Another VoiceStudio backend is already using C:\\Users\\me\\data. Quit VoiceStudio (or run "voicestudio stop"), or set OMNIVOICE_DATA_DIR to a different folder, then start this backend again.',
+    },
+    'RUNTIME_FILES_LOCKED',
+  ],
 ];
 
 describe('real reports classify to the right code', () => {

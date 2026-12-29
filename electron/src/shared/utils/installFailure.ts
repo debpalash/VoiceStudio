@@ -164,6 +164,26 @@ function nativeCode(evidence: FailureEvidence, message: string): InstallFailureC
   return 'NATIVE_CRASH';
 }
 
+const DATA_FOLDER_BUSY =
+  /\bDataDirectoryBusy: Another VoiceStudio backend is already using (.+?)\. Quit VoiceStudio/;
+const DATA_FOLDER_BUSY_MESSAGE = 'An earlier VoiceStudio engine is still running and is using';
+
+/** The data folder another engine still holds, when that is why this one could not start (#5087). */
+export function busyDataFolder(lines: readonly string[]): string | undefined {
+  for (const line of lines.slice(-60)) {
+    const folder = DATA_FOLDER_BUSY.exec(line)?.[1];
+    if (folder) return folder;
+  }
+  return undefined;
+}
+
+export function busyDataFolderMessage(folder: string): string {
+  return (
+    `${DATA_FOLDER_BUSY_MESSAGE} ${folder}. ` +
+    'If it does not close by itself, quit VoiceStudio completely or restart the computer, then press Retry.'
+  );
+}
+
 /** The most specific code the evidence supports, or `UNCLASSIFIED`. */
 export function classifyInstallFailure(evidence: FailureEvidence): InstallFailureCode {
   // Quoted log lines are evidence, not the cause (#3724).
@@ -193,6 +213,8 @@ export function classifyInstallFailure(evidence: FailureEvidence): InstallFailur
     return 'EXEC_REFUSED';
   }
 
+  if (message.startsWith(DATA_FOLDER_BUSY_MESSAGE) || DATA_FOLDER_BUSY.test(message))
+    return 'RUNTIME_FILES_LOCKED';
   if (inSyncedFolder(message)) return 'RUNTIME_IN_SYNCED_FOLDER';
   const native = nativeCode(evidence, message);
   if (native) return native;

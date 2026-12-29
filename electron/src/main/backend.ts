@@ -58,6 +58,8 @@ import {
 } from './install-doctor';
 import { isNativeFaultExit } from '../shared/utils/nativeExit';
 import {
+  busyDataFolder,
+  busyDataFolderMessage,
   classifyInstallFailure,
   launchRefused,
   refusedProgram,
@@ -2988,6 +2990,9 @@ export class BackendSupervisor extends EventEmitter<{
       });
       return;
     }
+    // The engine this one replaces still holds the data folder: Windows can keep
+    // a crashed process for a while to save its dump. Try again by itself (#5087).
+    const heldFolder = busyDataFolder(this.childErrorLog);
     // A backend that died while importing its own dependencies is a broken
     // environment, not a crash to retry: its wheels are damaged or a system
     // library they link against is gone. Repair the managed runtime once per
@@ -3003,17 +3008,21 @@ export class BackendSupervisor extends EventEmitter<{
       return;
     }
     // An engine that was serving and then died is restarted on its own, with
-    // backoff and a crash-loop limit. One that never started is not: that
-    // crash repeats, and its failure screen names the fix.
-    const wait = this.readyGeneration === gen ? this.autoRestarts.next(exitedAt) : null;
+    // backoff and a crash-loop limit. One that never started is not, unless it
+    // was only waiting for its predecessor: that crash repeats, and its failure
+    // screen names the fix.
+    const wait =
+      this.readyGeneration === gen || heldFolder ? this.autoRestarts.next(exitedAt) : null;
     if (wait !== null) this.autoRestartAt = Date.now() + wait;
     this.setStage('crashed', {
       // The child was ours: the failure belongs to the managed runtime, and a
       // report that says "Managed: false" sends the triage the wrong way.
       managed: true,
-      message: startup
-        ? `Backend failed to start during '${startup.step}' (${why}): ${startup.reason}`
-        : `Backend exited unexpectedly (${why}).${lastLine ? ` Last output: ${lastLine}` : ''}${stderrTail(this.childErrorLog)}`,
+      message: heldFolder
+        ? busyDataFolderMessage(heldFolder)
+        : startup
+          ? `Backend failed to start during '${startup.step}' (${why}): ${startup.reason}`
+          : `Backend exited unexpectedly (${why}).${lastLine ? ` Last output: ${lastLine}` : ''}${stderrTail(this.childErrorLog)}`,
     });
     if (wait === null) return;
     const crashedGeneration = this.generation;

@@ -10,9 +10,12 @@ from core.runtime_owner import DataDirectoryBusy, DataDirectoryLease
 
 def test_second_backend_is_refused_with_an_actionable_message(tmp_path):
     with DataDirectoryLease(tmp_path):
-        with pytest.raises(DataDirectoryBusy, match='voicestudio stop'):
+        with pytest.raises(DataDirectoryBusy, match='voicestudio stop') as refused:
             with DataDirectoryLease(tmp_path, timeout=0.2):
                 pytest.fail('Two backends acquired the same data directory')
+    # The desktop app reads this wording (busyDataFolder in installFailure.ts) to
+    # name the held folder and try again (#5087): change both together.
+    assert f'Another VoiceStudio backend is already using {tmp_path}. Quit VoiceStudio' in str(refused.value)
     with DataDirectoryLease(tmp_path):
         pass
 
