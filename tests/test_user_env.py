@@ -11,6 +11,8 @@ import os
 import stat
 import sys
 
+import pytest
+
 from core import user_env
 
 
@@ -72,9 +74,6 @@ def test_file_is_0600(tmp_path):
     p = tmp_path / "env"
     user_env.set_user_env("K", "v", path=str(p))
     assert stat.S_IMODE(os.stat(p).st_mode) == 0o600
-
-
-import pytest
 
 
 @pytest.mark.parametrize("value", [
