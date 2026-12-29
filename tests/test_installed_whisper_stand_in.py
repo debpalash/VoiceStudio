@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from core import prefs
-from services import asr_backend, model_acceptance
+from services import asr_backend, model_acceptance, model_catalogue
 
 BASE = "Systran/faster-whisper-base"
 SMALL = "Systran/faster-whisper-small"
@@ -28,8 +28,9 @@ def host(monkeypatch, tmp_path):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(prefs, "_PREFS_PATH", str(tmp_path / "prefs.json"))
     installed: set[str] = set()
-    monkeypatch.setattr(models, "installed_snapshot_path",
-                        lambda repo: str(tmp_path) if repo in installed else None)
+    monkeypatch.setattr(model_catalogue, "_snapshot_dirs",
+                        lambda repo: [str(tmp_path)] if repo in installed else [])
+    monkeypatch.setattr(model_catalogue, "snapshot_is_complete", lambda _model, _path: True)
     monkeypatch.setattr(models, "is_cached", lambda repo: repo in installed)
     monkeypatch.setattr(models, "cache_is_complete", lambda _model: True)
     monkeypatch.setattr(asr_backend, "_INSTALLED_REPO_MEMO", set())

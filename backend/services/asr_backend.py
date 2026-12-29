@@ -3978,14 +3978,15 @@ _STAND_IN_CT2 = (
     "Systran/faster-whisper-base",
 )
 _STAND_IN_MLX_SMALL = ("mlx-community/whisper-tiny-mlx",)
-_last_stand_in: tuple[str, str] | None = None
 
 
 def _whisper_on_disk(repo: str | None) -> bool:
     """A complete local copy, found without scanning the whole model cache."""
-    from api.routers.setup.models import installed_snapshot_path
+    from services import model_catalogue as models
 
-    return bool(repo) and installed_snapshot_path(repo) is not None
+    entry = models.catalogue_entry(repo) if repo else None
+    return entry is not None and any(
+        models.snapshot_is_complete(entry, path) for path in models._snapshot_dirs(repo))
 
 
 def _pick_installed_whisper(engine: str) -> tuple[str, str] | None:
@@ -4016,7 +4017,6 @@ def _installed_whisper_stand_in() -> tuple[str, str] | None:
     """What to run when auto-detect's engine has no model on disk but another
     Whisper model is installed. None keeps the normal selection: always when the
     user chose the engine or its model, or when the default model is there."""
-    global _last_stand_in
     try:
         if _asr_backend_pinned():
             return None
@@ -4038,11 +4038,16 @@ def _installed_whisper_stand_in() -> tuple[str, str] | None:
     except Exception:  # noqa: BLE001 — a failed lookup keeps the normal selection
         logger.warning("Looking for an installed speech-to-text model failed", exc_info=True)
         return None
-    if stand_in is not None and stand_in != _last_stand_in:
-        logger.info("Speech to text: %s has no model installed; using %s with %s",
-                    engine, *stand_in)
-    _last_stand_in = stand_in
+    if stand_in is not None:
+        _log_stand_in(engine, *stand_in)
     return stand_in
+
+
+@functools.lru_cache(maxsize=None)
+def _log_stand_in(engine: str, chosen: str, repo: str) -> None:
+    """Once per combination: selection runs on every request."""
+    logger.info("Speech to text: the default model of %s is not installed; using %s with %s",
+                engine, chosen, repo)
 
 
 def _load_model_id(engine: str) -> str:
