@@ -2932,13 +2932,15 @@ export class BackendSupervisor extends EventEmitter<{
     // End every readiness/supervisor loop for the dead ownership generation
     // before publishing the terminal result.
     this.generation++;
-    const recorded = this.crashes.record(
-      code,
-      signal,
-      exitedAt - this.startedAt,
-      this.log,
-      exitedAt,
-    );
+    // The engine this one replaces still holds the data folder: Windows can keep
+    // a crashed process for a while to save its dump. Try again by itself (#5087).
+    const heldFolder = busyDataFolder(this.childErrorLog);
+    // Waiting for a predecessor is not a crash: recording each try would push the
+    // crash that explains it out of the journal and out of the report.
+    if (heldFolder) this.crashes.resetCapture(false);
+    const recorded = heldFolder
+      ? undefined
+      : this.crashes.record(code, signal, exitedAt - this.startedAt, this.log, exitedAt);
     this.exitCode = code;
     this.exitSignal = signal;
     const bindFailure =
@@ -2990,9 +2992,6 @@ export class BackendSupervisor extends EventEmitter<{
       });
       return;
     }
-    // The engine this one replaces still holds the data folder: Windows can keep
-    // a crashed process for a while to save its dump. Try again by itself (#5087).
-    const heldFolder = busyDataFolder(this.childErrorLog);
     // A backend that died while importing its own dependencies is a broken
     // environment, not a crash to retry: its wheels are damaged or a system
     // library they link against is gone. Repair the managed runtime once per

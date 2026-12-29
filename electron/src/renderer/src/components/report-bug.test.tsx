@@ -579,7 +579,7 @@ it('keeps the earlier crash in a report about the data folder it still holds (#5
     failure: { code: 'RUNTIME_FILES_LOCKED', stage: 'crashed', exitCode: 3 },
     lastCrash: {
       timestamp: 1000000, version: '0.6.4', exitCode: 1, signal: null, uptimeMs: 1000,
-      logTail: ['MemoryError: the first crash'],
+      logTail: [...Array.from({ length: 80 }, () => '\u65e5'.repeat(20)), 'MemoryError: the first crash'],
     },
   });
   render(<ReportBug error={new Error(noise.join('\n'))} />);
@@ -587,6 +587,8 @@ it('keeps the earlier crash in a report about the data folder it still holds (#5
   await waitFor(() => expect(mock.open).toHaveBeenCalledTimes(1));
   const body = new URL(mock.open.mock.calls[0]![0]).searchParams.get('body')!;
   expect(body).toContain('MemoryError: the first crash');
+  // Even a long non-English tail leaves room for the rest of the report.
+  expect(body).toContain('**App:** VoiceStudio');
   expect(body.indexOf('MemoryError')).toBeLessThan(body.indexOf('## Current backend failure'));
 });
 

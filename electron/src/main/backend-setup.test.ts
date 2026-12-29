@@ -1437,6 +1437,10 @@ it('tries again while the engine before it still holds the data folder (#5087)',
   });
   internal.restart = restart;
   internal.generation = 1;
+  const crash = internal.recoverAfterChildExit(1, 134, null);
+  await vi.advanceTimersByTimeAsync(10_500);
+  await crash;
+  expect(supervisor.status.lastCrash?.exitCode).toBe(134);
   // It never served, so nothing but the held folder allows a restart.
   internal.childErrorLog.push(
     'core.runtime_owner.DataDirectoryBusy: Another VoiceStudio backend is already using C:\\data. ' +
@@ -1452,6 +1456,8 @@ it('tries again while the engine before it still holds the data folder (#5087)',
       'An earlier VoiceStudio engine is still running and is using C:\\data.',
     );
     expect(supervisor.status.failure?.code).toBe('RUNTIME_FILES_LOCKED');
+    // A report still names the crash that came first, not the tries after it.
+    expect(supervisor.status.lastCrash?.exitCode).toBe(134);
     await vi.advanceTimersByTimeAsync(31_000);
     await recovery;
     // Five tries, then the failure screen stays.
