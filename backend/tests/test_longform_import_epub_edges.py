@@ -198,3 +198,33 @@ def test_marked_notes_are_left_out_and_prose_continues(notes):
     title, body = li._html_to_title_body(f"<body><p>Before.</p>{notes}<p>After.</p></body>")
     assert title == ""
     assert body.split() == ["Before.", "After."]
+
+
+@pytest.mark.parametrize("markup", [
+    '<p>Intro.</p><aside epub:type="footnote"><p>1 See Smith.</p><p>Later prose.</p>',
+    '<p>Intro.</p><section><aside epub:type="footnote"><p>1 See Smith.</p></section><p>Later prose.</p>',
+])
+def test_a_note_that_never_ends_does_not_swallow_the_chapter(markup):
+    # Where it ends is unknown, so it is read like before instead.
+    assert _body(markup).split("\n\n") == ["Intro.", "1 See Smith.", "Later prose."]
+
+
+def test_unclosed_items_inside_a_note_list_are_still_skipped():
+    notes = '<section role="doc-endnotes"><ol><li epub:type="endnote">A.<li epub:type="endnote">B.</ol></section>'
+    assert _body(f"<p>Before.</p>{notes}<p>After.</p>").split() == ["Before.", "After."]
+
+
+def test_a_mark_only_looks_back_a_short_way():
+    """Each mark used to scan the whole paragraph before it again."""
+    class Part(str):
+        read = 0
+
+        def __getitem__(self, key):
+            piece = super().__getitem__(key)
+            Part.read += len(piece)
+            return piece
+
+    assert li._follows_a_word([Part("word " * 100_000), "1"], 1)
+    assert 0 < Part.read <= 1000
+    assert not li._follows_a_word(["word\n", " ", "1"], 2)
+    assert not li._follows_a_word([], 0)

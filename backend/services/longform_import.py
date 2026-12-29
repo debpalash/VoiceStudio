@@ -172,6 +172,22 @@ class _NoteRef:
     start: int
     declared: bool  # marked as a note reference by the book
     raised: bool  # in, or around, a <sup>
+    headings_start: int = 0  # length of the page's heading text before it
+
+
+def _follows_a_word(parts: list[str], end: int) -> bool:
+    """True when text on the same line precedes ``parts[end]``.
+
+    Reads only the tail of a few parts: a long paragraph before many marks must
+    not be scanned again for each of them.
+    """
+    for part in reversed(parts[max(0, end - 8):end]):
+        line = part[-200:].rpartition("\n")
+        if line[2].strip():
+            return True
+        if line[1]:
+            return False
+    return False
 
 
 class _TextExtractor(HTMLParser):
@@ -195,8 +211,10 @@ class _TextExtractor(HTMLParser):
     _NOTE_LISTS = {"footnotes", "endnotes", "rearnotes", "doc-endnotes"}
     _HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
-    def __init__(self) -> None:
+    def __init__(self, *, skip_notes: bool = True) -> None:
         super().__init__(convert_charrefs=True)
+        self._skip_notes = skip_notes
+        self._broken_note = False
         self._parts: list[str] = []
         self._skip_depth = 0
         self._pagebreak_depth = 0
@@ -234,7 +252,8 @@ class _TextExtractor(HTMLParser):
         if declared or (tag == "a" and _is_book_anchor(values.get("href") or "")):
             parts = self._title_parts if self._in_title else self._parts
             self._note_refs.append(
-                _NoteRef(len(self._elements), parts, len(parts), declared, self._sup_depth > 0))
+                _NoteRef(len(self._elements), parts, len(parts), declared, self._sup_depth > 0,
+                         len(self._headings)))
 
     def _close_note_refs(self) -> None:
         """Drop the text of each closed note reference that is only a mark."""
@@ -246,11 +265,11 @@ class _TextExtractor(HTMLParser):
             if not _NOTE_MARK_RE.fullmatch(mark):
                 continue  # a reference spelled out in words belongs to the sentence
             if not ref.declared:
-                line = "".join(ref.parts[max(0, ref.start - 8):ref.start]).rpartition("\n")[2]
                 # Not a number that opens a line, nor an ordinary numeric link.
-                if not line.strip() or not (ref.raised or mark.startswith("[")):
+                if not (ref.raised or mark.startswith("[")) or not _follows_a_word(ref.parts, ref.start):
                     continue
             del ref.parts[ref.start:]
+            del self._headings[ref.headings_start:]
 
     def _separator(self, tag: str) -> None:
         separator = "\n" if tag in self._BREAK else " "
@@ -281,7 +300,7 @@ class _TextExtractor(HTMLParser):
         is_hidden = tag in self._SKIP
         is_pagebreak = self._is_pagebreak(attrs, types)
         roles = {role for name, value in attrs if name == "role" for role in (value or "").split()}
-        is_note = bool(types & self._NOTE_TYPES or roles & self._NOTE_ROLES)
+        is_note = self._skip_notes and bool(types & self._NOTE_TYPES or roles & self._NOTE_ROLES)
         was_in_note = self._note_depth > 0
         if tag not in self._VOID:
             self._elements.append((tag, namespaces, is_hidden, is_pagebreak, is_note))
@@ -334,6 +353,9 @@ class _TextExtractor(HTMLParser):
         self._skip_depth -= sum(frame[2] for frame in removed)
         self._pagebreak_depth -= sum(frame[3] for frame in removed)
         self._note_depth -= sum(frame[4] for frame in removed)
+        if removed and not removed[0][4] and not self._note_depth:
+            # Its parent ended first. Inside another note that changes nothing.
+            self._broken_note |= any(frame[4] for frame in removed)
         self._sup_depth -= sum(frame[0] == "sup" for frame in removed)
         self._close_note_refs()
 
@@ -373,6 +395,10 @@ class _TextExtractor(HTMLParser):
             return
         self._parts.append(data)
 
+    def has_unclosed_note(self) -> bool:
+        """True when a note never ended, so the text after it was taken for the note."""
+        return self._broken_note or self._note_depth > 0
+
     def is_notes_page(self) -> bool:
         """True when the page holds notes and nothing else to read.
 
@@ -402,13 +428,9 @@ def _html_to_title_body(xhtml: str) -> tuple[str, str]:
     return title, body
 
 
-def _html_extract(xhtml: str) -> tuple[set[str], str, str]:
-    """Parse one XHTML entry into its structural epub types, title and body.
-
-    Malformed markup is tolerated: whatever was read before the parser gave up
-    is still returned.
-    """
-    extractor = _TextExtractor()
+def _parse_xhtml(xhtml: str, *, skip_notes: bool = True) -> _TextExtractor:
+    """Read one XHTML entry; whatever was read before the parser gave up is kept."""
+    extractor = _TextExtractor(skip_notes=skip_notes)
     try:
         extractor.feed(xhtml)
         extractor.close()
@@ -417,6 +439,15 @@ def _html_extract(xhtml: str) -> tuple[set[str], str, str]:
             "EPUB entry: HTML parsing failed part-way; importing the text read before the error",
             exc_info=True,
         )
+    return extractor
+
+
+def _html_extract(xhtml: str) -> tuple[set[str], str, str]:
+    """Parse one XHTML entry into its structural epub types, title and body."""
+    extractor = _parse_xhtml(xhtml)
+    if extractor.has_unclosed_note():
+        # Nothing tells where such a note ends: read it rather than lose the chapter.
+        extractor = _parse_xhtml(xhtml, skip_notes=False)
     body = extractor.text()
     title = extractor.title
     if title:
