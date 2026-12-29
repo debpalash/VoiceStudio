@@ -1038,6 +1038,14 @@ def _restore_config_paths_after_reload():
             for const, value in before.items():
                 if isinstance(getattr(mod, const, None), str) and getattr(mod, const) != value:
                     setattr(mod, const, value)
+        # 3. The reloaded app serves files from the folders it was built with.
+        served = {"/audio": before.get("OUTPUTS_DIR"), "/voice_audio": before.get("VOICES_DIR")}
+        app = getattr(sys.modules.get("main"), "app", None)
+        for route in getattr(app, "routes", ()):
+            folder = served.get(getattr(route, "path", None))
+            if folder:
+                route.app.directory = folder
+                route.app.all_directories = [folder]
 
 
 # ── Symlinks on a stock Windows checkout ───────────────────────────────────

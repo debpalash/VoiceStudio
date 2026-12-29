@@ -14,6 +14,7 @@ from api.dependencies import consumer_generation, require_consumer_reads_admin_w
 # degrades to soundfile/ffmpeg when torchaudio is unusable.
 
 from services.watermark import detect_watermark, is_enabled, _check_available
+from core.failure import InvalidMediaFileError, NoAudioTrackError
 from core.upload_copy import copy_upload
 from core.prefs import get as pref_get, set_ as pref_set
 from core.public_errors import public_failure
@@ -52,10 +53,15 @@ async def detect_audio_watermark(file: UploadFile = File(...)):
             await copy_upload(file, tmp)
             tmp_path = tmp.name
 
+        from api.routers.profiles import _require_new_voice_audio
+        await _require_new_voice_audio(tmp_path)
+
         from services.audio_io import load_audio
         waveform, sr = load_audio(tmp_path)
         result = detect_watermark(waveform, sr)
 
+    except (HTTPException, InvalidMediaFileError, NoAudioTrackError):
+        raise
     except Exception as e:
         detail = public_failure(
             logger,
