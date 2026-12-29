@@ -5086,12 +5086,15 @@ def _release_retired_capture() -> None:
         # MLX Whisper has one library-level model: unloading an old instance
         # would drop the weights a current one is using. Checked and unloaded
         # (it only drops references) under the lock that installs a new one.
-        if mlx and not any(isinstance(other, MLXWhisperBackend)
-                           for other in (_capture_backend, _transcribe_backend)):
-            try:
-                _unload_when_idle(mlx[0])
-            except Exception:  # noqa: BLE001 — a failed release must not fail dictation
-                logger.warning("releasing a replaced dictation model failed", exc_info=True)
+        # Each one is unloaded: a busy one may still be loading, and frees its
+        # weights when it finishes.
+        if not any(isinstance(other, MLXWhisperBackend)
+                   for other in (_capture_backend, _transcribe_backend)):
+            for backend in mlx:
+                try:
+                    _unload_when_idle(backend)
+                except Exception:  # noqa: BLE001 — a failed release must not fail dictation
+                    logger.warning("releasing a replaced dictation model failed", exc_info=True)
     for backend in retired:
         try:
             _unload_when_idle(backend)

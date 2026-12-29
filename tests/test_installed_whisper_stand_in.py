@@ -3,7 +3,6 @@ the missing default instead of "no speech-to-text model is installed"."""
 from __future__ import annotations
 
 import threading
-import time
 
 import pytest
 
@@ -198,25 +197,30 @@ def test_overlapping_selections_each_free_what_they_replaced(host, unloaded, mon
     host(MLX_TURBO, mac=True)
     first = asr_backend.get_capture_asr_backend()
     select = asr_backend._select_capture_asr_backend
-    selection = asr_backend._capture_selection
     turns = iter([BASE, SMALL])
-    entered, second_asked = threading.Event(), threading.Event()
+    entered, second_waits = threading.Event(), threading.Event()
 
-    def asking():
-        if entered.is_set():
-            second_asked.set()
-        return selection()
+    class Lock:
+        """The real lock, telling when a call has to wait for it."""
+        real = threading.RLock()
+
+        def __enter__(self):
+            if not self.real.acquire(blocking=False):
+                second_waits.set()
+                self.real.acquire()
+
+        def __exit__(self, *_exc):
+            self.real.release()
 
     def overlapping(**options):
         repo = next(turns)
-        if repo == BASE:  # stay inside the selection until the second call asks for it
+        if repo == BASE:  # stay inside the selection until the second call waits for it
             entered.set()
-            assert second_asked.wait(5)
-            time.sleep(0.1)
+            assert second_waits.wait(5)
         host(repo, mac=True)
         return select(**options)
 
-    monkeypatch.setattr(asr_backend, "_capture_selection", asking)
+    monkeypatch.setattr(asr_backend, "_capture_backend_lock", Lock())
     monkeypatch.setattr(asr_backend, "_select_capture_asr_backend", overlapping)
     calls = [threading.Thread(target=asr_backend.get_capture_asr_backend) for _ in range(2)]
     calls[0].start()
@@ -225,7 +229,7 @@ def test_overlapping_selections_each_free_what_they_replaced(host, unloaded, mon
     for call in calls:
         call.join(5)
         assert not call.is_alive()
-    assert second_asked.is_set()
+    assert second_waits.is_set()
     # Three models were created; only the current one is still loaded.
     assert first in unloaded
     assert len(unloaded) == 2 and unloaded[0] is not unloaded[1]
@@ -261,6 +265,18 @@ def test_shared_mlx_weights_are_dropped_before_a_new_owner_can_arrive(host, monk
     host(BASE, mac=True)
     asr_backend.get_capture_asr_backend()
     assert free == [False]
+
+
+def test_every_mlx_model_replaced_during_a_session_is_freed(host, unloaded):
+    host(MLX, mac=True)
+    first = asr_backend.get_capture_asr_backend()
+    with asr_backend.capture_lease():
+        host(MLX, MLX_TURBO, mac=True)
+        second = asr_backend.get_capture_asr_backend()
+        host(BASE, mac=True)
+        asr_backend.get_capture_asr_backend()
+        assert unloaded == []
+    assert unloaded == [first, second]
 
 
 def test_a_live_session_keeps_its_model_until_it_ends(host, unloaded):
