@@ -14,6 +14,16 @@ import sys
 from core import user_env
 
 
+@pytest.fixture(autouse=True)
+def _restore_environment():
+    """Loading an env file sets variables monkeypatch does not know about."""
+    before = dict(os.environ)
+    yield
+    for key in set(os.environ) - set(before):
+        del os.environ[key]
+    os.environ.update(before)
+
+
 def test_set_creates_and_upserts(tmp_path):
     p = str(tmp_path / "env")
     user_env.set_user_env("OMNIVOICE_CACHE_DIR", "/data/models", path=p)
