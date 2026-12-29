@@ -19,7 +19,7 @@ import json
 import os
 import re
 import tempfile
-from typing import Optional
+from typing import Callable, Optional
 
 from core.durable_io import flush_dir, flush_fd
 from services.pronunciation import lexicon_signature
@@ -170,6 +170,25 @@ def clear_manifest(job_type: str, job_id: str) -> None:
         os.remove(path)
     except OSError:
         return  # best-effort; already gone or unwritable
+
+
+def clear_earlier_attempts(job_type: str, job_id: str, is_active: Callable[[str], bool]) -> None:
+    """Remove the checkpoints other attempts at this same render left behind.
+
+    Each resume runs as a new job, so a render interrupted twice has two
+    checkpoints. Once it is finished, neither may be offered again. An attempt
+    that is still running keeps its own. Best-effort; call before clear_manifest.
+    """
+    finished = read_manifest(job_type, job_id)
+    key = manifest_plan_key(finished) if finished else None
+    if key is None:
+        return
+    for entry in scan_resumable():
+        if entry["job_type"] != job_type or entry["job_id"] == job_id:
+            continue
+        earlier = load_manifest_file(entry["manifest_path"])
+        if earlier and manifest_plan_key(earlier) == key and not is_active(entry["job_id"]):
+            discard_manifest_file(entry["manifest_path"])
 
 
 def has_manifest(job_type: str, job_id: str) -> bool:
