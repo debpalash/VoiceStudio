@@ -5,7 +5,8 @@ Rules (in priority order):
   2. Prefer sentence punctuation > clause punctuation (, ; : —) > word boundaries.
   3. Reject any candidate split that leaves either side below the minimum floor.
   4. Fragments below the floor merge into same-speaker neighbor; gap < MERGE_GAP
-     prefers previous, else next.
+     prefers previous, else next. A silence over MERGE_GAP_ULTRA always separates
+     two lines, so no line is moved to a time when nobody speaks.
   5. Scene-cut assisted splits apply only when both halves remain viable.
   6. Never merge across a speaker boundary.
 """
@@ -29,7 +30,7 @@ IDEAL_DUR = 4.5       # seconds — target length for splits
 MAX_DUR = 9.0         # seconds — above this, force a split
 MAX_CHARS = 140       # characters — above this, force a split
 MERGE_GAP = 0.6       # seconds — tolerated silence when folding a fragment backward
-MERGE_GAP_ULTRA = 2.0 # seconds — wider gap tolerated for ultra-short (< 0.5s or < 3 chars)
+MERGE_GAP_ULTRA = 2.0 # seconds — widest silence any merge may cross
 ULTRA_SHORT_DUR = 0.5 # seconds — threshold for "always fold" regardless of neighbor match
 ULTRA_SHORT_CHARS = 4 # chars — same tier
 SPEAKER_GAP = 1.2     # seconds — heuristic speaker-change gap (no pyannote)
@@ -360,8 +361,12 @@ def _build_segments_from_words(words: Sequence[Word]) -> List[Segment]:
         too_long = buf_dur >= MAX_DUR or buf_chars >= MAX_CHARS
         at_ideal = buf_dur >= IDEAL_DUR and buf_chars >= MIN_CHARS
 
+        # A long silence ends the line, whatever its length: a line that spans
+        # it would speak the words after the silence before they are said.
+        if next_gap > MERGE_GAP_ULTRA:
+            flush_buf()
         # Natural-boundary flush at target length.
-        if at_ideal and ends_sentence:
+        elif at_ideal and ends_sentence:
             flush_buf()
         elif too_long and (ends_sentence or ends_clause):
             flush_buf()
@@ -412,9 +417,10 @@ def _merge_short(segments: List[Segment]) -> List[Segment]:
     """Fold fragments below the floor into adjacent same-speaker segment.
 
     Runs multi-pass until no further merges happen. Ultra-short segments
-    (< 0.5s or < 4 chars) fold across larger gaps and across speakers when
-    no same-speaker neighbor is close — stray tokens like "STR" are never
-    allowed to survive as standalone segments.
+    (< 0.5s or < 4 chars) also fold across speakers when no same-speaker
+    neighbor is close, so stray tokens like "STR" do not survive next to other
+    speech. Nothing folds across more than MERGE_GAP_ULTRA of silence: the
+    merged line would start, and be dubbed, long before its words are said.
     """
     if not segments:
         return segments
@@ -447,16 +453,13 @@ def _merge_short(segments: List[Segment]) -> List[Segment]:
                 target = prev
             elif next_ok:
                 target = nxt
-            elif prev_same:
+            elif prev_same and prev_gap <= MERGE_GAP_ULTRA:
                 target = prev
-            elif next_same:
+            elif next_same and next_gap <= MERGE_GAP_ULTRA:
                 target = nxt
-            elif _is_ultra_short(s):
+            elif _is_ultra_short(s) and min(prev_gap, next_gap) <= MERGE_GAP_ULTRA:
                 # Stray token — fold into closest neighbor regardless of speaker.
-                if prev and nxt:
-                    target = prev if prev_gap <= next_gap else nxt
-                else:
-                    target = prev or nxt
+                target = prev if prev_gap <= next_gap else nxt
             # A genuine short turn with no same-speaker neighbour must stay
             # attributed to its speaker; only ultra-short stray tokens above
             # have permission to cross a known speaker boundary.
