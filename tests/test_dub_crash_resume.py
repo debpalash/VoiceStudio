@@ -122,6 +122,48 @@ def test_crashed_render_reuses_finished_segments(dub):
     assert not (dub.path / ".resume").exists()
 
 
+def test_full_disk_at_the_final_mix_is_an_error_and_keeps_the_speech(dub, monkeypatch):
+    """The mix used to take its space through the map, where a full disk kills the engine."""
+    import builtins
+    import errno
+
+    from core.failure import classify
+    from services import dub_mix
+
+    dub.run()
+    track = dub.path / "dubbed_en.wav"
+    published = track.read_bytes()
+
+    class Full:
+        def __init__(self, handle):
+            self.handle = handle
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.handle.close()
+
+        def write(self, _data):
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(
+        dub_mix, "open", lambda *a, **kw: Full(builtins.open(*a, **kw)), raising=False)
+    changed = [dict(seg, text=f"new {seg['text']}") for seg in SEGMENTS]
+    with pytest.raises(OSError) as error:
+        dub.run(segments=changed)
+    assert classify(error.value) == "DISK_FULL"
+    assert len(dub.generated) == 4
+    assert track.read_bytes() == published
+    assert not list(dub.path.rglob("*.mix"))
+
+    # Space was freed: nothing has to be spoken again.
+    monkeypatch.delattr(dub_mix, "open")
+    events = dub.run(segments=changed)
+    assert any(e["type"] == "done" for e in events)
+    assert dub.generated == []
+
+
 def test_reused_segment_is_byte_identical_to_what_was_rendered(dub):
     _crash_after(dub, 2)
     recovered = (dub.journal / "seg_a.wav").read_bytes()

@@ -1,7 +1,25 @@
-"""Bounded-memory PCM encoding for an assembled dub track."""
+"""The disk-backed mix of a dub track, and its bounded-memory PCM encoding."""
 from __future__ import annotations
 
 import numpy as np
+
+_RESERVE_CHUNK_BYTES = 4 * 1024 * 1024
+
+
+def open_mix(path: str, samples: int) -> np.memmap:
+    """A silent float32 mix of ``samples``, mapped from ``path`` with its space taken.
+
+    The zeros are written, not implied by the file's size. A sparse file gets its
+    space while the mix is written through the map, where a full disk cannot raise:
+    Linux kills the process (SIGBUS) and macOS drops the sound without a word.
+    Here it is an ``OSError`` like any other.
+    """
+    size = samples * np.dtype(np.float32).itemsize
+    zeros = bytes(min(size, _RESERVE_CHUNK_BYTES))
+    with open(path, "r+b") as handle:
+        for start in range(0, size, _RESERVE_CHUNK_BYTES):
+            handle.write(zeros[: size - start])
+    return np.memmap(path, dtype=np.float32, mode="r+", shape=(samples,))
 
 
 def pcm16_chunks(samples, chunk_samples: int, *, prevent_clipping: bool = False):

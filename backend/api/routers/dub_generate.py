@@ -3137,7 +3137,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         track_path = _track_path(job_id, lang_code)
         import gc
 
-        import numpy as np
+        from services.dub_mix import open_mix
 
         os.makedirs(os.path.dirname(track_path), exist_ok=True)
         mix_samples = max(total_samples, 1)
@@ -3149,9 +3149,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         os.close(mix_fd)
         mix_audio = None
         try:
-            with open(mix_file, "r+b") as handle:
-                handle.truncate(mix_samples * 4)
-            mix_audio = np.memmap(mix_file, dtype=np.float32, mode="r+", shape=(mix_samples,))
+            mix_audio = await asyncio.to_thread(open_mix, mix_file, mix_samples)
 
             def _linear_resize(tensor, target):
                 return torch.nn.functional.interpolate(
