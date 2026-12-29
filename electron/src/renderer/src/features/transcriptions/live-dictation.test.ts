@@ -1,8 +1,13 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ api: vi.fn(), capture: vi.fn(), bridge: null as any }));
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({
+  api: vi.fn(),
+  capture: vi.fn(),
+  bridge: null as any,
+  stage: 'ready',
+}));
 vi.mock('@/lib/api/client', () => ({ apiJson: mocks.api }));
 vi.mock('@/hooks/use-backend-status', () => ({
-  getBackendStatusSnapshot: () => ({ baseUrl: 'http://127.0.0.1:3900' }),
+  getBackendStatusSnapshot: () => ({ baseUrl: 'http://127.0.0.1:3900', stage: mocks.stage }),
 }));
 vi.mock('@/components/bridge', () => ({ getBridge: () => mocks.bridge }));
 vi.mock('@shared/utils/aec/micCapture', () => ({
@@ -48,6 +53,7 @@ let stopGraph: ReturnType<typeof vi.fn>;
 let microphone: ReturnType<typeof vi.fn>;
 let emit: (samples: Float32Array) => void;
 beforeEach(() => {
+  mocks.stage = 'ready';
   mocks.bridge = null;
   Socket.instances = [];
   vi.stubGlobal('WebSocket', Socket);
@@ -291,5 +297,68 @@ it('keeps the words of a cut-off take after speech to text is turned back on', a
     stage: 'error',
     issue: 'transcription',
     text: 'Half a thought',
+  });
+});
+
+describe('a take that is cut off', () => {
+  const speak = async () => {
+    const saved = vi.fn();
+    const cutOff = vi.fn();
+    await live.start(saved, undefined, cutOff);
+    const socket = Socket.instances[0];
+    socket.frame({ type: 'partial', text: 'First' });
+    socket.frame({ type: 'final', final_kind: 'utterance', text: 'First sentence.' });
+    socket.frame({ type: 'partial', text: ' Half a thought' });
+    return { socket, saved, cutOff };
+  };
+
+  it('hands over only the words that no result has saved', async () => {
+    const { socket, saved, cutOff } = await speak();
+    socket.close();
+    expect(live.getSnapshot()).toMatchObject({ stage: 'error', issue: 'connection' });
+    live.disconnected();
+    live.cancel();
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(cutOff.mock.calls).toEqual([['Half a thought']]);
+  });
+
+  it('does so when the engine is reported gone before the socket closes', async () => {
+    const { cutOff } = await speak();
+    live.disconnected();
+    live.cancel();
+    expect(cutOff.mock.calls).toEqual([['Half a thought']]);
+  });
+
+  it('keeps them when a lost engine closes the page, but not when the user leaves it', async () => {
+    const left = await speak();
+    live.leave();
+    expect(left.cutOff).not.toHaveBeenCalled();
+    Socket.instances = [];
+    const lost = await speak();
+    mocks.stage = 'restarting';
+    live.leave();
+    expect(lost.cutOff.mock.calls).toEqual([['Half a thought']]);
+    expect(live.getSnapshot().stage).toBe('idle');
+  });
+
+  it('keeps the words on screen and says so when they cannot be saved', async () => {
+    const { socket, cutOff } = await speak();
+    cutOff.mockImplementation(() => {
+      throw new Error('storage is full');
+    });
+    socket.close();
+    expect(live.getSnapshot()).toMatchObject({ stage: 'error', issue: 'storage' });
+    expect(live.getSnapshot().text).toContain('Half a thought');
+  });
+
+  it('hands over nothing after a cancel or a finished take', async () => {
+    const first = await speak();
+    live.cancel();
+    expect(first.cutOff).not.toHaveBeenCalled();
+    Socket.instances = [];
+    const second = await speak();
+    second.socket.frame({ type: 'final', final_kind: 'utterance', text: 'Half a thought.' });
+    second.socket.close();
+    expect(second.cutOff).not.toHaveBeenCalled();
   });
 });

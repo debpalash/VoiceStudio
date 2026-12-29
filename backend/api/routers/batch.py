@@ -92,7 +92,14 @@ _CUT_SPEECH_S = 0.3
 # Settings needed to run a job again; progress and results are rebuilt.
 _RECORD_FIELDS = (
     "id", "filename", "video_path", "langs", "voice_id", "preserve_bg",
-    "translation_provider", "created_at", "attempts",
+    "translation_provider", "created_at", "attempts", "crashes", "running",
+)
+# A video that crashes the engine would crash it again at every start. After this
+# many crashes in a row while it was being dubbed, it waits for Retry instead.
+_MAX_CRASHES = 2
+_CRASHED = (
+    "The engine crashed twice while dubbing this video, so it was not started again. "
+    "Choose Retry to run it again."
 )
 # What an ended job shows and needs for a download or a retry. The transcript
 # and progress are not kept.
@@ -291,6 +298,17 @@ def _load_records(suffix: str = _RECORD_SUFFIX) -> list[dict]:
     return records
 
 
+def _crashes_so_far(record: dict) -> int:
+    """Runs in a row that died while this job was being dubbed."""
+    count = record.get("crashes")
+    count = count if isinstance(count, int) and not isinstance(count, bool) and count > 0 else 0
+    if record.get("running") is not True:
+        return count  # it was only waiting in the queue
+    from core.run_sentinel import previous_run_crashed
+
+    return count + 1 if previous_run_crashed() else 0  # quitting is not a crash
+
+
 def _usable_ended(record, job_id: str, root: str) -> Optional[dict]:
     """The ended job to list again, or None when nothing of it is left to use."""
     if not isinstance(record, dict):
@@ -447,7 +465,15 @@ async def restore_interrupted_jobs() -> int:
             "error": None,
             "progress": None,
             "restored": True,
+            "crashes": _crashes_so_far(record),
         }
+        job = _jobs[job_id]
+        if job["crashes"] >= _MAX_CRASHES:
+            job.update(status="failed", error=_CRASHED, finished_at=time.time())
+            await asyncio.to_thread(_end_record, job)
+            logger.error("Batch job %s was not started again: %d crashes in a row", log_safe(job_id), job["crashes"])
+            continue
+        await asyncio.to_thread(_save_record, job)
         _ensure_queue()
         await _queue.put(job_id)
         restored += 1
@@ -504,6 +530,8 @@ async def _worker():
         job["status"] = "running"
         job["started_at"] = time.time()
         _processing_job_ids.add(job_id)
+        job["running"] = True
+        await asyncio.to_thread(_save_record, job)
         logger.info("Batch job %s starting: %s", job_id, job["filename"])
         from core import diagnostic_reports
         diagnostic_epoch = diagnostic_reports.observe_grant()
@@ -1472,6 +1500,8 @@ async def _admit_retry(job_id: str, job: dict):
         "setup_required",
         "retry_ready",
         "docs_topic",
+        "crashes",
+        "running",
     ):
         job.pop(key, None)
     job.update({

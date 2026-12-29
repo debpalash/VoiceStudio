@@ -440,3 +440,47 @@ async def test_a_record_linked_to_another_jobs_record_never_removes_that_record(
     # The mismatched link is dropped; the record it pointed at stays.
     assert not link.is_symlink()
     assert (tmp_path / "batch" / "real.queued.json").is_file()
+
+
+async def _dies_while_dubbing(batch, monkeypatch, crashed=True):
+    """Run the queue until a job is being dubbed, then start a fresh process."""
+    from core import run_sentinel
+
+    started = asyncio.Event()
+
+    async def pipeline(_job_id, _job):
+        started.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(batch, "_run_batch_pipeline", pipeline)
+    worker = asyncio.ensure_future(batch._worker())
+    await asyncio.wait_for(started.wait(), 10)
+    worker.cancel()  # shutdown keeps the record as it was, like a kill does
+    await asyncio.gather(worker, return_exceptions=True)
+    monkeypatch.setitem(run_sentinel._state, "previous_run_crashed", crashed)
+    return await _restart(batch, monkeypatch)
+
+
+async def test_a_video_that_keeps_crashing_the_engine_stops_restarting(batch, tmp_path, monkeypatch):
+    _queued(batch, tmp_path, "bad", created_at=10)
+    _queued(batch, tmp_path, "good", created_at=20)
+    await batch._queue.put("bad")
+
+    assert await _dies_while_dubbing(batch, monkeypatch) == 2  # once can be bad luck
+    assert await _dies_while_dubbing(batch, monkeypatch) == 1
+
+    assert batch._jobs["bad"]["status"] == "failed" and "crashed twice" in batch._jobs["bad"]["error"]
+    assert batch._queue.get_nowait() == "good"  # never running, so never blamed
+    # It stays failed, with its upload, at the next start.
+    assert await _restart(batch, monkeypatch) == 1
+    assert batch._jobs["bad"]["status"] == "failed"
+    assert (tmp_path / "batch" / "bad.mp4").exists()
+
+
+async def test_quitting_while_a_video_is_dubbed_never_counts_as_a_crash(batch, tmp_path, monkeypatch):
+    _queued(batch, tmp_path, "long", created_at=10)
+    await batch._queue.put("long")
+    assert await _dies_while_dubbing(batch, monkeypatch) == 1
+    for _ in range(3):
+        assert await _dies_while_dubbing(batch, monkeypatch, crashed=False) == 1
+    assert await _dies_while_dubbing(batch, monkeypatch) == 1  # the count began again

@@ -48,6 +48,8 @@
     "slowTake": "Bản thu này mất {{time}}",
     "fasterOption": "Nhanh hơn: khoảng {{time}}",
     "change": "Tinh chỉnh {{from}} → {{to}}",
+    "slowNow": "Việc này mất nhiều thời gian trên máy tính này",
+    "restartFaster": "Bắt đầu lại với cài đặt nhanh hơn",
     "useFaster": "Dùng cài đặt nhanh hơn",
     "keepBest": "Giữ chất lượng tốt nhất",
     "keepCurrent": "Giữ cài đặt này",

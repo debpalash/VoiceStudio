@@ -48,6 +48,8 @@
     "slowTake": "See võttis võttis {{time}}",
     "fasterOption": "Kiirem: umbes {{time}}",
     "change": "Täiustamine {{from}} → {{to}}",
+    "slowNow": "See võtab selles arvutis kaua aega",
+    "restartFaster": "Alusta uuesti kiiremate seadetega",
     "useFaster": "Kiirema seadete kasutamine",
     "keepBest": "Hoidke parim kvaliteet",
     "keepCurrent": "Säilita need seaded",

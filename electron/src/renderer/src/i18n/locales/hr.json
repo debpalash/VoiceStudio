@@ -48,6 +48,8 @@
     "slowTake": "To je uzeo {{time}}",
     "fasterOption": "Brži: oko {{time}}",
     "change": "Opširnije {{from}} → {{to}}",
+    "slowNow": "Ovo dugo traje na ovom računalu",
+    "restartFaster": "Počni ispočetka s bržim postavkama",
     "useFaster": "Koristite brže postavke",
     "keepBest": "Zadržite najbolju kvalitetu",
     "keepCurrent": "Zadrži ove postavke",

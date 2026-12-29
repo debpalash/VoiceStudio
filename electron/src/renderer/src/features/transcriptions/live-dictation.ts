@@ -12,6 +12,8 @@ import { apiJson } from '@/lib/api/client';
 import { ASR_DISABLED } from '@/lib/speech-to-text';
 import { announceModelLicenceRequired } from '@/features/settings/model-license-contract';
 import { backendWebSocketUrl } from '@/lib/api/websocket';
+import { getBackendStatusSnapshot } from '@/hooks/use-backend-status';
+import { isBackendReachable } from '@shared/utils/backendStage';
 import { beginAppActivity } from '@/lib/app-activity';
 import { getAecEnabled } from '@/lib/store/dictation-settings';
 
@@ -44,7 +46,10 @@ export class LiveDictation {
   private unsubscribeFarEnd: (() => void) | null = null;
   private deadline: ReturnType<typeof setTimeout> | null = null;
   private committed: string[] = [];
+  /** Words shown since the last finished utterance; no result has saved them yet. */
+  private unsaved = '';
   private onResult: (entry: Partial<TranscriptEntry>) => void = () => {};
+  private onCutOff: (text: string) => void = () => {};
   private startedAt = 0;
   private levelListeners = new Set<(level: number) => void>();
   private finishActivity: (() => void) | null = null;
@@ -76,9 +81,11 @@ export class LiveDictation {
     );
   };
 
+  /** `onCutOff` gets the words a failure would otherwise lose: shown, but never finished. */
   async start(
     onResult: (entry: Partial<TranscriptEntry>) => void,
     deviceId?: string,
+    onCutOff: (text: string) => void = () => {},
   ): Promise<void> {
     if (['starting', 'recording', 'transcribing'].includes(this.state.stage)) return;
     this.release();
@@ -88,7 +95,9 @@ export class LiveDictation {
     const request = new AbortController();
     this.request = request;
     this.onResult = onResult;
+    this.onCutOff = onCutOff;
     this.committed = [];
+    this.unsaved = '';
     this.publish({
       stage: 'starting',
       text: '',
@@ -233,6 +242,18 @@ export class LiveDictation {
     );
   }
 
+  /** The engine is gone: end a running take as a failure, which keeps its words. */
+  disconnected(): void {
+    if (['starting', 'recording', 'transcribing'].includes(this.state.stage))
+      this.fail('connection');
+  }
+
+  /** The view closes. When a lost engine closed it, the socket may not have said so yet. */
+  leave(): void {
+    if (!isBackendReachable(getBackendStatusSnapshot().stage)) this.disconnected();
+    this.cancel();
+  }
+
   cancel(): void {
     this.generation++;
     this.release();
@@ -261,6 +282,7 @@ export class LiveDictation {
       return;
     }
     if (message.type === 'partial') {
+      this.unsaved = message.text?.trim() ?? '';
       this.publish({
         text: joinDictationText([...this.committed, message.text || '']),
       });
@@ -274,6 +296,7 @@ export class LiveDictation {
       // Silence arrives as empty finals; committing them would add a separator per pause (#3154).
       const clean = text.trim();
       if (!clean) return;
+      this.unsaved = '';
       this.committed.push(clean);
       this.publish({ text: joinDictationText(this.committed) });
       try {
@@ -284,6 +307,7 @@ export class LiveDictation {
       return;
     }
     if (kind === 'ignore') return;
+    this.unsaved = '';
     const tail = sherpaSummaryTail(message.text || '', this.committed);
     this.publish({ text: text || joinDictationText(this.committed) });
     try {
@@ -303,6 +327,14 @@ export class LiveDictation {
   }
   private fail(issue: DictationState['issue']): void {
     this.generation++;
+    const cutOff = this.unsaved;
+    this.unsaved = '';
+    if (cutOff)
+      try {
+        this.onCutOff(cutOff);
+      } catch {
+        issue = 'storage'; // The words stay on screen, to copy.
+      }
     this.release();
     this.publish({
       stage: 'error',

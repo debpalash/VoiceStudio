@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CaptureWidget } from './capture-widget';
 import i18n from '@/i18n';
+import { addTranscription } from '@shared/utils/transcriptionsStore';
 
 // A real external store, not a plain object read: without a subscription the
 // component never re-renders on a stage change, and these assertions would
@@ -59,6 +60,7 @@ const dictation = vi.hoisted(() => {
   return {
     snapshot,
     cancel: vi.fn(),
+    disconnected: vi.fn(),
     pause: vi.fn(),
     start: vi.fn(async () => {}),
     stop: vi.fn(async () => {}),
@@ -73,6 +75,7 @@ const dictation = vi.hoisted(() => {
 vi.mock('./live-dictation', () => ({
   LiveDictation: class {
     cancel = dictation.cancel;
+    disconnected = dictation.disconnected;
     pause = dictation.pause;
     start = dictation.start;
     stop = dictation.stop;
@@ -107,6 +110,20 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it('saves the unfinished words before a lost engine closes the recorder', async () => {
+  render(<CaptureWidget />);
+  await mountAndStartSession();
+  const cutOff = (dictation.start.mock.calls.at(-1) as unknown[])[2] as (text: string) => void;
+  cutOff('Half a thought');
+  expect(addTranscription).toHaveBeenCalledWith({ text: 'Half a thought' });
+  expect(capture.deliver).not.toHaveBeenCalled();
+  await act(async () => backendStore.set('error'));
+  expect(dictation.disconnected).toHaveBeenCalledTimes(1);
+  expect(dictation.disconnected.mock.invocationCallOrder[0]).toBeLessThan(
+    dictation.cancel.mock.invocationCallOrder[0]!,
+  );
 });
 
 // #2430 — a busy backend is a live backend, so dictation may start during the

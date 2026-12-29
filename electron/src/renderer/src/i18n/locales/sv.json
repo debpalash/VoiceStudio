@@ -48,6 +48,8 @@
     "slowTake": "Den här tagningen tog {{time}}",
     "fasterOption": "Snabbare: cirka {{time}}",
     "change": "Förfining {{from}} → {{to}}",
+    "slowNow": "Det här tar lång tid på den här datorn",
+    "restartFaster": "Börja om med snabbare inställningar",
     "useFaster": "Använd snabbare inställningar",
     "keepBest": "Behåll bästa kvalitet",
     "keepCurrent": "Behåll de här inställningarna",

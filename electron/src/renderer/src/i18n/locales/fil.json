@@ -48,6 +48,8 @@
     "slowTake": "Inabot ng {{time}} ang recording na iyon",
     "fasterOption": "Mas mabilis na opsiyon, mga {{time}}",
     "change": "Ang pag-aayos {{from}} → {{to}}",
+    "slowNow": "Matagal ito sa computer na ito",
+    "restartFaster": "Magsimulang muli gamit ang mas mabilis na mga setting",
     "useFaster": "Gumamit ng mas mabilis na mga setting",
     "keepBest": "Panatilihin ang pinakamahusay na kalidad",
     "keepCurrent": "Panatilihin ang mga setting na ito",

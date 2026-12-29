@@ -28,6 +28,11 @@ directory handle and stream multipart uploads directly to the selected local or
 HTTPS remote backend. Remote uploads receive the scoped session from Electron main;
 the renderer never handles it.
 
+If the engine dies twice in a row while it is dubbing the same video, that video
+is marked failed instead of starting again, so one bad file cannot crash the app
+at every start. **Retry** runs it again. Quitting normally does not count as a crash,
+and neither does a crash while the video was only waiting in the queue.
+
 When the translator fails, **More info** on the job says how many lines it failed on
 and its most common reason.
 

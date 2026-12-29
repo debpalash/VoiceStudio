@@ -29,7 +29,9 @@ vi.mock('@/lib/diagnostic-reports', () => ({
   observeDiagnosticConsent: () => diagnosticObservation.value,
   initializeDiagnosticReporting: vi.fn(),
 }));
-beforeEach(() => { diagnosticObservation.value = null; });
+beforeEach(() => {
+  diagnosticObservation.value = null;
+});
 const modelStatus = vi.hoisted(() => ({
   value: { status: 'loading', loading: true } as {
     status: string;
@@ -682,7 +684,9 @@ it.each([
       );
     }
     const client = new QueryClient();
-    client.setQueryData(queryKeys.profiles, [{ id: 'performance', ref_audio_path: 'delivery.wav' }]);
+    client.setQueryData(queryKeys.profiles, [
+      { id: 'performance', ref_audio_path: 'delivery.wav' },
+    ]);
     render(
       <QueryClientProvider client={client}>
         <GenerationProvider>
@@ -985,6 +989,8 @@ describe('generation queue', () => {
       <>
         <button onClick={() => void state.generate()}>go</button>
         <button onClick={() => state.cancelAll()}>cancel all</button>
+        <button onClick={() => state.restartWithSteps(state.runningTake!.id, 8)}>restart</button>
+        <button onClick={() => state.restartWithSteps('take-that-ended', 8)}>stale restart</button>
         <button onClick={() => void state.generateDesign({ text: 'Designed', instruct: '' })}>
           design
         </button>
@@ -1053,6 +1059,29 @@ describe('generation queue', () => {
     );
     await act(async () => renders[1]!.resolve(take('retry')));
     expect(statuses()).toEqual(['done']);
+  });
+
+  it('restarts the running take with fewer steps ahead of the queue', async () => {
+    const renders = deferredRenders();
+    mount();
+    patchCloneSettings({ text: 'First line', selectedProfileId: 'voice-1', autoPlay: false });
+    fireEvent.click(screen.getByText('go'));
+    patchCloneSettings({ text: 'Second line' });
+    fireEvent.click(screen.getByText('go'));
+
+    // A note left from the take before must not touch this one.
+    fireEvent.click(screen.getByText('stale restart'));
+    expect(vi.mocked(generateClone).mock.calls[0]![1]?.signal?.aborted).toBe(false);
+    fireEvent.click(screen.getByText('restart'));
+    await waitFor(() => expect(generateClone).toHaveBeenCalledTimes(2));
+    const [first, second] = vi.mocked(generateClone).mock.calls;
+    expect(first![1]?.signal?.aborted).toBe(true);
+    expect(second![0]).toEqual({ ...first![0], steps: 8 });
+    expect(statuses()).toEqual(['cancelled', 'running', 'queued']);
+
+    await act(async () => renders[1]!.resolve(take('a')));
+    await waitFor(() => expect(generateClone).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(generateClone).mock.calls[2]![0].text).toBe('Second line');
   });
 
   it('queues takes requested mid-render and runs them in order with their own script', async () => {
@@ -1281,18 +1310,34 @@ describe('generation queue', () => {
       const failure = new Error('fixture engine failure');
       vi.mocked(generateClone).mockRejectedValueOnce(failure);
       const view = render(
-        <QueryClientProvider client={client}><GenerationProvider><QueueConsumer /></GenerationProvider></QueryClientProvider>,
+        <QueryClientProvider client={client}>
+          <GenerationProvider>
+            <QueueConsumer />
+          </GenerationProvider>
+        </QueryClientProvider>,
       );
       try {
-        patchCloneSettings({ text: 'Neutral fixture', selectedProfileId: 'voice-1', autoPlay: false });
+        patchCloneSettings({
+          text: 'Neutral fixture',
+          selectedProfileId: 'voice-1',
+          autoPlay: false,
+        });
         fireEvent.click(screen.getByText('go'));
         await waitFor(() => expect(statuses()).toEqual(['running']));
         expect(generateClone).not.toHaveBeenCalled();
         diagnosticObservation.value = { revision: 2, observedAtMs: 2, grantEpoch: 'b'.repeat(32) };
         await act(async () => settled());
         await waitFor(() => expect(statuses()).toEqual(['failed']));
-        expect(diagnosticCapture).toHaveBeenCalledWith(failure, 'generation_failed', 'generation', original);
-      } finally { settled(); view.unmount(); }
+        expect(diagnosticCapture).toHaveBeenCalledWith(
+          failure,
+          'generation_failed',
+          'generation',
+          original,
+        );
+      } finally {
+        settled();
+        view.unmount();
+      }
     },
   );
 

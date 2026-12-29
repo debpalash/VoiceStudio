@@ -48,6 +48,8 @@
     "slowTake": "ਇਹ ਲੈ ਲਿਆ {{time}}",
     "fasterOption": "ਤੇਜ਼: about {{time}}",
     "change": "ਨਿਪੁੰਨਤਾ {{from}} → {{to}}",
+    "slowNow": "ਇਸ ਕੰਪਿਊਟਰ ਉੱਤੇ ਇਸ ਨੂੰ ਕਾਫ਼ੀ ਸਮਾਂ ਲੱਗ ਰਿਹਾ ਹੈ",
+    "restartFaster": "ਤੇਜ਼ ਸੈਟਿੰਗਾਂ ਨਾਲ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ",
     "useFaster": "ਤੇਜ਼ ਸੈਟਿੰਗ ਵਰਤੋਂ",
     "keepBest": "ਸਭ ਤੋਂ ਵਧੀਆ ਕੁਆਲਟੀ ਰੱਖੋ",
     "keepCurrent": "ਇਹ ਸੈਟਿੰਗ ਰੱਖੋ",

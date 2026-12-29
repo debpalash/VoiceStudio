@@ -111,6 +111,16 @@ lowered. **Use faster settings** (**Faster** in narrow panels) applies the
 change. **×** keeps the current settings and hides the suggestion for this
 session. **Don't ask again** in the chevron menu turns it off for that engine.
 Takes that waited for a model to load are not measured.
+
+Without a usable graphics card, a first take can need minutes before anything was
+measured. When a take has rendered on the processor for two minutes, not counting
+model loading, a note below **Generate** offers **Start over with faster
+settings**. It stops the running take and renders the same request again, ahead
+of any waiting takes, at half the refinement but never below the engine's lowest
+offered value. Engines without a refinement setting, and takes already at that
+value, get no note. Nothing changes unless you click it, and **Don't ask again**
+turns it off too.
+
 Resetting UI preferences (Reset & remove) clears the measurements and the
 don't-ask choices.
 

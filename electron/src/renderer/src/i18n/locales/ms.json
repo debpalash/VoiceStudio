@@ -48,6 +48,8 @@
     "slowTake": "Itu mengambil mengambil {{time}}",
     "fasterOption": "Lebih pantas: sekitar {{time}}",
     "change": "Pengoptimuman {{from}} → {{to}}",
+    "slowNow": "Ini mengambil masa yang lama pada komputer ini",
+    "restartFaster": "Mula semula dengan tetapan yang lebih pantas",
     "useFaster": "Gunakan tetapan yang lebih pantas",
     "keepBest": "Kekalkan kualiti terbaik",
     "keepCurrent": "Kekalkan tetapan ini",

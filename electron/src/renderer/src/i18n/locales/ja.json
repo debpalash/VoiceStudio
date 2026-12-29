@@ -48,6 +48,8 @@
     "slowTake": "このテイクは{{time}}かかりました",
     "fasterOption": "高速: 約{{time}}",
     "change": "調整回数 {{from}} → {{to}}",
+    "slowNow": "このコンピューターでは時間がかかっています",
+    "restartFaster": "高速な設定で最初からやり直す",
     "useFaster": "高速な設定を使う",
     "keepBest": "最高品質のままにする",
     "keepCurrent": "この設定のままにする",

@@ -48,6 +48,8 @@
     "slowTake": "Bu kayıt {{time}} sürdü",
     "fasterOption": "Daha hızlı: yaklaşık {{time}}",
     "change": "İyileştirme {{from}} → {{to}}",
+    "slowNow": "Bu bilgisayarda bu işlem uzun sürüyor",
+    "restartFaster": "Daha hızlı ayarlarla baştan başla",
     "useFaster": "Daha hızlı ayarları kullan",
     "keepBest": "En iyi kaliteyi koru",
     "keepCurrent": "Bu ayarları koru",

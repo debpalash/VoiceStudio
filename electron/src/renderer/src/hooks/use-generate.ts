@@ -101,6 +101,7 @@ const QUEUE_LABEL_CHARS = 80;
 /** How often a waiting take re-checks a synthesis slot another feature holds. */
 const QUEUE_RETRY_MS = 1000;
 let takeCounter = 0;
+const nextTakeId = () => `take-${Date.now().toString(36)}-${(takeCounter += 1)}`;
 
 type CloneInput = Parameters<typeof generateClone>[0];
 
@@ -199,11 +200,22 @@ export function clonesSavedSample(profile: Profile | null | undefined): boolean 
   );
 }
 
+/** The clone take being rendered now, as it was sent. */
+export interface RunningTake {
+  id: string;
+  engineId: string;
+  device: string | null | undefined;
+  steps: number;
+}
+
 export interface UseGenerateClone {
   generateDesign(input: DesignGenerateInput): Promise<void>;
   generate(): Promise<void>;
   /** Stop the running take; the queue moves on to the next one. */
   cancel(): void;
+  runningTake: RunningTake | null;
+  /** Stop take `id`, if it is still the running one, and render its request again, next, with `steps`. */
+  restartWithSteps(id: string, steps: number): void;
   /** Stop the running take and drop every waiting one. */
   cancelAll(): void;
   /** Running, waiting and recently finished takes, oldest first. */
@@ -340,6 +352,8 @@ function useGenerateController(): UseGenerateClone {
   const pendingRef = useRef<PreparedTake[]>([]);
   const failedRef = useRef(new Map<string, PreparedTake>());
   const currentTakeIdRef = useRef<string | null>(null);
+  const currentTakeRef = useRef<PreparedTake | null>(null);
+  const [runningTake, setRunningTake] = useState<RunningTake | null>(null);
   const drainRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drainRef = useRef<() => void>(() => {});
   const [queue, setQueue] = useState<GenerationQueueItem[]>([]);
@@ -579,7 +593,7 @@ function useGenerateController(): UseGenerateClone {
       };
       const spokenText = input.text.trim();
       return {
-        id: `take-${Date.now().toString(36)}-${(takeCounter += 1)}`,
+        id: nextTakeId(),
         mode: design ? 'design' : 'clone',
         input,
         steps,
@@ -646,6 +660,17 @@ function useGenerateController(): UseGenerateClone {
       const { input } = take;
       reportModeRef.current = reportMode;
       currentTakeIdRef.current = take.id;
+      currentTakeRef.current = take;
+      setRunningTake(
+        take.mode === 'clone' && take.engine
+          ? {
+              id: take.id,
+              engineId: take.engine.id,
+              device: take.engine.device,
+              steps: take.steps,
+            }
+          : null,
+      );
       recordActionBreadcrumb(`generate:${reportMode}:start`);
       setQueue((items) =>
         items.some((item) => item.id === take.id)
@@ -809,6 +834,8 @@ function useGenerateController(): UseGenerateClone {
         abortRef.current = null;
         reportModeRef.current = null;
         currentTakeIdRef.current = null;
+        currentTakeRef.current = null;
+        setRunningTake(null);
         if (timerRef.current) clearInterval(timerRef.current);
         timerRef.current = null;
         setIsGenerating(false);
@@ -928,6 +955,35 @@ function useGenerateController(): UseGenerateClone {
     abortRef.current.abort();
   }, []);
 
+  /** Render the running request again with other steps, before anything waiting. */
+  const restartWithSteps = useCallback(
+    (id: string, steps: number) => {
+      const running = currentTakeRef.current;
+      if (running?.id !== id || cancelledRef.current) return;
+      const take: PreparedTake = {
+        ...running,
+        id: nextTakeId(),
+        steps,
+        input: { ...running.input, steps },
+        settings: { ...running.settings, steps },
+      };
+      pendingRef.current.unshift(take);
+      setQueue((items) => {
+        const at = items.findIndex((item) => item.id === running.id) + 1;
+        const item: GenerationQueueItem = {
+          id: take.id,
+          label: take.label,
+          voice: take.voice,
+          mode: take.mode,
+          status: 'queued',
+        };
+        return [...items.slice(0, at), item, ...items.slice(at)];
+      });
+      cancel();
+    },
+    [cancel],
+  );
+
   /** Stop the running take and drop everything still waiting. */
   const cancelAll = useCallback(() => {
     const dropped = new Set(pendingRef.current.map((take) => take.id));
@@ -945,6 +1001,8 @@ function useGenerateController(): UseGenerateClone {
       generate: () => generate(),
       generateDesign: generate,
       cancel,
+      runningTake,
+      restartWithSteps,
       isGenerating,
       progress,
       stage,
@@ -970,6 +1028,8 @@ function useGenerateController(): UseGenerateClone {
     [
       generate,
       cancel,
+      runningTake,
+      restartWithSteps,
       isGenerating,
       progress,
       stage,
