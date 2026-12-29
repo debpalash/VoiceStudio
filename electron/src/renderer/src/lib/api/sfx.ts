@@ -1,4 +1,4 @@
-import { ApiError, apiJson } from './client';
+import { ApiError, apiJson, isProxyGatewayError } from './client';
 import { acquireSynthesis } from '@/lib/synthesis-lock';
 import { tr } from '@/lib/i18n-text';
 import { beginAppActivity } from '@/lib/app-activity';
@@ -66,8 +66,7 @@ export function sfxReasonKey(code: string | null | undefined): string {
 export function sfxErrorKey(error: unknown): string {
   if (!(error instanceof ApiError)) return 'sfx.failed';
   if (error.status === 0) return 'tts_errors.backend_unreachable';
-  // The sound effect routes never answer these; a proxy in front of the engine does.
-  if (error.status === 502 || error.status === 504) return 'tts_errors.proxy_gateway_error';
+  if (isProxyGatewayError(error)) return 'tts_errors.proxy_gateway_error';
   const detail = error.payload?.detail;
   const code =
     detail && typeof detail === 'object' ? (detail as { code?: unknown }).code : undefined;

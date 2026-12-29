@@ -1,5 +1,5 @@
 import { getBridge } from '@/components/bridge';
-import { ApiError, apiJson } from '@/lib/api/client';
+import { ApiError, apiJson, isProxyGatewayError } from '@/lib/api/client';
 import { decodeTextBytes } from '@shared/utils/readTextFile';
 
 export const SCRIPT_ACCEPT = '.txt,.md,.markdown,.doc,.docx,.pdf,.epub';
@@ -9,7 +9,7 @@ export const SCRIPT_ACCEPT = '.txt,.md,.markdown,.doc,.docx,.pdf,.epub';
  * scripts are read by the engine. Null when the file itself is the likely problem.
  */
 export function importConnectionError(error: unknown): string | null {
-  return error instanceof ApiError && [0, 502, 503, 504].includes(error.status)
+  return error instanceof ApiError && (error.status === 0 || isProxyGatewayError(error))
     ? error.detail
     : null;
 }

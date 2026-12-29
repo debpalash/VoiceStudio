@@ -91,6 +91,11 @@ export function isAbortError(err: unknown): boolean {
 }
 
 /** Message for a toast: the ApiError detail, an Error's message, or the stringified value. */
+/** A proxy in front of the engine answered, not the engine (its own errors have a payload). */
+export function isProxyGatewayError(err: unknown): boolean {
+  return err instanceof ApiError && PROXY_GATEWAY_STATUSES.has(err.status) && !err.payload;
+}
+
 export function describeError(err: unknown): string {
   if (err instanceof ApiError) return err.detail;
   if (err instanceof Error) return err.message;

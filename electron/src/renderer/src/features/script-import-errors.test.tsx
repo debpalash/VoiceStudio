@@ -26,6 +26,7 @@ afterEach(cleanup);
 
 const book = () => new File(['%PDF-1.7'], 'book.pdf', { type: 'application/pdf' });
 const offline = () => new ApiError(0, 'The engine is not running');
+const proxy = () => new ApiError(524, 'The proxy gave up');
 const unreadable = () => new ApiError(400, "couldn't parse PDF: English server detail");
 
 it.each([
@@ -34,6 +35,7 @@ it.each([
     offline,
     'The engine is not running',
   ],
+  ['explains a proxy timeout on the engine side', proxy, 'The proxy gave up'],
   ['still blames a script that cannot be read', unreadable, 'scriptEdit.import_failed'],
 ])('Voice Cloning %s', async (_name, error, message) => {
   mocks.api.mockRejectedValue(error());
@@ -48,6 +50,7 @@ it.each([
     offline,
     'The engine is not running',
   ],
+  ['explain a proxy timeout on the engine side', proxy, 'The proxy gave up'],
   ['still blame a script that cannot be read', unreadable, 'workflowRun.invalid_scripts'],
 ])('Workflows %s', async (_name, error, message) => {
   mocks.api.mockRejectedValue(error());
