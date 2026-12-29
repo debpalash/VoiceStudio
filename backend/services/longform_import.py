@@ -215,7 +215,6 @@ class _TextExtractor(HTMLParser):
     def __init__(self, *, read_notes: frozenset[int] = frozenset()) -> None:
         super().__init__(convert_charrefs=True)
         self._read_notes = read_notes  # notes to read aloud, by their number on the page
-        self._note_count = 0
         self._broken_notes: set[int] = set()
         self._parts: list[str] = []
         self._skip_depth = 0
@@ -306,15 +305,14 @@ class _TextExtractor(HTMLParser):
         roles = {role for name, value in attrs if name == "role" for role in (value or "").split()}
         note = 0
         if tag not in self._VOID and (types & self._NOTE_TYPES or roles & self._NOTE_ROLES):
-            self._note_count += 1
-            note = 0 if self._note_count in self._read_notes else self._note_count
+            self.note_count += 1
+            note = 0 if self.note_count in self._read_notes else self.note_count
         was_in_note = self._note_depth > 0
         if tag not in self._VOID:
             self._elements.append((tag, namespaces, is_hidden, is_pagebreak, note))
             if note:
                 self._note_depth += 1
                 self.has_notes = True
-                self.note_count += 1
                 self.has_note_list |= bool((types | roles) & self._NOTE_LISTS)
             if tag == "sup":
                 self._sup_depth += 1

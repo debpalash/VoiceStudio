@@ -350,7 +350,7 @@ _NOTE = '<aside role="doc-footnote"><p>1 See Smith.</p></aside>'
     f"<h1>Footnotes</h1>{_NOTE}{_NOTE}",
     f"<h2>Notes</h2>{_NOTE}",
     f'<h1>Notes<a epub:type="noteref" href="#n"><sup>1</sup></a></h1>{_NOTE}',
-    f'<p><a epub:type="noteref" href="#n">1</a></p>{_NOTE}',
+    f'<p><a epub:type="noteref" href="#n">1</a></p>{_NOTE}{_NOTE}',
     f"<h1>Footnotes</h1><h2>Chapter One</h2>{_NOTE}",
     f"{_NOTE}{_NOTE}",
     '<section role="doc-endnotes"><h1>Sources</h1><p>See Smith.</p></section>',
