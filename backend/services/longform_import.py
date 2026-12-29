@@ -18,6 +18,7 @@ import posixpath
 import re
 import zipfile
 import zlib
+from collections import Counter
 from dataclasses import dataclass
 from typing import Optional
 from html.parser import HTMLParser
@@ -818,6 +819,50 @@ def epub_to_chapter_script(
 # Page-count ceiling for PDF ingestion — a defence against a pathological
 # document tying up the worker. 5000 pages comfortably covers any real book.
 _PDF_MAX_PAGES = 5000
+# A line holding only a page number: "12", "- 12 -", "Page 12", "12 / 300".
+_PAGE_NUMBER_RE = re.compile(
+    r"(?:page |[-\u2013\u2014] ?)?([0-9]{1,4})(?: ?[-\u2013\u2014]|(?: of | ?/ ?)[0-9]{1,4})?",
+    re.IGNORECASE,
+)
+_PAGE_NUMBER_LINE_MAX = 24
+
+
+def _page_number(line: str) -> int | None:
+    line = line.strip()
+    found = _PAGE_NUMBER_RE.fullmatch(line) if len(line) <= _PAGE_NUMBER_LINE_MAX else None
+    return int(found[1]) if found else None
+
+
+def _drop_page_numbers(pages: list[str]) -> list[str]:
+    """Remove the printed page number from the first or last line of each page.
+
+    A lone number may as well be a chapter number or a year, so it only counts
+    as a page number when it runs along with the pages: the difference to the
+    page's place in the file has to be the same on several of them. Numbers
+    from 1000 up can't establish that by themselves, because a page per year
+    looks just the same.
+    """
+    found: list[dict[bool, int]] = []  # per page: at the top? -> offset
+    votes: Counter[int] = Counter()
+    for index, page in enumerate(pages):
+        numbers = {
+            True: _page_number(page.partition("\n")[0]),
+            False: _page_number(page.rpartition("\n")[2]),
+        }
+        found.append({top: n - index for top, n in numbers.items() if n is not None})
+        votes.update({n - index for n in numbers.values() if n is not None and n < 1000})
+    needed = max(2, min(3, len(pages) - 1))
+    found = [{top: off for top, off in page.items() if votes[off] >= needed} for page in found]
+    at_top = sum(True in page for page in found) > sum(False in page for page in found)
+
+    out = []
+    for page, offsets in zip(pages, found):
+        if offsets:
+            # One number a page: a second one belongs to the text.
+            top = at_top if at_top in offsets else not at_top
+            page = page.partition("\n")[2] if top else page.rpartition("\n")[0]
+        out.append(page.strip())
+    return out
 
 
 def pdf_to_chapter_script(data: bytes, *, max_pages: int = _PDF_MAX_PAGES) -> str:
@@ -826,6 +871,7 @@ def pdf_to_chapter_script(data: bytes, *, max_pages: int = _PDF_MAX_PAGES) -> st
     Extracts the embedded text layer page-by-page (in page order), joins it,
     and runs it through :func:`chapterize_plaintext` so ``Chapter N`` /
     ``Prologue`` lines become headings — same grammar EPUB and plaintext emit.
+    Printed page numbers are left out.
     Unlike EPUB this needs a real parser (``pypdf``, pure-Python, no native
     deps → identical on every platform).
 
@@ -868,11 +914,11 @@ def pdf_to_chapter_script(data: bytes, *, max_pages: int = _PDF_MAX_PAGES) -> st
         try:
             text = page.extract_text() or ""
         except Exception:  # noqa: BLE001 — one bad page shouldn't kill the import
-            continue
-        if text.strip():
-            parts.append(text)
+            text = ""
+        parts.append(text.strip())  # kept when empty: page numbers count on
 
-    if not parts:
+    text = "\n\n".join(filter(None, _drop_page_numbers(parts)))
+    if not text:
         raise ValueError(
             "no extractable text — this looks like a scanned or image-only PDF")
-    return chapterize_plaintext("\n\n".join(parts))
+    return chapterize_plaintext(text)
