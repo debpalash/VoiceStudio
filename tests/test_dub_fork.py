@@ -564,13 +564,17 @@ def test_route_requires_admin(clients, prepared):
     assert not (folder.parent / fork_id).exists()
 
 
-def test_route_reports_a_full_disk(clients, prepared, monkeypatch):
+@pytest.mark.parametrize("error", [
+    OSError(errno.ENOSPC, "No space left on device"),
+    OSError(getattr(errno, "EDQUOT", errno.ENOSPC), "Disk quota exceeded"),
+], ids=["full", "quota"])
+def test_route_reports_a_full_disk(clients, prepared, monkeypatch, error):
     """Running out of space while copying is a 507, not an unexplained 500."""
     dp, job_id, _ = prepared
     local, _ = clients
 
     def full(source_id, fork_id):
-        raise OSError(errno.ENOSPC, "No space left on device")
+        raise error
 
     monkeypatch.setattr(dp, "fork_job", full)
     response = local.post(f"/dub/fork/{job_id}", json={"job_id": new_id()})
