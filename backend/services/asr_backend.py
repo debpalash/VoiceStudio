@@ -5038,9 +5038,46 @@ def capture_lease():
         with _capture_backend_lock:
             _capture_leases = max(0, _capture_leases - 1)
         _touch_capture()
+        _release_retired_capture()
         if not asr_enabled():
             # Turned off while this session was live: free it now, not when idle.
             release_idle_capture_backend(0.0)
+
+
+#: Dictation models another selection replaced, waiting for live sessions to end.
+_retired_capture: list[ASRBackend] = []
+
+
+def _retire_capture(replaced: ASRBackend | None) -> None:
+    """Free the dictation model a new selection replaced. Dropping the reference
+    is not enough: MLX and CTranslate2 keep weights outside the instance, and
+    once it is gone no unload can reach them."""
+    if replaced is None or replaced is _capture_backend:
+        return
+    with _capture_backend_lock:
+        _retired_capture.append(replaced)
+    _release_retired_capture()
+
+
+def _release_retired_capture() -> None:
+    """Unload replaced models once no live session can still be using one.
+    Never raises."""
+    with _capture_backend_lock:
+        if _capture_leases > 0:
+            return
+        retired = _retired_capture[:]
+        _retired_capture.clear()
+        in_use = (_capture_backend, _transcribe_backend)
+    for backend in retired:
+        # MLX Whisper has one library-level model: unloading an old instance
+        # would drop the weights a current one is using.
+        if isinstance(backend, MLXWhisperBackend) and any(
+                isinstance(other, MLXWhisperBackend) for other in in_use):
+            continue
+        try:
+            _unload_when_idle(backend)
+        except Exception:  # noqa: BLE001 — a failed release must not fail dictation
+            logger.warning("releasing a replaced dictation model failed", exc_info=True)
 
 
 def release_idle_capture_backend(idle_s: float, *, now: float | None = None) -> bool:
@@ -5099,10 +5136,12 @@ def get_sherpa_dictation_backend(model_id: str) -> "SherpaDictationBackend":
                 and _capture_backend_key == model_id
                 and _capture_backend.performance_tier == performance_tier):
             return _capture_backend
+        replaced = _capture_backend
         backend = SherpaDictationBackend(model_id=model_id)
         _capture_backend = backend
         _capture_backend_key = model_id
-        return backend
+    _retire_capture(replaced)
+    return backend
 
 
 def sherpa_engine_model_id() -> str:
@@ -5278,7 +5317,9 @@ def get_capture_asr_backend(*, skip_sherpa: bool = False) -> ASRBackend:
     warm singleton, and an unaccepted model raises ``ModelLicenceNotAccepted``
     instead of falling through to another engine (#2689).
     """
+    previous = _capture_backend
     backend = _select_capture_asr_backend(skip_sherpa=skip_sherpa)
+    _retire_capture(previous)
     ensure_backend_licence(backend)
     return backend
 
@@ -5364,7 +5405,11 @@ def _select_capture_asr_backend(*, skip_sherpa: bool) -> ASRBackend:
         # GPU) elsewhere, or the Whisper model installed in place of either.
         if whisper_pick is not None:
             cls = MLXWhisperBackend if whisper_pick[0] == "mlx-whisper" else FasterWhisperBackend
-            _capture_backend = cls(model_name=whisper_pick[1])
+            # Installing a model that does not change the pick keeps the warm one.
+            if not (type(_capture_backend) is cls
+                    and getattr(_capture_backend, "_model_name", None) == whisper_pick[1]
+                    and _capture_backend.id not in _DEEP_IMPORT_BROKEN):
+                _capture_backend = cls(model_name=whisper_pick[1])
             _capture_backend_key = auto_key
             return _capture_backend
 

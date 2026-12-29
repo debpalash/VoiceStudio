@@ -36,6 +36,9 @@ def host(monkeypatch, tmp_path):
     monkeypatch.setattr(asr_backend, "_INSTALLED_REPO_MEMO", set())
     monkeypatch.setattr(asr_backend, "_capture_backend", None)
     monkeypatch.setattr(asr_backend, "_capture_backend_key", None)
+    monkeypatch.setattr(asr_backend, "_retired_capture", [])
+    monkeypatch.setattr(asr_backend, "_capture_leases", 0)
+    monkeypatch.setattr(asr_backend, "_transcribe_backend", None)
     monkeypatch.setattr(asr_backend, "dictation_model_id", lambda: None)
     monkeypatch.setattr(asr_backend, "_capture_prefers_parakeet", lambda: False)
 
@@ -144,6 +147,48 @@ def test_dictation_uses_the_installed_model(host, mac, repos, expected):
     host(*repos, MLX_TURBO if mac else LARGE, mac=mac)
     backend = asr_backend.get_capture_asr_backend()
     assert backend._model_name == (MLX_TURBO if mac else LARGE)
+
+
+@pytest.fixture
+def unloaded(monkeypatch):
+    freed: list[object] = []
+    for cls in (asr_backend.MLXWhisperBackend, asr_backend.FasterWhisperBackend):
+        monkeypatch.setattr(cls, "unload", lambda self: freed.append(self))
+    return freed
+
+
+def test_a_replaced_dictation_model_is_freed(host, unloaded):
+    host(MLX_TURBO, BASE, mac=True)
+    old = asr_backend.get_capture_asr_backend()
+    host(BASE, mac=True)
+    assert asr_backend.get_capture_asr_backend()._model_name == BASE
+    assert unloaded == [old]
+
+
+def test_a_live_session_keeps_its_model_until_it_ends(host, unloaded):
+    host(MLX_TURBO, BASE, mac=True)
+    old = asr_backend.get_capture_asr_backend()
+    with asr_backend.capture_lease():
+        host(BASE, mac=True)
+        asr_backend.get_capture_asr_backend()
+        assert unloaded == []
+    assert unloaded == [old]
+
+
+def test_switching_between_mlx_models_keeps_the_shared_weights(host, unloaded):
+    host(MLX, mac=True)
+    asr_backend.get_capture_asr_backend()
+    host(MLX, MLX_TURBO, mac=True)
+    assert asr_backend.get_capture_asr_backend()._model_name == MLX_TURBO
+    assert unloaded == []
+
+
+def test_an_install_that_changes_nothing_keeps_the_warm_model(host, unloaded):
+    host(MLX_TURBO, mac=True)
+    warm = asr_backend.get_capture_asr_backend()
+    host(MLX_TURBO, BASE, mac=True)
+    assert asr_backend.get_capture_asr_backend() is warm
+    assert unloaded == []
 
 
 def test_every_stand_in_is_a_catalogue_model():
