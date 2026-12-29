@@ -177,6 +177,7 @@ def test_note_reference_marks_are_not_narrated(ref):
     ('<p>on <a href="#s">10<sup>th</sup> Street</a> today</p>', "on 10th Street today"),
     ('<p>an area of 5 m<sup>2</sup> only</p>', "an area of 5 m2 only"),
     ('<p>see <a href="https://example.org/#a"><sup>2</sup></a> online</p>', "see 2 online"),
+    ('<p>see <a href="//example.org/#a"><sup>2</sup></a> online</p>', "see 2 online"),
     ('<p><a href="#v3"><sup>3</sup></a> And it was so.</p>', "3 And it was so."),
 ])
 def test_other_links_and_superscripts_are_still_narrated(markup, spoken):

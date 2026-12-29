@@ -78,6 +78,15 @@ _NOTES_ONLY = "notes-only"
 logger = logging.getLogger("omnivoice.longform_import")
 
 
+def _is_book_anchor(href: str) -> bool:
+    """True for a link to a place inside the book, not to a website."""
+    try:
+        reference = urlsplit(href)
+    except ValueError:
+        return False
+    return bool(reference.fragment and not reference.scheme and not reference.netloc)
+
+
 def _declared_encoding(raw: bytes) -> str | None:
     """The encoding an EPUB document names for itself, as written."""
     head = raw[:_DECLARATION_SCAN_BYTES]
@@ -182,6 +191,8 @@ class _TextExtractor(HTMLParser):
     # Notes: reading systems show them on demand, not in the running text.
     _NOTE_TYPES = {"footnote", "footnotes", "endnote", "endnotes", "rearnote", "rearnotes"}
     _NOTE_ROLES = {"doc-footnote", "doc-endnote", "doc-endnotes"}
+    _NOTE_LISTS = {"footnotes", "endnotes", "rearnotes", "doc-endnotes"}
+    _HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -190,7 +201,8 @@ class _TextExtractor(HTMLParser):
         self._pagebreak_depth = 0
         self._note_depth = 0
         self._sup_depth = 0
-        self.has_notes = False
+        self.has_note_list = False
+        self.has_prose = False  # narratable text besides headings
         self._note_refs: list[_NoteRef] = []
         self._pending_page_gap = False
         self._in_title = False
@@ -215,9 +227,8 @@ class _TextExtractor(HTMLParser):
     def _open_note_ref(self, tag: str, attrs: list[tuple[str, str | None]], types: set[str]) -> None:
         values = dict(attrs)
         declared = "noteref" in types or "doc-noteref" in (values.get("role") or "").split()
-        href = values.get("href") or ""
         # Older books only link the mark to a note inside the book.
-        if declared or (tag == "a" and "#" in href and "://" not in href):
+        if declared or (tag == "a" and _is_book_anchor(values.get("href") or "")):
             parts = self._title_parts if self._in_title else self._parts
             self._note_refs.append(
                 _NoteRef(len(self._elements), parts, len(parts), declared, self._sup_depth > 0))
@@ -273,7 +284,7 @@ class _TextExtractor(HTMLParser):
             self._elements.append((tag, namespaces, is_hidden, is_pagebreak, is_note))
             if is_note:
                 self._note_depth += 1
-                self.has_notes = True
+                self.has_note_list |= bool((types | roles) & self._NOTE_LISTS)
             if tag == "sup":
                 self._sup_depth += 1
                 for ref in self._note_refs[-1:]:
@@ -350,6 +361,8 @@ class _TextExtractor(HTMLParser):
             self._title_parts.append(data)
             return
         self._parts.append(data)
+        if not self.has_prose and data.strip():
+            self.has_prose = not any(frame[0] in self._HEADINGS for frame in self._elements)
 
     def text(self) -> str:
         raw = "".join(self._parts)
@@ -388,7 +401,7 @@ def _html_extract(xhtml: str) -> tuple[set[str], str, str]:
         first, newline, rest = body.partition("\n")
         if first == title:
             body = rest.lstrip("\n") if newline else ""
-    if extractor.has_notes and not body:
+    if extractor.has_note_list and not extractor.has_prose:
         return {_NOTES_ONLY}, title, body
     return extractor.epub_types, title, body
 
