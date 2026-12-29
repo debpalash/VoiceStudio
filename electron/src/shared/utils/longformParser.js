@@ -9,7 +9,7 @@
  *
  * Grammar precedence (outer→inner):  # chapter → [voice:] → [emotion:] → [pause] → SSML-lite.
  */
-import { parseSsmlLite, spellOut } from './ssmlLite';
+import { OpenTags, parseSsmlLite, spellOut } from './ssmlLite';
 
 export const PAUSE_DEFAULT_MS = 350;
 export const PAUSE_MAX_MS = 10000;
@@ -179,7 +179,7 @@ export function parseChapterBody(body, { defaultVoice = null, defaultSpeed = nul
     // Every voice run starts neutral (mirrors the Python reset).
     let emotion = null;
     // SSML-lite tags stay open across a pause, as in Generate.
-    const openTags = [];
+    const openTags = new OpenTags();
     for (const [spanText, pauseMs] of parsePauseMarkers(runText)) {
       const t = (spanText || '').trim();
       if (!t && pauseMs === 0) continue;

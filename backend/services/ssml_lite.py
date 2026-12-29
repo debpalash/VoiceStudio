@@ -23,7 +23,7 @@ Semantics (kept deliberately small and predictable):
     from an inner ``[fast]`` overrides an outer ``[slow]``; ``[spell]`` inside
     ``[slow]`` keeps the slow speed *and* turns spelling on.
   * An **unclosed** tag applies to the end of the line, or carries into the next
-    call when the caller passes the same ``stack`` (text split at a pause).
+    call when the caller passes the same ``open_tags`` (text split at a pause).
   * A stray close tag with no matching open is ignored (treated as literal
     nothing — the markers are always stripped from the emitted ``text``).
   * Adjacent segments that share identical (speed, spell, emphasis) are merged
@@ -65,31 +65,53 @@ _TAG_RE = re.compile(
 )
 
 
-def _resolve(stack: list[str]) -> dict:
-    """Collapse an open-tag stack into the effective segment properties.
+class OpenTags:
+    """The tags open at one point of a line, and the prosody they add up to.
 
-    Outer→inner walk: a later (more-deeply-nested) tag overrides any property
-    it sets, leaving untouched properties from outer tags intact. So
-    ``[slow][spell]`` yields ``speed=SLOW_SPEED, spell=True``.
+    Remembers where each tag was opened, per name, so the cost of a step does
+    not grow with the number of unclosed tags.
     """
-    speed: Optional[float] = None
-    spell = False
-    emphasis = False
-    for name in stack:
-        spec = _TAGS[name]
-        if spec["speed"] is not None:
-            speed = spec["speed"]
-        if spec["spell"] is not None:
-            spell = bool(spec["spell"])
-        if spec["emphasis"] is not None:
-            emphasis = bool(spec["emphasis"])
-    return {"speed": speed, "spell": spell, "emphasis": emphasis}
+
+    def __init__(self) -> None:
+        self._opened: dict[str, list[int]] = {name: [] for name in _TAGS}
+        self._count = 0
+
+    def open(self, name: str) -> None:
+        self._count += 1
+        self._opened[name].append(self._count)
+
+    def close(self, name: str) -> None:
+        """Close the nearest matching open tag; ignore an unmatched close."""
+        if self._opened[name]:
+            self._opened[name].pop()
+
+    def props(self) -> dict:
+        """The effective segment properties.
+
+        Outer→inner walk: a later (more-deeply-nested) tag overrides any property
+        it sets, leaving untouched properties from outer tags intact. So
+        ``[slow][spell]`` yields ``speed=SLOW_SPEED, spell=True``. Only the
+        innermost tag of each name can matter.
+        """
+        speed: Optional[float] = None
+        spell = False
+        emphasis = False
+        still_open = [name for name, opened in self._opened.items() if opened]
+        for name in sorted(still_open, key=lambda name: self._opened[name][-1]):
+            spec = _TAGS[name]
+            if spec["speed"] is not None:
+                speed = spec["speed"]
+            if spec["spell"] is not None:
+                spell = bool(spec["spell"])
+            if spec["emphasis"] is not None:
+                emphasis = bool(spec["emphasis"])
+        return {"speed": speed, "spell": spell, "emphasis": emphasis}
 
 
-def parse_ssml_lite(text: str, stack: Optional[list[str]] = None) -> list[dict]:
+def parse_ssml_lite(text: str, open_tags: Optional[OpenTags] = None) -> list[dict]:
     """Split one line of SSML-LITE markup into ordered prosody segments.
 
-    ``stack`` holds the tags already open before ``text`` and is updated in
+    ``open_tags`` holds the tags already open before ``text`` and is updated in
     place, so a caller that splits a line keeps its tags open across the split.
 
     See the module docstring for the full contract. Always returns at least one
@@ -97,10 +119,10 @@ def parse_ssml_lite(text: str, stack: Optional[list[str]] = None) -> list[dict]:
     """
     if not text:
         return []
-    if stack is None:
-        stack = []
+    if open_tags is None:
+        open_tags = OpenTags()
     if "[" not in text:
-        return [{"text": text, **_resolve(stack)}]
+        return [{"text": text, **open_tags.props()}]
 
     segments: list[dict] = []
     last = 0
@@ -108,7 +130,7 @@ def parse_ssml_lite(text: str, stack: Optional[list[str]] = None) -> list[dict]:
     def emit(chunk: str) -> None:
         if not chunk:
             return
-        props = _resolve(stack)
+        props = open_tags.props()
         seg = {"text": chunk, **props}
         # Merge with the previous segment when prosody is identical so plain
         # text never fragments into multiple identical-styled pieces.
@@ -129,13 +151,9 @@ def parse_ssml_lite(text: str, stack: Optional[list[str]] = None) -> list[dict]:
         is_close = m.group(1) == "/"
         name = m.group(2).lower()
         if is_close:
-            # Close the nearest matching open tag; ignore an unmatched close.
-            for i in range(len(stack) - 1, -1, -1):
-                if stack[i] == name:
-                    del stack[i]
-                    break
+            open_tags.close(name)
         else:
-            stack.append(name)  # unclosed opens stay on the stack
+            open_tags.open(name)
 
     emit(text[last:])
 

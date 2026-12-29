@@ -2130,5 +2130,29 @@
         ]
       }
     ]
+  },
+  {
+    "name": "spell_across_pause_keeps_tokens_apart",
+    "input": "[spell]A[pause]\u1100 \u1161[/spell]",
+    "default_voice": "v1",
+    "expected": [
+      {
+        "title": "Chapter 1",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "A",
+            "pause_ms_after": 350,
+            "speed": null
+          },
+          {
+            "voice_id": "v1",
+            "text": "\u1100 \u1161",
+            "pause_ms_after": 0,
+            "speed": null
+          }
+        ]
+      }
+    ]
   }
 ]
