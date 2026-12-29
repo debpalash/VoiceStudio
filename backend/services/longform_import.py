@@ -72,6 +72,7 @@ _NOTE_MARK_RE = re.compile(
     r"[\[(]?(?:[0-9]{1,4}|[ivxl]{1,6}|[a-z]|[*\u2020\u2021\u00a7\u00b6]{1,4})[\])]?",
     re.IGNORECASE,
 )
+_NOTES_HEADING_RE = re.compile(r"(?:(?:foot|end)[ -]?)?notes?[ .:]*", re.IGNORECASE)
 # Section type given to a document that holds nothing but notes.
 _NOTES_ONLY = "notes-only"
 
@@ -201,7 +202,9 @@ class _TextExtractor(HTMLParser):
         self._pagebreak_depth = 0
         self._note_depth = 0
         self._sup_depth = 0
+        self.has_notes = False
         self.has_note_list = False
+        self._headings: list[str] = []  # visible heading text, one line per heading
         self.has_prose = False  # narratable text besides headings
         self._note_refs: list[_NoteRef] = []
         self._pending_page_gap = False
@@ -284,6 +287,7 @@ class _TextExtractor(HTMLParser):
             self._elements.append((tag, namespaces, is_hidden, is_pagebreak, is_note))
             if is_note:
                 self._note_depth += 1
+                self.has_notes = True
                 self.has_note_list |= bool((types | roles) & self._NOTE_LISTS)
             if tag == "sup":
                 self._sup_depth += 1
@@ -312,6 +316,8 @@ class _TextExtractor(HTMLParser):
             self._in_title = True
             self._title_tag = tag
             self._title_parts = []
+        if tag in self._HEADINGS and not self.has_prose:
+            self._headings.append("\n")
         if tag in self._BREAK and not is_pagebreak and not self._skip_depth and not self._pagebreak_depth and not was_in_note:
             if not (self._in_title and tag == self._title_tag):
                 self._separator(tag)
@@ -357,12 +363,28 @@ class _TextExtractor(HTMLParser):
             if previous and not previous[-1].isspace() and data and not data[0].isspace():
                 destination.append(" ")
             self._pending_page_gap = False
+        if not self.has_prose and data.strip() and not self._skip_depth:
+            if any(frame[0] in self._HEADINGS for frame in self._elements):
+                self._headings.append(data)
+            else:
+                self.has_prose = True
         if self._in_title:
             self._title_parts.append(data)
             return
         self._parts.append(data)
-        if not self.has_prose and data.strip():
-            self.has_prose = not any(frame[0] in self._HEADINGS for frame in self._elements)
+
+    def is_notes_page(self) -> bool:
+        """True when the page holds notes and nothing else to read.
+
+        A heading beside single notes has to name them: "Part Two" with one
+        footnote is a page of the book, "Footnotes" is not.
+        """
+        if not self.has_notes or self.has_prose:
+            return False
+        headings = [" ".join(line.split()) for line in "".join(self._headings).split("\n")]
+        headings = [line for line in headings if line]
+        return self.has_note_list or not headings or any(
+            _NOTES_HEADING_RE.fullmatch(line) for line in headings)
 
     def text(self) -> str:
         raw = "".join(self._parts)
@@ -401,7 +423,7 @@ def _html_extract(xhtml: str) -> tuple[set[str], str, str]:
         first, newline, rest = body.partition("\n")
         if first == title:
             body = rest.lstrip("\n") if newline else ""
-    if extractor.has_note_list and not extractor.has_prose:
+    if extractor.is_notes_page():
         return {_NOTES_ONLY}, title, body
     return extractor.epub_types, title, body
 
