@@ -367,7 +367,7 @@ class _TextExtractor(HTMLParser):
             self._title_parts = []
         if tag in self._HEADINGS and not self.has_prose:
             self._headings.append("\n")
-        if tag in self._BREAK and not is_pagebreak and not self._skip_depth and not self._pagebreak_depth and not was_in_note:
+        if tag in self._BREAK and not is_pagebreak and not self._skip_depth and not self._pagebreak_depth and not was_in_note and not self._reading_depth:
             if not (self._in_title and tag == self._title_tag):
                 self._separator(tag)
 

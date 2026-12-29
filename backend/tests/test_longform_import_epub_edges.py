@@ -253,6 +253,7 @@ def test_a_mark_only_looks_back_a_short_way():
     ("<ruby>漢<rp>(</rp><rt>かん</rt><rp>)</rp>字<rp>(</rp><rt>じ</rt><rp>)</rp></ruby>を読む", "漢字を読む"),
     ("<ruby><rb>漢</rb><rb>字</rb><rtc><rt>かん</rt><rt>じ</rt></rtc></ruby>を読む", "漢字を読む"),
     ("<ruby><ruby>漢字<rt>かんじ</rt></ruby><rt>kanji</rt></ruby>を読む", "漢字を読む"),
+    ("<ruby>漢<rt>か<br/>ん</rt>字<rt>じ</rt></ruby>を読む", "漢字を読む"),
     # HTML lets these end tags be left out.
     ("<ruby>漢<rt>かん<rb>字<rt>じ</ruby>を読む", "漢字を読む"),
     ("<ruby>漢字<rp>(<rt>かんじ<rp>)</ruby>を読む", "漢字を読む"),
