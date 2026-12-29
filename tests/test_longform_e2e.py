@@ -257,7 +257,7 @@ def test_a_finished_render_is_not_offered_for_resume_again(tmp_path, monkeypatch
     book = _plan(("One", "First."), ("Two", "Second."))
     states = {}
     monkeypatch.setattr(job_store, "get", lambda job_id: {"status": states.get(job_id, "failed")})
-    for name in ("create", "mark_running", "mark_done"):
+    for name in ("create", "mark_running", "mark_done", "mark_cancelled", "append_event"):
         monkeypatch.setattr(job_store, name, lambda *_args, **_kwargs: None)
 
     def checkpoint(job_id, plan):
