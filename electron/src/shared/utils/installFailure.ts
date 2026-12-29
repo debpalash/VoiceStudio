@@ -187,10 +187,16 @@ export function busyDataFolderMessage(folder: string): string {
 }
 
 /** What is wrong with the drive or folder that holds the user's data. */
-export type DataStorageProblem = 'disk_full' | 'folder_denied' | 'database_damaged';
+export type DataStorageProblem =
+  | 'disk_full'
+  | 'other_disk_full'
+  | 'folder_denied'
+  | 'database_damaged';
 
 const DATA_STORAGE_MESSAGE: Record<DataStorageProblem, string> = {
   disk_full: 'The engine could not start because the disk is full',
+  // Such as a model folder the user keeps on another drive.
+  other_disk_full: 'The engine could not start because the disk of another folder is full',
   folder_denied: 'The engine could not start because it cannot write to its data folder',
   database_damaged: 'The engine could not start because its database is damaged',
 };
@@ -198,14 +204,14 @@ const DATA_STORAGE_MESSAGE: Record<DataStorageProblem, string> = {
 const DISK_IS_FULL = /\[(?:Errno 28|Errno 122|WinError 112|WinError 39)\]|database or disk is full/;
 const DATABASE_IS_DAMAGED = /file is not a database|database disk image is malformed/;
 const DATABASE_READ_ONLY = /attempt to write a readonly database/;
-const WRITE_DENIED = /\[(?:Errno (?:1|13|30)|WinError (?:5|19))\][^\r\n]*?: (['"])(.+?)\1/;
+const WRITE_DENIED = /\[(?:Errno (?:1|13|30)|WinError (?:5|19))\]/;
+const REFUSED_PATH = /\[(?:Errno|WinError) \d+\][^\r\n]*?: (['"])(.+?)\1/;
 
 /** A path as Python's `repr` and this shell both write it, for comparison only. */
 function comparablePath(path: string): string {
-  return path
-    .replace(/[\\/]+/g, '/')
-    .replace(/\/$/, '')
-    .toLowerCase();
+  const plain = path.replace(/[\\/]+/g, '/').replace(/\/$/, '');
+  // Only Windows writes backslashes, and only there is `Data` surely the same as `data`.
+  return path.includes('\\') ? plain.toLowerCase() : plain;
 }
 
 /**
@@ -235,16 +241,16 @@ function startupException(lines: readonly string[]): string | undefined {
 export function dataStorageMessage(lines: readonly string[], dataDir: string): string | undefined {
   const reason = startupException(lines);
   if (!reason) return undefined;
+  // A file elsewhere, such as in the engine's own folder, has another fix.
+  const path = REFUSED_PATH.exec(reason)?.[2];
+  const inDataDir = path
+    ? `${comparablePath(path)}/`.startsWith(`${comparablePath(dataDir)}/`)
+    : undefined;
   let problem: DataStorageProblem | undefined;
-  if (DISK_IS_FULL.test(reason)) problem = 'disk_full';
+  if (DISK_IS_FULL.test(reason)) problem = inDataDir === false ? 'other_disk_full' : 'disk_full';
   else if (DATABASE_IS_DAMAGED.test(reason)) problem = 'database_damaged';
-  else if (DATABASE_READ_ONLY.test(reason)) problem = 'folder_denied';
-  else {
-    // A refused file elsewhere, such as in the engine's own folder, has another fix.
-    const denied = WRITE_DENIED.exec(reason)?.[2];
-    const folder = comparablePath(dataDir);
-    if (denied && `${comparablePath(denied)}/`.startsWith(`${folder}/`)) problem = 'folder_denied';
-  }
+  else if (DATABASE_READ_ONLY.test(reason) || (WRITE_DENIED.test(reason) && inDataDir))
+    problem = 'folder_denied';
   return problem && `${DATA_STORAGE_MESSAGE[problem]}: ${reason.slice(0, 300)}`;
 }
 
@@ -257,6 +263,7 @@ export function dataStorageProblem(message: string | undefined): DataStorageProb
 
 const DATA_STORAGE_CODES: Record<DataStorageProblem, InstallFailureCode> = {
   disk_full: 'DISK_FULL',
+  other_disk_full: 'DISK_FULL',
   folder_denied: 'RUNTIME_FOLDER_DENIED',
   database_damaged: 'BACKEND_STARTUP_FAILED',
 };

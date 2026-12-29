@@ -253,6 +253,12 @@ describe('a data folder the engine cannot use', () => {
       'DISK_FULL',
     ],
     [
+      'a full disk that holds only the models',
+      [`OSError: [Errno 28] No space left on device: '/mnt/models/hub'`, ...GAVE_UP],
+      'other_disk_full',
+      'DISK_FULL',
+    ],
+    [
       'a read-only folder',
       [`PermissionError: [Errno 13] Permission denied: '${DATA}/.runtime.lock'`, ...GAVE_UP],
       'folder_denied',
@@ -302,6 +308,9 @@ describe('a data folder the engine cannot use', () => {
       "FATAL: backend startup failed during 'ml_imports': [Errno 13] Permission denied: '~/OmniVoice-old/x'",
     ];
     expect(dataStorageMessage(lines, '~/OmniVoice')).toBeUndefined();
+    // On Linux a name in another case is another folder.
+    expect(dataStorageMessage(lines, '~/omnivoice-old')).toBeUndefined();
+    expect(dataStorageMessage(lines, '~/OmniVoice-old')).toBeDefined();
   });
 
   it('ignores an earlier error the engine had already handled', () => {

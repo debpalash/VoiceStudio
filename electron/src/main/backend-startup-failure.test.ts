@@ -135,9 +135,12 @@ it("quotes the backend's own startup verdict instead of the last access-log line
 });
 
 it('says the disk is full instead of quoting the last line the engine printed', async () => {
+  const folder = resolve('/data/voicestudio');
+  vi.stubEnv('OMNIVOICE_DATA_DIR', folder);
   const supervisor = new BackendSupervisor();
   const { child, internal } = launch(supervisor);
-  internal.pushLog('err', "OSError: [Errno 28] No space left on device: '/d/.runtime.lock'", true);
+  const lock = join(folder, '.runtime.lock').replaceAll('\\', '\\\\');
+  internal.pushLog('err', `OSError: [Errno 28] No space left on device: '${lock}'`, true);
   internal.pushLog('err', 'ERROR:    Application startup failed. Exiting.', true);
   internal.pushLog('err', 'frames = "".join(traceback.format_stack(limit=6)).strip()', true);
 

@@ -500,6 +500,10 @@ it.each([
     'backend.data_disk_full',
   ],
   [
+    "The engine could not start because the disk of another folder is full: [Errno 28] No space left on device: '/mnt/models/hub'",
+    'tts_errors.disk_full',
+  ],
+  [
     "The engine could not start because it cannot write to its data folder: [Errno 13] Permission denied: '~/OmniVoice/voices'",
     'backend.setup_access',
   ],

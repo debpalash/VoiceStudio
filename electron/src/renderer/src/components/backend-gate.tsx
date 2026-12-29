@@ -345,26 +345,28 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
     ? t('backend.setup_files_locked')
     : storageProblem === 'disk_full'
       ? t('backend.data_disk_full', { retry: t('backend.retry') })
-      : storageProblem === 'folder_denied'
-        ? t('backend.setup_access')
-        : storageProblem === 'database_damaged'
-          ? t('backend.database_damaged', { guide: t('backend.fix_docs') })
-          : (failed || setup) && status.message && !status.diagnosis && !(cause && !setup)
-            ? status.message === 'VOICESTUDIO_PROXY_BYPASS_UNSUPPORTED'
-              ? t('backend.proxy_bypass_help')
-              : unexplainedSetup
-                ? `${t('backend.failed')} ${scrubText(status.message)}`
-                : setup
-                  ? t(
-                      status.setupIssue
-                        ? `backend.setup_${status.setupIssue}`
-                        : status.runtimeRepairFailed
-                          ? 'backend.repair_failed'
-                          : 'backend.failed',
-                      { gib: status.setupRequiredGib },
-                    )
-                  : status.message
-            : null;
+      : storageProblem === 'other_disk_full'
+        ? t('tts_errors.disk_full')
+        : storageProblem === 'folder_denied'
+          ? t('backend.setup_access')
+          : storageProblem === 'database_damaged'
+            ? t('backend.database_damaged', { guide: t('backend.fix_docs') })
+            : (failed || setup) && status.message && !status.diagnosis && !(cause && !setup)
+              ? status.message === 'VOICESTUDIO_PROXY_BYPASS_UNSUPPORTED'
+                ? t('backend.proxy_bypass_help')
+                : unexplainedSetup
+                  ? `${t('backend.failed')} ${scrubText(status.message)}`
+                  : setup
+                    ? t(
+                        status.setupIssue
+                          ? `backend.setup_${status.setupIssue}`
+                          : status.runtimeRepairFailed
+                            ? 'backend.repair_failed'
+                            : 'backend.failed',
+                        { gib: status.setupRequiredGib },
+                      )
+                    : status.message
+              : null;
   const logText = [
     (cause || setup || heldByEarlierEngine || storageProblem) && status.message,
     ...status.logTail,

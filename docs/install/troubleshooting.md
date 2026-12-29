@@ -209,7 +209,7 @@ The engine stopped at a named startup step. The message says which; send the in-
 1. Quit VoiceStudio completely, also from the tray.
 2. Open the data folder: `%APPDATA%\OmniVoice` on Windows, `~/Library/Application Support/OmniVoice` on macOS, `~/.omnivoice` on Linux, or the folder you chose.
 3. Move `omnivoice.db`, and `omnivoice.db-wal` and `omnivoice.db-shm` if they exist, to another folder. Keep them.
-4. Copy the newest `omnivoice.db.backup-…` file and name the copy `omnivoice.db`.
+4. Copy the newest finished backup and name the copy `omnivoice.db`. Its name ends in a number, such as `omnivoice.db.backup-0.6.3-1`. Skip names that contain `.part-` or end in `.reserve`: those were never finished.
 5. Open VoiceStudio.
 
 Voices and projects added after that backup are not listed. Without a backup file, VoiceStudio starts with an empty list after step 3. If you need the damaged file's contents, keep it and [open an issue](https://github.com/debpalash/VoiceStudio/issues).
