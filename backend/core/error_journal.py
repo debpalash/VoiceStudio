@@ -32,6 +32,7 @@ import time
 from collections import OrderedDict
 
 from core.config import DATA_DIR
+from core.failure import is_disk_full_error
 from core.scrub import scrub_text
 
 logger = logging.getLogger("omnivoice.error_journal")
@@ -92,11 +93,7 @@ _CLASS_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         "invalid user token",
         "huggingface_hub.errors",
     )),
-    ("DISK_FULL", (
-        "no space left on device",
-        "errno 28",
-        "disk quota exceeded",
-    )),
+    ("DISK_FULL", ()),  # core.failure.is_disk_full_error, the same test the advice uses
     ("FFMPEG_MISSING", (
         "ffmpeg not found",
         "ffmpeg is not installed",
@@ -169,6 +166,8 @@ def classify_exception(exc: BaseException, trace: str = "") -> str:
             # signature, but the errno-style attribute is language-neutral.
             if getattr(exc, "winerror", None) == 8:
                 return cls
+        if cls == "DISK_FULL" and (is_disk_full_error(exc) or is_disk_full_error(trace)):
+            return cls
         if any(n in blob for n in needles):
             return cls
     return "UNKNOWN"

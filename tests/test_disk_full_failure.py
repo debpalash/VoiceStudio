@@ -43,10 +43,15 @@ ENOSPC = OSError(errno.ENOSPC, "No space left on device")
         "[WinError 39] The disk is full",
         # Rust (hf-xet / safetensors) spelling.
         "IO error: No space left on device (os error 28)",
+        "database or disk is full",  # SQLite
     ],
 )
 def test_every_disk_full_spelling_classifies(failure, reason):
     assert failure.classify(reason) == "DISK_FULL"
+    # The journal names the class in a 500 answer: it must agree with the advice.
+    journal = importlib.import_module("core.error_journal")
+    error = reason if isinstance(reason, BaseException) else RuntimeError(reason)
+    assert journal.classify_exception(error) == "DISK_FULL"
 
 
 def test_the_errno_alone_is_enough_through_a_wrapper(failure):
