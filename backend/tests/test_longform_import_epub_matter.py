@@ -382,3 +382,17 @@ def test_part_page_with_a_footnote_is_not_taken_for_back_matter(head, notes_head
     if head:
         assert "Part Two" in script
     assert "In which we sail." in script and "Smith" not in script
+
+
+@pytest.mark.parametrize("head", ["", "<head><title>My Book</title></head>"])
+def test_page_with_one_footnote_and_no_heading_does_not_end_the_book(head):
+    epub = _epub(
+        {
+            "c1.xhtml": _doc("<h1>One</h1><p>First chapter text.</p>"),
+            "p2.xhtml": f"<html>{head}<body>{_NOTE}</body></html>",
+            "p2b.xhtml": _doc("<p>In which we sail.</p>"),
+        },
+        nav=_plain_nav([("c1.xhtml", "One"), ("p2.xhtml", "Part Two")]),
+    )
+    script = li.epub_to_chapter_script(epub)
+    assert "In which we sail." in script and "Smith" not in script
