@@ -80,6 +80,18 @@ function reachabilitySection(
   return lines;
 }
 
+/** A crash tail short enough to lead the report: non-Latin text takes nine
+ *  characters each in the report link, so the encoded length is what counts. */
+function leadingCrashTail(dump: string): string {
+  let max = 1200;
+  let tail = clampCrashTail(dump, max);
+  while (max > 100 && new URLSearchParams({ tail }).toString().length > 1500) {
+    max = Math.floor(max / 1.5);
+    tail = clampCrashTail(dump, max);
+  }
+  return tail;
+}
+
 export function ReportBug({
   error,
   setup = false,
@@ -258,6 +270,9 @@ export function ReportBug({
       if (backend?.lastCrash) {
         const crash = backend.lastCrash;
         const dump = scrubText(crash.logTail.join('\n'));
+        // An engine that could not start because its predecessor had not closed
+        // (#5087): why that one ended is the cause, the current output is not.
+        const endedBefore = failure && backend.failure?.code === 'RUNTIME_FILES_LOCKED';
         const section = [
           '## Last native backend exit',
           '',
@@ -271,7 +286,8 @@ export function ReportBug({
           'Uptime (seconds): ' + Math.round(crash.uptimeMs / 1000),
           ...formatCrashContext(crash.context),
           '```',
-          clampCrashTail(dump),
+          // Leading the report, it must leave room for the error and environment.
+          endedBefore ? leadingCrashTail(dump) : clampCrashTail(dump),
           '```',
           '',
         ];
@@ -283,7 +299,8 @@ export function ReportBug({
           (backend.exitCode ?? null) === crash.exitCode &&
           (backend.exitSignal ?? null) === (crash.signal ?? null) &&
           isNativeFaultExit({ exitCode: crash.exitCode, signal: crash.signal });
-        if (currentNativeExit && nativeCrashExcerpt(dump)) nativeFailureFacts.push(...section);
+        if ((currentNativeExit && nativeCrashExcerpt(dump)) || endedBefore)
+          nativeFailureFacts.push(...section);
         else crashSection.push(...section);
       }
       if (previous.status === 'fulfilled' && previous.value.record) {

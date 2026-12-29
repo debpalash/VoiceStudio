@@ -134,6 +134,8 @@ VoiceStudio cannot write to the runtime folder. Choose another folder, or fix th
 
 Another program has runtime files open, usually a second VoiceStudio or a security scan. Close it, wait for the scan to finish, then retry.
 
+`An earlier VoiceStudio engine is still running and is using ...` means the previous engine has not closed yet, for example because Windows is still saving a crash report. VoiceStudio tries again by itself a few times. If the message stays, quit VoiceStudio completely (also from the tray) or restart the computer, then press **Retry**.
+
 ### `RUNTIME_IN_SYNCED_FOLDER`
 
 The runtime is inside OneDrive, Dropbox, iCloud Drive, Google Drive or Nextcloud, whose placeholders and locks break it. Move it to a plain local folder.

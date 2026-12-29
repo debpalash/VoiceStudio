@@ -483,6 +483,17 @@ it.each([
   },
 );
 
+it('says in the app language that an earlier engine is still running (#5087)', () => {
+  backendStatus.message = 'An earlier VoiceStudio engine is still running and is using C:\\data.';
+
+  renderGate('crashed');
+
+  expect(screen.getByText(i18n.t('backend.setup_files_locked'))).toBeInTheDocument();
+  // The folder stays available for a report.
+  openPanel('setup.more_fixes');
+  expect(screen.getByLabelText(i18n.t('backend.log_label'))).toHaveTextContent('C:\\data');
+});
+
 it('shows no advice for a failure it cannot classify', () => {
   backendStatus.message = 'Backend exited unexpectedly (exit code 1).';
 

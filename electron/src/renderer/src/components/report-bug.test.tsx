@@ -570,6 +570,28 @@ it.each([
   if (signal) expect(body.split('## Last native backend exit')[0]).toContain('Signal: ' + signal);
 });
 
+it('keeps the earlier crash in a report about the data folder it still holds (#5087)', async () => {
+  mock.api.mockRejectedValue(new Error('offline'));
+  const noise = Array.from({ length: 60 }, (_, i) => `File "starlette/routing.py", line ${i}, in lifespan`);
+  mock.backendStatus.mockResolvedValue({
+    stage: 'crashed', managed: true, remote: false, exitCode: 3,
+    message: 'An earlier VoiceStudio engine is still running and is using C:\\data.', logTail: noise,
+    failure: { code: 'RUNTIME_FILES_LOCKED', stage: 'crashed', exitCode: 3 },
+    lastCrash: {
+      timestamp: 1000000, version: '0.6.4', exitCode: 1, signal: null, uptimeMs: 1000,
+      logTail: [...Array.from({ length: 80 }, () => '\u65e5'.repeat(20)), 'MemoryError: the first crash'],
+    },
+  });
+  render(<ReportBug error={new Error(noise.join('\n'))} />);
+  await submitReport();
+  await waitFor(() => expect(mock.open).toHaveBeenCalledTimes(1));
+  const body = new URL(mock.open.mock.calls[0]![0]).searchParams.get('body')!;
+  expect(body).toContain('MemoryError: the first crash');
+  // Even a long non-English tail leaves room for the rest of the report.
+  expect(body).toContain('**App:** VoiceStudio');
+  expect(body.indexOf('MemoryError')).toBeLessThan(body.indexOf('## Current backend failure'));
+});
+
 it('does not label an unreachable backend using a previous run’s signal', async () => {
   mock.api.mockRejectedValue(new Error('offline'));
   mock.backendStatus.mockResolvedValue({
