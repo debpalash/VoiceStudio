@@ -572,3 +572,68 @@ def test_a_long_run_of_marks_is_searched_in_linear_time():
     # Quadratic matching took over ten seconds here.
     assert time.perf_counter() - start < 2
     assert segmentation._SENTENCE_END.search("终于。。。").start() == 2
+
+# ---------------------------------------------------------------------------
+# Long silences: a line must not start before its words are said
+# ---------------------------------------------------------------------------
+
+def _timed(text, start):
+    return {"words": [
+        {"word": word, "start": start + i * 0.35, "end": start + i * 0.35 + 0.3}
+        for i, word in enumerate(text.split())
+    ]}
+
+
+def _line(start, end, text, speaker="Speaker 1"):
+    return {"start": start, "end": end, "text": text, "speaker_id": speaker}
+
+
+def test_a_short_line_after_a_long_silence_keeps_its_own_time():
+    segments = segment_transcript({"segments": [
+        _timed("Welcome back to the channel, today we look at an old radio.", 2),
+        _timed("Thank you.", 62),
+        _timed("Let us open the case and see what is inside of it.", 120),
+    ]}, duration=130)
+    assert [(s["start"], s["text"]) for s in segments] == [
+        (2.0, "Welcome back to the channel, today we look at an old radio."),
+        (62.0, "Thank you."),
+        (120.0, "Let us open the case and see what is inside of it."),
+    ]
+
+
+def test_a_long_silence_inside_a_sentence_splits_it():
+    first, second = _timed("And the winner of this year is", 0), _timed("our friend from the north", 9)
+    segments = segment_transcript({"segments": [
+        {"words": first["words"] + second["words"]},
+    ]}, duration=12)
+    assert [(s["start"], s["text"]) for s in segments] == [
+        (0.0, "And the winner of this year is"),
+        (9.0, "our friend from the north"),
+    ]
+
+
+@pytest.mark.parametrize("short", [
+    _line(30.0, 31.0, "Thank you."),
+    _line(30.0, 30.3, "Yes."),
+    _line(30.0, 30.3, "Yes.", "Speaker 2"),
+])
+def test_cleanup_leaves_a_short_line_alone_between_long_silences(short):
+    lines = [
+        _line(0.0, 3.0, "First segment is long enough."),
+        short,
+        _line(60.0, 63.0, "Another good length segment here."),
+    ]
+    cleaned = segmentation.clean_up_segments(lines)
+    assert [(s["start"], s["end"], s["text"]) for s in cleaned] == [
+        (s["start"], s["end"], s["text"]) for s in lines
+    ]
+
+
+def test_cleanup_still_folds_a_short_line_across_a_brief_pause():
+    cleaned = segmentation.clean_up_segments([
+        _line(0.0, 3.0, "First segment is long enough."),
+        _line(4.5, 5.5, "Thank you."),
+    ])
+    assert [(s["start"], s["end"], s["text"]) for s in cleaned] == [
+        (0.0, 5.5, "First segment is long enough. Thank you."),
+    ]
