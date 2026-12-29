@@ -78,6 +78,22 @@ def test_installed_model_is_used(host, mac, whisperx, repos, expected):
     assert (backend.id, backend._model_name) == expected
 
 
+def test_engine_and_model_come_from_one_lookup(host, monkeypatch):
+    """An install finishing between two lookups would pair one's engine with the
+    other's model."""
+    host(MLX_TINY, mac=True)
+    lookup = asr_backend._installed_whisper_stand_in
+
+    def then_an_install_finishes():
+        found = lookup()
+        host(MLX_TINY, BASE, mac=True)
+        return found
+
+    monkeypatch.setattr(asr_backend, "_installed_whisper_stand_in", then_an_install_finishes)
+    backend = asr_backend.get_active_asr_backend()
+    assert (backend.id, backend._model_name) == ("mlx-whisper", MLX_TINY)
+
+
 @pytest.mark.parametrize("mac,default", [(True, MLX), (False, LARGE)])
 def test_the_default_model_wins_once_it_is_installed(host, mac, default):
     host(BASE, default, mac=mac)

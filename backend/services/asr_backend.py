@@ -993,8 +993,8 @@ class WhisperXBackend(ASRBackend):
     gpu_compat = ("cuda", "cpu")
     gpu_self_test_policy = "fallback"  # _pick_device always honors failure_warning()
 
-    def __init__(self):
-        self._model_name = _load_model_id("whisperx")
+    def __init__(self, model_name: str | None = None):
+        self._model_name = model_name or _load_model_id("whisperx")
         self._asr = None
         self._device, self._compute_type = self._pick_device()
 
@@ -4167,15 +4167,18 @@ def _release_all_asr() -> None:
 
 def get_active_asr_backend(*, asr_pipe=None) -> ASRBackend:
     _ensure_asr_enabled()
-    bid = active_backend_id()
+    # Engine and model come from one lookup: a model installed or removed in
+    # between must not pair this engine with a model nobody checked.
+    stand_in = _installed_whisper_stand_in()
+    bid, model = stand_in if stand_in else (active_backend_id(), None)
     if bid == "pytorch-whisper":
         return PyTorchWhisperBackend(asr_pipe=asr_pipe)
     if bid == "mlx-whisper":
-        return MLXWhisperBackend()
+        return MLXWhisperBackend(model_name=model)
     if bid == "faster-whisper":
-        return FasterWhisperBackend()
+        return FasterWhisperBackend(model_name=model)
     if bid == "whisperx":
-        return WhisperXBackend()
+        return WhisperXBackend(model_name=model)
     if bid not in _REGISTRY:
         raise ValueError(f"Unknown ASR backend: {bid!r}. Known: {list(_REGISTRY)}")
     cls = _REGISTRY[bid]
