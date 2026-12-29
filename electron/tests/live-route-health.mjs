@@ -8,6 +8,7 @@
 const routes = [
   '/',
   '/clone',
+  '/speech',
   '/personas',
   '/stories',
   '/dub',

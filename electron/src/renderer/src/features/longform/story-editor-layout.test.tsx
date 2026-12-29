@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import '@/i18n';
 
+vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ activeTts: null }) }));
 vi.mock('@/components/waveform-player', () => ({ WaveformPlayer: () => null }));
 vi.mock('./story-preview', () => ({ previewStoryLine: vi.fn() }));
 vi.mock('./story-stems', () => ({ StoryStems: () => <div data-testid="stems" /> }));

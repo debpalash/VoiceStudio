@@ -12,7 +12,7 @@ import {
   ZapIcon,
 } from 'lucide-react';
 
-const STORY_TONES = [
+export const STORY_TONES = [
   { tag: '[laughter]', icon: LaughIcon, key: 'laugh' },
   { tag: '[sigh]', icon: WindIcon, key: 'sigh' },
   { tag: '[question-en]', icon: CircleQuestionMarkIcon, key: 'question' },

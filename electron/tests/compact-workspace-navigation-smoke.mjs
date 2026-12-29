@@ -63,6 +63,7 @@ try {
   }
   const routes = [
     ['Voice', 'Clone', '/clone'],
+    ['Voice', 'Text to speech', '/speech'],
     ['Voice', 'Design', '/design'],
     ['Voice', 'Saved', '/personas'],
     ['Voice', 'Gallery', '/gallery'],

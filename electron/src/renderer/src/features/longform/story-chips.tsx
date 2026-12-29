@@ -27,8 +27,11 @@ export function AutoSizeTextarea({
   inputRef,
   className,
   value,
+  backdrop,
   ...props
 }: ComponentProps<'textarea'> & {
+  /** Drawn behind the words with the same wrapping: the same text, with parts marked. */
+  backdrop?: ReactNode;
   inputRef?: (node: HTMLTextAreaElement | null) => void;
 }) {
   const local = useRef<HTMLTextAreaElement | null>(null);
@@ -50,7 +53,8 @@ export function AutoSizeTextarea({
     observer.observe(node);
     return () => observer.disconnect();
   }, [value]);
-  return (
+  const box = cn('block w-full', className);
+  const field = (
     <textarea
       dir="auto"
       ref={(node) => {
@@ -60,11 +64,29 @@ export function AutoSizeTextarea({
       rows={1}
       value={value}
       className={cn(
-        'block w-full resize-none overflow-hidden bg-transparent outline-none field-sizing-content placeholder:text-muted-foreground/70',
-        className,
+        box,
+        'relative resize-none overflow-hidden bg-transparent outline-none field-sizing-content placeholder:text-muted-foreground/70',
       )}
       {...props}
     />
+  );
+  // Always wrapped, so the field keeps its focus and caret when a mark comes or goes.
+  return (
+    <div className="relative">
+      {backdrop && (
+        <div
+          aria-hidden="true"
+          dir="auto"
+          className={cn(
+            box,
+            'pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words text-transparent select-none',
+          )}
+        >
+          {backdrop}
+        </div>
+      )}
+      {field}
+    </div>
   );
 }
 
@@ -119,7 +141,9 @@ export function ChipPopover({
         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
         {children !== undefined && <span className="truncate">{children}</span>}
       </PopoverTrigger>
-      <PopoverContent className={cn('w-64 space-y-2 p-2', contentClassName)}>
+      <PopoverContent
+        className={cn('w-64 space-y-2 border border-foreground/15! p-2', contentClassName)}
+      >
         {content(() => setOpen(false))}
       </PopoverContent>
     </Popover>

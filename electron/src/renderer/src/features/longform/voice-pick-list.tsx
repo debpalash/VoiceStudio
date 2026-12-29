@@ -1,17 +1,22 @@
 import { VoicesFailed } from '@/components/voices-failed';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { CheckIcon, LoaderIcon, SearchIcon } from 'lucide-react';
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
+import { AudioLinesIcon, CheckIcon, LoaderIcon, SearchIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { ArchetypePage } from '@shared/api/archetypes-types';
+import { galleryPreviewPath, VoicePreview } from '@/components/voice-preview';
+import { useGalleryPreviews } from '@/features/gallery/gallery-grid';
+import { savedVoiceLook } from '@/features/speech/gallery-takes';
+import { VoiceAvatar } from '@/features/speech/voice-identity';
+import { useProfiles } from '@/hooks/use-profiles';
 import { apiJson } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query';
 import { cn } from '@/lib/utils';
 
 const GALLERY_PAGE = 60;
-const ROW_HEIGHT = 28;
+const ROW_HEIGHT = 44;
 /** Lists up to this many rows render whole; longer ones mount only what shows. */
 export const VOICE_LIST_VIRTUAL_ABOVE = 40;
 const SEARCH_DELAY_MS = 150;
@@ -24,7 +29,14 @@ export interface VoiceGroup {
 export type VoiceRow =
   | { kind: 'heading'; key: string; label: string }
   | { kind: 'status'; key: string; label: string }
-  | { kind: 'voice'; key: string; id: string | null; name: string; gallery: boolean };
+  | {
+      kind: 'voice';
+      key: string;
+      id: string | null;
+      name: string;
+      gallery: boolean;
+      gender?: string | null;
+    };
 
 /**
  * The rows of the picker: the default, the user's voices matching `query`,
@@ -44,7 +56,7 @@ export function voiceRows({
   profiles: readonly { id: string; name: string }[];
   /** More choices after the user's voices, under their own heading (e.g. presets). */
   extra?: VoiceGroup;
-  gallery: readonly { id: string; name: string }[] | null;
+  gallery: readonly { id: string; name: string; facets?: { gender?: string | null } }[] | null;
   headings: { yours: string; gallery: string; loading: string; empty: string };
 }): VoiceRow[] {
   const needle = query.trim().toLocaleLowerCase();
@@ -88,6 +100,7 @@ export function voiceRows({
         id: voice.id,
         name: voice.name,
         gallery: true,
+        gender: voice.facets?.gender,
       });
   }
   if (!rows.some((row) => row.kind !== 'heading'))
@@ -108,7 +121,8 @@ function useDebounced<T>(value: T, ms: number) {
  * Searchable voice list for Stories: the default voice, the user's voices and
  * the whole Voice Gallery. Typing filters the user's voices at once and
  * searches the gallery on the backend; the gallery loads page by page as the
- * list scrolls, and long lists mount only the rows in view. Picking a gallery
+ * list scrolls, and long lists mount only the rows in view. Every real voice
+ * can be heard before it is picked; listening never picks it. Picking a gallery
  * voice adds it to the user's voices first, so callers only ever get a profile
  * id (or null for the default).
  */
@@ -202,12 +216,22 @@ export function VoicePickList({
     [rows],
   );
 
+  const saved = useProfiles().data;
+  // A clip keeps playing while its row is scrolled out of view.
+  const { pinnedKeys, setPending, setPlaying } = useGalleryPreviews();
+
   const virtual = rows.length > VOICE_LIST_VIRTUAL_ABOVE;
   const virtualizer = useVirtualizer({
     count: virtual ? rows.length : 0,
     getScrollElement: () => scroller.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 10,
+    rangeExtractor: (range) => {
+      const pinned = pinnedKeys
+        .map((key) => rows.findIndex((row) => row.key === key))
+        .filter((index) => index >= 0);
+      return [...new Set([...defaultRangeExtractor(range), ...pinned])].sort((a, b) => a - b);
+    },
   });
 
   const loadMore = () => {
@@ -267,13 +291,60 @@ export function VoicePickList({
     }
   };
 
+  /** The figure the voice has on the Text to speech page; a plain mark for the default and presets. */
+  const avatar = (row: Extract<VoiceRow, { kind: 'voice' }>) => {
+    const own = row.gallery ? undefined : saved?.find((profile) => profile.id === row.id);
+    const look = own
+      ? savedVoiceLook(own)
+      : row.id && (row.gallery || row.key.startsWith('p:'))
+        ? { id: row.id, gender: row.gender }
+        : null;
+    return look ? (
+      <VoiceAvatar {...look} className="size-7" />
+    ) : (
+      <span
+        aria-hidden="true"
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+      >
+        <AudioLinesIcon className="size-3.5" />
+      </span>
+    );
+  };
+
+  /** The row's play button; the default voice and presets have no clip to play. */
+  const preview = (row: Extract<VoiceRow, { kind: 'voice' }>) => {
+    if (!row.id) return null;
+    const own = row.gallery ? undefined : saved?.find((profile) => profile.id === row.id);
+    if (!row.gallery && !own) return null;
+    const path = own
+      ? own.audio_url?.startsWith('/profiles/')
+        ? own.audio_url
+        : '/profiles/' + encodeURIComponent(own.id) + '/audio'
+      : galleryPreviewPath(row.id);
+    return (
+      <VoicePreview
+        path={path}
+        fallbackPath={own ? undefined : path + '?local=true'}
+        source={'pick-' + row.key}
+        onInteract={() => setPending(row.key)}
+        onPlaying={() => setPlaying(row.key)}
+        // The first listen of a designed voice saves its sample.
+        onReady={
+          own && !own.ref_audio_path && !own.locked_audio_path
+            ? () => void client.invalidateQueries({ queryKey: queryKeys.profiles })
+            : undefined
+        }
+      />
+    );
+  };
+
   const renderRow = (row: VoiceRow, index: number) => {
     if (row.kind !== 'voice')
       return (
         <div
           role="presentation"
           className={cn(
-            'flex h-7 items-center px-2 text-muted-foreground',
+            'flex h-11 items-center px-2 text-muted-foreground',
             row.kind === 'heading' ? 'text-[10px] font-medium uppercase tracking-wide' : 'text-xs',
           )}
         >
@@ -282,32 +353,42 @@ export function VoicePickList({
       );
     const selected = row.gallery ? false : row.id === value;
     return (
+      // The play button sits beside the option: an option can't hold a button.
       <div
-        id={`${listId}-${index}`}
-        role="option"
-        aria-selected={selected}
-        aria-disabled={disabled || undefined}
-        data-gallery={row.gallery || undefined}
+        role="presentation"
         className={cn(
-          'flex h-7 cursor-default items-center justify-between gap-2 rounded-md px-2 text-sm',
+          'flex h-11 items-center rounded-md pe-1',
           selected && 'bg-secondary',
           index === active && 'bg-accent text-accent-foreground',
           !disabled && 'hover:bg-accent hover:text-accent-foreground',
-          disabled && 'opacity-50',
         )}
-        // Keep focus in the search box, so the keys keep working after a click.
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => void pick(row)}
       >
-        <span className="truncate">{row.name}</span>
-        {adding === row.id && row.gallery ? (
-          <LoaderIcon
-            className="size-3.5 shrink-0 animate-spin text-muted-foreground"
-            aria-label={t('voiceSelector.addingVoice')}
-          />
-        ) : (
-          selected && <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-        )}
+        <div
+          id={`${listId}-${index}`}
+          role="option"
+          aria-selected={selected}
+          aria-disabled={disabled || undefined}
+          data-gallery={row.gallery || undefined}
+          className={cn(
+            'flex h-11 min-w-0 flex-1 cursor-default items-center gap-2 px-2 text-sm',
+            disabled && 'opacity-50',
+          )}
+          // Keep focus in the search box, so the keys keep working after a click.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => void pick(row)}
+        >
+          {avatar(row)}
+          <span className="min-w-0 flex-1 truncate">{row.name}</span>
+          {adding === row.id && row.gallery ? (
+            <LoaderIcon
+              className="size-3.5 shrink-0 animate-spin text-muted-foreground"
+              aria-label={t('voiceSelector.addingVoice')}
+            />
+          ) : (
+            selected && <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          )}
+        </div>
+        {preview(row)}
       </div>
     );
   };
@@ -363,7 +444,7 @@ export function VoicePickList({
         aria-label={label}
         aria-busy={catalogue.isFetching || undefined}
         onScroll={loadMore}
-        className="max-h-64 overflow-y-auto overscroll-contain"
+        className="max-h-80 overflow-y-auto overscroll-contain"
       >
         {virtual ? (
           <div className="relative" style={{ height: virtualizer.getTotalSize() }}>

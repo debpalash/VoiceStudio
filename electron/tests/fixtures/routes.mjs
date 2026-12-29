@@ -2,6 +2,7 @@
 export const ROUTES = Object.freeze([
   '/',
   '/clone',
+  '/speech',
   '/design',
   '/personas',
   '/gallery',
