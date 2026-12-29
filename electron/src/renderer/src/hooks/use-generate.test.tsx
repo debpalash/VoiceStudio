@@ -989,7 +989,8 @@ describe('generation queue', () => {
       <>
         <button onClick={() => void state.generate()}>go</button>
         <button onClick={() => state.cancelAll()}>cancel all</button>
-        <button onClick={() => state.restartWithSteps(8)}>restart</button>
+        <button onClick={() => state.restartWithSteps(state.runningTake!.id, 8)}>restart</button>
+        <button onClick={() => state.restartWithSteps('take-that-ended', 8)}>stale restart</button>
         <button onClick={() => void state.generateDesign({ text: 'Designed', instruct: '' })}>
           design
         </button>
@@ -1068,6 +1069,9 @@ describe('generation queue', () => {
     patchCloneSettings({ text: 'Second line' });
     fireEvent.click(screen.getByText('go'));
 
+    // A note left from the take before must not touch this one.
+    fireEvent.click(screen.getByText('stale restart'));
+    expect(vi.mocked(generateClone).mock.calls[0]![1]?.signal?.aborted).toBe(false);
     fireEvent.click(screen.getByText('restart'));
     await waitFor(() => expect(generateClone).toHaveBeenCalledTimes(2));
     const [first, second] = vi.mocked(generateClone).mock.calls;

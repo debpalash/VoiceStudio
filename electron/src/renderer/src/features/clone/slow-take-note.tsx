@@ -21,7 +21,7 @@ export function SlowTakeNote({
 }: {
   take: RunningTake | null;
   stage: UseGenerateClone['stage'];
-  onRestart: (steps: number) => void;
+  onRestart: (id: string, steps: number) => void;
 }) {
   const { t } = useTranslation();
   const offer = useQualityOffer();
@@ -50,7 +50,7 @@ export function SlowTakeNote({
         title={t('cloneQuality.change', { from: take.steps, to })}
         onClick={() => {
           applyFasterSettings(take.engineId, take.steps, to);
-          onRestart(to);
+          onRestart(take.id, to);
         }}
       >
         <ZapIcon aria-hidden="true" />

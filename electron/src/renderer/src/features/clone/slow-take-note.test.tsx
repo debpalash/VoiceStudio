@@ -32,7 +32,7 @@ it('offers faster settings once a take has rendered on the processor for two min
   expect(screen.getByRole('status')).toHaveTextContent('cloneQuality.slowNow');
   expect(cloneSettingsStore.state.steps).toBeNull();
   fireEvent.click(screen.getByRole('button'));
-  expect(restart).toHaveBeenCalledWith(16);
+  expect(restart).toHaveBeenCalledWith('a', 16);
   expect(cloneSettingsStore.state.steps).toBe(16);
   // The next take gets its own two minutes.
   view.rerender(

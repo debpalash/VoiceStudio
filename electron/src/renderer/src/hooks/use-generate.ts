@@ -214,8 +214,8 @@ export interface UseGenerateClone {
   /** Stop the running take; the queue moves on to the next one. */
   cancel(): void;
   runningTake: RunningTake | null;
-  /** Stop the running take and render the same request again, next, with `steps`. */
-  restartWithSteps(steps: number): void;
+  /** Stop take `id`, if it is still the running one, and render its request again, next, with `steps`. */
+  restartWithSteps(id: string, steps: number): void;
   /** Stop the running take and drop every waiting one. */
   cancelAll(): void;
   /** Running, waiting and recently finished takes, oldest first. */
@@ -957,9 +957,9 @@ function useGenerateController(): UseGenerateClone {
 
   /** Render the running request again with other steps, before anything waiting. */
   const restartWithSteps = useCallback(
-    (steps: number) => {
+    (id: string, steps: number) => {
       const running = currentTakeRef.current;
-      if (!running || cancelledRef.current) return;
+      if (running?.id !== id || cancelledRef.current) return;
       const take: PreparedTake = {
         ...running,
         id: nextTakeId(),
