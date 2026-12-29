@@ -1517,6 +1517,10 @@ async def _do_clean_audio(audio, tmp_dir, clean_id):
     with open(raw_path, "wb") as f:
         await copy_upload(audio, f)
 
+    # Every step below falls back to the recording itself, so it has to be one.
+    from api.routers.profiles import _require_new_voice_audio
+    await _require_new_voice_audio(raw_path)
+
     converted_path = os.path.join(tmp_dir, "converted.wav")
     ffmpeg = find_ffmpeg()
     try:
