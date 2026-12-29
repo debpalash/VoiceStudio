@@ -83,3 +83,27 @@ def test_a_failed_story_export_does_not_show_ffmpegs_output(client, monkeypatch,
     assert response.status_code == 500
     assert "jane" not in response.text and "av_interleaved" not in response.text
     assert response.json().get("docs_topic") == topic
+
+
+@pytest.mark.parametrize("path, field, form", [
+    ("/gallery/upload", "audio", {"name": "clip"}),
+    ("/clean-audio", "audio", {}),
+    ("/watermark/detect", "file", {}),
+    ("/stories/encode", "file", {"format": "mp3"}),
+])
+def test_a_video_without_sound_is_refused(client, tmp_path, path, field, form):
+    import subprocess
+
+    from services.ffmpeg_utils import find_ffmpeg
+
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        pytest.skip("needs FFmpeg to make the video")
+    video = tmp_path / "silent.mp4"
+    subprocess.run(
+        [ffmpeg, "-loglevel", "error", "-f", "lavfi", "-i", "color=d=1:s=64x64", "-c:v", "mpeg4", str(video)],
+        check=True, stdin=subprocess.DEVNULL, timeout=60)
+    response = client.post(path, data=form, files={field: ("clip.m4a", video.read_bytes(), "audio/mp4")})
+    assert response.status_code == 422, response.text
+    assert "log for details" not in response.text
+    assert not list((tmp_path / "gallery").iterdir())

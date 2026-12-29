@@ -14,7 +14,7 @@ from api.dependencies import consumer_generation, require_consumer_reads_admin_w
 # degrades to soundfile/ffmpeg when torchaudio is unusable.
 
 from services.watermark import detect_watermark, is_enabled, _check_available
-from core.failure import InvalidMediaFileError
+from core.failure import InvalidMediaFileError, NoAudioTrackError
 from core.upload_copy import copy_upload
 from core.prefs import get as pref_get, set_ as pref_set
 from core.public_errors import public_failure
@@ -60,7 +60,7 @@ async def detect_audio_watermark(file: UploadFile = File(...)):
         waveform, sr = load_audio(tmp_path)
         result = detect_watermark(waveform, sr)
 
-    except (HTTPException, InvalidMediaFileError):
+    except (HTTPException, InvalidMediaFileError, NoAudioTrackError):
         raise
     except Exception as e:
         detail = public_failure(
