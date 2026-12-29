@@ -209,6 +209,12 @@ def test_a_note_that_never_ends_does_not_swallow_the_chapter(markup):
     assert _body(markup).split("\n\n") == ["Intro.", "1 See Smith.", "Later prose."]
 
 
+def test_only_the_note_that_never_ends_is_read():
+    closed = '<aside epub:type="footnote"><p>1 Closed.</p></aside>'
+    markup = f'<p>Intro.</p>{closed}<aside epub:type="footnote"><p>2 Open.</p><p>Later.</p>{closed}<p>End.</p>'
+    assert _body(markup).split("\n\n") == ["Intro.", "2 Open.", "Later.", "End."]
+
+
 def test_unclosed_items_inside_a_note_list_are_still_skipped():
     notes = '<section role="doc-endnotes"><ol><li epub:type="endnote">A.<li epub:type="endnote">B.</ol></section>'
     assert _body(f"<p>Before.</p>{notes}<p>After.</p>").split() == ["Before.", "After."]
@@ -228,3 +234,4 @@ def test_a_mark_only_looks_back_a_short_way():
     assert 0 < Part.read <= 1000
     assert not li._follows_a_word(["word\n", " ", "1"], 2)
     assert not li._follows_a_word([], 0)
+    assert not li._follows_a_word(["Earlier.", "\n" + " " * 201, "3"], 2)

@@ -173,6 +173,7 @@ class _NoteRef:
     declared: bool  # marked as a note reference by the book
     raised: bool  # in, or around, a <sup>
     headings_start: int = 0  # length of the page's heading text before it
+    had_prose: bool = False  # the page had text to read before it
 
 
 def _follows_a_word(parts: list[str], end: int) -> bool:
@@ -185,7 +186,7 @@ def _follows_a_word(parts: list[str], end: int) -> bool:
         line = part[-200:].rpartition("\n")
         if line[2].strip():
             return True
-        if line[1]:
+        if line[1] or len(part) > 200:  # a new line, or too much space to tell
             return False
     return False
 
@@ -211,10 +212,11 @@ class _TextExtractor(HTMLParser):
     _NOTE_LISTS = {"footnotes", "endnotes", "rearnotes", "doc-endnotes"}
     _HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
-    def __init__(self, *, skip_notes: bool = True) -> None:
+    def __init__(self, *, read_notes: frozenset[int] = frozenset()) -> None:
         super().__init__(convert_charrefs=True)
-        self._skip_notes = skip_notes
-        self._broken_note = False
+        self._read_notes = read_notes  # notes to read aloud, by their number on the page
+        self._note_count = 0
+        self._broken_notes: set[int] = set()
         self._parts: list[str] = []
         self._skip_depth = 0
         self._pagebreak_depth = 0
@@ -231,7 +233,7 @@ class _TextExtractor(HTMLParser):
         self._title_parts: list[str] = []
         self.title = ""
         self.epub_types: set[str] = set()
-        self._elements: list[tuple[str, dict[str, str], bool, bool, bool]] = []
+        self._elements: list[tuple[str, dict[str, str], bool, bool, int]] = []
 
     @classmethod
     def _is_pagebreak(cls, attrs: list[tuple[str, str | None]], types: set[str]) -> bool:
@@ -253,7 +255,7 @@ class _TextExtractor(HTMLParser):
             parts = self._title_parts if self._in_title else self._parts
             self._note_refs.append(
                 _NoteRef(len(self._elements), parts, len(parts), declared, self._sup_depth > 0,
-                         len(self._headings)))
+                         len(self._headings), self.has_prose))
 
     def _close_note_refs(self) -> None:
         """Drop the text of each closed note reference that is only a mark."""
@@ -270,6 +272,7 @@ class _TextExtractor(HTMLParser):
                     continue
             del ref.parts[ref.start:]
             del self._headings[ref.headings_start:]
+            self.has_prose = ref.had_prose
 
     def _separator(self, tag: str) -> None:
         separator = "\n" if tag in self._BREAK else " "
@@ -300,11 +303,14 @@ class _TextExtractor(HTMLParser):
         is_hidden = tag in self._SKIP
         is_pagebreak = self._is_pagebreak(attrs, types)
         roles = {role for name, value in attrs if name == "role" for role in (value or "").split()}
-        is_note = self._skip_notes and bool(types & self._NOTE_TYPES or roles & self._NOTE_ROLES)
+        note = 0
+        if tag not in self._VOID and (types & self._NOTE_TYPES or roles & self._NOTE_ROLES):
+            self._note_count += 1
+            note = 0 if self._note_count in self._read_notes else self._note_count
         was_in_note = self._note_depth > 0
         if tag not in self._VOID:
-            self._elements.append((tag, namespaces, is_hidden, is_pagebreak, is_note))
-            if is_note:
+            self._elements.append((tag, namespaces, is_hidden, is_pagebreak, note))
+            if note:
                 self._note_depth += 1
                 self.has_notes = True
                 self.has_note_list |= bool((types | roles) & self._NOTE_LISTS)
@@ -343,7 +349,7 @@ class _TextExtractor(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
-        removed: list[tuple[str, dict[str, str], bool, bool, bool]] = []
+        removed: list[tuple[str, dict[str, str], bool, bool, int]] = []
         for index in range(len(self._elements) - 1, -1, -1):
             if self._elements[index][0] == tag:
                 removed = self._elements[index:]
@@ -352,10 +358,10 @@ class _TextExtractor(HTMLParser):
         was_in_pagebreak = self._pagebreak_depth > 0
         self._skip_depth -= sum(frame[2] for frame in removed)
         self._pagebreak_depth -= sum(frame[3] for frame in removed)
-        self._note_depth -= sum(frame[4] for frame in removed)
+        self._note_depth -= sum(frame[4] > 0 for frame in removed)
         if removed and not removed[0][4] and not self._note_depth:
             # Its parent ended first. Inside another note that changes nothing.
-            self._broken_note |= any(frame[4] for frame in removed)
+            self._broken_notes.update(frame[4] for frame in removed if frame[4])
         self._sup_depth -= sum(frame[0] == "sup" for frame in removed)
         self._close_note_refs()
 
@@ -395,9 +401,9 @@ class _TextExtractor(HTMLParser):
             return
         self._parts.append(data)
 
-    def has_unclosed_note(self) -> bool:
-        """True when a note never ended, so the text after it was taken for the note."""
-        return self._broken_note or self._note_depth > 0
+    def unclosed_notes(self) -> frozenset[int]:
+        """Notes that never ended, so the text after them was taken for the note."""
+        return frozenset(self._broken_notes.union(frame[4] for frame in self._elements if frame[4]))
 
     def is_notes_page(self) -> bool:
         """True when the page holds notes and nothing else to read.
@@ -428,9 +434,9 @@ def _html_to_title_body(xhtml: str) -> tuple[str, str]:
     return title, body
 
 
-def _parse_xhtml(xhtml: str, *, skip_notes: bool = True) -> _TextExtractor:
+def _parse_xhtml(xhtml: str, *, read_notes: frozenset[int] = frozenset()) -> _TextExtractor:
     """Read one XHTML entry; whatever was read before the parser gave up is kept."""
-    extractor = _TextExtractor(skip_notes=skip_notes)
+    extractor = _TextExtractor(read_notes=read_notes)
     try:
         extractor.feed(xhtml)
         extractor.close()
@@ -445,9 +451,10 @@ def _parse_xhtml(xhtml: str, *, skip_notes: bool = True) -> _TextExtractor:
 def _html_extract(xhtml: str) -> tuple[set[str], str, str]:
     """Parse one XHTML entry into its structural epub types, title and body."""
     extractor = _parse_xhtml(xhtml)
-    if extractor.has_unclosed_note():
+    unclosed = extractor.unclosed_notes()
+    if unclosed:
         # Nothing tells where such a note ends: read it rather than lose the chapter.
-        extractor = _parse_xhtml(xhtml, skip_notes=False)
+        extractor = _parse_xhtml(xhtml, read_notes=unclosed)
     body = extractor.text()
     title = extractor.title
     if title:
