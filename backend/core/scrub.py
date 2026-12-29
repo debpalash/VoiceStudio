@@ -233,10 +233,11 @@ _HOME_PATTERNS = (
     re.compile(r"\\(?:Users|home)\\+" + _HOME_NAME, re.IGNORECASE),
 )
 
-# Lookahead that ends this machine's home path: the next character must not
-# continue the directory name. A dot only continues it when a name character
-# follows (`/Users/john.doe`); a trailing dot is sentence punctuation.
-_HOME_NAME_ENDS = r"(?![\w\-]|\.[\w\-])"
+# Lookahead that ends this machine's home path. A colon, separator, quote or
+# space ends the name; other punctuation only when the text stops there too
+# (`.../alice).`), so `/Users/john.doe` and `/Users/john+doe` are left whole for
+# the patterns above instead of becoming `~+doe`. Mirrored in scrub.js.
+_HOME_NAME_ENDS = r"(?=:|[,;.)\]}>!?]*(?:$|[\\/\s\"':]))"
 
 # Values shorter than this are too entropy-poor to be real secrets and too
 # likely to shred unrelated text (e.g. PASSWORD_MIN_LENGTH=8 would otherwise

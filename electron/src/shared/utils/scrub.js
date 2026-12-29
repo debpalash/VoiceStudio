@@ -234,8 +234,9 @@ function realHomePatterns() {
     const forms = new Set([trimmed, trimmed.replace(/\\/g, '/')]);
     return [...forms].map((form) => {
       const pattern = escapeRegExp(form).replace(/(?:\\\\)+/g, '\\\\+');
-      // As in scrub.py: only a character that continues the folder name blocks it.
-      return new RegExp(`${pattern}(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}_-])`, 'giu');
+      // As in scrub.py: the name must end here. Punctuation ends it only when the text
+      // stops there too, so `/home/jane+doe` is left whole for the patterns above.
+      return new RegExp(`${pattern}(?=:|[,;.)\\]}>!?]*(?:$|[\\\\/\\s"':]))`, 'gi');
     });
   });
 }

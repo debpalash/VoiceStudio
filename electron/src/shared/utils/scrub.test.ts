@@ -56,6 +56,9 @@ it("hides this computer's home folder whole, whatever follows it", () => {
     expect(scrubText('/home/Jane Doe: Permission denied')).toBe('~: Permission denied');
     expect(scrubText('moved to /home/Jane Doe.')).toBe('moved to ~.');
     expect(scrubText('(/home/Jane Doe)')).toBe('(~)');
+    // Another account whose name starts with this one's.
+    vi.stubEnv('HOME', '/home/jane');
+    expect(scrubText('/home/jane+doe/x, /home/jane@corp/x')).toBe('~/x, ~/x');
     vi.stubEnv('HOME', '/srv/jané');
     expect(scrubText('/srv/jané/x, /srv/janéa/x, /srv/jané.old/x')).toBe(
       '~/x, /srv/janéa/x, /srv/jané.old/x',
