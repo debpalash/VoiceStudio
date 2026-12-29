@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.work.*
 import com.voicestudio.mobile.data.PhoneWorkflowWorker
+import com.voicestudio.mobile.data.clientFailure
 import java.io.File
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -71,7 +72,7 @@ private fun workflowStepKey(kind: String)=if(kind=="normalize") "mobile.producti
                 runs=vm.phone.workflows.graphRuns(workflow)
                 result?.audio?.let {subject=ReportSubject("speak:phone:"+it.absolutePath,"speak","phone",latest.outputData.getString("repo") ?: "unknown",latest.outputData.getString("revision"))}
             }
-            latest?.outputData?.getString("error")?.let {vm.restoreFailure(com.voicestudio.mobile.network.ClientFailure(it))}
+            latest?.outputData?.clientFailure()?.let(vm::restoreFailure)
         }
     }
     var importFailure by remember {mutableStateOf<((Throwable)->Unit)?>(null)}
@@ -179,7 +180,7 @@ private fun workflowStepKey(kind: String)=if(kind=="normalize") "mobile.producti
         if(runs.isNotEmpty()) Heading("mobile.workflowParity.runs")
         runs.forEach {run ->Group {Column(Modifier.padding(VSTheme.inset)) {
             Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(run.updatedAt.toLong())))
-            Text(tr(if(run.done) "mobile.android.stage_done" else run.failure ?: "mobile.simple.cancelled"))
+            Text(tr(if(run.done) "mobile.android.stage_done" else run.failure ?: "mobile.simple.cancelled",run.failureParams))
             Text(tr("mobile.workflowParity.saved_steps",mapOf("count" to run.visited.size)))
             if(run.text.isNotBlank()) Text(run.text,maxLines=4)
             if(run.audio!=null) Secondary("mobile.speak.share") {val failure=vm.failureHandler();scope.launch {try {vm.phone.workflows.graphRunAudio(workflow,run)?.let {shareLocalFile(context,it,"audio/wav")}} catch(e:Exception) {failure(e)}}}

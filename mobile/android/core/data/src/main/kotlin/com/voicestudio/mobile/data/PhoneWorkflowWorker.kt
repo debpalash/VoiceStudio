@@ -84,7 +84,7 @@ class PhoneWorkflowWorker(context: Context,params: WorkerParameters): CoroutineW
             return Result.success(workDataOf("file" to finished.audio?.absolutePath,"text_file" to result.absolutePath,"percent" to 100,"repo" to producer?.repo,"revision" to producer?.revision))
         } catch(e:CancellationException) {throw e} catch(e:Exception) {
             AutomaticDiagnostics.captureObservedFailure(e,diagnosticConsent,stage="generation")
-            return Result.failure(workDataOf("error" to ((e as? ClientFailure)?.key ?: "mobile.errors.file")))
+            return Result.failure(failureOutput(e,"mobile.errors.file"))
         }
     }
     companion object {

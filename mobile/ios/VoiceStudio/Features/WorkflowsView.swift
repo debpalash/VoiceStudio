@@ -85,7 +85,7 @@ struct WorkflowsView: View {
                 ForEach(runs) { run in
                     Card {
                         Text(Date(timeIntervalSince1970: run.updatedAt/1000).formatted(date: .abbreviated,time: .shortened)).font(.headline)
-                        Text(model.t(run.done ? "mobile.android.stage_done" : run.failure ?? "mobile.simple.cancelled"))
+                        Text(model.t(run.done ? "mobile.android.stage_done" : run.failure ?? "mobile.simple.cancelled",run.failureParams ?? [:]))
                         Text(model.t("mobile.workflowParity.saved_steps",["count":String(run.visited.count)]))
                         if !run.text.isEmpty { Text(run.text).lineLimit(4).textSelection(.enabled) }
                         if run.audio != nil { Button(model.t("mobile.speak.share"),systemImage: "square.and.arrow.up") { Task { await model.performPhone { if let file = try await model.phone.workflowStore?.graphRunAudio(workflow,run) { shared = SharedFile(url: file) } } } }.studioButton(.tertiary) }
