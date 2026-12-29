@@ -126,7 +126,7 @@ Setup uses the proxy set on your computer, including an automatic proxy script (
 
 The drive holding the runtime is full. The setup screen shows the free and needed space beside the runtime folder and offers **Choose another folder** as its main action; or free space and press **Retry**.
 
-After setup, the same code means the drive with VoiceStudio's data has no room left for the engine to start. Free space on that drive, then press **Retry**.
+After setup, the same code means a drive the engine needs has no room left. The message names the file it could not write, when it knows it: free space on that file's drive, or else on the drive with VoiceStudio's data, then press **Retry**.
 
 ### `RUNTIME_FOLDER_DENIED`
 

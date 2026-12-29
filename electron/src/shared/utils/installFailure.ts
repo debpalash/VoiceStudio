@@ -238,13 +238,17 @@ function startupException(lines: readonly string[]): string | undefined {
 }
 
 /** Why an engine that never started could not use its data folder, if that is what stopped it. */
-export function dataStorageMessage(lines: readonly string[], dataDir: string): string | undefined {
+export function dataStorageMessage(
+  lines: readonly string[],
+  /** The absolute folder, and the relative one the engine was given, if it was. */
+  ...dataDirs: string[]
+): string | undefined {
   const reason = startupException(lines);
   if (!reason) return undefined;
   // A file elsewhere, such as in the engine's own folder, has another fix.
   const path = REFUSED_PATH.exec(reason)?.[2];
   const inDataDir = path
-    ? `${comparablePath(path)}/`.startsWith(`${comparablePath(dataDir)}/`)
+    ? dataDirs.some((dir) => `${comparablePath(path)}/`.startsWith(`${comparablePath(dir)}/`))
     : undefined;
   let problem: DataStorageProblem | undefined;
   if (DISK_IS_FULL.test(reason)) problem = inDataDir === false ? 'other_disk_full' : 'disk_full';

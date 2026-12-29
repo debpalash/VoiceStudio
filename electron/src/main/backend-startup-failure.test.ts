@@ -176,6 +176,21 @@ it('names the data folder this launch used when the engine cannot write to it', 
   await supervisor.shutdown();
 });
 
+it('recognises a data folder given as a relative path', async () => {
+  vi.stubEnv('OMNIVOICE_DATA_DIR', 'mydata');
+  const supervisor = new BackendSupervisor();
+  const { child, internal } = launch(supervisor);
+  const lock = "PermissionError: [Errno 13] Permission denied: 'mydata/.runtime.lock'";
+  internal.pushLog('err', lock, true);
+  internal.pushLog('err', 'ERROR:    Application startup failed. Exiting.', true);
+
+  child.emit('exit', 3, null);
+  await vi.advanceTimersByTimeAsync(11_000);
+
+  expect(supervisor.status.message).toMatch(/cannot write to its data folder/);
+  await supervisor.shutdown();
+});
+
 it('does not blame a full disk for the crash of an engine that was already serving', async () => {
   const supervisor = new BackendSupervisor();
   const { child, internal } = launch(supervisor);

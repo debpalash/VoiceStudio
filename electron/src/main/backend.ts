@@ -3015,10 +3015,16 @@ export class BackendSupervisor extends EventEmitter<{
     const wait = served || heldFolder ? this.autoRestarts.next(exitedAt) : null;
     if (wait !== null) this.autoRestartAt = Date.now() + wait;
     // An engine that served and then died may have logged a full disk without dying of it.
+    // The engine prints paths under a relative OMNIVOICE_DATA_DIR as it got them.
+    const givenDataDir = this.launchLog?.env.OMNIVOICE_DATA_DIR?.trim();
     const storage =
       served || !this.launchLog
         ? undefined
-        : dataStorageMessage(this.childErrorLog, scrubText(backendDataDir(this.launchLog)));
+        : dataStorageMessage(
+            this.childErrorLog,
+            scrubText(backendDataDir(this.launchLog)),
+            ...(givenDataDir ? [scrubText(givenDataDir)] : []),
+          );
     this.setStage('crashed', {
       // The child was ours: the failure belongs to the managed runtime, and a
       // report that says "Managed: false" sends the triage the wrong way.
