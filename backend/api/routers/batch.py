@@ -99,7 +99,7 @@ _RECORD_FIELDS = (
 _MAX_CRASHES = 2
 _CRASHED = (
     "The engine crashed twice while dubbing this video, so it was not started again. "
-    "Choose Retry to run it once more."
+    "Choose Retry to run it again."
 )
 # What an ended job shows and needs for a download or a retry. The transcript
 # and progress are not kept.
