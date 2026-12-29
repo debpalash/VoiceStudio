@@ -1,8 +1,18 @@
 import { getBridge } from '@/components/bridge';
-import { apiJson } from '@/lib/api/client';
+import { ApiError, apiJson } from '@/lib/api/client';
 import { decodeTextBytes } from '@shared/utils/readTextFile';
 
 export const SCRIPT_ACCEPT = '.txt,.md,.markdown,.doc,.docx,.pdf,.epub';
+
+/**
+ * The translated reason when the engine, not the file, stopped an import: PDF and EPUB
+ * scripts are read by the engine. Null when the file itself is the likely problem.
+ */
+export function importConnectionError(error: unknown): string | null {
+  return error instanceof ApiError && [0, 502, 503, 504].includes(error.status)
+    ? error.detail
+    : null;
+}
 
 export async function importScript(file: File): Promise<string> {
   if (!file.size || file.size > 16 * 1024 * 1024) throw new Error('invalid_size');
