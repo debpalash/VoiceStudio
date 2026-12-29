@@ -3,7 +3,6 @@ import json
 import os
 import posixpath
 import re
-import errno
 import functools
 import uuid
 import asyncio
@@ -27,7 +26,7 @@ from core.tasks import task_manager
 from core.logging_utils import log_safe
 from core.media_types import AUDIO_EXTS, MEDIA_EXTS, media_extension, media_upload_suffix, unsupported_media_detail
 from core.url_safety import UnsafeURLError, check_public_url, is_manifest_file, is_manifest_head
-from core.failure import InvalidMediaFileError
+from core.failure import InvalidMediaFileError, is_disk_full_error
 from core import event_bus
 from schemas.requests import (
     CleanupSegmentsRequest, DubAttachStemsRequest, DubForkRequest, DubForkResponse, DubIngestUrlRequest, ParseSubtitleTextRequest,
@@ -1240,7 +1239,7 @@ async def dub_upload(
         raise HTTPException(status_code=409, detail="This job ID is already in use. Start a new upload.") from None
     except OSError as exc:
         await video.close()
-        if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) == 112:
+        if is_disk_full_error(exc):
             raise _dub_upload_disk_error() from exc
         raise
 
@@ -1303,7 +1302,7 @@ async def dub_upload(
         raise
     except OSError as exc:
         _discard_upload()
-        if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) == 112:
+        if is_disk_full_error(exc):
             raise _dub_upload_disk_error() from exc
         raise
     finally:
@@ -1367,7 +1366,7 @@ async def dub_fork(job_id: str, req: DubForkRequest) -> DubForkResponse:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     except OSError as exc:
-        if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) == 112:
+        if is_disk_full_error(exc):
             raise HTTPException(status_code=507, detail="Not enough disk space to copy this job's media.") from exc
         raise
     return DubForkResponse(job_id=req.job_id, forked_from=job_id, duration=record.get("duration"))
