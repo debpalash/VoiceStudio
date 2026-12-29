@@ -36,7 +36,7 @@ import kotlinx.coroutines.CancellationException
         checking=true;readinessError=null
         try {readiness=api.readiness()}
         catch(e:CancellationException) {throw e}
-        catch(e:Exception) {readiness=null;readinessError=e as? ClientFailure ?: ClientFailure("mobile.connect.error_unreachable",mapOf("host" to api.address.baseUrl.host))}
+        catch(e:Exception) {readiness=null;readinessError=ClientFailure.from(e,"mobile.dictate.setup")}
         finally {checking=false}
     }
     LaunchedEffect(api) {check()}

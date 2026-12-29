@@ -16,7 +16,7 @@ public struct ClientError: Error, Codable, Sendable, Equatable {
     /// cause. Anything else may be a damaged file or a bug in the app: name its type and number,
     /// never its message.
     public static func from(_ error: any Error, fallback: String) -> ClientError {
-        if let known = error as? ClientError { return known }
+        if let known = error as? ClientError ?? storageFull(error) { return known }
         let system = error as NSError
         // Cocoa numbers its file errors below 1024; its other numbers are not about files.
         if [NSURLErrorDomain, NSPOSIXErrorDomain].contains(system.domain) || (system.domain == NSCocoaErrorDomain && system.code < 1024) {
@@ -24,6 +24,20 @@ public struct ClientError: Error, Codable, Sendable, Equatable {
         }
         let name = system.domain.split(separator: ".").last.map(String.init) ?? system.domain
         return ClientError("mobile.errors.unexpected", params: ["code": "\(name) \(system.code)"])
+    }
+    /// The device ran out of space while writing. Blaming the connection or the file instead
+    /// would send people to the wrong fix.
+    public static func storageFull(_ error: any Error) -> ClientError? {
+        var next: NSError? = error as NSError
+        for _ in 0..<8 {
+            guard let system = next else { return nil }
+            if (system.domain == NSCocoaErrorDomain && system.code == CocoaError.Code.fileWriteOutOfSpace.rawValue)
+                || (system.domain == NSPOSIXErrorDomain && system.code == Int(ENOSPC)) {
+                return ClientError("mobile.local.storage_required")
+            }
+            next = system.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return nil
     }
     public static let invalidURL = ClientError("mobile.connect.error_invalid_url")
 }

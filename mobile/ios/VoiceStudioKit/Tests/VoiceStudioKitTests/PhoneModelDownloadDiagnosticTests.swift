@@ -96,6 +96,15 @@ private final class RestoredModelFirstCapacity: @unchecked Sendable {
     private var first=true
     func capacity()->Int64 {lock.withLock {if first {first=false;return 0};return Int64.max}}
 }
+/// The phone fills up during the transfer, so nothing in the model folder can be saved either.
+private struct FullPhoneTransport: HTTPTransport {
+    let folder:URL
+    func send(_ request:URLRequest) async throws -> HTTPReply {throw ClientError("unused")}
+    func download(_ request:URLRequest) async throws -> DownloadReply {
+        try FileManager.default.setAttributes([.posixPermissions:0o500],ofItemAtPath:folder.path)
+        throw CocoaError(.fileWriteOutOfSpace)
+    }
+}
 @MainActor private final class ModelStallTestClock {
     var now:Int64=0
     private var continuation:CheckedContinuation<Void,any Error>?
@@ -348,6 +357,24 @@ private final class RestoredModelFirstCapacity: @unchecked Sendable {
         await reporter.flush()
         #expect(sink.sends==0)
         await reporter.close()
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aFullPhoneKeepsAskingForSpaceWhenTheQueueCannotBeSavedEither() async throws {
+        let root=FileManager.default.temporaryDirectory.appendingPathComponent("phone-full-"+UUID().uuidString)
+        let storeRoot=root.appendingPathComponent("models")
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions:0o700],ofItemAtPath:storeRoot.path)
+            try? FileManager.default.removeItem(at:root)
+        }
+        let (model,bundle)=try fixture(root:root)
+        let store=try ModelStore(root:storeRoot,available:{_ in Int64.max})
+        let phone=PhoneModels(bundle:bundle,modelStore:(storeRoot,store),downloadTransport:FullPhoneTransport(folder:storeRoot))
+        let previous=phone.allowMobileData;phone.allowMobileData=true
+        defer {phone.allowMobileData=previous}
+        phone.download(model)
+        try await waitForFailure(phone,id:model.id,key:"mobile.local.storage_required")
+        #expect(phone.error?.key=="mobile.local.storage_required")
     }
 
     @Test(.timeLimit(.minutes(1))) func preflightFailureCannotGiveTheUnconsumedReceiptANewGrant() async throws {

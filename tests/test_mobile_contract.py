@@ -694,3 +694,21 @@ def test_speech_catalogue_offers_native_model_families_with_honest_reference_req
 ])
 def test_mobile_release_asset_urls_match_native_boundaries(url, accepted):
     assert mobile_models.valid_asset_url(url) is accepted
+
+
+def test_mobile_screens_do_not_blame_the_wrong_thing_for_an_unknown_error():
+    """`from` in both apps checks for a full device and names an unknown error's type.
+    A bare fallback sent people to their connection, file or memory instead."""
+    blame = "|".join(re.escape(key) for key in (
+        "mobile.connect.error_unreachable", "mobile.errors.file", "mobile.local.catalogue_failed",
+        "mobile.local.download_failed", "mobile.local.inference_failed"))
+    bare = re.compile(
+        rf'as\? ?Client(?:Error\)? ?\?\?|Failure\)? ?\?:) ?Client(?:Error|Failure)\("(?:{blame})"')
+    sources = [path for folder, pattern in (("ios", "*.swift"), ("android", "*.kt"))
+               for path in (ROOT / "mobile" / folder).rglob(pattern)
+               if not {"Tests", "test", "androidTest", "build", ".build"} & set(path.parts)]
+    assert len(sources) > 50
+    found = [f"{path.relative_to(ROOT)}:{number}" for path in sources
+             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+             if bare.search(line)]
+    assert found == []

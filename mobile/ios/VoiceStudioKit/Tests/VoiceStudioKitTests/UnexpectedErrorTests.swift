@@ -8,7 +8,7 @@ private enum Broken: Error { case first, second }
 @Test func onlyFileAndConnectionErrorsBlameThem() {
     let known = ClientError("mobile.local.model_required")
     #expect(ClientError.from(known, fallback: "fallback") == known)
-    let outside: [any Error] = [CocoaError(.fileWriteOutOfSpace), CocoaError(.fileReadNoSuchFile), URLError(.timedOut), POSIXError(.ENOSPC)]
+    let outside: [any Error] = [CocoaError(.fileReadNoSuchFile), URLError(.timedOut), POSIXError(.EACCES)]
     for error in outside { #expect(ClientError.from(error, fallback: "fallback").key == "fallback") }
 
     let bug = ClientError.from(Broken.second, fallback: "fallback")
@@ -18,6 +18,13 @@ private enum Broken: Error { case first, second }
     let decoding = ClientError.from(unreadable, fallback: "fallback")
     #expect(decoding.key == "mobile.errors.unexpected")
     #expect(decoding.params["code"]?.contains("private") == false)
+}
+
+@Test func aFullDeviceIsNeverBlamedOnTheConnection() {
+    let wrapped = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotWriteToFile, userInfo: [NSUnderlyingErrorKey: POSIXError(.ENOSPC) as NSError])
+    let full: [any Error] = [CocoaError(.fileWriteOutOfSpace), POSIXError(.ENOSPC), wrapped]
+    for error in full { #expect(ClientError.from(error, fallback: "fallback").key == "mobile.local.storage_required") }
+    #expect(ClientError.storageFull(URLError(.timedOut)) == nil)
 }
 
 /// Core Audio reports a damaged file with its own error domain, so the message must also

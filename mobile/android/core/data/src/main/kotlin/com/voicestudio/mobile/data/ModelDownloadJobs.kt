@@ -48,6 +48,7 @@ internal suspend fun monitorModelDownloadStalls(
 /** The UI submits durable intents; services/workers, never a ViewModel, own transfers. */
 object ModelDownloadJobs {
     @Serializable internal data class IntentRecord(val model: String,val pin: String,val mobile: Boolean,val jobID: Int,val paused: Boolean=false,val error: String?=null)
+    private const val STORAGE_FULL="mobile.local.storage_required"
     private val active=ConcurrentHashMap<String,Job>()
     private fun preferences(context: Context)=context.getSharedPreferences("model-downloads",Context.MODE_PRIVATE)
     @Synchronized private fun read(context: Context): List<IntentRecord> = runCatching {
@@ -125,15 +126,16 @@ object ModelDownloadJobs {
                 val model=models.firstOrNull {it.id==item.model&&modelPin(it).identity==item.pin}
                 if(model==null) {cancel(context,item.model);continue}
                 val downloads=PhoneRuntime.get(context).downloads
-                if(downloads.progress.value[item.model]?.error=="mobile.simple.checkpoint_failed") {
-                    pauseInBackground(context,item.model,"mobile.simple.checkpoint_failed");continue
+                val unsaved=downloads.progress.value[item.model]?.error
+                if(unsaved=="mobile.simple.checkpoint_failed"||unsaved==STORAGE_FULL) {
+                    pauseInBackground(context,item.model,unsaved);continue
                 }
                 if(item.paused) {downloads.paused(item.model,model.totalBytes,item.error);continue}
                 if(PhoneRuntime.get(context).downloads.installed(model)) {finished(context,item.model);continue}
                 if(Build.VERSION.SDK_INT<34||scheduler.getPendingJob(item.jobID)?.requiredNetwork!=requiredNetwork(item.mobile)) schedule(context,item,model.totalBytes)
                 else downloads.scheduled(item.model,model.totalBytes,downloads.waitingStage(item.mobile))
             } catch(e:CancellationException) {throw e}
-            catch(e:Exception) {onFailure(e as? ClientFailure ?: ClientFailure("mobile.local.download_failed"))}
+            catch(e:Exception) {onFailure(ClientFailure.from(e,"mobile.local.download_failed"))}
         }
     }
     @Synchronized fun pause(context: Context,id: String,error: String?=null) {
@@ -152,8 +154,10 @@ object ModelDownloadJobs {
         catch(e:ClientFailure) {
             // A failed commit may still update SharedPreferences' in-memory copy.
             // Retry with the failure reason so restoration cannot silently clear it.
-            try {pause(context,id,e.key)} catch(_:ClientFailure) {}
-            PhoneRuntime.get(context).downloads.paused(id,error=e.key)
+            // A full phone also fails this save: keep telling the user to free space.
+            val shown=if(error==STORAGE_FULL) STORAGE_FULL else e.key
+            try {pause(context,id,shown)} catch(_:ClientFailure) {}
+            PhoneRuntime.get(context).downloads.paused(id,error=shown)
         }
     }
     fun cancel(context: Context,id: String) {try {pause(context,id)} finally {finished(context,id)}}
