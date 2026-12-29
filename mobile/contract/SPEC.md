@@ -201,6 +201,9 @@ All tabs work without pairing once on-device models are installed (see M2); the 
   camera (QR), microphone (record/dictate), local network, notifications.
 - Errors: every network/backend error maps to an actionable message (what
   happened + what to do), mirroring desktop error copy where it exists.
+  Only an error that a file, the connection, storage or permissions can cause may
+  blame them; any other one (a damaged file or a bug) shows `mobile.errors.unexpected` with the
+  error's type as `{{code}}`, never its message.
 - Accessibility: every control labelled, Dynamic Type / font scale up to the
   largest size without clipping, minimum 44pt / 48dp touch targets, contrast
   from tokens.

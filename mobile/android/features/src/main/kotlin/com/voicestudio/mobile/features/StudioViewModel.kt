@@ -92,7 +92,7 @@ class StudioViewModel @JvmOverloads constructor(application: Application, val st
     private fun displayFailure(error: Throwable,retry: (() ->Unit)?) {
         if(error is CancellationException) return
         retryAction=retry
-        mutable.update {it.copy(error=error as? ClientFailure ?: ClientFailure("mobile.android.operation_failed"),canRetry=retry!=null)}
+        mutable.update {it.copy(error=ClientFailure.from(error,"mobile.android.operation_failed"),canRetry=retry!=null)}
     }
     fun run(block: suspend () -> Unit) {
         runOwned {block()}

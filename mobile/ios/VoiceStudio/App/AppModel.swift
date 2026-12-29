@@ -95,7 +95,7 @@ import BackgroundTasks
         do { if connectionChange { try await work() } else { try await hostState.run(work) } }
         catch is CancellationError {}
         catch let failure as ClientError { guard scope == hostState.scopeID || connectionChange else { return }; captureOperationFailure(failure,stage:diagnosticStage,companion:companionFailure?(),observation:observation); error = failure; await connection.handle(failure, connectionChange: connectionChange) }
-        catch { if scope == hostState.scopeID { captureOperationFailure(error,stage:diagnosticStage,companion:companionFailure?(),observation:observation); self.error = ClientError("mobile.errors.file") } }
+        catch { if scope == hostState.scopeID { captureOperationFailure(error,stage:diagnosticStage,companion:companionFailure?(),observation:observation); self.error = ClientError.from(error, fallback: "mobile.errors.file") } }
     }
     private func captureOperationFailure(_ error: any Error,stage: String,companion: (remoteTask: Bool,observation: CompanionDiagnosticObservation?)?,observation: CompanionDiagnosticObservation?) {
         if let companion,companion.remoteTask {diagnostics.captureCompanionFailure(error,observation:companion.observation,remoteTask:true)}
@@ -110,7 +110,7 @@ import BackgroundTasks
         defer { activityCount -= 1; busy = activityCount > 0 }
         do { try await work() }
         catch is CancellationError {}
-        catch { diagnostics.captureObservedFailure(error, observation: observation, stage: diagnosticStage); self.error = error as? ClientError ?? ClientError("mobile.simple.error") }
+        catch { diagnostics.captureObservedFailure(error, observation: observation, stage: diagnosticStage); self.error = ClientError.from(error, fallback: "mobile.simple.error") }
     }
     func refresh() async throws {
         let scope = hostState.scopeID

@@ -141,6 +141,7 @@
       "rate_limited": "The host is busy or limiting requests. Wait {{seconds}} seconds, then retry.",
       "redirect": "The host tried to redirect this request. Enter its final HTTPS address and reconnect.",
       "backend": "The host could not complete this request ({{status}}). Check the host, then retry.",
+      "unexpected": "Something unexpected went wrong ({{code}}). If you chose a file, try a different one. If it keeps happening, update the app and report this code.",
       "file": "The file could not be read or saved. Check available storage and choose the file again.",
       "keychain": "The session could not be stored securely. Unlock this device and reconnect.",
       "choose_language": "Choose at least one target language supported by the host engine.",

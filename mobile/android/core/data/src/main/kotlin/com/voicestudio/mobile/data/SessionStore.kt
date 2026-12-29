@@ -48,10 +48,14 @@ class SecretVault(context: Context) : CredentialVault {
         }.generateKey()
     }
     @Synchronized override fun write(host: String, secret: Secret?) {
-        if(secret == null) { check(prefs.edit().remove(host).commit()); return }
+        if(secret == null) { save(prefs.edit().remove(host)); return }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()); updateAAD(host.toByteArray()) }
         val ciphertext = cipher.iv + cipher.doFinal(StoreJson.encodeToString(secret).toByteArray())
-        check(prefs.edit().putString(host, Base64.encodeToString(ciphertext, Base64.NO_WRAP)).commit())
+        save(prefs.edit().putString(host, Base64.encodeToString(ciphertext, Base64.NO_WRAP)))
+    }
+    /** A failed save is a storage problem, so the message can say so. */
+    private fun save(edit: android.content.SharedPreferences.Editor) {
+        if(!edit.commit()) throw java.io.IOException("The session could not be saved")
     }
     @Synchronized override fun read(host: String): Secret? = prefs.getString(host, null)?.let { encoded ->
         runCatching {

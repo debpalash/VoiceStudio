@@ -12,6 +12,19 @@ public struct ClientError: Error, Codable, Sendable, Equatable {
     public var isTransient: Bool {
         key == "mobile.connect.error_unreachable" || key == "mobile.errors.timeout" || [429, 500, 502, 503, 504].contains(status ?? 0)
     }
+    /// `fallback` blames a file, the connection or storage, so it is only for errors those can
+    /// cause. Anything else may be a damaged file or a bug in the app: name its type and number,
+    /// never its message.
+    public static func from(_ error: any Error, fallback: String) -> ClientError {
+        if let known = error as? ClientError { return known }
+        let system = error as NSError
+        // Cocoa numbers its file errors below 1024; its other numbers are not about files.
+        if [NSURLErrorDomain, NSPOSIXErrorDomain].contains(system.domain) || (system.domain == NSCocoaErrorDomain && system.code < 1024) {
+            return ClientError(fallback)
+        }
+        let name = system.domain.split(separator: ".").last.map(String.init) ?? system.domain
+        return ClientError("mobile.errors.unexpected", params: ["code": "\(name) \(system.code)"])
+    }
     public static let invalidURL = ClientError("mobile.connect.error_invalid_url")
 }
 

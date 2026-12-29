@@ -4162,6 +4162,7 @@
       "rate_limited": "O anfitrión está ocupado ou limita as solicitudes. Agarda {{seconds}} segundos e despois téntao de novo.",
       "redirect": "O anfitrión tentou redirixir esta solicitude. Introduce o seu enderezo HTTPS final e volve conectar.",
       "backend": "O anfitrión non puido completar esta solicitude ({{status}}). Comproba o host e, a continuación, téntao de novo.",
+      "unexpected": "Produciuse un erro inesperado ({{code}}). Se escolliches un ficheiro, proba con outro. Se segue ocorrendo, actualiza a aplicación e informa deste código.",
       "file": "Non se puido ler nin gardar o ficheiro. Comproba o almacenamento dispoñible e escolle o ficheiro de novo.",
       "keychain": "A sesión non se puido almacenar de forma segura. Desbloquea este dispositivo e volve conectar.",
       "choose_language": "Escolla polo menos un idioma de destino admitido polo motor anfitrión.",

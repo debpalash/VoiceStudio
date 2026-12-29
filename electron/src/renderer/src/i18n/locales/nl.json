@@ -4162,6 +4162,7 @@
       "rate_limited": "De host is bezet of beperkt verzoeken. Wacht {{seconds}} seconden en probeer het opnieuw.",
       "redirect": "De host probeerde dit verzoek om te leiden. Voer het definitieve HTTPS-adres in en verbind opnieuw.",
       "backend": "De host kon dit verzoek niet voltooien ({{status}}). Controleer de host en probeer het opnieuw.",
+      "unexpected": "Er is een onverwachte fout opgetreden ({{code}}). Als je een bestand hebt gekozen, probeer dan een ander. Blijft het gebeuren, werk de app dan bij en meld deze code.",
       "file": "Het bestand kon niet worden gelezen of opgeslagen. Controleer de beschikbare opslagruimte en kies het bestand opnieuw.",
       "keychain": "De sessie kon niet veilig worden opgeslagen. Ontgrendel dit apparaat en verbind opnieuw.",
       "choose_language": "Kies minstens één doeltaal die door de host-engine wordt ondersteund.",

@@ -4212,6 +4212,7 @@
       "rate_limited": "Host jest zajęty lub ogranicza liczbę żądań. Odczekaj {{seconds}} s, a następnie spróbuj ponownie.",
       "redirect": "Host próbował przekierować to żądanie. Wpisz jego docelowy adres HTTPS i połącz się ponownie.",
       "backend": "Host nie mógł zrealizować tego żądania ({{status}}). Sprawdź hosta i spróbuj ponownie.",
+      "unexpected": "Wystąpił nieoczekiwany błąd ({{code}}). Jeśli wybrano plik, spróbuj z innym. Jeśli to się powtarza, zaktualizuj aplikację i zgłoś ten kod.",
       "file": "Nie można odczytać lub zapisać pliku. Sprawdź dostępne miejsce i wybierz plik ponownie.",
       "keychain": "Nie udało się bezpiecznie zapisać sesji. Odblokuj to urządzenie i połącz się ponownie.",
       "choose_language": "Wybierz co najmniej jeden język docelowy obsługiwany przez silnik hosta.",

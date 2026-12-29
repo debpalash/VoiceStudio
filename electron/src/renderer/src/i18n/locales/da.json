@@ -4162,6 +4162,7 @@
       "rate_limited": "Værten er optaget eller begrænser anmodninger. Vent {{seconds}} sekunder, og prøv derefter igen.",
       "redirect": "Værten forsøgte at omdirigere denne anmodning. Enter dens endelige HTTPS adresse og genoprette forbindelsen.",
       "backend": "Værten kunne ikke fuldføre denne anmodning ({{status}}). Kontroller værten, og prøv igen.",
+      "unexpected": "Der opstod en uventet fejl ({{code}}). Hvis du valgte en fil, så prøv en anden. Hvis det bliver ved, så opdater appen og rapportér denne kode.",
       "file": "Filen kunne ikke læses eller gemmes. Kontroller ledig plads, og vælg filen igen.",
       "keychain": "Sessionen kunne ikke gemmes sikkert. Lås enheden op, og opret forbindelse igen.",
       "choose_language": "Vælg mindst ét målsprog, der understøttes af værtsmotoren.",
