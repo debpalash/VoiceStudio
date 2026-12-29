@@ -171,7 +171,7 @@ class ModelDownloads internal constructor(
                 mutable.update {it+(model.id to DownloadProgress(model.totalBytes,model.totalBytes))}
             } catch(e:CancellationException) {paused(model.id);throw e}
             catch(e:Exception) {
-                val failure=e as? ClientFailure ?: ClientFailure("mobile.local.download_failed")
+                val failure=e as? ClientFailure ?: ClientFailure.storageFull(e) ?: ClientFailure("mobile.local.download_failed")
                 mutable.update {it+(model.id to DownloadProgress(total=model.totalBytes,error=failure.key))};throw failure
             } finally {synchronized(reservations) {reservations.remove(model.id)}}
         }
@@ -332,6 +332,8 @@ class ModelDownloads internal constructor(
                 catch(e:RangeUnsupported) {throw e}
                 catch(e:PermanentDownloadFailure) {if(failure==null) failure=e;permanent+=endpoint}
                 catch(e:IOException) {
+                    // Another try or source cannot help a full phone, and it is not the source's fault.
+                    ClientFailure.storageFull(e)?.let {throw it}
                     currentCoroutineContext().ensureActive();failure=e
                     // A read timeout or dropped connection demotes the source, so the next range
                     // or attempt does not wait on it first again because of an earlier fast rate.

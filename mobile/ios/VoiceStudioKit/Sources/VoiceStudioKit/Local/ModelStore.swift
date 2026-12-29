@@ -419,6 +419,8 @@ public actor ModelStore {
                 catch let error as ClientError { if lastFailure == nil { lastFailure = error }; permanent.insert(host) }
                 catch {
                     if Task.isCancelled { throw CancellationError() }
+                    // Another try or source cannot help a full phone, and it is not the source's fault.
+                    if let full = ClientError.storageFull(error) { throw full }
                     // A source that stalled or dropped the connection loses its measured
                     // rate, so the next range or attempt tries the other source first.
                     lastFailure = error; sourceRates[host] = 0

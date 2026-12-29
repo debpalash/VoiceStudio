@@ -293,9 +293,10 @@ final class WifiState: @unchecked Sendable {
             } catch is CancellationError {} catch {
                 if !Task.isCancelled && downloadGenerations[model.id, default: 0] == generation {
                     let historical = error as? HistoricalModelDownloadFailure
-                    let failure = historical?.failure ?? (error as? ClientError) ?? ClientError("mobile.local.download_failed")
+                    let full = ClientError.storageFull(error)
+                    let failure = historical?.failure ?? (error as? ClientError) ?? full ?? ClientError("mobile.local.download_failed")
                     if let historical { onFailure?("download", historical.failure, nil) }
-                    else { onFailure?("download", error, observation) }
+                    else { onFailure?("download", full ?? error, observation) }
                     self.error = failure; downloadFailures[model.id] = failure
                     for index in intents.indices where intents[index].id == model.id {
                         intents[index].paused = true; intents[index].failure = failure.key
