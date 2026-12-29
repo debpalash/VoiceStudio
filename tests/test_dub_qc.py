@@ -192,6 +192,18 @@ def test_words_of_a_neighbouring_line_are_not_drift(recog):
     ]
 
 
+@pytest.mark.parametrize("lines, recog", [
+    # The first line's other word was heard before the shared segment ...
+    (["thank you", "you too"], [_seg(0, 0.5, "thank"), _seg(0.5, 2.5, "you you"), _seg(2.5, 4, "too")]),
+    # ... and here the second line's other word comes after it.
+    (["me too", "too late"], [_seg(0, 1.5, "me"), _seg(1.5, 3.5, "too too"), _seg(3.5, 4, "late")]),
+])
+def test_a_line_cut_in_two_shares_only_the_rest_of_its_words(lines, recog):
+    dub = [_seg(2 * i, 2 * i + 2, line) for i, line in enumerate(lines)]
+    out = score_dub(dub, recog)
+    assert [(q.drift, q.recognized_text) for q in out] == [(0.0, line) for line in lines]
+
+
 def test_a_touching_segment_does_not_stretch_the_measured_time():
     recog = [_seg(0, 2.1, "Where are you going?"), _seg(2.1, 4, "To the market.")]
     out = score_dub(_LINES[:2], recog)

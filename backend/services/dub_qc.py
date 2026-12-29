@@ -122,14 +122,27 @@ def _word_spans(text: str) -> list[tuple[str, int, int]]:
     return [(m.group().lower(), m.start(), m.end()) for m in _TOKEN_RE.finditer(text)]
 
 
-def _share_words(heard: list[str], lines: list[tuple[int, list[str], float, float]]) -> list[int]:
+def _expected(count: int, line: tuple[float, float], heard: tuple[float, float]) -> list[bool]:
+    """Whether each of a line's words should be in a recognized segment.
+
+    Words are taken to be spread evenly over the line. Where the segment begins
+    or ends inside the line, a word that close to the cut may be on either side.
+    """
+    step = (line[1] - line[0]) / count
+    first = heard[0] + step if heard[0] > line[0] else line[0]
+    last = heard[1] - step if heard[1] < line[1] else line[1]
+    # The tolerance keeps rounding from deciding for a word exactly on the edge.
+    return [first - 1e-6 <= line[0] + (k + 0.5) * step <= last + 1e-6 for k in range(count)]
+
+
+def _share_words(heard: list[str], lines: list[tuple[int, list[str], float, list[bool]]]) -> list[int]:
     """The line each heard word belongs to, from the cheapest word alignment.
 
-    ``lines`` holds ``(line, words, overlap, covered)`` in playing order:
-    seconds shared with the recognized segment and the share of the line they
-    make up. The heard words are aligned to all the lines' words in a row.
-    Leaving out words of a line costs nothing when the segment covers less than
-    half of it, because the rest was heard in another segment. When two
+    ``lines`` holds ``(line, words, overlap, expected)`` in playing order:
+    seconds shared with the recognized segment, and which words it should hold.
+    The heard words are aligned to all the lines' words in a row. Leaving out a
+    word that was not expected costs nothing: the segments before and after
+    this one hold the rest of a line that is cut in two. When two
     alignments cost the same, words go to the line with the longest overlap, so
     extra words are not blamed on a line the segment only touches.
     """
@@ -139,10 +152,10 @@ def _share_words(heard: list[str], lines: list[tuple[int, list[str], float, floa
     skip: list[int] = []
     # One edit outweighs any number of words given to other lines than ``main``.
     edit = len(heard) + 1
-    for line, tokens, _, covered in lines:
+    for line, tokens, _, expected in lines:
         words += tokens
         owner += [line] * len(tokens)
-        skip += [edit if covered >= 0.5 else 0] * len(tokens)
+        skip += [edit if here else 0 for here in expected]
     # An extra word between two lines belongs to either one of them.
     extra = [
         main if main in owner[max(0, j - 1):j + 1] else owner[max(0, j - 1)]
@@ -191,7 +204,7 @@ def _share_words(heard: list[str], lines: list[tuple[int, list[str], float, floa
     return shares
 
 
-def _split_heard(text: str, lines: list[tuple[int, list[str], float, float]]) -> dict[int, str]:
+def _split_heard(text: str, lines: list[tuple[int, list[str], float, list[bool]]]) -> dict[int, str]:
     """Split the text of one recognized segment between the lines it overlaps."""
     text = unicodedata.normalize("NFC", text)
     spans = _word_spans(text)
@@ -231,7 +244,7 @@ def _heard_by_line(dub_segments: list[dict], recognized: list[dict]) -> list[lis
         r0, r1 = float(r.get("start", 0.0)), float(r.get("end", 0.0))
         shared = {i: over for i, (s0, s1) in enumerate(spans) if (over := _overlap(s0, s1, r0, r1)) > 0}
         lines = [
-            (i, words[i], shared[i], shared[i] / (spans[i][1] - spans[i][0]))
+            (i, words[i], shared[i], _expected(len(words[i]), spans[i], (r0, r1)))
             for i in sorted(shared, key=lambda i: (spans[i], i))
             if words[i]
         ]
