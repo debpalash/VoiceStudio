@@ -144,11 +144,13 @@ def _parse_chapter_body(
         # Every voice run starts neutral: one character's mood never leaks into
         # the next, and a chapter (its own body) starts neutral too.
         emotion: Optional[str] = None
+        # SSML-lite tags stay open across a pause, as in Generate.
+        open_tags: list[str] = []
         for span_text, pause_ms in parse_pause_markers(run_text):
             t = span_text.strip()
             if not t and pause_ms == 0:
                 continue  # pure whitespace between markers — nothing to render
-            segments = parse_ssml_lite(t) if t else []
+            segments = parse_ssml_lite(t, open_tags) if t else []
             if _EMOTION_RE.search(t):
                 segments, emotion = _split_emotions(segments, emotion)
             elif emotion:

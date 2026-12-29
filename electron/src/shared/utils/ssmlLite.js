@@ -11,11 +11,13 @@
  * compiles the same `[slow]/[fast]/[emphasis]/[spell]` markup the Audiobook
  * backend parser honours. Pure; no deps.
  *
- *   parseSsmlLite(text) -> [{ text, speed, spell, emphasis }, …]
+ *   parseSsmlLite(text, stack?) -> [{ text, speed, spell, emphasis }, …]
  *
  * Plain text → one segment {speed:null, spell:false, emphasis:false}. Tags nest
  * (innermost wins per property); an unclosed tag runs to end-of-line; a stray
- * close is ignored; adjacent identical-prosody segments merge.
+ * close is ignored; adjacent identical-prosody segments merge. `stack` holds the
+ * tags already open before `text` and is updated in place, so a caller that
+ * splits a line at a pause keeps its tags open across the split.
  */
 export const SLOW_SPEED = 0.85;
 export const FAST_SPEED = 1.15;
@@ -44,12 +46,11 @@ function resolve(stack) {
   return { speed, spell, emphasis };
 }
 
-export function parseSsmlLite(text) {
+export function parseSsmlLite(text, stack = []) {
   if (!text) return [];
-  if (!text.includes('[')) return [{ text, speed: null, spell: false, emphasis: false }];
+  if (!text.includes('[')) return [{ text, ...resolve(stack) }];
 
   const segments = [];
-  const stack = [];
   let last = 0;
 
   const emit = (chunk) => {

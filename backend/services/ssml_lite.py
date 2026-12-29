@@ -22,7 +22,8 @@ Semantics (kept deliberately small and predictable):
   * Tags nest; the **innermost** tag wins for any property it sets. ``speed``
     from an inner ``[fast]`` overrides an outer ``[slow]``; ``[spell]`` inside
     ``[slow]`` keeps the slow speed *and* turns spelling on.
-  * An **unclosed** tag applies to the end of the line.
+  * An **unclosed** tag applies to the end of the line, or carries into the next
+    call when the caller passes the same ``stack`` (text split at a pause).
   * A stray close tag with no matching open is ignored (treated as literal
     nothing — the markers are always stripped from the emitted ``text``).
   * Adjacent segments that share identical (speed, spell, emphasis) are merged
@@ -85,19 +86,23 @@ def _resolve(stack: list[str]) -> dict:
     return {"speed": speed, "spell": spell, "emphasis": emphasis}
 
 
-def parse_ssml_lite(text: str) -> list[dict]:
+def parse_ssml_lite(text: str, stack: Optional[list[str]] = None) -> list[dict]:
     """Split one line of SSML-LITE markup into ordered prosody segments.
+
+    ``stack`` holds the tags already open before ``text`` and is updated in
+    place, so a caller that splits a line keeps its tags open across the split.
 
     See the module docstring for the full contract. Always returns at least one
     segment for non-empty input; returns ``[]`` for ``None``/empty input.
     """
     if not text:
         return []
+    if stack is None:
+        stack = []
     if "[" not in text:
-        return [{"text": text, "speed": None, "spell": False, "emphasis": False}]
+        return [{"text": text, **_resolve(stack)}]
 
     segments: list[dict] = []
-    stack: list[str] = []
     last = 0
 
     def emit(chunk: str) -> None:
@@ -130,7 +135,7 @@ def parse_ssml_lite(text: str) -> list[dict]:
                     del stack[i]
                     break
         else:
-            stack.append(name)  # unclosed opens stay on the stack to EOL
+            stack.append(name)  # unclosed opens stay on the stack
 
     emit(text[last:])
 
