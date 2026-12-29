@@ -41,6 +41,19 @@ it('offers faster settings once a take has rendered on the processor for two min
   expect(view.container).toBeEmptyDOMElement();
 });
 
+it('gives a retried take its own two minutes', () => {
+  const view = render(<SlowTakeNote take={take} stage="generating" onRestart={vi.fn()} />);
+  wait(SLOW_TAKE_NOTE_MS);
+  expect(screen.getByRole('status')).toBeInTheDocument();
+  view.rerender(
+    <SlowTakeNote take={{ ...take, id: 'b' }} stage="generating" onRestart={vi.fn()} />,
+  );
+  view.rerender(<SlowTakeNote take={take} stage="generating" onRestart={vi.fn()} />);
+  expect(view.container).toBeEmptyDOMElement();
+  wait(SLOW_TAKE_NOTE_MS);
+  expect(screen.getByRole('status')).toBeInTheDocument();
+});
+
 it.each([
   ['on a GPU', { ...take, device: 'cuda' }],
   ['when the device is unknown', { ...take, device: undefined }],

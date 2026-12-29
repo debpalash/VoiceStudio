@@ -12,6 +12,8 @@ import { apiJson } from '@/lib/api/client';
 import { ASR_DISABLED } from '@/lib/speech-to-text';
 import { announceModelLicenceRequired } from '@/features/settings/model-license-contract';
 import { backendWebSocketUrl } from '@/lib/api/websocket';
+import { getBackendStatusSnapshot } from '@/hooks/use-backend-status';
+import { isBackendReachable } from '@shared/utils/backendStage';
 import { beginAppActivity } from '@/lib/app-activity';
 import { getAecEnabled } from '@/lib/store/dictation-settings';
 
@@ -246,6 +248,12 @@ export class LiveDictation {
       this.fail('connection');
   }
 
+  /** The view closes. When a lost engine closed it, the socket may not have said so yet. */
+  leave(): void {
+    if (!isBackendReachable(getBackendStatusSnapshot().stage)) this.disconnected();
+    this.cancel();
+  }
+
   cancel(): void {
     this.generation++;
     this.release();
@@ -325,7 +333,7 @@ export class LiveDictation {
       try {
         this.onCutOff(cutOff);
       } catch {
-        /* The words stay on screen. */
+        issue = 'storage'; // The words stay on screen, to copy.
       }
     this.release();
     this.publish({

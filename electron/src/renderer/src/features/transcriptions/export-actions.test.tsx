@@ -42,6 +42,7 @@ vi.mock('./live-dictation', () => ({
     subscribe = () => () => {};
     getSnapshot = () => mocks.live ?? mocks.idle;
     cancel = vi.fn();
+    leave = vi.fn();
     enabled = vi.fn();
   },
 }));

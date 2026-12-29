@@ -108,7 +108,7 @@ export function TranscriptionsPage() {
   const live = useMemo(() => new LiveDictation(), []);
   const liveState = useSyncExternalStore(live.subscribe, live.getSnapshot);
   const liveBusy = ['starting', 'recording', 'transcribing'].includes(liveState.stage);
-  useEffect(() => () => live.cancel(), [live]);
+  useEffect(() => () => live.leave(), [live]);
   const [entries, setEntries] = useState(loadTranscriptions);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);

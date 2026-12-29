@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ api: vi.fn(), capture: vi.fn(), bridge: null as any }));
+const mocks = vi.hoisted(() => ({
+  api: vi.fn(),
+  capture: vi.fn(),
+  bridge: null as any,
+  stage: 'ready',
+}));
 vi.mock('@/lib/api/client', () => ({ apiJson: mocks.api }));
 vi.mock('@/hooks/use-backend-status', () => ({
-  getBackendStatusSnapshot: () => ({ baseUrl: 'http://127.0.0.1:3900' }),
+  getBackendStatusSnapshot: () => ({ baseUrl: 'http://127.0.0.1:3900', stage: mocks.stage }),
 }));
 vi.mock('@/components/bridge', () => ({ getBridge: () => mocks.bridge }));
 vi.mock('@shared/utils/aec/micCapture', () => ({
@@ -48,6 +53,7 @@ let stopGraph: ReturnType<typeof vi.fn>;
 let microphone: ReturnType<typeof vi.fn>;
 let emit: (samples: Float32Array) => void;
 beforeEach(() => {
+  mocks.stage = 'ready';
   mocks.bridge = null;
   Socket.instances = [];
   vi.stubGlobal('WebSocket', Socket);
@@ -321,6 +327,28 @@ describe('a take that is cut off', () => {
     live.disconnected();
     live.cancel();
     expect(cutOff.mock.calls).toEqual([['Half a thought']]);
+  });
+
+  it('keeps them when a lost engine closes the page, but not when the user leaves it', async () => {
+    const left = await speak();
+    live.leave();
+    expect(left.cutOff).not.toHaveBeenCalled();
+    Socket.instances = [];
+    const lost = await speak();
+    mocks.stage = 'restarting';
+    live.leave();
+    expect(lost.cutOff.mock.calls).toEqual([['Half a thought']]);
+    expect(live.getSnapshot().stage).toBe('idle');
+  });
+
+  it('keeps the words on screen and says so when they cannot be saved', async () => {
+    const { socket, cutOff } = await speak();
+    cutOff.mockImplementation(() => {
+      throw new Error('storage is full');
+    });
+    socket.close();
+    expect(live.getSnapshot()).toMatchObject({ stage: 'error', issue: 'storage' });
+    expect(live.getSnapshot().text).toContain('Half a thought');
   });
 
   it('hands over nothing after a cancel or a finished take', async () => {

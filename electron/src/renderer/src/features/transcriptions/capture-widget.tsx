@@ -99,9 +99,11 @@ export function CaptureWidget() {
     void api.ready().catch(() => setDelivery('failed'));
     return () => {
       unsubscribe();
+      live.disconnected();
+      // Words that could not be saved stay open to copy until the user closes them.
+      if (live.getSnapshot().issue === 'storage') return;
       const id = session.current;
       session.current = null;
-      live.disconnected();
       live.cancel();
       if (id !== null) void api.cancel(id).catch(() => {});
       if (finishTimer.current) clearTimeout(finishTimer.current);

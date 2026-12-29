@@ -56,7 +56,12 @@ const capture = vi.hoisted(() => ({
 const dictation = vi.hoisted(() => {
   // `useSyncExternalStore` compares snapshots with Object.is, so this must be
   // one stable object — a fresh literal per call loops React forever.
-  const snapshot = { stage: 'recording', text: '', paused: false };
+  const snapshot = {
+    stage: 'recording',
+    text: '',
+    paused: false,
+    issue: undefined as string | undefined,
+  };
   return {
     snapshot,
     cancel: vi.fn(),
@@ -99,6 +104,7 @@ beforeEach(() => {
   backendStore.reset();
   dictation.snapshot.stage = 'recording';
   dictation.snapshot.text = '';
+  dictation.snapshot.issue = undefined;
   for (const target of [capture, dictation]) {
     for (const value of Object.values(target)) {
       if (typeof value === 'function' && 'mockClear' in value) value.mockClear();
@@ -124,6 +130,16 @@ it('saves the unfinished words before a lost engine closes the recorder', async 
   expect(dictation.disconnected.mock.invocationCallOrder[0]).toBeLessThan(
     dictation.cancel.mock.invocationCallOrder[0]!,
   );
+});
+
+it('keeps words that could not be saved open to copy', async () => {
+  render(<CaptureWidget />);
+  await mountAndStartSession();
+  dictation.snapshot.issue = 'storage';
+  await act(async () => backendStore.set('error'));
+  expect(dictation.disconnected).toHaveBeenCalledTimes(1);
+  expect(dictation.cancel).not.toHaveBeenCalled();
+  expect(capture.cancel).not.toHaveBeenCalled();
 });
 
 // #2430 — a busy backend is a live backend, so dictation may start during the

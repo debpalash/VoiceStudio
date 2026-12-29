@@ -31,7 +31,11 @@ export function SlowTakeNote({
   useEffect(() => {
     if (!watched) return;
     const timer = setTimeout(() => setDueFor(watched), SLOW_TAKE_NOTE_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      // A failed take can be retried under the same id; it gets its own two minutes.
+      setDueFor(null);
+    };
   }, [watched]);
 
   if (!take || !watched || dueFor !== watched || offer.muted.includes(take.engineId)) return null;
