@@ -49,3 +49,18 @@ describe('a Windows home folder with doubled backslashes, as Python and JSON pri
 it.each(homePaths)('hides the home folder name like the engine does: $text', (line) => {
   expect(scrubText(line.text)).toBe(line.scrubbed);
 });
+
+it("hides this computer's home folder whole, whatever follows it", () => {
+  vi.stubEnv('HOME', '/home/Jane Doe');
+  try {
+    expect(scrubText('/home/Jane Doe: Permission denied')).toBe('~: Permission denied');
+    expect(scrubText('moved to /home/Jane Doe.')).toBe('moved to ~.');
+    expect(scrubText('(/home/Jane Doe)')).toBe('(~)');
+    vi.stubEnv('HOME', '/srv/jané');
+    expect(scrubText('/srv/jané/x, /srv/janéa/x, /srv/jané.old/x')).toBe(
+      '~/x, /srv/janéa/x, /srv/jané.old/x',
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
