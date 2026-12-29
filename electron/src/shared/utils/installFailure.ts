@@ -247,8 +247,11 @@ export function dataStorageMessage(
   if (!reason) return undefined;
   // A file elsewhere, such as in the engine's own folder, has another fix.
   const path = REFUSED_PATH.exec(reason)?.[2];
+  const within = (inner: string, outer: string) =>
+    `${comparablePath(inner)}/`.startsWith(`${comparablePath(outer)}/`);
+  // A missing parent, such as an unplugged drive, is refused before the folder itself.
   const inDataDir = path
-    ? dataDirs.some((dir) => `${comparablePath(path)}/`.startsWith(`${comparablePath(dir)}/`))
+    ? dataDirs.some((dir) => within(path, dir) || within(dir, path))
     : undefined;
   let problem: DataStorageProblem | undefined;
   if (DISK_IS_FULL.test(reason)) problem = inDataDir === false ? 'other_disk_full' : 'disk_full';

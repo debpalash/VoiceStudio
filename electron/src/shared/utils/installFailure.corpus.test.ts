@@ -265,6 +265,14 @@ describe('a data folder the engine cannot use', () => {
       'RUNTIME_FOLDER_DENIED',
     ],
     [
+      'a parent folder that cannot be created',
+      [
+        "[exit-forensics] uncaught exception ends the main thread: PermissionError: [Errno 13] Permission denied: '~/Library'",
+      ],
+      'folder_denied',
+      'RUNTIME_FOLDER_DENIED',
+    ],
+    [
       'a read-only database',
       ["FATAL: backend startup failed during 'db_migrate': attempt to write a readonly database"],
       'folder_denied',

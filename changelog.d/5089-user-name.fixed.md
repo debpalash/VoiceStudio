@@ -1,1 +1,1 @@
-Bug reports and copied diagnostics no longer show a Windows user name in paths printed with doubled backslashes (#5089)
+Bug reports, copied diagnostics and logs hide the whole user name in folder paths, also with doubled backslashes, a space or an apostrophe, and in WSL and network paths (#5089)
