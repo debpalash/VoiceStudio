@@ -82,6 +82,8 @@ _CLASS_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         "not enough memory to continue the execution of the program",
         "[winerror 8]",
     )),
+    # Before the sign-in rules: a gated model's download can fill the disk too.
+    ("DISK_FULL", ()),  # core.failure.is_disk_full_error, the same test the advice uses
     ("PYANNOTE_LICENSE_REQUIRED", (
         "pyannote",  # only meaningful combined with an auth marker — see classify()
     )),
@@ -93,7 +95,6 @@ _CLASS_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         "invalid user token",
         "huggingface_hub.errors",
     )),
-    ("DISK_FULL", ()),  # core.failure.is_disk_full_error, the same test the advice uses
     ("FFMPEG_MISSING", (
         "ffmpeg not found",
         "ffmpeg is not installed",

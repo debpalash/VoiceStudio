@@ -54,6 +54,13 @@ def test_every_disk_full_spelling_classifies(failure, reason):
     assert journal.classify_exception(error) == "DISK_FULL"
 
 
+def test_a_full_disk_while_a_gated_model_downloads_is_not_a_licence_problem():
+    journal = importlib.import_module("core.error_journal")
+    trace = 'File "huggingface_hub/file_download.py", in http_get, pyannote/segmentation-3.0, token=token'
+    assert journal.classify_exception(ENOSPC, trace) == "DISK_FULL"
+    assert journal.classify_exception(RuntimeError("gated"), trace) == "PYANNOTE_LICENSE_REQUIRED"
+
+
 def test_the_errno_alone_is_enough_through_a_wrapper(failure):
     """A localized or replaced message still carries the errno in the chain."""
     try:
