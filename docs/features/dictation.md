@@ -26,6 +26,11 @@ Whisper Tiny is the recommended default on macOS, Windows, and Linux. It
 auto-detects more than 90 languages. Parakeet TDT v3 remains available for its
 25 supported European languages, but it is not selected automatically.
 
+If the engine stops while you are dictating, the words already shown are kept in
+your transcripts, including the ones you had not finished. They are not typed
+into the other app.
+
+
 The pill reports **Inserted** only after native delivery succeeds. **Copied**
 means automatic insertion was unavailable and the complete final transcript is
 ready for a normal paste. VoiceStudio retries a speech-level empty Sherpa decode

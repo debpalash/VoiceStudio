@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ api: vi.fn(), capture: vi.fn(), bridge: null as any }));
 vi.mock('@/lib/api/client', () => ({ apiJson: mocks.api }));
 vi.mock('@/hooks/use-backend-status', () => ({
@@ -291,5 +291,46 @@ it('keeps the words of a cut-off take after speech to text is turned back on', a
     stage: 'error',
     issue: 'transcription',
     text: 'Half a thought',
+  });
+});
+
+describe('a take that is cut off', () => {
+  const speak = async () => {
+    const saved = vi.fn();
+    const cutOff = vi.fn();
+    await live.start(saved, undefined, cutOff);
+    const socket = Socket.instances[0];
+    socket.frame({ type: 'partial', text: 'First' });
+    socket.frame({ type: 'final', final_kind: 'utterance', text: 'First sentence.' });
+    socket.frame({ type: 'partial', text: ' Half a thought' });
+    return { socket, saved, cutOff };
+  };
+
+  it('hands over only the words that no result has saved', async () => {
+    const { socket, saved, cutOff } = await speak();
+    socket.close();
+    expect(live.getSnapshot()).toMatchObject({ stage: 'error', issue: 'connection' });
+    live.disconnected();
+    live.cancel();
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(cutOff.mock.calls).toEqual([['Half a thought']]);
+  });
+
+  it('does so when the engine is reported gone before the socket closes', async () => {
+    const { cutOff } = await speak();
+    live.disconnected();
+    live.cancel();
+    expect(cutOff.mock.calls).toEqual([['Half a thought']]);
+  });
+
+  it('hands over nothing after a cancel or a finished take', async () => {
+    const first = await speak();
+    live.cancel();
+    expect(first.cutOff).not.toHaveBeenCalled();
+    Socket.instances = [];
+    const second = await speak();
+    second.socket.frame({ type: 'final', final_kind: 'utterance', text: 'Half a thought.' });
+    second.socket.close();
+    expect(second.cutOff).not.toHaveBeenCalled();
   });
 });

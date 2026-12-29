@@ -255,12 +255,14 @@ export function TranscriptionsPage() {
       toast.error(t('clone.download_failed', { message: describeError(cause) }));
     }
   };
-  const startLiveDictation = () =>
-    live.start((entry) => {
+  const startLiveDictation = () => {
+    const save = (entry: Partial<TranscriptEntry>) => {
       const saved = addTranscription(entry);
       setEntries(loadTranscriptions());
       setSelectedId(saved.id);
-    }, recording.selectedInputId || undefined);
+    };
+    return live.start(save, recording.selectedInputId || undefined, (text) => save({ text }));
+  };
   const focused = busy || capturing;
   const welcome = !entries.length && !busy && !capturing && !failed && liveState.stage === 'idle';
   return (

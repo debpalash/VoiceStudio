@@ -61,27 +61,32 @@ export function CaptureWidget() {
         .accept(event.session)
         .then(() => {
           if (session.current !== event.session) return;
-          return live.start((entry) => {
-            addTranscription(entry);
-            const text = entry.refined_text || entry.text || '';
-            const index = sequence++;
-            // Same separator as the summary join: none between CJK pieces.
-            const piece = dictationSeparator(typed, text) + text;
-            typed += piece;
-            output.current = output.current
-              .then(async () => {
-                if (session.current !== event.session) return;
-                const outcome = await api.deliver(event.session, index, piece);
-                if (session.current === event.session && outcome === 'copied')
-                  setDelivery('copied');
-              })
-              .catch(() => {
-                if (session.current === event.session) setDelivery('failed');
-                throw new Error('Output failed');
-              });
-            // A later result or finish observes the error; suppress unhandled rejection now.
-            void output.current.catch(() => {});
-          });
+          return live.start(
+            (entry) => {
+              addTranscription(entry);
+              const text = entry.refined_text || entry.text || '';
+              const index = sequence++;
+              // Same separator as the summary join: none between CJK pieces.
+              const piece = dictationSeparator(typed, text) + text;
+              typed += piece;
+              output.current = output.current
+                .then(async () => {
+                  if (session.current !== event.session) return;
+                  const outcome = await api.deliver(event.session, index, piece);
+                  if (session.current === event.session && outcome === 'copied')
+                    setDelivery('copied');
+                })
+                .catch(() => {
+                  if (session.current === event.session) setDelivery('failed');
+                  throw new Error('Output failed');
+                });
+              // A later result or finish observes the error; suppress unhandled rejection now.
+              void output.current.catch(() => {});
+            },
+            undefined,
+            // Saved, not typed: these words were never finished.
+            (text) => addTranscription({ text }),
+          );
         })
         .then(() => {
           if (stopRequested.current && session.current === event.session)
@@ -96,6 +101,7 @@ export function CaptureWidget() {
       unsubscribe();
       const id = session.current;
       session.current = null;
+      live.disconnected();
       live.cancel();
       if (id !== null) void api.cancel(id).catch(() => {});
       if (finishTimer.current) clearTimeout(finishTimer.current);
