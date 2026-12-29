@@ -11,11 +11,13 @@
  * compiles the same `[slow]/[fast]/[emphasis]/[spell]` markup the Audiobook
  * backend parser honours. Pure; no deps.
  *
- *   parseSsmlLite(text) -> [{ text, speed, spell, emphasis }, …]
+ *   parseSsmlLite(text, openTags?) -> [{ text, speed, spell, emphasis }, …]
  *
  * Plain text → one segment {speed:null, spell:false, emphasis:false}. Tags nest
  * (innermost wins per property); an unclosed tag runs to end-of-line; a stray
- * close is ignored; adjacent identical-prosody segments merge.
+ * close is ignored; adjacent identical-prosody segments merge. `openTags` holds
+ * the tags already open before `text` and is updated in place, so a caller that
+ * splits a line at a pause keeps its tags open across the split.
  */
 export const SLOW_SPEED = 0.85;
 export const FAST_SPEED = 1.15;
@@ -31,30 +33,52 @@ const TAGS = {
 // Fixed-literal alternation, no quantifier overlap → linear-time (ReDoS-safe).
 const TAG_RE = /\[(\/?)(slow|fast|emphasis|spell)\]/gi;
 
-function resolve(stack) {
-  let speed = null;
-  let spell = false;
-  let emphasis = false;
-  for (const name of stack) {
-    const spec = TAGS[name];
-    if (spec.speed !== null) speed = spec.speed;
-    if (spec.spell !== null) spell = !!spec.spell;
-    if (spec.emphasis !== null) emphasis = !!spec.emphasis;
+/**
+ * Mirror of OpenTags: the tags open at one point of a line. Remembers where each
+ * tag was opened, per name, so a step's cost does not grow with unclosed tags.
+ */
+export class OpenTags {
+  constructor() {
+    this.opened = new Map(Object.keys(TAGS).map((name) => [name, []]));
+    this.count = 0;
   }
-  return { speed, spell, emphasis };
+
+  open(name) {
+    this.opened.get(name).push(++this.count);
+  }
+
+  /** Close the nearest matching open tag; an unmatched close is ignored. */
+  close(name) {
+    this.opened.get(name).pop();
+  }
+
+  /** The effective properties: a later (inner) tag overrides what it sets. */
+  props() {
+    let speed = null;
+    let spell = false;
+    let emphasis = false;
+    const stillOpen = [...this.opened].filter(([, at]) => at.length);
+    stillOpen.sort(([, a], [, b]) => a[a.length - 1] - b[b.length - 1]);
+    for (const [name] of stillOpen) {
+      const spec = TAGS[name];
+      if (spec.speed !== null) speed = spec.speed;
+      if (spec.spell !== null) spell = !!spec.spell;
+      if (spec.emphasis !== null) emphasis = !!spec.emphasis;
+    }
+    return { speed, spell, emphasis };
+  }
 }
 
-export function parseSsmlLite(text) {
+export function parseSsmlLite(text, openTags = new OpenTags()) {
   if (!text) return [];
-  if (!text.includes('[')) return [{ text, speed: null, spell: false, emphasis: false }];
+  if (!text.includes('[')) return [{ text, ...openTags.props() }];
 
   const segments = [];
-  const stack = [];
   let last = 0;
 
   const emit = (chunk) => {
     if (!chunk) return;
-    const props = resolve(stack);
+    const props = openTags.props();
     const prev = segments[segments.length - 1];
     if (
       prev &&
@@ -76,14 +100,9 @@ export function parseSsmlLite(text) {
     const isClose = m[1] === '/';
     const name = m[2].toLowerCase();
     if (isClose) {
-      for (let i = stack.length - 1; i >= 0; i--) {
-        if (stack[i] === name) {
-          stack.splice(i, 1);
-          break;
-        }
-      }
+      openTags.close(name);
     } else {
-      stack.push(name);
+      openTags.open(name);
     }
   }
   emit(text.slice(last));
@@ -104,5 +123,6 @@ function splitCharacters(text) {
 
 /** Space out a run for [spell]: "USA" → "U S A". */
 export function spellOut(word) {
-  return splitCharacters((word || '').split(/\s+/).join('')).join(' ');
+  // Per token, so separate jamo or letters never fuse across a space.
+  return (word || '').split(/\s+/).filter(Boolean).flatMap(splitCharacters).join(' ');
 }

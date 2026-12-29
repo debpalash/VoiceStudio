@@ -107,7 +107,9 @@ the engine and may be spoken. The descriptor covers `/generate` and MCP
   `[spell]…[/spell]` (letter by letter) work on the Voice page, `/generate`,
   MCP `generate_speech`, Audiobook and Stories. The speed multiplies the take's
   own speed. Speed changes split the audio into separate engine calls joined
-  with no gap. Tags are never read aloud.
+  with no gap. A tag stays open across a `[pause]` until it is closed; in
+  Audiobook and Stories a `[voice:NAME]` switch or a new chapter also ends it.
+  Tags are never read aloud.
 
 For initials in a sentence, try `La [spell]API[/spell] funciona.` on the
 Voice page. Generate sends `La A P I funciona.` to the engine in one request
