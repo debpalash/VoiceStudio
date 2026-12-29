@@ -410,6 +410,8 @@
     "setup_space": "Vabastage rakenduse kettal vähemalt {{gib}} GB ja proovige uuesti.",
     "repair_failed": "Keskkonna Python automaatne parandamine ei lõppenud. Kontrollige mootori logifaili ja vajutage siis nuppu Retry (Proovi uuesti).",
     "setup_access": "Luba rakenduse andmekausta kirjutamise õigus ja proovi uuesti.",
+    "data_disk_full": "Ketas on täis. Vabasta ruumi kettal, kus on VoiceStudio andmed, ja vajuta {{retry}}.",
+    "database_damaged": "VoiceStudio ei saa lugeda oma andmebaasi ehk sinu häälte ja projektide loendit. Helifailid on salvestatud eraldi. Allpool olev „{{guide}}“ selgitab, kuidas automaatne varukoopia taastada.",
     "setup_install_stuck": "Vana allalaadimine ei peatunud. Taaskäivitage VoiceStudioja proovige uuesti.",
     "setup_unsupported_platform": "Ühenda see app kaug backend allpool. PyTorch Ei ole välja antud. Intel macOS, nii et see Mac ei vaja kohalikku backend paigaldamine.",
     "setup_wrong_architecture": "Sulgege VoiceStudio, asendage see Apple Silicon (arm64) DMG-ga ja avage see uuesti. Te kasutate Rosetta kaudu Intel-ehitust. Ehituste vahetamine võimaldab lokaalset AI hääli või projekte eemaldamata.",

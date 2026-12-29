@@ -410,6 +410,8 @@
     "setup_space": "Magbakante ng hindi bababa sa {{gib}} GB sa drive ng app, pagkatapos ay subukan muli.",
     "repair_failed": "Ang awtomatikong pag-aayos ng Python na kapaligiran ay hindi natapos. Tingnan ang log ng engine at pindutin ang Subukan muli.",
     "setup_access": "Payagan ang access sa pagsulat sa folder ng data ng app, at pagkatapos ay subukang muli.",
+    "data_disk_full": "Puno na ang disk. Magbakante ng espasyo sa drive na may data ng VoiceStudio, saka pindutin ang {{retry}}.",
+    "database_damaged": "Hindi mabasa ng VoiceStudio ang database nito, ang listahan ng iyong mga boses at proyekto. Hiwalay na nakaimbak ang iyong mga audio file. Ipinapaliwanag ng “{{guide}}” sa ibaba kung paano ibalik ang awtomatikong backup.",
     "setup_install_stuck": "Hindi tumitigil ang lumang pag-download. I-restart VoiceStudio, pagkatapos ay subukan muli.",
     "setup_unsupported_platform": "Ikonekta ang app na ito sa isang remote na backend sa ibaba. PyTorch ay hindi inilabas para sa Intel macOS, kaya ito Mac ay hindi nangangailangan ng lokal na pag-install ng backend.",
     "setup_wrong_architecture": "Mag-alis VoiceStudio, palitan ito ng Apple Silicon (arm64) DMG, pagkatapos ay buksan ito muli. Kayo ay tumatakbo ang Intel bumuo sa pamamagitan ng Rosetta; switching bumuo nagpapahintulot sa lokal na AI nang hindi inaalis ang mga boses o mga proyekto.",

@@ -2342,6 +2342,8 @@
     "setup_space": "Uygulamanın sürücüsünde en az {{gib}} GB alan açıp yeniden deneyin.",
     "repair_failed": "Python ortamının otomatik onarımı tamamlanamadı. Motor günlüğünü kontrol edip Yeniden dene’ye basın.",
     "setup_access": "Uygulamanın veri klasörüne yazma izni verip yeniden deneyin.",
+    "data_disk_full": "Disk dolu. VoiceStudio verilerinin bulunduğu sürücüde yer açın, ardından {{retry}} düğmesine basın.",
+    "database_damaged": "VoiceStudio veritabanını, yani seslerinizin ve projelerinizin listesini okuyamıyor. Ses dosyalarınız ayrı olarak saklanır. Aşağıdaki “{{guide}}” otomatik yedeğin nasıl geri yükleneceğini açıklar.",
     "setup_install_stuck": "Önceki indirme durdurulamadı. VoiceStudio’yu yeniden başlatıp tekrar deneyin.",
     "setup_unsupported_platform": "Aşağıdaki panelden uygulamayı uzak bir arka uca bağlayın. PyTorch Intel macOS için yayımlanmadığından bu Mac'te yerel arka uç kurulumu gerekmez.",
     "setup_wrong_architecture": "VoiceStudio'yu kapatın, Apple Silicon (arm64) DMG'siyle değiştirin ve yeniden açın. Şu anda Intel sürümü Rosetta üzerinden çalışıyor; sürümü değiştirmek sesleri ve projeleri silmeden yerel yapay zekâyı etkinleştirir.",

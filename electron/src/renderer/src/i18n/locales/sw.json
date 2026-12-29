@@ -410,6 +410,8 @@
     "setup_space": "Acha wazi angalau {{gib}} GB kwenye diski ya programu, kisha ujaribu tena.",
     "repair_failed": "Moja kwa moja ukarabati wa Python mazingira hakumaliza. Angalia gari log, kisha bonyeza Retry.",
     "setup_access": "kuruhusu kuandika ufikiaji wa folder data programu, kisha jaribu tena.",
+    "data_disk_full": "Diski imejaa. Futa vitu ili kupata nafasi kwenye diski yenye data ya VoiceStudio, kisha bonyeza {{retry}}.",
+    "database_damaged": "VoiceStudio haiwezi kusoma hifadhidata yake, yaani orodha ya sauti na miradi yako. Faili zako za sauti zimehifadhiwa kando. “{{guide}}” hapa chini inaeleza jinsi ya kurejesha nakala rudufu ya kiotomatiki.",
     "setup_install_stuck": "kupakua zamani haitaacha. Restart VoiceStudio, kisha jaribu tena.",
     "setup_unsupported_platform": "Kuunganisha programu hii kwa mbali backend chini. PyTorch si kutolewa kwa ajili ya Intel macOS, hivyo hii Mac haja ya ufungaji backend hakuna mitaa.",
     "setup_wrong_architecture": "Kuondoka VoiceStudio, badala yake na Apple Silicon (arm64) DMG, kisha kufungua tena. Wewe ni mbio Intel kujenga kupitia Rosetta; kubadilisha kujenga inaruhusu mitaa AI bila kuondoa sauti au miradi.",

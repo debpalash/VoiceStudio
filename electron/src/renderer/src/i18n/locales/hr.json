@@ -414,6 +414,8 @@
     "setup_space": "Oslobodite najmanje {{gib}} GB na pogonu aplikacije, a zatim pokušajte ponovno.",
     "repair_failed": "Automatsko popravljanje Python okruženja nije završeno. Provjerite dnevnik motora, a zatim pritisnite Ponovno pokušajte.",
     "setup_access": "Dopustite pristup zapisivanju u podatkovnu mapu aplikacije, a zatim pokušajte ponovno.",
+    "data_disk_full": "Disk je pun. Oslobodite prostor na pogonu s podacima aplikacije VoiceStudio i pritisnite {{retry}}.",
+    "database_damaged": "VoiceStudio ne može pročitati svoju bazu podataka, popis vaših glasova i projekata. Zvučne datoteke pohranjene su zasebno. „{{guide}}” u nastavku objašnjava kako vratiti automatsku sigurnosnu kopiju.",
     "setup_install_stuck": "Staro preuzimanje nije prestalo. Ponovno pokrenite VoiceStudio, a zatim pokušajte ponovno.",
     "setup_unsupported_platform": "PyTorch nije objavljen za Intel macOS, tako da ovaj Mac ne treba lokalnu instalaciju pozadinskog softvera.",
     "setup_wrong_architecture": "Zatvorite VoiceStudio, zamijenite ga s Apple Silicon (arm64) DMG, zatim ga ponovno otvorite. Pokrenuli ste Intel build kroz Rosettu; prebacivanje buildova omogućuje lokalno AI bez uklanjanja glasova ili projekata.",
