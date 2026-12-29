@@ -192,6 +192,10 @@ def _follows_a_word(parts: list[str], end: int) -> bool:
     return False
 
 
+# Ruby markup repeats its base text: the reading, and brackets for old browsers.
+_RUBY_READINGS = {"rt", "rp", "rtc"}
+
+
 class _TextExtractor(HTMLParser):
     """Extract a chapter heading, visible prose, and EPUB semantic types."""
 
@@ -222,6 +226,7 @@ class _TextExtractor(HTMLParser):
         self._pagebreak_depth = 0
         self._note_depth = 0
         self._sup_depth = 0
+        self._reading_depth = 0
         self.has_notes = False
         self.has_note_list = False
         self.note_count = 0
@@ -287,8 +292,27 @@ class _TextExtractor(HTMLParser):
         else:
             self._pending_page_gap = True
 
+    def _end_unclosed_readings(self, tag: str) -> None:
+        """Close ruby readings whose optional end tag was left out before ``tag``."""
+        if tag in {"rt", "rp"}:
+            ended = {"rt", "rp"}
+        elif tag in {"rb", "rtc"} or (tag in self._BREAK and tag != "br"):
+            ended = _RUBY_READINGS  # a block can't be part of a reading: keep its text
+        else:
+            return
+        unclosed: list[str] = []
+        for frame in reversed(self._elements):
+            if frame[0] == "ruby" and tag not in self._BREAK:
+                break  # readings around a nested ruby stay open
+            if frame[0] in ended:
+                unclosed.append(frame[0])
+        for name in unclosed:
+            self.handle_endtag(name)
+
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
+        if self._reading_depth:
+            self._end_unclosed_readings(tag)
         namespaces = dict(self._elements[-1][1] if self._elements else {"epub": self._EPUB_NS})
         for name, value in attrs:
             if name.startswith("xmlns:"):
@@ -317,6 +341,7 @@ class _TextExtractor(HTMLParser):
                 self._sup_depth += 1
                 for ref in self._note_refs[-1:]:
                     ref.raised = True
+            self._reading_depth += tag in _RUBY_READINGS
             self._open_note_ref(tag, attrs, types)
         if is_hidden:
             self._skip_depth += 1
@@ -342,7 +367,7 @@ class _TextExtractor(HTMLParser):
             self._title_parts = []
         if tag in self._HEADINGS and not self.has_prose:
             self._headings.append("\n")
-        if tag in self._BREAK and not is_pagebreak and not self._skip_depth and not self._pagebreak_depth and not was_in_note:
+        if tag in self._BREAK and not is_pagebreak and not self._skip_depth and not self._pagebreak_depth and not was_in_note and not self._reading_depth:
             if not (self._in_title and tag == self._title_tag):
                 self._separator(tag)
 
@@ -362,6 +387,7 @@ class _TextExtractor(HTMLParser):
             # Its parent ended first. Inside another note that changes nothing.
             self._broken_notes.update(frame[4] for frame in removed if frame[4])
         self._sup_depth -= sum(frame[0] == "sup" for frame in removed)
+        self._reading_depth -= sum(frame[0] in _RUBY_READINGS for frame in removed)
         self._close_note_refs()
 
         if self._in_title and tag == self._title_tag:
@@ -382,7 +408,7 @@ class _TextExtractor(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._pagebreak_depth or self._note_depth or any(frame[0] in {"script", "style"} for frame in self._elements):
             return
-        if self._skip_depth and not self._in_title:
+        if self._reading_depth or (self._skip_depth and not self._in_title):
             return
         if self._pending_page_gap:
             destination = self._title_parts if self._in_title else self._parts
@@ -555,6 +581,23 @@ def _landmarks_start(navs, nav_dir: str, type_attribute: str, local_name) -> Opt
     return None
 
 
+def _label_text(label: ET.Element) -> str:
+    """Text of a navigation label, without ruby readings."""
+    parts: list[str] = []
+    pending: list[ET.Element | str] = [label]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, str):
+            parts.append(node)
+            continue
+        for child in reversed(node):
+            pending.append(child.tail or "")
+            if child.tag.rsplit("}", 1)[-1] not in _RUBY_READINGS:
+                pending.append(child)
+        pending.append(node.text or "")
+    return "".join(parts)
+
+
 def _toc_titles(
     zf: zipfile.ZipFile, base: str, nav_hrefs: list[str], names: set[str], budget: _ReadBudget
 ) -> tuple[dict[str, str], Optional[str]]:
@@ -605,7 +648,7 @@ def _toc_titles(
             for scope in scopes:
                 for anchor in scope.iter():
                     if local_name(anchor) == "a" and anchor.get("href"):
-                        pairs.append((anchor.get("href"), "".join(anchor.itertext())))
+                        pairs.append((anchor.get("href"), _label_text(anchor)))
             if body_start is None:
                 body_start = _landmarks_start(navs, nav_dir, type_attribute, local_name)
         for src, label in pairs:
