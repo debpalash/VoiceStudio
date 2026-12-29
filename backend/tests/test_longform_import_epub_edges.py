@@ -151,3 +151,98 @@ def test_corrupt_deflate_stream_is_reported_as_unreadable():
     with zipfile.ZipFile(io.BytesIO(raw)) as book:
         with pytest.raises(ValueError, match="chapter.xhtml.*unreadable"):
             li._read_member(book, "chapter.xhtml", li._ReadBudget(10_000, 10_000))
+
+
+def _body(markup: str) -> str:
+    return li._html_to_title_body(f"<body>{markup}</body>")[1]
+
+
+@pytest.mark.parametrize("ref", [
+    '<a epub:type="noteref" href="#n1">1</a>',
+    '<sup><a epub:type="noteref" href="notes.xhtml#n1">12</a></sup>',
+    '<a role="doc-noteref" href="#n1">*</a>',
+    '<sup epub:type="noteref"><a href="#n1">iv</a></sup>',
+    # EPUB 2 has no note semantics, only a raised or bracketed link.
+    '<a href="notes.html#n1"><sup>1</sup></a>',
+    '<sup><a href="#n1">[1]</a></sup>',
+    '<a href="#n1" class="fnanchor">[1]</a>',
+])
+def test_note_reference_marks_are_not_narrated(ref):
+    assert _body(f"<p>He left{ref}. She stayed.</p>") == "He left. She stayed."
+
+
+@pytest.mark.parametrize("markup, spoken", [
+    ('<p>the <a epub:type="noteref" href="#n">Treaty of Ghent</a> ended</p>', "the Treaty of Ghent ended"),
+    ('<p>see chapter <a href="ch4.xhtml#top">4</a> again</p>', "see chapter 4 again"),
+    ('<p>on <a href="#s">10<sup>th</sup> Street</a> today</p>', "on 10th Street today"),
+    ('<p>an area of 5 m<sup>2</sup> only</p>', "an area of 5 m2 only"),
+    ('<p>see <a href="https://example.org/#a"><sup>2</sup></a> online</p>', "see 2 online"),
+    ('<p>see <a href="//example.org/#a"><sup>2</sup></a> online</p>', "see 2 online"),
+    ('<p><a href="#v3"><sup>3</sup></a> And it was so.</p>', "3 And it was so."),
+])
+def test_other_links_and_superscripts_are_still_narrated(markup, spoken):
+    assert _body(markup) == spoken
+
+
+def test_note_mark_on_a_heading_stays_out_of_the_chapter_title():
+    title, body = li._html_to_title_body(
+        '<body><h1>The Voyage<a href="#n1"><sup>1</sup></a></h1><p>We sailed.</p></body>')
+    assert (title, body) == ("The Voyage", "We sailed.")
+
+
+@pytest.mark.parametrize("notes", [
+    '<aside epub:type="footnote" id="n1"><h2>Note</h2><p>1 See Smith.</p></aside>',
+    '<section role="doc-endnotes"><h2>Notes</h2><ol><li>See Smith.</li></ol></section>',
+])
+def test_marked_notes_are_left_out_and_prose_continues(notes):
+    title, body = li._html_to_title_body(f"<body><p>Before.</p>{notes}<p>After.</p></body>")
+    assert title == ""
+    assert body.split() == ["Before.", "After."]
+
+
+@pytest.mark.parametrize("markup", [
+    '<p>Intro.</p><aside epub:type="footnote"><p>1 See Smith.</p><p>Later prose.</p>',
+    '<p>Intro.</p><section><aside epub:type="footnote"><p>1 See Smith.</p></section><p>Later prose.</p>',
+])
+def test_a_note_that_never_ends_does_not_swallow_the_chapter(markup):
+    # Where it ends is unknown, so it is read like before instead.
+    assert _body(markup).split("\n\n") == ["Intro.", "1 See Smith.", "Later prose."]
+
+
+def test_only_the_note_that_never_ends_is_read():
+    closed = '<aside epub:type="footnote"><p>1 Closed.</p></aside>'
+    markup = f'<p>Intro.</p>{closed}<aside epub:type="footnote"><p>2 Open.</p><p>Later.</p>{closed}<p>End.</p>'
+    assert _body(markup).split("\n\n") == ["Intro.", "2 Open.", "Later.", "End."]
+
+
+def test_an_unclosed_note_inside_an_unclosed_note_keeps_the_text():
+    inner = '<div><p epub:type="footnote">1 Inner.<p>Later prose.</div>'
+    assert _body(f'<aside epub:type="footnote">{inner}<p>End.</p>').split() == [
+        "1", "Inner.", "Later", "prose.", "End."]
+
+
+def test_a_number_that_opens_a_line_of_the_title_stays():
+    markup = '<h1>The Voyage<br/><a href="#n"><sup>3</sup></a> And it was so</h1><p>Text.</p>'
+    assert li._html_extract(f"<html><body>{markup}</body></html>")[1] == "The Voyage 3 And it was so"
+
+
+def test_unclosed_items_inside_a_note_list_are_still_skipped():
+    notes = '<section role="doc-endnotes"><ol><li epub:type="endnote">A.<li epub:type="endnote">B.</ol></section>'
+    assert _body(f"<p>Before.</p>{notes}<p>After.</p>").split() == ["Before.", "After."]
+
+
+def test_a_mark_only_looks_back_a_short_way():
+    """Each mark used to scan the whole paragraph before it again."""
+    class Part(str):
+        read = 0
+
+        def __getitem__(self, key):
+            piece = super().__getitem__(key)
+            Part.read += len(piece)
+            return piece
+
+    assert li._follows_a_word([Part("word " * 100_000), "1"], 1)
+    assert 0 < Part.read <= 1000
+    assert not li._follows_a_word(["word\n", " ", "1"], 2)
+    assert not li._follows_a_word([], 0)
+    assert not li._follows_a_word(["Earlier.", "\n" + " " * 201, "3"], 2)
