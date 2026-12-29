@@ -217,26 +217,27 @@ def _scrub_url_queries(text: str) -> str:
 # `/home/bob: Permission denied` keeps its words and redacts `/home/bob`. Only
 # spaces, tabs and non-breaking spaces join words: a line break always ends the
 # name. An apostrophe followed by more name stays inside it (`O'Brien`).
-_WORD = r"[^\\/\s\"':]+(?:'[^\\/\s\"':]+)*"  # an apostrophe inside a word: O'Brien
+_WORD = r"[^\\/\s\"':]+(?:'(?![,;)\]}>])[^\\/\s\"':]+)*"  # O'Brien, not `'/home/jane','next'`
 _HOME_NAME = rf"(?:{_WORD}(?:[ \t\u00a0\u2007\u202f]{_WORD})*(?=[\\/\"'])|{_WORD})"
 
+# Mirrored in electron/src/shared/utils/scrub.js; tests/fixtures/home_paths.json
+# holds the shapes both must hide.
 _HOME_PATTERNS = (
-    # repr() and JSON escape the separators, so an OSError or a log line can carry
-    # `C:\\Users\\<name>`. Those doubled forms must be matched before the single
-    # one, which does not match them anyway: the extra backslash breaks its shape.
-    re.compile(r"[A-Za-z]:\\\\Users\\\\" + _HOME_NAME, re.IGNORECASE),  # repr-escaped
-    # Windows-with-forward-slashes must run BEFORE the bare macOS shape, or
-    # `/Users/<name>` inside `C:/Users/<name>` gets eaten first, leaving `C:~`.
-    re.compile(r"[A-Za-z]:/Users/" + _HOME_NAME, re.IGNORECASE),   # Windows, forward slashes
-    re.compile(r"/Users/" + _HOME_NAME, re.IGNORECASE),           # macOS
-    re.compile(r"/home/" + _HOME_NAME, re.IGNORECASE),            # Linux
-    re.compile(r"[A-Za-z]:\\Users\\" + _HOME_NAME, re.IGNORECASE),  # Windows, backslashes
+    # Windows, before the shapes below or `C:/Users/<name>` would leave `C:~`.
+    # repr() and JSON print each backslash doubled (an OSError, a log line), and
+    # quoting that text doubles it again.
+    re.compile(r"[A-Za-z]:(?:\\+|/)Users(?:\\+|/)" + _HOME_NAME, re.IGNORECASE),
+    re.compile(r"/Users/" + _HOME_NAME, re.IGNORECASE),  # macOS
+    re.compile(r"/home/" + _HOME_NAME, re.IGNORECASE),  # Linux
+    # `\\server\Users\<name>` and `\\wsl$\Ubuntu\home\<name>`
+    re.compile(r"\\(?:Users|home)\\+" + _HOME_NAME, re.IGNORECASE),
 )
 
-# Lookahead that ends this machine's home path: the next character must not
-# continue the directory name. A dot only continues it when a name character
-# follows (`/Users/john.doe`); a trailing dot is sentence punctuation.
-_HOME_NAME_ENDS = r"(?![\w\-]|\.[\w\-])"
+# Lookahead that ends this machine's home path. A colon, separator, quote or
+# space ends the name; other punctuation only when the text stops there too
+# (`.../alice).`), so `/Users/john.doe` and `/Users/john+doe` are left whole for
+# the patterns above instead of becoming `~+doe`. Mirrored in scrub.js.
+_HOME_NAME_ENDS = r"(?=:|[,;.)\]}>!?]*(?:$|[\\/\s\"':]))"
 
 # Values shorter than this are too entropy-poor to be real secrets and too
 # likely to shred unrelated text (e.g. PASSWORD_MIN_LENGTH=8 would otherwise

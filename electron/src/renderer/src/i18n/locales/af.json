@@ -410,6 +410,8 @@
     "setup_space": "Maak ten minste {{gib}} GB op die app se skyf vry, en probeer dan weer.",
     "repair_failed": "Outomatiese herstel van die Python omgewing het nie voltooi nie. Bekyk die masjien log, dan druk Herprobeer.",
     "setup_access": "Laat skryftoegang tot die program se datagids toe en probeer dan weer.",
+    "data_disk_full": "Die skyf is vol. Maak plek op die skyf met VoiceStudio se data en druk dan {{retry}}.",
+    "database_damaged": "VoiceStudio kan nie sy databasis lees nie. Dit is die lys van jou stemme en projekte. Jou oudiolêers word apart gestoor. “{{guide}}” hieronder verduidelik hoe om die outomatiese rugsteun te herstel.",
     "setup_install_stuck": "Die ou aflaai sou nie stop nie. Herbegin VoiceStudio, en probeer dan weer.",
     "setup_unsupported_platform": "Koppel hierdie program aan 'n afgeleë agterkant hieronder. PyTorch is nie vrygestel vir Intel macOS, dus benodig hierdie Mac geen plaaslike agterkant installasie nie.",
     "setup_wrong_architecture": "Verlaat VoiceStudio, vervang dit met die Apple Silicon (arm64) DMG, dan open dit weer. Jy loop die Intel bou deur Rosetta; wisselbou aktiveer plaaslike AI sonder om stemme of projekte te verwyder.",

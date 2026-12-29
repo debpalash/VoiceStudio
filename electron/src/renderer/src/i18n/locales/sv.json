@@ -2342,6 +2342,8 @@
     "setup_space": "Frigör minst {{gib}} GB på appens disk och försök igen.",
     "repair_failed": "Den automatiska reparationen av Python-miljön blev inte klar. Kontrollera motorloggen och tryck på Försök igen.",
     "setup_access": "Tillåt skrivåtkomst till appens datamapp och försök igen.",
+    "data_disk_full": "Disken är full. Frigör utrymme på enheten med VoiceStudios data och tryck sedan på {{retry}}.",
+    "database_damaged": "VoiceStudio kan inte läsa sin databas, listan över dina röster och projekt. Dina ljudfiler lagras separat. ”{{guide}}” nedan förklarar hur du återställer den automatiska säkerhetskopian.",
     "setup_install_stuck": "Den tidigare nedladdningen gick inte att stoppa. Starta om VoiceStudio och försök igen.",
     "setup_unsupported_platform": "Denna Intel-Mac kan inte köra den lokala AI-backenden eftersom PyTorch saknar macOS-byggen för Intel. Anslut en fjärrbackend nedan; ingen lokal installation behövs.",
     "setup_wrong_architecture": "Det här är Intel-versionen (x64) av VoiceStudio som körs via Rosetta på en Mac med Apple Silicon, så den lokala AI-backenden kan inte installeras. Avsluta appen, installera Apple Silicon-DMG:n (arm64) ovanpå och öppna den igen – dina röster och projekt finns kvar.",

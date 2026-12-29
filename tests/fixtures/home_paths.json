@@ -1,0 +1,94 @@
+[
+  {
+    "text": "C:\\Users\\Jane\\x",
+    "scrubbed": "~\\x"
+  },
+  {
+    "text": "c:\\users\\jane\\x",
+    "scrubbed": "~\\x"
+  },
+  {
+    "text": "'C:\\\\Users\\\\Jane\\\\x'",
+    "scrubbed": "'~\\\\x'"
+  },
+  {
+    "text": "C:\\\\\\\\Users\\\\\\\\Jane\\\\\\\\x",
+    "scrubbed": "~\\\\\\\\x"
+  },
+  {
+    "text": "'C:\\\\Users\\\\Jane Doe'",
+    "scrubbed": "'~'"
+  },
+  {
+    "text": "\"C:\\Users\\Jane Doe\"",
+    "scrubbed": "\"~\""
+  },
+  {
+    "text": "'/Users/Jane Doe'",
+    "scrubbed": "'~'"
+  },
+  {
+    "text": "C:/Users/Jane Doe/x",
+    "scrubbed": "~/x"
+  },
+  {
+    "text": "C:\\Users/Jane/x",
+    "scrubbed": "~/x"
+  },
+  {
+    "text": "C:\\Users\\O'Brien\\x",
+    "scrubbed": "~\\x"
+  },
+  {
+    "text": "/Users/O'Brien/x",
+    "scrubbed": "~/x"
+  },
+  {
+    "text": "\"C:\\\\Users\\\\Mary O'Brien\\\\x\"",
+    "scrubbed": "\"~\\\\x\""
+  },
+  {
+    "text": "/Users/jane.doe/x",
+    "scrubbed": "~/x"
+  },
+  {
+    "text": "/Users/jane: denied",
+    "scrubbed": "~: denied"
+  },
+  {
+    "text": "/home/jane/x",
+    "scrubbed": "~/x"
+  },
+  {
+    "text": "/home/jane and more",
+    "scrubbed": "~ and more"
+  },
+  {
+    "text": "\\\\wsl$\\Ubuntu\\home\\jane\\x",
+    "scrubbed": "\\\\wsl$\\Ubuntu~\\x"
+  },
+  {
+    "text": "\\\\server\\Users\\Jane\\x",
+    "scrubbed": "\\\\server~\\x"
+  },
+  {
+    "text": "'\\\\\\\\wsl$\\\\Ubuntu\\\\home\\\\jane\\\\x'",
+    "scrubbed": "'\\\\\\\\wsl$\\\\Ubuntu\\~\\\\x'"
+  },
+  {
+    "text": "no such folder: /opt/users.txt",
+    "scrubbed": "no such folder: /opt/users.txt"
+  },
+  {
+    "text": "['/home/jane','failed']",
+    "scrubbed": "['~','failed']"
+  },
+  {
+    "text": "{'a':'C:\\\\Users\\\\Jane Doe','b':'failed'}",
+    "scrubbed": "{'a':'~','b':'failed'}"
+  },
+  {
+    "text": "run('/Users/jane');next('x')",
+    "scrubbed": "run('~');next('x')"
+  }
+]

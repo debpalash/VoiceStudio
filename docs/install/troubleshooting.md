@@ -126,9 +126,13 @@ Setup uses the proxy set on your computer, including an automatic proxy script (
 
 The drive holding the runtime is full. The setup screen shows the free and needed space beside the runtime folder and offers **Choose another folder** as its main action; or free space and press **Retry**.
 
+After setup, the same code means a drive the engine needs has no room left. The message names the file it could not write, when it knows it: free space on that file's drive, or else on the drive with VoiceStudio's data, then press **Retry**.
+
 ### `RUNTIME_FOLDER_DENIED`
 
 VoiceStudio cannot write to the runtime folder. Choose another folder, or fix the folder's permissions.
+
+`The engine could not start because it cannot write to its data folder` is about the folder with your voices and projects instead. The message names the file. Give your account write access to that folder, then press **Retry**.
 
 ### `RUNTIME_FILES_LOCKED`
 
@@ -199,6 +203,16 @@ The engine was still loading when the startup budget ran out. Close memory-heavy
 ### `BACKEND_STARTUP_FAILED`
 
 The engine stopped at a named startup step. The message says which; send the in-app report if it is not something you can change.
+
+`The engine could not start because its database is damaged` means `omnivoice.db` in the data folder cannot be read, for example after a power cut or a disk error. It lists your voices, projects and history; the audio files are stored beside it. VoiceStudio saves a copy before an update changes the database, and never restores it by itself. To go back to it:
+
+1. Quit VoiceStudio completely, also from the tray.
+2. Open the data folder: `%APPDATA%\OmniVoice` on Windows, `~/Library/Application Support/OmniVoice` on macOS, `~/.omnivoice` on Linux, or the folder you chose.
+3. Move `omnivoice.db`, and `omnivoice.db-wal` and `omnivoice.db-shm` if they exist, to another folder. Keep them.
+4. Copy the newest finished backup and name the copy `omnivoice.db`. Its name ends in a number, such as `omnivoice.db.backup-0.6.3-1`. Skip names that contain `.part-` or end in `.reserve`: those were never finished.
+5. Open VoiceStudio.
+
+Voices and projects added after that backup are not listed. Without a backup file, VoiceStudio starts with an empty list after step 3. If you need the damaged file's contents, keep it and [open an issue](https://github.com/debpalash/VoiceStudio/issues).
 
 ### `PORT_IN_USE`
 

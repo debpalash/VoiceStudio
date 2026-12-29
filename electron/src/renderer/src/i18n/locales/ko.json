@@ -2342,6 +2342,8 @@
     "setup_space": "앱 드라이브에 최소 {{gib}} GB의 여유 공간을 확보한 후 다시 시도하세요.",
     "repair_failed": "Python 환경 자동 복구가 완료되지 않았습니다. 엔진 로그를 확인한 뒤 다시 시도를 누르세요.",
     "setup_access": "앱 데이터 폴더에 쓰기 권한을 허용한 후 다시 시도하세요.",
+    "data_disk_full": "디스크가 가득 찼습니다. VoiceStudio 데이터가 있는 드라이브의 공간을 확보한 후 {{retry}} 버튼을 누르세요.",
+    "database_damaged": "VoiceStudio가 음성과 프로젝트 목록이 담긴 데이터베이스를 읽을 수 없습니다. 오디오 파일은 따로 저장되어 있습니다. 자동 백업을 복원하는 방법은 아래 “{{guide}}”에서 확인하세요.",
     "setup_install_stuck": "이전 다운로드를 중지할 수 없습니다. VoiceStudio를 다시 시작한 후 다시 시도하세요.",
     "setup_unsupported_platform": "아래 패널에서 원격 백엔드를 연결하세요. PyTorch는 Intel macOS용으로 배포되지 않으므로 이 Mac에는 로컬 백엔드를 설치할 필요가 없습니다.",
     "setup_wrong_architecture": "VoiceStudio를 종료하고 Apple Silicon(arm64) DMG로 교체한 다음 다시 실행하세요. 현재 Intel판이 Rosetta를 통해 동작 중입니다. 버전을 바꾸면 음성과 프로젝트를 지우지 않고 로컬 AI를 사용할 수 있습니다.",

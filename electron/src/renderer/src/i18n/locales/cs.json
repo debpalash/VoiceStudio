@@ -418,6 +418,8 @@
     "setup_space": "Uvolněte alespoň {{gib}} GB na jednotce aplikace a zkuste to znovu.",
     "repair_failed": "Automatická oprava prostředí Python nebyla dokončena, zkontrolujte protokol motoru a stiskněte tlačítko Znovu.",
     "setup_access": "Povolte přístup k zápisu do datové složky aplikace a zkuste to znovu.",
+    "data_disk_full": "Disk je plný. Uvolněte místo na disku s daty VoiceStudio a stiskněte {{retry}}.",
+    "database_damaged": "VoiceStudio nemůže přečíst svou databázi, tedy seznam vašich hlasů a projektů. Zvukové soubory jsou uložené zvlášť. Část „{{guide}}“ níže vysvětluje, jak obnovit automatickou zálohu.",
     "setup_install_stuck": "Staré stahování se nezastavilo. Restartujte VoiceStudioa zkuste to znovu.",
     "setup_unsupported_platform": "Připojte tuto aplikaci ke vzdálenému backendu níže.PyTorch není vydán pro Intel macOS, takže tento Mac nevyžaduje žádnou lokální instalaci backendu.",
     "setup_wrong_architecture": "Ukončete VoiceStudio, nahraďte jej Apple Silicon (arm64) DMGa znovu jej otevřete. Běžíte Intel sestavení přes Rosettu; přepnutí sestavení umožňuje lokální AI bez odstranění hlasů nebo projektů.",

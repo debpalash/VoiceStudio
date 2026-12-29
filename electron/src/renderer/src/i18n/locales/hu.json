@@ -410,6 +410,8 @@
     "setup_space": "Szabadítson fel legalább {{gib}} GB helyet az alkalmazás meghajtóján, majd próbálja újra.",
     "repair_failed": "A Python környezet automatikus javítása nem fejeződött be. Ellenőrizze a motor naplóját, majd nyomja meg az Újra gombot.",
     "setup_access": "Engedélyezze az írási hozzáférést az alkalmazás adatmappájához, majd próbálkozzon újra.",
+    "data_disk_full": "A lemez megtelt. Szabadíts fel helyet a VoiceStudio adatait tároló meghajtón, majd nyomd meg ezt: {{retry}}.",
+    "database_damaged": "A VoiceStudio nem tudja beolvasni az adatbázisát, vagyis a hangjaid és projektjeid listáját. A hangfájljaid külön vannak tárolva. A lenti „{{guide}}” elmagyarázza, hogyan állítható vissza az automatikus biztonsági mentés.",
     "setup_install_stuck": "A régi letöltés nem állt le. Indítsa újra a számítógépet VoiceStudio, majd próbálkozzon újra.",
     "setup_unsupported_platform": "A PyTorch nem jelent meg a Intel macOS-ra, így ez a Mac nem igényel helyi backend telepítést.",
     "setup_wrong_architecture": "Lépj ki a VoiceStudio-ból, cseréld le a Apple Silicon-re (arm64) DMG, majd nyisd meg újra. A Intel-es buildet futtatod a Rosetta-n keresztül. A buildek közötti váltás engedélyezi a helyi AI-et a hangok és projektek eltávolítása nélkül.",

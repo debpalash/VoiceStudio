@@ -200,22 +200,21 @@ function scrubUrlQueries(text) {
 // no secret there (`ssh://git@host`).
 const URL_USERINFO_RE = /(https?:\/\/)[^\s/?#"\\]+@/gi;
 
-// A home folder name can contain spaces ("Alice Smith"). Where the path goes on
-// past the name, the name is everything up to that separator; the spaced form
-// runs first and only matches when a separator follows, so "/home/bob and more"
-// still loses just "bob". Names never span a quote, line break or second root.
-const SPACED_NAME = (sep) => `[^${sep}\\s"'\\0]+(?: [^${sep}\\s"'\\0]+)+(?=${sep})`;
-const NAME = (sep) => `[^${sep}\\s"']+`;
-const homePatterns = (name) => [
-  // Windows-with-forward-slashes must run BEFORE the bare macOS shape, or
-  // `/Users/<name>` inside `C:/Users/<name>` gets eaten first, leaving `C:~`.
-  // `i` flag: Windows is case-insensitive and tools emit lowercase `c:\users\`.
-  new RegExp(`(?:file:///)?[A-Za-z]:/Users/${name('/')}`, 'gi'), // Windows, forward slashes (webview stacks, file:/// URLs)
-  new RegExp(`/Users/${name('/')}`, 'gi'), // macOS
-  new RegExp(`/home/${name('/')}`, 'gi'), // Linux
-  new RegExp(`[A-Za-z]:\\\\Users\\\\${name('\\\\')}`, 'gi'), // Windows, backslashes
-];
-const HOME_PATTERNS = [...homePatterns(SPACED_NAME), ...homePatterns(NAME)];
+// A home folder name, as in backend/core/scrub.py; both are tested against
+// tests/fixtures/home_paths.json. It can hold spaces ("Jane Doe"), but only when
+// a separator or closing quote follows, so "/home/bob and more" still loses just
+// "bob", and an apostrophe followed by more name ("O'Brien"), not the closing
+// quote of a list item.
+const HOME_WORD = `[^\\\\/\\s"':]+(?:'(?![,;)\\]}>])[^\\\\/\\s"':]+)*`;
+const HOME_NAME = `(?:${HOME_WORD}(?:[ \\t\\u00a0\\u2007\\u202f]${HOME_WORD})*(?=[\\\\/"'])|${HOME_WORD})`;
+const HOME_PATTERNS = [
+  // Windows, before the shapes below or `C:/Users/<name>` would leave `C:~`.
+  // Python and JSON print each backslash doubled, and quoting that doubles it again.
+  `(?:file:///)?[A-Za-z]:(?:\\\\+|/)Users(?:\\\\+|/)${HOME_NAME}`,
+  `/Users/${HOME_NAME}`, // macOS
+  `/home/${HOME_NAME}`, // Linux
+  `\\\\(?:Users|home)\\\\+${HOME_NAME}`, // `\\server\Users\<name>`, `\\wsl$\Ubuntu\home\<name>`
+].map((pattern) => new RegExp(pattern, 'gi'));
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -233,7 +232,12 @@ function realHomePatterns() {
   return homes.flatMap((home) => {
     const trimmed = home.replace(/[\\/]+$/, '');
     const forms = new Set([trimmed, trimmed.replace(/\\/g, '/')]);
-    return [...forms].map((form) => new RegExp(`${escapeRegExp(form)}(?=$|[\\\\/\\s"'])`, 'gi'));
+    return [...forms].map((form) => {
+      const pattern = escapeRegExp(form).replace(/(?:\\\\)+/g, '\\\\+');
+      // As in scrub.py: the name must end here. Punctuation ends it only when the text
+      // stops there too, so `/home/jane+doe` is left whole for the patterns above.
+      return new RegExp(`${pattern}(?=:|[,;.)\\]}>!?]*(?:$|[\\\\/\\s"':]))`, 'gi');
+    });
   });
 }
 

@@ -49,6 +49,7 @@ import { backendCauseAction } from '@shared/utils/backendHint';
 import { DEFAULT_DOCS } from '@shared/utils/errorDocsMap';
 import {
   classifyInstallFailure,
+  dataStorageProblem,
   failureDocsAnchor,
   failureGuidance,
 } from '@shared/utils/installFailure';
@@ -338,25 +339,38 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
     setup && !cause && !status.setupIssue && !status.runtimeRepairFailed && !status.diagnosis;
   // The engine before this one has not closed yet (#5087).
   const heldByEarlierEngine = failed && failureCode === 'RUNTIME_FILES_LOCKED';
+  // The disk or folder that holds the user's data stopped the start.
+  const storageProblem = failed ? dataStorageProblem(status.message) : undefined;
   const problemText = heldByEarlierEngine
     ? t('backend.setup_files_locked')
-    : (failed || setup) && status.message && !status.diagnosis && !(cause && !setup)
-      ? status.message === 'VOICESTUDIO_PROXY_BYPASS_UNSUPPORTED'
-        ? t('backend.proxy_bypass_help')
-        : unexplainedSetup
-          ? `${t('backend.failed')} ${scrubText(status.message)}`
-          : setup
-            ? t(
-                status.setupIssue
-                  ? `backend.setup_${status.setupIssue}`
-                  : status.runtimeRepairFailed
-                    ? 'backend.repair_failed'
-                    : 'backend.failed',
-                { gib: status.setupRequiredGib },
-              )
-            : status.message
-      : null;
-  const logText = [(cause || setup || heldByEarlierEngine) && status.message, ...status.logTail]
+    : storageProblem === 'disk_full'
+      ? t('backend.data_disk_full', { retry: t('backend.retry') })
+      : storageProblem === 'other_disk_full'
+        ? t('tts_errors.disk_full')
+        : storageProblem === 'folder_denied'
+          ? t('backend.setup_access')
+          : storageProblem === 'database_damaged'
+            ? t('backend.database_damaged', { guide: t('backend.fix_docs') })
+            : (failed || setup) && status.message && !status.diagnosis && !(cause && !setup)
+              ? status.message === 'VOICESTUDIO_PROXY_BYPASS_UNSUPPORTED'
+                ? t('backend.proxy_bypass_help')
+                : unexplainedSetup
+                  ? `${t('backend.failed')} ${scrubText(status.message)}`
+                  : setup
+                    ? t(
+                        status.setupIssue
+                          ? `backend.setup_${status.setupIssue}`
+                          : status.runtimeRepairFailed
+                            ? 'backend.repair_failed'
+                            : 'backend.failed',
+                        { gib: status.setupRequiredGib },
+                      )
+                    : status.message
+              : null;
+  const logText = [
+    (cause || setup || heldByEarlierEngine || storageProblem) && status.message,
+    ...status.logTail,
+  ]
     .filter(Boolean)
     .join('\n');
   const canTroubleshoot = !installing && (setupFailed || failed || logText.length > 0);

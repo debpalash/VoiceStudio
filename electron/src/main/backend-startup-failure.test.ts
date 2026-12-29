@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const mocks = vi.hoisted(() => ({
   dependencies: vi.fn(async () => true),
@@ -131,6 +131,80 @@ it("quotes the backend's own startup verdict instead of the last access-log line
   // The child was the shell's own: a report that says otherwise sends the
   // triage after the wrong owner.
   expect(supervisor.status.managed).toBe(true);
+  await supervisor.shutdown();
+});
+
+it('says the disk is full instead of quoting the last line the engine printed', async () => {
+  const folder = resolve('/data/voicestudio');
+  vi.stubEnv('OMNIVOICE_DATA_DIR', folder);
+  const supervisor = new BackendSupervisor();
+  const { child, internal } = launch(supervisor);
+  const lock = join(folder, '.runtime.lock').replaceAll('\\', '\\\\');
+  internal.pushLog('err', `OSError: [Errno 28] No space left on device: '${lock}'`, true);
+  internal.pushLog('err', 'ERROR:    Application startup failed. Exiting.', true);
+  internal.pushLog('err', 'frames = "".join(traceback.format_stack(limit=6)).strip()', true);
+
+  child.emit('exit', 3, null);
+  await vi.advanceTimersByTimeAsync(11_000);
+
+  expect(supervisor.status.message).toMatch(
+    /^The engine could not start because the disk is full:/,
+  );
+  expect(supervisor.status.failure?.code).toBe('DISK_FULL');
+  await supervisor.shutdown();
+});
+
+it('names the data folder this launch used when the engine cannot write to it', async () => {
+  // Inside a home folder, so both the log line and the folder are scrubbed; on
+  // Windows Python also doubles every backslash.
+  const folder = resolve('/Users/Jane Doe/voicestudio');
+  vi.stubEnv('OMNIVOICE_DATA_DIR', folder);
+  const supervisor = new BackendSupervisor();
+  const { child, internal } = launch(supervisor);
+  const denied = join(folder, 'voices').replaceAll('\\', '\\\\');
+  internal.pushLog(
+    'err',
+    `FATAL: backend startup failed during 'db_migrate': [Errno 13] Permission denied: '${denied}'`,
+    true,
+  );
+
+  child.emit('exit', 1, null);
+  await vi.advanceTimersByTimeAsync(11_000);
+
+  expect(supervisor.status.message).toMatch(/cannot write to its data folder: .*voices'$/);
+  expect(supervisor.status.message).not.toContain('Jane');
+  await supervisor.shutdown();
+});
+
+it('recognises a data folder given as a relative path', async () => {
+  vi.stubEnv('OMNIVOICE_DATA_DIR', 'mydata');
+  const supervisor = new BackendSupervisor();
+  const { child, internal } = launch(supervisor);
+  const lock = "PermissionError: [Errno 13] Permission denied: 'mydata/.runtime.lock'";
+  internal.pushLog('err', lock, true);
+  internal.pushLog('err', 'ERROR:    Application startup failed. Exiting.', true);
+
+  child.emit('exit', 3, null);
+  await vi.advanceTimersByTimeAsync(11_000);
+
+  expect(supervisor.status.message).toMatch(/cannot write to its data folder/);
+  await supervisor.shutdown();
+});
+
+it('does not blame a full disk for the crash of an engine that was already serving', async () => {
+  const supervisor = new BackendSupervisor();
+  const { child, internal } = launch(supervisor);
+  (internal as unknown as { readyGeneration: number }).readyGeneration = 1;
+  internal.pushLog(
+    'err',
+    "FATAL: backend startup failed during 'db_migrate': database or disk is full",
+    true,
+  );
+
+  child.emit('exit', 1, null);
+  await vi.advanceTimersByTimeAsync(10_500);
+
+  expect(supervisor.status.message).toContain('Backend failed to start during');
   await supervisor.shutdown();
 });
 

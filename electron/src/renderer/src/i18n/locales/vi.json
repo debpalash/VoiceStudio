@@ -2342,6 +2342,8 @@
     "setup_space": "Giải phóng ít nhất {{gib}} GB trên ổ đĩa của ứng dụng rồi thử lại.",
     "repair_failed": "Tự động sửa môi trường Python chưa hoàn tất. Hãy kiểm tra nhật ký công cụ rồi nhấn Thử lại.",
     "setup_access": "Cho phép ghi vào thư mục dữ liệu của ứng dụng rồi thử lại.",
+    "data_disk_full": "Ổ đĩa đã đầy. Hãy giải phóng dung lượng trên ổ chứa dữ liệu VoiceStudio rồi nhấn {{retry}}.",
+    "database_damaged": "VoiceStudio không đọc được cơ sở dữ liệu của mình, tức danh sách giọng nói và dự án của bạn. Các tệp âm thanh được lưu riêng. “{{guide}}” bên dưới hướng dẫn cách khôi phục bản sao lưu tự động.",
     "setup_install_stuck": "Không thể dừng lượt tải trước. Hãy khởi động lại VoiceStudio rồi thử lại.",
     "setup_unsupported_platform": "Hãy kết nối ứng dụng với backend từ xa bằng bảng bên dưới. PyTorch không phát hành cho macOS Intel, vì vậy máy Mac này không cần cài backend cục bộ.",
     "setup_wrong_architecture": "Hãy đóng VoiceStudio, thay bằng DMG Apple Silicon (arm64), rồi mở lại. Hiện bản Intel đang chạy qua Rosetta; đổi bản sẽ bật AI cục bộ mà không xóa giọng nói hay dự án.",

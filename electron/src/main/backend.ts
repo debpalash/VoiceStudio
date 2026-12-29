@@ -60,6 +60,7 @@ import { isNativeFaultExit } from '../shared/utils/nativeExit';
 import {
   busyDataFolder,
   busyDataFolderMessage,
+  dataStorageMessage,
   classifyInstallFailure,
   launchRefused,
   refusedProgram,
@@ -3010,18 +3011,31 @@ export class BackendSupervisor extends EventEmitter<{
     // backoff and a crash-loop limit. One that never started is not, unless it
     // was only waiting for its predecessor: that crash repeats, and its failure
     // screen names the fix.
-    const wait =
-      this.readyGeneration === gen || heldFolder ? this.autoRestarts.next(exitedAt) : null;
+    const served = this.readyGeneration === gen;
+    const wait = served || heldFolder ? this.autoRestarts.next(exitedAt) : null;
     if (wait !== null) this.autoRestartAt = Date.now() + wait;
+    // An engine that served and then died may have logged a full disk without dying of it.
+    // The engine prints paths under a relative OMNIVOICE_DATA_DIR as it got them.
+    const givenDataDir = this.launchLog?.env.OMNIVOICE_DATA_DIR?.trim();
+    const storage =
+      served || !this.launchLog
+        ? undefined
+        : dataStorageMessage(
+            this.childErrorLog,
+            scrubText(backendDataDir(this.launchLog)),
+            ...(givenDataDir ? [scrubText(givenDataDir)] : []),
+          );
     this.setStage('crashed', {
       // The child was ours: the failure belongs to the managed runtime, and a
       // report that says "Managed: false" sends the triage the wrong way.
       managed: true,
       message: heldFolder
         ? busyDataFolderMessage(heldFolder)
-        : startup
-          ? `Backend failed to start during '${startup.step}' (${why}): ${startup.reason}`
-          : `Backend exited unexpectedly (${why}).${lastLine ? ` Last output: ${lastLine}` : ''}${stderrTail(this.childErrorLog)}`,
+        : storage
+          ? storage
+          : startup
+            ? `Backend failed to start during '${startup.step}' (${why}): ${startup.reason}`
+            : `Backend exited unexpectedly (${why}).${lastLine ? ` Last output: ${lastLine}` : ''}${stderrTail(this.childErrorLog)}`,
     });
     if (wait === null) return;
     const crashedGeneration = this.generation;

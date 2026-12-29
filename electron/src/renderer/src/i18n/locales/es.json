@@ -2359,6 +2359,8 @@
     "setup_space": "Libera al menos {{gib}} GB en la unidad de la aplicación y vuelve a intentarlo.",
     "repair_failed": "La reparación automática del entorno de Python no terminó. Revisa el registro del motor y pulsa Reintentar.",
     "setup_access": "Permite escribir en la carpeta de datos de la aplicación y vuelve a intentarlo.",
+    "data_disk_full": "El disco está lleno. Libera espacio en la unidad con los datos de VoiceStudio y pulsa {{retry}}.",
+    "database_damaged": "VoiceStudio no puede leer su base de datos, la lista de tus voces y proyectos. Tus archivos de audio se guardan por separado. «{{guide}}», más abajo, explica cómo restaurar la copia de seguridad automática.",
     "setup_install_stuck": "No se pudo detener la descarga anterior. Reinicia VoiceStudio y vuelve a intentarlo.",
     "setup_unsupported_platform": "Conecta la aplicación a un backend remoto mediante el formulario inferior. PyTorch no se publica para macOS Intel, así que este equipo no necesita una instalación local.",
     "setup_wrong_architecture": "Cierra VoiceStudio, sustitúyelo por el DMG de Apple Silicon (arm64) y ábrelo de nuevo. Ahora se está usando la edición Intel mediante Rosetta; el cambio habilita la IA local sin borrar voces ni proyectos.",

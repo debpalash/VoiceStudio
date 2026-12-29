@@ -410,6 +410,8 @@
     "setup_space": "Bebaskan sekurang-kurangnya {{gib}} GB pada pemacu aplikasi, kemudian cuba lagi.",
     "repair_failed": "Penyelenggaraan automatik persekitaran Python tidak selesai. Semak log enjin, kemudian tekan Cuba Semula.",
     "setup_access": "Benarkan akses menulis ke folder data aplikasi, kemudian cuba lagi.",
+    "data_disk_full": "Cakera penuh. Kosongkan ruang pada pemacu yang menyimpan data VoiceStudio, kemudian tekan {{retry}}.",
+    "database_damaged": "VoiceStudio tidak dapat membaca pangkalan datanya, iaitu senarai suara dan projek anda. Fail audio anda disimpan secara berasingan. “{{guide}}” di bawah menerangkan cara memulihkan sandaran automatik.",
     "setup_install_stuck": "Muat turun lama tidak akan berhenti. Mula semula VoiceStudio, kemudian cuba lagi.",
     "setup_unsupported_platform": "Sambung aplikasi ini ke backend jauh di bawah. PyTorch tidak dikeluarkan untuk Intel macOS, jadi Mac ini tidak memerlukan pemasangan backend setempat.",
     "setup_wrong_architecture": "Keluar VoiceStudio, ganti dengan Apple Silicon (arm64) DMG, kemudian bukanya lagi. Anda sedang menjalankan binaan Intel melalui Rosetta; menukar binaan membolehkan setempat AI tanpa membuang suara atau projek.",

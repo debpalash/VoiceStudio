@@ -414,6 +414,8 @@
     "setup_space": "Deixeu lliure almenys {{gib}} GB en la unitat de l'aplicació, i torneu-ho a provar.",
     "repair_failed": "La reparació automàtica de l' entorn Python no ha finalitzat. Comproveu la bitàcola del motor, i premeu Reintentar.",
     "setup_access": "Permeteu l' accés d' escriptura a la carpeta de dades de l' aplicació i torneu- ho a provar.",
+    "data_disk_full": "El disc és ple. Allibereu espai a la unitat amb les dades de VoiceStudio i premeu {{retry}}.",
+    "database_damaged": "VoiceStudio no pot llegir la seva base de dades, la llista de les vostres veus i projectes. Els fitxers d'àudio es desen a part. «{{guide}}», a sota, explica com restaurar la còpia de seguretat automàtica.",
     "setup_install_stuck": "La baixada antiga no s' ha aturat. Reinicieu VoiceStudio, i torneu- ho a provar.",
     "setup_unsupported_platform": "Connecteu aquesta aplicació a un dorsal remot a sota. PyTorch no està disponible per a Intel macOS, per tant aquest Mac no necessita instal· lar cap dorsal local.",
     "setup_wrong_architecture": "Surt de VoiceStudio, substitueix- lo amb Apple Silicon (arm64) DMG, i després obre' l de nou. Esteu executant la construcció Intel a través de Rosetta; canviar de construcció habilita local AI sense eliminar veus o projectes.",

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyInstallFailure,
+  dataStorageMessage,
+  dataStorageProblem,
+  failureGuidance,
   type FailureEvidence,
   type InstallFailureCode,
 } from './installFailure';
+import { scrubText } from './scrub';
 
 // Text from real reports. When an issue reveals a new class, add it here.
 const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
@@ -213,5 +217,116 @@ const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
 describe('real reports classify to the right code', () => {
   it.each(CORPUS)('%s', (_name, evidence, code) => {
     expect(classifyInstallFailure(evidence)).toBe(code);
+  });
+});
+
+const DATA = '~/Library/Application Support/OmniVoice';
+const GAVE_UP = [
+  'ERROR:    Application startup failed. Exiting.',
+  "[exit-forensics] interpreter shutting down on thread 'MainThread'; stack:",
+  'frames = "".join(traceback.format_stack(limit=6)).strip()',
+];
+
+// Lines the engine really printed when started against each kind of broken data folder.
+describe('a data folder the engine cannot use', () => {
+  it.each<[string, string[], string, InstallFailureCode]>([
+    [
+      'a full disk on first use',
+      [
+        `[exit-forensics] uncaught exception ends the main thread: OSError: [Errno 28] No space left on device: '${DATA}/voices'`,
+        'Traceback (most recent call last):',
+        `OSError: [Errno 28] No space left on device: '${DATA}/voices'`,
+      ],
+      'disk_full',
+      'DISK_FULL',
+    ],
+    [
+      'a full disk with existing data',
+      [`OSError: [Errno 28] No space left on device: '${DATA}/.runtime.lock'`, ...GAVE_UP],
+      'disk_full',
+      'DISK_FULL',
+    ],
+    [
+      'a disk that fills up while the database opens',
+      ["FATAL: backend startup failed during 'db_migrate': database or disk is full"],
+      'disk_full',
+      'DISK_FULL',
+    ],
+    [
+      'a full disk that holds only the models',
+      [`OSError: [Errno 28] No space left on device: '/mnt/models/hub'`, ...GAVE_UP],
+      'other_disk_full',
+      'DISK_FULL',
+    ],
+    [
+      'a read-only folder',
+      [`PermissionError: [Errno 13] Permission denied: '${DATA}/.runtime.lock'`, ...GAVE_UP],
+      'folder_denied',
+      'RUNTIME_FOLDER_DENIED',
+    ],
+    [
+      'a parent folder that cannot be created',
+      [
+        "[exit-forensics] uncaught exception ends the main thread: PermissionError: [Errno 13] Permission denied: '~/Library'",
+      ],
+      'folder_denied',
+      'RUNTIME_FOLDER_DENIED',
+    ],
+    [
+      'a read-only database',
+      ["FATAL: backend startup failed during 'db_migrate': attempt to write a readonly database"],
+      'folder_denied',
+      'RUNTIME_FOLDER_DENIED',
+    ],
+    [
+      'an overwritten database',
+      ["FATAL: backend startup failed during 'db_migrate': file is not a database"],
+      'database_damaged',
+      'BACKEND_STARTUP_FAILED',
+    ],
+    [
+      'a partly damaged database',
+      ["FATAL: backend startup failed during 'db_migrate': database disk image is malformed"],
+      'database_damaged',
+      'BACKEND_STARTUP_FAILED',
+    ],
+  ])('names %s', (_name, lines, problem, code) => {
+    const message = dataStorageMessage(lines, DATA);
+    expect(dataStorageProblem(message)).toBe(problem);
+    expect(classifyInstallFailure({ stage: 'crashed', exitCode: 1, message })).toBe(code);
+    // The engine folder is not the problem, so the screen must not offer to move it.
+    expect(failureGuidance(code, { message, exitCode: 1 }).cause).toBeNull();
+  });
+
+  it('matches a Windows path the way Python prints it', () => {
+    const lines = [
+      "PermissionError: [Errno 13] Permission denied: 'C:\\\\Users\\\\me\\\\AppData\\\\Roaming\\\\OmniVoice\\\\.runtime.lock'",
+      ...GAVE_UP,
+    ];
+    const dataDir = 'c:\\Users\\me\\AppData\\Roaming\\OmniVoice\\';
+    expect(dataStorageProblem(dataStorageMessage(lines, dataDir))).toBe('folder_denied');
+    // As the app stores both: with the home folder removed.
+    const scrubbed = dataStorageMessage(lines.map(scrubText), scrubText(dataDir));
+    expect(dataStorageProblem(scrubbed)).toBe('folder_denied');
+    expect(scrubbed).not.toContain('me\\');
+  });
+
+  it('leaves a refused file outside the data folder alone', () => {
+    const lines = [
+      "FATAL: backend startup failed during 'ml_imports': [Errno 13] Permission denied: '~/OmniVoice-old/x'",
+    ];
+    expect(dataStorageMessage(lines, '~/OmniVoice')).toBeUndefined();
+    // On Linux a name in another case is another folder.
+    expect(dataStorageMessage(lines, '~/omnivoice-old')).toBeUndefined();
+    expect(dataStorageMessage(lines, '~/OmniVoice-old')).toBeDefined();
+  });
+
+  it('ignores an earlier error the engine had already handled', () => {
+    const lines = [
+      'sqlite3.DatabaseError: file is not a database',
+      "FATAL: backend startup failed during 'ml_imports': No module named 'torch'",
+    ];
+    expect(dataStorageMessage(lines, DATA)).toBeUndefined();
+    expect(dataStorageMessage(lines.slice(0, 1), DATA)).toBeUndefined();
   });
 });
