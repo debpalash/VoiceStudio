@@ -48,6 +48,8 @@
     "slowTake": "Se ottaa otti {{time}}",
     "fasterOption": "Nopeampi: noin {{time}}",
     "change": "Tarkentaminen {{from}} → {{to}}",
+    "slowNow": "Tämä kestää kauan tällä tietokoneella",
+    "restartFaster": "Aloita alusta nopeammilla asetuksilla",
     "useFaster": "Käytä nopeampia asetuksia",
     "keepBest": "Pidä paras laatu",
     "keepCurrent": "Säilytä nämä asetukset",

@@ -48,9 +48,9 @@ if mode in ("stall", "stall-then-ok"):
     print("Downloading nvidia-cudnn-cu12 (634.0MiB)", flush=True)
     tmp = os.path.join(os.environ["UV_CACHE_DIR"], ".tmpSTALL")
     os.makedirs(tmp, exist_ok=True)
-    with open(os.path.join(tmp, "libcudnn.so"), "ab") as f:
-        f.write(b"x")
-        f.flush()
+    with open(os.path.join(tmp, "libcudnn.so"), "ab"):
+        # Nothing is written: a byte that lands after the announcement on a busy
+        # machine would count as progress and make a dead line look slow.
         time.sleep(60)
 elif mode == "unnamed":
     # uv's buffered fallback downloads into an unnamed temporary file:

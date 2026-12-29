@@ -48,6 +48,8 @@
     "slowTake": "Ceea ce a luat {{time}}",
     "fasterOption": "Mai rapid: aproximativ {{time}}",
     "change": "Rafinarea {{from}} → {{to}}",
+    "slowNow": "Durează mult pe acest computer",
+    "restartFaster": "Începe din nou cu setări mai rapide",
     "useFaster": "Utilizarea setărilor mai rapide",
     "keepBest": "Păstrați cea mai bună calitate",
     "keepCurrent": "Păstrați aceste setări",

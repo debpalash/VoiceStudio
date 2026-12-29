@@ -397,3 +397,10 @@ def test_page_with_one_footnote_and_no_heading_does_not_end_the_book(head):
     )
     script = li.epub_to_chapter_script(epub)
     assert "In which we sail." in script and "Smith" not in script
+
+
+def test_toc_labels_leave_out_ruby_readings():
+    label = "第一章　<ruby>吾輩<rp>(</rp><rt>わがはい</rt><rp>)</rp></ruby>は<em>猫</em>である"
+    script = li.epub_to_chapter_script(_epub(
+        {"c1.xhtml": _doc("<h1>一</h1><p>本文。</p>")}, nav=_plain_nav([("c1.xhtml", label)])))
+    assert script.splitlines()[0] == "# 第一章 吾輩は猫である"

@@ -48,6 +48,8 @@
     "slowTake": "Dat neem geneem {{time}}",
     "fasterOption": "Vinniger: ongeveer {{time}}",
     "change": "Verfining {{from}} → {{to}}",
+    "slowNow": "Dit neem lank op hierdie rekenaar",
+    "restartFaster": "Begin oor met vinniger instellings",
     "useFaster": "Gebruik vinniger instellings",
     "keepBest": "Hou beste kwaliteit",
     "keepCurrent": "Hou hierdie instellings",

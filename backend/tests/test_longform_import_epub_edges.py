@@ -246,3 +246,24 @@ def test_a_mark_only_looks_back_a_short_way():
     assert not li._follows_a_word(["word\n", " ", "1"], 2)
     assert not li._follows_a_word([], 0)
     assert not li._follows_a_word(["Earlier.", "\n" + " " * 201, "3"], 2)
+
+
+@pytest.mark.parametrize("markup, spoken", [
+    ("<ruby>漢字<rt>かんじ</rt></ruby>を読む", "漢字を読む"),
+    ("<ruby>漢<rp>(</rp><rt>かん</rt><rp>)</rp>字<rp>(</rp><rt>じ</rt><rp>)</rp></ruby>を読む", "漢字を読む"),
+    ("<ruby><rb>漢</rb><rb>字</rb><rtc><rt>かん</rt><rt>じ</rt></rtc></ruby>を読む", "漢字を読む"),
+    ("<ruby><ruby>漢字<rt>かんじ</rt></ruby><rt>kanji</rt></ruby>を読む", "漢字を読む"),
+    ("<ruby>漢<rt>か<br/>ん</rt>字<rt>じ</rt></ruby>を読む", "漢字を読む"),
+    # HTML lets these end tags be left out.
+    ("<ruby>漢<rt>かん<rb>字<rt>じ</ruby>を読む", "漢字を読む"),
+    ("<ruby>漢字<rp>(<rt>かんじ<rp>)</ruby>を読む", "漢字を読む"),
+    ("<ruby><rb>漢<rb>字<rtc><rt>かん<rt>じ</ruby>を読む", "漢字を読む"),
+])
+def test_ruby_readings_are_not_narrated_after_their_text(markup, spoken):
+    assert _body(f"<p>{markup}</p>") == spoken
+    title, _text = li._html_to_title_body(f"<body><h1>{markup}</h1><p>本文。</p></body>")
+    assert title == spoken
+
+
+def test_a_ruby_reading_that_never_ends_does_not_swallow_the_chapter():
+    assert _body("<p><ruby>漢字<rt>かんじ<p>次の段落。</p><p>最後。</p>").split() == ["漢字", "次の段落。", "最後。"]

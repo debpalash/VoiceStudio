@@ -48,6 +48,8 @@
     "slowTake": "A játék vége {{time}}",
     "fasterOption": "Gyorsabb: kb. {{time}}",
     "change": "A finomítás {{from}} → {{to}}",
+    "slowNow": "Ez sokáig tart ezen a számítógépen",
+    "restartFaster": "Újrakezdés gyorsabb beállításokkal",
     "useFaster": "Gyorsabb beállítások használata",
     "keepBest": "A legjobb minőség megőrzése",
     "keepCurrent": "Ezeknek a beállításoknak a megtartása",
