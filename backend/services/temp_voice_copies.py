@@ -48,7 +48,7 @@ def sweep_unfinished_settings() -> int:
 
     cutoff = time.time() - _MIN_AGE_S
     removed = 0
-    for folder in {config.DATA_DIR, os.path.dirname(user_env.USER_ENV_PATH)}:
+    for folder in {config.DATA_DIR, user_env.env_folder()}:
         try:
             names = os.listdir(folder)
         except OSError:

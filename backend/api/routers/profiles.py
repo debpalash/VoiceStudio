@@ -376,6 +376,7 @@ async def create_profile(
     try:
         if portrait:
             os.makedirs(VOICES_DIR, exist_ok=True)
+            _mark_voice_file(os.path.basename(portrait_path))
             with open(portrait_path, "wb") as out:
                 out.write(portrait)
         with db_conn() as conn:
@@ -390,11 +391,9 @@ async def create_profile(
                  time.time())
             )
     except Exception:
-        if os.path.exists(portrait_path):
-            os.remove(portrait_path)
-        # Clean up orphaned audio file if DB insert fails
-        if os.path.exists(audio_path):
-            os.remove(audio_path)
+        # Clean up orphaned files if DB insert fails
+        for unsaved in (portrait_path, audio_path):
+            _drop_unsaved_voice_file(os.path.basename(unsaved))
         raise
     event_bus.emit("profiles", {"action": "created", "id": profile_id})
     return get_profile(profile_id)
@@ -700,8 +699,8 @@ async def _is_decodable_audio(path: str) -> bool:
 def _voice_file_referenced(conn, filename: str) -> bool:
     return conn.execute(
         "SELECT 1 FROM voice_profiles WHERE ref_audio_path=? OR locked_audio_path=? "
-        "OR consent_audio_path=? LIMIT 1",
-        (filename, filename, filename),
+        "OR consent_audio_path=? OR id || '.portrait.jpg'=? LIMIT 1",
+        (filename, filename, filename, filename),
     ).fetchone() is not None
 
 
@@ -725,10 +724,15 @@ def _retire_voice_file(filename: Optional[str], *, keep: Optional[str] = None) -
 
 
 def _drop_unsaved_voice_file(filename: str) -> None:
-    """Delete a refused recording together with its entry for the sweep."""
-    for path in (os.path.join(VOICES_DIR, filename), os.path.join(VOICES_DIR, _RETIRED_DIRNAME, filename)):
-        with contextlib.suppress(OSError):
-            os.remove(path)
+    """Delete a file whose voice was not saved, together with its entry for the sweep."""
+    try:
+        os.remove(os.path.join(VOICES_DIR, filename))
+    except FileNotFoundError:
+        pass  # never written
+    except OSError:
+        return  # e.g. still open on Windows: the sweep tries again
+    with contextlib.suppress(OSError):
+        os.remove(os.path.join(VOICES_DIR, _RETIRED_DIRNAME, filename))
 
 
 def _mark_voice_file(filename: str) -> None:
@@ -1618,6 +1622,8 @@ def delete_profile(profile_id: str):
         portrait_path = _voices_path(f"{profile_id}.portrait.jpg")
         if portrait_path and os.path.isfile(portrait_path):
             paths.append(portrait_path)
+            _mark_voice_file(os.path.basename(portrait_path))
+            marked.append(os.path.basename(portrait_path))
         # Commit the database change before removing assets: a failed write or
         # commit must leave the rolled-back profile's files usable.
         conn.execute(
@@ -1626,9 +1632,6 @@ def delete_profile(profile_id: str):
         )
         conn.execute("DELETE FROM pronunciation_entries WHERE profile_id=?", (profile_id,))
         conn.execute("DELETE FROM voice_profiles WHERE id=?", (profile_id,))
-    if portrait_path in paths:  # the sweep cannot tell whose it is, so not before the commit
-        _mark_voice_file(os.path.basename(portrait_path))
-        marked.append(os.path.basename(portrait_path))
     failed_assets = []
     for path in dict.fromkeys(paths):
         try:

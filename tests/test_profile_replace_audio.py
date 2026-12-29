@@ -1,5 +1,6 @@
 """Replacing a saved clone's reference clip in place (#2282)."""
 
+import contextlib
 import io
 import os
 import wave
@@ -576,6 +577,46 @@ def test_a_deleted_voice_is_swept_when_the_app_dies_before_its_files_are_gone(en
 
     assert profiles.sweep_retired_voice_files() == 0  # not within a day
     assert profiles.sweep_retired_voice_files(grace_s=0) == 2
+    assert _files(voices) == []
+
+
+def test_a_refused_recording_windows_still_holds_stays_listed_for_the_sweep(env, monkeypatch):
+    client, profiles, _db, voices, created, _transcribed, _events = env
+    remove = os.remove
+
+    def in_use(path):
+        if str(path).endswith(".wav") and ".retired" not in str(path):
+            raise PermissionError(13, "in use")
+        remove(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(profiles.os, "remove", in_use)
+        refused = client.post(
+            "/profiles", data={"name": "Bad"}, files={"ref_audio": ("a.wav", b"not audio", "audio/wav")})
+    assert refused.status_code == 422
+    assert profiles.sweep_retired_voice_files(grace_s=0) == 1
+    assert _files(voices) == [created["ref_audio_path"]]
+
+
+def test_a_photo_is_swept_when_its_voice_is_gone_and_kept_while_it_exists(env, monkeypatch):
+    """Killed at the commit, before anything after it runs."""
+    _client, profiles, db, voices, created, _transcribed, _events = env
+    portrait = f"{created['id']}.portrait.jpg"
+    (voices / portrait).write_bytes(b"photo")
+    real = db.db_conn
+
+    @contextlib.contextmanager
+    def dies_at_commit():
+        with real() as conn:
+            yield conn
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(profiles, "db_conn", dies_at_commit)
+        with pytest.raises(KeyboardInterrupt):
+            profiles.delete_profile(created["id"])
+    assert (voices / portrait).exists()
+    profiles.sweep_retired_voice_files(grace_s=0)
     assert _files(voices) == []
 
 

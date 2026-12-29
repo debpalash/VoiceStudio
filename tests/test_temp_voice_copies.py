@@ -149,7 +149,8 @@ def test_the_sweep_does_not_follow_a_linked_folder(tmp_path, temp_folder):
     assert mine.exists()
 
 
-def test_unfinished_settings_files_are_removed(tmp_path, monkeypatch):
+@pytest.mark.parametrize("place", ["default", "override", "link"])
+def test_unfinished_settings_files_are_removed(tmp_path, monkeypatch, place):
     """A run killed while saving leaves the copy it was writing, tokens included."""
     from core import config, prefs, user_env
     from services import temp_voice_copies
@@ -158,7 +159,21 @@ def test_unfinished_settings_files_are_removed(tmp_path, monkeypatch):
     data.mkdir()
     monkeypatch.setattr(config, "DATA_DIR", str(data))
     monkeypatch.setattr(prefs, "_PREFS_PATH", str(data / "prefs.json"))
-    monkeypatch.setattr(user_env, "USER_ENV_PATH", str(home / "env"))
+    home.mkdir()
+    env_file = home / "env"
+    monkeypatch.setattr(user_env, "USER_ENV_PATH", str(env_file))
+    monkeypatch.delenv("OMNIVOICE_ENV_FILE", raising=False)
+    if place == "override":
+        monkeypatch.setattr(user_env, "USER_ENV_PATH", str(tmp_path / "unused" / "env"))
+        monkeypatch.setenv("OMNIVOICE_ENV_FILE", str(env_file))
+    elif place == "link":
+        env_file.write_text("", encoding="utf-8")
+        link = tmp_path / "linked-env"
+        try:
+            link.symlink_to(env_file)
+        except OSError:
+            pytest.skip("this system does not allow links")
+        monkeypatch.setattr(user_env, "USER_ENV_PATH", str(link))
 
     def killed(*_args):
         raise KeyboardInterrupt
@@ -170,8 +185,8 @@ def test_unfinished_settings_files_are_removed(tmp_path, monkeypatch):
         with pytest.raises(KeyboardInterrupt):
             prefs._save({"a": 1})
         with pytest.raises(KeyboardInterrupt):
-            user_env.set_user_env("HF_TOKEN", "secret", str(home / "env"))
-    left = [*data.iterdir(), *home.iterdir()]
+            user_env.set_user_env("HF_TOKEN", "secret")
+    left = [path for path in (*data.iterdir(), *home.iterdir()) if path != env_file]
     assert len(left) == 2
     assert temp_voice_copies.sweep_unfinished_settings() == 0  # may still be in use
 
