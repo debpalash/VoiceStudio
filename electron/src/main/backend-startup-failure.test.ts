@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const mocks = vi.hoisted(() => ({
   dependencies: vi.fn(async () => true),
@@ -152,12 +152,16 @@ it('says the disk is full instead of quoting the last line the engine printed', 
 });
 
 it('names the data folder this launch used when the engine cannot write to it', async () => {
-  vi.stubEnv('OMNIVOICE_DATA_DIR', '/data/voicestudio');
+  // Inside a home folder, so both the log line and the folder are scrubbed; on
+  // Windows Python also doubles every backslash.
+  const folder = resolve('/Users/Jane Doe/voicestudio');
+  vi.stubEnv('OMNIVOICE_DATA_DIR', folder);
   const supervisor = new BackendSupervisor();
   const { child, internal } = launch(supervisor);
+  const denied = join(folder, 'voices').replaceAll('\\', '\\\\');
   internal.pushLog(
     'err',
-    "FATAL: backend startup failed during 'db_migrate': [Errno 13] Permission denied: '/data/voicestudio/voices'",
+    `FATAL: backend startup failed during 'db_migrate': [Errno 13] Permission denied: '${denied}'`,
     true,
   );
 
@@ -165,6 +169,7 @@ it('names the data folder this launch used when the engine cannot write to it', 
   await vi.advanceTimersByTimeAsync(11_000);
 
   expect(supervisor.status.message).toMatch(/cannot write to its data folder: .*voices'$/);
+  expect(supervisor.status.message).not.toContain('Jane');
   await supervisor.shutdown();
 });
 

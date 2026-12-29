@@ -7,6 +7,7 @@ import {
   type FailureEvidence,
   type InstallFailureCode,
 } from './installFailure';
+import { scrubText } from './scrub';
 
 // Text from real reports. When an issue reveals a new class, add it here.
 const CORPUS: [string, FailureEvidence, InstallFailureCode][] = [
@@ -288,8 +289,12 @@ describe('a data folder the engine cannot use', () => {
       "PermissionError: [Errno 13] Permission denied: 'C:\\\\Users\\\\me\\\\AppData\\\\Roaming\\\\OmniVoice\\\\.runtime.lock'",
       ...GAVE_UP,
     ];
-    const message = dataStorageMessage(lines, 'c:\\Users\\me\\AppData\\Roaming\\OmniVoice\\');
-    expect(dataStorageProblem(message)).toBe('folder_denied');
+    const dataDir = 'c:\\Users\\me\\AppData\\Roaming\\OmniVoice\\';
+    expect(dataStorageProblem(dataStorageMessage(lines, dataDir))).toBe('folder_denied');
+    // As the app stores both: with the home folder removed.
+    const scrubbed = dataStorageMessage(lines.map(scrubText), scrubText(dataDir));
+    expect(dataStorageProblem(scrubbed)).toBe('folder_denied');
+    expect(scrubbed).not.toContain('me\\');
   });
 
   it('leaves a refused file outside the data folder alone', () => {

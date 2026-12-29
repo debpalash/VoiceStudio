@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { scrubText } from './scrub';
 
 it.each([
@@ -22,4 +22,25 @@ it('leaves addresses without a credential alone', () => {
     'see https://host.test, or mail bob@site.test',
   ])
     expect(scrubText(text)).toBe(text);
+});
+
+describe('a Windows home folder with doubled backslashes, as Python and JSON print it', () => {
+  it.each([
+    ["denied: 'C:\\\\Users\\\\jane\\\\data\\\\x'", "denied: '~\\\\data\\\\x'"],
+    ["denied: 'c:\\\\users\\\\Jane Doe\\\\data'", "denied: '~\\\\data'"],
+    ['{"path":"C:\\\\Users\\\\jane"}', '{"path":"~"}'],
+  ])('hides the name in %s', (line, expected) => {
+    expect(scrubText(line)).toBe(expected);
+  });
+
+  it('hides a real home folder outside Users', () => {
+    vi.stubEnv('USERPROFILE', 'D:\\Profiles\\jane');
+    try {
+      expect(scrubText("denied: 'D:\\\\Profiles\\\\jane\\\\data'")).toBe("denied: '~\\\\data'");
+      expect(scrubText('D:\\Profiles\\jane\\data')).toBe('~\\data');
+      expect(scrubText('D:\\Profiles\\janet\\data')).toBe('D:\\Profiles\\janet\\data');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

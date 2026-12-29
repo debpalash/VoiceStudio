@@ -213,7 +213,8 @@ const homePatterns = (name) => [
   new RegExp(`(?:file:///)?[A-Za-z]:/Users/${name('/')}`, 'gi'), // Windows, forward slashes (webview stacks, file:/// URLs)
   new RegExp(`/Users/${name('/')}`, 'gi'), // macOS
   new RegExp(`/home/${name('/')}`, 'gi'), // Linux
-  new RegExp(`[A-Za-z]:\\\\Users\\\\${name('\\\\')}`, 'gi'), // Windows, backslashes
+  // Windows, backslashes: Python and JSON print each one doubled.
+  new RegExp(`[A-Za-z]:\\\\+Users\\\\+${name('\\\\')}`, 'gi'),
 ];
 const HOME_PATTERNS = [...homePatterns(SPACED_NAME), ...homePatterns(NAME)];
 
@@ -233,7 +234,10 @@ function realHomePatterns() {
   return homes.flatMap((home) => {
     const trimmed = home.replace(/[\\/]+$/, '');
     const forms = new Set([trimmed, trimmed.replace(/\\/g, '/')]);
-    return [...forms].map((form) => new RegExp(`${escapeRegExp(form)}(?=$|[\\\\/\\s"'])`, 'gi'));
+    return [...forms].map((form) => {
+      const pattern = escapeRegExp(form).replace(/(?:\\\\)+/g, '\\\\+');
+      return new RegExp(`${pattern}(?=$|[\\\\/\\s"'])`, 'gi');
+    });
   });
 }
 
