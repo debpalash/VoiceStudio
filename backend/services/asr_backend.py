@@ -4064,13 +4064,14 @@ def _load_model_id(engine: str) -> str:
 
 
 def _whisper_models_key() -> str:
-    """The configured faster-whisper model and the installed Whisper models."""
+    """The configured faster-whisper model and the Whisper models that could
+    stand in for it: installed, with their licence accepted."""
     try:
-        on_disk = [repo for repo in _STAND_IN_MLX + _STAND_IN_CT2 + _STAND_IN_MLX_SMALL
-                   if _whisper_on_disk(repo)]
+        usable = [repo for repo in _STAND_IN_MLX + _STAND_IN_CT2 + _STAND_IN_MLX_SMALL
+                  if _whisper_on_disk(repo) and _licence_accepted(repo)]
     except Exception:  # noqa: BLE001 — same as a failed lookup in the pick
-        on_disk = []
-    return ",".join([faster_whisper_model_id(), *on_disk])
+        usable = []
+    return ",".join([faster_whisper_model_id(), *usable])
 
 
 def _capture_whisper_pick(engine: str) -> tuple[str, str]:
@@ -4998,7 +4999,7 @@ _capture_backend_key: str | None = None
 # capture-ASR preload (runs in the GPU-pool thread) and the live-dictation WS
 # handlers (run on the event loop) resolve/replace the singleton, so the
 # check-then-build must be atomic to avoid two threads each building a model.
-_capture_backend_lock = threading.Lock()
+_capture_backend_lock = threading.RLock()
 
 # ── Idle release of the warm capture/dictation ASR (#1101 class) ────────────
 #
@@ -5051,15 +5052,22 @@ def capture_lease():
 _retired_capture: list[ASRBackend] = []
 
 
-def _retire_capture(replaced: ASRBackend | None) -> None:
-    """Free the dictation model a new selection replaced. Dropping the reference
-    is not enough: MLX and CTranslate2 keep weights outside the instance, and
-    once it is gone no unload can reach them."""
-    if replaced is None or replaced is _capture_backend:
-        return
-    with _capture_backend_lock:
-        _retired_capture.append(replaced)
-    _release_retired_capture()
+@contextlib.contextmanager
+def _capture_selection() -> Iterator[None]:
+    """Hold the lock while a dictation model is selected, then free the one it
+    replaced. Dropping the reference is not enough: MLX and CTranslate2 keep
+    weights outside the instance, and once it is gone no unload can reach them.
+    Both steps share the lock, so overlapping selections each retire their own."""
+    try:
+        with _capture_backend_lock:
+            before = _capture_backend
+            try:
+                yield
+            finally:
+                if before is not None and before is not _capture_backend:
+                    _retired_capture.append(before)
+    finally:
+        _release_retired_capture()
 
 
 def _release_retired_capture() -> None:
@@ -5134,17 +5142,15 @@ def get_sherpa_dictation_backend(model_id: str) -> "SherpaDictationBackend":
     ensure_accepted([spec.repo_id] if spec is not None else [])
     performance_tier = requested_tier("dictation")
     _touch_capture()  # any handout resets the idle clock
-    with _capture_backend_lock:
+    with _capture_selection():
         if (isinstance(_capture_backend, SherpaDictationBackend)
                 and _capture_backend_key == model_id
                 and _capture_backend.performance_tier == performance_tier):
             return _capture_backend
-        replaced = _capture_backend
         backend = SherpaDictationBackend(model_id=model_id)
         _capture_backend = backend
         _capture_backend_key = model_id
-    _retire_capture(replaced)
-    return backend
+        return backend
 
 
 def sherpa_engine_model_id() -> str:
@@ -5320,9 +5326,8 @@ def get_capture_asr_backend(*, skip_sherpa: bool = False) -> ASRBackend:
     warm singleton, and an unaccepted model raises ``ModelLicenceNotAccepted``
     instead of falling through to another engine (#2689).
     """
-    previous = _capture_backend
-    backend = _select_capture_asr_backend(skip_sherpa=skip_sherpa)
-    _retire_capture(previous)
+    with _capture_selection():
+        backend = _select_capture_asr_backend(skip_sherpa=skip_sherpa)
     ensure_backend_licence(backend)
     return backend
 
@@ -5383,7 +5388,7 @@ def _select_capture_asr_backend(*, skip_sherpa: bool) -> ASRBackend:
         rocm_pytorch = rocm_pick is not None
         pytorch_model = rocm_pick or _rocm_capture_pytorch_model()
         # So are the Whisper models it could run: installing, removing or
-        # choosing one changes the pick. The key holds what is on disk, not the
+        # choosing one changes the pick. The key holds what is usable, not the
         # pick itself, because that needs the engine availability probes and one
         # of them starts a child process: a warm hit must not pay for it.
         auto_key = (

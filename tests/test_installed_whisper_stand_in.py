@@ -2,10 +2,12 @@
 the missing default instead of "no speech-to-text model is installed"."""
 from __future__ import annotations
 
+import threading
+
 import pytest
 
 from core import prefs
-from services import asr_backend, model_acceptance, model_catalogue
+from services import asr_backend
 
 BASE = "Systran/faster-whisper-base"
 SMALL = "Systran/faster-whisper-small"
@@ -21,7 +23,10 @@ pytestmark = pytest.mark.usefixtures("neutral_asr_host")
 @pytest.fixture
 def host(monkeypatch, tmp_path):
     """A computer with the given engines and complete model downloads."""
+    # Resolved here: the code under test looks these up when it runs, and another
+    # test may have replaced the module since this file was imported.
     from api.routers.setup import models
+    from services import model_catalogue
 
     for name in ("OMNIVOICE_ASR_BACKEND", "ASR_MODEL", "ASR_MODEL_FASTER",
                  "ASR_MODEL_WHISPERX", "ASR_MODEL_PARAKEET_MLX", "OMNIVOICE_SHERPA_ASR_MODEL"):
@@ -125,16 +130,23 @@ def test_a_chosen_model_is_never_swapped(host, monkeypatch, mac, name):
     assert asr_backend.asr_model_missing_error()["missing_repo_id"] == chosen
 
 
-def test_a_model_with_an_unaccepted_licence_is_skipped(host, monkeypatch):
+def test_a_model_with_an_unaccepted_licence_is_skipped_until_accepted(host, monkeypatch):
+    from services import model_acceptance
+
     host(SMALL, BASE)
+    refused = {SMALL}
 
     def ensure(repos):
-        if SMALL in repos:
+        if refused & set(repos):
             raise model_acceptance.ModelLicenceNotAccepted.__new__(
                 model_acceptance.ModelLicenceNotAccepted)
 
     monkeypatch.setattr(model_acceptance, "ensure_accepted", ensure)
     assert asr_backend._offline_asr_repo() == BASE
+    assert asr_backend.get_capture_asr_backend()._model_name == BASE
+    refused.clear()
+    assert asr_backend._offline_asr_repo() == SMALL
+    assert asr_backend.get_capture_asr_backend()._model_name == SMALL
 
 
 def test_a_failed_lookup_keeps_the_normal_selection(host, monkeypatch):
@@ -179,6 +191,36 @@ def test_a_replaced_dictation_model_is_freed(host, unloaded):
     host(BASE, mac=True)
     assert asr_backend.get_capture_asr_backend()._model_name == BASE
     assert unloaded == [old]
+
+
+def test_overlapping_selections_each_free_what_they_replaced(host, unloaded, monkeypatch):
+    host(MLX_TURBO, mac=True)
+    first = asr_backend.get_capture_asr_backend()
+    select = asr_backend._select_capture_asr_backend
+    turns = iter([BASE, SMALL])
+    entered, second_done = threading.Event(), threading.Event()
+
+    def overlapping(**options):
+        repo = next(turns)
+        if repo == BASE:  # the first call waits inside the selection for the second
+            entered.set()
+            second_done.wait(0.3)
+        host(repo, mac=True)
+        return select(**options)
+
+    monkeypatch.setattr(asr_backend, "_select_capture_asr_backend", overlapping)
+    calls = [threading.Thread(target=asr_backend.get_capture_asr_backend) for _ in range(2)]
+    calls[0].start()
+    assert entered.wait(5)
+    calls[1].start()
+    calls[1].join(0.2)
+    second_done.set()
+    for call in calls:
+        call.join(5)
+    # Three models were created; only the current one is still loaded.
+    assert first in unloaded
+    assert len(unloaded) == 2 and unloaded[0] is not unloaded[1]
+    assert asr_backend._capture_backend not in unloaded
 
 
 def test_a_live_session_keeps_its_model_until_it_ends(host, unloaded):
