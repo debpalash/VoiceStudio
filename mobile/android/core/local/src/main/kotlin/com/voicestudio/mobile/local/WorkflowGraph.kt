@@ -68,7 +68,7 @@ object WorkflowGraphInterchange {
 }
 data class WorkflowGraphValue(val text: String?=null,val audio: File?=null,val synthetic: Boolean=false)
 data class WorkflowGraphOutput(val text: String?=null,val audio: LocalAudio?=null,val file: File?=null)
-@Serializable data class WorkflowGraphRun(val id: String,val name: String,val updatedAt: Double,val done: Boolean,val visited: List<String>,val text: String,val audio: String?=null,val failure: String?=null)
+@Serializable data class WorkflowGraphRun(val id: String,val name: String,val updatedAt: Double,val done: Boolean,val visited: List<String>,val text: String,val audio: String?=null,val failure: String?=null,val failureParams: Map<String,String> = emptyMap())
 @Serializable private data class GraphArtifact(val text: String?=null,val file: String?=null,val hash: String?=null)
 @Serializable private data class GraphCheckpoint(val artifacts: Map<String,GraphArtifact> = emptyMap(),val visited: List<String> = emptyList(),val done: Boolean=false)
 private fun graphDigest(value: ByteArray)=MessageDigest.getInstance("SHA-256").digest(value).joinToString("") {"%02x".format(it)}
@@ -112,6 +112,7 @@ suspend fun PhoneWorkflowStore.runGraph(workflow: PhoneWorkflow,text: String,con
             checkpoint=checkpoint.copy(done=true,visited=visited.toList());atomicText(manifest,LocalJson.encodeToString(checkpoint))
             run=run.copy(done=true,visited=visited.toList(),text=value.text.orEmpty(),audio=value.audio?.name,updatedAt=System.currentTimeMillis().toDouble());atomicText(summary,LocalJson.encodeToString(run));progress(1f)
             PhoneWorkflowResult(value.text.orEmpty(),value.audio)
-        } catch(e:Exception) {withContext(NonCancellable) {run=run.copy(failure=if(e is CancellationException) "mobile.simple.cancelled" else (e as? ClientFailure)?.key ?: "mobile.errors.file",visited=visited.toList(),updatedAt=System.currentTimeMillis().toDouble());atomicText(summary,LocalJson.encodeToString(run))};throw e}
+        } catch(e:Exception) {withContext(NonCancellable) {val failure=if(e is CancellationException) ClientFailure("mobile.simple.cancelled") else ClientFailure.from(e,"mobile.errors.file")
+            run=run.copy(failure=failure.key,failureParams=failure.params,visited=visited.toList(),updatedAt=System.currentTimeMillis().toDouble());atomicText(summary,LocalJson.encodeToString(run))};throw e}
     } finally {lock.unlock()}
 }

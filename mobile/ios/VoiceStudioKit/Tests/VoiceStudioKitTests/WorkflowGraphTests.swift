@@ -71,3 +71,15 @@ private actor GraphExecutionFixture {
     await #expect(throws: (any Error).self) { try await store.runGraph(workflow,text: "Hello",configuration: "voice-v1",execute: execute) }
     #expect(try await store.graphRuns(workflow).first?.done == false)
 }
+private struct BrokenStep: Error {}
+@Test func failedGraphRunKeepsWhatItsMessageNames() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); defer { try? FileManager.default.removeItem(at: root) }
+    let store = try PhoneWorkflowStore(root: root); var workflow = PhoneWorkflow(name: "Speak"); workflow.graph = WorkflowGraph(name: "Speak")
+    let known = ClientError("mobile.workflowParity.unsupported",params: ["kind": "call"])
+    await #expect(throws: known) { try await store.runGraph(workflow,text: "Hello",configuration: "v1",execute: { _,_,_ in throw known }) }
+    var run = try #require(try await store.graphRuns(workflow).first)
+    #expect(run.failure == known.key); #expect(run.failureParams == known.params)
+    await #expect(throws: BrokenStep.self) { try await store.runGraph(workflow,text: "Hello",configuration: "v2",execute: { _,_,_ in throw BrokenStep() }) }
+    run = try #require(try await store.graphRuns(workflow).first { $0.failure != known.key })
+    #expect(run.failure == "mobile.errors.unexpected"); #expect(run.failureParams?["code"]?.hasPrefix("BrokenStep") == true)
+}

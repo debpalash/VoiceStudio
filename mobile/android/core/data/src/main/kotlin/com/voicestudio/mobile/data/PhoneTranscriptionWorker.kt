@@ -30,7 +30,7 @@ class PhoneTranscriptionWorker(context: Context,params: WorkerParameters): Corou
             return Result.success(workDataOf("percent" to 100))
         } catch(e:CancellationException) {throw e} catch(e:Exception) {
             AutomaticDiagnostics.captureObservedFailure(e,diagnosticConsent,stage="transcription")
-            return Result.failure(workDataOf("error" to ((e as? ClientFailure)?.key ?: "transcriptions.failed")))
+            return Result.failure(failureOutput(e,"transcriptions.failed"))
         }
     }
     companion object {

@@ -35,7 +35,7 @@ class PhoneProductionWorker(context: Context,params: WorkerParameters): Coroutin
             return Result.success(workDataOf("file" to file.absolutePath,"percent" to 100))
         } catch(e:CancellationException) {throw e} catch(e:Exception) {
             AutomaticDiagnostics.captureObservedFailure(e,diagnosticConsent,stage="generation")
-            return Result.failure(workDataOf("error" to ((e as? ClientFailure)?.key ?: "mobile.errors.file")))
+            return Result.failure(failureOutput(e,"mobile.errors.file"))
         }
     }
     companion object {

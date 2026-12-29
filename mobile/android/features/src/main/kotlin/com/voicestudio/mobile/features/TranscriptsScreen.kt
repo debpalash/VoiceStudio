@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.WorkManager
 import com.voicestudio.mobile.data.PhoneTranscriptionWorker
+import com.voicestudio.mobile.data.clientFailure
 import com.voicestudio.mobile.designsystem.*
 import com.voicestudio.mobile.features.models.MissingModelsCard
 import com.voicestudio.mobile.features.models.TaskModelPicker
@@ -88,7 +89,7 @@ class TranscriptImportSession(application: Application): AndroidViewModel(applic
         if(visible.isEmpty()) EmptyState(if(query.isEmpty()) "transcriptions.empty_title" else "transcriptions.empty_search_title")
         visible.forEach {record ->
             val active=jobs.firstOrNull {"transcript:${record.id}" in it.tags&&!it.state.isFinished}
-            val failed=jobs.filter {"transcript:${record.id}" in it.tags}.maxByOrNull {it.runAttemptCount}?.outputData?.getString("error")
+            val failed=jobs.filter {"transcript:${record.id}" in it.tags}.maxByOrNull {it.runAttemptCount}?.outputData?.clientFailure()
             Group {Column(Modifier.padding(VSTheme.inset),verticalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
                 Text(record.title,style=MaterialTheme.typography.titleMedium)
                 Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(record.createdAt.toLong())),style=MaterialTheme.typography.bodySmall)
@@ -97,7 +98,7 @@ class TranscriptImportSession(application: Application): AndroidViewModel(applic
                     LinearProgressIndicator(progress={if(active!=null) active.progress.getInt("percent",0)/100f else record.progress.toFloat()},modifier=Modifier.fillMaxWidth())
                     if(active!=null) {PhoneJobStatus(true);Secondary("common.cancel") {manager.cancelWorkById(active.id)}}
                     else Secondary("common.resume") {PhoneTranscriptionWorker.enqueue(context,record)}
-                    if(failed!=null&&active==null) ErrorMessage(failed)
+                    if(failed!=null&&active==null) ErrorMessage(failed.key,failed.params)
                 }
                 Row(horizontalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
                     TextButton(onClick={context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null,record.text))}) {Text(tr("transcriptions.copy"))}

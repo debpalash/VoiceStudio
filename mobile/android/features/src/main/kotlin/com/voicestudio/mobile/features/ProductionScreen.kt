@@ -3,6 +3,7 @@ package com.voicestudio.mobile.features
 import androidx.work.WorkManager
 import androidx.work.WorkInfo
 import com.voicestudio.mobile.data.PhoneProductionWorker
+import com.voicestudio.mobile.data.clientFailure
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -114,7 +115,7 @@ import java.io.File
             if(output!=null) chapters=vm.phone.production.chapterOutputs(project,configuration)
             refreshLibrary()
         }
-        jobs.firstOrNull {it.state==WorkInfo.State.FAILED}?.outputData?.getString("error")?.let {vm.restoreFailure(com.voicestudio.mobile.network.ClientFailure(it))}
+        jobs.firstOrNull {it.state==WorkInfo.State.FAILED}?.outputData?.clientFailure()?.let(vm::restoreFailure)
     }
     Screen {
         ScreenTitle(titleKey)

@@ -146,6 +146,7 @@ public struct WorkflowGraphRun: Codable, Sendable, Identifiable {
     public var text: String
     public var audio: String?
     public var failure: String?
+    public var failureParams: [String: String]?
 }
 private struct GraphArtifact: Codable { var text: String?; var file: String?; var hash: String? }
 private struct GraphCheckpoint: Codable { var artifacts: [String:GraphArtifact] = [:]; var visited: [String] = []; var cursor: String?; var done = false }
@@ -240,7 +241,8 @@ extension PhoneWorkflowStore {
             run.done = true; run.visited = visited; run.text = value.text ?? ""; run.audio = value.audio?.lastPathComponent; run.updatedAt = Date().timeIntervalSince1970*1000; try PrivateFiles.write(run,to: summary)
             await progress(1); return PhoneWorkflowResult(text: value.text ?? "",audio: value.audio)
         } catch {
-            run.failure = error is CancellationError ? "mobile.simple.cancelled" : (error as? ClientError)?.key ?? "mobile.errors.file"
+            let failure = error is CancellationError ? ClientError("mobile.simple.cancelled") : ClientError.from(error, fallback: "mobile.errors.file")
+            run.failure = failure.key; run.failureParams = failure.params
             run.visited = visited; run.updatedAt = Date().timeIntervalSince1970*1000; try? PrivateFiles.write(run,to: summary); throw error
         }
     }
