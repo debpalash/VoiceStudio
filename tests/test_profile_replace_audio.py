@@ -554,3 +554,45 @@ def test_a_recording_whose_voice_was_never_saved_is_swept(env, monkeypatch):
     assert seen == {"within a day": 0, "existed": True, "after a day": 1, "left": False}
     # The voice that was saved keeps its recording through the same sweep.
     assert (voices / created["ref_audio_path"]).read_bytes() == wav_bytes()
+
+
+def _files(folder):
+    return sorted(path.name for path in folder.rglob("*") if path.is_file())
+
+
+def test_a_deleted_voice_is_swept_when_the_app_dies_before_its_files_are_gone(env, monkeypatch):
+    client, profiles, _db, voices, created, _transcribed, _events = env
+    (voices / f"{created['id']}.portrait.jpg").write_bytes(b"photo")
+
+    def killed(_path):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(profiles.os, "remove", killed)
+        with pytest.raises(KeyboardInterrupt):
+            profiles.delete_profile(created["id"])
+    assert client.get("/profiles").json() == []
+    assert (voices / created["ref_audio_path"]).exists()
+
+    assert profiles.sweep_retired_voice_files() == 0  # not within a day
+    assert profiles.sweep_retired_voice_files(grace_s=0) == 2
+    assert _files(voices) == []
+
+
+def test_a_deletion_that_fails_keeps_the_voice_and_its_files(env, monkeypatch):
+    _client, profiles, db, voices, created, _transcribed, _events = env
+    portrait = f"{created['id']}.portrait.jpg"
+    (voices / portrait).write_bytes(b"photo")
+    with db.db_conn() as conn:
+        conn.execute(
+            "CREATE TRIGGER refuse BEFORE DELETE ON voice_profiles BEGIN SELECT RAISE(ABORT, 'disk'); END")
+    with pytest.raises(Exception, match="disk"):
+        profiles.delete_profile(created["id"])
+    profiles.sweep_retired_voice_files(grace_s=0)
+    assert _files(voices) == sorted([created["ref_audio_path"], portrait])
+
+
+def test_a_normal_deletion_leaves_nothing_for_the_sweep(env):
+    client, _profiles, _db, voices, created, _transcribed, _events = env
+    assert client.delete(f"/profiles/{created['id']}").status_code == 200
+    assert _files(voices) == []

@@ -1601,7 +1601,7 @@ def revoke_consent(profile_id: str):
 
 @router.delete("/profiles/{profile_id}")
 def delete_profile(profile_id: str):
-    paths = []
+    paths, marked = [], []
     with db_conn() as conn:
         row = conn.execute("SELECT ref_audio_path, locked_audio_path, consent_audio_path FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
         if row:
@@ -1610,6 +1610,11 @@ def delete_profile(profile_id: str):
                     path = _voices_path(row[col])
                     if path:
                         paths.append(path)
+                        # If the app is killed before the files below are gone, the
+                        # sweep finishes. It keeps them if this deletion fails.
+                        if row[col] == os.path.basename(row[col]):
+                            _mark_voice_file(row[col])
+                            marked.append(row[col])
         portrait_path = _voices_path(f"{profile_id}.portrait.jpg")
         if portrait_path and os.path.isfile(portrait_path):
             paths.append(portrait_path)
@@ -1621,6 +1626,9 @@ def delete_profile(profile_id: str):
         )
         conn.execute("DELETE FROM pronunciation_entries WHERE profile_id=?", (profile_id,))
         conn.execute("DELETE FROM voice_profiles WHERE id=?", (profile_id,))
+    if portrait_path in paths:  # the sweep cannot tell whose it is, so not before the commit
+        _mark_voice_file(os.path.basename(portrait_path))
+        marked.append(os.path.basename(portrait_path))
     failed_assets = []
     for path in dict.fromkeys(paths):
         try:
@@ -1637,6 +1645,10 @@ def delete_profile(profile_id: str):
             except (UnsafePath, OSError, ValueError):
                 failed_assets.append("asset location unavailable (consult local backend log)")
             logger.warning("Deleted profile asset cleanup failed: %s", scrub_text(path))
+    if not failed_assets:
+        for filename in marked:
+            with contextlib.suppress(OSError):
+                os.remove(os.path.join(VOICES_DIR, _RETIRED_DIRNAME, filename))
     # Converted copies sent to engine sidecars are this voice too (#3688).
     prune_reference_copies()
     event_bus.emit("profiles", {"action": "deleted", "id": profile_id})
