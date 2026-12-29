@@ -48,7 +48,8 @@ def sweep_unfinished_settings() -> int:
 
     cutoff = time.time() - _MIN_AGE_S
     removed = 0
-    for folder in {config.DATA_DIR, user_env.env_folder()}:
+    env_file = user_env.env_file()
+    for folder in {config.DATA_DIR, os.path.dirname(env_file)}:
         try:
             names = os.listdir(folder)
         except OSError:
@@ -56,6 +57,8 @@ def sweep_unfinished_settings() -> int:
         for name in filter(_UNFINISHED_SETTINGS.fullmatch, names):
             path = os.path.join(folder, name)
             try:
+                if os.path.exists(env_file) and os.path.samefile(path, env_file):
+                    continue  # the user gave the real file such a name
                 if os.lstat(path).st_mtime < cutoff:
                     os.remove(path)
                     removed += 1

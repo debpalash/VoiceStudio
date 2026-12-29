@@ -1622,8 +1622,8 @@ def delete_profile(profile_id: str):
         portrait_path = _voices_path(f"{profile_id}.portrait.jpg")
         if portrait_path and os.path.isfile(portrait_path):
             paths.append(portrait_path)
-            _mark_voice_file(os.path.basename(portrait_path))
-            marked.append(os.path.basename(portrait_path))
+            _mark_voice_file(f"{profile_id}.portrait.jpg")
+            marked.append(f"{profile_id}.portrait.jpg")
         # Commit the database change before removing assets: a failed write or
         # commit must leave the rolled-back profile's files usable.
         conn.execute(

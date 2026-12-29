@@ -51,9 +51,9 @@ def _write_target(path: str) -> str:
     return os.path.realpath(path) if os.path.islink(path) else path
 
 
-def env_folder() -> str:
-    """The folder the env file, and an unfinished copy of it, is written in."""
-    return os.path.dirname(_write_target(os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH)) or "."
+def env_file() -> str:
+    """The env file itself. An unfinished copy is written beside it."""
+    return os.path.abspath(_write_target(os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH))
 
 
 def _write_lines(path: str, lines: list[str]) -> None:
