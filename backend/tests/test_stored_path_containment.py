@@ -293,5 +293,5 @@ def test_clone_profile_upload_is_size_capped_and_leaves_no_file(profiles_client,
         "ref_audio": ("clip.wav", io.BytesIO(b"RIFF" + bytes(4096)), "audio/wav"),
     })
     assert response.status_code == 413
-    voices = tmp_path / "voices"
-    assert not voices.exists() or not list(voices.glob("*"))
+    # No recording, and no entry for the clean-up sweep either.
+    assert not [path for path in (tmp_path / "voices").rglob("*") if path.is_file()]

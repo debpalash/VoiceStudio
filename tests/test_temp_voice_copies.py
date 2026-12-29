@@ -149,6 +149,41 @@ def test_the_sweep_does_not_follow_a_linked_folder(tmp_path, temp_folder):
     assert mine.exists()
 
 
+def test_unfinished_settings_files_are_removed(tmp_path, monkeypatch):
+    """A run killed while saving leaves the copy it was writing, tokens included."""
+    from core import config, prefs, user_env
+    from services import temp_voice_copies
+
+    data, home = tmp_path / "data", tmp_path / "home"
+    data.mkdir()
+    monkeypatch.setattr(config, "DATA_DIR", str(data))
+    monkeypatch.setattr(prefs, "_PREFS_PATH", str(data / "prefs.json"))
+    monkeypatch.setattr(user_env, "USER_ENV_PATH", str(home / "env"))
+
+    def killed(*_args):
+        raise KeyboardInterrupt
+
+    # The real writers name the files, so the sweep cannot drift from them.
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", killed)
+        patch.setattr(os, "unlink", lambda _path: None)
+        with pytest.raises(KeyboardInterrupt):
+            prefs._save({"a": 1})
+        with pytest.raises(KeyboardInterrupt):
+            user_env.set_user_env("HF_TOKEN", "secret", str(home / "env"))
+    left = [*data.iterdir(), *home.iterdir()]
+    assert len(left) == 2
+    assert temp_voice_copies.sweep_unfinished_settings() == 0  # may still be in use
+
+    for path in left:
+        _aged(path, 30)
+    kept = [_aged(data / name, 30) for name in ("prefs.json", ".prefs.backup.tmp", "notes.tmp")]
+    assert temp_voice_copies.sweep_unfinished_settings() == 2
+    assert not any(path.exists() for path in left)
+    assert all(path.exists() for path in kept)
+
+
 def test_startup_runs_the_sweep():
     source = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
     assert "sweep_leftover_voice_copies()" in source
+    assert "sweep_unfinished_settings()" in source

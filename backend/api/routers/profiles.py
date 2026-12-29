@@ -315,11 +315,13 @@ async def create_profile(
         # Stream with the same cap the replace-audio route enforces: this
         # route is open to PIN-paired consumers, so an unbounded read would
         # let one request exhaust memory/disk.
+        # Listed for the sweep first: if the app is killed before the voice is
+        # saved, nothing else knows this recording. The sweep keeps saved voices.
+        _mark_voice_file(audio_filename)
         try:
             await _save_upload(ref_audio, audio_path)
         except BaseException:
-            with contextlib.suppress(OSError):
-                os.remove(audio_path)
+            _drop_unsaved_voice_file(audio_filename)
             raise
         # A clone needs speech to copy: refuse a reference with no audio
         # stream (a silent screen recording, a video-only WebM) at save time
@@ -327,8 +329,7 @@ async def create_profile(
         try:
             await _require_new_voice_audio(audio_path)
         except BaseException:
-            with contextlib.suppress(OSError):
-                os.remove(audio_path)
+            _drop_unsaved_voice_file(audio_filename)
             raise
         # Resolve the transcript at save time (see _auto_transcribe_reference).
         if not ref_text.strip():
@@ -719,8 +720,19 @@ def _retire_voice_file(filename: Optional[str], *, keep: Optional[str] = None) -
     if not filename or filename == keep:
         return
     path = _voices_path(filename)
-    if not path or not os.path.isfile(path):
-        return
+    if path and os.path.isfile(path):
+        _mark_voice_file(filename)
+
+
+def _drop_unsaved_voice_file(filename: str) -> None:
+    """Delete a refused recording together with its entry for the sweep."""
+    for path in (os.path.join(VOICES_DIR, filename), os.path.join(VOICES_DIR, _RETIRED_DIRNAME, filename)):
+        with contextlib.suppress(OSError):
+            os.remove(path)
+
+
+def _mark_voice_file(filename: str) -> None:
+    """Have the sweep delete this file after the grace period unless a voice uses it."""
     marker = os.path.join(VOICES_DIR, _RETIRED_DIRNAME, filename)
     try:
         os.makedirs(os.path.dirname(marker), exist_ok=True)

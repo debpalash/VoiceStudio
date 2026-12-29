@@ -533,3 +533,24 @@ def test_clip_changed_elsewhere_is_a_conflict_and_cleaned(env, monkeypatch):
     assert replace(client, pid).status_code == 409
     assert sorted(p.name for p in voices.iterdir()) == before
     assert client.get(f"/profiles/{pid}").json()["ref_audio_path"] == "rival.wav"
+
+
+def test_a_recording_whose_voice_was_never_saved_is_swept(env, monkeypatch):
+    """Killed while the transcript is made, the app leaves a recording no voice uses."""
+    client, profiles, _db, voices, created, _transcribed, _events = env
+    seen = {}
+
+    async def killed_here(path):
+        # What a later start does with the state a kill at this point leaves.
+        seen["within a day"] = profiles.sweep_retired_voice_files()
+        seen["existed"] = os.path.exists(path)
+        seen["after a day"] = profiles.sweep_retired_voice_files(grace_s=0)
+        seen["left"] = os.path.exists(path)
+        return "words"
+
+    monkeypatch.setattr(profiles, "_auto_transcribe_reference", killed_here)
+    client.post("/profiles", data={"name": "Lost"}, files={"ref_audio": ("a.wav", wav_bytes(), "audio/wav")})
+
+    assert seen == {"within a day": 0, "existed": True, "after a day": 1, "left": False}
+    # The voice that was saved keeps its recording through the same sweep.
+    assert (voices / created["ref_audio_path"]).read_bytes() == wav_bytes()
