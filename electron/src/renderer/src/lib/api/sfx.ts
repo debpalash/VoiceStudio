@@ -51,6 +51,7 @@ const SFX_ERROR_KEYS: Record<string, string> = {
   sfx_timeout: 'sfx.error_timeout',
   sfx_out_of_memory: 'sfx.error_out_of_memory',
   sfx_failed: 'sfx.failed',
+  generation_in_progress: 'tts_errors.generation_in_progress',
 };
 
 /** Catalog key for a status `reason_code`; unknown codes get the generic message. */
@@ -58,9 +59,15 @@ export function sfxReasonKey(code: string | null | undefined): string {
   return (code && SFX_REASON_KEYS[code]) || 'sfx.reason_unknown';
 }
 
-/** Catalog key for a generate failure; unknown codes and non-API errors get the generic message. */
+/**
+ * Catalog key for a generate failure; unknown codes and non-API errors get the generic message.
+ * `tts_errors.proxy_gateway_error` needs the error's `status`.
+ */
 export function sfxErrorKey(error: unknown): string {
   if (!(error instanceof ApiError)) return 'sfx.failed';
+  if (error.status === 0) return 'tts_errors.backend_unreachable';
+  // The sound effect routes never answer these; a proxy in front of the engine does.
+  if (error.status === 502 || error.status === 504) return 'tts_errors.proxy_gateway_error';
   const detail = error.payload?.detail;
   const code =
     detail && typeof detail === 'object' ? (detail as { code?: unknown }).code : undefined;
@@ -78,7 +85,10 @@ export async function generateSfx(
 ): Promise<SfxResult> {
   signal.throwIfAborted();
   const release = acquireSynthesis();
-  if (!release) throw new Error(tr('tts_errors.generation_in_progress'));
+  if (!release)
+    throw new ApiError(409, tr('tts_errors.generation_in_progress'), {
+      detail: { code: 'generation_in_progress' },
+    });
   const finishActivity = beginAppActivity('synthesis');
   try {
     return await apiJson<SfxResult>('/api/sfx/generate', {

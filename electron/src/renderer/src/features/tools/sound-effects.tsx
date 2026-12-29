@@ -8,7 +8,7 @@ import { PipelineFailure } from '@/components/pipeline-failure';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { SaveAudioButton } from '@/components/save-audio-button';
 import { EngineInstall } from '@/features/settings/engine-install';
-import { apiPath, describeError } from '@/lib/api/client';
+import { ApiError, apiPath, describeError } from '@/lib/api/client';
 import {
   fetchSfxStatus,
   generateSfx,
@@ -62,11 +62,15 @@ export function SoundEffects() {
       const made = await generateSfx(prompt.trim(), duration, controller.signal);
       if (!controller.signal.aborted) {
         patch({ result: made, resultPrompt: prompt.trim() });
-        void client.invalidateQueries({ queryKey: queryKeys.history });
       }
     } catch (e) {
-      if (!controller.signal.aborted) patch({ error: t(sfxErrorKey(e), limits) });
+      if (!controller.signal.aborted) {
+        const status = e instanceof ApiError ? e.status : undefined;
+        patch({ error: t(sfxErrorKey(e), { ...limits, status }) });
+      }
     } finally {
+      // Also after an error: the effect is saved before the answer that got lost.
+      void client.invalidateQueries({ queryKey: queryKeys.history });
       effectsSession.finish(controller);
     }
   };
@@ -176,7 +180,12 @@ export function SoundEffects() {
               suggestedName={`voicestudio-sfx-${result.id}.wav`}
             />
           </div>
-          <WaveformPlayer src={apiPath(result.audio_url)} source="sfx-result" continueAs={{ title: resultPrompt, kind: 'effects' }} height={40} />
+          <WaveformPlayer
+            src={apiPath(result.audio_url)}
+            source="sfx-result"
+            continueAs={{ title: resultPrompt, kind: 'effects' }}
+            height={40}
+          />
         </section>
       )}
     </div>
