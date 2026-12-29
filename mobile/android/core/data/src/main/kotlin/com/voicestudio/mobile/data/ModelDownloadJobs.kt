@@ -135,7 +135,7 @@ object ModelDownloadJobs {
                 if(Build.VERSION.SDK_INT<34||scheduler.getPendingJob(item.jobID)?.requiredNetwork!=requiredNetwork(item.mobile)) schedule(context,item,model.totalBytes)
                 else downloads.scheduled(item.model,model.totalBytes,downloads.waitingStage(item.mobile))
             } catch(e:CancellationException) {throw e}
-            catch(e:Exception) {onFailure(e as? ClientFailure ?: ClientFailure("mobile.local.download_failed"))}
+            catch(e:Exception) {onFailure(ClientFailure.from(e,"mobile.local.download_failed"))}
         }
     }
     @Synchronized fun pause(context: Context,id: String,error: String?=null) {

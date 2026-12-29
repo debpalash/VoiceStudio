@@ -61,7 +61,7 @@ class PhoneStudio(context: Context, private val scope: CoroutineScope, private v
             mutable.update {it.copy(models=models,loading=false)}
             try {ModelDownloadJobs.restore(application,models) {failed(it,observation)}}
             catch(e:CancellationException) {throw e}
-            catch(e:Exception) {failed(e as? ClientFailure ?: ClientFailure("mobile.local.download_failed"),observation)}
+            catch(e:Exception) {failed(ClientFailure.from(e,"mobile.local.download_failed"),observation)}
             refresh()
             scope.launch {downloads.progress.map {it.mapValues {entry->entry.value.running to entry.value.stage}}.distinctUntilChanged().collect {refresh()}}
         } catch(e:CancellationException) {throw e} catch(e:Exception) {mutable.update {it.copy(loading=false)};failed(ClientFailure("mobile.local.catalogue_failed"),observation)}

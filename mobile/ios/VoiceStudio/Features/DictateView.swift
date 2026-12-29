@@ -177,7 +177,7 @@ struct DictateView: View {
                             latest = update.text; sessionText = latest
                             text = [previousText, update.text].filter { !$0.isEmpty }.joined(separator: "\n")
                         }
-                    } catch is CancellationError {} catch { reportFailure(error); model.error = error as? ClientError ?? ClientError("mobile.local.inference_failed") }
+                    } catch is CancellationError {} catch { reportFailure(error); model.error = ClientError.from(error, fallback: "mobile.local.inference_failed") }
                     audio.stop()
                 }
                 do {

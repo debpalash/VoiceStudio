@@ -124,7 +124,7 @@ final class WifiState: @unchecked Sendable {
         } catch {
             // Initialization remains usable for the paired-host flows; the Models page explains the failure.
 
-            self.error = error as? ClientError ?? ClientError("mobile.local.catalogue_failed")
+            self.error = error as? ClientError ?? ClientError.storageFull(error) ?? ClientError("mobile.local.catalogue_failed")
         }
         if let queueURL,let data = try? Data(contentsOf: queueURL),let saved = try? JSONDecoder().decode([DownloadIntent].self,from: data) {
             intents = saved.filter { item in models.contains { $0.id == item.id && (try? phoneModelPin($0)) == item.pin } }
@@ -327,7 +327,7 @@ final class WifiState: @unchecked Sendable {
         cancel(model); await downloads[model.id]?.value
         await ModelDownloadSessions.remove(modelID: model.id)
         do { try await store.delete(model); await refresh() }
-        catch { self.error = error as? ClientError ?? ClientError("mobile.errors.file") }
+        catch { self.error = ClientError.from(error, fallback: "mobile.errors.file") }
     }
     @discardableResult func accept(_ model: PhoneModel, accepted: Bool) async -> Bool {
         guard let store else { return false }
@@ -337,7 +337,7 @@ final class WifiState: @unchecked Sendable {
             try await store.accept(model, fingerprint: model.licence.terms_fingerprint, appVersion: version, accepted: accepted)
             await refresh()
             return true
-        } catch { self.error = error as? ClientError ?? ClientError("mobile.errors.file"); return false }
+        } catch { self.error = ClientError.from(error, fallback: "mobile.errors.file"); return false }
     }
     var dubModels: [PhoneModel] { [selectedModel("dub-asr",.asr), selectedModel("dub-translate",.translate), selectedModel("dub",.clone)].compactMap { $0 } }
     var dubReady: Bool { dubModels.count == 3 && dubModels.allSatisfy(ready) }
