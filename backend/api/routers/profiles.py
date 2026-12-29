@@ -431,7 +431,7 @@ async def update_profile_image(profile_id: str, image: UploadFile = File(...)):
     portrait = normalize_portrait(await image.read(MAX_IMAGE_BYTES + 1))
     os.makedirs(VOICES_DIR, exist_ok=True)
     # Beside the current photo first: a full disk must not cost the user that one.
-    fd, staged = tempfile.mkstemp(dir=VOICES_DIR, prefix=f".{profile_id}-", suffix=".part")
+    fd, staged = tempfile.mkstemp(dir=VOICES_DIR, prefix=".portrait-", suffix=".part")
     try:
         with os.fdopen(fd, "wb") as out:
             out.write(portrait)
