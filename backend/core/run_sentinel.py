@@ -434,6 +434,11 @@ def _prune_stale_versions(store: dict, current_version: str) -> bool:
     return len(store["records"]) != before
 
 
+def previous_run_crashed() -> bool:
+    """Whether detect_unclean_shutdown() found that the previous run died."""
+    return bool(_state.get("previous_run_crashed"))
+
+
 def detect_unclean_shutdown(now: float | None = None) -> Optional[dict]:
     """Startup check — call BEFORE write_sentinel().
 
@@ -445,6 +450,7 @@ def detect_unclean_shutdown(now: float | None = None) -> Optional[dict]:
     try:
         with _lock:
             _state["foreign_live"] = False
+            _state["previous_run_crashed"] = False
             sentinel = _read_json(SENTINEL_PATH)
             if not sentinel:
                 return None
@@ -474,6 +480,7 @@ def detect_unclean_shutdown(now: float | None = None) -> Optional[dict]:
                     pass  # best effort: a leftover file is not a crash record
                 return None
 
+            _state["previous_run_crashed"] = True
             record = _build_crash_record(sentinel, now)
             store = _load_store()
             # A fresh record retires other-release records (the version gate
