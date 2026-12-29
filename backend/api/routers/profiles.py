@@ -430,8 +430,16 @@ async def update_profile_image(profile_id: str, image: UploadFile = File(...)):
         raise HTTPException(404, "Profile not found")
     portrait = normalize_portrait(await image.read(MAX_IMAGE_BYTES + 1))
     os.makedirs(VOICES_DIR, exist_ok=True)
-    with open(path, "wb") as out:
-        out.write(portrait)
+    # Beside the current photo first: a full disk must not cost the user that one.
+    fd, staged = tempfile.mkstemp(dir=VOICES_DIR, prefix=".portrait-", suffix=".part")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(portrait)
+        os.replace(staged, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(staged)
+        raise
     event_bus.emit("profiles", {"action": "updated", "id": profile_id})
     return get_profile(profile_id)
 

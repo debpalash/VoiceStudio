@@ -2147,6 +2147,10 @@ async def dub_qc_pass(
             if q.new_start is not None:
                 s["qc_measured_start"] = q.new_start
                 s["qc_measured_end"] = q.new_end
+            else:
+                # Nothing heard this time: an earlier check's timing is not this one's.
+                s.pop("qc_measured_start", None)
+                s.pop("qc_measured_end", None)
         put_job(job_id, current)
         save_job(job_id, current)
 

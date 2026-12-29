@@ -57,6 +57,54 @@ def test_portrait_saved_served_replaced_and_deleted(client):
     assert client.get(profile["image_url"]).status_code == 404
 
 
+def test_a_full_disk_keeps_the_current_photo(client, monkeypatch, tmp_path):
+    import builtins
+    import errno
+    import os
+
+    from api.routers import profiles
+
+    profile = client.post("/profiles", data={"name": "Scarlet"}, files={
+        "ref_audio": ("voice.wav", _wav_bytes(), "audio/wav"),
+        "image": ("portrait.png", portrait_bytes(), "image/png"),
+    }).json()
+    before = client.get(profile["image_url"]).content
+    files = sorted(path.name for path in (tmp_path / "voices").iterdir())
+
+    class Full:
+        def __init__(self, handle):
+            self.handle = handle
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.handle.close()
+
+        def write(self, _data):
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+    class FullOs:
+        """The router's own ``os``: other modules keep writing."""
+
+        def __getattr__(self, name):
+            return getattr(os, name)
+
+        def fdopen(self, *args, **kwargs):
+            return Full(os.fdopen(*args, **kwargs))
+
+    monkeypatch.setattr(profiles, "os", FullOs())
+    monkeypatch.setattr(
+        profiles, "open", lambda *a, **kw: Full(builtins.open(*a, **kw)), raising=False)
+    with pytest.raises(OSError):
+        client.put(f"/profiles/{profile['id']}/image", files={
+            "image": ("new.png", portrait_bytes(), "image/png"),
+        })
+    monkeypatch.undo()
+    assert (tmp_path / "voices" / f"{profile['id']}.portrait.jpg").read_bytes() == before
+    assert sorted(path.name for path in (tmp_path / "voices").iterdir()) == files
+
+
 def test_bad_image_does_not_create_partial_profile(client):
     response = client.post("/profiles", data={"name": "Scarlet"}, files={
         "ref_audio": ("voice.wav", _wav_bytes(), "audio/wav"),

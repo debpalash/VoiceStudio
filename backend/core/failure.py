@@ -433,6 +433,16 @@ def is_disk_full_error(reason: "BaseException | str | None") -> bool:
         return False
 
 
+def reraise_disk_full(exc: BaseException) -> None:
+    """Raise ``exc`` again when the disk is full, else return.
+
+    For routes that answer their own short message: the app's error handler names
+    a full disk and says where to free space, which "failed to save" does not.
+    """
+    if is_disk_full_error(exc):
+        raise exc
+
+
 def is_hf_connectivity_error(reason: Optional[str]) -> bool:
     """True when *reason* looks like a network/connectivity failure of an HF
     download (DNS, refused/reset connections, timeouts, hub locate errors).
