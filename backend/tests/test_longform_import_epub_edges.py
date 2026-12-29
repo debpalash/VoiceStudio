@@ -151,3 +151,49 @@ def test_corrupt_deflate_stream_is_reported_as_unreadable():
     with zipfile.ZipFile(io.BytesIO(raw)) as book:
         with pytest.raises(ValueError, match="chapter.xhtml.*unreadable"):
             li._read_member(book, "chapter.xhtml", li._ReadBudget(10_000, 10_000))
+
+
+def _body(markup: str) -> str:
+    return li._html_to_title_body(f"<body>{markup}</body>")[1]
+
+
+@pytest.mark.parametrize("ref", [
+    '<a epub:type="noteref" href="#n1">1</a>',
+    '<sup><a epub:type="noteref" href="notes.xhtml#n1">12</a></sup>',
+    '<a role="doc-noteref" href="#n1">*</a>',
+    '<sup epub:type="noteref"><a href="#n1">iv</a></sup>',
+    # EPUB 2 has no note semantics, only a raised or bracketed link.
+    '<a href="notes.html#n1"><sup>1</sup></a>',
+    '<sup><a href="#n1">[1]</a></sup>',
+    '<a href="#n1" class="fnanchor">[1]</a>',
+])
+def test_note_reference_marks_are_not_narrated(ref):
+    assert _body(f"<p>He left{ref}. She stayed.</p>") == "He left. She stayed."
+
+
+@pytest.mark.parametrize("markup, spoken", [
+    ('<p>the <a epub:type="noteref" href="#n">Treaty of Ghent</a> ended</p>', "the Treaty of Ghent ended"),
+    ('<p>see chapter <a href="ch4.xhtml#top">4</a> again</p>', "see chapter 4 again"),
+    ('<p>on <a href="#s">10<sup>th</sup> Street</a> today</p>', "on 10th Street today"),
+    ('<p>an area of 5 m<sup>2</sup> only</p>', "an area of 5 m2 only"),
+    ('<p>see <a href="https://example.org/#a"><sup>2</sup></a> online</p>', "see 2 online"),
+    ('<p><a href="#v3"><sup>3</sup></a> And it was so.</p>', "3 And it was so."),
+])
+def test_other_links_and_superscripts_are_still_narrated(markup, spoken):
+    assert _body(markup) == spoken
+
+
+def test_note_mark_on_a_heading_stays_out_of_the_chapter_title():
+    title, body = li._html_to_title_body(
+        '<body><h1>The Voyage<a href="#n1"><sup>1</sup></a></h1><p>We sailed.</p></body>')
+    assert (title, body) == ("The Voyage", "We sailed.")
+
+
+@pytest.mark.parametrize("notes", [
+    '<aside epub:type="footnote" id="n1"><h2>Note</h2><p>1 See Smith.</p></aside>',
+    '<section role="doc-endnotes"><h2>Notes</h2><ol><li>See Smith.</li></ol></section>',
+])
+def test_marked_notes_are_left_out_and_prose_continues(notes):
+    title, body = li._html_to_title_body(f"<body><p>Before.</p>{notes}<p>After.</p></body>")
+    assert title == ""
+    assert body.split() == ["Before.", "After."]

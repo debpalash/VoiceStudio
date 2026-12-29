@@ -113,6 +113,8 @@ The optional Stories Stems section renders one WAV per character with the shared
 
 EPUB local manifest and navigation links support percent-encoded filenames, including spaces and Unicode. Percent escapes are decoded once; literal plus signs remain part of the filename.
 
+Footnotes in an EPUB are not read aloud. Reference marks such as `1`, `[12]` or `*` are left out when the book marks them as note references, or when they are raised or square-bracketed links to a place inside the book that follow a word. Notes the book marks as footnotes or endnotes are skipped too. A reference written as words, an ordinary numeric link and an unlinked superscript stay in the text.
+
 EPUB chapters honor byte-order marks and XML/HTML encoding declarations, including
 legacy Latin and CJK encodings. Unsupported or invalid declarations use the shared
 text-import fallback so one bad declaration does not abort the book.

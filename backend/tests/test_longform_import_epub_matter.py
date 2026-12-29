@@ -340,3 +340,15 @@ def test_toc_titles_reports_the_landmarks_start():
         budget = li._ReadBudget(10**6, 10**7)
         titles, start = li._toc_titles(zf, "OPS", ["TOC.xhtml"], set(zf.namelist()), budget)
     assert titles == {"OPS/c1.xhtml": "One"} and start == "OPS/c1.xhtml"
+
+
+def test_notes_page_is_skipped_and_still_opens_the_back_matter():
+    epub = _epub(
+        {
+            "c1.xhtml": _doc("<h1>One</h1><p>First chapter text.</p>"),
+            "notes.xhtml": _doc('<section role="doc-endnotes"><h1>Sources</h1><p>See Smith.</p></section>'),
+            "ad.xhtml": _doc("<p>Buy more books.</p>"),
+        },
+        nav=_plain_nav([("c1.xhtml", "One"), ("notes.xhtml", "Sources")]),
+    )
+    assert li.epub_to_chapter_script(epub) == "# One\n\nFirst chapter text."
