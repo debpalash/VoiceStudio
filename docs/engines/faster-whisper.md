@@ -31,7 +31,8 @@ Auto-detect only picks it when [whisperx](whisperx.md) is unavailable.
 
 ## Model selection
 
-`ASR_MODEL_FASTER` — default `Systran/faster-whisper-large-v3`. Accepts the
+`ASR_MODEL_FASTER` — default `Systran/faster-whisper-large-v3`, or another
+[installed Whisper model](README.md#speech-to-text) when that one is missing. Accepts the
 size aliases (`tiny` … `large-v3`, `distil-large-v3`) or any CTranslate2
 Whisper repo on HF. Weights download on first load — see
 [downloading-models](../downloading-models.md).

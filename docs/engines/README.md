@@ -177,6 +177,14 @@ an engine runs in its own environment.
 | Sherpa-ONNX dictation | [sherpa-onnx-asr](sherpa-onnx-asr.md) | CPU | live streaming dictation | curated model download |
 | OpenAI-compatible (local or remote) | [openai-compatible-asr](openai-compatible-asr.md) | network | a configured endpoint; loopback stays local | Model Catalogue |
 
+While you have not chosen a speech-to-text engine, VoiceStudio picks one for your
+hardware. If that engine's default Whisper model is not installed but another
+multilingual Whisper model is, it uses the strongest one installed instead of
+asking for a download, for transcription, dubbing and dictation. Models limited
+to some languages (Distil-Whisper, Parakeet, Moonshine) are not used this way:
+select them yourself. An engine or model you chose is never swapped. AMD GPUs
+that use PyTorch Whisper keep that engine and its own model.
+
 Speaker diarization is not an engine registry of its own — the dub pipeline
 uses pyannote (HF-gated; see [diarization](../features/diarization.md)) and
 FunASR can diarize inline with its `cam++` speaker model.

@@ -1117,8 +1117,6 @@ _passage_choices: "OrderedDict[tuple, tuple[int, str, bool]]" = OrderedDict()
 # Env pins mirrored from the ASR backends. A model change must change this key
 # even when the backend id stays the same (#2281).
 _ASR_MODEL_PINS = {
-    "whisperx": ("ASR_MODEL_WHISPERX", "large-v3"),
-    "mlx-whisper": ("ASR_MODEL", "mlx-community/whisper-large-v3-mlx"),
     "parakeet-mlx": ("ASR_MODEL_PARAKEET_MLX", "mlx-community/parakeet-tdt-0.6b-v3"),
     "nemo-parakeet": ("ASR_MODEL_NEMO", "nvidia/parakeet-tdt-0.6b-v3"),
     "moonshine": ("ASR_MODEL_MOONSHINE", "moonshine/base"),
@@ -1128,7 +1126,9 @@ _ASR_MODEL_PINS = {
 def _recognizer_label(ab, backend: str) -> str:
     """``backend:model`` for one configured recognizer, or "" when unnamed."""
     if backend == "faster-whisper":
-        return "faster-whisper:" + ab.faster_whisper_model_id()
+        return "faster-whisper:" + ab._load_model_id(backend)
+    if backend in ("whisperx", "mlx-whisper"):
+        return backend + ":" + ab._load_model_id(backend)
     if backend == "faster-whisper-isolated":
         pinned = os.environ.get("ASR_MODEL_FW") or ab.faster_whisper_model_id()
         return "faster-whisper-isolated:" + pinned
@@ -1166,10 +1166,10 @@ def _capture_recognizer_label(ab) -> str:
         return "parakeet-mlx:" + model
     ok, _reason = ab.MLXWhisperBackend.is_available()
     if ok:
-        return "mlx-whisper:" + ab._MLX_MODEL_TURBO
+        return ":".join(ab._capture_whisper_pick("mlx-whisper"))
     ok, _reason = ab.FasterWhisperBackend.is_available()
     if ok:
-        return "faster-whisper:" + ab.faster_whisper_model_id()
+        return ":".join(ab._capture_whisper_pick("faster-whisper"))
     model = os.environ.get(
         "OMNIVOICE_PYTORCH_ASR_MODEL", "openai/whisper-large-v3-turbo",
     )
