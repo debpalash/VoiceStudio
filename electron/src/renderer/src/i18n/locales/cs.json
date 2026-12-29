@@ -48,6 +48,8 @@
     "slowTake": "Tohle se mi líbí {{time}}",
     "fasterOption": "Rychlejší: asi {{time}}",
     "change": "Zpřesnění {{from}} → {{to}}",
+    "slowNow": "Na tomto počítači to trvá dlouho",
+    "restartFaster": "Začít znovu s rychlejším nastavením",
     "useFaster": "Použití rychlejšího nastavení",
     "keepBest": "Udržujte nejlepší kvalitu",
     "keepCurrent": "Ponechat tato nastavení",

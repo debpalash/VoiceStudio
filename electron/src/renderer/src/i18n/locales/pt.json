@@ -48,6 +48,8 @@
     "slowTake": "Esta gravação levou {{time}}",
     "fasterOption": "Mais rápido: cerca de {{time}}",
     "change": "Refinamento {{from}} → {{to}}",
+    "slowNow": "Isto está demorando neste computador",
+    "restartFaster": "Recomeçar com configurações mais rápidas",
     "useFaster": "Usar configurações mais rápidas",
     "keepBest": "Manter a melhor qualidade",
     "keepCurrent": "Manter estas configurações",

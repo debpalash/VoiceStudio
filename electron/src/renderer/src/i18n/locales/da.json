@@ -48,6 +48,8 @@
     "slowTake": "Det tog tog {{time}}",
     "fasterOption": "Hurtigere: ca. {{time}}",
     "change": "Forfining {{from}} → {{to}}",
+    "slowNow": "Det tager lang tid på denne computer",
+    "restartFaster": "Start forfra med hurtigere indstillinger",
     "useFaster": "Brug hurtigere indstillinger",
     "keepBest": "Bevar den bedste kvalitet",
     "keepCurrent": "Behold disse indstillinger",

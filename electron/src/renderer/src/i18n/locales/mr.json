@@ -48,6 +48,8 @@
     "slowTake": "याचा वापर {{time}}",
     "fasterOption": "जलद: about {{time}}",
     "change": "सुधारित. {{from}} → {{to}}",
+    "slowNow": "या संगणकावर याला बराच वेळ लागत आहे",
+    "restartFaster": "जलद सेटिंग्जसह पुन्हा सुरू करा",
     "useFaster": "जलद संयोजना वापरा",
     "keepBest": "सर्वोत्तम गुणवत्ता राखून ठेवा",
     "keepCurrent": "ही संयोजना ठेवा",

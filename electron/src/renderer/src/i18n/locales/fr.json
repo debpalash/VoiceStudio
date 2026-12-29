@@ -48,6 +48,8 @@
     "slowTake": "Cette prise a pris {{time}}",
     "fasterOption": "Plus rapide : environ {{time}}",
     "change": "Affinage {{from}} → {{to}}",
+    "slowNow": "C’est long sur cet ordinateur",
+    "restartFaster": "Recommencer avec des réglages plus rapides",
     "useFaster": "Utiliser des réglages plus rapides",
     "keepBest": "Garder la meilleure qualité",
     "keepCurrent": "Garder ces réglages",

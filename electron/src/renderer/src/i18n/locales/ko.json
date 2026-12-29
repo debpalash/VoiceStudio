@@ -48,6 +48,8 @@
     "slowTake": "이 테이크는 {{time}} 걸렸습니다",
     "fasterOption": "더 빠르게: 약 {{time}}",
     "change": "다듬기 {{from}} → {{to}}",
+    "slowNow": "이 컴퓨터에서는 시간이 오래 걸립니다",
+    "restartFaster": "더 빠른 설정으로 다시 시작",
     "useFaster": "더 빠른 설정 사용",
     "keepBest": "최고 품질 유지",
     "keepCurrent": "이 설정 유지",

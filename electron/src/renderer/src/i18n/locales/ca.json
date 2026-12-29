@@ -48,6 +48,8 @@
     "slowTake": "Que va prendre {{time}}",
     "fasterOption": "Més ràpid: aproximadament {{time}}",
     "change": "Refineix {{from}} → {{to}}",
+    "slowNow": "Això tarda molt en aquest ordinador",
+    "restartFaster": "Torna a començar amb paràmetres més ràpids",
     "useFaster": "Usa paràmetres més ràpids",
     "keepBest": "Mantenir la millor qualitat",
     "keepCurrent": "Mantén aquests valors",

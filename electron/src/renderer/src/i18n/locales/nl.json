@@ -48,6 +48,8 @@
     "slowTake": "Deze opname duurde {{time}}",
     "fasterOption": "Sneller: ongeveer {{time}}",
     "change": "Verfijning {{from}} → {{to}}",
+    "slowNow": "Dit duurt lang op deze computer",
+    "restartFaster": "Opnieuw beginnen met snellere instellingen",
     "useFaster": "Snellere instellingen gebruiken",
     "keepBest": "Beste kwaliteit behouden",
     "keepCurrent": "Deze instellingen behouden",
