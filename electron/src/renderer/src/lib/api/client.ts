@@ -91,9 +91,23 @@ export function isAbortError(err: unknown): boolean {
 }
 
 /** Message for a toast: the ApiError detail, an Error's message, or the stringified value. */
-/** A proxy in front of the engine answered, not the engine (its own errors have a payload). */
-export function isProxyGatewayError(err: unknown): boolean {
-  return err instanceof ApiError && PROXY_GATEWAY_STATUSES.has(err.status) && !err.payload;
+/**
+ * The translated reason when a request never got an answer from a running engine: it is
+ * unreachable or still starting, the connection dropped, or a proxy gave up. Null when the
+ * engine itself refused, so a screen can keep its own message for that.
+ */
+export function connectionFailureMessage(err: unknown): string | null {
+  if (!(err instanceof ApiError)) return null;
+  // These details are already translated (see buildError and apiFetch).
+  if (err.status === 0 || err.payload?.code === "backend_connection_lost") return err.detail;
+  if (!err.payload) return PROXY_GATEWAY_STATUSES.has(err.status) ? err.detail : null;
+  const { detail } = err.payload;
+  // English text from the desktop proxy (main/protocol.ts) and the startup gate (main.py).
+  return err.status === 503 &&
+    typeof detail === "string" &&
+    /^(Backend unreachable:|\[starting\])/.test(detail)
+    ? tr("tts_errors.backend_unreachable")
+    : null;
 }
 
 export function describeError(err: unknown): string {

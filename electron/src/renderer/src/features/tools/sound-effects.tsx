@@ -8,7 +8,7 @@ import { PipelineFailure } from '@/components/pipeline-failure';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { SaveAudioButton } from '@/components/save-audio-button';
 import { EngineInstall } from '@/features/settings/engine-install';
-import { ApiError, apiPath, describeError } from '@/lib/api/client';
+import { apiPath, connectionFailureMessage, describeError } from '@/lib/api/client';
 import {
   fetchSfxStatus,
   generateSfx,
@@ -65,8 +65,7 @@ export function SoundEffects() {
       }
     } catch (e) {
       if (!controller.signal.aborted) {
-        const status = e instanceof ApiError ? e.status : undefined;
-        patch({ error: t(sfxErrorKey(e), { ...limits, status }) });
+        patch({ error: connectionFailureMessage(e) ?? t(sfxErrorKey(e), limits) });
       }
     } finally {
       // Also after an error: the effect is saved before the answer that got lost.

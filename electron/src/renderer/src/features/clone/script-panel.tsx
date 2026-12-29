@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { textareaCaret } from '@/lib/textarea-caret';
-import { importConnectionError, importScript, SCRIPT_ACCEPT } from '@/lib/import-script';
+import { connectionFailureMessage } from '@/lib/api/client';
+import { importScript, SCRIPT_ACCEPT } from '@/lib/import-script';
 import {
   AlignLeftIcon,
   ChevronDownIcon,
@@ -171,7 +172,7 @@ export function ScriptPanel({
                   const imported = await importScript(file);
                   if (textareaRef.current?.value === before) edit(imported);
                 } catch (cause) {
-                  toast.error(importConnectionError(cause) ?? t('scriptEdit.import_failed'));
+                  toast.error(connectionFailureMessage(cause) ?? t('scriptEdit.import_failed'));
                 } finally {
                   setPasting(false);
                 }

@@ -6,7 +6,8 @@ import { useProfiles } from '@/hooks/use-profiles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { importConnectionError, importScript, SCRIPT_ACCEPT } from '@/lib/import-script';
+import { connectionFailureMessage } from '@/lib/api/client';
+import { importScript, SCRIPT_ACCEPT } from '@/lib/import-script';
 import { LANGUAGES } from '@/lib/languages';
 // Shared application controls are JavaScript; keep their established voice/value contracts.
 // @ts-expect-error shared JSX component has no declaration file
@@ -122,7 +123,7 @@ export function WorkflowInputs({ step, onChange }: { step: WorkflowStep; onChang
           scripts.push({ name: file.name.replace(/\.[^.]+$/, ''), text });
         }
         onChange({ scripts: [...(step.scripts || []), ...scripts] });
-      } catch (cause) { setError(importConnectionError(cause) ?? true); }
+      } catch (cause) { setError(connectionFailureMessage(cause) ?? true); }
       finally { setImporting(false); }
     }} />
     <Button variant="outline" disabled={importing} onClick={() => input.current?.click()}><UploadIcon />{t('workflowRun.import')}</Button>

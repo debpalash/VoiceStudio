@@ -1,4 +1,4 @@
-import { ApiError, apiJson, isProxyGatewayError } from './client';
+import { ApiError, apiJson } from './client';
 import { acquireSynthesis } from '@/lib/synthesis-lock';
 import { tr } from '@/lib/i18n-text';
 import { beginAppActivity } from '@/lib/app-activity';
@@ -61,12 +61,10 @@ export function sfxReasonKey(code: string | null | undefined): string {
 
 /**
  * Catalog key for a generate failure; unknown codes and non-API errors get the generic message.
- * `tts_errors.proxy_gateway_error` needs the error's `status`.
+ * Ask `connectionFailureMessage` first.
  */
 export function sfxErrorKey(error: unknown): string {
   if (!(error instanceof ApiError)) return 'sfx.failed';
-  if (error.status === 0) return 'tts_errors.backend_unreachable';
-  if (isProxyGatewayError(error)) return 'tts_errors.proxy_gateway_error';
   const detail = error.payload?.detail;
   const code =
     detail && typeof detail === 'object' ? (detail as { code?: unknown }).code : undefined;
