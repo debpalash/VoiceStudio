@@ -224,6 +224,7 @@ class _TextExtractor(HTMLParser):
         self._sup_depth = 0
         self.has_notes = False
         self.has_note_list = False
+        self.note_count = 0
         self._headings: list[str] = []  # visible heading text, one line per heading
         self.has_prose = False  # narratable text besides headings
         self._note_refs: list[_NoteRef] = []
@@ -313,6 +314,7 @@ class _TextExtractor(HTMLParser):
             if note:
                 self._note_depth += 1
                 self.has_notes = True
+                self.note_count += 1
                 self.has_note_list |= bool((types | roles) & self._NOTE_LISTS)
             if tag == "sup":
                 self._sup_depth += 1
@@ -410,13 +412,16 @@ class _TextExtractor(HTMLParser):
 
         Beside single notes the page's first heading has to name them:
         "Footnotes" does, "Part Two" does not, even with a "Notes" heading above
-        its footnote.
+        its footnote. Without any heading it takes more than one note: a page
+        left with a single footnote may as well be part of the story.
         """
         if not self.has_notes or self.has_prose:
             return False
         headings = [" ".join(line.split()) for line in "".join(self._headings).split("\n")]
         headings = [line for line in headings if line]
-        return self.has_note_list or not headings or bool(_NOTES_HEADING_RE.fullmatch(headings[0]))
+        if not headings:
+            return self.has_note_list or self.note_count > 1
+        return self.has_note_list or bool(_NOTES_HEADING_RE.fullmatch(headings[0]))
 
     def text(self) -> str:
         raw = "".join(self._parts)
