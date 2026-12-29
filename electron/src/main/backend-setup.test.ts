@@ -1448,8 +1448,8 @@ it('tries again while the engine before it still holds the data folder (#5087)',
   for (let attempt = 1; attempt <= 6; attempt++) {
     const recovery = internal.recoverAfterChildExit(internal.generation, 3, null);
     await vi.advanceTimersByTimeAsync(10_500);
-    expect(supervisor.status.message).toMatch(
-      /^An earlier VoiceStudio engine is still running and is using C:\\data\. .*restart the computer/,
+    expect(supervisor.status.message).toBe(
+      'An earlier VoiceStudio engine is still running and is using C:\\data.',
     );
     expect(supervisor.status.failure?.code).toBe('RUNTIME_FILES_LOCKED');
     await vi.advanceTimersByTimeAsync(31_000);

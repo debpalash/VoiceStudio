@@ -177,11 +177,9 @@ export function busyDataFolder(lines: readonly string[]): string | undefined {
   return undefined;
 }
 
+/** The fact, for the log and reports; the failure screen says what to do in the user's language. */
 export function busyDataFolderMessage(folder: string): string {
-  return (
-    `${DATA_FOLDER_BUSY_MESSAGE} ${folder}. ` +
-    'If it does not close by itself, quit VoiceStudio completely or restart the computer, then press Retry.'
-  );
+  return `${DATA_FOLDER_BUSY_MESSAGE} ${folder}.`;
 }
 
 /** The most specific code the evidence supports, or `UNCLASSIFIED`. */

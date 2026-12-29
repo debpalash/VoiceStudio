@@ -283,7 +283,11 @@ export function ReportBug({
           (backend.exitCode ?? null) === crash.exitCode &&
           (backend.exitSignal ?? null) === (crash.signal ?? null) &&
           isNativeFaultExit({ exitCode: crash.exitCode, signal: crash.signal });
-        if (currentNativeExit && nativeCrashExcerpt(dump)) nativeFailureFacts.push(...section);
+        // An engine that could not start because its predecessor had not closed
+        // (#5087): why that one ended is the cause, the current output is not.
+        const endedBefore = failure && backend.failure?.code === 'RUNTIME_FILES_LOCKED';
+        if ((currentNativeExit && nativeCrashExcerpt(dump)) || endedBefore)
+          nativeFailureFacts.push(...section);
         else crashSection.push(...section);
       }
       if (previous.status === 'fulfilled' && previous.value.record) {
