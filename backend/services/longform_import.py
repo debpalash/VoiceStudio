@@ -376,15 +376,15 @@ class _TextExtractor(HTMLParser):
     def is_notes_page(self) -> bool:
         """True when the page holds notes and nothing else to read.
 
-        A heading beside single notes has to name them: "Part Two" with one
-        footnote is a page of the book, "Footnotes" is not.
+        Beside single notes the page's first heading has to name them:
+        "Footnotes" does, "Part Two" does not, even with a "Notes" heading above
+        its footnote.
         """
         if not self.has_notes or self.has_prose:
             return False
         headings = [" ".join(line.split()) for line in "".join(self._headings).split("\n")]
         headings = [line for line in headings if line]
-        return self.has_note_list or not headings or any(
-            _NOTES_HEADING_RE.fullmatch(line) for line in headings)
+        return self.has_note_list or not headings or bool(_NOTES_HEADING_RE.fullmatch(headings[0]))
 
     def text(self) -> str:
         raw = "".join(self._parts)
