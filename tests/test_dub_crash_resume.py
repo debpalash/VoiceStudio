@@ -122,6 +122,89 @@ def test_crashed_render_reuses_finished_segments(dub):
     assert not (dub.path / ".resume").exists()
 
 
+def test_full_disk_at_the_final_mix_is_an_error_and_keeps_the_speech(dub, monkeypatch):
+    """The mix used to take its space through the map, where a full disk kills the engine."""
+    import builtins
+    import errno
+
+    from core.failure import classify
+    from services import dub_mix
+
+    dub.run()
+    track = dub.path / "dubbed_en.wav"
+    published = track.read_bytes()
+
+    class Full:
+        def __init__(self, handle):
+            self.handle = handle
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.handle.close()
+
+        def write(self, _data):
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(
+        dub_mix, "open", lambda *a, **kw: Full(builtins.open(*a, **kw)), raising=False)
+    changed = [dict(seg, text=f"new {seg['text']}") for seg in SEGMENTS]
+    with pytest.raises(OSError) as error:
+        dub.run(segments=changed)
+    assert classify(error.value) == "DISK_FULL"
+    assert len(dub.generated) == 4
+    assert track.read_bytes() == published
+    assert not list(dub.path.rglob("*.mix"))
+
+    # Space was freed: nothing has to be spoken again.
+    monkeypatch.delattr(dub_mix, "open")
+    events = dub.run(segments=changed)
+    assert any(e["type"] == "done" for e in events)
+    assert dub.generated == []
+
+
+@pytest.mark.asyncio
+async def test_cancel_stops_the_mix_file_and_waits_before_deleting_it(dub, monkeypatch):
+    """Windows cannot delete a file that is still being written; a slow drive must not delay a quit."""
+    import threading
+
+    from services import dub_mix
+
+    started, release = threading.Event(), threading.Event()
+    size_after_write = []
+    original = dub_mix.reserve_mix
+
+    def reserve(path, *args):
+        started.set()
+        assert release.wait(10), "test did not release the writer"
+        original(path, *args)
+        size_after_write.append(os.path.getsize(path))
+
+    monkeypatch.setattr(dub_mix, "reserve_mix", reserve)
+    draining = asyncio.Queue()
+    original_wait = asyncio.wait
+
+    async def acknowledged_wait(*args, **kwargs):
+        draining.put_nowait(None)
+        return await original_wait(*args, **kwargs)
+
+    monkeypatch.setattr(dub.dg.asyncio, "wait", acknowledged_wait)
+    task = asyncio.create_task(dub.run_async())
+    try:
+        assert await asyncio.to_thread(started.wait, 10)
+        task.cancel()
+        await asyncio.wait_for(draining.get(), 10)
+        assert not task.done()
+        assert list(dub.path.rglob("*.mix"))
+    finally:
+        release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert size_after_write == [0]  # Still there, and nothing more was written.
+    assert not list(dub.path.rglob("*.mix"))
+
+
 def test_reused_segment_is_byte_identical_to_what_was_rendered(dub):
     _crash_after(dub, 2)
     recovered = (dub.journal / "seg_a.wav").read_bytes()

@@ -43,3 +43,21 @@ def test_legacy_clipping_and_nonfinite_sanitization_are_preserved():
     samples = np.array([2, -2, np.nan, np.inf, -np.inf], dtype=np.float32)
     result = b"".join(pcm16_chunks(samples, 2))
     assert result == np.array([32767, -32767, 0, 32767, -32767], dtype="<i2").tobytes()
+
+
+@pytest.mark.parametrize("samples", [1, 3 * 1024 * 1024 + 5])
+def test_the_mix_takes_its_disk_space_before_it_is_mapped(tmp_path, samples):
+    """A sparse file takes it while the mix is written, where a full disk cannot raise."""
+    import os
+
+    from services.dub_mix import reserve_mix
+
+    path = tmp_path / "mix"
+    path.touch()
+    reserve_mix(str(path), samples)
+    assert path.stat().st_size == samples * 4
+    if hasattr(os.stat_result, "st_blocks"):
+        with open(path, "rb") as handle:
+            os.fsync(handle.fileno())  # some file systems allocate on flush
+        assert path.stat().st_blocks * 512 >= samples * 4
+    assert not np.fromfile(path, dtype=np.float32).any()

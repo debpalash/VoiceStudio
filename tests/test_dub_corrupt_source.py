@@ -79,7 +79,18 @@ def test_failed_copy_cleanup_never_removes_external_source(tmp_path, monkeypatch
     assert original.exists()
 
 
-def test_upload_disk_full_removes_partial_copy(tmp_path, monkeypatch):
+def _windows_handle_disk_full():
+    error = OSError(errno.EIO, "Reached the end of the file")
+    error.winerror = 39
+    return error
+
+
+@pytest.mark.parametrize("make_error", [
+    lambda: OSError(errno.ENOSPC, "No space left on device"),
+    lambda: OSError(getattr(errno, "EDQUOT", errno.ENOSPC), "Disk quota exceeded"),
+    _windows_handle_disk_full,
+], ids=["full", "quota", "windows-39"])
+def test_upload_disk_full_removes_partial_copy(tmp_path, monkeypatch, make_error):
     from fastapi import HTTPException, UploadFile
     from api.routers import dub_core
 
@@ -89,7 +100,7 @@ def test_upload_disk_full_removes_partial_copy(tmp_path, monkeypatch):
 
     def interrupted_copy(source, target, length):
         target.write(source.read(2))
-        raise OSError(errno.ENOSPC, "No space left on device")
+        raise make_error()
 
     monkeypatch.setattr(dub_core.shutil, "copyfileobj", interrupted_copy)
     upload = UploadFile(file=io.BytesIO(b"test media"), filename="clip.mkv", size=10)

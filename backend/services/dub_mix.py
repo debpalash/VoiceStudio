@@ -1,7 +1,29 @@
-"""Bounded-memory PCM encoding for an assembled dub track."""
+"""The disk-backed mix of a dub track, and its bounded-memory PCM encoding."""
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
+
+_RESERVE_CHUNK_BYTES = 4 * 1024 * 1024
+
+
+def reserve_mix(path: str, samples: int, cancelled: Callable[[], bool] = lambda: False) -> None:
+    """Fill ``path`` with a silent float32 mix of ``samples``, ready to be mapped.
+
+    The zeros are written, not implied by the file's size. A sparse file gets its
+    space while the mix is written through the map, where a full disk cannot raise:
+    Linux kills the process (SIGBUS) and macOS drops the sound without a word.
+    Here it is an ``OSError`` like any other. ``cancelled`` is asked between chunks:
+    a slow drive must not hold up a shutdown for a file nobody will use.
+    """
+    size = samples * np.dtype(np.float32).itemsize
+    zeros = bytes(min(size, _RESERVE_CHUNK_BYTES))
+    with open(path, "r+b") as handle:
+        for start in range(0, size, _RESERVE_CHUNK_BYTES):
+            if cancelled():
+                return
+            handle.write(zeros[: size - start])
 
 
 def pcm16_chunks(samples, chunk_samples: int, *, prevent_clipping: bool = False):
