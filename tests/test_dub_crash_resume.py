@@ -165,21 +165,21 @@ def test_full_disk_at_the_final_mix_is_an_error_and_keeps_the_speech(dub, monkey
 
 
 @pytest.mark.asyncio
-async def test_cancel_waits_for_the_mix_file_before_deleting_it(dub, monkeypatch):
-    """Windows cannot delete a file that is still being written."""
+async def test_cancel_stops_the_mix_file_and_waits_before_deleting_it(dub, monkeypatch):
+    """Windows cannot delete a file that is still being written; a slow drive must not delay a quit."""
     import threading
 
     from services import dub_mix
 
     started, release = threading.Event(), threading.Event()
-    present_after_write = []
+    size_after_write = []
     original = dub_mix.reserve_mix
 
-    def reserve(path, samples):
+    def reserve(path, *args):
         started.set()
         assert release.wait(10), "test did not release the writer"
-        original(path, samples)
-        present_after_write.append(os.path.exists(path))
+        original(path, *args)
+        size_after_write.append(os.path.getsize(path))
 
     monkeypatch.setattr(dub_mix, "reserve_mix", reserve)
     draining = asyncio.Queue()
@@ -201,7 +201,7 @@ async def test_cancel_waits_for_the_mix_file_before_deleting_it(dub, monkeypatch
         release.set()
     with pytest.raises(asyncio.CancelledError):
         await task
-    assert present_after_write == [True]
+    assert size_after_write == [0]  # Still there, and nothing more was written.
     assert not list(dub.path.rglob("*.mix"))
 
 

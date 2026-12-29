@@ -907,14 +907,19 @@ def _drop_resume_journal_if_withdrawn(job_id: str, lang_code: str) -> None:
         logger.debug("dub resume cleanup skipped: %s", type(err).__name__)
 
 
-async def _run_journal_io(operation, *args):
-    """Keep disk work off the loop and finish it before staging cleanup."""
+async def _run_journal_io(operation, *args, on_cancel=None):
+    """Keep disk work off the loop and finish it before staging cleanup.
+
+    ``on_cancel`` tells a long operation to finish early.
+    """
     task = asyncio.create_task(asyncio.to_thread(operation, *args))
     try:
         return await asyncio.shield(task)
     except asyncio.CancelledError:
         # A cancelled await cannot stop its worker. Drain it before the render
         # removes staging or withdraws the job, including repeated cancels.
+        if on_cancel is not None:
+            on_cancel()
         while not task.done():
             try:
                 await asyncio.wait({task})
@@ -3152,7 +3157,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         mix_audio = None
         try:
             # A cancel waits for the writer, so the cleanup below can delete the file.
-            await _run_journal_io(reserve_mix, mix_file, mix_samples)
+            stop = threading.Event()
+            await _run_journal_io(
+                reserve_mix, mix_file, mix_samples, stop.is_set, on_cancel=stop.set)
             mix_audio = np.memmap(mix_file, dtype=np.float32, mode="r+", shape=(mix_samples,))
 
             def _linear_resize(tensor, target):
