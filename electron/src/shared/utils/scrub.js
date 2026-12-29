@@ -203,8 +203,9 @@ const URL_USERINFO_RE = /(https?:\/\/)[^\s/?#"\\]+@/gi;
 // A home folder name, as in backend/core/scrub.py; both are tested against
 // tests/fixtures/home_paths.json. It can hold spaces ("Jane Doe"), but only when
 // a separator or closing quote follows, so "/home/bob and more" still loses just
-// "bob", and an apostrophe followed by more name ("O'Brien").
-const HOME_WORD = `[^\\\\/\\s"':]+(?:'[^\\\\/\\s"':]+)*`;
+// "bob", and an apostrophe followed by more name ("O'Brien"), not the closing
+// quote of a list item.
+const HOME_WORD = `[^\\\\/\\s"':]+(?:'(?![,;)\\]}>])[^\\\\/\\s"':]+)*`;
 const HOME_NAME = `(?:${HOME_WORD}(?:[ \\t\\u00a0\\u2007\\u202f]${HOME_WORD})*(?=[\\\\/"'])|${HOME_WORD})`;
 const HOME_PATTERNS = [
   // Windows, before the shapes below or `C:/Users/<name>` would leave `C:~`.

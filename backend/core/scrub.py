@@ -217,7 +217,7 @@ def _scrub_url_queries(text: str) -> str:
 # `/home/bob: Permission denied` keeps its words and redacts `/home/bob`. Only
 # spaces, tabs and non-breaking spaces join words: a line break always ends the
 # name. An apostrophe followed by more name stays inside it (`O'Brien`).
-_WORD = r"[^\\/\s\"':]+(?:'[^\\/\s\"':]+)*"  # an apostrophe inside a word: O'Brien
+_WORD = r"[^\\/\s\"':]+(?:'(?![,;)\]}>])[^\\/\s\"':]+)*"  # O'Brien, not `'/home/jane','next'`
 _HOME_NAME = rf"(?:{_WORD}(?:[ \t\u00a0\u2007\u202f]{_WORD})*(?=[\\/\"'])|{_WORD})"
 
 # Mirrored in electron/src/shared/utils/scrub.js; tests/fixtures/home_paths.json

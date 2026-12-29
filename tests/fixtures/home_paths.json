@@ -78,5 +78,17 @@
   {
     "text": "no such folder: /opt/users.txt",
     "scrubbed": "no such folder: /opt/users.txt"
+  },
+  {
+    "text": "['/home/jane','failed']",
+    "scrubbed": "['~','failed']"
+  },
+  {
+    "text": "{'a':'C:\\\\Users\\\\Jane Doe','b':'failed'}",
+    "scrubbed": "{'a':'~','b':'failed'}"
+  },
+  {
+    "text": "run('/Users/jane');next('x')",
+    "scrubbed": "run('~');next('x')"
   }
 ]
