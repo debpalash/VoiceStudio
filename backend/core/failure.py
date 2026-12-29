@@ -390,6 +390,7 @@ _DISK_FULL_SIGNATURES = (
     # Linux says "Disk quota exceeded"; macOS says "Disc quota exceeded".
     "disk quota exceeded", "disc quota exceeded",
     "not enough space on the disk",
+    "database or disk is full",  # SQLite
 )
 # The numeric spellings, bounded so ``[WinError 390]`` / ``[Errno 280]`` never
 # match. Windows ERROR_DISK_FULL (112) and ERROR_HANDLE_DISK_FULL (39); ENOSPC
