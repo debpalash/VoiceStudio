@@ -84,7 +84,7 @@ final class WifiState: @unchecked Sendable {
         } catch {
             // A stale active intent must never undo an explicit stop after relaunch.
             if let queueURL { try? FileManager.default.removeItem(at: queueURL) }
-            self.error = ClientError("mobile.simple.checkpoint_failed"); return false
+            self.error = ClientError.storageFull(error) ?? ClientError("mobile.simple.checkpoint_failed"); return false
         }
     }
     init(bundle: Bundle = .main, modelStore suppliedStore: (root: URL, store: ModelStore)? = nil, downloadTransport: (any HTTPTransport)? = nil,
@@ -301,7 +301,9 @@ final class WifiState: @unchecked Sendable {
                     for index in intents.indices where intents[index].id == model.id {
                         intents[index].paused = true; intents[index].failure = failure.key
                     }
-                    paused.insert(model.id); saveIntents()
+                    paused.insert(model.id)
+                    // A full phone also fails this save: keep telling the user to free space.
+                    if !saveIntents(), failure.key == "mobile.local.storage_required" { self.error = failure }
                 }
             }
             await refresh()
