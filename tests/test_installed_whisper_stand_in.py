@@ -1,0 +1,164 @@
+"""With no engine or model chosen, an installed Whisper model runs in place of
+the missing default instead of "no speech-to-text model is installed"."""
+from __future__ import annotations
+
+import pytest
+
+from core import prefs
+from services import asr_backend, model_acceptance
+
+BASE = "Systran/faster-whisper-base"
+SMALL = "Systran/faster-whisper-small"
+LARGE = "Systran/faster-whisper-large-v3"
+DISTIL = "Systran/faster-distil-whisper-large-v3"
+MLX = "mlx-community/whisper-large-v3-mlx"
+MLX_TURBO = "mlx-community/whisper-large-v3-turbo"
+MLX_TINY = "mlx-community/whisper-tiny-mlx"
+
+pytestmark = pytest.mark.usefixtures("neutral_asr_host")
+
+
+@pytest.fixture
+def host(monkeypatch, tmp_path):
+    """A computer with the given engines and complete model downloads."""
+    from api.routers.setup import models
+
+    for name in ("OMNIVOICE_ASR_BACKEND", "ASR_MODEL", "ASR_MODEL_FASTER",
+                 "ASR_MODEL_WHISPERX", "ASR_MODEL_PARAKEET_MLX", "OMNIVOICE_SHERPA_ASR_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(prefs, "_PREFS_PATH", str(tmp_path / "prefs.json"))
+    installed: set[str] = set()
+    monkeypatch.setattr(models, "installed_snapshot_path",
+                        lambda repo: str(tmp_path) if repo in installed else None)
+    monkeypatch.setattr(models, "is_cached", lambda repo: repo in installed)
+    monkeypatch.setattr(models, "cache_is_complete", lambda _model: True)
+    monkeypatch.setattr(asr_backend, "_INSTALLED_REPO_MEMO", set())
+    monkeypatch.setattr(asr_backend, "_capture_backend", None)
+    monkeypatch.setattr(asr_backend, "_capture_backend_key", None)
+    monkeypatch.setattr(asr_backend, "dictation_model_id", lambda: None)
+    monkeypatch.setattr(asr_backend, "_capture_prefers_parakeet", lambda: False)
+
+    def setup(*repos, mac=False, whisperx=True):
+        installed.clear()
+        installed.update(repos)
+        monkeypatch.setattr(asr_backend, "_mps_available", lambda: mac)
+        for cls, ok in ((asr_backend.MLXWhisperBackend, mac),
+                        (asr_backend.WhisperXBackend, whisperx),
+                        (asr_backend.FasterWhisperBackend, True)):
+            monkeypatch.setattr(cls, "is_available",
+                                classmethod(lambda _cls, ok=ok: (ok, "ready" if ok else "missing")))
+        monkeypatch.setattr(asr_backend, "_DEEP_IMPORT_BROKEN", {})
+
+    return setup
+
+
+@pytest.mark.parametrize("mac,whisperx,repos,expected", [
+    # The reported case: Whisper base is the only model on a Mac.
+    (True, True, [BASE], ("whisperx", BASE)),
+    (True, False, [BASE], ("faster-whisper", BASE)),
+    # A model that runs on the Mac's GPU comes before one that cannot.
+    (True, True, [MLX_TURBO, LARGE], ("mlx-whisper", MLX_TURBO)),
+    (True, True, [MLX_TINY, SMALL], ("whisperx", SMALL)),
+    (True, True, [MLX_TINY], ("mlx-whisper", MLX_TINY)),
+    # Windows and Linux keep their engine and its word alignment.
+    (False, True, [BASE, SMALL], ("whisperx", SMALL)),
+    (False, False, [SMALL], ("faster-whisper", SMALL)),
+])
+def test_installed_model_is_used(host, mac, whisperx, repos, expected):
+    host(*repos, mac=mac, whisperx=whisperx)
+    assert asr_backend.active_backend_id() == expected[0]
+    assert asr_backend._offline_asr_repo() == expected[1]
+    assert asr_backend.asr_model_missing_error() is None
+    assert asr_backend.asr_model_missing_error(require_installed=True) is None
+    backend = asr_backend.get_active_asr_backend()
+    assert (backend.id, backend._model_name) == expected
+
+
+@pytest.mark.parametrize("mac,default", [(True, MLX), (False, LARGE)])
+def test_the_default_model_wins_once_it_is_installed(host, mac, default):
+    host(BASE, default, mac=mac)
+    assert asr_backend.active_backend_id() == ("mlx-whisper" if mac else "whisperx")
+    assert asr_backend._offline_asr_repo() == default
+
+
+@pytest.mark.parametrize("repos", [[], [DISTIL], ["UsefulSensors/moonshine-base"],
+                                   ["mlx-community/parakeet-tdt-0.6b-v3"]])
+@pytest.mark.parametrize("mac", [True, False])
+def test_nothing_that_covers_every_language_still_asks_for_a_download(host, mac, repos):
+    host(*repos, mac=mac)
+    missing = asr_backend.asr_model_missing_error()
+    assert missing["missing_repo_id"] == (MLX if mac else LARGE)
+
+
+def test_a_chosen_engine_is_never_swapped(host):
+    host(BASE, mac=True)
+    prefs.set_("asr_backend", "mlx-whisper")
+    assert asr_backend.active_backend_id() == "mlx-whisper"
+    assert asr_backend.asr_model_missing_error()["missing_repo_id"] == MLX
+
+
+@pytest.mark.parametrize("mac,name", [(True, "ASR_MODEL"), (False, "ASR_MODEL_WHISPERX")])
+def test_a_chosen_model_is_never_swapped(host, monkeypatch, mac, name):
+    host(BASE, mac=mac)
+    chosen = MLX if mac else "Systran/faster-whisper-medium"
+    monkeypatch.setenv(name, chosen)
+    assert asr_backend.asr_model_missing_error()["missing_repo_id"] == chosen
+
+
+def test_a_model_with_an_unaccepted_licence_is_skipped(host, monkeypatch):
+    host(SMALL, BASE)
+
+    def ensure(repos):
+        if SMALL in repos:
+            raise model_acceptance.ModelLicenceNotAccepted.__new__(
+                model_acceptance.ModelLicenceNotAccepted)
+
+    monkeypatch.setattr(model_acceptance, "ensure_accepted", ensure)
+    assert asr_backend._offline_asr_repo() == BASE
+
+
+def test_a_failed_lookup_keeps_the_normal_selection(host, monkeypatch):
+    host(BASE)
+
+    def broken(_repo):
+        raise OSError("disk")
+
+    monkeypatch.setattr(asr_backend, "_whisper_on_disk", broken)
+    assert asr_backend.active_backend_id() == "whisperx"
+    assert asr_backend._capture_whisper_pick("faster-whisper") == ("faster-whisper", LARGE)
+
+
+@pytest.mark.parametrize("mac,repos,expected", [
+    (True, [BASE], ("faster-whisper", BASE)),
+    (True, [MLX], ("mlx-whisper", MLX)),
+    (True, [MLX, MLX_TURBO], ("mlx-whisper", MLX_TURBO)),
+    (False, [BASE], ("faster-whisper", BASE)),
+])
+def test_dictation_uses_the_installed_model(host, mac, repos, expected):
+    host(*repos, mac=mac)
+    assert asr_backend.asr_model_missing_error(purpose="dictation") is None
+    backend = asr_backend.get_capture_asr_backend()
+    assert (backend.id, backend._model_name) == expected
+    # A better model installed later replaces it without a restart.
+    host(*repos, MLX_TURBO if mac else LARGE, mac=mac)
+    backend = asr_backend.get_capture_asr_backend()
+    assert backend._model_name == (MLX_TURBO if mac else LARGE)
+
+
+def test_every_stand_in_is_a_catalogue_model():
+    from api.routers.setup.models import get_model_catalog
+
+    catalogue = get_model_catalog()
+    engines = {repo: "mlx-whisper" for repo in
+               asr_backend._STAND_IN_MLX + asr_backend._STAND_IN_MLX_SMALL}
+    engines |= {repo: "whisperx" for repo in asr_backend._STAND_IN_CT2}
+    for repo, engine in engines.items():
+        assert engine in catalogue.get(repo)["engines"], repo
+
+
+def test_reference_clip_cache_names_the_model_that_runs(host):
+    from services import tts_backend
+
+    host(BASE, mac=True)
+    assert tts_backend._recognizer_label(asr_backend, "whisperx") == f"whisperx:{BASE}"
+    assert tts_backend._capture_recognizer_label(asr_backend) == f"faster-whisper:{BASE}"

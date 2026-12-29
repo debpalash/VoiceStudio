@@ -994,7 +994,7 @@ class WhisperXBackend(ASRBackend):
     gpu_self_test_policy = "fallback"  # _pick_device always honors failure_warning()
 
     def __init__(self):
-        self._model_name = os.environ.get("ASR_MODEL_WHISPERX", "large-v3")
+        self._model_name = _load_model_id("whisperx")
         self._asr = None
         self._device, self._compute_type = self._pick_device()
 
@@ -1527,7 +1527,7 @@ class FasterWhisperBackend(ASRBackend):
         # Defaulting to the CTranslate2-converted large-v3 repo. Matches
         # KNOWN_MODELS in api/routers/setup.py so the first-run wizard
         # downloads what the backend will actually load.
-        self._model_name = model_name or faster_whisper_model_id()
+        self._model_name = model_name or _load_model_id("faster-whisper")
         self._model = None  # lazy — first transcribe() loads weights
         # Set by _ensure_model() to the device/compute_type that actually loaded
         # (after the #551 compute_type / #255 OOM→CPU fallback chain).
@@ -1846,7 +1846,7 @@ class MLXWhisperBackend(ASRBackend):
     gpu_compat = ("mps", "cpu")
 
     def __init__(self, model_name: str | None = None):
-        self._model_name = model_name or mlx_whisper_model_id()
+        self._model_name = model_name or _load_model_id("mlx-whisper")
 
     @classmethod
     def is_available(cls) -> tuple[bool, str]:
@@ -3954,7 +3954,139 @@ def active_backend_id() -> str:
     picked = prefs.get("asr_backend")
     if picked:
         return picked
-    return _auto_detect()
+    stand_in = _installed_whisper_stand_in()
+    return stand_in[0] if stand_in else _auto_detect()
+
+
+# ── Installed stand-in for a missing default model ──────────────────────────
+# Auto-detect picks an engine for the hardware; its default model may not be the
+# Whisper model this user downloaded. Transcribing with the installed one beats
+# answering "no speech-to-text model is installed".
+#
+# Multilingual Whisper only, strongest first. A model limited to some languages
+# (distil-large-v3, Parakeet, Moonshine) would return wrong text for the others
+# without any error, so those run only when the user picks them.
+_STAND_IN_MLX = (
+    "mlx-community/whisper-large-v3-mlx",
+    "mlx-community/whisper-large-v3-turbo",
+)
+_STAND_IN_CT2 = (
+    "Systran/faster-whisper-large-v3",
+    "deepdml/faster-whisper-large-v3-turbo-ct2",
+    "Systran/faster-whisper-medium",
+    "Systran/faster-whisper-small",
+    "Systran/faster-whisper-base",
+)
+_STAND_IN_MLX_SMALL = ("mlx-community/whisper-tiny-mlx",)
+_last_stand_in: tuple[str, str] | None = None
+
+
+def _whisper_on_disk(repo: str | None) -> bool:
+    """A complete local copy, found without scanning the whole model cache."""
+    from api.routers.setup.models import installed_snapshot_path
+
+    return bool(repo) and installed_snapshot_path(repo) is not None
+
+
+def _pick_installed_whisper(engine: str) -> tuple[str, str] | None:
+    """``(engine, repo)`` of the strongest installed Whisper model this host can
+    run in place of ``engine``'s own, or None."""
+    ct2_engine = None
+    if engine in ("whisperx", "faster-whisper"):
+        ct2_engine = engine
+    elif not os.environ.get("ASR_MODEL_WHISPERX") and _probe_available(WhisperXBackend):
+        ct2_engine = "whisperx"
+    elif _probe_available(FasterWhisperBackend):
+        ct2_engine = "faster-whisper"
+    candidates: list[tuple[str, str]] = []
+    if engine == "mlx-whisper":
+        candidates += [(engine, repo) for repo in _STAND_IN_MLX]
+    if ct2_engine:
+        candidates += [(ct2_engine, repo) for repo in _STAND_IN_CT2]
+    if engine == "mlx-whisper":
+        candidates += [(engine, repo) for repo in _STAND_IN_MLX_SMALL]
+    for chosen, repo in candidates:
+        # Never stand in with a model whose licence is not accepted (#2689).
+        if _whisper_on_disk(repo) and _licence_accepted(repo):
+            return chosen, repo
+    return None
+
+
+def _installed_whisper_stand_in() -> tuple[str, str] | None:
+    """What to run when auto-detect's engine has no model on disk but another
+    Whisper model is installed. None keeps the normal selection: always when the
+    user chose the engine or its model, or when the default model is there."""
+    global _last_stand_in
+    try:
+        if _asr_backend_pinned():
+            return None
+        engine = _auto_detect()
+        if engine == "mlx-whisper":
+            chosen, default = os.environ.get("ASR_MODEL"), _MLX_MODEL_DEFAULT
+        elif engine == "whisperx":
+            chosen, default = os.environ.get("ASR_MODEL_WHISPERX"), _FASTER_WHISPER_DEFAULT
+        elif engine == "faster-whisper":
+            from core import prefs
+
+            chosen = prefs.resolve("asr_model_faster", env="ASR_MODEL_FASTER", default=None)
+            default = _FASTER_WHISPER_DEFAULT
+        else:
+            return None
+        if chosen or _whisper_on_disk(default):
+            return None
+        stand_in = _pick_installed_whisper(engine)
+    except Exception:  # noqa: BLE001 — a failed lookup keeps the normal selection
+        logger.warning("Looking for an installed speech-to-text model failed", exc_info=True)
+        return None
+    if stand_in is not None and stand_in != _last_stand_in:
+        logger.info("Speech to text: %s has no model installed; using %s with %s",
+                    engine, *stand_in)
+    _last_stand_in = stand_in
+    return stand_in
+
+
+def _load_model_id(engine: str) -> str:
+    """The Whisper model ``engine`` loads: the configured one, or the installed
+    stand-in when :func:`active_backend_id` is running on one."""
+    stand_in = _installed_whisper_stand_in()
+    if stand_in is not None and stand_in[0] == engine:
+        return stand_in[1]
+    if engine == "whisperx":
+        return os.environ.get("ASR_MODEL_WHISPERX", "large-v3")
+    if engine == "mlx-whisper":
+        return mlx_whisper_model_id()
+    return faster_whisper_model_id()
+
+
+def _whisper_models_key() -> str:
+    """The configured faster-whisper model and the installed Whisper models."""
+    try:
+        on_disk = [repo for repo in _STAND_IN_MLX + _STAND_IN_CT2 + _STAND_IN_MLX_SMALL
+                   if _whisper_on_disk(repo)]
+    except Exception:  # noqa: BLE001 — same as a failed lookup in the pick
+        on_disk = []
+    return ",".join([faster_whisper_model_id(), *on_disk])
+
+
+def _capture_whisper_pick(engine: str) -> tuple[str, str]:
+    """``(engine, model)`` for dictation's Whisper step on ``engine``: its own
+    model, or an installed one when that is missing and was not chosen."""
+    own = _MLX_MODEL_TURBO if engine == "mlx-whisper" else faster_whisper_model_id()
+    try:
+        from core import prefs
+
+        chosen = engine == "faster-whisper" and prefs.resolve(
+            "asr_model_faster", env="ASR_MODEL_FASTER", default=None)
+        if not chosen and not _whisper_on_disk(own):
+            stand_in = _pick_installed_whisper(engine)
+            if stand_in is not None:
+                # Dictation needs no word alignment, so skip WhisperX's extra pass.
+                found = "faster-whisper" if stand_in[0] == "whisperx" else stand_in[0]
+                if found == engine or FasterWhisperBackend.is_available()[0]:
+                    return found, stand_in[1]
+    except Exception:  # noqa: BLE001 — a failed lookup keeps the normal selection
+        logger.warning("Looking for an installed dictation model failed", exc_info=True)
+    return engine, own
 
 
 # Subprocess-isolated backends must be process-wide singletons: their
@@ -5124,6 +5256,8 @@ def get_capture_asr_backend(*, skip_sherpa: bool = False) -> ASRBackend:
                                  CTranslate2 has no GPU path (#1529, #4317) and
                                  the pipeline's weights are already installed
       5. faster-whisper        — cross-platform CTranslate2 fallback
+      (2 and 5 use another installed Whisper model when their own is missing —
+      see :func:`_capture_whisper_pick`)
       6. pytorch-whisper       — last resort
 
     The caller should also pass ``word_timestamps=False`` to the returned
@@ -5199,9 +5333,13 @@ def _select_capture_asr_backend(*, skip_sherpa: bool) -> ASRBackend:
         rocm_pick = _rocm_capture_gpu_pick()
         rocm_pytorch = rocm_pick is not None
         pytorch_model = rocm_pick or _rocm_capture_pytorch_model()
+        # So are the Whisper models it could run: installing, removing or
+        # choosing one changes the pick. The key holds what is on disk, not the
+        # pick itself, because that needs the engine availability probes and one
+        # of them starts a child process: a warm hit must not pay for it.
         auto_key = (
             f"auto:parakeet={int(prefer_parakeet)};rocm-pytorch={int(rocm_pytorch)}"
-            f";pytorch={pytorch_model if _rocm_torch() else ''}"
+            f";pytorch={pytorch_model if _rocm_torch() else ''};whisper={_whisper_models_key()}"
         )
         if (_capture_backend is not None and _capture_backend_key == auto_key
                 and getattr(_capture_backend, "id", None) not in _DEEP_IMPORT_BROKEN):
@@ -5212,22 +5350,26 @@ def _select_capture_asr_backend(*, skip_sherpa: bool) -> ASRBackend:
             _capture_backend_key = auto_key
             return _capture_backend
 
-        # Prefer MLX Turbo on Apple Silicon
-        ok, _ = MLXWhisperBackend.is_available()
-        if ok:
-            _capture_backend = MLXWhisperBackend(model_name=_MLX_MODEL_TURBO)
+        whisper_pick = None
+        if MLXWhisperBackend.is_available()[0]:
+            whisper_pick = _capture_whisper_pick("mlx-whisper")
+        elif not rocm_pytorch and FasterWhisperBackend.is_available()[0]:
+            whisper_pick = _capture_whisper_pick("faster-whisper")
+        # MLX Turbo on Apple Silicon, faster-whisper (CPU int8 without a CUDA
+        # GPU) elsewhere, or the Whisper model installed in place of either.
+        if whisper_pick is not None:
+            cls = MLXWhisperBackend if whisper_pick[0] == "mlx-whisper" else FasterWhisperBackend
+            _capture_backend = cls(model_name=whisper_pick[1])
             _capture_backend_key = auto_key
             return _capture_backend
 
-        # Fall back to faster-whisper (CPU int8 on non-Apple)
-        #
-        # …except on a ROCm/HIP torch host, where stock CTranslate2 is the
+        # No Whisper pick on a ROCm/HIP torch host, where stock CTranslate2 is the
         # CUDA-only wheel (#1529): faster-whisper would silently transcribe on
         # the CPU while the HIP GPU sat idle (#4317). _auto_detect() already
         # prefers the torch-native pipeline on exactly this host, so the capture
         # picker agrees with it instead of contradicting it. NVIDIA (CTranslate2
         # owns the GPU), the qualified Windows HIP CT2 and plain CPU hosts all
-        # keep the fallback below: _ctranslate2_cuda_ok() is True on the first
+        # keep the pick above: _ctranslate2_cuda_ok() is True on the first
         # two, and _rocm_torch() is False on the third.
         #
         # Gated on the weights already being on disk, exactly like the parakeet
@@ -5239,12 +5381,6 @@ def _select_capture_asr_backend(*, skip_sherpa: bool) -> ASRBackend:
         # pytorch-whisper's default repo is deliberately not CTA-coverable.
         if rocm_pytorch:
             _capture_backend = PyTorchWhisperBackend(model_name=pytorch_model)
-            _capture_backend_key = auto_key
-            return _capture_backend
-
-        ok, _ = FasterWhisperBackend.is_available()
-        if ok:
-            _capture_backend = FasterWhisperBackend()
             _capture_backend_key = auto_key
             return _capture_backend
 
@@ -5628,9 +5764,9 @@ def _offline_asr_repo(backend_id: str | None = None) -> str | None:
     when a preloaded ``asr_pipe`` steers selection (Greptile review, #1198)."""
     bid = backend_id or active_backend_id()
     if bid == "whisperx":
-        return _configured_fw_source(os.environ.get("ASR_MODEL_WHISPERX", "large-v3"))
+        return _configured_fw_source(_load_model_id(bid))
     if bid == "faster-whisper":
-        return _configured_fw_source(faster_whisper_model_id())
+        return _configured_fw_source(_load_model_id(bid))
     if bid == "faster-whisper-isolated":
         # Mirror the sidecar's own resolution (_asr_sidecar/main.py):
         # ASR_MODEL_FW is a sidecar-only override, otherwise the shared
@@ -5642,7 +5778,7 @@ def _offline_asr_repo(backend_id: str | None = None) -> str | None:
             or _FASTER_WHISPER_DEFAULT
         )
     if bid == "mlx-whisper":
-        return mlx_whisper_model_id()
+        return _load_model_id(bid)
     if bid == "parakeet-mlx":
         return os.environ.get("ASR_MODEL_PARAKEET_MLX", _PARAKEET_MLX_DEFAULT)
     if bid == "sherpa-onnx-asr":
@@ -5689,7 +5825,7 @@ def _capture_whisper_repo() -> str | None:
         return os.environ.get("ASR_MODEL_PARAKEET_MLX", _PARAKEET_MLX_DEFAULT)
     ok, _ = MLXWhisperBackend.is_available()
     if ok:
-        return _MLX_MODEL_TURBO
+        return _capture_whisper_pick("mlx-whisper")[1]
     # Mirrors the picker's ROCm/HIP step: stock CTranslate2 has no GPU path
     # there (#1529), so the preflight must name the torch-native repo the
     # picker will actually load (#4317) instead of the CTranslate2 one.
@@ -5703,7 +5839,7 @@ def _capture_whisper_repo() -> str | None:
         # resolve but our alias table doesn't know) yields None here — FAIL
         # OPEN rather than coerce to the default repo and demand a download
         # of a model the user never picked.
-        return _configured_fw_source(faster_whisper_model_id())
+        return _configured_fw_source(_capture_whisper_pick("faster-whisper")[1])
     # Last resort: on a ROCm host the picker's PyTorch fallback loads the ROCm
     # checkpoint, so the preflight has to name that one instead of the default.
     if _rocm_torch():

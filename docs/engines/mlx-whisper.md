@@ -34,8 +34,9 @@ platforms use the CUDA/CPU engines instead.
 
 ## Model selection
 
-- `ASR_MODEL` — default `mlx-community/whisper-large-v3-mlx`. Any MLX-format
-  Whisper repo works. Weights download on first load — see
+- `ASR_MODEL` — default `mlx-community/whisper-large-v3-mlx`, or another
+  [installed Whisper model](README.md#speech-to-text) when that one is missing.
+  Any MLX-format Whisper repo works. Weights download on first load — see
   [downloading-models](../downloading-models.md).
 - `OMNIVOICE_ALIGN_DEVICE` — force the wav2vec2 aligner's device. The aligner
   runs on MPS when it can and falls back to CPU; languages without a bundled
