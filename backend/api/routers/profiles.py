@@ -1607,7 +1607,7 @@ def revoke_consent(profile_id: str):
 def delete_profile(profile_id: str):
     paths, marked = [], []
     with db_conn() as conn:
-        row = conn.execute("SELECT ref_audio_path, locked_audio_path, consent_audio_path FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
+        row = conn.execute("SELECT id, ref_audio_path, locked_audio_path, consent_audio_path FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
         if row:
             for col in ["ref_audio_path", "locked_audio_path", "consent_audio_path"]:
                 if row[col]:
@@ -1622,8 +1622,10 @@ def delete_profile(profile_id: str):
         portrait_path = _voices_path(f"{profile_id}.portrait.jpg")
         if portrait_path and os.path.isfile(portrait_path):
             paths.append(portrait_path)
-            _mark_voice_file(os.path.basename(portrait_path))
-            marked.append(os.path.basename(portrait_path))
+            if row:  # the stored id, never the one in the request, names a file here
+                portrait_name = f"{row['id']}.portrait.jpg"
+                _mark_voice_file(portrait_name)
+                marked.append(portrait_name)
         # Commit the database change before removing assets: a failed write or
         # commit must leave the rolled-back profile's files usable.
         conn.execute(

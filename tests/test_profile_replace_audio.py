@@ -637,3 +637,20 @@ def test_a_normal_deletion_leaves_nothing_for_the_sweep(env):
     client, _profiles, _db, voices, created, _transcribed, _events = env
     assert client.delete(f"/profiles/{created['id']}").status_code == 200
     assert _files(voices) == []
+
+
+def test_a_failed_deletion_keeps_a_linked_photo(env):
+    _client, profiles, db, voices, created, _transcribed, _events = env
+    photo = voices / "my-photo.jpg"
+    photo.write_bytes(b"photo")
+    try:
+        (voices / f"{created['id']}.portrait.jpg").symlink_to(photo)
+    except OSError:
+        pytest.skip("this system does not allow links")
+    with db.db_conn() as conn:
+        conn.execute(
+            "CREATE TRIGGER refuse BEFORE DELETE ON voice_profiles BEGIN SELECT RAISE(ABORT, 'disk'); END")
+    with pytest.raises(Exception, match="disk"):
+        profiles.delete_profile(created["id"])
+    profiles.sweep_retired_voice_files(grace_s=0)
+    assert photo.read_bytes() == b"photo"

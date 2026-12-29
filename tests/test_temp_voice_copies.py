@@ -1,4 +1,5 @@
 """Temporary copies of people's voices must not outlive their use."""
+import ast
 import os
 import subprocess
 import sys
@@ -152,7 +153,7 @@ def test_the_sweep_does_not_follow_a_linked_folder(tmp_path, temp_folder):
 @pytest.mark.parametrize("place", ["default", "override", "link"])
 def test_unfinished_settings_files_are_removed(tmp_path, monkeypatch, place):
     """A run killed while saving leaves the copy it was writing, tokens included."""
-    from core import config, prefs, user_env
+    from core import config, prefs, run_sentinel, user_env
     from services import temp_voice_copies
 
     data, home = tmp_path / "data", tmp_path / "home"
@@ -178,7 +179,7 @@ def test_unfinished_settings_files_are_removed(tmp_path, monkeypatch, place):
     def killed(*_args):
         raise KeyboardInterrupt
 
-    # The real writers name the files, so the sweep cannot drift from them.
+    # All three real writers name the files, so the sweep cannot drift from them.
     with monkeypatch.context() as patch:
         patch.setattr(os, "replace", killed)
         patch.setattr(os, "unlink", lambda _path: None)
@@ -186,19 +187,42 @@ def test_unfinished_settings_files_are_removed(tmp_path, monkeypatch, place):
             prefs._save({"a": 1})
         with pytest.raises(KeyboardInterrupt):
             user_env.set_user_env("HF_TOKEN", "secret")
+        with pytest.raises(KeyboardInterrupt):
+            run_sentinel._write_json_atomic(str(data / "run_sentinel.json"), {"a": 1})
     left = [path for path in (*data.iterdir(), *home.iterdir()) if path != env_file]
-    assert len(left) == 2
+    assert len(left) == 3
     assert temp_voice_copies.sweep_unfinished_settings() == 0  # may still be in use
 
     for path in left:
         _aged(path, 30)
     kept = [_aged(data / name, 30) for name in ("prefs.json", ".prefs.backup.tmp", "notes.tmp")]
-    assert temp_voice_copies.sweep_unfinished_settings() == 2
+    assert temp_voice_copies.sweep_unfinished_settings() == 3
     assert not any(path.exists() for path in left)
     assert all(path.exists() for path in kept)
 
 
-def test_startup_runs_the_sweep():
-    source = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
-    assert "sweep_leftover_voice_copies()" in source
-    assert "sweep_unfinished_settings()" in source
+@pytest.mark.parametrize("linked", [False, True])
+def test_the_live_env_file_is_kept_whatever_its_name(tmp_path, monkeypatch, linked):
+    from core import config, user_env
+    from services.temp_voice_copies import sweep_unfinished_settings
+
+    live = _aged(tmp_path / "home" / ".env.abcdefgh.tmp", 30)
+    named = live
+    if linked:
+        named = tmp_path / "env-link"
+        try:
+            named.symlink_to(live)
+        except OSError:
+            pytest.skip("this system does not allow links")
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("OMNIVOICE_ENV_FILE", str(named))
+    monkeypatch.setattr(user_env, "USER_ENV_PATH", str(tmp_path / "unused"))
+    assert sweep_unfinished_settings() == 0
+    assert live.exists()
+
+
+def test_startup_runs_the_sweeps():
+    tree = ast.parse((ROOT / "backend" / "main.py").read_text(encoding="utf-8"))
+    phase = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == "_phase_b")
+    called = {n.func.id for n in ast.walk(phase) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    assert {"sweep_leftover_voice_copies", "sweep_unfinished_settings"} <= called
