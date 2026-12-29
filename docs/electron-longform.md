@@ -115,7 +115,7 @@ EPUB local manifest and navigation links support percent-encoded filenames, incl
 
 Footnotes in an EPUB are not read aloud. Reference marks such as `1`, `[12]` or `*` are left out when the book marks them as note references, or when they are raised or square-bracketed links to a place inside the book that follow a word. Notes the book marks as footnotes or endnotes are skipped too. A reference written as words, an ordinary numeric link and an unlinked superscript stay in the text.
 
-A PDF's printed page numbers are not read aloud either. A number alone on the first or last line of a page, also written `- 12 -`, `Page 12` or `12 / 300`, is left out when it counts up with the pages; a chapter number or a year on such a line stays unless it counts up in the same way, as in a book with one numbered poem per page. Page numbers in Roman numerals or on the same line as a running header are still read. A sentence that continues on the next page stays in one paragraph.
+A PDF's printed page numbers are not read aloud either. A number alone on the first or last line of a page, also written `- 12 -`, `Page 12` or `12 / 300`, is left out when it counts up with the pages; a chapter number or a year on such a line stays unless it counts up in the same way, as in a book with one numbered poem per page. Page numbers in Roman numerals, in a file that starts at page 1000 or later, or on the same line as a running header are still read.
 
 EPUB chapters honor byte-order marks and XML/HTML encoding declarations, including
 legacy Latin and CJK encodings. Unsupported or invalid declarations use the shared

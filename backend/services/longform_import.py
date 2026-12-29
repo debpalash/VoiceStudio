@@ -865,25 +865,14 @@ def _drop_page_numbers(pages: list[str]) -> list[str]:
     return out
 
 
-def _join_pages(pages: list[str]) -> str:
-    """Join page texts, keeping a sentence that runs over the page in one paragraph."""
-    out: list[str] = []
-    for page in filter(None, pages):
-        if out:
-            runs_on = page[0].islower() and out[-1][-1] not in ".!?:\u2026\"\u201d\u2019)"
-            out.append("\n" if runs_on else "\n\n")
-        out.append(page)
-    return "".join(out)
-
-
 def pdf_to_chapter_script(data: bytes, *, max_pages: int = _PDF_MAX_PAGES) -> str:
     """Convert PDF bytes into a ``# Chapter`` / body script.
 
     Extracts the embedded text layer page-by-page (in page order), joins it,
     and runs it through :func:`chapterize_plaintext` so ``Chapter N`` /
     ``Prologue`` lines become headings — same grammar EPUB and plaintext emit.
-    Printed page numbers are left out, and a sentence that runs over a page
-    break stays in one paragraph. Unlike EPUB this needs a real parser (``pypdf``, pure-Python, no native
+    Printed page numbers are left out.
+    Unlike EPUB this needs a real parser (``pypdf``, pure-Python, no native
     deps → identical on every platform).
 
     Limitations surfaced as ``ValueError`` (the route maps these to a 400 with
@@ -928,7 +917,7 @@ def pdf_to_chapter_script(data: bytes, *, max_pages: int = _PDF_MAX_PAGES) -> st
             text = ""
         parts.append(text.strip())  # kept when empty: page numbers count on
 
-    text = _join_pages(_drop_page_numbers(parts))
+    text = "\n\n".join(filter(None, _drop_page_numbers(parts)))
     if not text:
         raise ValueError(
             "no extractable text — this looks like a scanned or image-only PDF")

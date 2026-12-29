@@ -1,14 +1,14 @@
-"""Page numbers and page breaks in imported PDFs."""
+"""Page numbers in imported PDFs."""
 import time
 
 import pytest
-
-from services import longform_import as li
 
 
 def _script(monkeypatch, pages):
     """Import a PDF whose pages extract as ``pages``."""
     import pypdf
+
+    from services.longform_import import pdf_to_chapter_script
 
     class _Page:
         def __init__(self, text):
@@ -26,7 +26,7 @@ def _script(monkeypatch, pages):
             self.pages = [_Page(text) for text in pages]
 
     monkeypatch.setattr(pypdf, "PdfReader", _Reader)
-    return li.pdf_to_chapter_script(b"%PDF-")
+    return pdf_to_chapter_script(b"%PDF-")
 
 
 _TEXT = ["The house stood at the end of the", "lane.", "Nobody lived there.", "The river rose."]
@@ -38,7 +38,7 @@ _TEXT = ["The house stood at the end of the", "lane.", "Nobody lived there.", "T
 def test_page_numbers_are_not_narrated(monkeypatch, mark, layout, first):
     pages = [layout.format(mark=mark.format(first + i), text=text) for i, text in enumerate(_TEXT)]
     assert _script(monkeypatch, pages) == (
-        "The house stood at the end of the\nlane.\n\nNobody lived there.\n\nThe river rose.")
+        "The house stood at the end of the\n\nlane.\n\nNobody lived there.\n\nThe river rose.")
 
 
 def test_page_numbers_go_on_after_pages_without_one(monkeypatch):
@@ -59,21 +59,12 @@ def test_a_chapter_number_beside_the_page_number_is_kept(monkeypatch):
     ["1984\nA flood.", "1985\nA drought.", "1986\nA harvest.", "1987\nA wedding."],
     ["He was born in\n1984", "She came in\n1991", "They left in\n1999"],
     ["Chapter 1\nA.", "Chapter 2\nB.", "Chapter 3\nC."],
+    ["1000\nA flood.", "1001\nA drought.", "1002\nA harvest."],
     ["1. Apples", "2. Pears", "3. Plums"],
 ])
 def test_other_numbers_at_a_page_edge_are_still_narrated(monkeypatch, pages):
     script = _script(monkeypatch, pages)
     assert script.replace("# ", "") == "\n\n".join(pages)
-
-
-@pytest.mark.parametrize("before, after, joined", [
-    ("since the", "winter of 1984.", "\n"),
-    ("since the,", "\u00e9t\u00e9 of 1984.", "\n"),
-    ("It ended.", "iPhones came later.", "\n\n"),
-    ("since the", "Winter of 1984.", "\n\n"),
-])
-def test_only_a_sentence_that_runs_on_joins_two_pages(monkeypatch, before, after, joined):
-    assert _script(monkeypatch, [before, after]) == before + joined + after
 
 
 def test_scan_with_only_page_numbers_is_reported_as_a_scan(monkeypatch):
@@ -82,7 +73,9 @@ def test_scan_with_only_page_numbers_is_reported_as_a_scan(monkeypatch):
 
 
 def test_long_pdf_is_cleaned_in_linear_time():
+    from services.longform_import import _drop_page_numbers
+
     pages = [f"{'9 ' * 20_000}\n{n}" for n in range(1, 5001)]
     start = time.perf_counter()
-    assert li._drop_page_numbers(pages)[-1] == ("9 " * 20_000).strip()
+    assert _drop_page_numbers(pages)[-1] == ("9 " * 20_000).strip()
     assert time.perf_counter() - start < 10
