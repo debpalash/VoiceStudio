@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import homePaths from '../../../../tests/fixtures/home_paths.json';
 import { scrubText } from './scrub';
 
 it.each([
@@ -43,4 +44,8 @@ describe('a Windows home folder with doubled backslashes, as Python and JSON pri
       vi.unstubAllEnvs();
     }
   });
+});
+
+it.each(homePaths)('hides the home folder name like the engine does: $text', (line) => {
+  expect(scrubText(line.text)).toBe(line.scrubbed);
 });
