@@ -400,12 +400,19 @@ try {
         console.log('PASS: the model pack asks for its licence before it downloads');
       } else console.log('SKIP: the model pack button is not available on this machine');
       // The small voice needs no licence and lets a person finish setup without the 3 GB model.
-      await activate(window.getByRole('button', { name: 'Get the small voice', exact: true }));
-      await window
-        .getByText('The small voice is ready. You can continue.', { exact: true })
-        .waitFor({ timeout: Number(process.env.VOICESTUDIO_MODEL_TIMEOUT_MS) || 900_000 });
-      await shoot('small-voice');
-      console.log('PASS: the small voice is installed and in use');
+      // A profile that already has a voice does not offer it.
+      const modelsReady = await window.evaluate(async () => {
+        const response = await fetch('/api/setup/status');
+        return response.ok && (await response.json()).models_ready === true;
+      });
+      if (!modelsReady) {
+        await activate(window.getByRole('button', { name: 'Get the small voice', exact: true }));
+        await window
+          .getByText('The small voice is ready. You can continue.', { exact: true })
+          .waitFor({ timeout: Number(process.env.VOICESTUDIO_MODEL_TIMEOUT_MS) || 900_000 });
+        await shoot('small-voice');
+        console.log('PASS: the small voice is installed and in use');
+      }
       await assertEventually(
         async () => continueButton.isEnabled(),
         30_000,

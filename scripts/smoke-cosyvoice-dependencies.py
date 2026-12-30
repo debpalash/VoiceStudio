@@ -1,4 +1,4 @@
-"""Check restored native/runtime dependencies in the isolated Python 3.10 env."""
+"""Check restored native/runtime dependencies in the engine's isolated env."""
 import importlib.util
 import gdown
 import numpy as np
