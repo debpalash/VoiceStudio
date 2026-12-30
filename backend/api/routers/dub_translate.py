@@ -1319,19 +1319,17 @@ def _stamp_duration_plan(rows, req) -> None:
             ),
             key=lambda d: d["start"],
         )
-        calib = None
-        total_dur = 0.0
-        if getattr(req, "job_id", None):
-            job = _get_job(req.job_id)
-            if job:
-                calib = calibration_from_job(job, req.target_lang)
-                total_dur = float(job.get("duration") or 0.0)
-        verdicts = {
-            v["id"]: v
-            for v in classify_segments(
-                segs, req.target_lang, calibration=calib, total_dur_s=total_dur,
-            )
-        }
+        job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
+        total_dur = float((job or {}).get("duration") or 0.0)
+        targets = _segment_targets(req)
+        verdicts = {}
+        for target in {targets[seg["id"]] for seg in segs}:
+            calib = calibration_from_job(job, target) if job else None
+            # Every line goes in (a slot depends on its neighbours); only the
+            # verdicts of this language's lines are kept.
+            for v in classify_segments(segs, target, calibration=calib, total_dur_s=total_dur):
+                if targets[str(v["id"])] == target:
+                    verdicts[v["id"]] = v
         for row in rows:
             v = verdicts.get(str(row["id"]))
             if v is None or row.get("error") or not (row.get("text") or "").strip():
@@ -1345,6 +1343,11 @@ def _stamp_duration_plan(rows, req) -> None:
             }
     except Exception as e:  # noqa: BLE001 — planning must never sink a translate
         logger.debug("duration-plan stamping skipped: %s", type(e).__name__)
+
+
+def _segment_targets(req) -> dict[str, str]:
+    """Segment id -> language its line is translated into (its own, or the dub's)."""
+    return {str(s.id): getattr(s, "target_lang", None) or req.target_lang for s in req.segments}
 
 
 async def _apply_condense_pass(rows, req, loop) -> None:
@@ -1366,24 +1369,24 @@ async def _apply_condense_pass(rows, req, loop) -> None:
     try:
         from services.duration_planner import calibration_from_job, condense_for_slot
 
-        calib = None
-        if getattr(req, "job_id", None):
-            job = _get_job(req.job_id)
-            if job:
-                calib = calibration_from_job(job, req.target_lang)
+        job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
+        row_targets = _segment_targets(req)
+        calibs = {target: calibration_from_job(job, target) if job else None
+                  for target in set(row_targets.values())}
         source_by_id = {str(s.id): s.text for s in req.segments}
         sem = asyncio.Semaphore(int(os.environ.get("OMNIVOICE_LLM_CONCURRENCY", "6")))
 
         async def _one(row):
+            target = row_targets.get(str(row["id"]), req.target_lang)
             async with sem:
                 res = await loop.run_in_executor(
                     _cpu_pool,
                     lambda: condense_for_slot(
                         row["text"],
                         available_s=float(row["plan"]["available_s"]),
-                        target_lang=req.target_lang,
+                        target_lang=target,
                         source_text=source_by_id.get(str(row["id"])),
-                        calibration=calib,
+                        calibration=calibs.get(target),
                     ),
                 )
             if res.get("applied") and res.get("text"):
@@ -1440,7 +1443,9 @@ def _measured_rates(req) -> dict[str, float]:
                 samples.setdefault(record.get("voice"), []).append((record.get("chars", 0), record.get("dur", 0)))
         rates = {voice: calibrate_cps(taken) for voice, taken in samples.items()}
         voices = {str(s.id): getattr(s, "profile_id", None) or None for s in req.segments}
-        return {sid: rates[voice].cps for sid, voice in voices.items() if rates.get(voice)}
+        targets = _segment_targets(req)
+        return {sid: rates[voice].cps for sid, voice in voices.items()
+                if rates.get(voice) and split_target(targets[sid])[0] == language}
     except Exception as e:  # noqa: BLE001 — without it the language table decides
         logger.debug("measured speaking rate unavailable: %s", type(e).__name__)
         return {}
@@ -1459,13 +1464,14 @@ def _stamp_predicted_rate_ratio(translated, req) -> None:
         from services.speech_rate import rate_ratio as _predict_rate_ratio
         slots = {str(s.id): getattr(s, "slot_seconds", None) for s in req.segments}
         rates = _measured_rates(req)
+        targets = _segment_targets(req)
         for row in translated:
             slot = slots.get(str(row["id"]))
             text = (row.get("text") or "").strip()
             if slot and text and not row.get("error"):
                 row["rate_ratio"] = round(
                     _predict_rate_ratio(
-                        text, float(slot), req.target_lang, rates.get(str(row["id"]))), 3,
+                        text, float(slot), targets[str(row["id"])], rates.get(str(row["id"]))), 3,
                 )
     except Exception as e:
         logger.debug("non-LLM rate_ratio prediction skipped: %s", type(e).__name__)
@@ -1483,12 +1489,13 @@ async def _apply_fit_pass(rows, req, slots_by_id, source_by_id, quality, loop, d
     """
     strict = quality in ("autofit", "agent")
     items = []
+    targets = _segment_targets(req)
     for row in rows:
         seg_id = str(row["id"])
         slot = slots_by_id.get(seg_id)
         text = row.get("text") or ""
         if slot and text and not row.get("error"):
-            items.append((seg_id, text, float(slot), req.target_lang,
+            items.append((seg_id, text, float(slot), targets.get(seg_id, req.target_lang),
                           source_by_id.get(seg_id), strict))
     if not items:
         return
@@ -1610,13 +1617,18 @@ async def _maybe_cinematic(translated, req, src_lang, loop, *, already_llm=False
         await _finalize_duration_plan(translated, req, loop)
         return base
 
+    style = translation_style_brief(req)
     refined = await cinematic_refine_many(
         pairs,
         source_lang=src_lang,
         target_lang=req.target_lang,
         glossary=req.glossary,
         directions=directions,
-        dialect_hint="\n".join(filter(None, [dialect_hint, translation_style_brief(req)])),
+        dialect_hint="\n".join(filter(None, [dialect_hint, style])),
+        # A line with its own language is refined into that one, without the
+        # dub's regional dialect.
+        target_overrides={sid: (target, style) for sid, target in _segment_targets(req).items()
+                          if target != req.target_lang},
         executor=_cpu_pool,
     )
     refined_by_id = {r["id"]: r for r in refined}

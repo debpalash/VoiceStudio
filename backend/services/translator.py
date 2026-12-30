@@ -517,6 +517,7 @@ async def cinematic_refine_many(
     glossary: Iterable[dict] | None = None,
     directions: Optional[dict[str, str]] = None,
     dialect_hint: Optional[str] = None,
+    target_overrides: Optional[dict[str, tuple[str, str]]] = None,
     executor=None,
     concurrency: int | None = None,
 ) -> list[dict]:
@@ -528,6 +529,9 @@ async def cinematic_refine_many(
         direction hint prepended.
     `dialect_hint`: optional regional-dialect clause (#280) applied to every
         segment's reflect/adapt prompts.
+    `target_overrides`: optional `{seg_id: (target_lang, hint)}` for segments
+        whose language differs from `target_lang`; the hint replaces
+        `dialect_hint`.
     Returns a list of dicts keyed the same length + order, each carrying
     `id`, `text`, `literal`, `critique`, optional `error`.
     """
@@ -538,16 +542,17 @@ async def cinematic_refine_many(
     sem = asyncio.Semaphore(concurrency or int(os.environ.get("OMNIVOICE_LLM_CONCURRENCY", "6")))
 
     async def _one(seg_id: str, src: str, lit: str) -> dict:
+        target, hint = (target_overrides or {}).get(seg_id, (target_lang, dialect_hint))
         async with sem:
             res = await loop.run_in_executor(
                 executor,
                 lambda: cinematic_refine_sync(
                     src, lit,
                     source_lang=source_lang,
-                    target_lang=target_lang,
+                    target_lang=target,
                     glossary=glossary,
                     direction=directions.get(seg_id),
-                    dialect_hint=dialect_hint,
+                    dialect_hint=hint,
                 ),
             )
         return {"id": seg_id, **res}
