@@ -89,7 +89,13 @@ import { MAX_MSG_CHARS } from '../shared/utils/bugReportDocument';
 import { availableBackendPort } from './backend-port';
 import { scopedStorage, scopedStorageEnv, type ScopedStorage } from './storage-scope';
 import { legacyStorageEnv } from './legacy-storage';
-import { ENDED_RUNS_ENV, RUN_ID_ENV, recordEndedRun, type BackendRun } from './backend-run-end';
+import {
+  ENDED_RUNS_ENV,
+  RUN_ID_ENV,
+  endedRunsPath,
+  recordEndedRun,
+  type BackendRun,
+} from './backend-run-end';
 import { randomUUID } from 'node:crypto';
 import { spawn, spawnSync, type ChildProcess, type StdioOptions } from 'node:child_process';
 import { EventEmitter } from 'node:events';
@@ -837,7 +843,7 @@ export function setBackendOnlyEnv(vars: Record<string, string | undefined>): voi
   }
 }
 
-const endedRunsFile = (): string => join(app.getPath('userData'), 'backend-ended-runs.json');
+const endedRunsFile = (): string => endedRunsPath(app.getPath('userData'));
 
 export function managedBackendSpawnOptions(
   port: number,

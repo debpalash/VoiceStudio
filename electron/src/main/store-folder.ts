@@ -15,32 +15,25 @@ function realPath(path: string): string | null {
   }
 }
 
+const isStoreApp = () => process.platform === 'win32' && process.windowsStore === true;
+
 /**
- * Where the runtime really is for a Microsoft Store app. Windows redirects the app's own
- * AppData writes into its package folder, but uv and Python run outside the package and are
- * not redirected: they look in the plain AppData folder and find nothing there (#5108).
- * Using the real folder everywhere lets both sides see the same files. A finished setup
- * whose Python already sits in the plain folder works, so it stays where it is.
+ * The folder that programs outside the package see for this one. Windows redirects AppData
+ * folders a Microsoft Store app creates into its package folder, but uv and Python run
+ * outside the package and look in the plain folder (#5108). Folders that already existed
+ * there are not redirected, so only a real write tells.
  */
-export function storeRuntimeRoot(
-  root: string,
-  readyMarker: string,
-  store = process.platform === 'win32' && process.windowsStore === true,
-): string {
-  if (!store || inPackageStore(root)) return root;
-  const project = join(root, 'project');
-  const python = realPath(join(project, '.venv', 'Scripts', 'python.exe'));
-  if (python && !inPackageStore(dirname(python)) && existsSync(join(project, readyMarker)))
-    return root;
-  const probe = join(root, `.write-probe-${randomUUID()}`);
+export function realStoreFolder(folder: string, store = isStoreApp()): string {
+  if (!store || inPackageStore(folder)) return folder;
+  const probe = join(folder, `.write-probe-${randomUUID()}`);
   try {
-    mkdirSync(root, { recursive: true });
+    mkdirSync(folder, { recursive: true });
     writeFileSync(probe, '', { flag: 'wx' });
     const real = dirname(realPath(probe) ?? probe);
-    return inPackageStore(real) ? real : root;
+    return inPackageStore(real) ? real : folder;
   } catch {
     // An unwritable folder is reported by setup itself.
-    return root;
+    return folder;
   } finally {
     try {
       rmSync(probe, { force: true, maxRetries: 3, retryDelay: 50 });
@@ -48,4 +41,18 @@ export function storeRuntimeRoot(
       // A scanner may still hold the empty file; that must not stop the app from starting.
     }
   }
+}
+
+/**
+ * Where the runtime really is, so setup, launch and cleanup see the same files as uv and
+ * Python. A finished setup whose Python already sits in the plain folder works, so it
+ * stays where it is.
+ */
+export function storeRuntimeRoot(root: string, readyMarker: string, store = isStoreApp()): string {
+  if (!store || inPackageStore(root)) return root;
+  const project = join(root, 'project');
+  const python = realPath(join(project, '.venv', 'Scripts', 'python.exe'));
+  if (python && !inPackageStore(dirname(python)) && existsSync(join(project, readyMarker)))
+    return root;
+  return realStoreFolder(root, store);
 }
