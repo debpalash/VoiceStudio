@@ -183,7 +183,7 @@ it('falls back to the generic translated message for an unknown code or a plain 
 
 it.each([
   [new ApiError(0, 'The engine is not running'), 'The engine is not running'],
-  [new ApiError(524, 'The proxy gave up'), 'The proxy gave up'],
+  [new ApiError(524, 'HTTP 524'), 'tts_errors.proxy_gateway_error'],
 ])('says what went wrong outside the sound effect engine', async (error, text) => {
   await failWith(error);
   expect(await screen.findByText(new RegExp(`^${text}`))).toBeTruthy();

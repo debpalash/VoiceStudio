@@ -26,6 +26,11 @@ it.each([
     () => errorFromResponse(new Response('<html>timeout</html>', { status: 524 })),
     /answered HTTP 524/,
   ],
+  [
+    'a proxy answered with an empty page',
+    () => errorFromResponse(new Response('', { status: 504, statusText: 'Gateway Timeout' })),
+    /^A proxy or gateway .* answered HTTP 504/,
+  ],
   ['nothing answered', async () => new ApiError(0, 'Unreachable'), 'Unreachable'],
 ])('says so when %s', async (_name, make, message) => {
   const text = connectionFailureMessage(await make());

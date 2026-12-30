@@ -100,7 +100,10 @@ export function connectionFailureMessage(err: unknown): string | null {
   if (!(err instanceof ApiError)) return null;
   // These details are already translated (see buildError and apiFetch).
   if (err.status === 0 || err.payload?.code === "backend_connection_lost") return err.detail;
-  if (!err.payload) return PROXY_GATEWAY_STATUSES.has(err.status) ? err.detail : null;
+  if (!err.payload)
+    return PROXY_GATEWAY_STATUSES.has(err.status)
+      ? tr("tts_errors.proxy_gateway_error", { status: err.status })
+      : null;
   const { detail } = err.payload;
   // English text from the desktop proxy (main/protocol.ts) and the startup gate (main.py).
   return err.status === 503 &&
