@@ -1926,5 +1926,233 @@
         ]
       }
     ]
+  },
+  {
+    "name": "ssml_tag_stays_open_across_pause",
+    "input": "[slow]Once upon a time. [pause 1s] There was a fox.[/slow] The end.",
+    "default_voice": "v1",
+    "expected": [
+      {
+        "title": "Chapter 1",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "Once upon a time.",
+            "pause_ms_after": 1000,
+            "speed": 0.85
+          },
+          {
+            "voice_id": "v1",
+            "text": "There was a fox.",
+            "pause_ms_after": 0,
+            "speed": 0.85,
+            "join": "continue"
+          },
+          {
+            "voice_id": "v1",
+            "text": "The end.",
+            "pause_ms_after": 0,
+            "speed": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "ssml_tag_opened_right_before_pause",
+    "input": "[fast][pause 200ms]Run![/fast] Stop.",
+    "default_voice": "v1",
+    "expected": [
+      {
+        "title": "Chapter 1",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "",
+            "pause_ms_after": 200,
+            "speed": null
+          },
+          {
+            "voice_id": "v1",
+            "text": "Run!",
+            "pause_ms_after": 0,
+            "speed": 1.15,
+            "join": "continue"
+          },
+          {
+            "voice_id": "v1",
+            "text": "Stop.",
+            "pause_ms_after": 0,
+            "speed": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "ssml_nested_tags_across_two_pauses",
+    "input": "[slow]a [spell]BC [pause 1s] DE[/spell] f [pause 1s] g[/slow] h",
+    "default_voice": "v1",
+    "expected": [
+      {
+        "title": "Chapter 1",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "a",
+            "pause_ms_after": 0,
+            "speed": 0.85,
+            "join": "continue"
+          },
+          {
+            "voice_id": "v1",
+            "text": "B C",
+            "pause_ms_after": 1000,
+            "speed": 0.85
+          },
+          {
+            "voice_id": "v1",
+            "text": "D E",
+            "pause_ms_after": 0,
+            "speed": 0.85,
+            "join": "continue"
+          },
+          {
+            "voice_id": "v1",
+            "text": "f",
+            "pause_ms_after": 1000,
+            "speed": 0.85
+          },
+          {
+            "voice_id": "v1",
+            "text": "g",
+            "pause_ms_after": 0,
+            "speed": 0.85,
+            "join": "continue"
+          },
+          {
+            "voice_id": "v1",
+            "text": "h",
+            "pause_ms_after": 0,
+            "speed": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "ssml_tag_and_emotion_across_pause",
+    "input": "[emotion:sad][emphasis]No. [pause 1s] Never.[/emphasis]",
+    "default_voice": "v1",
+    "expected": [
+      {
+        "title": "Chapter 1",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "No.",
+            "pause_ms_after": 1000,
+            "speed": 0.92,
+            "emotion": "sad"
+          },
+          {
+            "voice_id": "v1",
+            "text": "Never.",
+            "pause_ms_after": 0,
+            "speed": 0.92,
+            "emotion": "sad"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "ssml_open_tag_ends_at_voice_switch",
+    "input": "[slow]One. [pause 1s] Two. [voice:Mara] Three.",
+    "default_voice": "v1",
+    "expected": [
+      {
+        "title": "Chapter 1",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "One.",
+            "pause_ms_after": 1000,
+            "speed": 0.85
+          },
+          {
+            "voice_id": "v1",
+            "text": "Two.",
+            "pause_ms_after": 0,
+            "speed": 0.85
+          },
+          {
+            "voice_id": "Mara",
+            "text": "Three.",
+            "pause_ms_after": 0,
+            "speed": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "ssml_open_tag_ends_at_chapter",
+    "input": "# A\n[slow]One. [pause 1s] Two.\n# B\nThree.",
+    "default_voice": "v1",
+    "expected": [
+      {
+        "title": "A",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "One.",
+            "pause_ms_after": 1000,
+            "speed": 0.85
+          },
+          {
+            "voice_id": "v1",
+            "text": "Two.",
+            "pause_ms_after": 0,
+            "speed": 0.85
+          }
+        ]
+      },
+      {
+        "title": "B",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "Three.",
+            "pause_ms_after": 0,
+            "speed": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "spell_across_pause_keeps_tokens_apart",
+    "input": "[spell]A[pause]\u1100 \u1161[/spell]",
+    "default_voice": "v1",
+    "expected": [
+      {
+        "title": "Chapter 1",
+        "spans": [
+          {
+            "voice_id": "v1",
+            "text": "A",
+            "pause_ms_after": 350,
+            "speed": null
+          },
+          {
+            "voice_id": "v1",
+            "text": "\u1100 \u1161",
+            "pause_ms_after": 0,
+            "speed": null
+          }
+        ]
+      }
+    ]
   }
 ]

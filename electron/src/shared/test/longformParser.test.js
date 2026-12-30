@@ -49,6 +49,8 @@ describe('parseScriptToSpans — guards & rounding', () => {
       '[a]'.repeat(5000),
       '[emotion:'.repeat(5000),
       '[emotion:x]'.repeat(5000),
+      '[slow]x[pause]'.repeat(20000),
+      '[slow]x'.repeat(20000),
     ]) {
       const t0 = Date.now();
       parseScriptToSpans(blob, { defaultVoice: 'v' });

@@ -61,13 +61,10 @@ export function sfxReasonKey(code: string | null | undefined): string {
 
 /**
  * Catalog key for a generate failure; unknown codes and non-API errors get the generic message.
- * `tts_errors.proxy_gateway_error` needs the error's `status`.
+ * Ask `connectionFailureMessage` first.
  */
 export function sfxErrorKey(error: unknown): string {
   if (!(error instanceof ApiError)) return 'sfx.failed';
-  if (error.status === 0) return 'tts_errors.backend_unreachable';
-  // The sound effect routes never answer these; a proxy in front of the engine does.
-  if (error.status === 502 || error.status === 504) return 'tts_errors.proxy_gateway_error';
   const detail = error.payload?.detail;
   const code =
     detail && typeof detail === 'object' ? (detail as { code?: unknown }).code : undefined;
