@@ -2804,7 +2804,9 @@ class MossTTSNanoBackend(TTSBackend):
         from engines.moss_tts_nano_subprocess import checkpoint_for_engine
 
         checkpoint = checkpoint_for_engine()
-        logger.info("Loading MOSS-TTS-Nano from %s", checkpoint)
+        from core.scrub import scrub_text
+
+        logger.info("Loading MOSS-TTS-Nano from %s", scrub_text(checkpoint))  # may be a folder
         self._model = _retry_once_with_fresh_hf_client(
             lambda: model_cls.from_pretrained(checkpoint, trust_remote_code=True),
             "MOSS-TTS-Nano",
