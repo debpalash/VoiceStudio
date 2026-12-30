@@ -94,6 +94,9 @@ def test_a_match_on_the_iota_subscript_is_seen_by_the_cache_key():
     assert apply_lexicon("α\u0345", {"αι": "X"}) == "X"
     assert lexicon_cut_word("α\u0345", {"αι": "X"})
     assert not lexicon_cut_word("αι", {"αι": "X"})
+    # The released matcher respelled the end of this word.
+    assert apply_lexicon("α\u0345δες", {"ιδες": "X"}) == "α\u0345δες"
+    assert lexicon_cut_word("α\u0345δες", {"ιδες": "X"})
 
 
 def test_only_wrongly_respelled_audio_is_rekeyed(tmp_path, monkeypatch):

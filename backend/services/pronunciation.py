@@ -254,7 +254,7 @@ def _cut_word_pattern(keys: tuple[str, ...]) -> re.Pattern:
     alts = "|".join(re.escape(k) for k in keys)
     mark = f"[{_word_marks()}]"
     return re.compile(
-        rf"(?-i:(?<={mark}))(?:{alts})|(?:{alts})(?-i:(?={mark})|(?<={mark})(?=\w)|(?<=\u0345))",
+        rf"(?-i:(?<={mark})|(?=\u0345))(?:{alts})|(?:{alts})(?-i:(?={mark})|(?<={mark})(?=\w)|(?<=\u0345))",
         re.IGNORECASE,
     )
 
