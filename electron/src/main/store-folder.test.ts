@@ -1,12 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -19,7 +11,6 @@ vi.mock('node:fs', async (original) => {
     rmSync: vi.fn(actual.rmSync),
   };
 });
-import { endedRunsPath, recordEndedRun } from './backend-run-end';
 import { storeRuntimeRoot } from './store-folder';
 
 const READY = '.runtime-ready';
@@ -83,18 +74,4 @@ it('leaves every other build and an unredirected folder alone', () => {
   real.mockImplementation((path) => path);
   expect(storeRuntimeRoot(root, READY, true)).toBe(root);
   expect(storeRuntimeRoot(store, READY, true)).toBe(store);
-});
-
-it('lists a run the app ended on purpose where the engine can read it', () => {
-  mkdirSync(store, { recursive: true });
-  const file = endedRunsPath(root, true);
-  expect(file).toBe(join(store, 'backend-ended-runs.json'));
-  const child = { exitCode: null, signalCode: null };
-  recordEndedRun(file, { id: 'run-1', child }, child, 'ready');
-  expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(['run-1']);
-});
-
-it('keeps that list in the app folder everywhere else', () => {
-  const file = join(root, 'backend-ended-runs.json');
-  expect(endedRunsPath(root, false)).toBe(file);
 });

@@ -8,9 +8,7 @@
  * reads it. An engine that died by itself is never listed.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { renameSyncWithRetry } from './rename-retry';
-import { realStoreFolder } from './store-folder';
 
 export const RUN_ID_ENV = 'OMNIVOICE_RUN_ID';
 export const ENDED_RUNS_ENV = 'OMNIVOICE_ENDED_RUNS';
@@ -19,17 +17,6 @@ const KEPT_RUNS = 4;
 export interface BackendRun {
   id: string;
   child: { exitCode: number | null; signalCode: NodeJS.Signals | null };
-}
-
-let folder: { userData: string; real: string } | null = null;
-
-/**
- * The engine reads this file, so a Store app names the folder the engine can see.
- * Looked up once: ending the app must not wait for the disk again.
- */
-export function endedRunsPath(userData: string, store?: boolean): string {
-  if (folder?.userData !== userData) folder = { userData, real: realStoreFolder(userData, store) };
-  return join(folder.real, 'backend-ended-runs.json');
 }
 
 export function recordEndedRun(
