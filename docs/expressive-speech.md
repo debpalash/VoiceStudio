@@ -189,7 +189,7 @@ keeping inline overrides active. Generate's `pronounce=false` disables saved
 entries for that request only. An unavailable dictionary falls back to normal
 text preparation and inline overrides.
 
-Pronunciation dictionary matching uses Unicode case-insensitive literal matches. Each matched term uses its own respelling; distinct terms such as Straße and STRASSE can have different respellings. Longer terms win overlaps, and later equal-length case variants retain precedence. Because that precedence follows entry order, reordering such variants re-renders cached longform chapters; reordering unrelated entries does not.
+Pronunciation dictionary matching uses Unicode case-insensitive literal matches. A term matches whole words only, and vowel signs and accents count as part of the word, so `मत` leaves `कीमत` alone; scripts written without spaces also match inside a sentence. Each matched term uses its own respelling; distinct terms such as Straße and STRASSE can have different respellings. Longer terms win overlaps, and later equal-length case variants retain precedence. Because that precedence follows entry order, reordering such variants re-renders cached longform chapters; reordering unrelated entries does not.
 
 ### Default engine (VoiceStudio)
 

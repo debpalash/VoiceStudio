@@ -629,7 +629,7 @@ def test_failed_context_retries_shorter_terms_without_rebuilding_the_dictionary(
     real_compile = re.compile
 
     def counting_compile(pattern, flags=0):
-        if isinstance(pattern, str) and pattern.startswith("(?:(?P<term_"):
+        if isinstance(pattern, str) and "(?P<term_" in pattern:
             compiled.append(pattern)
         return real_compile(pattern, flags)
 
