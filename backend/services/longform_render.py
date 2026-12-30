@@ -499,6 +499,7 @@ class SegmentCache:
         lease: Optional[CacheLease] = None,
         gap_sig: str = "",
         gap_spans: Optional[Callable[[object], bool]] = None,
+        lexicon: Optional[dict] = None,
     ) -> None:
         self.dir = os.path.join(cache_dir, SEGMENT_SUBDIR)
         self.sample_rate = int(sample_rate)
@@ -516,6 +517,8 @@ class SegmentCache:
         # alone, so segments without such gaps stay reusable.
         self.gap_sig = gap_sig or ""
         self.gap_spans = gap_spans
+        # Already part of ``extra_sig``; read only to spot affected segments.
+        self.lexicon = lexicon
         # Cache opt-out (#1208): when on, a per-occurrence nonce enters the key
         # so identical repeated lines no longer share one WAV. Off → the nonce
         # is dropped and keys are byte-identical to pre-#1208 (default render).
@@ -541,7 +544,7 @@ class SegmentCache:
         return self.lease.hold(path) if self.lease is not None else path
 
     def _extra_sig_for(self, span) -> str:
-        from services.pronunciation import has_inline_override
+        from services.pronunciation import has_inline_override, lexicon_cut_word
 
         sig = self.extra_sig
         if self.gap_sig and self.gap_spans is not None and self.gap_spans(span):
@@ -550,6 +553,9 @@ class SegmentCache:
             # Segments with an inline [[…]] override were rendered with the
             # brackets before #3561; only those re-key, the rest keep hitting.
             sig = f"{sig}\x00inline_overrides"
+        if lexicon_cut_word(span.text, self.lexicon):
+            # Rendered with a respelling inside a longer word: only those re-key.
+            sig = f"{sig}\x00word_marks"
         return sig
 
     def _existing_path(self, span, nonce: int = 0) -> Optional[str]:

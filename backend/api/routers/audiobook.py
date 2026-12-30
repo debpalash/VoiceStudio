@@ -599,16 +599,19 @@ def _emotion_key(span) -> tuple:
     return ({"emotion": emotion},) if emotion else ()
 
 
-def _span_key_extras(span) -> tuple:
-    """Chapter-key elements after speed: ``join``, emotion, then an inline
-    ``[[…]]`` override marker, each only when set."""
-    from services.pronunciation import has_inline_override
+def _span_key_extras(span, lexicon=None) -> tuple:
+    """Chapter-key elements after speed: ``join``, emotion, then markers for an
+    inline ``[[…]]`` override and a lexicon key cut out of a longer word, each
+    only when set."""
+    from services.pronunciation import has_inline_override, lexicon_cut_word
 
     join = getattr(span, "join", None)
     # Chapters with an inline override were rendered with the brackets (and
     # a dictionary rewriting inside them) before #3561: re-key only those.
     inline = ({"inline_overrides": 1},) if has_inline_override(span.text) else ()
-    return ((join,) if join else ()) + _emotion_key(span) + inline
+    # Likewise chapters whose lexicon respelled part of a word with vowel signs.
+    marks = ({"word_marks": 1},) if lexicon_cut_word(span.text, lexicon) else ()
+    return ((join,) if join else ()) + _emotion_key(span) + inline + marks
 
 
 def _ensure_active_engine_licence() -> None:
@@ -797,7 +800,7 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
     # `join` and `emotion` join the key tuple only when set, so plain scripts
     # keep old keys.
     spans_tuples = [(s.voice_id, s.text, s.pause_ms_after, getattr(s, "speed", None))
-                    + _span_key_extras(s)
+                    + _span_key_extras(s, lexicon)
                     for s in spans]
     # A voice's signature names its reference audio by its path INSIDE the
     # data dir, not the absolute path (#2279): the same profile must key the
@@ -938,7 +941,7 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
                              voice_sig=voice_sigs, extra_sig=seg_extra_sig,
                              vary_repeats=opts.vary_repeats,
                              legacy_voice_sigs=legacy_voice_sigs, lease=cache_lease,
-                             gap_sig=gap_sig, gap_spans=gap_spans)
+                             gap_sig=gap_sig, gap_spans=gap_spans, lexicon=lexicon)
     seg_cache.reserve(spans)
     return spans, wav_path, legacy_paths, content_id, inputs, seg_cache
 
