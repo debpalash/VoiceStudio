@@ -193,6 +193,21 @@ jobs:
             test -s "bin/$name" || { echo "::error::$PLATFORM did not build $name"; exit 1; }
             grep -q "  $name\$" bin/checksums.sha256 || { echo "::error::checksums.sha256 does not list $name"; exit 1; }
           done
+      # The build tree is gone by now, and a signed Mac app ignores the loader
+      # variables the backend sets: the runtime must start on its own (#5122).
+      # Release tags from before that fix are still rebuilt without this check.
+      - name: Check the runtime starts from its own folder
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          grep -q RUNTIME_RPATH scripts/build-omnivoice-tts.sh || exit 0
+          ext=""
+          if [[ "$PLATFORM" == windows-* ]]; then ext=".exe"; fi
+          for name in "omnivoice-tts-$PLATFORM$ext" "tts-server-$PLATFORM$ext"; do
+            env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH "bin/$name" --help > /dev/null \
+              || { echo "::error::$name does not start without its build tree"; exit 1; }
+          done
       - name: Upload binary artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

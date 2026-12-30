@@ -428,7 +428,10 @@ Signing rewrites the binaries, so the build refreshes
 `bin/checksums.sha256` after signing (`electron/omnivoice-tts-bundle.mjs`; on
 macOS before the bundle is sealed). `packaging-contract.mjs` fails a release
 whose installer lacks the runtime, whose manifest no longer matches the shipped
-bytes, or (macOS) whose runtime is unsigned. A failed runtime build fails the
+bytes, whose runtime does not start from its own folder, or (macOS) whose
+runtime is unsigned. It also fails a Mac app in which any program looks for
+libraries outside the app: Gatekeeper can refuse such an app in Finder although
+`codesign`, `spctl` and `stapler` all accept it (#5122). A failed runtime build fails the
 release; there is no fallback that ships without it.
 
 Linux release AppImages include `gh-releases-zsync` update information and a
