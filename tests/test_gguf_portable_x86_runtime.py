@@ -177,6 +177,15 @@ def test_a_failed_start_is_forgotten_after_a_repair_elsewhere(gguf_binary, gguf_
     result.returncode, result.stderr = 127, repaired
     with pytest.raises(InvalidBinaryError):
         backend.probe_load(timeout=1)
+
+    def hang(*_args, **_kwargs):
+        raise gguf_engine.subprocess.TimeoutExpired("omnivoice-tts", 1)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(gguf_engine.subprocess, "run", hang)
+        with pytest.raises(gguf_engine.subprocess.TimeoutExpired):
+            backend.probe_load(timeout=1)
+    assert backend.is_available()[0] is False  # a test that hung repaired nothing
     result.returncode, result.stderr = 0, ""
     backend.probe_load(timeout=1)  # a new test is never answered from memory
     assert backend.is_available()[0] is True

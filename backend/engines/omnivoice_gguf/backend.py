@@ -1293,9 +1293,12 @@ def _make_backend_class():
                 subprocess.TimeoutExpired — binary hung past ``timeout``.
             """
             # This check starts the binary itself, so an earlier failed start
-            # must not answer for it.
-            _LIBRARIES_MISSING.pop(str(_binary_path()), None)
+            # must not answer for it. It stays on record until this one works.
+            key = str(_binary_path())
+            failure = _LIBRARIES_MISSING.pop(key, None)
             ok, reason = cls._binary_status()
+            if failure is not None:
+                _LIBRARIES_MISSING[key] = failure
             if not ok:
                 raise RuntimeError(f"GGUF engine unavailable: {reason}")
             bin_path = _binary_path()
@@ -1334,6 +1337,7 @@ def _make_backend_class():
                     f"GGUF binary {bin_path.name} exited "
                     f"{proc.returncode} on --help; binary may be corrupt"
                 )
+            _LIBRARIES_MISSING.pop(key, None)
 
         # ── generation ────────────────────────────────────────────────
 
