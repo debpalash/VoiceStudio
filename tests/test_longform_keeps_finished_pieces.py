@@ -122,3 +122,29 @@ def test_kept_pieces_of_a_later_chapter_survive_pruning(tmp_path):
     lease.release()
     prune_cache_dir(str(tmp_path), 0)
     assert cache().load_piece(span, "first piece", 0) is None
+
+
+def test_pieces_stay_when_the_passage_cannot_be_saved(tmp_path, monkeypatch):
+    from services.longform_render import SegmentCache
+
+    def full_disk(self, span, audio, nonce=0):
+        return False
+
+    monkeypatch.setattr(SegmentCache, "store", full_disk)
+    _render(tmp_path, [])
+    assert len(list((tmp_path / "segments").glob("*.wav"))) == len(_split())
+
+
+def test_a_failed_write_is_reported(tmp_path, monkeypatch):
+    from services import audio_io
+    from services.audiobook import Span
+    from services.longform_render import SegmentCache
+
+    def no_space(*_args, **_kwargs):
+        raise OSError(28, "No space left on device")
+
+    cache = SegmentCache(str(tmp_path), sample_rate=SR, engine_id="eng")
+    span, audio = Span(voice_id=None, text="Hello."), torch.full((1, 2400), 0.1)
+    assert cache.store(span, audio) is True
+    monkeypatch.setattr(audio_io, "atomic_save_wav", no_space)
+    assert cache.store(span, audio) is False

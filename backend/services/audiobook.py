@@ -567,9 +567,9 @@ def synthesize_chapter(
                     raise StaleReview("Original narration expired. Review the narration again.")
                 audio = render_span()
                 if audio is not None and segment_cache is not None:
-                    trace_call("cache", segment_cache.store, span, audio, nonce=occ)
-                    if keep_pieces:
-                        segment_cache.drop_pieces(span, pieces, nonce=occ)
+                    stored_span = trace_call("cache", segment_cache.store, span, audio, nonce=occ)
+                    if keep_pieces and stored_span:
+                        segment_cache.drop_pieces(span, pieces)
                     if verifier is not None and verifier.needs_stored_audio:
                         # Review the exact stored samples, including WAV quantization.
                         stored = segment_cache.load(span, nonce=occ)

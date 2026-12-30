@@ -44,3 +44,31 @@ def test_every_piece_is_spoken_at_the_requested_speed(speed, cloned):
     pace = [len(piece) / tokens for piece, tokens in made]
     assert pace == pytest.approx([pace[0]] * len(pace), rel=0.1)
     assert sum(tokens for _, tokens in made) == pytest.approx(expected, rel=0.1)
+
+
+@pytest.mark.parametrize("engine, ref, speed, text, renewed", [
+    ("omnivoice", None, 1.5, SENTENCE * 20, True),
+    ("omnivoice", "voice.wav", 1.5, SENTENCE * 20, False),
+    ("omnivoice", None, None, SENTENCE * 20, False),
+    ("omnivoice", None, 1.0, SENTENCE * 20, False),
+    ("omnivoice", None, 1.5, "Good night.", False),
+    ("kittentts", None, 1.5, SENTENCE * 20, False),
+])
+def test_only_saved_audio_with_the_wrong_speed_is_renewed(
+        tmp_path, monkeypatch, engine, ref, speed, text, renewed):
+    from api.routers import audiobook
+    from services.audiobook import Chapter, Span
+
+    def resolve(_voice):
+        return {"ref_audio": ref, "ref_text": None, "instruct": None, "seed": None}
+
+    def files():
+        span = Span(voice_id=None, text=text.strip(), speed=speed)
+        _, chapter, _, _, _, cache = audiobook._chapter_cache_inputs(
+            Chapter(title="One", spans=[span]), 24000, engine, resolve, str(tmp_path))
+        return chapter, cache._path(span)
+
+    now = files()
+    monkeypatch.setattr(audiobook, "_ONE_PIECE_CHARS", 10**9)  # the keys of older versions
+    before = files()
+    assert (now[0] != before[0], now[1] != before[1]) == (renewed, renewed)

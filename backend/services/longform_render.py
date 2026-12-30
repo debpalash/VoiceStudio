@@ -500,6 +500,7 @@ class SegmentCache:
         gap_sig: str = "",
         gap_spans: Optional[Callable[[object], bool]] = None,
         lexicon: Optional[dict] = None,
+        respeed: Optional[Callable[[object], bool]] = None,
     ) -> None:
         self.dir = os.path.join(cache_dir, SEGMENT_SUBDIR)
         self.sample_rate = int(sample_rate)
@@ -519,6 +520,8 @@ class SegmentCache:
         self.gap_spans = gap_spans
         # Already part of ``extra_sig``; read only to spot affected segments.
         self.lexicon = lexicon
+        # Segments whose saved audio has a wrong speed (#5128).
+        self.respeed = respeed
         # Cache opt-out (#1208): when on, a per-occurrence nonce enters the key
         # so identical repeated lines no longer share one WAV. Off → the nonce
         # is dropped and keys are byte-identical to pre-#1208 (default render).
@@ -556,6 +559,8 @@ class SegmentCache:
         if lexicon_cut_word(span.text, self.lexicon):
             # Rendered with a respelling inside a longer word: only those re-key.
             sig = f"{sig}\x00word_marks"
+        if self.respeed is not None and self.respeed(span):
+            sig = f"{sig}\x00speed_once"
         return sig
 
     def _existing_path(self, span, nonce: int = 0) -> Optional[str]:
@@ -651,9 +656,9 @@ class SegmentCache:
         if not self.vary_repeats and getattr(audio, "numel", lambda: 0)():
             self._write(self._piece_path(span, text, index), audio)
 
-    def drop_pieces(self, span, texts: Iterable[str], nonce: int = 0) -> None:
-        """Remove a span's pieces once the span itself is on disk."""
-        if self.vary_repeats or not wav_is_complete(self._path(span, nonce)):
+    def drop_pieces(self, span, texts: Iterable[str]) -> None:
+        """Remove a span's pieces, once :meth:`store` has saved the span itself."""
+        if self.vary_repeats:
             return
         for index, text in enumerate(texts):
             try:
@@ -661,13 +666,14 @@ class SegmentCache:
             except OSError:
                 pass  # already gone, or still open in another render: pruning removes it
 
-    def store(self, span, audio, nonce: int = 0) -> None:
+    def store(self, span, audio, nonce: int = 0) -> bool:
         """Persist a freshly rendered segment. Best-effort — a full disk or
         unwritable cache dir must never fail the chapter render. ``nonce``
-        matches :meth:`load` so a varied repeat lands in its own slot."""
-        self._write(self._path(span, nonce), audio)
+        matches :meth:`load` so a varied repeat lands in its own slot.
+        Returns whether the segment is on disk."""
+        return self._write(self._path(span, nonce), audio)
 
-    def _write(self, path: str, audio) -> None:
+    def _write(self, path: str, audio) -> bool:
         try:
             from services.audio_io import atomic_save_wav
             os.makedirs(self.dir, exist_ok=True)
@@ -676,7 +682,8 @@ class SegmentCache:
             # length only) cannot detect, and the span would then be reused.
             atomic_save_wav(path, audio, self.sample_rate, durable=True)
         except Exception:
-            pass
+            return False
+        return True
 
 
 # ── Loudness normalization ──────────────────────────────────────────────────
