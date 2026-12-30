@@ -270,15 +270,17 @@ files in `models/`, run:
 
 ```bash
 chmod u+x bin/omnivoice-tts-darwin-x86_64
+SMOKE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/voicestudio-intel-smoke.XXXXXX")"
 python3 scripts/smoke-native-gguf.py \
   --binary bin/omnivoice-tts-darwin-x86_64 \
   --model models/omnivoice-base-Q4_K_M.gguf \
   --codec models/omnivoice-tokenizer-Q4_K_M.gguf \
-  --output intel-test.wav
-afplay intel-test.wav
+  --output "$SMOKE_DIR/intel-test.wav"
+afplay "$SMOKE_DIR/intel-test.wav"
 ```
 
-The script verifies the WAV metadata and nonzero samples; listening is still
+The script verifies the WAV metadata, complete PCM payload, and nonzero samples;
+listening is still
 necessary to check speech quality. A native app integration would require a
 separately reviewed Torch-free backend, a compatible macOS desktop build,
 model lifecycle and consent handling, and end-to-end tests. Do not remove the

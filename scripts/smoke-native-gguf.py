@@ -51,7 +51,12 @@ def main() -> None:
         if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (24000, 1, 2):
             raise RuntimeError("Expected 24 kHz, mono, 16-bit PCM")
         frames = wav.getnframes()
-        if frames < 24000 or not any(wav.readframes(frames)):
+        if frames < 24000:
+            raise RuntimeError("Expected at least one second of non-silent speech")
+        pcm = wav.readframes(frames)
+        if len(pcm) != frames * wav.getnchannels() * wav.getsampwidth():
+            raise RuntimeError("Truncated WAV payload: fewer bytes than declared frames")
+        if not any(pcm):
             raise RuntimeError("Expected at least one second of non-silent speech")
     duration = frames / 24000
     print(f"PASS: {duration:.2f}s WAV, {elapsed:.2f}s wall time, RTF={elapsed/duration:.2f}")

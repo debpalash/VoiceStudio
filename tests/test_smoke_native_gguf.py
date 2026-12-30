@@ -46,3 +46,33 @@ class NativeSmokeTest(unittest.TestCase):
         result = subprocess.run(cmd, capture_output=True, text=True)
         assert result.returncode != 0
         assert "Missing file" in result.stderr
+
+
+    @unittest.skipIf(os.name == "nt", "mock CLI uses a POSIX shebang")
+    def test_truncated_wav_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp_path = Path(directory)
+            binary = tmp_path / "mock-truncated-cli"
+            binary.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys, wave\n"
+                "out = sys.argv[sys.argv.index('-o') + 1]\n"
+                "with wave.open(out, 'wb') as wav:\n"
+                "    wav.setparams((1, 2, 24000, 0, 'NONE', 'not compressed'))\n"
+                "    wav.writeframes(b'\\x01\\x00' * 48000)\n"
+                "with open(out, 'r+b') as stream:\n"
+                "    stream.truncate(46)\n"
+            )
+            binary.chmod(0o755)
+            model, codec, output = (tmp_path / name for name in ("model", "codec", "output.wav"))
+            model.touch()
+            codec.touch()
+            result = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT), "--binary", str(binary),
+                    "--model", str(model), "--codec", str(codec), "--output", str(output),
+                ],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("Truncated WAV payload", result.stderr)
