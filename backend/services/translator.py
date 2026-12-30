@@ -108,6 +108,20 @@ SCRIPT_RANGES: dict[str, tuple[tuple[int, int], ...]] = {
 # Japanese, so only a run of this many Han letters with zero kana is rejected.
 _JA_HAN_ONLY_MIN = 6
 
+# Chinese primary subtags that share Han script rules (Mandarin / Cantonese /
+# ISO 639-1 & 639-3). The dub UI sends ``cmn-Hans`` and ``cmn-Hant`` rather
+# than bare ``zh``.
+_CHINESE_PRIMARY_SUBTAGS = frozenset({"zh", "zho", "cmn", "yue"})
+
+
+def script_lang_key(code: str) -> str:
+    """Normalize a language or BCP-47 tag to its ``SCRIPT_RANGES`` key."""
+    normalized = (code or "").strip().replace("_", "-").lower()
+    primary = normalized.split("-", 1)[0]
+    if primary in _CHINESE_PRIMARY_SUBTAGS:
+        return "zh"
+    return primary
+
 
 def _in_ranges(ch: str, ranges: tuple[tuple[int, int], ...]) -> bool:
     return any(lo <= ord(ch) <= hi for lo, hi in ranges)
@@ -119,13 +133,14 @@ def script_ratio(text: str, code: str) -> float:
     Punctuation, digits and whitespace are excluded from the denominator.
     Targets without a distinctive script (and text without letters) score 1.0.
     """
-    ranges = SCRIPT_RANGES.get(code)
+    key = script_lang_key(code)
+    ranges = SCRIPT_RANGES.get(key)
     if not ranges:
         return 1.0
     letters = [c for c in text if c.isalpha()]
     if not letters:
         return 1.0
-    if code == "ja" and not any(_in_ranges(c, _KANA_RANGES) for c in letters):
+    if key == "ja" and not any(_in_ranges(c, _KANA_RANGES) for c in letters):
         if sum(1 for c in letters if _in_ranges(c, _HAN_RANGES)) >= _JA_HAN_ONLY_MIN:
             return 0.0
     inside = sum(1 for c in letters if _in_ranges(c, ranges))
@@ -502,6 +517,7 @@ async def cinematic_refine_many(
     glossary: Iterable[dict] | None = None,
     directions: Optional[dict[str, str]] = None,
     dialect_hint: Optional[str] = None,
+    target_overrides: Optional[dict[str, tuple[str, str]]] = None,
     executor=None,
     concurrency: int | None = None,
 ) -> list[dict]:
@@ -513,6 +529,9 @@ async def cinematic_refine_many(
         direction hint prepended.
     `dialect_hint`: optional regional-dialect clause (#280) applied to every
         segment's reflect/adapt prompts.
+    `target_overrides`: optional `{seg_id: (target_lang, hint)}` for segments
+        whose language differs from `target_lang`; the hint replaces
+        `dialect_hint`.
     Returns a list of dicts keyed the same length + order, each carrying
     `id`, `text`, `literal`, `critique`, optional `error`.
     """
@@ -523,16 +542,17 @@ async def cinematic_refine_many(
     sem = asyncio.Semaphore(concurrency or int(os.environ.get("OMNIVOICE_LLM_CONCURRENCY", "6")))
 
     async def _one(seg_id: str, src: str, lit: str) -> dict:
+        target, hint = (target_overrides or {}).get(seg_id, (target_lang, dialect_hint))
         async with sem:
             res = await loop.run_in_executor(
                 executor,
                 lambda: cinematic_refine_sync(
                     src, lit,
                     source_lang=source_lang,
-                    target_lang=target_lang,
+                    target_lang=target,
                     glossary=glossary,
                     direction=directions.get(seg_id),
-                    dialect_hint=dialect_hint,
+                    dialect_hint=hint,
                 ),
             )
         return {"id": seg_id, **res}

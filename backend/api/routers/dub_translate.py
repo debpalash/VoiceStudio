@@ -21,6 +21,7 @@ from services.translator import (
     _cinematic_budget,
     cinematic_available,
     cinematic_refine_many,
+    script_lang_key,
     script_ratio,
 )
 from api.routers.dub_core import _get_job, _save_job
@@ -47,11 +48,22 @@ def _nllb_fp16_enabled() -> bool:
 
 TRANSLATE_CODES = {
     "en": "en", "es": "es", "fr": "fr", "de": "de", "it": "it", "pt": "pt",
-    "ru": "ru", "ja": "ja", "ko": "ko", "zh": "zh-CN", "cmn-Hans": "zh-CN",
+    "ru": "ru", "ja": "ja", "ko": "ko",
+    "zh": "zh-CN", "zh-CN": "zh-CN", "zh-Hans": "zh-CN", "cmn-Hans": "zh-CN",
+    "cmn-Hant": "zh-TW", "zh-Hant": "zh-TW", "zh-TW": "zh-TW",
     "ar": "ar", "hi": "hi", "tr": "tr", "pl": "pl", "nl": "nl", "sv": "sv",
     "th": "th", "vi": "vi", "id": "id", "uk": "uk",
     "ml": "ml",
 }
+_TRANSLATE_CODES_LOWER = {k.lower(): v for k, v in TRANSLATE_CODES.items()}
+
+
+def _translate_code(code: Optional[str]) -> Optional[str]:
+    if not code:
+        return code
+    return TRANSLATE_CODES.get(code) or _TRANSLATE_CODES_LOWER.get(
+        code.strip().replace("_", "-").lower(), code
+    )
 
 FLORES_CODES = {
     "en": "eng_Latn", "es": "spa_Latn", "fr": "fra_Latn", "de": "deu_Latn",
@@ -125,12 +137,24 @@ LANG_NAMES = {
     "en": "English", "es": "Spanish", "fr": "French", "de": "German",
     "it": "Italian", "pt": "Portuguese", "ru": "Russian", "ja": "Japanese",
     "ko": "Korean", "zh": "Chinese (Simplified)",
-    "zh-CN": "Chinese (Simplified)", "cmn-Hans": "Chinese (Simplified)",
+    "zh-CN": "Chinese (Simplified)", "zh-Hans": "Chinese (Simplified)",
+    "cmn-Hans": "Chinese (Simplified)",
+    "cmn-Hant": "Chinese (Traditional)", "zh-TW": "Chinese (Traditional)",
+    "zh-Hant": "Chinese (Traditional)", "yue": "Cantonese",
     "ar": "Arabic", "hi": "Hindi", "tr": "Turkish", "pl": "Polish",
     "nl": "Dutch", "sv": "Swedish", "th": "Thai", "vi": "Vietnamese",
     "id": "Indonesian", "uk": "Ukrainian", "ug": "Uyghur", "kab": "Kabyle",
     "ceb": "Cebuano", "ckb": "Central Kurdish (Sorani)",
 }
+_LANG_NAMES_LOWER = {k.lower(): v for k, v in LANG_NAMES.items()}
+
+
+def _lang_name(code: str) -> str:
+    if not code:
+        return code
+    return LANG_NAMES.get(code) or _LANG_NAMES_LOWER.get(
+        code.strip().replace("_", "-").lower(), code
+    )
 
 # Regional dialect hints (#280 item 2). Maps a BCP-47 dialect code to the
 # instruction injected into LLM translation prompts so the output uses that
@@ -187,7 +211,7 @@ def dialect_clause(dialect: Optional[str]) -> str:
     # Generic fallback for any lang-REGION shaped code we don't curate.
     if "-" in code:
         lang, _, region = code.partition("-")
-        lang_name = LANG_NAMES.get(lang, lang)
+        lang_name = _lang_name(lang)
         if region:
             return (
                 f" Use the vocabulary, grammar, and expressions of {lang_name} "
@@ -434,8 +458,8 @@ def _resolve_translation_context(req, client, model_name: str, timeout: float,
         segment_texts=texts,
         source_lang=src_lang,
         target_lang=req.target_lang,
-        source_name=LANG_NAMES.get(src_lang, src_lang),
-        target_name=LANG_NAMES.get(req.target_lang, req.target_lang),
+        source_name=_lang_name(src_lang),
+        target_name=_lang_name(req.target_lang),
     )
     if ctx is None:
         return None
@@ -551,7 +575,7 @@ async def _translate_dub(req: TranslateRequest):
                 content={"error": "Choose a supported translation engine."},
             )
         _resolve_target_dialect(req)
-        lang_code = TRANSLATE_CODES.get(req.target_lang, req.target_lang)
+        lang_code = _translate_code(req.target_lang)
         api_key = os.environ.get("TRANSLATE_API_KEY", "")
         loop = asyncio.get_running_loop()
         src_lang = _resolve_source_lang(req)
@@ -898,10 +922,10 @@ async def _translate_dub(req: TranslateRequest):
                 3. End with a strict format guard so the model can't prepend
                    'Translation:' or quote the output.
                 """
-                src_name = LANG_NAMES.get(src_code, src_code)
-                tgt_name = LANG_NAMES.get(tgt_code, tgt_code)
+                src_name = _lang_name(src_code)
+                tgt_name = _lang_name(tgt_code)
                 script_clause = ""
-                info = LANG_REQUIRED_SCRIPT.get(tgt_code)
+                info = LANG_REQUIRED_SCRIPT.get(script_lang_key(tgt_code))
                 if info:
                     script_name, _ = info
                     script_clause = (
@@ -946,7 +970,7 @@ async def _translate_dub(req: TranslateRequest):
                             system_msg
                             + " Your previous attempt produced output in the "
                             "wrong language or script. Output ONLY the "
-                            f"{LANG_NAMES.get(tgt_code, tgt_code)} translation."
+                            f"{_lang_name(tgt_code)} translation."
                         )
                     try:
                         res = client.chat.completions.create(
@@ -993,7 +1017,7 @@ async def _translate_dub(req: TranslateRequest):
                                     direct_text=out_text,
                                     source_lang=src_lang,
                                     target_lang=tgt_code,
-                                    target_name=LANG_NAMES.get(tgt_code, tgt_code),
+                                    target_name=_lang_name(tgt_code),
                                     extra_clause="\n".join(filter(None, [context_extra, translation_style_brief(req)])),
                                 )
                             except Exception as e:  # noqa: BLE001
@@ -1181,7 +1205,7 @@ async def _translate_dub(req: TranslateRequest):
             except AmazonConfigurationError as exc:
                 return JSONResponse(status_code=409, content={"error": exc.public_message})
 
-        src_arg = TRANSLATE_CODES.get(src_lang, src_lang) or "auto"
+        src_arg = _translate_code(src_lang) or "auto"
 
         # The free deep_translator clients go out directly: a system proxy
         # meant for other traffic should not route (or break) these calls.
@@ -1201,7 +1225,7 @@ async def _translate_dub(req: TranslateRequest):
 
         def _translate_single(seg):
             seg_lc = (
-                TRANSLATE_CODES.get(seg.target_lang, seg.target_lang)
+                _translate_code(seg.target_lang)
                 if seg.target_lang else lang_code
             )
             if not seg.text or not seg.text.strip():
@@ -1295,19 +1319,17 @@ def _stamp_duration_plan(rows, req) -> None:
             ),
             key=lambda d: d["start"],
         )
-        calib = None
-        total_dur = 0.0
-        if getattr(req, "job_id", None):
-            job = _get_job(req.job_id)
-            if job:
-                calib = calibration_from_job(job, req.target_lang)
-                total_dur = float(job.get("duration") or 0.0)
-        verdicts = {
-            v["id"]: v
-            for v in classify_segments(
-                segs, req.target_lang, calibration=calib, total_dur_s=total_dur,
-            )
-        }
+        job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
+        total_dur = float((job or {}).get("duration") or 0.0)
+        targets = _segment_targets(req)
+        verdicts = {}
+        for target in {targets[seg["id"]] for seg in segs}:
+            calib = calibration_from_job(job, target) if job else None
+            # Every line goes in (a slot depends on its neighbours); only the
+            # verdicts of this language's lines are kept.
+            for v in classify_segments(segs, target, calibration=calib, total_dur_s=total_dur):
+                if targets[str(v["id"])] == target:
+                    verdicts[v["id"]] = v
         for row in rows:
             v = verdicts.get(str(row["id"]))
             if v is None or row.get("error") or not (row.get("text") or "").strip():
@@ -1321,6 +1343,11 @@ def _stamp_duration_plan(rows, req) -> None:
             }
     except Exception as e:  # noqa: BLE001 — planning must never sink a translate
         logger.debug("duration-plan stamping skipped: %s", type(e).__name__)
+
+
+def _segment_targets(req) -> dict[str, str]:
+    """Segment id -> language its line is translated into (its own, or the dub's)."""
+    return {str(s.id): getattr(s, "target_lang", None) or req.target_lang for s in req.segments}
 
 
 async def _apply_condense_pass(rows, req, loop) -> None:
@@ -1342,24 +1369,24 @@ async def _apply_condense_pass(rows, req, loop) -> None:
     try:
         from services.duration_planner import calibration_from_job, condense_for_slot
 
-        calib = None
-        if getattr(req, "job_id", None):
-            job = _get_job(req.job_id)
-            if job:
-                calib = calibration_from_job(job, req.target_lang)
+        job = _get_job(req.job_id) if getattr(req, "job_id", None) else None
+        row_targets = _segment_targets(req)
+        calibs = {target: calibration_from_job(job, target) if job else None
+                  for target in set(row_targets.values())}
         source_by_id = {str(s.id): s.text for s in req.segments}
         sem = asyncio.Semaphore(int(os.environ.get("OMNIVOICE_LLM_CONCURRENCY", "6")))
 
         async def _one(row):
+            target = row_targets.get(str(row["id"]), req.target_lang)
             async with sem:
                 res = await loop.run_in_executor(
                     _cpu_pool,
                     lambda: condense_for_slot(
                         row["text"],
                         available_s=float(row["plan"]["available_s"]),
-                        target_lang=req.target_lang,
+                        target_lang=target,
                         source_text=source_by_id.get(str(row["id"])),
-                        calibration=calib,
+                        calibration=calibs.get(target),
                     ),
                 )
             if res.get("applied") and res.get("text"):
@@ -1416,7 +1443,9 @@ def _measured_rates(req) -> dict[str, float]:
                 samples.setdefault(record.get("voice"), []).append((record.get("chars", 0), record.get("dur", 0)))
         rates = {voice: calibrate_cps(taken) for voice, taken in samples.items()}
         voices = {str(s.id): getattr(s, "profile_id", None) or None for s in req.segments}
-        return {sid: rates[voice].cps for sid, voice in voices.items() if rates.get(voice)}
+        targets = _segment_targets(req)
+        return {sid: rates[voice].cps for sid, voice in voices.items()
+                if rates.get(voice) and split_target(targets[sid])[0] == language}
     except Exception as e:  # noqa: BLE001 — without it the language table decides
         logger.debug("measured speaking rate unavailable: %s", type(e).__name__)
         return {}
@@ -1435,13 +1464,14 @@ def _stamp_predicted_rate_ratio(translated, req) -> None:
         from services.speech_rate import rate_ratio as _predict_rate_ratio
         slots = {str(s.id): getattr(s, "slot_seconds", None) for s in req.segments}
         rates = _measured_rates(req)
+        targets = _segment_targets(req)
         for row in translated:
             slot = slots.get(str(row["id"]))
             text = (row.get("text") or "").strip()
             if slot and text and not row.get("error"):
                 row["rate_ratio"] = round(
                     _predict_rate_ratio(
-                        text, float(slot), req.target_lang, rates.get(str(row["id"]))), 3,
+                        text, float(slot), targets[str(row["id"])], rates.get(str(row["id"]))), 3,
                 )
     except Exception as e:
         logger.debug("non-LLM rate_ratio prediction skipped: %s", type(e).__name__)
@@ -1459,12 +1489,13 @@ async def _apply_fit_pass(rows, req, slots_by_id, source_by_id, quality, loop, d
     """
     strict = quality in ("autofit", "agent")
     items = []
+    targets = _segment_targets(req)
     for row in rows:
         seg_id = str(row["id"])
         slot = slots_by_id.get(seg_id)
         text = row.get("text") or ""
         if slot and text and not row.get("error"):
-            items.append((seg_id, text, float(slot), req.target_lang,
+            items.append((seg_id, text, float(slot), targets.get(seg_id, req.target_lang),
                           source_by_id.get(seg_id), strict))
     if not items:
         return
@@ -1586,13 +1617,18 @@ async def _maybe_cinematic(translated, req, src_lang, loop, *, already_llm=False
         await _finalize_duration_plan(translated, req, loop)
         return base
 
+    style = translation_style_brief(req)
     refined = await cinematic_refine_many(
         pairs,
         source_lang=src_lang,
         target_lang=req.target_lang,
         glossary=req.glossary,
         directions=directions,
-        dialect_hint="\n".join(filter(None, [dialect_hint, translation_style_brief(req)])),
+        dialect_hint="\n".join(filter(None, [dialect_hint, style])),
+        # A line with its own language is refined into that one, without the
+        # dub's regional dialect.
+        target_overrides={sid: (target, style) for sid, target in _segment_targets(req).items()
+                          if target != req.target_lang},
         executor=_cpu_pool,
     )
     refined_by_id = {r["id"]: r for r in refined}
