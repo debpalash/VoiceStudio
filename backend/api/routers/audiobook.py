@@ -700,7 +700,9 @@ def _build_synth(
     # An installed-set default voice (a Sherpa-ONNX folder) is read once: the
     # cache keys and every call use it, even if a model is installed mid-render.
     resolve.engine_voice = _engine_voice_identity(engine_id)
-    pinned = {"voice": resolve.engine_voice} if resolve.engine_voice else {}
+    # OmniVoice MLX uses the identity only to retire old renders; it names no voice.
+    pinned = ({"voice": resolve.engine_voice}
+              if resolve.engine_voice and engine_id != MLX_ENGINE_ID else {})
     native_proxy = bool(getattr(cls, "supports_native_omnivoice_controls", False))
     extra = (_omnivoice_sampling_kwargs(opts) if native_proxy
              else _generic_extra_kwargs(opts))

@@ -37,7 +37,7 @@ def be(monkeypatch):
     b._ensure_loaded = lambda: object()
     b._tokens_for = lambda ref: (None, "words")
     b._make_item = lambda text, kw: SimpleNamespace(
-        text=text, group_key=None, ref=None, seed=None, bundle_seed=None)
+        text=text, speed=1.0, duration=1.0, group_key=None, ref=None, seed=None, bundle_seed=None)
 
     def run_group(model, group):
         b.events.append(("render", bool(tts_backend._ENGINE_IN_USE.get(OmniVoiceMLXBackend))))
@@ -125,7 +125,7 @@ def test_lease_covers_the_single_item_retries_of_a_failed_batch(monkeypatch):
     b.unload = lambda: events.append(("unload", None))
     try:
         futs = b._get_broker().submit_many(
-            [SimpleNamespace(text="a", ref=None), SimpleNamespace(text="b", ref=None)],
+            [SimpleNamespace(speed=1.0, duration=1.0, text="a", ref=None), SimpleNamespace(speed=1.0, duration=1.0, text="b", ref=None)],
             ["k", "k"])
         assert [f.result(5) for f in futs] == ["wav:a", "wav:b"]
         assert _wait(lambda: ("unload", None) in events)

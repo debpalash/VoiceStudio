@@ -34,6 +34,10 @@ the Model Catalogue.
 ## Behaviour
 - Inline CMU pronunciations and reaction tags work as with PyTorch OmniVoice: mlx-audio uses
   the same text tokenizer and tag split.
+- Long text: speech estimated above 30 seconds is rendered in pieces of about 15 seconds and
+  joined, as PyTorch OmniVoice does. Without a reference clip, the first piece sets the voice
+  of the others. In one pass, a cloned voice loses words from about 35 seconds on and can end
+  in noise. Audiobook chapters saved before this change are rendered again.
 - Seeds: a seeded single request runs alone and repeats. Seeded batches (dub, batch) repeat
   only with the same batch composition.
 - Not listed on hosts without MLX (Windows, Linux, Intel Mac).

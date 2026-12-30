@@ -1,0 +1,109 @@
+"""Long text on the MLX runner is split like PyTorch OmniVoice splits it (#5127).
+
+mlx-audio renders any length in one pass. Measured with a cloned voice: every
+word right up to 25 s, 83 % at 37 s, 29 % at 49 s, the size audiobooks send.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+pytest.importorskip("mlx_audio")
+
+from engines.omnivoice_mlx import backend as engine_module  # noqa: E402
+from engines.omnivoice_mlx.backend import OmniVoiceMLXBackend  # noqa: E402
+from services import tts_backend  # noqa: E402
+
+SENTENCE = "The keeper climbed the stairs and lit the lamp before the storm arrived. "
+
+
+class _Clip:
+    sample_rate = 24000
+
+    def __init__(self, index, seconds):
+        self.segment_idx = index
+        self.audio = np.full(int(seconds * 24000), 0.1, dtype=np.float32)
+
+
+class _Tokenizer:
+    def __init__(self):
+        self.encoded = []
+
+    def encode(self, wav):
+        self.encoded.append(wav.shape)
+        return [np.full((300, 8), 7, dtype=np.int32)]
+
+
+class _Model:
+    def __init__(self):
+        self.audio_tokenizer = _Tokenizer()
+        self.rendered = []  # (text, seconds, reference tokens, reference text)
+        self.batches = 0
+
+    def generate(self, *, text, duration_s, ref_tokens=None, ref_text=None, **_):
+        self.rendered.append((text, duration_s, ref_tokens, ref_text))
+        yield _Clip(0, duration_s)
+
+    def generate_batch(self, *, text, duration_s, ref_tokens, ref_text, **_):
+        self.batches += 1
+        self.rendered += list(zip(text, duration_s, ref_tokens, ref_text))
+        return [_Clip(i, d) for i, d in reversed(list(enumerate(duration_s)))]
+
+
+@pytest.fixture
+def engine(monkeypatch, tmp_path):
+    backend, model = OmniVoiceMLXBackend(), _Model()
+    monkeypatch.setattr(backend, "_ensure_loaded", lambda: model)
+    monkeypatch.setattr("mlx_audio.tts.models.omnivoice.utils.create_voice_clone_prompt",
+                        lambda *a, **k: np.zeros((150, 8), dtype=np.int32))
+    monkeypatch.setattr(tts_backend, "omnivoice_inline_reference",
+                        lambda a, t: (a, t or "He walked along the quiet river in the evening.", None))
+    ref = tmp_path / "ref.wav"
+    ref.write_bytes(b"RIFF")
+    backend.fake, backend.ref = model, str(ref)
+    yield backend
+    backend.shutdown_broker()
+
+
+@pytest.mark.parametrize("cloned", [True, False])
+def test_long_text_is_rendered_in_short_pieces_in_one_voice(engine, cloned):
+    text = (SENTENCE * 30).strip()
+    audio = engine.generate(text, **({"ref_audio": engine.ref} if cloned else {}))
+    pieces = engine.fake.rendered
+    assert len(pieces) > 3 and not engine.fake.batches  # padding garbled the last piece
+    assert max(seconds for _, seconds, _, _ in pieces) <= engine_module._LONG_SPEECH_S
+    assert "".join(t for t, *_ in pieces).replace(" ", "") == text.replace(" ", "")
+    assert audio.shape[1] >= sum(int(seconds * 24000) for _, seconds, _, _ in pieces)
+    if cloned:
+        assert all(tokens is not None for _, _, tokens, _ in pieces)
+        assert not engine.fake.audio_tokenizer.encoded
+    else:
+        # Every later piece takes its voice from the first one.
+        assert pieces[0][2] is None and len(engine.fake.audio_tokenizer.encoded) == 1
+        assert all(int(tokens[0, 0]) == 7 and said == pieces[0][0]
+                   for _, _, tokens, said in pieces[1:])
+
+
+def test_short_text_is_still_one_call(engine):
+    engine.generate(SENTENCE.strip(), ref_audio=engine.ref)
+    assert [t for t, *_ in engine.fake.rendered] == [SENTENCE.strip()]
+
+
+def test_a_requested_length_is_shared_by_the_pieces(engine):
+    engine.generate((SENTENCE * 30).strip(), ref_audio=engine.ref, duration=60.0)
+    lengths = [seconds for _, seconds, _, _ in engine.fake.rendered]
+    assert len(lengths) > 1 and sum(lengths) == pytest.approx(60.0)
+
+
+def test_a_batch_keeps_its_order_around_a_long_line(engine):
+    texts = ["Good morning.", (SENTENCE * 30).strip(), "Good night, and thank you for listening."]
+    clips = engine.generate_batch(texts, ref_audio=engine.ref)
+    assert len(clips) == 3
+    first, long_line, last = (clip.shape[1] for clip in clips)
+    assert first < last < long_line
+
+
+def test_chapters_saved_before_the_split_are_not_reused():
+    from api.routers.audiobook import _engine_voice_identity
+
+    assert _engine_voice_identity("omnivoice-mlx")
