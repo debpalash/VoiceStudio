@@ -3168,12 +3168,18 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 ).squeeze(0)
 
             for i, (start, end, wav_path, _entry_sr) in enumerate(all_segment_wavs):
+                if task_manager.is_cancelled(task_id):
+                    yield f"data: {json.dumps({'type': 'cancelled', 'segments_processed': total})}\n\n"
+                    return
                 seg_req = req.segments[i] if i < len(req.segments) else None
                 gain = getattr(seg_req, "gain", None) if seg_req is not None else None
                 gain = min(2.0, max(0.0, float(gain if gain is not None else 1.0)))
 
                 try:
-                    wav = _load_entry_wav((start, end, wav_path, sr), sr)
+                    # Off the loop, which also lets requests (a Stop among them)
+                    # in between lines: a long video has over a thousand.
+                    wav = await _run_journal_io(
+                        _load_entry_wav, (start, end, wav_path, sr), sr)
                 except Exception as err:  # noqa: BLE001
                     logger.error("could not read speech for segment %s: %s", i, err)
                     yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_order[i], 'error_code': 'dub_speech_missing', 'error': 'A speech segment could not be read. Regenerate it and try again.'})}\n\n"
@@ -3357,8 +3363,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 _release_audio_tensors()
 
             _t_save_0 = time.perf_counter()
-            mix_audio.flush()
-            track_tmp = _write_memmap_wav_staged(track_path, mix_audio[:mix_samples], sr)
+            track_tmp = await _run_journal_io(
+                _write_memmap_wav_staged, track_path, mix_audio[:mix_samples], sr)
             _t_save = time.perf_counter() - _t_save_0
             _t_mix = _t_save_0 - _t_loop_end
         finally:
