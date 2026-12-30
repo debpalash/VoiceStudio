@@ -26,6 +26,7 @@ import pytest
 os.environ.setdefault("OMNIVOICE_MODEL", "test")
 
 from services.karaoke_ass import (
+    _ass_escape,
     build_ass,
     even_split_words,
     scale_words,
@@ -187,6 +188,30 @@ class TestKaraokeTags:
         assert "\\{" in script and "\\}" in script
         line = next(l for l in script.splitlines() if l.startswith("Dialogue:"))
         assert "\n" not in line
+
+    @pytest.mark.parametrize("text, expected", [
+        # \n, \N and \h are line break and hard space codes in ASS.
+        (r"C:\new\hello\Notes", "C:\\\u2060new\\\u2060hello\\\u2060Notes"),
+        # No code, so nothing to break up.
+        (r"C:\temp\Users", r"C:\temp\Users"),
+        (r"\{x\}", r"\\{x\\}"),
+    ])
+    def test_typed_backslashes_never_form_ass_codes(self, text, expected):
+        script = build_ass([{"start": 0.0, "end": 1.0, "text": text}])
+        assert script.splitlines()[-1].endswith("{\\kf100}" + expected)
+
+    def test_backslash_before_a_line_break_keeps_the_break(self):
+        assert _ass_escape("a\\\nb") == "a\\\\Nb"
+
+    def test_word_ending_in_a_backslash_does_not_expose_the_next_tag(self):
+        # Unspaced scripts put the next word's tag right after the backslash;
+        # "\{" is a literal brace, so the tag was drawn as text.
+        words = ["\u4fa1\u683c\u306f", "\\", "100"]
+        cue = {"start": 0.0, "end": 3.0, "text": "".join(words),
+               "words": [{"text": w, "start": float(i), "end": float(i + 1)}
+                         for i, w in enumerate(words)]}
+        assert build_ass([cue]).splitlines()[-1].endswith(
+            "{\\kf100}\u4fa1\u683c\u306f{\\kf100}\\\u2060{\\kf100}100")
 
 
 # ---------------------------------------------------------------------------
