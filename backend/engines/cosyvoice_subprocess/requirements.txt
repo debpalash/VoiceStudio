@@ -54,4 +54,4 @@ x-transformers==2.11.24
 
 gdown==6.4.0
 wget==3.2
-pyarrow==25.0.1
+pyarrow==26.0.1
