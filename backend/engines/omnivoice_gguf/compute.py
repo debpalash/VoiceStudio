@@ -178,6 +178,12 @@ def _binary_identity() -> tuple:
     return (str(path), *(_runtime._file_identity(p) for p in files))
 
 
+def _start_failed() -> bool:
+    """A start that failed after the check overrides it, although no file changed."""
+    path = str(_runtime._binary_path())
+    return path in _runtime._CPU_INCOMPATIBLE or path in _runtime._LIBRARIES_MISSING
+
+
 _RUNTIME_CACHE: dict[tuple, dict] = {}
 
 
@@ -188,7 +194,7 @@ def runtime_status() -> dict:
     a library can leave the binary unchanged, so always recheck failures.
     """
     try:
-        key = _binary_identity()
+        key = None if _start_failed() else _binary_identity()
     except Exception:  # noqa: BLE001 - an unresolvable path is not cached
         key = None
     cached = _RUNTIME_CACHE.get(key) if key else None
