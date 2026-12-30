@@ -21,6 +21,7 @@ from services.translator import (
     _cinematic_budget,
     cinematic_available,
     cinematic_refine_many,
+    script_lang_key,
     script_ratio,
 )
 from api.routers.dub_core import _get_job, _save_job
@@ -47,11 +48,22 @@ def _nllb_fp16_enabled() -> bool:
 
 TRANSLATE_CODES = {
     "en": "en", "es": "es", "fr": "fr", "de": "de", "it": "it", "pt": "pt",
-    "ru": "ru", "ja": "ja", "ko": "ko", "zh": "zh-CN", "cmn-Hans": "zh-CN",
+    "ru": "ru", "ja": "ja", "ko": "ko",
+    "zh": "zh-CN", "zh-CN": "zh-CN", "zh-Hans": "zh-CN", "cmn-Hans": "zh-CN",
+    "cmn-Hant": "zh-TW", "zh-Hant": "zh-TW", "zh-TW": "zh-TW",
     "ar": "ar", "hi": "hi", "tr": "tr", "pl": "pl", "nl": "nl", "sv": "sv",
     "th": "th", "vi": "vi", "id": "id", "uk": "uk",
     "ml": "ml",
 }
+_TRANSLATE_CODES_LOWER = {k.lower(): v for k, v in TRANSLATE_CODES.items()}
+
+
+def _translate_code(code: Optional[str]) -> Optional[str]:
+    if not code:
+        return code
+    return TRANSLATE_CODES.get(code) or _TRANSLATE_CODES_LOWER.get(
+        code.strip().replace("_", "-").lower(), code
+    )
 
 FLORES_CODES = {
     "en": "eng_Latn", "es": "spa_Latn", "fr": "fra_Latn", "de": "deu_Latn",
@@ -125,12 +137,24 @@ LANG_NAMES = {
     "en": "English", "es": "Spanish", "fr": "French", "de": "German",
     "it": "Italian", "pt": "Portuguese", "ru": "Russian", "ja": "Japanese",
     "ko": "Korean", "zh": "Chinese (Simplified)",
-    "zh-CN": "Chinese (Simplified)", "cmn-Hans": "Chinese (Simplified)",
+    "zh-CN": "Chinese (Simplified)", "zh-Hans": "Chinese (Simplified)",
+    "cmn-Hans": "Chinese (Simplified)",
+    "cmn-Hant": "Chinese (Traditional)", "zh-TW": "Chinese (Traditional)",
+    "zh-Hant": "Chinese (Traditional)", "yue": "Cantonese",
     "ar": "Arabic", "hi": "Hindi", "tr": "Turkish", "pl": "Polish",
     "nl": "Dutch", "sv": "Swedish", "th": "Thai", "vi": "Vietnamese",
     "id": "Indonesian", "uk": "Ukrainian", "ug": "Uyghur", "kab": "Kabyle",
     "ceb": "Cebuano", "ckb": "Central Kurdish (Sorani)",
 }
+_LANG_NAMES_LOWER = {k.lower(): v for k, v in LANG_NAMES.items()}
+
+
+def _lang_name(code: str) -> str:
+    if not code:
+        return code
+    return LANG_NAMES.get(code) or _LANG_NAMES_LOWER.get(
+        code.strip().replace("_", "-").lower(), code
+    )
 
 # Regional dialect hints (#280 item 2). Maps a BCP-47 dialect code to the
 # instruction injected into LLM translation prompts so the output uses that
@@ -187,7 +211,7 @@ def dialect_clause(dialect: Optional[str]) -> str:
     # Generic fallback for any lang-REGION shaped code we don't curate.
     if "-" in code:
         lang, _, region = code.partition("-")
-        lang_name = LANG_NAMES.get(lang, lang)
+        lang_name = _lang_name(lang)
         if region:
             return (
                 f" Use the vocabulary, grammar, and expressions of {lang_name} "
@@ -434,8 +458,8 @@ def _resolve_translation_context(req, client, model_name: str, timeout: float,
         segment_texts=texts,
         source_lang=src_lang,
         target_lang=req.target_lang,
-        source_name=LANG_NAMES.get(src_lang, src_lang),
-        target_name=LANG_NAMES.get(req.target_lang, req.target_lang),
+        source_name=_lang_name(src_lang),
+        target_name=_lang_name(req.target_lang),
     )
     if ctx is None:
         return None
@@ -551,7 +575,7 @@ async def _translate_dub(req: TranslateRequest):
                 content={"error": "Choose a supported translation engine."},
             )
         _resolve_target_dialect(req)
-        lang_code = TRANSLATE_CODES.get(req.target_lang, req.target_lang)
+        lang_code = _translate_code(req.target_lang)
         api_key = os.environ.get("TRANSLATE_API_KEY", "")
         loop = asyncio.get_running_loop()
         src_lang = _resolve_source_lang(req)
@@ -898,10 +922,10 @@ async def _translate_dub(req: TranslateRequest):
                 3. End with a strict format guard so the model can't prepend
                    'Translation:' or quote the output.
                 """
-                src_name = LANG_NAMES.get(src_code, src_code)
-                tgt_name = LANG_NAMES.get(tgt_code, tgt_code)
+                src_name = _lang_name(src_code)
+                tgt_name = _lang_name(tgt_code)
                 script_clause = ""
-                info = LANG_REQUIRED_SCRIPT.get(tgt_code)
+                info = LANG_REQUIRED_SCRIPT.get(script_lang_key(tgt_code))
                 if info:
                     script_name, _ = info
                     script_clause = (
@@ -946,7 +970,7 @@ async def _translate_dub(req: TranslateRequest):
                             system_msg
                             + " Your previous attempt produced output in the "
                             "wrong language or script. Output ONLY the "
-                            f"{LANG_NAMES.get(tgt_code, tgt_code)} translation."
+                            f"{_lang_name(tgt_code)} translation."
                         )
                     try:
                         res = client.chat.completions.create(
@@ -993,7 +1017,7 @@ async def _translate_dub(req: TranslateRequest):
                                     direct_text=out_text,
                                     source_lang=src_lang,
                                     target_lang=tgt_code,
-                                    target_name=LANG_NAMES.get(tgt_code, tgt_code),
+                                    target_name=_lang_name(tgt_code),
                                     extra_clause="\n".join(filter(None, [context_extra, translation_style_brief(req)])),
                                 )
                             except Exception as e:  # noqa: BLE001
@@ -1181,7 +1205,7 @@ async def _translate_dub(req: TranslateRequest):
             except AmazonConfigurationError as exc:
                 return JSONResponse(status_code=409, content={"error": exc.public_message})
 
-        src_arg = TRANSLATE_CODES.get(src_lang, src_lang) or "auto"
+        src_arg = _translate_code(src_lang) or "auto"
 
         # The free deep_translator clients go out directly: a system proxy
         # meant for other traffic should not route (or break) these calls.
@@ -1201,7 +1225,7 @@ async def _translate_dub(req: TranslateRequest):
 
         def _translate_single(seg):
             seg_lc = (
-                TRANSLATE_CODES.get(seg.target_lang, seg.target_lang)
+                _translate_code(seg.target_lang)
                 if seg.target_lang else lang_code
             )
             if not seg.text or not seg.text.strip():

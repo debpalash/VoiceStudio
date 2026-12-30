@@ -108,6 +108,20 @@ SCRIPT_RANGES: dict[str, tuple[tuple[int, int], ...]] = {
 # Japanese, so only a run of this many Han letters with zero kana is rejected.
 _JA_HAN_ONLY_MIN = 6
 
+# Chinese primary subtags that share Han script rules (Mandarin / Cantonese /
+# ISO 639-1 & 639-3). The dub UI sends ``cmn-Hans`` and ``cmn-Hant`` rather
+# than bare ``zh``.
+_CHINESE_PRIMARY_SUBTAGS = frozenset({"zh", "zho", "cmn", "yue"})
+
+
+def script_lang_key(code: str) -> str:
+    """Normalize a language or BCP-47 tag to its ``SCRIPT_RANGES`` key."""
+    normalized = (code or "").strip().replace("_", "-").lower()
+    primary = normalized.split("-", 1)[0]
+    if primary in _CHINESE_PRIMARY_SUBTAGS:
+        return "zh"
+    return primary
+
 
 def _in_ranges(ch: str, ranges: tuple[tuple[int, int], ...]) -> bool:
     return any(lo <= ord(ch) <= hi for lo, hi in ranges)
@@ -119,13 +133,14 @@ def script_ratio(text: str, code: str) -> float:
     Punctuation, digits and whitespace are excluded from the denominator.
     Targets without a distinctive script (and text without letters) score 1.0.
     """
-    ranges = SCRIPT_RANGES.get(code)
+    key = script_lang_key(code)
+    ranges = SCRIPT_RANGES.get(key)
     if not ranges:
         return 1.0
     letters = [c for c in text if c.isalpha()]
     if not letters:
         return 1.0
-    if code == "ja" and not any(_in_ranges(c, _KANA_RANGES) for c in letters):
+    if key == "ja" and not any(_in_ranges(c, _KANA_RANGES) for c in letters):
         if sum(1 for c in letters if _in_ranges(c, _HAN_RANGES)) >= _JA_HAN_ONLY_MIN:
             return 0.0
     inside = sum(1 for c in letters if _in_ranges(c, ranges))
