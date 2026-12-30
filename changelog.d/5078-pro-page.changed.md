@@ -1,1 +1,0 @@
-The VoiceStudio Pro page shows the 7-day free trial, the refund and the 3 devices, says that direct purchases do not renew by themselves, and opens checkout with the plan and number of users you chose (#5078)

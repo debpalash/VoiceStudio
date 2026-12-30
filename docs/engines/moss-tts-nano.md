@@ -35,6 +35,8 @@ Then select the engine via **Model Catalogue** (TTS tab → **Use**) or
 | `OMNIVOICE_MOSS_TTS_MODEL` | `OpenMOSS-Team/MOSS-TTS-Nano-100M` | HuggingFace checkpoint to load. A copy already downloaded under the former name `OpenMOSS-Team/MOSS-TTS-Nano` keeps being used |
 
 The first use downloads the weights (retried once on a truncated download).
+It also downloads the engine's audio tokenizer (88 MB) once, even when the model
+itself came from the Models page, so generate one line before working offline.
 See [downloading-models.md](../downloading-models.md).
 
 ## "Unrecognized model" in the Microsoft Store version
