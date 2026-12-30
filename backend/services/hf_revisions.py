@@ -75,12 +75,12 @@ def _repo_dir(repo_id: str, cache_dir: str) -> Path:
     return Path(cache_dir) / ("models--" + repo_id.replace("/", "--"))
 
 
-def _write_marker(marker: Path, revision: str) -> None:
+def _write_marker(marker: Path, revision: str, end: str = "\n") -> None:
     """Atomically write ``marker`` via a unique temp file in the same directory."""
     fd, name = tempfile.mkstemp(dir=marker.parent, prefix=marker.name + ".", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="ascii") as handle:
-            handle.write(revision + "\n")
+            handle.write(revision + end)
         os.replace(name, marker)
     except BaseException:
         try:
@@ -98,6 +98,46 @@ def remember_revision(repo_id: str, revision: str, cache_dir: str) -> None:
     repo_dir.mkdir(parents=True, exist_ok=True)
     marker = repo_dir / "voicestudio-revision"
     _write_marker(marker, revision)
+    _record_default_revision(repo_dir, revision)
+
+
+def _record_default_revision(repo_dir: Path, revision: str) -> bool:
+    """Point the cache's ``refs/main`` at ``revision``. Never raises.
+
+    huggingface_hub writes it only when it downloads a branch, not a pinned
+    commit. Without it, an engine that loads the model by name cannot find the
+    copy offline, and may download it again online.
+    """
+    ref = repo_dir / "refs" / "main"
+    try:
+        ref.parent.mkdir(exist_ok=True)
+        _write_marker(ref, revision, end="")  # the hub reads the file as it is
+        return True
+    except OSError as exc:
+        _logger.warning("Default model revision not recorded (%s)", type(exc).__name__)
+        return False
+
+
+def restore_default_revisions(cache_dir: str) -> int:
+    """Record the default revision of finished installs that lack one; how many."""
+    restored = 0
+    try:
+        repos = list(Path(cache_dir).glob("models--*"))
+    except OSError:
+        return 0
+    for repo_dir in repos:
+        try:
+            if (repo_dir / "refs" / "main").exists():
+                continue
+            revision = (repo_dir / "voicestudio-revision").read_text(encoding="ascii").strip()
+            if not _SHA.fullmatch(revision) or not (repo_dir / "snapshots" / revision).is_dir():
+                continue
+            if (repo_dir / INSTALL_PENDING_MARKER).exists():
+                continue  # still downloading, or interrupted: the install records it
+        except (OSError, UnicodeError):
+            continue
+        restored += _record_default_revision(repo_dir, revision)
+    return restored
 
 
 # Names the revision an install is still downloading. Written before the first

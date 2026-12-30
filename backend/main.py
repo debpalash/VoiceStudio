@@ -1252,6 +1252,14 @@ async def _phase_b(app: FastAPI) -> None:
             logger.info("Startup: removed %d unfinished settings file(s).", leftovers)
     except Exception:
         logger.exception("Startup unfinished-settings sweep failed (non-fatal).")
+    try:
+        from services.hf_cache_repair import hf_cache_home
+        from services.hf_revisions import restore_default_revisions
+
+        if restored := restore_default_revisions(hf_cache_home()):
+            logger.info("Recorded the default revision of %d downloaded model(s).", restored)
+    except Exception:
+        logger.exception("Startup model-revision check failed (non-fatal).")
     # #2279: note the voices root in the longform cache before anything can
     # move the data dir, so legacy-keyed chapters stay findable after a move.
     from services.longform_render import record_startup_voices_root
