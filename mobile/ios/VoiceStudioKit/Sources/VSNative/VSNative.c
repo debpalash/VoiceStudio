@@ -194,6 +194,13 @@ int vs_stream_accept(VSStream *s, const float *samples, int32_t n, int32_t rate,
     if(!p_SherpaOnnxOnlineStreamAcceptWaveform || !p_SherpaOnnxOnlineStreamInputFinished || !p_SherpaOnnxIsOnlineStreamReady || !p_SherpaOnnxDecodeOnlineStream || !p_SherpaOnnxGetOnlineStreamResult || !p_SherpaOnnxDestroyOnlineRecognizerResult || !p_SherpaOnnxOnlineStreamIsEndpoint || !p_SherpaOnnxOnlineStreamReset) return -1;
     if(n>0) {
         if(s->sample_rate && s->sample_rate != rate) return -2;
+        if(!s->sample_rate) {
+            // One second of silence first: without it the model misses the first words
+            // of someone who speaks right away (desktop does the same).
+            static const float lead[192000]={0};
+            if(rate<8000 || rate>192000) return -2;
+            p_SherpaOnnxOnlineStreamAcceptWaveform(s->stream,rate,lead,rate);
+        }
         s->sample_rate=rate;
         p_SherpaOnnxOnlineStreamAcceptWaveform(s->stream,rate,samples,n);
     }

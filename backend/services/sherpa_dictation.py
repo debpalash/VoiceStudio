@@ -406,6 +406,21 @@ def build_offline_recognizer(spec: SherpaModelSpec, *, download: bool = True):
     raise ValueError(f"{spec.id} is not an offline model (kind={spec.kind})")
 
 
+#: Silence every streaming model hears before the first real audio. Without it they
+#: miss the first words of someone who speaks right away; one second gave the fewest
+#: errors for all three models, in English and Chinese.
+ONLINE_LEAD_IN_S = 1.0
+
+
+def start_online_stream(rec, sample_rate: int):
+    """A new streaming decode stream, ready for speech that starts immediately."""
+    import numpy as np
+
+    stream = rec.create_stream()
+    stream.accept_waveform(sample_rate, np.zeros(int(ONLINE_LEAD_IN_S * sample_rate), dtype=np.float32))
+    return stream
+
+
 def build_online_recognizer(spec: SherpaModelSpec, *, download: bool = True):
     """Construct an ``OnlineRecognizer`` (true streaming) with endpoint detection.
 
