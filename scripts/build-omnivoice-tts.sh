@@ -82,6 +82,17 @@ git -C "$WORK/src" submodule update --init --recursive
 
 cd "$WORK/src"
 
+# CMake records the build tree, deleted when this script exits, as the place to
+# look for the ggml libraries. A signed Mac app ignores the DYLD_ variables the
+# backend sets, so the runtime could not start there at all, and Apple's checks
+# reject paths outside the app (#5122). Record the binary's own folder instead.
+case "$PLATFORM" in
+    darwin-*) RUNTIME_RPATH='@loader_path' ;;
+    linux-*) RUNTIME_RPATH='$ORIGIN' ;;
+    *) RUNTIME_RPATH='' ;;
+esac
+RPATH_FLAGS=(-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON "-DCMAKE_INSTALL_RPATH=$RUNTIME_RPATH")
+
 # A dynamically-linked build (the portable x86-64 CPU or Vulkan build)
 # leaves the ggml runtime as shared libraries inside the build tree; only
 # copying the executable ships a binary that dies on first spawn with
@@ -159,7 +170,7 @@ built_windows_exe() {
 portable_x86_cpu_build() {
     cmake -B build -DCMAKE_BUILD_TYPE=Release \
         -DGGML_BACKEND_DL=ON -DBUILD_SHARED_LIBS=ON \
-        -DGGML_NATIVE=OFF -DGGML_CPU_ALL_VARIANTS=ON "$@"
+        -DGGML_NATIVE=OFF -DGGML_CPU_ALL_VARIANTS=ON "${RPATH_FLAGS[@]}" "$@"
     cmake --build build --config Release -j "$BUILD_JOBS"
 }
 
@@ -196,7 +207,7 @@ case "$PLATFORM" in
                 # Not upstream buildcpu.sh: it compiles for the build host.
                 portable_x86_cpu_build
             else
-                cmake -B build -DCMAKE_BUILD_TYPE=Release
+                cmake -B build -DCMAKE_BUILD_TYPE=Release "${RPATH_FLAGS[@]}"
                 cmake --build build --config Release -j "$BUILD_JOBS"
             fi
         fi
@@ -225,7 +236,7 @@ case "$PLATFORM" in
     darwin-arm64)
         # Apple Silicon — try Metal (no published buildmetal.sh; we
         # invoke the GGML flag directly per Pitfall 1 / A1).
-        if cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_METAL=ON -DCMAKE_OSX_ARCHITECTURES=arm64; then
+        if cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_METAL=ON -DCMAKE_OSX_ARCHITECTURES=arm64 "${RPATH_FLAGS[@]}"; then
             if cmake --build build --config Release -j "$BUILD_JOBS"; then
                 cp -v build/omnivoice-tts "$BIN_DIR/$OUT_NAME"
                 copy_server
@@ -244,6 +255,9 @@ esac
 # Compute SHA-256 for the binary and every library copied above, and write
 # them to bin/checksums.sha256.
 cd "$BIN_DIR"
+# `cp` keeps the mode of the placeholder it overwrites, and the Linux one in the
+# repository is not executable.
+chmod 755 "$OUT_NAME" "$SERVER_NAME"
 sha256_of() {
     if command -v sha256sum >/dev/null 2>&1; then
         sha256sum "$1" | awk '{print $1}'
