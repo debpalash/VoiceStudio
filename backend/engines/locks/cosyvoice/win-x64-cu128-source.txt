@@ -1,5 +1,5 @@
 # Written by scripts/lock_engine_packages.py; do not edit.
-# ec8a0fa294ca2a0c0fdb34a277e2cf49386e8b4878bae07cf93aaf4f936faef2
+# aa8439394c6840b36420b3b86e4b4bc140bf01867d6c911bafa70c85b585acde
 antlr4-python3-runtime==4.9.3 \
     --hash=sha256:f224469b4168294902bb1efa80a8bf7855f24c99aef99cbefc1bcd3cce77881b
 openai-whisper==20250625 \
