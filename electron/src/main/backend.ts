@@ -1,4 +1,5 @@
 import { assertOutsideAppFolder, isInAppFolder } from './app-folder';
+import { storeRuntimeRoot } from './store-folder';
 import { readableProbeLine } from './runtime-import-probe';
 import { renameSyncWithRetry } from './rename-retry';
 import { replaceFileSync } from './replace-file-sync';
@@ -31,6 +32,7 @@ import {
   OUTDATED_SYSTEM_LIBRARY_CODE,
   TORCH_DLL_INIT_FAILED_CODE,
   RUNTIME_FILES_LOCKED_CODE,
+  RUNTIME_READY_MARKER,
   promoteLegacyRuntimeCaches,
   runtimeDependenciesReady,
   runtimeDownloadHosts,
@@ -469,8 +471,14 @@ export function legacyTauriRuntimeProjects(): string[] {
   return [...new Set(projects.map((project) => resolve(project)))];
 }
 
+let storeRoot: { appData: string; real: string } | null = null;
+
 function defaultRuntimeRoot(): string {
-  return join(app.getPath('userData'), 'runtime');
+  const appData = join(app.getPath('userData'), 'runtime');
+  // Looked up once: setup, launch and cleanup must agree for the whole session.
+  if (storeRoot?.appData !== appData)
+    storeRoot = { appData, real: storeRuntimeRoot(appData, RUNTIME_READY_MARKER) };
+  return storeRoot.real;
 }
 
 function storedRuntimeLocation(): RuntimeLocationConfig | null {
@@ -480,7 +488,10 @@ function storedRuntimeLocation(): RuntimeLocationConfig | null {
     ) as { root?: unknown; owned?: unknown; scoped?: unknown; existing?: unknown };
     return typeof parsed.root === 'string' && isAbsolute(parsed.root)
       ? {
-          root: resolve(parsed.root),
+          // An older build recorded a Store app's default folder by its AppData path.
+          root: samePath(parsed.root, join(app.getPath('userData'), 'runtime'))
+            ? defaultRuntimeRoot()
+            : resolve(parsed.root),
           owned: parsed.owned === true,
           scoped: parsed.scoped === true,
           ...(Array.isArray(parsed.existing)
