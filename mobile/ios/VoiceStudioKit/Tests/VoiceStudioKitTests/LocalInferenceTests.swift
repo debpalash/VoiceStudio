@@ -274,6 +274,8 @@ func realSherpaSynthesizesAndTranscribesOffline() async throws {
     print("Zipformer real inference:", last?.text ?? "")
     #expect(last?.finished == true)
     #expect(last?.text.lowercased().contains("dog") == true)
+    // Speech starts at once here: the lead-in silence keeps its first words.
+    #expect(last?.text.lowercased().contains("fox") == true)
     let (events, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
     let generation = Task {
         defer { signal.finish() }

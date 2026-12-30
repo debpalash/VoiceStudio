@@ -26,8 +26,11 @@ os.environ.setdefault("OMNIVOICE_DISABLE_FILE_LOG", "1")
 
 
 class _GrowingStream:
+    def __init__(self):
+        self.heard = []
+
     def accept_waveform(self, sr, samples):
-        pass
+        self.heard.append((sr, len(samples), bool(samples.any())))
 
     def input_finished(self):
         pass
@@ -40,9 +43,11 @@ class _GrowingOnlineRecognizer:
         self._texts = ["a", "a b", "a b c"]
         self._i = 0
         self._endpoint_at = 3  # endpoint after the 3rd frame
+        self.streams = []
 
     def create_stream(self):
-        return _GrowingStream()
+        self.streams.append(_GrowingStream())
+        return self.streams[-1]
 
     def is_ready(self, s):
         return False  # decode loop is a no-op; text advances per frame
@@ -116,11 +121,36 @@ def client(monkeypatch):
                                               collapse_repetitive_artifacts=lambda t: t))
 
     from main import app
-    return TestClient(app, client=("127.0.0.1", 50000))
+    test_client = TestClient(app, client=("127.0.0.1", 50000))
+    test_client.recognizer = rec
+    return test_client
 
 
 def _pcm(nbytes=2000):
     return b"\x00" * nbytes
+
+
+def test_the_model_hears_a_second_of_silence_before_the_first_words(client):
+    # Streaming models miss the first words of someone who speaks right away.
+    with client.websocket_connect("/ws/transcribe?model=sherpa-zipformer-en-20m&sr=48000") as ws:
+        ws.send_bytes(b"\x01\x10" * 1000)
+        ws.send_text("EOF")
+        while ws.receive_json().get("final_kind") != "summary":
+            pass
+    (stream,) = client.recognizer.streams
+    assert stream.heard[:2] == [(48000, 48000, False), (48000, 1000, True)]
+
+
+def test_a_whole_recording_gets_the_same_lead_in():
+    from services import asr_backend as ab
+    import numpy as np
+
+    backend = ab.SherpaDictationBackend.__new__(ab.SherpaDictationBackend)
+    backend._rec = _SilentOnlineRecognizer()
+    streams = []
+    backend._rec.create_stream = lambda: streams.append(_GrowingStream()) or streams[-1]
+    backend._decode_online_oneshot(np.ones(1600, dtype=np.float32), 16000)
+    assert streams[0].heard[:2] == [(16000, 16000, False), (16000, 1600, True)]
 
 
 def test_partials_before_final(client):
