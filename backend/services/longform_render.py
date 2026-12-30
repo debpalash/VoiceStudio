@@ -574,6 +574,15 @@ class SegmentCache:
         """Hold all possible inputs before any span can suspend the render."""
         if self.lease is None:
             return
+        try:
+            files = os.listdir(self.dir)
+        except OSError:
+            files = []
+        pieces: dict[str, list[str]] = {}
+        for name in files:
+            passage, dash, _ = name.partition("-")
+            if dash:
+                pieces.setdefault(passage, []).append(name)
         occurrences: Counter = Counter()
         for span in spans:
             if not span.text:
@@ -582,7 +591,9 @@ class SegmentCache:
                    getattr(span, "emotion", None))
             nonce = occurrences[key]
             occurrences[key] += 1
-            self._path(span, nonce)
+            path = self._path(span, nonce)
+            for name in pieces.get(os.path.basename(path)[:-len(".wav")], ()):
+                self.lease.hold(os.path.join(self.dir, name))
             for sigs in self.legacy_voice_sigs:
                 self._path(span, nonce, sigs=sigs)
 
@@ -622,18 +633,10 @@ class SegmentCache:
     # end (out of memory, #5120) does not cost everything before it.
 
     def _piece_path(self, span, text: str, index: int) -> str:
-        key = segment_cache_key(
-            text,
-            sample_rate=self.sample_rate,
-            engine_id=self.engine_id,
-            voice_id=span.voice_id,
-            voice_sig=self.voice_sig.get(span.voice_id or "", ""),
-            speed=getattr(span, "speed", None),
-            # The index keeps a repeated sentence from replaying one take.
-            extra_sig=f"{self._extra_sig_for(span)}\x00piece{index}",
-            emotion=getattr(span, "emotion", None),
-        )
-        path = os.path.join(self.dir, f"{key}.wav")
+        # Named after the span's own file, so reserve() finds the pieces of a
+        # span that was not reached yet. The index keeps a repeated sentence
+        # from replaying one take.
+        path = f"{self._path(span)[:-len('.wav')]}-{index}-{_digest(text)}.wav"
         return self.lease.hold(path) if self.lease is not None else path
 
     def load_piece(self, span, text: str, index: int):
@@ -656,7 +659,7 @@ class SegmentCache:
             try:
                 os.remove(self._piece_path(span, text, index))
             except OSError:
-                pass
+                pass  # already gone, or still open in another render: pruning removes it
 
     def store(self, span, audio, nonce: int = 0) -> None:
         """Persist a freshly rendered segment. Best-effort — a full disk or

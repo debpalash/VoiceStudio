@@ -11,14 +11,14 @@ import zlib
 import pytest
 import torch
 
-from api.routers.audiobook import _render_chapter_cached
-from services.audiobook import Chapter, ExpressiveOptions, Span
-from services.chunked_tts import split_text_into_chunks
-from services.longform_render import SEGMENT_SUBDIR
-
 SR = 24000
 LONG = " ".join(f"The keeper climbed stair number {n} and looked at the sea." for n in range(80))
-PIECES = split_text_into_chunks(LONG)
+
+
+def _split(text=LONG):
+    from services.chunked_tts import split_text_into_chunks
+
+    return split_text_into_chunks(text)
 
 
 def _resolve(_voice_id):
@@ -26,6 +26,9 @@ def _resolve(_voice_id):
 
 
 def _render(folder, calls, *, text=LONG, fail_at=None, on_progress=None, opts=None, speed=None):
+    from api.routers.audiobook import _render_chapter_cached
+    from services.audiobook import Chapter, Span
+
     def synth(piece, voice_id, speed=None):
         if len(calls) == fail_at:
             raise RuntimeError("MPS backend out of memory")
@@ -44,16 +47,16 @@ def _samples(path):
 
 
 def test_a_failed_passage_resumes_after_its_last_finished_piece(tmp_path):
-    assert len(PIECES) > 4
+    assert len(_split()) > 4
     whole, _, _, _ = _render(tmp_path / "whole", [])
 
     folder, first, second, progress = tmp_path / "broken", [], [], []
     with pytest.raises(RuntimeError):
-        _render(folder, first, fail_at=len(PIECES) - 2)
+        _render(folder, first, fail_at=len(_split()) - 2)
     path, _, cached, _ = _render(folder, second,
                                  on_progress=lambda done, total, **_: progress.append((done, total)))
 
-    assert not cached and second == PIECES[-2:]
+    assert not cached and second == _split()[-2:]
     resumed, uninterrupted = _samples(path), _samples(whole)
     assert resumed.shape == uninterrupted.shape
     assert (resumed - uninterrupted).abs().max() <= 1  # a kept piece is 16-bit
@@ -63,7 +66,7 @@ def test_a_failed_passage_resumes_after_its_last_finished_piece(tmp_path):
 
 def test_pieces_are_removed_once_the_passage_is_saved(tmp_path):
     _render(tmp_path, [])
-    assert len(list((tmp_path / SEGMENT_SUBDIR).glob("*.wav"))) == 1
+    assert len(list((tmp_path / "segments").glob("*.wav"))) == 1
 
 
 def test_other_settings_do_not_reuse_the_pieces(tmp_path):
@@ -71,30 +74,51 @@ def test_other_settings_do_not_reuse_the_pieces(tmp_path):
         _render(tmp_path, [], fail_at=3)
     calls = []
     _render(tmp_path, calls, speed=1.2)
-    assert calls == PIECES
+    assert calls == _split()
 
 
 def test_a_damaged_piece_is_rendered_again(tmp_path):
     with pytest.raises(RuntimeError):
         _render(tmp_path, [], fail_at=1)
-    [piece] = (tmp_path / SEGMENT_SUBDIR).glob("*.wav")
+    [piece] = (tmp_path / "segments").glob("*.wav")
     piece.write_bytes(piece.read_bytes()[:-1000])
     calls = []
     _render(tmp_path, calls)
-    assert calls == PIECES
+    assert calls == _split()
 
 
 def test_a_repeated_piece_keeps_its_own_take(tmp_path):
     line = "The sea was calm and the lamp was lit. "
     text = (line * 100).strip()
-    pieces = split_text_into_chunks(text)
+    pieces = _split(text)
     calls = []
     _render(tmp_path, calls, text=text)
     assert len(set(pieces)) < len(pieces) and calls == pieces
 
 
 def test_varied_repeats_keep_no_pieces(tmp_path):
+    from services.audiobook import ExpressiveOptions
+
     options = ExpressiveOptions(vary_repeats=True)
     with pytest.raises(RuntimeError):
         _render(tmp_path, [], fail_at=3, opts=options)
     assert not list(tmp_path.rglob("*.wav"))
+
+
+def test_kept_pieces_of_a_later_chapter_survive_pruning(tmp_path):
+    from services.audiobook import Span
+    from services.longform_render import CacheLease, SegmentCache, prune_cache_dir
+
+    span = Span(voice_id=None, text=LONG)
+
+    def cache(lease=None):
+        return SegmentCache(str(tmp_path), sample_rate=SR, engine_id="eng", lease=lease)
+
+    cache().store_piece(span, "first piece", 0, torch.full((1, 2400), 0.1))
+    lease = CacheLease()
+    cache(lease).reserve([span])  # the render has not reached this passage yet
+    prune_cache_dir(str(tmp_path), 0)
+    assert cache().load_piece(span, "first piece", 0) is not None
+    lease.release()
+    prune_cache_dir(str(tmp_path), 0)
+    assert cache().load_piece(span, "first piece", 0) is None
