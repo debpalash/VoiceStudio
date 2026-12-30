@@ -142,8 +142,12 @@ class PhoneLocalEngine(private val models: ModelDownloads): LocalEngine {
             try {
                 audio.collect { chunk ->
                     job.ensureActive();models.licence.requireAccepted(model)
-                    if(rate==0) rate=chunk.sampleRate
+                    val first=rate==0
+                    if(first) rate=chunk.sampleRate
                     if(chunk.sampleRate!=rate || rate<=0) throw ClientFailure("mobile.local.model_incompatible")
+                    // One second of silence first: without it the model misses the first
+                    // words of someone who speaks right away (desktop does the same).
+                    if(first) stream.acceptWaveform(FloatArray(rate),rate)
                     stream.acceptWaveform(chunk.samples,chunk.sampleRate)
                     while(recognizer.isReady(stream)) {job.ensureActive();recognizer.decode(stream)}
                     val text=recognizer.getResult(stream).text

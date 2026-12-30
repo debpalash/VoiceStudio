@@ -3029,7 +3029,9 @@ class SherpaDictationBackend(ASRBackend):
         """One-shot decode of a whole buffer through the streaming recognizer
         (for the non-streaming ``transcribe()`` / partial re-decode path)."""
         import numpy as np
-        s = self._rec.create_stream()
+        from services.sherpa_dictation import start_online_stream
+
+        s = start_online_stream(self._rec, sr)
         s.accept_waveform(sr, samples)
         tail = np.zeros(int(0.5 * sr), dtype=np.float32)
         s.accept_waveform(sr, tail)

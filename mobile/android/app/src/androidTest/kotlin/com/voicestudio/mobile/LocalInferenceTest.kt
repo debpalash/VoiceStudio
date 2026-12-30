@@ -56,6 +56,8 @@ class LocalInferenceTest {
         val chunks=audio.samples.toList().chunked(audio.sampleRate/10).map {LocalAudio(it.toFloatArray(),audio.sampleRate)}
         val live=engine.streamTranscribe(stream,chunks.asFlow()).toList()
         assertTrue(live.isNotEmpty());assertTrue(live.last().final);assertTrue(live.last().text.isNotBlank())
+        // Speech starts at once here: the lead-in silence keeps its first words.
+        assertTrue(live.last().text,live.last().text.lowercase().contains("fox"))
     }
     @Test fun speechPresetAndReferenceModelsProduceAudioOffline() = runBlocking {
         val args=InstrumentationRegistry.getArguments()

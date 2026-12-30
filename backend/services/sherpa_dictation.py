@@ -24,10 +24,14 @@ from __future__ import annotations
 
 import logging
 import os
+from typing import TYPE_CHECKING
 
 from services.dictation_common import (
     SherpaModelSpec, _installed_snapshot, _live_hub_cache_dir, _usable_model_file,
 )
+
+if TYPE_CHECKING:
+    import sherpa_onnx
 
 logger = logging.getLogger("omnivoice.asr.sherpa")
 
@@ -404,6 +408,23 @@ def build_offline_recognizer(spec: SherpaModelSpec, *, download: bool = True):
             task="transcribe",
         )
     raise ValueError(f"{spec.id} is not an offline model (kind={spec.kind})")
+
+
+#: Silence every streaming model hears before the first real audio. Without it they
+#: miss the first words of someone who speaks right away. One second gave the fewest
+#: errors overall across the four streaming models, in English and Chinese.
+ONLINE_LEAD_IN_S = 1.0
+
+
+def start_online_stream(
+    rec: sherpa_onnx.OnlineRecognizer, sample_rate: int
+) -> sherpa_onnx.OnlineStream:
+    """A new streaming decode stream, ready for speech that starts immediately."""
+    import numpy as np
+
+    stream = rec.create_stream()
+    stream.accept_waveform(sample_rate, np.zeros(int(ONLINE_LEAD_IN_S * sample_rate), dtype=np.float32))
+    return stream
 
 
 def build_online_recognizer(spec: SherpaModelSpec, *, download: bool = True):

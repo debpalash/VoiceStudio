@@ -952,6 +952,7 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
     """
     import numpy as np
     from services.asr_backend import get_sherpa_dictation_backend
+    from services.sherpa_dictation import start_online_stream
 
     pcm_sr, aec = await _sherpa_session(websocket)
     polish = _final_polisher(websocket, _spec_language(spec))
@@ -969,7 +970,7 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
     if not await _sherpa_load_with_status(websocket, backend, spec):
         return
     rec = backend._rec
-    stream = rec.create_stream()
+    stream = start_online_stream(rec, pcm_sr)
 
     last_partial = ""
     recognized = False  # Replacements can intentionally delete an entire utterance.
