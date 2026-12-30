@@ -53,8 +53,8 @@ jobs:
           syspolicy_check distribution "$A" > sys.txt 2>&1 || R=$?; sed 's/^/PROOF /' sys.txt | head -60; echo "PROOF syspolicy exit $R"
           xcrun stapler validate "$A" 2>&1 | tail -1 | sed 's/^/PROOF /' || true
           N=0
-          while read -r B; do case "$B" in *.dylib|*.sha256|*.json|*.txt) continue;; esac; N=$((N+1)); G=0; env -i "$B" --help > g.txt 2>&1 || G=$?; echo "PROOF $(basename "$B") exit $G: $(head -1 g.txt)"; ! grep -q "Library not loaded" g.txt || R=1; done < <(find "$A/Contents/Resources/bin" -type f -perm -u+x -name 'omnivoice-*')
-          echo "PROOF engine programs $N"; [ "$N" -ge 1 ] && exit $R
+          while read -r B; do case "$B" in *.dylib|*.sha256|*.json|*.txt) continue;; esac; N=$((N+1)); G=0; env -i "$B" --help > g.txt 2>&1 || G=$?; echo "PROOF $(basename "$B") exit $G: $(head -1 g.txt)"; ! grep -q "Library not loaded" g.txt || R=1; done < <(find "$A/Contents/Resources/bin" -type f -perm -u+x \( -name 'omnivoice-*' -o -name 'tts-server-*' \))
+          echo "PROOF engine programs $N"; [ "$N" -ge 2 ] && exit $R
       - shell: bash
         name: First setup and first sound
         env:
