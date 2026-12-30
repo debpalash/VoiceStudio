@@ -200,13 +200,15 @@ def _is_word_mark(cp: int) -> bool:
 
     A Devanagari vowel sign or a decomposed accent makes another word. Vowel
     points of Arabic, Hebrew and Syriac are optional spelling of the same one,
-    and scripts written without spaces have no word edges to protect.
+    emoji selectors and keycaps are not letters, and scripts written without
+    spaces have no word edges to protect.
     """
     ch = chr(cp)
     return (
         unicodedata.category(ch).startswith("M")
         and not _NO_SPACE_CHAR.match(ch)
-        and not unicodedata.name(ch, "").startswith(("ARABIC", "HEBREW", "SYRIAC"))
+        and not unicodedata.name(ch, "").startswith(
+            ("ARABIC", "HEBREW", "SYRIAC", "VARIATION SELECTOR", "COMBINING ENCLOSING"))
     )
 
 
@@ -233,8 +235,9 @@ def _word_edges() -> tuple[str, str]:
     """
     word = r"\w" + _word_marks()
     # Case folding is off: these are plain character tests, and folding every
-    # range would slow down each compile.
-    start = rf"(?-i:(?=[\W{_NO_SPACE_SCRIPT}])|(?<![{word}]))"
+    # range would slow down each compile. The Greek iota subscript is the one
+    # mark that IGNORECASE equates with a letter, so a key ``ι`` can land on it.
+    start = rf"(?-i:(?!\u0345)(?=[\W{_NO_SPACE_SCRIPT}])|(?<![{word}]))"
     end = rf"(?-i:(?<=[{_NO_SPACE_SCRIPT}])|(?<![{word}])|(?![{word}]))"
     return start, end
 
@@ -251,7 +254,7 @@ def _cut_word_pattern(keys: tuple[str, ...]) -> re.Pattern:
     alts = "|".join(re.escape(k) for k in keys)
     mark = f"[{_word_marks()}]"
     return re.compile(
-        rf"(?-i:(?<={mark}))(?:{alts})|(?:{alts})(?-i:(?={mark})|(?<={mark})(?=\w))",
+        rf"(?-i:(?<={mark}))(?:{alts})|(?:{alts})(?-i:(?={mark})|(?<={mark})(?=\w)|(?<=\u0345))",
         re.IGNORECASE,
     )
 

@@ -29,6 +29,11 @@ CASES = [
     ("की कीमत", {"की": "X", "कीमत": "Y"}, "X Y"),
     ("मत!", {"मत!": "Y", "मत": "X"}, "Y"),
     ("मतदान", {"मतदा": "Y", "मत": "X"}, "मतदान"),
+    # IGNORECASE equates the iota subscript with a plain iota.
+    ("α\u0345 ι", {"ι": "X"}, "α\u0345 X"),
+    # Emoji selectors and keycaps are not letters.
+    ("\u2764\ufe0fcat \u2764\ufe0f cat", {"cat": "X"}, "\u2764\ufe0fX \u2764\ufe0f X"),
+    ("1\ufe0f\u20e3cat", {"cat": "X"}, "1\ufe0f\u20e3X"),
 ]
 
 
@@ -81,6 +86,14 @@ def test_long_runs_of_marks_stay_fast():
     lexicon_cut_word(text, {"मत": "X"})
     assert out.count("X") == 50_000 and "Y" not in out
     assert time.monotonic() - started < 5.0
+
+
+def test_a_match_on_the_iota_subscript_is_seen_by_the_cache_key():
+    from services.pronunciation import apply_lexicon, lexicon_cut_word
+
+    assert apply_lexicon("α\u0345", {"αι": "X"}) == "X"
+    assert lexicon_cut_word("α\u0345", {"αι": "X"})
+    assert not lexicon_cut_word("αι", {"αι": "X"})
 
 
 def test_only_wrongly_respelled_audio_is_rekeyed(tmp_path, monkeypatch):
