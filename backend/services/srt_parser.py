@@ -438,6 +438,16 @@ def vouch_cue_source(row: dict, text: str, cue_source_id: str | None) -> str | N
     return vouched
 
 
+def drop_blank_lines(text: str | None) -> str:
+    """``text`` as it can stand in a cue: a blank line there ends the cue.
+
+    Players then drop the rest of the line, and some stop reading a WebVTT
+    file altogether. The remaining line breaks are kept.
+    """
+    lines = (text or "").strip().replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    return "\n".join(line for line in lines if line.strip())
+
+
 def srt_cue_to_webvtt(cue: str) -> str:
     """A SubRip cue as escaped WebVTT cue text.
 
