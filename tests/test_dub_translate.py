@@ -1345,3 +1345,92 @@ async def test_a_request_without_a_translator_uses_the_chosen_one(monkeypatch, e
         source_lang="en", target_lang="es", segments=[{"id": "1", "text": "one"}]))
 
     assert asked[0] == used
+
+
+def test_chinese_script_and_cantonese_aliases_in_translate_codes_and_lang_names():
+    from api.routers.dub_translate import LANG_NAMES, TRANSLATE_CODES
+
+    assert TRANSLATE_CODES["cmn-Hant"] == "zh-TW"
+    assert TRANSLATE_CODES["zh-Hant"] == "zh-TW"
+    assert TRANSLATE_CODES["zh-TW"] == "zh-TW"
+    assert TRANSLATE_CODES["zh-Hans"] == "zh-CN"
+    assert TRANSLATE_CODES["cmn-Hans"] == "zh-CN"
+
+    assert LANG_NAMES["cmn-Hant"] == "Chinese (Traditional)"
+    assert LANG_NAMES["zh-TW"] == "Chinese (Traditional)"
+    assert LANG_NAMES["zh-Hant"] == "Chinese (Traditional)"
+    assert LANG_NAMES["zh-Hans"] == "Chinese (Simplified)"
+    assert LANG_NAMES["yue"] == "Cantonese"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "target_lang, expected_name, expected_script",
+    [
+        ("cmn-Hant", "Chinese (Traditional)", "CJK"),
+        ("cmn-Hans", "Chinese (Simplified)", "CJK"),
+        ("yue", "Cantonese", "CJK"),
+        ("ar-EG", "ar-EG", "ARABIC"),
+    ],
+)
+async def test_openai_enforces_script_guard_and_prompt_for_bcp47_and_chinese_tags(
+    monkeypatch, target_lang, expected_name, expected_script,
+):
+    from api.routers import dub_translate
+    from schemas.requests import TranslateRequest, TranslateSegment
+    from services import llm_skills
+
+    calls = _install_fake_openai(monkeypatch, content="This is pure English.")
+    monkeypatch.setattr(llm_skills, "resolve_skill_client", lambda sid: None)
+
+    req = TranslateRequest(
+        segments=[TranslateSegment(id="s1", text="Hello world.")],
+        target_lang=target_lang,
+        provider="openai",
+        source_lang="en",
+        auto_glossary=False,
+        reflect=False,
+    )
+    resp = await dub_translate.dub_translate(req)
+
+    assert len(calls) == 2  # rejected wrong script and retried once
+    system_prompt = calls[0]["messages"][0]["content"]
+    assert f"into {expected_name}." in system_prompt
+    assert f"MUST be written in {expected_script} script" in system_prompt
+    row = resp["translated"][0]
+    assert row["text"] == "Hello world."
+    assert "error" in row and "script_ratio=0.00" in row["error"]
+
+
+@pytest.mark.asyncio
+async def test_google_maps_cmn_hant_target_and_lowercase_cmn_source(monkeypatch):
+    from api.routers import dub_translate
+
+    calls = []
+
+    class FakeTranslator:
+        def __init__(self, source=None, target=None, **kwargs):
+            calls.append({"source": source, "target": target})
+
+        def translate(self, text):
+            return f"[{calls[-1]['source']}->{calls[-1]['target']}]{text}"
+
+    class FakeModule:
+        GoogleTranslator = FakeTranslator
+
+    monkeypatch.setitem(__import__("sys").modules, "deep_translator", FakeModule)
+
+    req = _FakeReq(
+        segments=[
+            _FakeSeg("s1", "Hello"),
+            _FakeSeg("s2", "World", target_lang="zh-Hant"),
+        ],
+        target_lang="cmn-Hant",
+        provider="google",
+        source_lang="cmn-hans",
+    )
+    resp = await dub_translate.dub_translate(req)
+    texts = {t["id"]: t["text"] for t in resp["translated"]}
+    assert texts["s1"] == "[zh-CN->zh-TW]Hello"
+    assert texts["s2"] == "[zh-CN->zh-TW]World"
+

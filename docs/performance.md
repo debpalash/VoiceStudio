@@ -451,7 +451,7 @@ settles after the first few chunks. To go faster, pick **Fast** or **Balanced**
 under Speed / quality (fewer OmniVoice sampling steps), or preview one chapter
 first to compare engines. A tracker that reports a stall has finished no chunk
 for several typical chunk times; check Logs → Backend, then Stop and create
-again — finished chapters and lines are cached and are not re-rendered.
+again — finished chapters, lines and parts of a long passage are cached and are not re-rendered.
 
 Every chapter reuses the warm engine. Earlier builds created a fresh engine for
 each chapter, which for a sidecar engine (OmniVoice on Apple Silicon included)

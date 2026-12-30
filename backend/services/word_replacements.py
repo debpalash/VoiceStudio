@@ -35,13 +35,24 @@ MAX_CHARS = 200
 # Scripts written without spaces between words: a word boundary there would
 # stop a phrase from ever matching inside a sentence.
 _UNSPACED_SCRIPTS = (
-    "CJK", "HIRAGANA", "KATAKANA", "THAI", "LAO", "KHMER", "MYANMAR",
-    "TIBETAN", "IDEOGRAPHIC", "HALFWIDTH KATAKANA", "BOPOMOFO",
+    "CJK", "HIRAGANA", "KATAKANA", "COMBINING KATAKANA", "THAI", "LAO",
+    "KHMER", "MYANMAR", "TIBETAN", "IDEOGRAPHIC", "HALFWIDTH KATAKANA",
+    "BOPOMOFO",
 )
+
+# Combining marks that are not letter-like parts of a word (emoji variation
+# selectors, keycap / enclosing symbols).
+_NON_WORD_MARKS = ("VARIATION SELECTOR", "COMBINING ENCLOSING")
+
+
+def _is_word_mark(ch: str) -> bool:
+    if not unicodedata.category(ch).startswith("M"):
+        return False
+    return not unicodedata.name(ch, "").startswith(_NON_WORD_MARKS)
 
 
 def _needs_boundary(ch: str) -> bool:
-    if not (ch.isalnum() or ch == "_"):
+    if not (ch.isalnum() or ch == "_" or _is_word_mark(ch)):
         return False
     name = unicodedata.name(ch, "")
     return not name.startswith(_UNSPACED_SCRIPTS)
@@ -85,9 +96,13 @@ def compile_replacements(entries: Iterable[dict[str, str]], text: str = ""):
     entries = list(entries)
     if not entries:
         return None
-    # Include the input's combining marks in the boundary checks so the
-    # alternation can still try shorter rules when the longest one fails.
-    marks = sorted(ch for ch in set(text) if unicodedata.category(ch).startswith("M"))
+    # Include word-like combining marks from the input and rules in the
+    # boundary checks so the alternation can still try shorter rules when the
+    # longest one fails.
+    sample = set(text)
+    for entry in entries:
+        sample.update(entry["from"])
+    marks = sorted(ch for ch in sample if _is_word_mark(ch))
     word_class = r"[\w" + re.escape("".join(marks)) + "]"
     targets = []
     parts: list[str] = []
