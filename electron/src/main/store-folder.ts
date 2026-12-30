@@ -23,7 +23,7 @@ const isStoreApp = () => process.platform === 'win32' && process.windowsStore ==
  * outside the package and look in the plain folder (#5108). Folders that already existed
  * there are not redirected, so only a real write tells.
  */
-export function realStoreFolder(folder: string, store = isStoreApp()): string {
+function realStoreFolder(folder: string, store: boolean): string {
   if (!store || inPackageStore(folder)) return folder;
   const probe = join(folder, `.write-probe-${randomUUID()}`);
   try {
@@ -41,6 +41,14 @@ export function realStoreFolder(folder: string, store = isStoreApp()): string {
       // A scanner may still hold the empty file; that must not stop the app from starting.
     }
   }
+}
+
+/**
+ * The folder an existing file really is in, for programs outside the package. The file decides,
+ * not a new write: Windows may put new files elsewhere than the ones already there.
+ */
+export function realFolderOf(file: string, store = isStoreApp()): string {
+  return dirname((store && realPath(file)) || file);
 }
 
 /**

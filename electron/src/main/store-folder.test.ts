@@ -11,7 +11,7 @@ vi.mock('node:fs', async (original) => {
     rmSync: vi.fn(actual.rmSync),
   };
 });
-import { storeRuntimeRoot } from './store-folder';
+import { realFolderOf, storeRuntimeRoot } from './store-folder';
 
 const READY = '.runtime-ready';
 const real = vi.mocked(realpathSync.native as (path: string) => string);
@@ -67,6 +67,14 @@ it('still answers when the test file cannot be removed', () => {
     throw Object.assign(new Error('busy'), { code: 'EBUSY' });
   });
   expect(storeRuntimeRoot(root, READY, true)).toBe(store);
+});
+
+it('finds an existing library by its own file, not by where new files go', () => {
+  const file = join(root, 'omnivoice.db');
+  expect(realFolderOf(file, true)).toBe(root);
+  real.mockImplementation((path) => (path === file ? join(store, 'omnivoice.db') : path));
+  expect(realFolderOf(file, true)).toBe(store);
+  expect(realFolderOf(file, false)).toBe(root);
 });
 
 it('leaves every other build and an unredirected folder alone', () => {

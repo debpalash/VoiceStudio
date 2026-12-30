@@ -135,8 +135,11 @@ export interface BackendStatus {
   /** Free GiB on the drive that will hold the runtime, while setup is required. */
   runtimeFreeGib?: number;
   runtimeRegion?: RuntimeRegion;
-  /** Where data, models and temp files go when the location was chosen during setup. */
-  runtimeStorage?: { data: string; models: string; temp: string };
+  /**
+   * Where data, models and temp files go when the location was chosen during setup. In the
+   * default location only `data` is named, when voices and projects stay in another folder.
+   */
+  runtimeStorage?: { data: string; models?: string; temp?: string };
   /** Opaque identity of a proven owned data root; absent means unknown. */
   dataIdentity?: string;
 }

@@ -71,8 +71,10 @@ it('follows them through a second move and back to the default folder', () => {
   expect(voices).toContain('drive-e');
   moveTo(join(scratch, 'drive-f'));
   expect(engineData()).toBe(voices);
-  moveTo(null);
+  const supervisor = moveTo(null);
   expect(engineData()).toBe(voices);
+  // The setup screen names the folder, and claims nothing about models or temp files.
+  expect(supervisor.status.runtimeStorage).toEqual({ data: voices });
 });
 
 it('puts a new library in the chosen folder when there is none yet', () => {

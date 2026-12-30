@@ -1,5 +1,5 @@
 import { assertOutsideAppFolder, isInAppFolder } from './app-folder';
-import { realStoreFolder, storeRuntimeRoot } from './store-folder';
+import { realFolderOf, storeRuntimeRoot } from './store-folder';
 import { readableProbeLine } from './runtime-import-probe';
 import { renameSyncWithRetry } from './rename-retry';
 import { replaceFileSync } from './replace-file-sync';
@@ -87,7 +87,7 @@ import {
 } from '../shared/utils/backendOutput';
 import { MAX_MSG_CHARS } from '../shared/utils/bugReportDocument';
 import { availableBackendPort } from './backend-port';
-import { scopedStorage, scopedStorageEnv, type ScopedStorage } from './storage-scope';
+import { scopedStorage, scopedStorageEnv } from './storage-scope';
 import { legacyStorageEnv } from './legacy-storage';
 import { ENDED_RUNS_ENV, RUN_ID_ENV, recordEndedRun, type BackendRun } from './backend-run-end';
 import { randomUUID } from 'node:crypto';
@@ -513,6 +513,9 @@ function storedRuntimeRoot(): string | null {
   return storedRuntimeLocation()?.root ?? null;
 }
 
+/** Voices, projects and history; the engine creates it at its first start. */
+const LIBRARY_FILE = 'omnivoice.db';
+
 /** The data folder the app hands the engine for a location; a folder set in Settings still wins. */
 function launcherDataDir(location: RuntimeLocationConfig | null): string {
   const env = { ...legacyStorageEnv(legacyTauriRoots()), ...process.env };
@@ -529,11 +532,11 @@ function launcherDataDir(location: RuntimeLocationConfig | null): string {
  * with it, so an empty data folder in the new place would look like they were deleted.
  */
 function libraryToKeep(next: RuntimeLocationConfig): string | undefined {
-  const holdsLibrary = (folder: string) => existsSync(join(folder, 'omnivoice.db'));
+  const holdsLibrary = (folder: string) => existsSync(join(folder, LIBRARY_FILE));
   const current = launcherDataDir(storedRuntimeLocation());
   const target = launcherDataDir(next);
   if (samePath(current, target) || !holdsLibrary(current) || holdsLibrary(target)) return undefined;
-  return realStoreFolder(current);
+  return realFolderOf(join(current, LIBRARY_FILE));
 }
 
 function writeRuntimeLocation(
@@ -2456,17 +2459,15 @@ export class BackendSupervisor extends EventEmitter<{
     return this.connection;
   }
 
-  private runtimeStorage(): { runtimeStorage?: ScopedStorage } {
-    const scoped = scopedRuntimeRoot();
+  private runtimeStorage(): Pick<BackendStatus, 'runtimeStorage'> {
+    const stored = storedRuntimeLocation();
     const root = this.runtimeProject ? dirname(this.runtimeProject) : null;
-    return scoped && root && samePath(scoped, root)
-      ? {
-          runtimeStorage: {
-            ...scopedStorage(scoped),
-            data: launcherDataDir(storedRuntimeLocation()),
-          },
-        }
-      : {};
+    if (!stored || !root || !samePath(stored.root, root)) return {};
+    const scoped = scopedRuntimeRoot();
+    if (scoped)
+      return { runtimeStorage: { ...scopedStorage(scoped), data: launcherDataDir(stored) } };
+    // Back in the default folder, only a library kept elsewhere is worth naming.
+    return stored.library ? { runtimeStorage: { data: launcherDataDir(stored) } } : {};
   }
 
   setRuntimeLocation(parent: string | null): { path: string; custom: boolean } {
