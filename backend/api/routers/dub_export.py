@@ -2428,14 +2428,20 @@ def _pick_subtitle_text(seg: dict, dual: bool, escape=lambda text: text) -> str:
 
     ``escape`` applies to the text only, so the ``<i>`` stays markup.
     """
+    from services.srt_parser import drop_blank_lines
+
+    def cue(text: str) -> str:
+        # After ``escape``: it compares the text with the cue as imported.
+        return drop_blank_lines(escape(text))
+
     translated = (seg.get("text") or "").strip()
     original = (seg.get("text_original") or "").strip()
     if not dual or not original or original == translated:
         if seg.get("_subtitle_silent"):
             return ""
-        return escape(translated or original)
-    original_line = f"<i>{escape(original)}</i>"
-    return f"{escape(translated)}\n{original_line}" if translated else original_line
+        return cue(translated or original)
+    original_line = f"<i>{cue(original)}</i>"
+    return f"{cue(translated)}\n{original_line}" if translated else original_line
 
 
 def _srt_lines(segments: list[dict], dual: bool, cues: list | None = None) -> list[str]:
