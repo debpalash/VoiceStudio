@@ -117,9 +117,17 @@ def _at_sentence_start(text: str, index: int) -> bool:
     return not before or before[-1] in ".!?\n…"
 
 
+_ANY_FILLER = re.compile(f"(?:{_FILLERS_ANY}|{_FILLERS_EN})", re.IGNORECASE)
+
 def _is_acronym(word: str, text: str) -> bool:
-    """Capitals only mark an acronym where the text also has lower case."""
-    return len(word) > 1 and word.isupper() and _LATIN_LOWER.search(text) is not None
+    """Capitals only mark an acronym where the text also has lower case.
+
+    Hesitations do not count: they are removed, and the cleaned text has to
+    give the same answer when it is cleaned again.
+    """
+    return len(word) > 1 and word.isupper() and any(
+        any(c.islower() for c in other) and not _ANY_FILLER.fullmatch(other)
+        for other in re.findall(r"\w+", text))
 
 
 def _remove_fillers(text: str, english: bool) -> str:
@@ -146,10 +154,13 @@ def _remove_fillers(text: str, english: bool) -> str:
 def _collapse_stutters(text: str) -> str:
     def repl(m: re.Match) -> str:
         # "the OR or the ICU", "I asked IT it was down": two different words.
-        words = re.findall(r"\w+", m.group(0))
-        if len({_is_acronym(word, text) for word in words}) > 1:
-            return m.group(0)
-        return m.group(1)
+        # Each is said once, however often it was repeated.
+        kept, last = [], None
+        for word in re.findall(r"\w+", m.group(0)):
+            if (kind := _is_acronym(word, text)) != last:
+                kept.append(word)
+                last = kind
+        return " ".join(kept)
 
     return _STUTTER.sub(repl, text)
 
