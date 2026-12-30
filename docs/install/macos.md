@@ -238,6 +238,54 @@ publishing. Local packages are unsigned. See
 
 The picker in **Model Catalogue** shows which backend is active.
 
+### Experimental standalone CPU speech on Intel
+
+This is a developer smoke test, not a supported local VoiceStudio backend or
+installer. It bypasses neither the application's platform gate nor its Python
+dependency requirements. It uses the existing native GGUF runtime directly.
+
+A community test on a 2015 MacBook Pro (i7-4770HQ, AVX2, 16 GB RAM,
+macOS 12.7.6, Apple Clang 14) compiled the pinned `omnivoice.cpp` runtime with
+a 12.0 deployment target and launched its x86-64 executable. With both
+CPU Q4_K_M weights and `GGML_BACKEND=CPU`, it generated and played a
+2.48-second, 24 kHz mono PCM WAV. Generation took 63.6 seconds, excluding
+model download and build. This is a single-machine result; it is not a
+general performance guarantee or validation of the GUI, voice cloning,
+dubbing, GPU acceleration or other models.
+
+From a source checkout with Git, CMake and a C++ compiler, build the standalone
+runtime with the commit pinned in
+[`quant_map.json`](../../backend/engines/omnivoice_gguf/quant_map.json):
+
+```bash
+MACOSX_DEPLOYMENT_TARGET=12.0 OMNIVOICE_BUILD_JOBS=2 \
+  bash scripts/build-omnivoice-tts.sh --platform darwin-x86_64 \
+  --commit-sha 040c8b344d8c670ce1475194751d119b5ef82c78
+```
+
+Download the CPU model and tokenizer listed in the same quant map from the
+pinned model revision, after reviewing their separate model terms. The test
+script never downloads weights or uses a personal voice recording. With the
+files in `models/`, run:
+
+```bash
+chmod u+x bin/omnivoice-tts-darwin-x86_64
+python3 scripts/smoke-native-gguf.py \
+  --binary bin/omnivoice-tts-darwin-x86_64 \
+  --model models/omnivoice-base-Q4_K_M.gguf \
+  --codec models/omnivoice-tokenizer-Q4_K_M.gguf \
+  --output intel-test.wav
+afplay intel-test.wav
+```
+
+The script verifies the WAV metadata and nonzero samples; listening is still
+necessary to check speech quality. A native app integration would require a
+separately reviewed Torch-free backend, a compatible macOS desktop build,
+model lifecycle and consent handling, and end-to-end tests. Do not remove the
+Intel setup gate just because standalone synthesis passes.
+
+
+
 ## Speaker diarisation (Sortformer) on macOS
 
 Sortformer needs two downloads from **Settings → Models → Diarisation**: the
