@@ -35,6 +35,7 @@ from __future__ import annotations
 import copy
 import logging
 import os
+import re
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -72,6 +73,21 @@ _REF_AUDIO_MAX_DURATION_S = 15.0
 #: ends in noise (#5127).
 _LONG_SPEECH_S = 30.0
 _PIECE_S = 15.0
+#: Shortest piece a sentence is cut into. A wrong reference transcript can make
+#: any sentence look minutes long; cutting it word by word would sound worse.
+_MIN_WORD_CUT_CHARS = 60
+
+
+def _split_between_words(text: str, size: int) -> list[str]:
+    """Pieces of at most ``size`` characters, cut at spaces and never inside a
+    ``[tag]``. Text written without spaces is cut at ``size``."""
+    units = re.findall(r"\[[^\[\]]*\]\s*|[^\s\[]{1,%d}\s*|\s+|\[" % size, text)
+    pieces = [""]
+    for unit in units:
+        if pieces[-1] and len((pieces[-1] + unit).rstrip()) > size:
+            pieces.append("")
+        pieces[-1] += unit
+    return [piece.strip() for piece in pieces if piece.strip()]
 
 
 class _PreparedRef:
@@ -612,17 +628,23 @@ class OmniVoiceMLXBackend(TTSBackend):
         """The item, or its text in pieces of about 15 s when it would exceed 30 s.
 
         Same thresholds and splitter as PyTorch OmniVoice's own long-text path.
+        That one cuts only at punctuation, so a sentence that is still too long
+        (a transcript without any) is cut between words, never inside a tag.
         """
         total = self._item_duration(it)
         if total <= _LONG_SPEECH_S:
             return [it]
         from omnivoice.utils.text import chunk_text_punctuation
 
-        texts = chunk_text_punctuation(
-            text=it.text,
-            chunk_len=max(1, int(_PIECE_S * len(it.text) / total)),
-            min_chunk_len=3,
-        )
+        chars_per_s = len(it.text) / total
+        piece_len = max(1, int(_PIECE_S * chars_per_s))
+        cut_len = max(piece_len, _MIN_WORD_CUT_CHARS)
+        texts = []
+        for text in chunk_text_punctuation(text=it.text, chunk_len=piece_len, min_chunk_len=3):
+            if len(text) > 2 * cut_len:
+                texts += _split_between_words(text, cut_len)
+            else:
+                texts.append(text)
         if len(texts) < 2:
             return [it]
         size = sum(len(t) for t in texts)

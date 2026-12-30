@@ -84,6 +84,30 @@ def test_long_text_is_rendered_in_short_pieces_in_one_voice(engine, cloned):
                    for _, _, tokens, said in pieces[1:])
 
 
+@pytest.mark.parametrize("text", [
+    "and then the keeper went on up the stairs with the lamp " * 25,
+    "\u4ed6\u6162\u6162\u8d70\u4e0a\u697c\u68af\u70b9\u4eae\u4e86\u706f" * 25,
+    "He laughed " + "and went on up the stairs [laughter] " * 30,
+], ids=["words", "no-spaces", "reaction-tags"])
+def test_text_without_punctuation_is_split_too(engine, text):
+    engine.generate(text.strip(), ref_audio=engine.ref)
+    pieces = engine.fake.rendered
+    assert len(pieces) > 1
+    assert max(seconds for _, seconds, _, _ in pieces) <= engine_module._LONG_SPEECH_S
+    assert "".join(t for t, *_ in pieces).replace(" ", "") == text.replace(" ", "")
+    for piece, *_ in pieces:
+        assert piece.count("[") == piece.count("]")
+        if " " in text.strip():
+            assert set(piece.split()) <= set(text.split())  # no word is cut
+
+
+def test_a_wrong_reference_transcript_does_not_chop_up_a_sentence(engine):
+    # One letter for six seconds of reference: every estimate is far too long.
+    sentence = "The keeper climbed the stairs and lit the lamp before the storm arrived."
+    engine.generate(sentence, ref_audio=engine.ref, ref_text="x")
+    assert [t for t, *_ in engine.fake.rendered] == [sentence]
+
+
 def test_short_text_is_still_one_call(engine):
     engine.generate(SENTENCE.strip(), ref_audio=engine.ref)
     assert [t for t, *_ in engine.fake.rendered] == [SENTENCE.strip()]
