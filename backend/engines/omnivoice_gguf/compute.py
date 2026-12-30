@@ -175,7 +175,9 @@ def _binary_identity() -> tuple:
     path = _runtime._binary_path()
     files = (path, path.parent / "checksums.sha256", path.parent / "ggml-vulkan.dll",
              path.parent / "libggml-vulkan.so")
-    return (str(path), *(_runtime._file_identity(p) for p in files))
+    # A start that failed after the check overrides it, although no file changed.
+    failed = str(path) in _runtime._CPU_INCOMPATIBLE or _runtime._libraries_missing(path)
+    return (str(path), failed, *(_runtime._file_identity(p) for p in files))
 
 
 _RUNTIME_CACHE: dict[tuple, dict] = {}

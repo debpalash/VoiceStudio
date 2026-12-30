@@ -329,11 +329,36 @@ _LOADER_FAILURE_RE = re.compile(
 )
 _DLL_NOT_FOUND_EXITS = frozenset({0xC0000135, 0xC0000135 - (1 << 32)})
 
-#: Binaries whose libraries the OS could not find, keyed by path, valued by the
-#: identity their folder had then: adding the missing file checks them afresh.
-_LIBRARIES_MISSING: dict[str, tuple[int, int]] = {}
+#: Binaries whose libraries the OS could not find: what their folder held then,
+#: and when. A changed folder is checked afresh, and so is an unchanged one after
+#: a while, because the missing library can also be the system's.
+_LIBRARIES_MISSING: dict[str, tuple[tuple, float]] = {}
+_LIBRARIES_RECHECK_S = 60.0
 
 _LIBRARIES_MISSING_DETAIL = "it could not load the libraries that ship with it"
+
+
+def _folder_identity(folder: Path) -> tuple:
+    """Name, size and time of each file, so a rebuild over the same names counts."""
+    try:
+        with os.scandir(folder) as entries:
+            files = [entry for entry in entries if entry.is_file()]
+        return tuple(sorted((f.name, *(_file_identity(Path(f.path)) or ())) for f in files))
+    except OSError:
+        return ()
+
+
+def _libraries_missing(bin_path: Path) -> bool:
+    """Whether this runtime recently failed to load its libraries, and nothing changed since."""
+    failure = _LIBRARIES_MISSING.get(str(bin_path))
+    if failure is None:
+        return False
+    identity, failed_at = failure
+    if (time.monotonic() - failed_at < _LIBRARIES_RECHECK_S
+            and _folder_identity(bin_path.parent) == identity):
+        return True
+    _LIBRARIES_MISSING.pop(str(bin_path), None)
+    return False
 
 
 def _raise_if_libraries_missing(bin_path: Path, returncode, stderr) -> None:
@@ -346,11 +371,12 @@ def _raise_if_libraries_missing(bin_path: Path, returncode, stderr) -> None:
     text = stderr.decode("utf-8", "replace") if isinstance(stderr, bytes) else stderr or ""
     if returncode not in _DLL_NOT_FOUND_EXITS and not _LOADER_FAILURE_RE.search(text):
         return
-    identity = _file_identity(bin_path.parent)
-    if identity is not None:
-        _LIBRARIES_MISSING[str(bin_path)] = identity
-    # The loader's own text names folders on this computer; keep it in the log.
-    logger.error("OmniVoice GGUF runtime did not start: %s", _mask_token(text.strip()[:600]))
+    _LIBRARIES_MISSING[str(bin_path)] = (_folder_identity(bin_path.parent), time.monotonic())
+    # The loader's own text names folders: it goes to the log, without the home folder.
+    from core.scrub import scrub_text
+
+    logger.error("OmniVoice GGUF runtime did not start: %s",
+                 _mask_token(scrub_text(text.strip()))[:600])
     from services.binary_preflight import InvalidBinaryError
 
     raise InvalidBinaryError(bin_path, _LIBRARIES_MISSING_DETAIL, _binary_repair_hint())
@@ -1041,14 +1067,11 @@ def _make_backend_class():
                     if _file_identity(bin_path) == known_bad:
                         return False, _cpu_incompatible_reason(bin_path)
                     _CPU_INCOMPATIBLE.pop(str(bin_path), None)  # replaced: re-check
-                unloadable = _LIBRARIES_MISSING.get(str(bin_path))
-                if unloadable is not None:
-                    if _file_identity(bin_path.parent) == unloadable:
-                        return False, (
-                            f"GGUF binary {bin_path.name} did not start: "
-                            f"{_LIBRARIES_MISSING_DETAIL}; {_binary_repair_hint()}."
-                        )
-                    _LIBRARIES_MISSING.pop(str(bin_path), None)  # changed: re-check
+                if _libraries_missing(bin_path):
+                    return False, (
+                        f"GGUF binary {bin_path.name} did not start: "
+                        f"{_LIBRARIES_MISSING_DETAIL}; {_binary_repair_hint()}."
+                    )
                 # Manifest-based SHA-256 verification (T-04-01).
                 try:
                     manifest = _load_checksum_manifest()
@@ -1257,6 +1280,9 @@ def _make_backend_class():
                 FileNotFoundError — binary missing.
                 subprocess.TimeoutExpired — binary hung past ``timeout``.
             """
+            # This check starts the binary itself, so an earlier failed start
+            # must not answer for it.
+            _LIBRARIES_MISSING.pop(str(_binary_path()), None)
             ok, reason = cls._binary_status()
             if not ok:
                 raise RuntimeError(f"GGUF engine unavailable: {reason}")
