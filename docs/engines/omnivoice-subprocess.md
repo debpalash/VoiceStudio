@@ -72,3 +72,4 @@ remain valid and accepted.
 |---|---|---|
 | `OMNIVOICE_SIDECAR_RECV_TIMEOUT_S` | `300` | Seconds to wait for a synth frame before hard-killing the sidecar (floored at 30s). |
 | `OMNIVOICE_SIDECAR_IDLE_TIMEOUT_S` | `300` | Idle seconds before the sidecar is reaped to free its VRAM (shared with all subprocess engines). |
+| `OMNIVOICE_MPS_RESTART_FRACTION` | `0.33` | Apple Silicon only. Share of Metal's recommended memory that may be held outside tensors before the next passage starts in a fresh process: torch before 2.13 cannot release its per-shape graphs. `0` turns this off. |
