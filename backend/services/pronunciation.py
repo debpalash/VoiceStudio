@@ -8,18 +8,18 @@ before chunking, so the engine never sees the hard-to-say original.
 This module is the engine-agnostic, pure core:
 
   * ``apply_lexicon(text, lexicon)`` — whole-word, case-insensitive replacement
-    of every key with its respelling. Word-boundary aware (``\\b``), so a key
-    ``cat`` never touches ``category``; surrounding punctuation/whitespace is
-    preserved (``"smith,"`` → ``"Smith,"``). Longest key first, so a key
-    ``Dr. Smith`` wins over ``Dr`` on overlapping input.
+    of every key with its respelling. Word-boundary aware, so a key ``cat``
+    never touches ``category`` and ``मत`` never touches ``कीमत``; surrounding
+    punctuation/whitespace is preserved (``"smith,"`` → ``"Smith,"``). Longest
+    key first, so a key ``Dr. Smith`` wins over ``Dr`` on overlapping input.
   * ``normalize_lexicon(lexicon)`` — drop empty/whitespace keys, coerce values.
   * ``lexicon_signature(lexicon)`` — cache identity, order-aware where order
     changes the output.
   * ``load_lexicon(path)`` / ``save_lexicon(path, lexicon)`` — JSON round-trip.
 
 ReDoS safety: the matcher is a single anchored-alternation regex built from
-``re.escape``'d keys joined by ``|`` and wrapped in word boundaries
-(``\\b(?:k1|k2|…)\\b``). No nested/overlapping quantifiers, no user-controlled
+``re.escape``'d keys joined by ``|`` and wrapped in word-edge checks (see
+``_word_edges``). No nested/overlapping quantifiers, no user-controlled
 quantifier — the keys are literals, so there is no catastrophic backtracking
 (CodeQL py/polynomial-redos clean). Matching is done in one ``re.sub`` pass with
 a callback, so a respelling containing another key is not re-scanned within
@@ -38,6 +38,8 @@ import threading
 import unicodedata
 from collections import OrderedDict
 from dataclasses import dataclass
+from functools import lru_cache
+from itertools import groupby
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -146,7 +148,8 @@ _CONTEXT_QUOTES = frozenset("\"'“”‘’()«»")
 # class (``\w`` = ``[A-Za-z0-9_]`` plus Unicode letters under ``re.UNICODE``,
 # the default for ``str`` patterns). A key only gets ``\b`` boundaries on a side
 # that actually abuts a word char, so a key like ``Dr.`` (ends in a non-word
-# char) still matches when followed by a space.
+# char) still matches when followed by a space. ``_word_edges`` adds the
+# combining marks that ``\w`` leaves out.
 #
 # Scripts written without spaces between words (kanji, kana, Thai, Lao, Myanmar,
 # Khmer; the same set dub_qc scores per character) are the exception: a key for
@@ -156,17 +159,13 @@ _CONTEXT_QUOTES = frozenset("\"'“”‘’()«»")
 _NO_SPACE_CHAR = re.compile(f"[{_NO_SPACE_SCRIPT}]")
 
 
-def _needs_boundary(ch: str) -> bool:
-    return (ch.isalnum() or ch == "_") and not _NO_SPACE_CHAR.match(ch)
-
-
 def _is_context_wrapper(ch: str) -> bool:
     return ch.isspace() or ch in _CONTEXT_QUOTES
 
 
 def _in_word(ch: str) -> bool:
-    """``_needs_boundary`` for the neighbor checks, counting a combining mark
-    (a Devanagari vowel sign, a decomposed accent) as part of its word.
+    """Whether ``ch`` belongs to a word, for the neighbor checks, counting a
+    combining mark (a Devanagari vowel sign, a decomposed accent) as part of it.
 
     Python's ``\\w`` excludes marks, so without this ``की`` would end inside
     ``कीमत`` and ``मत`` would start inside it.
@@ -196,26 +195,90 @@ def normalize_lexicon(lexicon: Optional[dict]) -> dict[str, str]:
     return out
 
 
-def _boundary_prefix(key: str) -> str:
-    """``\\b`` only if the key starts with a word char (else the boundary would
-    never match — e.g. a key opening with punctuation), and not one of a script
-    written without spaces."""
-    return r"\b" if _needs_boundary(key[:1]) else ""
+def _is_word_mark(cp: int) -> bool:
+    """Whether a combining mark is a letter-like part of its word.
+
+    A Devanagari vowel sign or a decomposed accent makes another word. Vowel
+    points of Arabic, Hebrew and Syriac are optional spelling of the same one,
+    emoji selectors and keycaps are not letters, and scripts written without
+    spaces have no word edges to protect.
+    """
+    ch = chr(cp)
+    return (
+        unicodedata.category(ch).startswith("M")
+        and not _NO_SPACE_CHAR.match(ch)
+        and not unicodedata.name(ch, "").startswith(
+            ("ARABIC", "HEBREW", "SYRIAC", "VARIATION SELECTOR", "COMBINING ENCLOSING"))
+    )
 
 
-def _boundary_suffix(key: str) -> str:
-    """``\\b`` only if the key ends with a word char of a spaced script."""
-    return r"\b" if _needs_boundary(key[-1:]) else ""
+@lru_cache(maxsize=1)
+def _word_marks() -> str:
+    """Every ``_is_word_mark`` character, as ranges for a character class."""
+    ranges: list[str] = []
+    # Marks end below U+1F000, apart from the variation selectors of plane 14.
+    for is_mark, group in groupby(range(0x300, 0x1F000), _is_word_mark):
+        if is_mark:
+            cps = list(group)
+            ranges.append(f"{chr(cps[0])}-{chr(cps[-1])}")
+    return "".join(ranges)
+
+
+@lru_cache(maxsize=1)
+def _word_edges() -> tuple[str, str]:
+    """Regexes for the start and the end of a whole-word match.
+
+    ``\\b`` is not enough: ``\\w`` leaves out combining marks, so it sees a word
+    edge in the middle of ``कीमत``, where a key ``मत`` or ``की`` must not match.
+    An edge in a script written without spaces, or a key that starts or ends
+    with punctuation, needs no boundary.
+    """
+    word = r"\w" + _word_marks()
+    # Case folding is off: these are plain character tests, and folding every
+    # range would slow down each compile. The Greek iota subscript is the one
+    # mark that IGNORECASE equates with a letter, so a key ``ι`` can land on it.
+    start = rf"(?-i:(?!\u0345)(?=[\W{_NO_SPACE_SCRIPT}])|(?<![{word}]))"
+    end = rf"(?-i:(?<=[{_NO_SPACE_SCRIPT}])|(?<![{word}])|(?![{word}]))"
+    return start, end
+
+
+def _whole_word(alternatives: str) -> str:
+    """``alternatives`` matched as whole words, judged by the matched text's own
+    first and last characters (see ``_word_edges``)."""
+    start, end = _word_edges()
+    return f"{start}(?:{alternatives}){end}"
+
+
+@lru_cache(maxsize=8)
+def _cut_word_pattern(keys: tuple[str, ...]) -> re.Pattern:
+    alts = "|".join(re.escape(k) for k in keys)
+    mark = f"[{_word_marks()}]"
+    return re.compile(
+        rf"(?-i:(?<={mark})|(?=\u0345))(?:{alts})|(?:{alts})(?-i:(?={mark})|(?<={mark})(?=\w)|(?<=\u0345))",
+        re.IGNORECASE,
+    )
+
+
+def lexicon_cut_word(text: Optional[str], lexicon: Optional[dict]) -> bool:
+    """True when ``lexicon`` may once have respelled part of a word in ``text``.
+
+    Until ``_word_edges`` counted combining marks, a key next to one matched
+    inside a longer word. Cache keys use this to drop only that audio.
+    """
+    if not text or not lexicon or text.isascii():
+        return False
+    keys = tuple(normalize_lexicon(lexicon))
+    return bool(keys) and _cut_word_pattern(keys).search(text) is not None
 
 
 def _compile(lexicon: dict[str, str]) -> tuple[Optional[re.Pattern], dict[str, str]]:
     """Build the single alternation regex + matched-group→respelling lookup.
 
     Keys are sorted longest-first so an overlapping longer key (``Dr. Smith``)
-    is tried before a shorter one (``Dr``). Each alternative carries its own
-    word-boundary guards based on its own edge characters, which keeps a
-    punctuation-edged key (``Dr.``) matchable while still protecting a
-    letter-edged key (``cat``) from partial hits inside ``category``.
+    is tried before a shorter one (``Dr``). The word-boundary guards look at the
+    edge characters of the text that matched, which keeps a punctuation-edged
+    key (``Dr.``) matchable while still protecting a letter-edged key (``cat``)
+    from partial hits inside ``category``.
     """
     # Equal-length case variants retain the existing last-entry precedence.
     keys = sorted(reversed(lexicon), key=len, reverse=True)
@@ -225,10 +288,9 @@ def _compile(lexicon: dict[str, str]) -> tuple[Optional[re.Pattern], dict[str, s
     # e.g. 'i' matches dotless 'ı', while Straße/STRASSE do not regex-match.
     # Bind each literal to its replacement rather than folding matched text.
     lookup = {f"term_{i}": lexicon[k] for i, k in enumerate(keys)}
-    alts = [f"(?P<term_{i}>{_boundary_prefix(k)}{re.escape(k)}{_boundary_suffix(k)})"
-            for i, k in enumerate(keys)]
+    alts = [f"(?P<term_{i}>{re.escape(k)})" for i, k in enumerate(keys)]
     # No nested quantifiers — pure literal alternation.
-    pattern = re.compile("(?:" + "|".join(alts) + ")", re.IGNORECASE)
+    pattern = re.compile(_whole_word("|".join(alts)), re.IGNORECASE)
     return pattern, lookup
 
 
@@ -813,7 +875,7 @@ def _group_rules_by_equivalence(rules: list[ContextualRule]) -> list[tuple[list[
 
 
 def _compile_contextual_buckets(
-    rules: list[ContextualRule],
+    rules: list[ContextualRule], *, whole_word: bool = True,
 ) -> tuple[Optional[re.Pattern[str]], dict[str, tuple[int, list[ContextualRule]]]]:
     buckets = _group_rules_by_equivalence(rules)
     if not buckets:
@@ -824,12 +886,12 @@ def _compile_contextual_buckets(
         gname = f"term_{idx}"
         lookup[gname] = (len(terms[0]), bucket_rules)
         if len(terms) == 1:
-            t = terms[0]
-            alts.append(f"(?P<{gname}>{_boundary_prefix(t)}{re.escape(t)}{_boundary_suffix(t)})")
+            alts.append(f"(?P<{gname}>{re.escape(terms[0])})")
         else:
-            inner = "|".join(f"{_boundary_prefix(t)}{re.escape(t)}{_boundary_suffix(t)}" for t in reversed(terms))
+            inner = "|".join(re.escape(t) for t in reversed(terms))
             alts.append(f"(?P<{gname}>(?:{inner}))")
-    pattern = re.compile("(?:" + "|".join(alts) + ")", re.IGNORECASE)
+    joined = "|".join(alts)
+    pattern = re.compile(_whole_word(joined) if whole_word else f"(?:{joined})", re.IGNORECASE)
     return pattern, lookup
 
 
@@ -847,12 +909,16 @@ def _contextual_matcher(rules: list[ContextualRule]):
     # One pattern per term length, built on first need: retrying shorter terms
     # after a failed context costs at most one small pattern per length, so
     # memory stays bounded by the dictionary size (not lengths x dictionary).
+    # Every term of one length ends at the same place, so these leave out the
+    # word-edge checks: the full pattern checked the start, ``ends_word`` the end.
+    ends_word = re.compile(_word_edges()[1]).match
     by_len: dict[int, tuple[Optional[re.Pattern[str]], dict[str, tuple[int, list[ContextualRule]]]]] = {}
 
     def _for_len(length: int):
         cached = by_len.get(length)
         if cached is None:
-            cached = by_len[length] = _compile_contextual_buckets(rules_by_len[length])
+            cached = by_len[length] = _compile_contextual_buckets(
+                rules_by_len[length], whole_word=False)
         return cached
 
     def _try(m: Optional[re.Match[str]], lookup, text: str) -> Optional[tuple[int, str]]:
@@ -883,7 +949,10 @@ def _contextual_matcher(rules: list[ContextualRule]):
             pat, lookup = _for_len(length)
             if pat is None:
                 continue
-            hit = _try(pat.match(text, start), lookup, text)
+            shorter = pat.match(text, start)
+            if shorter is None or ends_word(text, shorter.end()) is None:
+                continue
+            hit = _try(shorter, lookup, text)
             if hit is not None:
                 return hit
         return None
@@ -1080,10 +1149,7 @@ def entries_for_language(
 
 def _inert_entry_matches_segments(entry, term: str, segments: list[str]) -> bool:
     """True when ``term`` (and any stored context) matches a non-override segment."""
-    pat = re.compile(
-        f"{_boundary_prefix(term)}{re.escape(term)}{_boundary_suffix(term)}",
-        re.IGNORECASE,
-    )
+    pat = re.compile(_whole_word(re.escape(term)), re.IGNORECASE)
     pre = _row_context(entry, "preceded_by")
     fol = _row_context(entry, "followed_by")
     rule = _make_contextual_rule(term, "", preceded_by=pre, followed_by=fol) if (pre or fol) else None
