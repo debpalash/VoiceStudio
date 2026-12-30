@@ -255,6 +255,9 @@ esac
 # Compute SHA-256 for the binary and every library copied above, and write
 # them to bin/checksums.sha256.
 cd "$BIN_DIR"
+# `cp` keeps the mode of the placeholder it overwrites, and the Linux one in the
+# repository is not executable.
+chmod 755 "$OUT_NAME" "$SERVER_NAME"
 sha256_of() {
     if command -v sha256sum >/dev/null 2>&1; then
         sha256sum "$1" | awk '{print $1}'

@@ -392,7 +392,7 @@ if (omnivoiceTtsPlatform) {
 }
 if (artifactRequested && process.platform === 'darwin') {
   assert.deepEqual(
-    appLoadPathProblems(resolve(artifactResources, '../..')),
+    appLoadPathProblems(resolve(artifactResources, '../..')).map(redactHome),
     [],
     'Programs in the Mac app look for libraries only inside the app',
   );

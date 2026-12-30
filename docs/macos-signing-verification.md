@@ -20,14 +20,18 @@ publication it runs:
 codesign --verify --deep --strict "VoiceStudio.app"
 spctl --assess --type execute --verbose=2 "VoiceStudio.app"
 xcrun stapler validate "VoiceStudio.app"
-syspolicy_check distribution "VoiceStudio.app"   # macOS 14 or newer
 ```
 
-Only the last one reports a library path left over from the build machine, which
-can make Finder refuse an app the other three accept (#5122).
-`packaging-contract.mjs` checks for such paths in every packaged Mac app.
+None of these reports a library path left over from the build machine, which can
+make Finder refuse an app they all accept (#5122). `packaging-contract.mjs`
+looks for such paths in every packaged Mac app. To check a published app by hand
+on macOS 14 or newer:
 
-These publication checks still run for a configured macOS signing identity when
+```bash
+syspolicy_check distribution "VoiceStudio.app"
+```
+
+The publication checks still run for a configured macOS signing identity when
 `allow_unsigned=true` permits unsigned Windows installers. Only a macOS build
 without a configured Developer ID can use that explicit unsigned exception;
 artifact-only rehearsals retain their existing signature/report checks.

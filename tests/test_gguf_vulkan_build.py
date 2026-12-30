@@ -1,4 +1,5 @@
 """Execute optional Vulkan build paths with hermetic compiler stand-ins."""
+import os
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,10 @@ if [[ "$*" == *rev-parse* ]]; then printf '%s\\n' "${FAKE_SPIRV_COMMIT:-@COMMIT@
 @pytest.mark.parametrize("mode", ["absent", "configure-fails", "build-fails", "success"])
 def test_vulkan_build_and_cpu_fallback(tmp_path, platform, mode):
     stage_build_script(tmp_path)
+    placeholder = tmp_path / "bin" / f"omnivoice-tts-{platform}"
+    placeholder.parent.mkdir()
+    placeholder.write_bytes(b"")
+    placeholder.chmod(0o644)
     tools = {
         "git": GIT_STUB,
         "c++": "exit 0",
@@ -82,6 +87,10 @@ bash scripts/build-omnivoice-tts.sh --platform "$PLATFORM" --commit-sha aaaaaaaa
             # LunarG SDK lacks: it is installed and put on CMAKE_PREFIX_PATH.
             assert "--install" in log
             assert "PREFIX_PATH=" in log and "spirv-headers-prefix" in log
+        if platform.startswith("linux") and os.name != "nt":
+            # The repository's placeholder is not executable, and `cp` keeps its mode.
+            for name in (f"omnivoice-tts-{platform}", f"tts-server-{platform}"):
+                assert os.access(tmp_path / "bin" / name, os.X_OK), name
         suffix = ".dll" if platform.startswith("windows") else ".so"
         assert any((tmp_path / "bin").glob("*ggml-vulkan" + suffix))
     else:
