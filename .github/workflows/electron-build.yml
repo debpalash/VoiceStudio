@@ -1,177 +1,96 @@
 name: Electron packaging rehearsal
-
-# Explicitly artifact-only: no tag, schedule, release, or publishing permission.
+# Throwaway branch, never merged: installs a real build, runs first setup and makes speech.
 on:
   workflow_dispatch:
-
+    inputs:
+      version: { type: string, required: true }
+      draft_run: { type: string, default: '' }
+      art: { type: string, default: 'electron-release' }
+      hosts: { type: string, default: '[]' }
+      nets: { type: string, default: '["cut"]' }
 permissions:
   contents: read
-
-concurrency:
-  group: electron-rehearsal-${{ github.ref }}
-  cancel-in-progress: true
-
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  VERSION: ${{ inputs.version }}
+  DRAFT_RUN: ${{ inputs.draft_run }}
 jobs:
-  omnivoice-tts:
-    # The OmniVoice GGUF runtime each installer ships under resources/bin (#2780).
-    uses: ./.github/workflows/build-omnivoice-tts.yml
-    with:
-      desktop: true
-
-  package:
-    needs: omnivoice-tts
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
-    continue-on-error: ${{ matrix.experimental == true }}
+  first-sound:
+    strategy:
+      fail-fast: false
+      matrix:
+        net: ${{ fromJSON(inputs.nets) }}
+        host: ${{ fromJSON(inputs.hosts) }}
+    runs-on: ${{ matrix.host.os }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - shell: bash
+        name: Test tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools" && cp electron/tests/cutting-proxy.mjs "$RUNNER_TEMP/tools/"
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/tools" playwright@1.65.1 2>&1 | tail -2
+          mkdir -p electron/node_modules && cp -R "$RUNNER_TEMP/tools/node_modules/." electron/node_modules/
+      - shell: bash
+        name: Install the real build
+        run: |
+          D="$RUNNER_TEMP/rel"; mkdir -p "$D"; N="VoiceStudio-$VERSION-${{ matrix.host.file }}"
+          if [ -n "$DRAFT_RUN" ]; then gh run download "$DRAFT_RUN" -R "$GITHUB_REPOSITORY" -n "${{ inputs.art }}-${{ matrix.host.art }}" -D "$D"; else gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p "$N" -D "$D"; fi
+          F=$(find "$D" -name "$N" | head -1); test -f "$F"; ls -l "$F"
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -Command "\$p=Start-Process '$(cygpath -w "$F")' -ArgumentList '/S','/D=C:\VoiceStudio' -PassThru; if(-not \$p.WaitForExit(300000)){exit 9}; exit \$p.ExitCode"; E='C:\VoiceStudio\VoiceStudio.exe'
+          elif [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq; sudo apt-get install -y -qq "$F" xvfb >/dev/null; E=$(find /opt -name voicestudio-desktop -type f | head -1)
+          else M="$RUNNER_TEMP/mnt"; hdiutil attach "$F" -nobrowse -readonly -mountpoint "$M" >/dev/null; cp -R "$M/VoiceStudio.app" "$RUNNER_TEMP/"; hdiutil detach "$M" >/dev/null; E="$RUNNER_TEMP/VoiceStudio.app/Contents/MacOS/VoiceStudio"; [ "${{ inputs.art }}" = electron-release ] || codesign --force --deep -s - "$RUNNER_TEMP/VoiceStudio.app"; codesign --verify --deep --strict "$RUNNER_TEMP/VoiceStudio.app" && echo "PROOF codesign valid"; spctl -a -vv "$RUNNER_TEMP/VoiceStudio.app" 2>&1 | sed 's/^/PROOF /' || true; fi
+          test -e "$E"; echo "VOICESTUDIO_PACKAGED_EXE=$E" >> "$GITHUB_ENV"; echo "PROOF installed $E"
+      - if: runner.os == 'macOS' && matrix.net == 'normal'
+        shell: bash
+        name: Apple distribution check and GGUF engine start
+        run: |
+          A="$RUNNER_TEMP/VoiceStudio.app"; R=0
+          sw_vers | sed 's/^/PROOF /'
+          syspolicy_check distribution "$A" > sys.txt 2>&1 || R=$?; sed 's/^/PROOF /' sys.txt | head -60; echo "PROOF syspolicy exit $R"
+          xcrun stapler validate "$A" 2>&1 | tail -1 | sed 's/^/PROOF /' || true
+          N=0
+          while read -r B; do case "$B" in *.dylib|*.sha256|*.json|*.txt) continue;; esac; N=$((N+1)); G=0; env -i "$B" --help > g.txt 2>&1 || G=$?; echo "PROOF $(basename "$B") exit $G: $(head -1 g.txt)"; ! grep -q "Library not loaded" g.txt || R=1; done < <(find "$A/Contents/Resources/bin" -type f -perm -u+x -name 'omnivoice-*')
+          echo "PROOF engine programs $N"; [ "$N" -ge 1 ] && exit $R
+      - shell: bash
+        name: First setup and first sound
+        env:
+          VOICESTUDIO_RUNTIME_TIMEOUT_MS: '3600000'
+          VOICESTUDIO_KEEP_TEST_PROFILE: '1'
+          VOICESTUDIO_TEST_PROFILE: ''
+          OMNIVOICE_RAM_PREFLIGHT: '0'
+        run: |
+          mkdir -p "$RUNNER_TEMP/s" "$GITHUB_WORKSPACE/shots"; export VOICESTUDIO_SMOKE_SHOTS="$PWD/shots"; [ "$RUNNER_OS" = Windows ] && export VOICESTUDIO_SMOKE_SHOTS="$(cygpath -w "$PWD/shots")"; export TMPDIR="$RUNNER_TEMP/s" TMP="$RUNNER_TEMP/s" TEMP="$RUNNER_TEMP/s"
+          if [ "${{ matrix.net }}" = cut ]; then CUT_BYTES=20000000 node "$RUNNER_TEMP/tools/cutting-proxy.mjs" > proxy.log 2>&1 & sleep 2; [ "${{ matrix.net }}" = cut ] && export HTTPS_PROXY=http://127.0.0.1:8899 HTTP_PROXY=http://127.0.0.1:8899 NO_PROXY=127.0.0.1,localhost; fi
+          df -h . | tail -1; S=$SECONDS; R=0
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a node electron/tests/packaged-smoke.mjs --first-sound > out.txt 2>&1 || R=$?; else node electron/tests/packaged-smoke.mjs --first-sound > out.txt 2>&1 || R=$?; fi
+          tail -40 out.txt | cut -c1-1500; echo "PROOF exit $R after $((SECONDS-S))s"; [ -f proxy.log ] && tail -1 proxy.log
+          find "$RUNNER_TEMP/s" -name setup.log | head -1 | while read -r f; do echo "== setup.log"; grep -iE "resumable|fetch|retry|failed|Python|error" "$f" | cut -c1-260 | tail -60; done
+          df -h . | tail -1; exit $R
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shots-${{ matrix.host.art }}-${{ matrix.net }}
+          path: |
+            shots
+            out.txt
+            proxy.log
+  update:
+    if: inputs.draft_run != '' && inputs.art == 'electron-release' && inputs.hosts == '[]'
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Same Jammy runner as electron-release.yml, so a rehearsal proves the release build.
-          - runner: ubuntu-22.04
-            platform: linux
-            arch: x64
-            target: x86_64-unknown-linux-gnu
-            flags: --linux --x64
-            gguf_platform: linux-x86_64
-            local_runtime: true
-          - runner: windows-2022
-            platform: win32
-            arch: x64
-            target: x86_64-pc-windows-msvc
-            flags: --win --x64
-            gguf_platform: windows-x86_64
-            local_runtime: true
-          - runner: windows-11-arm
-            platform: win32
-            arch: arm64
-            target: aarch64-pc-windows-msvc
-            flags: --win --arm64
-            # Windows on ARM runs the emulated x64 Python runtime, which
-            # spawns the x64 GGUF runtime.
-            gguf_platform: windows-x86_64
-            local_runtime: true
-            # New target: report failures without hiding the other legs.
-            experimental: true
-          - runner: macos-15
-            platform: darwin
-            arch: arm64
-            target: aarch64-apple-darwin
-            flags: --mac --arm64
-            gguf_platform: darwin-arm64
-            local_runtime: true
-          - runner: macos-15-intel
-            platform: darwin
-            arch: x64
-            target: x86_64-apple-darwin
-            flags: --mac --x64
-            # No GGUF runtime: Intel Macs cannot run the local backend.
-            gguf_platform: ''
-            # PyTorch no longer ships the required macOS Intel wheels.
-            local_runtime: false
-    defaults:
-      run:
-        shell: bash
-    env:
-      VOICESTUDIO_RUST_TARGET: ${{ matrix.target }}
-      # packaging-contract.mjs requires this runtime in the installer.
-      VOICESTUDIO_OMNIVOICE_TTS_PLATFORM: ${{ matrix.gguf_platform }}
-      # Rehearsal artifacts carry the stable feed; there is no preview release.
-      VOICESTUDIO_UPDATE_CHANNEL: electron-stable-${{ matrix.platform }}-${{ matrix.arch }}
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          - { runner: windows-2022, arch: x64, mode: currentuser, old: 0.6.4-beta.5, busy: app }
+          - { runner: windows-2022, arch: x64, mode: allusers, old: 0.6.3, busy: none }
+          - { runner: windows-11-arm, arch: arm64, mode: currentuser, old: 0.6.4-beta.5, busy: none }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: '1.4.2'
-      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
-        with:
-          targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: native/desktop-bridge -> target
-          key: electron-${{ matrix.target }}
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: '0.12.13'
-          enable-cache: false
-      - name: Linux native dependencies
-        if: runner.os == 'Linux'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          helper=.github/scripts/apt-retry.sh
-          # An older release tag predates the helper; take it from this workflow's commit.
-          if [ ! -f "$helper" ]; then
-            helper="$RUNNER_TEMP/apt-retry.sh"
-            gh api -H "Accept: application/vnd.github.raw" \
-              "repos/$GITHUB_REPOSITORY/contents/.github/scripts/apt-retry.sh?ref=$GITHUB_SHA" > "$helper"
-          fi
-          bash "$helper" install libasound2-dev libxdo-dev libxtst-dev libx11-dev libxkbcommon-dev libwayland-dev libssl-dev pkg-config xvfb zsync
-      - name: Bundle pinned uv for the host architecture
-        run: node electron/scripts/stage-bundled-uv.mjs
-      - name: Stage the OmniVoice GGUF runtime
-        if: matrix.gguf_platform != ''
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: omnivoice-tts-${{ matrix.gguf_platform }}
-          path: electron/build/omnivoice-tts
-      - name: Install locked dependencies
-        run: bun install --frozen-lockfile
-      - name: Validate and build Electron
-        run: bun run check:electron
-      - name: Package without publishing
-        working-directory: electron
-        env:
-          SUPERMETRY_APP_ID: ${{ secrets.SUPERMETRY_APP_ID }}
-          SUPERMETRY_INGEST_KEY: ${{ secrets.SUPERMETRY_INGEST_KEY }}
-          SUPERMETRY_APP_HOST: ${{ vars.SUPERMETRY_APP_HOST || secrets.SUPERMETRY_APP_HOST }}
-        run: |
-          bun x electron-builder --config electron-builder.config.mjs ${{ matrix.flags }} --publish never
-          if [ "$RUNNER_OS" = Linux ]; then
-            node scripts/embed-appimage-update.mjs
-          fi
-          node tests/packaging-contract.mjs --artifact
-          node tests/update-package-contract.mjs --platform ${{ matrix.platform }} --arch ${{ matrix.arch }}
-          node ../scripts/create_store_artifact_manifest.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
-      - name: Packaged startup smoke test
-        working-directory: electron
-        run: |
-          if [ "$RUNNER_OS" = Linux ]; then
-            for image in release/VoiceStudio-*-linux-x64.AppImage; do
-              VOICESTUDIO_PACKAGED_EXE="electron/$image" xvfb-run -a node tests/packaged-smoke.mjs --setup
-            done
-          else
-            node tests/packaged-smoke.mjs --setup
-          fi
-      # The packaged smoke test runs the unpacked app; this installs the real
-      # installer (#4700: the Windows on ARM one finished without the app).
-      - name: Install the Windows installer and find the app
-        if: matrix.platform == 'win32'
-        shell: pwsh
-        run: ./electron/tests/windows-installer-smoke.ps1
-      - name: Install and start a fresh packaged runtime
-        if: matrix.local_runtime
-        working-directory: electron
-        timeout-minutes: 25
-        env:
-          VOICESTUDIO_RUNTIME_TIMEOUT_MS: '1200000'
-        run: |
-          if [ "$RUNNER_OS" = Linux ]; then
-            xvfb-run -a node tests/packaged-smoke.mjs --install
-          else
-            node tests/packaged-smoke.mjs --install
-          fi
-      - name: Save installers and updater metadata for review
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: electron-rehearsal-${{ matrix.platform }}-${{ matrix.arch }}
-          retention-days: 14
-          if-no-files-found: error
-          path: |
-            electron/release/VoiceStudio-*
-            electron/release/electron-*.yml
-            electron/release/store-artifact-manifest-*.json
+        with: { persist-credentials: false }
+      - shell: pwsh
+        run: ./electron/tests/real-update-proof.ps1 -Arch ${{ matrix.arch }} -Mode ${{ matrix.mode }} -Old ${{ matrix.old }} -New rehearsal -Data all -Busy ${{ matrix.busy }}
