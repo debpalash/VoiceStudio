@@ -123,6 +123,17 @@ def test_text_around_an_acronym_is_kept(raw, language, clean):
     assert _p(raw, language) == clean
 
 
+def test_acronym_context_is_read_once_per_pass(monkeypatch):
+    from services import dictation_cleanup as dc
+
+    calls = []
+    real = dc._capitals_mark_acronyms
+    monkeypatch.setattr(dc, "_capitals_mark_acronyms",
+                        lambda *a: calls.append(a) or real(*a))
+    dc.clean_dictation_text("um " + "ERM OR or " * 50, "en")
+    assert len(calls) == 2  # once for hesitations, once for stutters
+
+
 def test_acronym_kept_without_a_language():
     # "uh" and "erm" are hesitations in every language, "UH" and "ERM" are not.
     assert _p("Our ERM policy covers the UH campus") == "Our ERM policy covers the UH campus."
