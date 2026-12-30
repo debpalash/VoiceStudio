@@ -73,6 +73,8 @@ _REF_AUDIO_MAX_DURATION_S = 15.0
 #: ends in noise (#5127).
 _LONG_SPEECH_S = 30.0
 _PIECE_S = 15.0
+#: Silence ``cross_fade_chunks`` puts between two pieces.
+_JOIN_S = 0.1
 #: Shortest piece a sentence is cut into. A wrong reference transcript can make
 #: any sentence look minutes long; cutting it word by word would sound worse.
 _MIN_WORD_CUT_CHARS = 60
@@ -648,13 +650,14 @@ class OmniVoiceMLXBackend(TTSBackend):
         if len(texts) < 2:
             return [it]
         size = sum(len(t) for t in texts)
+        speech = max(total - _JOIN_S * (len(texts) - 1), total / 2)
         pieces = []
         for text in texts:
             piece = copy.copy(it)
             piece.text = text
             if it.duration is not None:
                 # A requested total length is shared out by text length.
-                piece.duration = it.duration * len(text) / size
+                piece.duration = speech * len(text) / size
             pieces.append(piece)
         return pieces
 
@@ -673,6 +676,8 @@ class OmniVoiceMLXBackend(TTSBackend):
             voice = self._encode_clip(model, clips[0])
             for piece in pieces[1:]:
                 piece.tokens, piece.ref_text = voice, pieces[0].text
+                # That voice already has the requested speed.
+                piece.speed = 1.0
         for piece in pieces[1:]:
             clips += self._run_group(model, [piece])
         return cross_fade_chunks(clips, self._DEFAULT_SAMPLE_RATE)

@@ -114,9 +114,19 @@ def test_short_text_is_still_one_call(engine):
 
 
 def test_a_requested_length_is_shared_by_the_pieces(engine):
-    engine.generate((SENTENCE * 30).strip(), ref_audio=engine.ref, duration=60.0)
-    lengths = [seconds for _, seconds, _, _ in engine.fake.rendered]
-    assert len(lengths) > 1 and sum(lengths) == pytest.approx(60.0)
+    audio = engine.generate((SENTENCE * 30).strip(), ref_audio=engine.ref, duration=60.0)
+    assert len(engine.fake.rendered) > 1
+    assert audio.shape[1] / 24000 == pytest.approx(60.0, abs=0.01)  # joins included
+
+
+@pytest.mark.parametrize("speed", [0.7, 1.5])
+def test_speed_is_applied_once_when_the_first_piece_is_the_voice(engine, speed):
+    engine.fake.audio_tokenizer.encode = lambda wav: [
+        np.full((round(wav.shape[1] / 24000 * 25), 8), 7, dtype=np.int32)]
+    engine.generate((SENTENCE * 30).strip(), speed=speed)
+    pace = [len(text) / seconds for text, seconds, _, _ in engine.fake.rendered]
+    assert len(pace) > 1
+    assert pace == pytest.approx([pace[0]] * len(pace), rel=0.1)
 
 
 def test_a_batch_keeps_its_order_around_a_long_line(engine):
