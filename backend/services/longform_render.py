@@ -630,7 +630,7 @@ class SegmentCache:
         try:
             os.utime(path, None)
         except OSError:
-            pass
+            pass  # only the last-used time is lost; the audio itself is good
         return audio
 
     # A long passage without markup is one span, up to a whole chapter. Its
