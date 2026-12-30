@@ -114,6 +114,15 @@ def test_acronyms_are_not_hesitations_or_stutters(raw, clean):
     assert _p(raw, "en") == clean
 
 
+@pytest.mark.parametrize("raw,language,clean", [
+    ("Is he in the OR, or the ICU?", "en", "Is he in the OR, or the ICU?"),
+    ("Ask IT\nit works.", "en", "Ask IT\nit works."),
+    ("um ERM", "pt", "Um ERM."),  # "um" stays in Portuguese, so it is context
+])
+def test_text_around_an_acronym_is_kept(raw, language, clean):
+    assert _p(raw, language) == clean
+
+
 def test_acronym_kept_without_a_language():
     # "uh" and "erm" are hesitations in every language, "UH" and "ERM" are not.
     assert _p("Our ERM policy covers the UH campus") == "Our ERM policy covers the UH campus."
