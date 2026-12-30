@@ -437,7 +437,8 @@ def synthesize_chapter(
     SegmentCache`) is consulted per spoken span: a cached segment WAV is reused
     instead of synthesizing, and every freshly rendered span is stored the
     moment it finishes — so a one-sentence edit re-renders one segment and an
-    interrupted chapter resumes from its finished segments. Pauses are
+    interrupted chapter resumes from its finished segments. A span long enough
+    to be split also keeps each finished piece until the span is complete. Pauses are
     synthesized silence and never touch the cache.
 
     ``on_progress(done, total, audio_s=..., cached=...)`` (when given) is called
@@ -507,6 +508,10 @@ def synthesize_chapter(
             occ = occ_counts.get(occ_key, 0)
             occ_counts[occ_key] = occ + 1
             audio = trace_call("cache", segment_cache.load, span, nonce=occ) if segment_cache is not None else None
+            chunks_by_paragraph = [split_text_into_chunks(p) for p in paragraphs] if audio is None else []
+            pieces = [c for chunks in chunks_by_paragraph for c in chunks]
+            keep_pieces = segment_cache is not None and len(pieces) > 1
+
             def render_span(*, retake=False):
                 nonlocal progress_done
                 # Emotion is passed only when set, so a synth without emotion
@@ -516,11 +521,20 @@ def synthesize_chapter(
                 if retake:
                     direction["retake"] = True
                 paragraph_renders = []
-                for paragraph in paragraphs:
-                    chunks = split_text_into_chunks(paragraph)
+                index = -1
+                for chunks in chunks_by_paragraph or map(split_text_into_chunks, paragraphs):
                     rendered = []
                     for c in chunks:
+                        index += 1
                         _stop_if_abandoned()
+                        kept = (segment_cache.load_piece(span, c, index)
+                                if keep_pieces and not retake else None)
+                        if kept is not None:
+                            rendered.append(kept)
+                            _note_chunk_done()
+                            progress_done = min(span_end, progress_done + len(c))
+                            report(progress_done, 0.0, True)
+                            continue
                         out = trace_call("synthesis", synth, c, span.voice_id, span.speed,
                                          **direction)
                         # Every piece here already has its own seed, so another
@@ -532,6 +546,8 @@ def synthesize_chapter(
                         _note_chunk_done()
                         if retake:
                             continue
+                        if keep_pieces:
+                            segment_cache.store_piece(span, c, index, out)
                         progress_done = min(span_end, progress_done + len(c))
                         shape = getattr(out, "shape", None)
                         report(progress_done,
@@ -551,7 +567,9 @@ def synthesize_chapter(
                     raise StaleReview("Original narration expired. Review the narration again.")
                 audio = render_span()
                 if audio is not None and segment_cache is not None:
-                    trace_call("cache", segment_cache.store, span, audio, nonce=occ)
+                    stored_span = trace_call("cache", segment_cache.store, span, audio, nonce=occ)
+                    if keep_pieces and stored_span:
+                        segment_cache.drop_pieces(span, pieces)
                     if verifier is not None and verifier.needs_stored_audio:
                         # Review the exact stored samples, including WAV quantization.
                         stored = segment_cache.load(span, nonce=occ)

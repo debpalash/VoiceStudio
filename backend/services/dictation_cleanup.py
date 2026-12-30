@@ -13,6 +13,8 @@ spoken trailing ", ; :" is kept only on the first pass, where it was spoken):
   * English stutters on short function words ("the the", "I, I") collapse.
     Emphasis on content words ("very very", "no no") and grammatical
     doubles ("that that", "had had") stay.
+  * Neither rule touches an acronym: in text that also has lower case, "ER",
+    "UM", "OR" and "IT" are not the words "er", "um", "or" and "it".
   * English "i" / "i'm" become "I" / "I'm".
   * A space before , . ; : ! ? is removed ("hello , world"). French keeps its
     typographic space before ? ! ; : ("Quoi ?").
@@ -115,15 +117,30 @@ def _at_sentence_start(text: str, index: int) -> bool:
     return not before or before[-1] in ".!?\n…"
 
 
+_ANY_FILLER = re.compile(f"(?:{_FILLERS_ANY}|{_FILLERS_EN})", re.IGNORECASE)
+
+def _is_acronym(word: str, text: str) -> bool:
+    """Capitals only mark an acronym where the text also has lower case.
+
+    Hesitations do not count: they are removed, and the cleaned text has to
+    give the same answer when it is cleaned again.
+    """
+    return len(word) > 1 and word.isupper() and any(
+        any(c.islower() for c in other) and not _ANY_FILLER.fullmatch(other)
+        for other in re.findall(r"\w+", text))
+
+
 def _remove_fillers(text: str, english: bool) -> str:
     words = _FILLERS_ANY + ("|" + _FILLERS_EN if english else "")
     pattern = re.compile(
-        r"(?P<pre>,[ \t]*)?(?<![\w'\-])(?:" + words + r")(?![\w'\-])"
+        r"(?P<pre>,[ \t]*)?(?<![\w'\-])(?P<word>" + words + r")(?![\w'\-])"
         r"(?P<post>[ \t]*(?:\.\.\.|…|[,;:.!?]))?",
         re.IGNORECASE,
     )
 
     def repl(m: re.Match) -> str:
+        if _is_acronym(m.group("word"), text):
+            return m.group(0)
         post = (m.group("post") or "").strip()
         if _at_sentence_start(text, m.start()):
             return _CAP
@@ -132,6 +149,20 @@ def _remove_fillers(text: str, english: bool) -> str:
         return m.group("pre") or " "
 
     return pattern.sub(repl, text)
+
+
+def _collapse_stutters(text: str) -> str:
+    def repl(m: re.Match) -> str:
+        # "the OR or the ICU", "I asked IT it was down": two different words.
+        # Each is said once, however often it was repeated.
+        kept, last = [], None
+        for word in re.findall(r"\w+", m.group(0)):
+            if (kind := _is_acronym(word, text)) != last:
+                kept.append(word)
+                last = kind
+        return " ".join(kept)
+
+    return _STUTTER.sub(repl, text)
 
 
 def _apply_commands(text: str) -> str:
@@ -179,7 +210,7 @@ def _clean(text: str, language: str | None, spoken_punctuation: bool) -> tuple[s
         out = _apply_commands(out)
     out = _remove_fillers(out, english)
     if english:
-        out = _STUTTER.sub(r"\1", out)
+        out = _collapse_stutters(out)
         out = _PRONOUN_I.sub("I", out)
     french = (language or "").lower().startswith("fr")
     out = (_SPACE_BEFORE_FR if french else _SPACE_BEFORE).sub(r"\1", out)

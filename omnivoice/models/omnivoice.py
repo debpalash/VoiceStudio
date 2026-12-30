@@ -1461,8 +1461,7 @@ class OmniVoice(PreTrainedModel):
         # chunk_results[item_idx] = list of generated token tensors per chunk
         chunk_results = [[] for _ in range(task.batch_size)]
 
-        def _run_batch(indices, texts, ref_audios, ref_texts):
-            speed_list = task.speed
+        def _run_batch(indices, texts, ref_audios, ref_texts, speed_list=task.speed):
             target_lens = [
                 self._estimate_target_tokens(
                     texts[j],
@@ -1481,7 +1480,7 @@ class OmniVoice(PreTrainedModel):
                 ref_texts=ref_texts,
                 ref_audio_tokens=ref_audios,
                 ref_rms=[task.ref_rms[i] for i in indices],
-                speed=[task.speed[i] for i in indices] if task.speed else None,
+                speed=[speed_list[i] for i in indices] if speed_list else None,
             )
             gen_tokens = self._generate_iterative(sub_task, gen_config)
             for j, idx in enumerate(indices):
@@ -1524,6 +1523,9 @@ class OmniVoice(PreTrainedModel):
                     texts=[all_chunks[i][ci] for i in indices],
                     ref_audios=[first_chunk_map[i] for i in indices],
                     ref_texts=[all_chunks[i][0] for i in indices],
+                    # Chunk 0 already speaks at the requested speed, and the
+                    # estimate follows it: applying the speed again squares it.
+                    speed_list=None,
                 )
 
         return chunk_results

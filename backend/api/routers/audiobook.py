@@ -700,7 +700,9 @@ def _build_synth(
     # An installed-set default voice (a Sherpa-ONNX folder) is read once: the
     # cache keys and every call use it, even if a model is installed mid-render.
     resolve.engine_voice = _engine_voice_identity(engine_id)
-    pinned = {"voice": resolve.engine_voice} if resolve.engine_voice else {}
+    # OmniVoice MLX uses the identity only to retire old renders; it names no voice.
+    pinned = ({"voice": resolve.engine_voice}
+              if resolve.engine_voice and engine_id != MLX_ENGINE_ID else {})
     native_proxy = bool(getattr(cls, "supports_native_omnivoice_controls", False))
     extra = (_omnivoice_sampling_kwargs(opts) if native_proxy
              else _generic_extra_kwargs(opts))
@@ -773,6 +775,10 @@ async def _prepare_synth(
     return info["synth"], info["sample_rate"], resolve, engine_id
 
 
+#: Text up to this length stays under the 30 s at which OmniVoice splits it.
+_ONE_PIECE_CHARS = 60
+
+
 def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=None,
                           language=None, opts=None, voice_map=None, cache_lease=None,
                           pause_fill=None):
@@ -799,8 +805,17 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
              for s in chapter.spans]
     # `join` and `emotion` join the key tuple only when set, so plain scripts
     # keep old keys.
+    def respeed(span) -> bool:
+        # Long text without a reference clip had its speed applied twice after
+        # the first piece (#5128): only those renders are retired. OmniVoice
+        # MLX retires all of its own through its engine identity.
+        return (engine_id == "omnivoice" and (getattr(span, "speed", None) or 1.0) != 1.0
+                and len(span.text or "") > _ONE_PIECE_CHARS
+                and not resolve(span.voice_id).get("ref_audio"))
+
     spans_tuples = [(s.voice_id, s.text, s.pause_ms_after, getattr(s, "speed", None))
                     + _span_key_extras(s, lexicon)
+                    + (({"speed_once": 1},) if respeed(s) else ())
                     for s in spans]
     # A voice's signature names its reference audio by its path INSIDE the
     # data dir, not the absolute path (#2279): the same profile must key the
@@ -941,7 +956,7 @@ def _chapter_cache_inputs(chapter, sr, engine_id, resolve, cache_dir, lexicon=No
                              voice_sig=voice_sigs, extra_sig=seg_extra_sig,
                              vary_repeats=opts.vary_repeats,
                              legacy_voice_sigs=legacy_voice_sigs, lease=cache_lease,
-                             gap_sig=gap_sig, gap_spans=gap_spans, lexicon=lexicon)
+                             gap_sig=gap_sig, gap_spans=gap_spans, lexicon=lexicon, respeed=respeed)
     seg_cache.reserve(spans)
     return spans, wav_path, legacy_paths, content_id, inputs, seg_cache
 

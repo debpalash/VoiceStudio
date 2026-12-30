@@ -97,6 +97,36 @@ def test_stutter_rule_is_english_only():
     assert _p("nous nous levons", "fr") == "Nous nous levons."
 
 
+# ── Acronyms spelled like a hesitation or a function word ───────────────────
+
+
+@pytest.mark.parametrize("raw,clean", [
+    ("She was taken to the ER last night.", "She was taken to the ER last night."),
+    ("He went to UM, not UH.", "He went to UM, not UH."),
+    ("um, the ER, uh, is full", "The ER, is full."),
+    ("Is he in the OR or the ICU?", "Is he in the OR or the ICU?"),
+    ("I asked IT it was down.", "I asked IT it was down."),
+    ("ask the the IT, IT team", "Ask the IT team."),  # still a stutter
+    ("Is he in the OR or or the ICU?", "Is he in the OR or the ICU?"),
+    ("I asked IT it it was down.", "I asked IT it was down."),
+])
+def test_acronyms_are_not_hesitations_or_stutters(raw, clean):
+    assert _p(raw, "en") == clean
+
+
+def test_acronym_kept_without_a_language():
+    # "uh" and "erm" are hesitations in every language, "UH" and "ERM" are not.
+    assert _p("Our ERM policy covers the UH campus") == "Our ERM policy covers the UH campus."
+
+
+def test_capitals_in_shouted_text_are_still_hesitations():
+    assert _p("ER THE THE MEETING UM IS AT THREE") == "The meeting is at three."
+    assert _p("UM", "en") == ""
+    assert "UH" not in _p("UH \u0141UKASZ IS HERE", "en").upper()  # a capital L with stroke
+    # A hesitation is no context: a second pass must not change the answer.
+    assert _p("um ER", "en") == _p(_p("um ER", "en"), "en")
+
+
 # ── Spacing ─────────────────────────────────────────────────────────────────
 
 
