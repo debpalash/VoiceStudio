@@ -592,40 +592,86 @@ class SegmentCache:
         ``nonce`` disambiguates repeated identical lines under the cache
         opt-out (inert otherwise)."""
         path = self._existing_path(span, nonce)
-        if path is None:
+        audio = self._read(path) if path is not None else None
+        if audio is None:
             self.misses += 1
-            return None
+        else:
+            self.hits += 1
+        return audio
+
+    def _read(self, path: str):
+        """Audio of one cached file, or ``None`` when it cannot be reused."""
         try:
             import torchaudio
             from services.audio_io import load_audio
             audio, sr = load_audio(path)
         except Exception:
-            self.misses += 1
             return None  # unreadable/corrupt entry — clean miss, re-render
         if not wav_is_complete(path):
-            self.misses += 1
             return None  # torn by a power-off: decodes short, so re-render (#2279)
         if int(sr) != self.sample_rate or audio.numel() == 0:
-            self.misses += 1
             return None  # foreign-rate/empty entry — clean miss, re-render
         try:
             os.utime(path, None)
         except OSError:
             pass
-        self.hits += 1
         return audio
+
+    # A long passage without markup is one span, up to a whole chapter. Its
+    # finished pieces are kept until the span is stored, so a failure near the
+    # end (out of memory, #5120) does not cost everything before it.
+
+    def _piece_path(self, span, text: str, index: int) -> str:
+        key = segment_cache_key(
+            text,
+            sample_rate=self.sample_rate,
+            engine_id=self.engine_id,
+            voice_id=span.voice_id,
+            voice_sig=self.voice_sig.get(span.voice_id or "", ""),
+            speed=getattr(span, "speed", None),
+            # The index keeps a repeated sentence from replaying one take.
+            extra_sig=f"{self._extra_sig_for(span)}\x00piece{index}",
+            emotion=getattr(span, "emotion", None),
+        )
+        path = os.path.join(self.dir, f"{key}.wav")
+        return self.lease.hold(path) if self.lease is not None else path
+
+    def load_piece(self, span, text: str, index: int):
+        """Audio of a piece an interrupted render finished, or ``None``."""
+        if self.vary_repeats:
+            return None  # its takes depend on how many calls came before
+        path = self._piece_path(span, text, index)
+        return self._read(path) if os.path.isfile(path) else None
+
+    def store_piece(self, span, text: str, index: int, audio) -> None:
+        """Keep one finished piece. Best-effort, like :meth:`store`."""
+        if not self.vary_repeats and getattr(audio, "numel", lambda: 0)():
+            self._write(self._piece_path(span, text, index), audio)
+
+    def drop_pieces(self, span, texts: Iterable[str], nonce: int = 0) -> None:
+        """Remove a span's pieces once the span itself is on disk."""
+        if self.vary_repeats or not wav_is_complete(self._path(span, nonce)):
+            return
+        for index, text in enumerate(texts):
+            try:
+                os.remove(self._piece_path(span, text, index))
+            except OSError:
+                pass
 
     def store(self, span, audio, nonce: int = 0) -> None:
         """Persist a freshly rendered segment. Best-effort — a full disk or
         unwritable cache dir must never fail the chapter render. ``nonce``
         matches :meth:`load` so a varied repeat lands in its own slot."""
+        self._write(self._path(span, nonce), audio)
+
+    def _write(self, path: str, audio) -> None:
         try:
             from services.audio_io import atomic_save_wav
             os.makedirs(self.dir, exist_ok=True)
             # Durable: a power-off can leave a full-length file whose sample
             # blocks were never written, which ``wav_is_complete`` (header and
             # length only) cannot detect, and the span would then be reused.
-            atomic_save_wav(self._path(span, nonce), audio, self.sample_rate, durable=True)
+            atomic_save_wav(path, audio, self.sample_rate, durable=True)
         except Exception:
             pass
 
