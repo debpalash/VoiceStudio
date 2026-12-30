@@ -1149,7 +1149,7 @@ SPECS: dict[str, SidecarSpec] = {
         # older environment rebuilds it.
         compatible_python=("3.11",),
         install_args=("-r", _COSYVOICE_REQUIREMENTS, *_pyworld_install_args()),
-        install_revision="python311-v7",
+        install_revision="python311-v6",
         torch_pins=("torch==2.7.0", "torchaudio==2.7.0"),
         weights_repo_id="FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
         weights_revision="29e01c4e8d000f4bcd70751be16fa94bf3d85a18",
@@ -2037,12 +2037,10 @@ def _install_marker_valid(spec: SidecarSpec, checkout: Path) -> bool:
         accepted = {spec.install_revision}
         # v5 changed only requirements comments and external Torch selection,
         # v6 raised transformers past a flaw in its `serve` command, which
-        # VoiceStudio never runs, v7 raised pyarrow past a flaw in reading
-        # Brotli-compressed files, which the engine only does for training data.
-        # Keep them all working instead of asking for a
+        # VoiceStudio never runs. Keep both working instead of asking for a
         # multi-GB reinstall; _healthy separately enforces HIP on AMD.
-        if spec.engine_id == "cosyvoice" and spec.install_revision == "python311-v7":
-            accepted.update(("security-floors-v4", "rocm-routing-v5", "python311-v6"))
+        if spec.engine_id == "cosyvoice" and spec.install_revision == "python311-v6":
+            accepted.update(("security-floors-v4", "rocm-routing-v5"))
         return len(lines) == 2 and lines[0] == spec.probe_module and lines[1] in accepted
     except (OSError, UnicodeError):
         return False

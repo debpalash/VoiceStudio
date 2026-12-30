@@ -312,7 +312,7 @@ def test_managed_install_probes_late_imports_and_restores_dependencies():
     from services import sidecar_install
     spec = sidecar_install.SPECS['cosyvoice']
     reqs = _REQUIREMENTS.read_text(encoding="utf-8")
-    for dependency in ('gdown==6.4.0', 'wget==3.2', 'pyarrow==26.0.1'):
+    for dependency in ('gdown==6.4.0', 'wget==3.2', 'pyarrow==25.0.1'):
         assert dependency in reqs
     assert 'cosyvoice.dataset.processor' in spec.probe_code
     assert 'matcha.utils' in spec.probe_code
@@ -322,7 +322,7 @@ def test_managed_install_probes_late_imports_and_restores_dependencies():
     for host in (('win32', 'ARM64'), ('linux', 'x86_64'), ('darwin', 'arm64')):
         assert sidecar_install._pyworld_install_args(*host) == ('{checkout}/third_party/PyWorld',)
     assert spec.install_args[2:] == sidecar_install._pyworld_install_args()
-    assert spec.install_revision == 'python311-v7'
+    assert spec.install_revision == 'python311-v6'
     assert spec.venv_args == ('--python', '3.11') and spec.compatible_python == ('3.11',)
     sources = {source.path: source for source in spec.extra_sources}
     assert sources['third_party/PyWorld'].revision == 'f31ad88d543fdaebbda2d0c9a5e4d4f991ae0b6c'
@@ -405,7 +405,6 @@ def test_load_preserves_legacy_non_qwen_checkout(monkeypatch, tmp_path):
 _REQUIREMENTS_BY_REVISION = {
     "security-floors-v3": "10d15c52b78ae41cfd040880f97a3b9b71c2fa2dab9893bceb982fc46b72d9dd",
     "python311-v6": "4c62835582b1746281c632b57c7e89e139c8643ec77c1054d4a930b81be38b28",
-    "python311-v7": "fa0987bfbd542bd2092ce53d9463f87f7c98b37fa2f4a5133d69003fb1e55157",
     "rocm-routing-v5": "eb92a6a6dc01fc02e46c72654f91c33169d77824c8e88d468a6003d09b6bfc80",
     "security-floors-v4": "607deac39c6ee97e595d05426af10e87070b4b52a3df2ad809d71e20d5058658",
 }
@@ -430,7 +429,15 @@ def test_the_dependency_check_uses_the_engines_python_and_versions():
     workflow = (root / ".github/workflows/cosyvoice-dependencies.yml").read_text(encoding="utf-8")
     assert f"uv venv --python {sidecar_install.SPECS['cosyvoice'].venv_args[1]} " in workflow
     assert "backend/engines/cosyvoice_subprocess/requirements.txt > probe.txt" in workflow
-    assert "pyarrow==2" not in workflow
+    assert "pyarrow==" not in workflow
+
+
+def test_pyarrow_fits_the_pinned_numpy():
+    """pyarrow 26 stops at import with NumPy 1, so the engine would not start (#5117)."""
+    pins = dict(line.split("==") for line in _REQUIREMENTS.read_text(encoding="utf-8").splitlines()
+                if line.startswith(("numpy==", "pyarrow==")))
+    if pins["numpy"].startswith("1."):
+        assert int(pins["pyarrow"].split(".")[0]) < 26
 
 
 def test_an_install_from_the_previous_revision_is_offered_a_repair(tmp_path):

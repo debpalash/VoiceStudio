@@ -4,7 +4,7 @@ import importlib
 import pytest
 
 
-@pytest.mark.parametrize('revision', ['security-floors-v4', 'rocm-routing-v5', 'python311-v6'])
+@pytest.mark.parametrize('revision', ['security-floors-v4', 'rocm-routing-v5'])
 @pytest.mark.parametrize('needs_rocm,has_hip,expected', [
     (False, False, True), (False, True, True),
     (True, False, False), (True, True, True),
