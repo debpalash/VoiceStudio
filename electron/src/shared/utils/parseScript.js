@@ -37,7 +37,8 @@ const DET = '(?:(?:the|a|an|our|my|his|her|their|your)\\s+)?';
 // Letters of any script: an ASCII class cuts "Renée said" down to "e said".
 const NAME = "(\\p{L}[\\p{L}\\p{M}'’-]*)";
 // Start only at a word's first letter, so a long unspaced run is scanned once.
-const WORD_START = "(?<![\\p{L}\\p{M}'’-])";
+// An opening quote or dash ("'Alice' said") does not count as part of the word.
+const WORD_START = "(?<![\\p{L}\\p{M}]['’-]?)";
 
 function attributionName(before, after) {
   const V = TAG_VERBS;
@@ -46,8 +47,8 @@ function attributionName(before, after) {
     new RegExp(`^[\\s,]*${DET}${NAME}\\s+(?:${V})`, 'iu'), // "," the owl said
   ].map((re) => after.match(re));
   const before2 = [
-    new RegExp(`${WORD_START}${DET}${NAME}\\s+(?:${V})\\s*[,:]?\\s*$`, 'iu'), // The fox asked,
-    new RegExp(`(?:${V})\\s+${DET}${NAME}\\s*[,:]?\\s*$`, 'iu'), // asked the fox,
+    new RegExp(`${WORD_START}${DET}${NAME}\\s+(?:${V})\\s*(?:[,:]\\s*)?$`, 'iu'), // The fox asked,
+    new RegExp(`(?:${V})\\s+${DET}${NAME}\\s*(?:[,:]\\s*)?$`, 'iu'), // asked the fox,
   ].map((re) => before.match(re));
   const hit = [...tests, ...before2].find(Boolean);
   return hit ? hit[1] : null;

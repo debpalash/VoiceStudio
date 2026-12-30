@@ -176,9 +176,20 @@ describe('parseScript — names beyond ASCII letters', () => {
   it('keeps a one-off accented note with the Narrator', () => {
     expect(cast('\u00dcbrigens: eins.\nNur Text.\nNoch mehr Text.')).toEqual([]);
   });
-  it('scans a long unspaced run before a quote in linear time', () => {
+  it.each([`'Alice' said, "Hello."`, `-Alice said, "Hello."`, `\u2019Alice said , "Hello."`])(
+    'finds a name after opening punctuation in %s',
+    (text) => {
+      expect(cast(text)).toEqual(['Alice']);
+    },
+  );
+  it.each([
+    ['unspaced letters', '\u674e'.repeat(50_000)],
+    ['hyphenated letters', '\u674e-'.repeat(25_000)],
+    ['spaces after a verb', `\u674e said ${' '.repeat(50_000)}x y`],
+    ['spaces after a name', `said \u674e${' '.repeat(50_000)}x y`],
+  ])('scans a long run of %s before a quote in linear time', (_, before) => {
     const started = performance.now();
-    expect(cast(`${'\u674e'.repeat(50_000)} "Hi."`)).toEqual([]);
+    expect(cast(`${before} "Hi."`)).toEqual([]);
     expect(performance.now() - started).toBeLessThan(2_000);
   });
 });
