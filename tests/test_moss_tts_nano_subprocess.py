@@ -86,15 +86,51 @@ def _frames(buf):
     return out
 
 
-def test_drives_upstreams_runtime_and_downmixes_to_mono(monkeypatch):
+def _downloaded(monkeypatch, cache, *repos):
+    """A model cache that holds exactly these repositories."""
+    from huggingface_hub import constants
+
+    monkeypatch.delenv("OMNIVOICE_MOSS_TTS_MODEL", raising=False)
+    monkeypatch.setattr(constants, "HF_HUB_CACHE", str(cache))
+    for repo in repos:
+        folder = cache / f"models--{repo.replace('/', '--')}"
+        (folder / "refs").mkdir(parents=True)
+        (folder / "refs/main").write_text("rev", encoding="utf-8")
+        (folder / "snapshots/rev").mkdir(parents=True)
+        (folder / "snapshots/rev/pytorch_model.bin").write_bytes(b"weights")
+
+
+def test_loads_the_model_the_models_page_downloads(monkeypatch, tmp_path):
+    import yaml
+
+    rows = yaml.safe_load((_MAIN.parents[2] / "config/models.yaml").read_text(encoding="utf-8"))["models"]
+    listed = [row["repo_id"] for row in rows if "moss-tts-nano" in (row.get("engines") or [])]
+    sidecar = _load_sidecar(monkeypatch, [])
+
+    _downloaded(monkeypatch, tmp_path / "none")
+    assert [sidecar.checkpoint()] == listed
+    _downloaded(monkeypatch, tmp_path / "both", *listed, "OpenMOSS-Team/MOSS-TTS-Nano")
+    assert [sidecar.checkpoint()] == listed
+
+
+def test_keeps_a_copy_downloaded_under_the_former_name(monkeypatch, tmp_path):
+    sidecar = _load_sidecar(monkeypatch, [])
+    _downloaded(monkeypatch, tmp_path, "OpenMOSS-Team/MOSS-TTS-Nano")
+    assert sidecar.checkpoint() == "OpenMOSS-Team/MOSS-TTS-Nano"
+    monkeypatch.setenv("OMNIVOICE_MOSS_TTS_MODEL", "me/mine")
+    assert sidecar.checkpoint() == "me/mine"
+
+
+def test_drives_upstreams_runtime_and_downmixes_to_mono(monkeypatch, tmp_path):
     calls = []
+    _downloaded(monkeypatch, tmp_path / "none")
     sidecar = _load_sidecar(monkeypatch, calls)
     out = io.BytesIO()
 
     sidecar._handle_synthesize({"op": "synthesize", "text": "hello"}, out)
 
     init = dict(calls)["init"]
-    assert init["checkpoint_path"] == "OpenMOSS-Team/MOSS-TTS-Nano"
+    assert init["checkpoint_path"] == "OpenMOSS-Team/MOSS-TTS-Nano-100M"
     assert init["audio_tokenizer_path"] == "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano"
     assert ("preload", {"load_model": True}) in calls
     synth = dict(calls)["synthesize"]

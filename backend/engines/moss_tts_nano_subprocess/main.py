@@ -266,6 +266,29 @@ def _restore_non_persistent_buffers(model):
     return model
 
 
+#: The name the Models page downloads. The Hub renamed the repository to it, and only
+#: this name has the reviewed file list for downloads when Hugging Face is blocked.
+CHECKPOINT = "OpenMOSS-Team/MOSS-TTS-Nano-100M"
+_FORMER_CHECKPOINT = "OpenMOSS-Team/MOSS-TTS-Nano"
+
+
+def checkpoint() -> str:
+    """The model to load: the user's choice, else the catalogue's, unless only a copy
+    downloaded under the repository's former name is on this computer."""
+    chosen = os.environ.get("OMNIVOICE_MOSS_TTS_MODEL")
+    if chosen:
+        return chosen
+    from huggingface_hub import try_to_load_from_cache  # noqa: PLC0415
+
+    def cached(repo: str) -> bool:
+        path = try_to_load_from_cache(repo, "pytorch_model.bin")
+        return isinstance(path, str) and os.path.isfile(path)
+
+    if not cached(CHECKPOINT) and cached(_FORMER_CHECKPOINT):
+        return _FORMER_CHECKPOINT
+    return CHECKPOINT
+
+
 def _load_service(stdout):
     global _SERVICE
     if _SERVICE is not None:
@@ -274,14 +297,13 @@ def _load_service(stdout):
     with _heartbeat(stdout, "loading_model"):
         from moss_tts_nano.defaults import (  # type: ignore[import-not-found]  # noqa: PLC0415
             DEFAULT_AUDIO_TOKENIZER_PATH,
-            DEFAULT_CHECKPOINT_PATH,
         )
         from moss_tts_nano_runtime import NanoTTSService  # type: ignore[import-not-found]  # noqa: PLC0415
 
         output_dir = tempfile.mkdtemp(prefix="moss-tts-nano-")
         atexit.register(shutil.rmtree, output_dir, ignore_errors=True)
         service = NanoTTSService(
-            checkpoint_path=os.environ.get("OMNIVOICE_MOSS_TTS_MODEL", DEFAULT_CHECKPOINT_PATH),
+            checkpoint_path=checkpoint(),
             audio_tokenizer_path=os.environ.get(
                 "OMNIVOICE_MOSS_TTS_TOKENIZER", DEFAULT_AUDIO_TOKENIZER_PATH
             ),
