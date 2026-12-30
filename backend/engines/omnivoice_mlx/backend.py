@@ -82,8 +82,17 @@ _MIN_WORD_CUT_CHARS = 60
 
 def _split_between_words(text: str, size: int) -> list[str]:
     """Pieces of at most ``size`` characters, cut at spaces and never inside a
-    ``[tag]``. Text written without spaces is cut at ``size``."""
-    units = re.findall(r"\[[^\[\]]*\]\s*|[^\s\[]{1,%d}\s*|\s+|\[" % size, text)
+    ``[tag]``. Text written without spaces is cut at ``size``, never between a
+    letter and its tone or vowel mark."""
+    from services.chunked_tts import _safe_hard_cut
+
+    units = []
+    for unit in re.findall(r"\[[^\[\]]*\]\s*|[^\s\[]+\s*|\s+|\[", text):
+        while unit[0] != "[" and len(unit.rstrip()) > size:
+            cut = _safe_hard_cut(unit, size) + 1
+            units.append(unit[:cut])
+            unit = unit[cut:]
+        units.append(unit)
     pieces = [""]
     for unit in units:
         if pieces[-1] and len((pieces[-1] + unit).rstrip()) > size:

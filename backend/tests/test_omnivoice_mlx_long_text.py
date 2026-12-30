@@ -101,6 +101,16 @@ def test_text_without_punctuation_is_split_too(engine, text):
             assert set(piece.split()) <= set(text.split())  # no word is cut
 
 
+def test_a_cut_never_separates_a_letter_from_its_marks():
+    import unicodedata
+
+    thai = "\u0e17\u0e35\u0e48\u0e19\u0e35\u0e48" * 60  # letter, vowel sign, tone mark
+    for size in range(60, 66):
+        pieces = engine_module._split_between_words(thai, size)
+        assert "".join(pieces) == thai and max(map(len, pieces)) <= size
+        assert not any(unicodedata.category(piece[0]).startswith("M") for piece in pieces)
+
+
 def test_a_wrong_reference_transcript_does_not_chop_up_a_sentence(engine):
     # One letter for six seconds of reference: every estimate is far too long.
     sentence = "The keeper climbed the stairs and lit the lamp before the storm arrived."
