@@ -38,7 +38,7 @@ const DET = '(?:(?:the|a|an|our|my|his|her|their|your)\\s+)?';
 const NAME = "(\\p{L}[\\p{L}\\p{M}'’-]*)";
 // Start only at a word's first letter, so a long unspaced run is scanned once.
 // An opening quote or dash ("'Alice' said") does not count as part of the word.
-const WORD_START = "(?<![\\p{L}\\p{M}]['’-]?)";
+const WORD_START = "(?=\\p{L})(?<![\\p{L}\\p{M}]['’-]*)";
 
 function attributionName(before, after) {
   const V = TAG_VERBS;

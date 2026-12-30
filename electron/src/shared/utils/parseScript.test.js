@@ -185,6 +185,8 @@ describe('parseScript — names beyond ASCII letters', () => {
   it.each([
     ['unspaced letters', '\u674e'.repeat(50_000)],
     ['hyphenated letters', '\u674e-'.repeat(25_000)],
+    ['repeated dashes', '\u674e--'.repeat(20_000)],
+    ['dashes and apostrophes', `${"a-'\u2019".repeat(15_000)}${'-'.repeat(80_000)}`],
     ['spaces after a verb', `\u674e said ${' '.repeat(50_000)}x y`],
     ['spaces after a name', `said \u674e${' '.repeat(50_000)}x y`],
   ])('scans a long run of %s before a quote in linear time', (_, before) => {
