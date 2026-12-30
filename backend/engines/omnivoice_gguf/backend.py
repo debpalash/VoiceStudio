@@ -321,6 +321,79 @@ def _raise_if_illegal_instruction(bin_path: Path, returncode) -> None:
     )
 
 
+#: What the OS loader prints, or exits with, when a runtime library is missing
+#: (macOS, Linux, and Windows' STATUS_DLL_NOT_FOUND).
+_LOADER_FAILURE_RE = re.compile(
+    r"dyld\[\d+\]: (?:Library|Symbol) not |error while loading shared libraries|"
+    r"dyld: Library not loaded"
+)
+_DLL_NOT_FOUND_EXITS = frozenset({0xC0000135, 0xC0000135 - (1 << 32)})
+
+#: Binaries whose libraries the OS could not find: what their folder held then,
+#: and when. They are started again once the folder changed, and also after a
+#: while, because the missing library can be the system's.
+_LIBRARIES_MISSING: dict[str, tuple[tuple, float]] = {}
+_LIBRARIES_RECHECK_S = 60.0
+
+_LIBRARIES_MISSING_DETAIL = "it could not load the libraries that ship with it"
+
+
+def _folder_identity(folder: Path) -> tuple:
+    """Name, size and time of each file, so a rebuild over the same names counts."""
+    try:
+        with os.scandir(folder) as entries:
+            files = [entry for entry in entries if entry.is_file()]
+        return tuple(sorted((f.name, *(_file_identity(Path(f.path)) or ())) for f in files))
+    except OSError:
+        return ()
+
+
+def _still_cannot_start(bin_path: Path) -> bool:
+    """Whether a runtime that failed to load its libraries still does.
+
+    Started again when its folder changed or the last failure is old, and only
+    then: the status is polled. Only a start that works clears the failure.
+    Call it for a verified binary, as it runs the file.
+    """
+    failure = _LIBRARIES_MISSING.get(str(bin_path))
+    if failure is None:
+        return False
+    identity, failed_at = failure
+    if (time.monotonic() - failed_at < _LIBRARIES_RECHECK_S
+            and _folder_identity(bin_path.parent) == identity):
+        return True
+    try:
+        proc = subprocess.run([str(bin_path), "--help"], capture_output=True, timeout=5.0,
+                              check=False, env=_spawn_env(), cwd=str(bin_path.parent))
+        _raise_if_libraries_missing(bin_path, proc.returncode, proc.stderr)
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        _LIBRARIES_MISSING[str(bin_path)] = (_folder_identity(bin_path.parent), time.monotonic())
+        return True
+    _LIBRARIES_MISSING.pop(str(bin_path), None)
+    return False
+
+
+def _raise_if_libraries_missing(bin_path: Path, returncode, stderr) -> None:
+    """Record and raise a typed error when the runtime never got to start (#5122).
+
+    macOS ends such a process with SIGABRT, which otherwise reads as a GPU crash.
+    """
+    if returncode == 0:
+        return
+    text = stderr.decode("utf-8", "replace") if isinstance(stderr, bytes) else stderr or ""
+    if returncode not in _DLL_NOT_FOUND_EXITS and not _LOADER_FAILURE_RE.search(text):
+        return
+    _LIBRARIES_MISSING[str(bin_path)] = (_folder_identity(bin_path.parent), time.monotonic())
+    # The loader's own text names folders: it goes to the log, without the home folder.
+    from core.scrub import scrub_text
+
+    logger.error("OmniVoice GGUF runtime did not start: %s",
+                 _mask_token(scrub_text(text.strip()))[:600])
+    from services.binary_preflight import InvalidBinaryError
+
+    raise InvalidBinaryError(bin_path, _LIBRARIES_MISSING_DETAIL, _binary_repair_hint())
+
+
 def _binary_repair_hint() -> str:
     """One actionable sentence for a broken/placeholder GGUF binary (#1172).
 
@@ -1059,6 +1132,11 @@ def _make_backend_class():
                             f"couldn't be made so — run `chmod +x {bin_path}` "
                             f"and retry."
                         )
+                if _still_cannot_start(bin_path):
+                    return False, (
+                        f"GGUF binary {bin_path.name} did not start: "
+                        f"{_LIBRARIES_MISSING_DETAIL}; {_binary_repair_hint()}."
+                    )
                 return True, "ready"
             except Exception as exc:
                 return False, f"{type(exc).__name__}: {exc}"
@@ -1214,7 +1292,13 @@ def _make_backend_class():
                 FileNotFoundError — binary missing.
                 subprocess.TimeoutExpired — binary hung past ``timeout``.
             """
+            # This check starts the binary itself, so an earlier failed start
+            # must not answer for it. It stays on record until this one works.
+            key = str(_binary_path())
+            failure = _LIBRARIES_MISSING.pop(key, None)
             ok, reason = cls._binary_status()
+            if failure is not None:
+                _LIBRARIES_MISSING[key] = failure
             if not ok:
                 raise RuntimeError(f"GGUF engine unavailable: {reason}")
             bin_path = _binary_path()
@@ -1244,15 +1328,16 @@ def _make_backend_class():
                     _binary_repair_hint(),
                 ) from exc
             _raise_if_illegal_instruction(bin_path, proc.returncode)
+            _raise_if_libraries_missing(bin_path, proc.returncode, proc.stderr)
             # `--help` typically exits 0 or 1 (some CLIs use 1 to signal
-            # "help shown, no work done"). We accept both as long as the
-            # binary actually emitted something.
-            if proc.returncode not in (0, 1) and not proc.stdout and not proc.stderr:
+            # "help shown, no work done"). Anything else is a crash, also when
+            # it left a message.
+            if proc.returncode not in (0, 1):
                 raise RuntimeError(
                     f"GGUF binary {bin_path.name} exited "
-                    f"{proc.returncode} with no output on --help; "
-                    f"binary may be corrupt"
+                    f"{proc.returncode} on --help; binary may be corrupt"
                 )
+            _LIBRARIES_MISSING.pop(key, None)
 
         # ── generation ────────────────────────────────────────────────
 
@@ -1746,6 +1831,7 @@ def _make_backend_class():
             try:
                 env = _spawn_env()
                 proc = _spawn(env)
+                _raise_if_libraries_missing(Path(argv[0]), proc.returncode, proc.stderr)
                 if _native_gpu_crash(proc.returncode, env):
                     # The GPU backend crashed the process (#4050, Vulkan on a
                     # GTX 1080). Retry this request on the CPU and keep every
