@@ -3356,10 +3356,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     )
                     mix_audio[start_sample:end_sample] += placed
 
-                try:
-                    del wav, adjusted
-                except Exception:  # noqa: BLE001
-                    pass
+                del wav, adjusted
                 _release_audio_tensors()
 
             _t_save_0 = time.perf_counter()

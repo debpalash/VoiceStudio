@@ -22,7 +22,18 @@ spctl --assess --type execute --verbose=2 "VoiceStudio.app"
 xcrun stapler validate "VoiceStudio.app"
 ```
 
-These publication checks still run for a configured macOS signing identity when
+None of these reports a library path left over from the build machine, which can
+make Finder refuse an app they all accept (#5122). The release, Mac App Store,
+packaging rehearsal and CI packaging workflows look for such paths with
+`node tests/packaging-contract.mjs --artifact`. Local `bun run dist` and
+`dist:dir` do not; run that command in `electron/` afterwards. To check a
+published app by hand on macOS 14 or newer:
+
+```bash
+syspolicy_check distribution "VoiceStudio.app"
+```
+
+The publication checks still run for a configured macOS signing identity when
 `allow_unsigned=true` permits unsigned Windows installers. Only a macOS build
 without a configured Developer ID can use that explicit unsigned exception;
 artifact-only rehearsals retain their existing signature/report checks.
