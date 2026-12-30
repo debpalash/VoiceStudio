@@ -1,3 +1,4 @@
+import { PACKAGE_STORE_RE } from './store-folder';
 import {
   nvidiaDriverPresent,
   cudaOnlyPackages,
@@ -2027,8 +2028,6 @@ function errorText(error: unknown): string {
     .filter((part) => typeof part === 'string')
     .join('\n');
 }
-
-const PACKAGE_STORE_RE = /[\\/]Packages[\\/][^\\/]+[\\/]LocalCache[\\/]/i;
 
 /**
  * Where a file the app just wrote really is. Windows redirects a Microsoft Store
