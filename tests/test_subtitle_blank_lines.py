@@ -75,16 +75,20 @@ def test_burned_in_subtitles_keep_the_text_after_a_blank_line(dub_job, tmp_path)
         assert _cues(file.read()) == _SHOWN
 
 
-def test_an_unchanged_imported_cue_still_exports_its_markup():
+@pytest.mark.parametrize("imported, srt, vtt", [
+    ("1\n00:00:01,000 --> 00:00:02,000\n<i>One</i>\n{\\an8}Two\n", "<i>One</i>\n{\\an8}Two", "<i>One</i>\nTwo"),
+    # The reference is a line break in the text, but not in the cue.
+    ("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<i>One&#13;Two</i>\n", "One\nTwo", "<i>One&#13;Two</i>"),
+])
+def test_an_unchanged_imported_cue_still_exports_its_markup(imported, srt, vtt):
     from services.dub_pipeline import _dub_jobs
     from services.srt_parser import parse_srt
 
     job_id = str(uuid.uuid4())[:8]
-    imported = "1\n00:00:01,000 --> 00:00:02,000\n<i>One</i>\n{\\an8}Two\n"
     _dub_jobs[job_id] = {"filename": "clip.mp4", "segments": parse_srt(imported).segments}
     try:
-        assert _cues(_get(f"/dub/srt/{job_id}")) == ["<i>One</i>\n{\\an8}Two"]
-        assert _cues(_get(f"/dub/vtt/{job_id}")) == ["<i>One</i>\nTwo"]
+        assert _cues(_get(f"/dub/srt/{job_id}")) == [srt]
+        assert _cues(_get(f"/dub/vtt/{job_id}")) == [vtt]
     finally:
         _dub_jobs.pop(job_id, None)
 
