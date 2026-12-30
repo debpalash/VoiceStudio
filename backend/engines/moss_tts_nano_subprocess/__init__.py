@@ -73,6 +73,34 @@ def own_venv_python() -> "Path | None":
     return engine_venv_python(VENV_ENV_VAR)
 
 
+#: What the Models page downloads. The Hub renamed the repository to it.
+CHECKPOINT = "OpenMOSS-Team/MOSS-TTS-Nano-100M"
+_FORMER_CHECKPOINT = "OpenMOSS-Team/MOSS-TTS-Nano"
+
+
+def checkpoint_for_engine() -> str:
+    """The model to load: the user's choice, the Models page's copy, a copy fetched under
+    the repository's former name, or the name to download."""
+    chosen = os.environ.get("OMNIVOICE_MOSS_TTS_MODEL")
+    if chosen:
+        return chosen
+    from api.routers.setup.models import installed_snapshot_path
+    from huggingface_hub import try_to_load_from_cache
+
+    # The exact folder: a pinned download records no "main" for the name to resolve to.
+    installed = installed_snapshot_path(CHECKPOINT)
+    if installed:
+        return installed
+
+    def cached(repo: str) -> bool:
+        path = try_to_load_from_cache(repo, "pytorch_model.bin")
+        return isinstance(path, str) and os.path.isfile(path)
+
+    if not cached(CHECKPOINT) and cached(_FORMER_CHECKPOINT):
+        return _FORMER_CHECKPOINT
+    return CHECKPOINT
+
+
 class MossTTSNanoSubprocessBackend(SubprocessBackend):
     """MOSS-TTS-Nano in a killable sidecar running the engine's own venv."""
 
@@ -87,6 +115,9 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
     supports_guidance_scale = False
     gpu_compat = ("cuda", "rocm", "cpu")
     _DEFAULT_SAMPLE_RATE = 48_000
+
+    def extra_spawn_env(self) -> dict[str, str]:
+        return {"OMNIVOICE_MOSS_TTS_MODEL": checkpoint_for_engine()}
 
     @classmethod
     def is_available(cls) -> tuple[bool, str]:

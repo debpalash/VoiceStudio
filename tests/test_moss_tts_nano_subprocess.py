@@ -86,15 +86,72 @@ def _frames(buf):
     return out
 
 
+_NANO = "OpenMOSS-Team/MOSS-TTS-Nano-100M"
+_FORMER_NANO = "OpenMOSS-Team/MOSS-TTS-Nano"
+
+
+def _model_cache(monkeypatch, cache, *, named=(), pinned=()):
+    """A cache holding ``named`` repositories as the engine fetches them, and ``pinned``
+    ones as the Models page does: a recorded commit, and no ``refs/main``."""
+    from huggingface_hub import constants
+
+    monkeypatch.delenv("OMNIVOICE_MOSS_TTS_MODEL", raising=False)
+    monkeypatch.setenv("HF_HUB_CACHE", str(cache))
+    monkeypatch.setattr(constants, "HF_HUB_CACHE", str(cache))
+    commit = "a" * 40
+    for repo in (*named, *pinned):
+        folder = cache / f"models--{repo.replace('/', '--')}"
+        snapshot = folder / "snapshots" / commit
+        snapshot.mkdir(parents=True)
+        (snapshot / "config.json").write_text("{}", encoding="utf-8")
+        with open(snapshot / "pytorch_model.bin", "wb") as weights:
+            weights.truncate(400_000_000)  # sparse: the size the catalogue expects
+        if repo in named:
+            (folder / "refs").mkdir()
+            (folder / "refs/main").write_text(commit, encoding="utf-8")
+        else:
+            (folder / "voicestudio-revision").write_text(commit, encoding="utf-8")
+
+
+def test_loads_the_copy_the_models_page_downloaded(monkeypatch, tmp_path):
+    import yaml
+    from engines import moss_tts_nano_subprocess as nano
+
+    catalogue = _MAIN.parents[2] / "config/models.yaml"
+    rows = yaml.safe_load(catalogue.read_text(encoding="utf-8"))["models"]
+    assert nano.CHECKPOINT in [r["repo_id"] for r in rows if "moss-tts-nano" in (r.get("engines") or [])]
+    assert _load_sidecar(monkeypatch, []).CHECKPOINT == nano.CHECKPOINT
+
+    # The exact folder, also beside a copy under the former name: no name to look up online.
+    _model_cache(monkeypatch, tmp_path, pinned=[_NANO], named=[_FORMER_NANO])
+    chosen = Path(nano.checkpoint_for_engine())
+    assert (chosen / "pytorch_model.bin").is_file()
+    assert "MOSS-TTS-Nano-100M" in str(chosen)
+    spawned = nano.MossTTSNanoSubprocessBackend.extra_spawn_env(object())
+    assert spawned == {"OMNIVOICE_MOSS_TTS_MODEL": str(chosen)}
+
+
+def test_keeps_a_copy_downloaded_under_the_former_name(monkeypatch, tmp_path):
+    from engines.moss_tts_nano_subprocess import checkpoint_for_engine
+
+    _model_cache(monkeypatch, tmp_path / "none")
+    assert checkpoint_for_engine() == _NANO
+    _model_cache(monkeypatch, tmp_path, named=[_FORMER_NANO])
+    assert checkpoint_for_engine() == _FORMER_NANO
+    monkeypatch.setenv("OMNIVOICE_MOSS_TTS_MODEL", "me/mine")
+    assert checkpoint_for_engine() == "me/mine"
+
+
 def test_drives_upstreams_runtime_and_downmixes_to_mono(monkeypatch):
     calls = []
+    monkeypatch.delenv("OMNIVOICE_MOSS_TTS_MODEL", raising=False)
     sidecar = _load_sidecar(monkeypatch, calls)
     out = io.BytesIO()
 
     sidecar._handle_synthesize({"op": "synthesize", "text": "hello"}, out)
 
     init = dict(calls)["init"]
-    assert init["checkpoint_path"] == "OpenMOSS-Team/MOSS-TTS-Nano"
+    assert init["checkpoint_path"] == "OpenMOSS-Team/MOSS-TTS-Nano-100M"
     assert init["audio_tokenizer_path"] == "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano"
     assert ("preload", {"load_model": True}) in calls
     synth = dict(calls)["synthesize"]

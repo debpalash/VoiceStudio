@@ -1883,11 +1883,12 @@ async def _transcribe_request(
 
         if response_format == "srt":
             from fastapi.responses import PlainTextResponse
+            from services.srt_parser import drop_blank_lines
             srt_lines = []
             for i, seg in enumerate(segments, 1):
                 start = _num(seg.get("start"))
                 end = _num(seg.get("end"), start)
-                text = (seg.get("text") or "").strip()
+                text = drop_blank_lines(seg.get("text"))
                 srt_lines.append(
                     f"{i}\n"
                     f"{_format_ts_srt(start)} --> {_format_ts_srt(end)}\n"
@@ -1897,12 +1898,12 @@ async def _transcribe_request(
 
         if response_format == "vtt":
             from fastapi.responses import PlainTextResponse
-            from services.srt_parser import escape_webvtt_text
+            from services.srt_parser import drop_blank_lines, escape_webvtt_text
             vtt_lines = ["WEBVTT\n"]
             for seg in segments:
                 start = _num(seg.get("start"))
                 end = _num(seg.get("end"), start)
-                text = escape_webvtt_text((seg.get("text") or "").strip(), preserve_markup=False)
+                text = escape_webvtt_text(drop_blank_lines(seg.get("text")), preserve_markup=False)
                 vtt_lines.append(
                     f"{_format_ts_vtt(start)} --> {_format_ts_vtt(end)}\n{text}\n"
                 )
