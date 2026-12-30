@@ -146,6 +146,43 @@ describe('parseScript — labels that are not speakers', () => {
   });
 });
 
+describe('parseScript — names beyond ASCII letters', () => {
+  const cast = (text) =>
+    parseScript(text)
+      .map((s) => s.speaker)
+      .filter((name) => name !== 'Narrator');
+
+  it.each([
+    ['Ren\u00e9e said, "Come in."', 'Ren\u00e9e'],
+    ['The guard asked Zo\u00eb, "Who is it?"', 'Zo\u00eb'],
+    ['"Come in," said Zoe\u0308.', 'Zoe\u0308'],
+    ['"Come in," \u00c9lodie said.', '\u00c9lodie'],
+    ['"Come in," said O\u2019Brien.', 'O\u2019brien'],
+  ])('keeps the whole name in %s', (text, name) => {
+    expect(cast(text)).toEqual([name]);
+  });
+  it('casts screenplay labels with accents, curly apostrophes and other scripts', () => {
+    expect(parseScript('JOS\u00c9: Hello.\nMRS. O\u2019BRIEN: Hi.')).toEqual([
+      { speaker: 'Jos\u00e9', text: 'Hello.' },
+      { speaker: 'Mrs. O\u2019brien', text: 'Hi.' },
+    ]);
+    // Cyrillic, then Chinese, which has no capitals.
+    expect(cast('\u0418\u0432\u0430\u043d: a\n\u0410\u043d\u043d\u0430: b')).toEqual([
+      '\u0418\u0432\u0430\u043d',
+      '\u0410\u043d\u043d\u0430',
+    ]);
+    expect(cast('\u674e\u96f7: a\n\u97e9\u6885: b')).toEqual(['\u674e\u96f7', '\u97e9\u6885']);
+  });
+  it('keeps a one-off accented note with the Narrator', () => {
+    expect(cast('\u00dcbrigens: eins.\nNur Text.\nNoch mehr Text.')).toEqual([]);
+  });
+  it('scans a long unspaced run before a quote in linear time', () => {
+    const started = performance.now();
+    expect(cast(`${'\u674e'.repeat(50_000)} "Hi."`)).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+});
+
 describe('parseScript — pronoun attributions', () => {
   it('gives "she said" to the last named speaker, never a cast member called She', () => {
     const r = parseScript(
