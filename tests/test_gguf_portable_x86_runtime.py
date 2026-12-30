@@ -92,3 +92,54 @@ def test_ordinary_failure_is_not_misreported(gguf_binary, gguf_engine, monkeypat
     with pytest.raises(RuntimeError, match="exited 1"):
         gguf_engine.OmniVoiceGGUFBackend()._run_subprocess([str(gguf_binary)], stdin_text="hi")
     assert gguf_engine.OmniVoiceGGUFBackend.is_available()[0] is True
+
+
+@pytest.mark.parametrize(("code", "stderr"), [
+    (-6, "dyld[533]: Library not loaded: @rpath/libggml.0.dylib\n  Reason: tried: '/x' (no such file)"),
+    (127, "omnivoice-tts: error while loading shared libraries: libggml.so.0: cannot open"),
+    (0xC0000135, ""),
+])
+def test_missing_libraries_are_not_healthy_nor_a_gpu_crash(
+    gguf_binary, gguf_engine, monkeypatch, code, stderr,
+):
+    """The signed Mac app shipped a runtime that could not start; the probe called it fine (#5122)."""
+    import os
+
+    from services.binary_preflight import InvalidBinaryError
+
+    runs = []
+
+    def run(*_args, **kwargs):
+        runs.append(kwargs)
+        return SimpleNamespace(returncode=code, stdout="", stderr=stderr)
+
+    monkeypatch.setattr(gguf_engine, "_LIBRARIES_MISSING", {})
+    monkeypatch.setattr(gguf_engine, "_GPU_CRASHED", False)
+    monkeypatch.setattr("services.binary_preflight.validate_executable", lambda *a, **k: None)
+    monkeypatch.setattr(gguf_engine.subprocess, "run", run)
+    backend = gguf_engine.OmniVoiceGGUFBackend
+
+    with pytest.raises(InvalidBinaryError, match="could not load the libraries") as shown:
+        backend.probe_load(timeout=1)
+    assert "@rpath" not in str(shown.value)
+    ok, reason = backend.is_available()
+    assert ok is False and "could not load the libraries" in reason
+
+    runs.clear()
+    with pytest.raises(InvalidBinaryError, match="could not load the libraries"):
+        backend()._run_subprocess([str(gguf_binary)], stdin_text="hi")
+    assert len(runs) == 1 and gguf_engine._GPU_CRASHED is False
+
+    # The missing library arrives: checked afresh without a restart.
+    folder = gguf_binary.parent
+    os.utime(folder, ns=(1, folder.stat().st_mtime_ns + 1_000_000_000))
+    assert backend.is_available()[0] is True
+
+
+def test_probe_rejects_a_crash_that_left_a_message(gguf_binary, gguf_engine, monkeypatch):
+    monkeypatch.setattr(
+        gguf_engine.subprocess, "run",
+        lambda *a, **k: SimpleNamespace(returncode=-11, stdout=b"", stderr=b"ggml: loading backends"),
+    )
+    with pytest.raises(RuntimeError, match="exited -11"):
+        gguf_engine.OmniVoiceGGUFBackend.probe_load(timeout=1)

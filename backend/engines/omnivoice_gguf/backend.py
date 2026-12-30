@@ -321,6 +321,41 @@ def _raise_if_illegal_instruction(bin_path: Path, returncode) -> None:
     )
 
 
+#: What the OS loader prints, or exits with, when a runtime library is missing
+#: (macOS, Linux, and Windows' STATUS_DLL_NOT_FOUND).
+_LOADER_FAILURE_RE = re.compile(
+    r"dyld\[\d+\]: (?:Library|Symbol) not |error while loading shared libraries|"
+    r"dyld: Library not loaded"
+)
+_DLL_NOT_FOUND_EXITS = frozenset({0xC0000135, 0xC0000135 - (1 << 32)})
+
+#: Binaries whose libraries the OS could not find, keyed by path, valued by the
+#: identity their folder had then: adding the missing file checks them afresh.
+_LIBRARIES_MISSING: dict[str, tuple[int, int]] = {}
+
+_LIBRARIES_MISSING_DETAIL = "it could not load the libraries that ship with it"
+
+
+def _raise_if_libraries_missing(bin_path: Path, returncode, stderr) -> None:
+    """Record and raise a typed error when the runtime never got to start (#5122).
+
+    macOS ends such a process with SIGABRT, which otherwise reads as a GPU crash.
+    """
+    if returncode == 0:
+        return
+    text = stderr.decode("utf-8", "replace") if isinstance(stderr, bytes) else stderr or ""
+    if returncode not in _DLL_NOT_FOUND_EXITS and not _LOADER_FAILURE_RE.search(text):
+        return
+    identity = _file_identity(bin_path.parent)
+    if identity is not None:
+        _LIBRARIES_MISSING[str(bin_path)] = identity
+    # The loader's own text names folders on this computer; keep it in the log.
+    logger.error("OmniVoice GGUF runtime did not start: %s", _mask_token(text.strip()[:600]))
+    from services.binary_preflight import InvalidBinaryError
+
+    raise InvalidBinaryError(bin_path, _LIBRARIES_MISSING_DETAIL, _binary_repair_hint())
+
+
 def _binary_repair_hint() -> str:
     """One actionable sentence for a broken/placeholder GGUF binary (#1172).
 
@@ -1006,6 +1041,14 @@ def _make_backend_class():
                     if _file_identity(bin_path) == known_bad:
                         return False, _cpu_incompatible_reason(bin_path)
                     _CPU_INCOMPATIBLE.pop(str(bin_path), None)  # replaced: re-check
+                unloadable = _LIBRARIES_MISSING.get(str(bin_path))
+                if unloadable is not None:
+                    if _file_identity(bin_path.parent) == unloadable:
+                        return False, (
+                            f"GGUF binary {bin_path.name} did not start: "
+                            f"{_LIBRARIES_MISSING_DETAIL}; {_binary_repair_hint()}."
+                        )
+                    _LIBRARIES_MISSING.pop(str(bin_path), None)  # changed: re-check
                 # Manifest-based SHA-256 verification (T-04-01).
                 try:
                     manifest = _load_checksum_manifest()
@@ -1244,14 +1287,14 @@ def _make_backend_class():
                     _binary_repair_hint(),
                 ) from exc
             _raise_if_illegal_instruction(bin_path, proc.returncode)
+            _raise_if_libraries_missing(bin_path, proc.returncode, proc.stderr)
             # `--help` typically exits 0 or 1 (some CLIs use 1 to signal
-            # "help shown, no work done"). We accept both as long as the
-            # binary actually emitted something.
-            if proc.returncode not in (0, 1) and not proc.stdout and not proc.stderr:
+            # "help shown, no work done"). Anything else is a crash, also when
+            # it left a message.
+            if proc.returncode not in (0, 1):
                 raise RuntimeError(
                     f"GGUF binary {bin_path.name} exited "
-                    f"{proc.returncode} with no output on --help; "
-                    f"binary may be corrupt"
+                    f"{proc.returncode} on --help; binary may be corrupt"
                 )
 
         # ── generation ────────────────────────────────────────────────
@@ -1746,6 +1789,7 @@ def _make_backend_class():
             try:
                 env = _spawn_env()
                 proc = _spawn(env)
+                _raise_if_libraries_missing(Path(argv[0]), proc.returncode, proc.stderr)
                 if _native_gpu_crash(proc.returncode, env):
                     # The GPU backend crashed the process (#4050, Vulkan on a
                     # GTX 1080). Retry this request on the CPU and keep every
