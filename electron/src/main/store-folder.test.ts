@@ -5,7 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('node:fs', async (original) => {
   const actual = await original<typeof import('node:fs')>();
-  return { ...actual, realpathSync: { native: vi.fn(actual.realpathSync.native) } };
+  return {
+    ...actual,
+    realpathSync: { native: vi.fn(actual.realpathSync.native) },
+    rmSync: vi.fn(actual.rmSync),
+  };
 });
 import { storeRuntimeRoot } from './store-folder';
 
@@ -55,6 +59,13 @@ it('finds its own finished setup again on the next start', () => {
       ? join(store, path.slice(root.length))
       : path,
   );
+  expect(storeRuntimeRoot(root, READY, true)).toBe(store);
+});
+
+it('still answers when the test file cannot be removed', () => {
+  vi.mocked(rmSync).mockImplementationOnce(() => {
+    throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+  });
   expect(storeRuntimeRoot(root, READY, true)).toBe(store);
 });
 

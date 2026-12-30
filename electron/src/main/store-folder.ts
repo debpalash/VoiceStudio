@@ -42,6 +42,10 @@ export function storeRuntimeRoot(
     // An unwritable folder is reported by setup itself.
     return root;
   } finally {
-    rmSync(probe, { force: true });
+    try {
+      rmSync(probe, { force: true, maxRetries: 3, retryDelay: 50 });
+    } catch {
+      // A scanner may still hold the empty file; that must not stop the app from starting.
+    }
   }
 }
