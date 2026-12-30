@@ -130,7 +130,15 @@ def test_missing_libraries_are_not_healthy_nor_a_gpu_crash(
         backend()._run_subprocess([str(gguf_binary)], stdin_text="hi")
     assert len(runs) == 1 and gguf_engine._GPU_CRASHED is False
 
-    # The runtime is rebuilt over the same names: checked afresh without a restart.
+    # Polling the status does not start a runtime that nothing repaired.
+    runs.clear()
+    assert backend.is_available()[0] is False and not runs
+
+    # Rebuilt over the same names, but still broken: started once, still unavailable.
+    os.utime(gguf_binary, ns=(1, gguf_binary.stat().st_mtime_ns + 1_000_000_000))
+    assert backend.is_available()[0] is False and len(runs) == 1
+    monkeypatch.setattr(gguf_engine.subprocess, "run",
+                        lambda *a, **k: SimpleNamespace(returncode=0, stdout=b"", stderr=b""))
     os.utime(gguf_binary, ns=(1, gguf_binary.stat().st_mtime_ns + 1_000_000_000))
     assert backend.is_available()[0] is True
 
@@ -156,9 +164,17 @@ def test_a_failed_start_is_forgotten_after_a_repair_elsewhere(gguf_binary, gguf_
     assert compute.runtime_status()["ready"] is False  # not the earlier, cached yes
     assert backend.is_available()[0] is False
 
+    # Time alone does not make a broken engine ready.
     clock[0] += gguf_engine._LIBRARIES_RECHECK_S
-    assert backend.is_available()[0] is True
+    assert backend.is_available()[0] is False
+    assert compute.runtime_status()["ready"] is False
 
+    result.returncode, repaired = 0, result.stderr
+    assert backend.is_available()[0] is False  # tried a moment ago
+    clock[0] += gguf_engine._LIBRARIES_RECHECK_S
+    assert compute.runtime_status()["ready"] is True
+
+    result.returncode, result.stderr = 127, repaired
     with pytest.raises(InvalidBinaryError):
         backend.probe_load(timeout=1)
     result.returncode, result.stderr = 0, ""

@@ -330,8 +330,8 @@ _LOADER_FAILURE_RE = re.compile(
 _DLL_NOT_FOUND_EXITS = frozenset({0xC0000135, 0xC0000135 - (1 << 32)})
 
 #: Binaries whose libraries the OS could not find: what their folder held then,
-#: and when. A changed folder is checked afresh, and so is an unchanged one after
-#: a while, because the missing library can also be the system's.
+#: and when. They are started again once the folder changed, and also after a
+#: while, because the missing library can be the system's.
 _LIBRARIES_MISSING: dict[str, tuple[tuple, float]] = {}
 _LIBRARIES_RECHECK_S = 60.0
 
@@ -348,14 +348,26 @@ def _folder_identity(folder: Path) -> tuple:
         return ()
 
 
-def _libraries_missing(bin_path: Path) -> bool:
-    """Whether this runtime recently failed to load its libraries, and nothing changed since."""
+def _still_cannot_start(bin_path: Path) -> bool:
+    """Whether a runtime that failed to load its libraries still does.
+
+    Started again when its folder changed or the last failure is old, and only
+    then: the status is polled. Only a start that works clears the failure.
+    Call it for a verified binary, as it runs the file.
+    """
     failure = _LIBRARIES_MISSING.get(str(bin_path))
     if failure is None:
         return False
     identity, failed_at = failure
     if (time.monotonic() - failed_at < _LIBRARIES_RECHECK_S
             and _folder_identity(bin_path.parent) == identity):
+        return True
+    try:
+        proc = subprocess.run([str(bin_path), "--help"], capture_output=True, timeout=5.0,
+                              check=False, env=_spawn_env(), cwd=str(bin_path.parent))
+        _raise_if_libraries_missing(bin_path, proc.returncode, proc.stderr)
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        _LIBRARIES_MISSING[str(bin_path)] = (_folder_identity(bin_path.parent), time.monotonic())
         return True
     _LIBRARIES_MISSING.pop(str(bin_path), None)
     return False
@@ -1067,11 +1079,6 @@ def _make_backend_class():
                     if _file_identity(bin_path) == known_bad:
                         return False, _cpu_incompatible_reason(bin_path)
                     _CPU_INCOMPATIBLE.pop(str(bin_path), None)  # replaced: re-check
-                if _libraries_missing(bin_path):
-                    return False, (
-                        f"GGUF binary {bin_path.name} did not start: "
-                        f"{_LIBRARIES_MISSING_DETAIL}; {_binary_repair_hint()}."
-                    )
                 # Manifest-based SHA-256 verification (T-04-01).
                 try:
                     manifest = _load_checksum_manifest()
@@ -1125,6 +1132,11 @@ def _make_backend_class():
                             f"couldn't be made so — run `chmod +x {bin_path}` "
                             f"and retry."
                         )
+                if _still_cannot_start(bin_path):
+                    return False, (
+                        f"GGUF binary {bin_path.name} did not start: "
+                        f"{_LIBRARIES_MISSING_DETAIL}; {_binary_repair_hint()}."
+                    )
                 return True, "ready"
             except Exception as exc:
                 return False, f"{type(exc).__name__}: {exc}"
