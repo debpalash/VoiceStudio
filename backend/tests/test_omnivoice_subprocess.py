@@ -1355,3 +1355,136 @@ def test_sidecar_names_the_files_it_loaded(monkeypatch, tmp_path, changed_while_
         "folder": folder, "digest": fingerprint_digest(tree_fingerprint(folder)),
     }
     assert sent[-1]["op"] == "audio" and sent[-1]["model_proof"] == expected
+
+
+# ── MPS graph memory (#5120) ───────────────────────────────────────────────
+
+_GIB = 1024 ** 3
+
+
+def _fake_mps(*, driver, tensor, recommended, reusable=0.0, available=True):
+    """A torch stand-in with Metal memory figures in GiB."""
+    from types import SimpleNamespace as NS
+
+    state = {"driver": driver * _GIB}
+
+    def empty_cache():
+        state["driver"] -= reusable * _GIB
+
+    return NS(
+        backends=NS(mps=NS(is_available=lambda: available)),
+        mps=NS(
+            driver_allocated_memory=lambda: state["driver"],
+            current_allocated_memory=lambda: tensor * _GIB,
+            recommended_max_memory=lambda: recommended * _GIB,
+            empty_cache=empty_cache,
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("figures", "replace"),
+    [
+        (dict(driver=5.0, tensor=3.2, recommended=11.8), False),  # 16 GB Mac, early on
+        (dict(driver=9.0, tensor=3.2, recommended=11.8), True),   # 16 GB Mac, full
+        (dict(driver=4.5, tensor=3.2, recommended=5.3), False),   # 8 GB Mac, early on
+        (dict(driver=5.5, tensor=3.2, recommended=5.3), True),    # 8 GB Mac, full
+        (dict(driver=9.0, tensor=8.0, recommended=11.8), False),  # large tensors are not growth
+        (dict(driver=9.0, tensor=3.2, recommended=11.8, reusable=4.0), False),  # only reusable buffers
+        (dict(driver=9.0, tensor=3.2, recommended=11.8, available=False), False),  # not MPS
+    ],
+)
+def test_only_unreleasable_mps_memory_asks_for_a_new_process(monkeypatch, figures, replace):
+    from engines.omnivoice_subprocess import main as sidecar
+
+    monkeypatch.delenv("OMNIVOICE_MPS_RESTART_FRACTION", raising=False)
+    monkeypatch.setitem(sys.modules, "torch", _fake_mps(**figures))
+    assert bool(sidecar._mps_memory_to_reclaim()) is replace
+
+
+@pytest.mark.parametrize(("value", "replace"), [("0", False), ("0.9", False), ("0.1", True), ("nan", True), ("x", True)])
+def test_mps_restart_fraction_override(monkeypatch, value, replace):
+    from engines.omnivoice_subprocess import main as sidecar
+
+    monkeypatch.setenv("OMNIVOICE_MPS_RESTART_FRACTION", value)
+    monkeypatch.setitem(sys.modules, "torch", _fake_mps(driver=9.0, tensor=3.2, recommended=11.8))
+    assert bool(sidecar._mps_memory_to_reclaim()) is replace
+
+
+@pytest.fixture
+def growing_mps_backend(tmp_path, monkeypatch):
+    """The real child dispatcher over a model whose Metal memory only grows.
+
+    Each reply is one sample holding the seed, and the child logs what it was
+    asked, so a test can compare passages across processes.
+    """
+    from engines.omnivoice_subprocess import main as sidecar
+
+    log = tmp_path / "requests.jsonl"
+    script = tmp_path / "growing_child.py"
+    script.write_text(
+        "import base64, importlib.util, json, os, struct, sys, types\n"
+        "NS = types.SimpleNamespace; GIB = 1024 ** 3; state = {'driver': 3.2, 'seed': 0}\n"
+        "sys.modules['torch'] = NS(\n"
+        "    manual_seed=lambda s: state.update(seed=s), cuda=NS(is_available=lambda: False),\n"
+        "    backends=NS(mps=NS(is_available=lambda: True)),\n"
+        "    mps=NS(driver_allocated_memory=lambda: state['driver'] * GIB,\n"
+        "           current_allocated_memory=lambda: 3.2 * GIB, empty_cache=lambda: None,\n"
+        "           recommended_max_memory=lambda: 11.8 * GIB))\n"
+        f"spec = importlib.util.spec_from_file_location('child', {str(Path(sidecar.__file__).resolve())!r})\n"
+        "child = importlib.util.module_from_spec(spec); spec.loader.exec_module(child)\n"
+        "def generate(**kw):\n"
+        "    if kw['text'] == 'OOM': state['driver'] = 21\n"
+        "    state['driver'] += 1\n"
+        "    if state['driver'] > 20: raise RuntimeError('MPS backend out of memory')\n"
+        f"    with open({str(log)!r}, 'a') as f:\n"
+        "        f.write(json.dumps({**kw, 'seed': state['seed'], 'pid': os.getpid()}) + '\\n')\n"
+        "    return [state['seed']]\n"
+        "child._load_model = lambda _: NS(generate=generate, sampling_rate=24000)\n"
+        "child._tensor_to_pcm_b64 = lambda audio, *_: (base64.b64encode(struct.pack('<f', audio)).decode(), 24000, 1)\n"
+        "sys.exit(child.main())\n"
+    )
+    _use_stub(monkeypatch, script)
+    monkeypatch.setattr("services.model_manager.make_room_before_generate", lambda: None)
+    monkeypatch.setattr("services.reference_wav.sidecar_reference_wav", lambda path, lease=None: path)
+    monkeypatch.setattr(OmniVoiceMPSSubprocessBackend, "_validate_generate_authorization", lambda self: None)
+    monkeypatch.delenv("OMNIVOICE_MPS_RESTART_FRACTION", raising=False)
+    b = OmniVoiceMPSSubprocessBackend()
+    yield b, lambda: [json.loads(line) for line in log.read_text().splitlines()]
+    b.shutdown()
+
+
+def test_long_narration_outlives_mps_graph_memory(growing_mps_backend):
+    b, requests = growing_mps_backend
+    for i in range(60):
+        audio = b.generate(f"passage {i}", ref_audio="voice.wav", ref_text="Hello.", seed=100 + i)
+        assert audio.item() == 100 + i
+    seen = requests()
+    # Every passage was spoken once, in order, in the same voice and with its seed.
+    assert [r["text"] for r in seen] == [f"passage {i}" for i in range(60)]
+    assert [r["seed"] for r in seen] == [100 + i for i in range(60)]
+    assert {(r["ref_audio"], r["ref_text"]) for r in seen} == {("voice.wav", "Hello.")}
+    assert len({r["pid"] for r in seen}) > 5
+
+
+def test_full_mps_process_is_replaced_only_when_the_next_passage_starts(growing_mps_backend):
+    b, requests = growing_mps_backend
+    while b._replace_proc is None:
+        b.generate("passage", seed=1)
+    full = b._proc
+    assert full.poll() is None, "the process must not be stopped with the passage that filled it"
+    b.generate("next", seed=1)
+    assert b._proc is not full and full.poll() is not None
+    assert b._replace_proc is None
+    pids = [r["pid"] for r in requests()]
+    assert len(set(pids[:-1])) == 1 and pids[-1] != pids[0]
+
+
+def test_passage_after_mps_out_of_memory_starts_in_a_fresh_process(growing_mps_backend):
+    b, requests = growing_mps_backend
+    with pytest.raises(RuntimeError, match="MPS backend out of memory"):
+        b.generate("OOM", seed=1)
+    full = b._proc
+    assert b.generate("next", seed=2).item() == 2
+    assert b._proc is not full
+    assert [r["text"] for r in requests()] == ["next"]  # the failed passage is not retried
