@@ -504,14 +504,14 @@ export function TranscriptionsPage() {
                       </Button>
                       <Button
                         variant="outline"
-                        disabled={pendingModel || !fileReadiness.data?.ready}
+                        disabled={busy || capturing || pendingModel || !fileReadiness.data?.ready}
                         onClick={() => void recording.start()}
                       >
                         <MicIcon />
                         {t('clone.record')}
                       </Button>
                       <Button
-                        disabled={pendingModel || !dictationReadiness.data?.ready}
+                        disabled={busy || capturing || pendingModel || !dictationReadiness.data?.ready}
                         title={
                           shortcut.data?.accelerator
                             ? `${t('engineSidebar.dictation')} · ${formatShortcut(shortcut.data.accelerator)}`

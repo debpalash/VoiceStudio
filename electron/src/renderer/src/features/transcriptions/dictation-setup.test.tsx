@@ -16,10 +16,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function mount(onReady = vi.fn()) {
+function mount(onReady = vi.fn(), compact = false) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DictationSetup onReady={onReady} />
+      <DictationSetup onReady={onReady} compact={compact} />
     </QueryClientProvider>,
   );
   return onReady;
@@ -124,4 +124,62 @@ it('offers to turn speech to text on instead of a model while it is off', async 
     expect.objectContaining({ body: JSON.stringify({ enabled: true }) }),
   );
   expect(mock.api.mock.calls.some(([path]) => path === '/models/install')).toBe(false);
+});
+
+it('finds a language by name and activates the right language in a shared TinyASR pack', async () => {
+  const models = ['en', 'ru', 'uk'].map((code) => ({
+    id: 'tinyasr-' + code,
+    label: 'TinyASR · ' + code.toUpperCase(),
+    repo_id: 'owner/shared',
+    languages: code,
+    installed: true,
+    tag: 'streaming',
+    size_gb: 0.03,
+  }));
+  mock.api.mockImplementation((path: string) =>
+    Promise.resolve(path === '/dictation/models' ? { engine_available: true, models } : {}),
+  );
+  mount();
+  const trigger = await screen.findByRole('button', { name: 'sidebarTools.modelLabel' });
+  fireEvent.click(trigger);
+  const search = screen.getByRole('combobox');
+  fireEvent.change(search, { target: { value: 'Ukrainian' } });
+  expect(screen.getByRole('option')).toHaveTextContent('Ukrainian');
+  fireEvent.keyDown(search, { key: 'Enter' });
+  expect(trigger).toHaveTextContent('Ukrainian');
+  fireEvent.click(screen.getByRole('button', { name: 'asr_missing.use' }));
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith(
+      '/dictation/prefs',
+      expect.objectContaining({ body: JSON.stringify({ model_id: 'tinyasr-uk', enabled: true }) }),
+    ),
+  );
+  expect(mock.api.mock.calls.some(([path]) => path === '/models/install')).toBe(false);
+});
+
+it('keeps the exact TinyASR script variant in the compact transcript toolbar', async () => {
+  mock.api.mockImplementation((path: string) =>
+    Promise.resolve(
+      path === '/dictation/models'
+        ? {
+            engine_available: true,
+            models: [
+              {
+                id: 'tinyasr-ja-kana',
+                repo_id: 'owner/ja',
+                languages: 'ja',
+                label: 'TinyASR · JA-KANA',
+                installed: true,
+                tag: 'streaming',
+                size_gb: 0.03,
+              },
+            ],
+          }
+        : {},
+    ),
+  );
+  mount(vi.fn(), true);
+  const trigger = await screen.findByRole('button', { name: 'sidebarTools.modelLabel' });
+  expect(trigger).toHaveTextContent('Japanese');
+  expect(trigger).toHaveTextContent('JA-KANA');
 });

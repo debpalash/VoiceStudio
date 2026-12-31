@@ -11,7 +11,8 @@ audio to the versioned WebSocket API or transcribe files over HTTP. See the
 ## TinyASR
 
 For offline CPU dictation, select **TinyASR** and a language in the dictation
-model picker. Review the terms and click Download. The model uses a fixed
+model picker. Search by language name or code, then check the installed status
+or download size beside it. Review the terms before downloading. The model uses a fixed
 language, so choose the spoken language before recording. The default stays
 the same. Live dictation shows provisional words and commits completed speech.
 Recorded audio uses the full-context decoder and includes word times on desktop.
