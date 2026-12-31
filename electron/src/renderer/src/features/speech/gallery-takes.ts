@@ -62,5 +62,8 @@ export function useRecentVoices(enabled: boolean) {
   return {
     voices: queries.flatMap((query) => (query.data ? [query.data] : [])),
     pending: queries.some((query) => query.isLoading),
+    error: queries.find((query) => query.isError && !query.data)?.error,
+    retry: () =>
+      Promise.all(queries.filter((query) => query.isError).map((query) => query.refetch())),
   };
 }

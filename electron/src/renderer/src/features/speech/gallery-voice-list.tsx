@@ -102,7 +102,7 @@ export function GalleryVoiceList({
       ? catalogue
       : view === 'favorites'
         ? { ...starred, isPending: starred.isLoading }
-        : { error: null, isPending: recent.pending, isFetching: recent.pending };
+        : { error: recent.error, isPending: recent.pending, isFetching: recent.pending };
   const voices =
     view === 'all'
       ? (catalogue.data?.pages.flatMap((page) => page.items) ?? [])
@@ -121,9 +121,11 @@ export function GalleryVoiceList({
       aria-label={t('cloneFlow.choose_voice')}
       className="flex w-88 shrink-0 flex-col border-e border-border/60 @max-[48rem]:h-2/5 @max-[48rem]:w-full @max-[48rem]:border-e-0 @max-[48rem]:border-b"
     >
-      <div className="shrink-0 space-y-2 px-3 pt-4 pb-2">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-sm font-medium">{t('cloneFlow.choose_voice')}</h2>
+      <div className="studio-scrollbar max-h-[calc(100%-4rem)] shrink-0 space-y-2 overflow-y-auto px-3 pt-4 pb-2 @max-[48rem]:grid @max-[48rem]:grid-cols-[1fr_auto] @max-[48rem]:items-center @max-[48rem]:gap-1 @max-[48rem]:space-y-0 @max-[48rem]:py-1.5">
+        <div className="flex items-center justify-between gap-2 @max-[48rem]:col-start-2 @max-[48rem]:row-start-1">
+          <h2 className="truncate text-sm font-medium @max-[48rem]:sr-only">
+            {t('cloneFlow.choose_voice')}
+          </h2>
           <Link
             to="/gallery"
             title={t('voiceSelector.openGallery')}
@@ -136,7 +138,7 @@ export function GalleryVoiceList({
         <div
           role="group"
           aria-label={t('cloneFlow.choose_voice')}
-          className="grid grid-cols-3 gap-0.5 rounded-lg bg-muted/60 p-0.5"
+          className="grid min-w-0 grid-cols-3 gap-0.5 @max-[48rem]:col-start-1 @max-[48rem]:row-start-1 rounded-lg bg-muted/60 p-0.5"
         >
           {VIEWS.map(([value, label, Icon]) => (
             <Button
@@ -152,7 +154,7 @@ export function GalleryVoiceList({
             </Button>
           ))}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="col-span-full flex items-center gap-1">
           <div className="min-w-0 flex-1">
             <WorkspaceSearch value={search} onChange={setSearch} />
           </div>
@@ -162,7 +164,7 @@ export function GalleryVoiceList({
           <div
             role="group"
             aria-label={t('gallery.filters')}
-            className="studio-scrollbar flex gap-1 overflow-x-auto pb-1"
+            className="studio-scrollbar col-span-full flex gap-1 overflow-x-auto pb-1 [mask-image:linear-gradient(to_right,black_94%,transparent)] rtl:[mask-image:linear-gradient(to_left,black_94%,transparent)]"
           >
             {[{ id: '', name: t('gallery.all') }, ...(categories.data ?? [])].map((item) => (
               <Button
@@ -178,9 +180,16 @@ export function GalleryVoiceList({
             ))}
           </div>
         )}
-        <ActiveVoiceFilters facets={facets} onChange={setFacets} />
+        {Object.keys(facets).length > 0 && (
+          <div className="col-span-full">
+            <ActiveVoiceFilters facets={facets} onChange={setFacets} />
+          </div>
+        )}
         {filtered && settled && (
-          <p role="status" className="px-1 text-xs text-muted-foreground tabular-nums">
+          <p
+            role="status"
+            className="col-span-full px-1 text-xs text-muted-foreground tabular-nums"
+          >
             {t('gallery.search_results', { count: total })}
           </p>
         )}
@@ -198,11 +207,13 @@ export function GalleryVoiceList({
                 size="xs"
                 variant="ghost"
                 onClick={() =>
-                  void (view === 'favorites'
-                    ? starred.refetch()
-                    : catalogue.isFetchNextPageError
-                      ? catalogue.fetchNextPage()
-                      : catalogue.refetch())
+                  void (view === 'recent'
+                    ? recent.retry()
+                    : view === 'favorites'
+                      ? starred.refetch()
+                      : catalogue.isFetchNextPageError
+                        ? catalogue.fetchNextPage()
+                        : catalogue.refetch())
                 }
               >
                 {t('common.retry')}

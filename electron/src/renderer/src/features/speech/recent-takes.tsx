@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { speechDraft } from './speech-draft';
 import { CornerUpLeftIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -17,12 +19,26 @@ const SHOWN = 20;
 export function RecentTakes({ onReuse }: { onReuse: (text: string) => void }) {
   const { t, i18n } = useTranslation();
   const takes = useGalleryTakes().slice(0, SHOWN);
+  const revision = useRef(0);
+  useEffect(() => {
+    // Typing, undo, a new selection or leaving the page invalidates a pending fetch.
+    const invalidate = () => {
+      revision.current++;
+    };
+    const subscription = speechDraft.subscribe(invalidate);
+    return () => {
+      invalidate();
+      subscription.unsubscribe();
+    };
+  }, []);
   if (!takes.length) return null;
   const reuse = async (item: HistoryItem) => {
+    const request = ++revision.current;
     try {
-      onReuse((await fullTake(item)).text);
+      const take = await fullTake(item);
+      if (request === revision.current) onReuse(take.text);
     } catch (cause) {
-      toast.error(describeError(cause));
+      if (request === revision.current) toast.error(describeError(cause));
     }
   };
   return (

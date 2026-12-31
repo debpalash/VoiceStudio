@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
   history: [] as any[],
   profiles: [] as any[],
+  blocker: null as string | null,
   toast: vi.fn(),
   generateDesign: vi.fn(),
   designBlockerFor: vi.fn(),
@@ -37,8 +38,8 @@ vi.mock('@/hooks/use-history', () => ({ useHistory: () => ({ data: mocks.history
 vi.mock('@/hooks/use-profiles', () => ({ useProfiles: () => ({ data: mocks.profiles }) }));
 vi.mock('@/components/save-audio-button', () => ({ SaveAudioButton: () => null }));
 vi.mock('@/components/audio-preview-button', () => ({
-  AudioPreviewButton: ({ onInteract }: any) => (
-    <button type="button" onClick={onInteract}>
+  AudioPreviewButton: ({ onInteract, onFallback }: any) => (
+    <button type="button" onClick={onInteract} onDoubleClick={onFallback}>
       preview
     </button>
   ),
@@ -64,7 +65,7 @@ vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ activeTts: null }) 
 vi.mock('@/hooks/use-generate', () => ({
   useGenerateClone: () => ({
     isGenerating: false,
-    designBlocker: null,
+    designBlocker: mocks.blocker,
     designBlockerFor: mocks.designBlockerFor,
     generateDesign: mocks.generateDesign,
   }),
@@ -73,7 +74,12 @@ vi.mock('@/components/app-shell/workspace-header', () => ({
   WorkspaceHeader: ({ children }: any) => <header>{children}</header>,
 }));
 vi.mock('@/components/pipeline-failure', () => ({
-  PipelineFailure: ({ fallback }: any) => <p role="alert">{fallback}</p>,
+  PipelineFailure: ({ fallback, action }: any) => (
+    <div role="alert">
+      {fallback}
+      {action}
+    </div>
+  ),
 }));
 vi.mock('@/features/clone/output-panel', () => ({ OutputPanel: () => null }));
 vi.mock('@/features/design/design-composer', () => ({
@@ -101,6 +107,7 @@ beforeEach(() => {
   localStorage.clear();
   mocks.history = [];
   mocks.profiles = [];
+  mocks.blocker = null;
   mocks.designBlockerFor.mockReturnValue(null);
   speechDraft.setState(() => ({ text: '', voice: null }));
   mocks.apiJson.mockImplementation(async (path: string) => {
@@ -242,5 +249,124 @@ it('lists only gallery takes, reuses a script and offers their voices as recent'
   await waitFor(() =>
     expect(mocks.apiJson).toHaveBeenCalledWith('/archetypes/story%2Fteller', expect.anything()),
   );
+  expect(await screen.findByRole('button', { name: 'Storyteller' })).toBeInTheDocument();
+});
+
+it('speaks a previously saved gallery sample with a ready clone-only engine', async () => {
+  mocks.blocker = 'design';
+  mocks.profiles = [
+    {
+      id: 'p1',
+      name: 'Storyteller',
+      personality: 'archetype:story/teller',
+      ref_audio_path: 'sample.wav',
+    },
+  ];
+  speechDraft.setState(() => ({ text: 'Hello', voice: voice as any }));
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'synthesize' }));
+  await waitFor(() => expect(mocks.generateDesign).toHaveBeenCalledTimes(1));
+});
+it('respects latest request when earlier history fetch finishes late', async () => {
+  const take = {
+    profile_id: 'p1',
+    mode: 'design',
+    audio_path: 'a.wav',
+    duration_seconds: 2,
+    created_at: 1,
+  };
+  mocks.profiles = [{ id: 'p1', name: 'Storyteller', personality: 'archetype:story/teller' }];
+  mocks.history = [
+    { ...take, id: '1', text: 'Old', text_truncated: true },
+    { ...take, id: '2', text: 'New' },
+  ];
+  let resolveTake!: (result: { text: string }) => void;
+  const other = mocks.apiJson.getMockImplementation();
+  mocks.apiJson.mockImplementation((path: string) =>
+    path === '/history/1'
+      ? new Promise((resolve) => {
+          resolveTake = resolve;
+        })
+      : other!(path),
+  );
+  open();
+  const buttons = screen.getAllByRole('button', { name: 'clone.history_reuse' });
+  fireEvent.click(buttons[0]);
+  fireEvent.click(buttons[1]);
+  await waitFor(() => expect(screen.getByLabelText('clone.text_label')).toHaveValue('New'));
+  await act(async () => resolveTake({ text: 'Old and long' }));
+  expect(screen.getByLabelText('clone.text_label')).toHaveValue('New');
+});
+
+it('keeps typed edits when an earlier history request resolves', async () => {
+  mocks.profiles = [{ id: 'p1', name: 'Storyteller', personality: 'archetype:story/teller' }];
+  mocks.history = [
+    {
+      id: '3',
+      mode: 'design',
+      profile_id: 'p1',
+      text: 'Old',
+      text_truncated: true,
+      audio_path: 'a.wav',
+      created_at: 1,
+    },
+  ];
+  const other = mocks.apiJson.getMockImplementation()!;
+  let finish!: (result: { text: string }) => void;
+  mocks.apiJson.mockImplementation((path: string) =>
+    path === '/history/3'
+      ? new Promise((resolve) => {
+          finish = resolve;
+        })
+      : other(path),
+  );
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'clone.history_reuse' }));
+  const script = screen.getByLabelText('clone.text_label');
+  fireEvent.change(script, { target: { value: 'My edit' } });
+  await act(async () => finish({ text: 'Earlier script' }));
+  expect(script).toHaveValue('My edit');
+});
+
+it('checks the local fallback for a licence when the gallery preview fails', async () => {
+  const payload = {
+    detail: { code: 'model_licence_required', models: [{ repo_id: 'm', fingerprint: 'f' }] },
+  };
+  mocks.apiFetch.mockRejectedValueOnce(new ApiError(403, 'licence', payload));
+  open();
+  fireEvent.doubleClick(await screen.findByRole('button', { name: 'preview' }));
+  await waitFor(() =>
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      '/archetypes/story%2Fteller/preview?local=true',
+      expect.anything(),
+    ),
+  );
+  expect(mocks.toast).not.toHaveBeenCalled();
+});
+
+it('retries a failed recent voice lookup without discarding history', async () => {
+  mocks.profiles = [{ id: 'p1', name: 'Storyteller', personality: 'archetype:story/teller' }];
+  mocks.history = [
+    {
+      id: 't1',
+      mode: 'design',
+      profile_id: 'p1',
+      text: 'My take',
+      audio_path: 'a.wav',
+      created_at: 1,
+    },
+  ];
+  const original = mocks.apiJson.getMockImplementation()!;
+  let fail = true;
+  mocks.apiJson.mockImplementation(async (path: string) => {
+    if (path === '/archetypes/story%2Fteller' && fail) throw new Error('Try again');
+    return original(path);
+  });
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'languagePicker.recent' }));
+  const retry = await screen.findByRole('button', { name: 'common.retry' });
+  expect(screen.getByText('My take')).toBeInTheDocument();
+  fail = false;
+  fireEvent.click(retry);
   expect(await screen.findByRole('button', { name: 'Storyteller' })).toBeInTheDocument();
 });

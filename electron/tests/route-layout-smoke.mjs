@@ -89,6 +89,24 @@ try {
         0,
         `${route} rendered the route recovery view at ${viewport.width}px`,
       );
+      if (route === '/speech') {
+        const workspace = page.locator(selector).locator('[data-slot=workspace-content]:visible');
+        const script = workspace.locator('#speech-script');
+        const action = workspace.locator('[data-slot=synthesis-dock] [data-testid=design-composer] button').last();
+        await script.waitFor();
+        await action.waitFor();
+        for (const text of ['Short script', 'A long script.\n'.repeat(150)]) {
+          await script.fill(text);
+          await script.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+          const bounds = await workspace.boundingBox();
+          const button = await action.boundingBox();
+          const editor = await script.boundingBox();
+          const gap = bounds.y + bounds.height - button.y - button.height;
+          assert.ok(gap >= 0 && gap < 56, 'Speech action must stay at the bottom at ' + viewport.width);
+          assert.ok(editor.y + editor.height <= button.y, 'Script must stay clear of speech controls');
+        }
+        await script.fill('');
+      }
       if (route === '/music/create') {
         const music = page.locator(selector).locator('[data-slot=workspace-content]:visible');
         const lyrics = music.locator('#ace-lyrics');

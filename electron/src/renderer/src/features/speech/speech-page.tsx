@@ -11,6 +11,7 @@ import { OutputPanel } from '@/features/clone/output-panel';
 import { isSynthesizeShortcut } from '@/features/clone/synthesize-shortcut';
 import { DesignComposer } from '@/features/design/design-composer';
 import { useEngines } from '@/hooks/use-engines';
+import { useProfiles } from '@/hooks/use-profiles';
 import { useGenerateClone } from '@/hooks/use-generate';
 import { apiJson, describeError } from '@/lib/api/client';
 import type { Profile } from '@/lib/api/types';
@@ -34,7 +35,9 @@ export function SpeechPage() {
   useEffect(() => () => operation.current?.abort(), []);
 
   const busy = preparing || generation.isGenerating;
-  const blocker = generation.designBlocker;
+  const profiles = useProfiles().data;
+  const saved = voice && profiles?.find((item) => item.personality === 'archetype:' + voice.id);
+  const blocker = saved ? generation.designBlockerFor(saved) : generation.designBlocker;
   const ready = Boolean(voice && text.trim()) && !preparing;
 
   const synthesize = async () => {
@@ -49,15 +52,17 @@ export function SpeechPage() {
         '/archetypes/' + encodeURIComponent(voice.id) + '/use',
         { method: 'POST', signal: active.signal },
       );
-      const profiles = await apiJson<Profile[]>('/profiles', { signal: active.signal });
+      const updated = await apiJson<Profile[]>('/profiles', { signal: active.signal });
       if (active.signal.aborted) return;
-      client.setQueryData(queryKeys.profiles, profiles);
-      const profile = profiles.find((item) => item.id === profile_id);
+      client.setQueryData(queryKeys.profiles, updated);
+      const profile = updated.find((item) => item.id === profile_id);
       if (!profile) throw new Error('Saved profile missing');
-      if (generation.designBlockerFor(profile) === 'cloning') {
+      const issue = generation.designBlockerFor(profile);
+      if (issue === 'cloning') {
         setError(t('designWorkspace.engine_cannot_reuse_sample', { engine: engineName }));
         return;
       }
+      if (issue) return;
       // No instruct or seed: the backend then speaks with the voice's own recipe.
       void generation.generateDesign({ text, instruct: '', profileId: profile.id });
     } catch (cause) {
@@ -113,12 +118,16 @@ export function SpeechPage() {
           }}
         />
         <section className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={onKeyDown}>
-          <div className="studio-scrollbar mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-3 overflow-y-auto px-3 pt-4 pb-4 @lg:px-6">
+          <div className="studio-scrollbar mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-3 overflow-y-auto px-3 py-4 @lg:px-6 @max-[48rem]:gap-2 @max-[48rem]:py-2">
             {error && <PipelineFailure fallback={error} onDismiss={() => setError(null)} />}
-            <div className="flex min-h-12 shrink-0 items-center gap-3 px-1">
+            <div className="flex min-h-12 shrink-0 items-center gap-3 px-1 @max-[48rem]:min-h-9">
               {voice ? (
                 <>
-                  <VoiceAvatar id={voice.id} gender={voice.facets.gender} className="size-12" />
+                  <VoiceAvatar
+                    id={voice.id}
+                    gender={voice.facets.gender}
+                    className="size-12 @max-[48rem]:size-9"
+                  />
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{voice.name}</p>
                     <VoiceDetails voice={voice} />
@@ -133,7 +142,7 @@ export function SpeechPage() {
                 </>
               )}
             </div>
-            <div className="flex min-h-40 flex-[1_0_auto] flex-col rounded-2xl border border-border/60 bg-card/45 p-3 focus-within:border-ring @lg:p-4">
+            <div className="flex min-h-36 flex-1 flex-col rounded-2xl border border-border/60 bg-card/45 p-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15 @min-[48rem]:p-4">
               <label
                 htmlFor="speech-script"
                 className="px-1 text-sm font-medium text-muted-foreground"
@@ -144,7 +153,7 @@ export function SpeechPage() {
                 ref={scriptRef}
                 id="speech-script"
                 dir="auto"
-                className="mt-1 min-h-24 flex-1 resize-none rounded-lg bg-transparent px-1 py-2 text-lg leading-8 outline-none placeholder:text-muted-foreground"
+                className="mt-1 min-h-0 flex-1 resize-none rounded-lg bg-transparent px-1 py-2 text-lg leading-8 outline-none placeholder:text-muted-foreground"
                 value={text}
                 placeholder={
                   voice

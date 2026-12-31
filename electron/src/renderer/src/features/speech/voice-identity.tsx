@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Archetype } from '@shared/api/archetypes-types';
+import { useLanguageName } from '@/lib/use-language-name';
 import { detailLabel } from '@/features/design/detail-labels';
 import { cn } from '@/lib/utils';
 
@@ -125,6 +126,7 @@ const BARE_PITCH = new Set(['very low pitch', 'moderate pitch', 'very high pitch
 /** Everything the voice is, in words: gender, age, pitch, whisper, accent, language. */
 export function VoiceDetails({ voice, className }: { voice: Archetype; className?: string }) {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   const { gender, age, pitch, whisper, accent, lang } = voice.facets;
   const details = [gender, age, pitch, whisper ? 'whisper' : null, accent]
     .filter((value): value is string => Boolean(value) && value !== 'Auto')
@@ -135,7 +137,7 @@ export function VoiceDetails({ voice, className }: { voice: Archetype; className
         : detailLabel(t, value),
     );
   const language = lang || voice.language;
-  if (!accent && language && language !== 'Auto') details.push(language);
+  if (!accent && language && language !== 'Auto') details.push(languageName(language));
   return (
     <p className={cn('text-xs text-muted-foreground first-letter:uppercase', className)}>
       {details.join(' · ')}

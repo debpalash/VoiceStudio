@@ -21,6 +21,9 @@ or filter the voices, listen, choose one, write the script and generate. Choosin
 a voice saves nothing; generating adds it to your saved voices, as **Use** does.
 Favorites are shared with Gallery. The page also lists the voices you used last
 and your latest takes, which you can play, save or load back into the script.
+If you start typing or pick another take while a script loads, your latest edit
+or selection wins. A saved gallery sample works with a cloning engine even when
+that engine cannot design new voices.
 
 Star voices to keep local favorites; Favorites searches all matching catalogue
 pages, including voices beyond the currently loaded cards.

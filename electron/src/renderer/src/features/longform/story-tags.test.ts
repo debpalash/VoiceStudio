@@ -61,3 +61,17 @@ it('tells working tags from spoken ones and keeps the text whole', () => {
   expect(tags(engine('voxcpm2', 'direction', []))).toContainEqual(['[emotion:sad]', 'works']);
   expect(tags(engine('audiocpp-drama3', 'none', []))).toContainEqual(['[proud]', 'works']);
 });
+
+it.each([
+  '[speed:1.2]',
+  '[rate 0.9]',
+  '[pause later]',
+  '[ fast ]',
+  '[voice :bad]',
+  '[pause 2.3.4s]',
+])('warns about unparsed control %s', (tag) => {
+  expect(markTags(tag, omnivoice)[0].tag).toBe('spoken');
+});
+it('keeps words separated when removing tags', () => {
+  expect(replaceTag('Hello[sad] world. A [sad] B.', '[sad]', '')).toBe('Hello world. A B.');
+});

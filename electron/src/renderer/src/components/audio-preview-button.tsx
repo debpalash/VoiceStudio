@@ -9,6 +9,7 @@ interface PreviewProps {
   src: string;
   source: string;
   fallbackSrc?: string;
+  onFallback?: () => void;
   activity?: AppActivityKind;
   /** Called once playback of a successfully loaded clip stops (pause or end). */
   onReady?: () => void;
@@ -35,6 +36,7 @@ function PreviewButton({
   src,
   source,
   fallbackSrc,
+  onFallback,
   activity,
   onReady,
   onInteract,
@@ -121,6 +123,7 @@ function PreviewButton({
             onError={() => {
               if (!fallback && fallbackSrc && fallbackSrc !== src) {
                 setFallback(true);
+                onFallback?.();
                 return;
               }
               settle();

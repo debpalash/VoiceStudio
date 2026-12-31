@@ -58,10 +58,12 @@ it('retries an errored preview with a fresh request', async () => {
   expect(screen.getByRole('button', { name: 'player.pause' })).toBeInTheDocument();
 });
 it('falls back once before reporting an error', async () => {
-  render(<AudioPreviewButton src="/a" fallbackSrc="/a?local" source="s" />);
+  const onFallback = vi.fn();
+  render(<AudioPreviewButton src="/a" fallbackSrc="/a?local" source="s" onFallback={onFallback} />);
   await start(screen.getByRole('button'));
   fire('onError');
   expect(players.live?.src.src).toBe('/a?local');
+  expect(onFallback).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('button', { name: 'common.loading · common.cancel' })).toBeVisible();
   fire('onError');
   expect(screen.getByRole('button', { name: 'player.unavailable · common.retry' })).toBeVisible();

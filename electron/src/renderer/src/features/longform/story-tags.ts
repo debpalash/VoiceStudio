@@ -8,7 +8,8 @@ const FREE_FORM_ENGINES = new Set(['audiocpp-drama3']);
 const BRACKETS = /\[\[[^\]]{0,256}\]\]|\[[^\][\n]*\]/g;
 // Markup the script parser handles itself (services/longform_parser.py, ssml_lite).
 const CONTROL =
-  /^\[\s*(?:pause(?:\s[^\][]*)?|voice\s*:[^\][]*|emotion:[^\][]*|speed\s*:[^\][]*|rate(?:\s[^\][]*)?|\/?(?:slow|fast|emphasis|spell))\s*\]$/i;
+  /^\[(?:\s*pause(?:\s+\d+(?:\.\d+)?(?:\s*(?:ms|s))?)?\s*|emotion:[^\][]*|\/?(?:slow|fast|emphasis|spell))\]$/i;
+const isControl = (tag: string) => CONTROL.test(tag) || /^\[voice:[^\][]*\]$/.test(tag);
 // `[HH AH0 L OW1]`: one spelled-out word (services/cmu_arpabet.py).
 const PHONEMES = /^\[[A-Z]{1,2}[0-2]?(?: [A-Z]{1,2}[0-2]?)*\]$/;
 // `[1]` or `[…]` is text, not a direction.
@@ -52,7 +53,7 @@ export function unsupportedTags(
   const found = new Map<string, UnsupportedTag>();
   for (const [tag] of text.matchAll(BRACKETS)) {
     const key = tag.toLowerCase();
-    if (found.has(key) || supported.has(key) || CONTROL.test(tag)) continue;
+    if (found.has(key) || supported.has(key) || isControl(tag)) continue;
     if (PHONEMES.test(tag) || !DIRECTION.test(tag)) continue;
     const word = key.slice(1, -1).trim();
     const pace = PACE.find(([pattern]) => pattern.test(word))?.[1];
@@ -86,8 +87,8 @@ export function replaceTag(text: string, tag: string, next: string): string {
       if (spoken) out += `[${pace}]${spoken}[/${pace}]${/\s*$/.exec(words)?.[0] ?? ''}`;
       last += words.length;
     } else if (next) out += next;
-    // Removing a tag takes the space after it along.
-    else last += /^[ \t]*/.exec(text.slice(last))?.[0].length ?? 0;
+    // Keep the only separator between two words, including across adjacent tags.
+    else if (!out || /\s$/.test(out)) last += /^[ \t]*/.exec(text.slice(last))?.[0].length ?? 0;
   }
   return out + text.slice(last);
 }
@@ -96,7 +97,7 @@ export function replaceTag(text: string, tag: string, next: string): string {
 function performed(tag: string, engine: EngineBackend): boolean {
   const caps = expressionCaps(engine);
   if (/^\[emotion:/i.test(tag)) return caps.emotion === 'graded' || caps.emotion === 'direction';
-  if (CONTROL.test(tag)) return true;
+  if (isControl(tag)) return true;
   if (caps.tags.some((known) => known.toLowerCase() === tag.toLowerCase())) return true;
   return FREE_FORM_ENGINES.has(engine.id) && DIRECTION.test(tag);
 }

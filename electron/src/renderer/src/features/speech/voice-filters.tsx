@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FACETS } from '@shared/components/gallery/facets';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { useLanguageName } from '@/lib/use-language-name';
 import { detailLabel } from '@/features/design/detail-labels';
 import { cn } from '@/lib/utils';
 
@@ -24,8 +25,13 @@ export function toggleFacet(facets: VoiceFacets, key: string, value: string): Vo
 
 function useFacetLabel() {
   const { t } = useTranslation();
+  const languageName = useLanguageName();
   return (key: string, value: string) =>
-    key === 'whisper' ? t('clone.opt_whisper') : key === 'lang' ? value : detailLabel(t, value);
+    key === 'whisper'
+      ? t('clone.opt_whisper')
+      : key === 'lang'
+        ? languageName(value)
+        : detailLabel(t, value);
 }
 
 function FacetLabel({ children }: { children: string }) {

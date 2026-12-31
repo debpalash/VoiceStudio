@@ -46,7 +46,7 @@ export function VoicePreview({
   }, []);
   useResolvedLicenceError(error, resolved);
 
-  const explainFailure = async () => {
+  const explainFailure = async (url: string) => {
     // A second click while loading cancels the preview, and this with it.
     if (probe.current) return stopProbe();
     if (played.current) return;
@@ -54,7 +54,7 @@ export function VoicePreview({
     probe.current = active;
     setError(null);
     try {
-      const response = await apiFetch(path, { signal: active.signal });
+      const response = await apiFetch(url, { signal: active.signal });
       await response.body?.cancel();
     } catch (cause) {
       if (active.signal.aborted) return;
@@ -71,7 +71,12 @@ export function VoicePreview({
       key={attempt}
       onInteract={() => {
         onInteract();
-        void explainFailure();
+        void explainFailure(path);
+      }}
+      onFallback={() => {
+        if (!fallbackPath) return;
+        stopProbe();
+        void explainFailure(fallbackPath);
       }}
       onPlaying={() => {
         played.current = true;
