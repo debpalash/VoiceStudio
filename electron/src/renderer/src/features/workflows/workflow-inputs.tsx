@@ -6,6 +6,7 @@ import { useProfiles } from '@/hooks/use-profiles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { connectionFailureMessage } from '@/lib/api/client';
 import { importScript, SCRIPT_ACCEPT } from '@/lib/import-script';
 import { LANGUAGES } from '@/lib/languages';
 // Shared application controls are JavaScript; keep their established voice/value contracts.
@@ -23,7 +24,7 @@ export function WorkflowInputs({ step, onChange }: { step: WorkflowStep; onChang
   const input = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<boolean | string>(false);
   const [importing, setImporting] = useState(false);
   if (step.kind === 'speak' || step.kind === 'convert') return <>
     <label>{t('convert.target_voice')}</label>
@@ -122,10 +123,10 @@ export function WorkflowInputs({ step, onChange }: { step: WorkflowStep; onChang
           scripts.push({ name: file.name.replace(/\.[^.]+$/, ''), text });
         }
         onChange({ scripts: [...(step.scripts || []), ...scripts] });
-      } catch { setError(true); }
+      } catch (cause) { setError(connectionFailureMessage(cause) ?? true); }
       finally { setImporting(false); }
     }} />
     <Button variant="outline" disabled={importing} onClick={() => input.current?.click()}><UploadIcon />{t('workflowRun.import')}</Button>
-    {error && <p role="alert" className="text-xs text-destructive">{t('workflowRun.invalid_scripts')}</p>}
+    {error && <p role="alert" className="text-xs text-destructive">{typeof error === 'string' ? error : t('workflowRun.invalid_scripts')}</p>}
   </>;
 }

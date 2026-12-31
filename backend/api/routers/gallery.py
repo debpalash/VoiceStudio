@@ -421,9 +421,12 @@ async def upload_voice_clip(
         await copy_upload(audio, f)
 
     # The picker accepts video; one without an audio stream is no voice clip.
+    # A file nothing can read would only ever fail as a clip.
+    from api.routers.profiles import _require_new_voice_audio
     from services.ffmpeg_utils import require_audio_stream
     try:
         await asyncio.to_thread(require_audio_stream, audio_path)
+        await _require_new_voice_audio(audio_path)
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(audio_path)

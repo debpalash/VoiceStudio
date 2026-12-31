@@ -11,7 +11,19 @@ import os
 import stat
 import sys
 
+import pytest
+
 from core import user_env
+
+
+@pytest.fixture(autouse=True)
+def _restore_environment():
+    """Loading an env file sets variables monkeypatch does not know about."""
+    before = dict(os.environ)
+    yield
+    for key in set(os.environ) - set(before):
+        del os.environ[key]
+    os.environ.update(before)
 
 
 def test_set_creates_and_upserts(tmp_path):
@@ -62,9 +74,6 @@ def test_file_is_0600(tmp_path):
     p = tmp_path / "env"
     user_env.set_user_env("K", "v", path=str(p))
     assert stat.S_IMODE(os.stat(p).st_mode) == 0o600
-
-
-import pytest
 
 
 @pytest.mark.parametrize("value", [

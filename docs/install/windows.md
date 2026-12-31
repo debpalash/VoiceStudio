@@ -151,7 +151,10 @@ drive (for example an external SSD):
    each effective location. Variables you set yourself (`OMNIVOICE_DATA_DIR`,
    `OMNIVOICE_CACHE_DIR`, `TEMP`) win over the folder.
    A folder inside the installation folder is refused, because updates replace it.
-3. An existing installation is never moved. To relocate its data or model cache
+3. An existing installation is never moved. If you already have voices or
+   projects and pick another folder later, they stay where they are and the app
+   keeps using them. If the drive that holds them is disconnected at that moment, the
+   app starts a new library; pick the old folder again to get them back. To relocate its data or model cache
    later, use **Settings > Storage**.
 
 The drive must be connected when VoiceStudio starts.

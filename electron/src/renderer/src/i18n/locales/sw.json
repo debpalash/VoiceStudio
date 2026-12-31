@@ -48,6 +48,8 @@
     "slowTake": "Hiyo kuchukua alichukua {{time}}",
     "fasterOption": "Haraka zaidi: kuhusu {{time}}",
     "change": "Uvumbuzi wa {{from}} → {{to}}",
+    "slowNow": "Hii inachukua muda mrefu kwenye kompyuta hii",
+    "restartFaster": "Anza upya kwa mipangilio ya haraka zaidi",
     "useFaster": "Matumizi ya mipangilio ya haraka",
     "keepBest": "Kuhifadhi ubora bora",
     "keepCurrent": "Kuhifadhi mipangilio hii",

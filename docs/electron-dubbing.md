@@ -523,6 +523,7 @@ the tile's label and tooltip). Users can select included video
 tracks and the default track, background mixing, burned subtitles, dual layout and
 karaoke (disabled with dual layout). Audio supports WAV or MP3 with bitrate choice;
 SRT/VTT/ASS sidecars and per-language stem/segment ZIPs use the existing backend.
+SRT and VTT leave out blank lines inside a cue, because players end the cue there.
 **Save plain text** exports the selected transcript as UTF-8 TXT: the complete
 ordered nonempty cue text, with line breaks between cues and no timestamps, cue numbers,
 headers or subtitle markup added. Before any dub exists, it saves the current

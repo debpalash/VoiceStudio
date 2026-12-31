@@ -32,8 +32,10 @@ Design notes:
 """
 from __future__ import annotations
 
+import copy
 import logging
 import os
+import re
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -65,6 +67,38 @@ _MAX_BATCH_SIZE = env_max_batch()
 #: Reference-clip trim ceiling, matching the PyTorch engine's best-window
 #: behaviour (omnivoice.utils.audio.CLONE_REF_TEXT_MAX_SECONDS = 15 s).
 _REF_AUDIO_MAX_DURATION_S = 15.0
+
+#: The PyTorch engine splits speech longer than 30 s into pieces of about 15 s;
+#: mlx-audio does not. In one pass a cloned voice loses most words at 50 s and
+#: ends in noise (#5127).
+_LONG_SPEECH_S = 30.0
+_PIECE_S = 15.0
+#: Silence ``cross_fade_chunks`` puts between two pieces.
+_JOIN_S = 0.1
+#: Shortest piece a sentence is cut into. A wrong reference transcript can make
+#: any sentence look minutes long; cutting it word by word would sound worse.
+_MIN_WORD_CUT_CHARS = 60
+
+
+def _split_between_words(text: str, size: int) -> list[str]:
+    """Pieces of at most ``size`` characters, cut at spaces and never inside a
+    ``[tag]``. Text written without spaces is cut at ``size``, never between a
+    letter and its tone or vowel mark."""
+    from services.chunked_tts import _safe_hard_cut
+
+    units = []
+    for unit in re.findall(r"\[[^\[\]]*\]\s*|[^\s\[]+\s*|\s+|\[", text):
+        while unit[0] != "[" and len(unit.rstrip()) > size:
+            cut = _safe_hard_cut(unit, size) + 1
+            units.append(unit[:cut])
+            unit = unit[cut:]
+        units.append(unit)
+    pieces = [""]
+    for unit in units:
+        if pieces[-1] and len((pieces[-1] + unit).rstrip()) > size:
+            pieces.append("")
+        pieces[-1] += unit
+    return [piece.strip() for piece in pieces if piece.strip()]
 
 
 class _PreparedRef:
@@ -140,6 +174,11 @@ class OmniVoiceMLXBackend(TTSBackend):
     @property
     def sample_rate(self) -> int:
         return self._DEFAULT_SAMPLE_RATE
+
+    @classmethod
+    def cache_identity(cls) -> str:
+        """Saved chapters from before long text was split can be noise: render them again."""
+        return "omnivoice-mlx:split-long-text"
 
     @property
     def supported_languages(self) -> list[str]:
@@ -585,12 +624,79 @@ class OmniVoiceMLXBackend(TTSBackend):
                 except Exception as e:  # noqa: BLE001 - this item only
                     self._drop_ref(it.ref)
                     out[i] = e
-            if ready:
-                group = [items[i] for i in ready]
-                clips = self._run_group(model, group)
-                for i, clip in zip(ready, clips):
+            pieces = {i: self._split_long(items[i]) for i in ready}
+            short = [i for i in ready if len(pieces[i]) == 1]
+            if short:
+                clips = self._run_group(model, [items[i] for i in short])
+                for i, clip in zip(short, clips):
                     out[i] = clip
+            for i in ready:
+                if len(pieces[i]) > 1:
+                    out[i] = self._run_pieces(model, pieces[i])
         return out
+
+    def _split_long(self, it) -> list:
+        """The item, or its text in pieces of about 15 s when it would exceed 30 s.
+
+        Same thresholds and splitter as PyTorch OmniVoice's own long-text path.
+        That one cuts only at punctuation, so a sentence that is still too long
+        (a transcript without any) is cut between words, never inside a tag.
+        """
+        total = self._item_duration(it)
+        if total <= _LONG_SPEECH_S:
+            return [it]
+        from omnivoice.utils.text import chunk_text_punctuation
+
+        chars_per_s = len(it.text) / total
+        piece_len = max(1, int(_PIECE_S * chars_per_s))
+        cut_len = max(piece_len, _MIN_WORD_CUT_CHARS)
+        texts = []
+        for text in chunk_text_punctuation(text=it.text, chunk_len=piece_len, min_chunk_len=3):
+            if len(text) > 2 * cut_len:
+                texts += _split_between_words(text, cut_len)
+            else:
+                texts.append(text)
+        if len(texts) < 2:
+            return [it]
+        size = sum(len(t) for t in texts)
+        speech = max(total - _JOIN_S * (len(texts) - 1), total / 2)
+        pieces = []
+        for text in texts:
+            piece = copy.copy(it)
+            piece.text = text
+            if it.duration is not None:
+                # A requested total length is shared out by text length.
+                piece.duration = speech * len(text) / size
+            pieces.append(piece)
+        return pieces
+
+    def _run_pieces(self, model, pieces: list) -> torch.Tensor:
+        """Render one long text's pieces and join them, in one voice.
+
+        One at a time, as PyTorch does: in a batch mlx-audio pads the shorter
+        last piece, which garbled its final words, and it was not faster.
+        """
+        from omnivoice.utils.audio import cross_fade_chunks
+
+        clips = self._run_group(model, pieces[:1])
+        if pieces[0].tokens is None:
+            # No reference: the first piece is the voice of the others, or each
+            # would pick its own.
+            voice = self._encode_clip(model, clips[0])
+            for piece in pieces[1:]:
+                piece.tokens, piece.ref_text = voice, pieces[0].text
+                # That voice already has the requested speed.
+                piece.speed = 1.0
+        for piece in pieces[1:]:
+            clips += self._run_group(model, [piece])
+        return cross_fade_chunks(clips, self._DEFAULT_SAMPLE_RATE)
+
+    @staticmethod
+    def _encode_clip(model, clip: torch.Tensor):
+        """Reference tokens of a clip this model just rendered (24 kHz mono)."""
+        import mlx.core as mx
+
+        return model.audio_tokenizer.encode(mx.array(clip.numpy()[0])[None, :, None])[0]
 
     def _item_duration(self, it) -> float:
         return self._target_duration_s(

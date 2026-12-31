@@ -68,7 +68,7 @@ def test_a_file_nobody_can_read_is_not_saved_as_a_voice(tmp_path, monkeypatch, f
     if ffmpeg:
         assert response.status_code == 422, response.text
         assert "could not be read as audio" in response.text
-        assert not list(voices.iterdir())
+        assert not [path for path in voices.rglob("*") if path.is_file()]
     else:
         assert response.status_code == 200, response.text
 
@@ -96,13 +96,13 @@ def test_a_playlist_is_refused_before_anything_opens_it(tmp_path, monkeypatch, r
             made = client.post("/profiles", data={"name": "A", "ref_text": "hello"},
                                files={"ref_audio": ("a.wav", _wav_bytes(), "audio/wav")}).json()
         monkeypatch.setattr(profiles, "_ffmpeg_decodes", opened)
-        before = sorted(voices.iterdir()) if voices.exists() else []
+        before = sorted(path for path in voices.rglob("*") if path.is_file())
         with pytest.raises(InvalidMediaFileError):
             if replace:
                 client.put(f"/profiles/{made['id']}/audio", files=playlist)
             else:
                 client.post("/profiles", data={"name": "B", "ref_text": "hello"}, files=playlist)
-    assert sorted(voices.iterdir()) == before
+    assert sorted(path for path in voices.rglob("*") if path.is_file()) == before
 
 
 @pytest.mark.parametrize("outcome, status", [(False, 422), (True, 200), (TimeoutError(), 200)])

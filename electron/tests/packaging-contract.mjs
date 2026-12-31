@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { filesUnknownToInstaller } from './installer-own-files.mjs';
 import { verifyLinuxLibraries } from '../native-linux-libraries.mjs';
+import { appLoadPathProblems } from '../mac-load-paths.mjs';
 import {
   MAS_CLI_ENTITLEMENTS,
   MAS_CLI_IDENTIFIER,
@@ -371,6 +372,30 @@ if (omnivoiceTtsPlatform) {
       assert.equal(verify.status, 0, `Packaged ${name} is signed: ${redactHome(verify.stderr)}`);
     }
   }
+  // A signed Mac app ignores the loader variables the backend sets, so the
+  // packaged runtime must find its libraries without them (#5122). The Mac App
+  // Store copy only runs inside the app's sandbox; its paths are checked below.
+  if (artifactRequested && DISTRIBUTION_TARGET !== 'mac-app-store') {
+    const env = { ...process.env };
+    for (const name of Object.keys(env))
+      if (/^(?:DYLD_|LD_LIBRARY_PATH$)/.test(name)) delete env[name];
+    for (const name of [binary, server]) {
+      const packaged = resolve(artifactResources, OMNIVOICE_TTS_RESOURCE_DIR, name);
+      const start = spawnSync(packaged, ['--help'], { encoding: 'utf8', env, timeout: 60_000 });
+      assert.equal(
+        start.status,
+        0,
+        `Packaged ${name} starts: ${redactHome(start.error ?? start.stderr)}`,
+      );
+    }
+  }
+}
+if (artifactRequested && process.platform === 'darwin') {
+  assert.deepEqual(
+    appLoadPathProblems(resolve(artifactResources, '../..')).map(redactHome),
+    [],
+    'Programs in the Mac app look for libraries only inside the app',
+  );
 }
 assert.equal(
   config.extraMetadata.version,

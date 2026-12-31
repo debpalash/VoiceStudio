@@ -269,3 +269,15 @@ def test_legacy_track_does_not_borrow_another_languages_cue_order(qc_env):
     assert speech_order(job, "fr") == ["fr-a", "fr-b"]
     job["seg_order_by_lang"] = {}
     assert speech_order(job, "de") == ["fr-a", "fr-b"]
+
+
+def test_a_line_with_no_speech_loses_the_timing_of_the_last_check(qc_env):
+    _hear_at(qc_env, ORIGINAL)
+    _qc(qc_env)
+    row = next(row for row in qc_env["job"]["segments"] if row["id"] == "b")
+    assert row["qc_measured_start"] == ORIGINAL["b"][0]
+    _hear_at(qc_env, {key: span for key, span in ORIGINAL.items() if key != "b"})
+    _qc(qc_env)
+    row = next(row for row in qc_env["job"]["segments"] if row["id"] == "b")
+    assert row["qc_flagged"] and not row["qc_recognized"]
+    assert "qc_measured_start" not in row and "qc_measured_end" not in row

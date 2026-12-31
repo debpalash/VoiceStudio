@@ -1,4 +1,5 @@
 import { assertOutsideAppFolder, isInAppFolder } from './app-folder';
+import { realFolderOf, storeRuntimeRoot } from './store-folder';
 import { readableProbeLine } from './runtime-import-probe';
 import { renameSyncWithRetry } from './rename-retry';
 import { replaceFileSync } from './replace-file-sync';
@@ -31,6 +32,7 @@ import {
   OUTDATED_SYSTEM_LIBRARY_CODE,
   TORCH_DLL_INIT_FAILED_CODE,
   RUNTIME_FILES_LOCKED_CODE,
+  RUNTIME_READY_MARKER,
   promoteLegacyRuntimeCaches,
   runtimeDependenciesReady,
   runtimeDownloadHosts,
@@ -85,7 +87,7 @@ import {
 } from '../shared/utils/backendOutput';
 import { MAX_MSG_CHARS } from '../shared/utils/bugReportDocument';
 import { availableBackendPort } from './backend-port';
-import { scopedStorage, scopedStorageEnv, type ScopedStorage } from './storage-scope';
+import { scopedStorage, scopedStorageEnv } from './storage-scope';
 import { legacyStorageEnv } from './legacy-storage';
 import { ENDED_RUNS_ENV, RUN_ID_ENV, recordEndedRun, type BackendRun } from './backend-run-end';
 import { randomUUID } from 'node:crypto';
@@ -207,6 +209,8 @@ interface RuntimeLocationConfig {
   scoped: boolean;
   /** Runtime folders the location already held when picked; cleanup never removes them. */
   existing?: string[];
+  /** The data folder that already held voices and projects when the location changed. */
+  library?: string;
 }
 
 function runtimePreferencesPath(): string {
@@ -469,22 +473,34 @@ export function legacyTauriRuntimeProjects(): string[] {
   return [...new Set(projects.map((project) => resolve(project)))];
 }
 
+let storeRoot: { appData: string; real: string } | null = null;
+
 function defaultRuntimeRoot(): string {
-  return join(app.getPath('userData'), 'runtime');
+  const appData = join(app.getPath('userData'), 'runtime');
+  // Looked up once: setup, launch and cleanup must agree for the whole session.
+  if (storeRoot?.appData !== appData)
+    storeRoot = { appData, real: storeRuntimeRoot(appData, RUNTIME_READY_MARKER) };
+  return storeRoot.real;
 }
 
 function storedRuntimeLocation(): RuntimeLocationConfig | null {
   try {
     const parsed = JSON.parse(
       readFileSync(join(app.getPath('userData'), RUNTIME_LOCATION_FILE), 'utf8'),
-    ) as { root?: unknown; owned?: unknown; scoped?: unknown; existing?: unknown };
+    ) as Partial<Record<keyof RuntimeLocationConfig, unknown>>;
     return typeof parsed.root === 'string' && isAbsolute(parsed.root)
       ? {
-          root: resolve(parsed.root),
+          // An older build recorded a Store app's default folder by its AppData path.
+          root: samePath(parsed.root, join(app.getPath('userData'), 'runtime'))
+            ? defaultRuntimeRoot()
+            : resolve(parsed.root),
           owned: parsed.owned === true,
           scoped: parsed.scoped === true,
           ...(Array.isArray(parsed.existing)
             ? { existing: parsed.existing.filter((name) => typeof name === 'string') }
+            : {}),
+          ...(typeof parsed.library === 'string' && isAbsolute(parsed.library)
+            ? { library: resolve(parsed.library) }
             : {}),
         }
       : null;
@@ -497,6 +513,32 @@ function storedRuntimeRoot(): string | null {
   return storedRuntimeLocation()?.root ?? null;
 }
 
+/** Voices, projects and history; the engine creates it at its first start. */
+const LIBRARY_FILE = 'omnivoice.db';
+
+/** The data folder the app hands the engine for a location; a folder set in Settings still wins. */
+function launcherDataDir(location: RuntimeLocationConfig | null): string {
+  const env = { ...legacyStorageEnv(legacyTauriRoots()), ...process.env };
+  if (!env.OMNIVOICE_DATA_DIR?.trim()) {
+    if (location?.library) return location.library;
+    if (location?.scoped && !samePath(location.root, defaultRuntimeRoot()))
+      return scopedStorage(location.root).data;
+  }
+  return backendDataDir({ env, cwd: app.getPath('userData') });
+}
+
+/**
+ * The library that must stay in use when the runtime moves: voices and projects do not move
+ * with it, so an empty data folder in the new place would look like they were deleted.
+ */
+function libraryToKeep(next: RuntimeLocationConfig): string | undefined {
+  const holdsLibrary = (folder: string) => existsSync(join(folder, LIBRARY_FILE));
+  const current = launcherDataDir(storedRuntimeLocation());
+  const target = launcherDataDir(next);
+  if (samePath(current, target) || !holdsLibrary(current) || holdsLibrary(target)) return undefined;
+  return realFolderOf(join(current, LIBRARY_FILE));
+}
+
 function writeRuntimeLocation(
   root: string,
   owned: boolean,
@@ -504,12 +546,16 @@ function writeRuntimeLocation(
   existing: string[] | undefined = sameStoredRoot(root)?.existing,
 ): void {
   const locationFile = join(app.getPath('userData'), RUNTIME_LOCATION_FILE);
+  const library =
+    sameStoredRoot(root)?.library ?? libraryToKeep({ root: resolve(root), owned, scoped });
   mkdirSync(dirname(locationFile), { recursive: true });
   // An unreadable record means "default folder", so a cut-off save would forget the
   // chosen drive and set up again from scratch.
-  replaceFileSync(locationFile, JSON.stringify({ root: resolve(root), owned, scoped, existing }), {
-    mode: 0o644,
-  });
+  replaceFileSync(
+    locationFile,
+    JSON.stringify({ root: resolve(root), owned, scoped, existing, library }),
+    { mode: 0o644 },
+  );
 }
 
 function sameStoredRoot(root: string): RuntimeLocationConfig | null {
@@ -730,6 +776,8 @@ function childEnv(
     ...process.env,
   };
   const scopedRoot = app.isPackaged ? scopedRuntimeRoot() : null;
+  const library = app.isPackaged && !bundled ? storedRuntimeLocation()?.library : undefined;
+  if (library && !env.OMNIVOICE_DATA_DIR?.trim()) env.OMNIVOICE_DATA_DIR = library;
   if (scopedRoot) {
     Object.assign(env, scopedStorageEnv(scopedRoot, env));
     for (const dir of [scopedStorage(scopedRoot).temp]) {
@@ -2411,12 +2459,15 @@ export class BackendSupervisor extends EventEmitter<{
     return this.connection;
   }
 
-  private runtimeStorage(): { runtimeStorage?: ScopedStorage } {
-    const scoped = scopedRuntimeRoot();
+  private runtimeStorage(): Pick<BackendStatus, 'runtimeStorage'> {
+    const stored = storedRuntimeLocation();
     const root = this.runtimeProject ? dirname(this.runtimeProject) : null;
-    return scoped && root && samePath(scoped, root)
-      ? { runtimeStorage: scopedStorage(scoped) }
-      : {};
+    if (!stored || !root || !samePath(stored.root, root)) return {};
+    const scoped = scopedRuntimeRoot();
+    if (scoped)
+      return { runtimeStorage: { ...scopedStorage(scoped), data: launcherDataDir(stored) } };
+    // Back in the default folder, only a library kept elsewhere is worth naming.
+    return stored.library ? { runtimeStorage: { data: launcherDataDir(stored) } } : {};
   }
 
   setRuntimeLocation(parent: string | null): { path: string; custom: boolean } {
@@ -2433,8 +2484,11 @@ export class BackendSupervisor extends EventEmitter<{
     const root = parent === null ? defaultRoot : selectedRuntimeRoot(parent);
     if (parent !== null) assertOutsideAppFolder(root);
     const locationFile = join(app.getPath('userData'), RUNTIME_LOCATION_FILE);
-    if (samePath(root, defaultRoot)) {
+    const defaults = { root: defaultRoot, owned: true, scoped: false };
+    if (samePath(root, defaultRoot) && !libraryToKeep(defaults)) {
       rmSync(locationFile, { force: true });
+    } else if (samePath(root, defaultRoot)) {
+      writeRuntimeLocation(root, true, false);
     } else {
       // Picking the same folder again must not treat setup's own files as the user's.
       const stored = sameStoredRoot(root);

@@ -44,7 +44,8 @@ def test_pathological_inputs_are_linear():
     import time
     for blob in ("[slow]" * 5000, "[pause" * 5000, "[voice:" * 5000,
                  "# \n" * 5000, "[a]" * 5000, "[emotion:" * 5000,
-                 "[emotion:x]" * 5000):
+                 "[emotion:x]" * 5000, "[slow]x[pause]" * 20000,
+                 "[slow]x" * 20000):
         t0 = time.thread_time()
         parse_script_to_spans(blob, default_voice="v")
         assert time.thread_time() - t0 < 1.0

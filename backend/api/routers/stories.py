@@ -7,6 +7,8 @@ via ffmpeg, so users can export a small shareable file. Encoding runs through
 """
 import asyncio
 import contextlib
+import errno
+import logging
 import os
 import re
 import tempfile
@@ -16,9 +18,13 @@ from api.dependencies import consumer_generation, require_consumer_credential, r
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
+from core.failure import is_disk_full_error
+from core.scrub import scrub_text
 from core.upload_copy import copy_upload
 from services.ffmpeg_utils import find_ffmpeg, local_inputs_only, spawn_subprocess
 from core.http_headers import content_disposition
+
+logger = logging.getLogger("omnivoice.stories")
 
 router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
 
@@ -66,6 +72,8 @@ async def stories_encode(
         with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as f:
             in_path = f.name
             await copy_upload(file, f)
+        from api.routers.profiles import _require_new_voice_audio
+        await _require_new_voice_audio(in_path)
         out_path = f"{in_path[:-4]}.{ext}"
         proc = await spawn_subprocess(
             ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
@@ -74,8 +82,12 @@ async def stories_encode(
         )
         _, stderr = await proc.communicate()
         if proc.returncode != 0 or not os.path.exists(out_path):
-            detail = (stderr.decode(errors="replace") if stderr else "") or "encode failed"
-            raise HTTPException(status_code=500, detail=detail[:300])
+            output = stderr.decode(errors="replace") if stderr else ""
+            if is_disk_full_error(output):
+                raise OSError(errno.ENOSPC, "No space left on device")
+            # FFmpeg's own words name temporary files and folders: log them only.
+            logger.error("Story encoding failed: %s", scrub_text(output[-300:]))
+            raise HTTPException(status_code=500, detail=f"Could not create the {ext.upper()} file. Export it as WAV instead, or try again.")
         with open(out_path, "rb") as fh:
             encoded = fh.read()
         return Response(

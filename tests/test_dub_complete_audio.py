@@ -306,6 +306,57 @@ def test_cancel_during_assembly_keeps_previous_track(render_dub, assembling, mon
     assert not list(render_dub.path.glob('.render-*'))
 
 
+def test_stop_is_heard_between_lines_of_the_final_mix(render_dub, monkeypatch):
+    """The mix of a long video held the event loop, so a Stop waited until it was published."""
+    import api.routers.dub_generate as dg
+    from services import audio_io
+
+    stopped, mixed = [], []
+    real_load = audio_io.load_audio
+    monkeypatch.setattr(dg.task_manager, 'is_cancelled', lambda *_: bool(stopped))
+
+    async def scenario():
+        loop = asyncio.get_running_loop()
+
+        def load(path, *args, **kwargs):
+            mixed.append(path)
+            loop.call_soon_threadsafe(stopped.append, True)  # what a Stop request does
+            return real_load(path, *args, **kwargs)
+
+        monkeypatch.setattr(audio_io, 'load_audio', load)
+        lines = [dict(start=i, end=i + 1, text=f'line {i}') for i in range(3)]
+        return await render_dub.run_async(segments=lines, segment_ids=['a', 'b', 'c'])
+
+    events = asyncio.run(scenario())
+    assert events[-1]['type'] == 'cancelled'
+    assert len(mixed) == 1
+    assert not render_dub.job['dubbed_tracks']
+    assert not list(render_dub.path.glob('.render-*')) and not list(render_dub.path.glob('.*.mix'))
+
+
+def test_writing_the_finished_track_does_not_block_the_event_loop(render_dub, monkeypatch):
+    from services import dub_mix
+
+    answered = []
+    real_chunks = dub_mix.pcm16_chunks
+
+    async def scenario():
+        loop = asyncio.get_running_loop()
+        ticked = threading.Event()
+
+        def chunks(*args, **kwargs):
+            loop.call_soon_threadsafe(ticked.set)
+            answered.append(ticked.wait(timeout=1.0))
+            yield from real_chunks(*args, **kwargs)
+
+        monkeypatch.setattr(dub_mix, 'pcm16_chunks', chunks)
+        return await render_dub.run_async()
+
+    events = asyncio.run(scenario())
+    assert events[-1]['type'] == 'done'
+    assert answered == [True]
+
+
 def test_published_render_installs_its_segment_speech(render_dub, assembling):
     events = render_dub.run(timing_strategy='strict_slot')
     assert any(e['type'] == 'done' for e in events)

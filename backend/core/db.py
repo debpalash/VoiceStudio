@@ -13,6 +13,7 @@ logger = logging.getLogger("omnivoice.db")
 _IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _TYPE_RE = re.compile(r"^[A-Za-z0-9_ '\"\(\)\-\.]+$")
 _WAL_INITIALIZED_PATHS: set[str] = set()
+_held_open: sqlite3.Connection | None = None
 
 
 def get_db():
@@ -27,6 +28,34 @@ def get_db():
     conn.execute("PRAGMA cache_size=-16000")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
+
+
+def hold_open() -> None:
+    """Keep one idle connection open while the backend runs.
+
+    SQLite deletes the ``-wal`` and ``-shm`` files when the last connection
+    closes and creates them again for the next one. A full disk refuses that, so
+    without this even a read fails: voices and projects cannot be listed, or
+    deleted to free space.
+    """
+    global _held_open
+    release_open()
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    try:
+        # The files appear on the first read. No transaction stays open.
+        conn.execute("SELECT name FROM sqlite_master").fetchall()
+    except sqlite3.Error:
+        conn.close()
+        raise
+    _held_open = conn
+
+
+def release_open() -> None:
+    """Close the connection ``hold_open`` keeps; safe to call without one."""
+    global _held_open
+    conn, _held_open = _held_open, None
+    if conn is not None:
+        conn.close()
 
 
 @contextmanager

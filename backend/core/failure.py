@@ -390,6 +390,7 @@ _DISK_FULL_SIGNATURES = (
     # Linux says "Disk quota exceeded"; macOS says "Disc quota exceeded".
     "disk quota exceeded", "disc quota exceeded",
     "not enough space on the disk",
+    "database or disk is full",  # SQLite
 )
 # The numeric spellings, bounded so ``[WinError 390]`` / ``[Errno 280]`` never
 # match. Windows ERROR_DISK_FULL (112) and ERROR_HANDLE_DISK_FULL (39); ENOSPC
@@ -430,6 +431,16 @@ def is_disk_full_error(reason: "BaseException | str | None") -> bool:
         return _has_disk_full_signature((reason or "").lower())
     except Exception:
         return False
+
+
+def reraise_disk_full(exc: BaseException) -> None:
+    """Raise ``exc`` again when the disk is full, else return.
+
+    For routes that answer their own short message: the app's error handler names
+    a full disk and says where to free space, which "failed to save" does not.
+    """
+    if is_disk_full_error(exc):
+        raise exc
 
 
 def is_hf_connectivity_error(reason: Optional[str]) -> bool:

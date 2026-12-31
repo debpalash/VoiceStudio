@@ -422,6 +422,24 @@ def test_requirement_changes_bump_the_managed_install_revision():
     )
 
 
+def test_the_dependency_check_uses_the_engines_python_and_versions():
+    from services import sidecar_install
+
+    root = Path(__file__).resolve().parents[1]
+    workflow = (root / ".github/workflows/cosyvoice-dependencies.yml").read_text(encoding="utf-8")
+    assert f"uv venv --python {sidecar_install.SPECS['cosyvoice'].venv_args[1]} " in workflow
+    assert "backend/engines/cosyvoice_subprocess/requirements.txt > probe.txt" in workflow
+    assert "pyarrow==" not in workflow
+
+
+def test_pyarrow_fits_the_pinned_numpy():
+    """pyarrow 26 stops at import with NumPy 1, so the engine would not start (#5117)."""
+    pins = dict(line.split("==") for line in _REQUIREMENTS.read_text(encoding="utf-8").splitlines()
+                if line.startswith(("numpy==", "pyarrow==")))
+    if pins["numpy"].startswith("1."):
+        assert int(pins["pyarrow"].split(".")[0]) < 26
+
+
 def test_an_install_from_the_previous_revision_is_offered_a_repair(tmp_path):
     from services import sidecar_install
 

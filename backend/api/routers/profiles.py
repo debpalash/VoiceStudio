@@ -315,11 +315,13 @@ async def create_profile(
         # Stream with the same cap the replace-audio route enforces: this
         # route is open to PIN-paired consumers, so an unbounded read would
         # let one request exhaust memory/disk.
+        # Listed for the sweep first: if the app is killed before the voice is
+        # saved, nothing else knows this recording. The sweep keeps saved voices.
+        _mark_voice_file(audio_filename)
         try:
             await _save_upload(ref_audio, audio_path)
         except BaseException:
-            with contextlib.suppress(OSError):
-                os.remove(audio_path)
+            _drop_unsaved_voice_file(audio_filename)
             raise
         # A clone needs speech to copy: refuse a reference with no audio
         # stream (a silent screen recording, a video-only WebM) at save time
@@ -327,8 +329,7 @@ async def create_profile(
         try:
             await _require_new_voice_audio(audio_path)
         except BaseException:
-            with contextlib.suppress(OSError):
-                os.remove(audio_path)
+            _drop_unsaved_voice_file(audio_filename)
             raise
         # Resolve the transcript at save time (see _auto_transcribe_reference).
         if not ref_text.strip():
@@ -375,6 +376,7 @@ async def create_profile(
     try:
         if portrait:
             os.makedirs(VOICES_DIR, exist_ok=True)
+            _mark_voice_file(os.path.basename(portrait_path))
             with open(portrait_path, "wb") as out:
                 out.write(portrait)
         with db_conn() as conn:
@@ -389,11 +391,9 @@ async def create_profile(
                  time.time())
             )
     except Exception:
-        if os.path.exists(portrait_path):
-            os.remove(portrait_path)
-        # Clean up orphaned audio file if DB insert fails
-        if os.path.exists(audio_path):
-            os.remove(audio_path)
+        # Clean up orphaned files if DB insert fails
+        for unsaved in (portrait_path, audio_path):
+            _drop_unsaved_voice_file(os.path.basename(unsaved))
         raise
     event_bus.emit("profiles", {"action": "created", "id": profile_id})
     return get_profile(profile_id)
@@ -430,8 +430,16 @@ async def update_profile_image(profile_id: str, image: UploadFile = File(...)):
         raise HTTPException(404, "Profile not found")
     portrait = normalize_portrait(await image.read(MAX_IMAGE_BYTES + 1))
     os.makedirs(VOICES_DIR, exist_ok=True)
-    with open(path, "wb") as out:
-        out.write(portrait)
+    # Beside the current photo first: a full disk must not cost the user that one.
+    fd, staged = tempfile.mkstemp(dir=VOICES_DIR, prefix=".portrait-", suffix=".part")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(portrait)
+        os.replace(staged, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(staged)
+        raise
     event_bus.emit("profiles", {"action": "updated", "id": profile_id})
     return get_profile(profile_id)
 
@@ -691,8 +699,8 @@ async def _is_decodable_audio(path: str) -> bool:
 def _voice_file_referenced(conn, filename: str) -> bool:
     return conn.execute(
         "SELECT 1 FROM voice_profiles WHERE ref_audio_path=? OR locked_audio_path=? "
-        "OR consent_audio_path=? LIMIT 1",
-        (filename, filename, filename),
+        "OR consent_audio_path=? OR id || '.portrait.jpg'=? LIMIT 1",
+        (filename, filename, filename, filename),
     ).fetchone() is not None
 
 
@@ -711,8 +719,24 @@ def _retire_voice_file(filename: Optional[str], *, keep: Optional[str] = None) -
     if not filename or filename == keep:
         return
     path = _voices_path(filename)
-    if not path or not os.path.isfile(path):
-        return
+    if path and os.path.isfile(path):
+        _mark_voice_file(filename)
+
+
+def _drop_unsaved_voice_file(filename: str) -> None:
+    """Delete a file whose voice was not saved, together with its entry for the sweep."""
+    try:
+        os.remove(os.path.join(VOICES_DIR, filename))
+    except FileNotFoundError:
+        pass  # never written
+    except OSError:
+        return  # e.g. still open on Windows: the sweep tries again
+    with contextlib.suppress(OSError):
+        os.remove(os.path.join(VOICES_DIR, _RETIRED_DIRNAME, filename))
+
+
+def _mark_voice_file(filename: str) -> None:
+    """Have the sweep delete this file after the grace period unless a voice uses it."""
     marker = os.path.join(VOICES_DIR, _RETIRED_DIRNAME, filename)
     try:
         os.makedirs(os.path.dirname(marker), exist_ok=True)
@@ -1582,18 +1606,27 @@ def revoke_consent(profile_id: str):
 
 @router.delete("/profiles/{profile_id}")
 def delete_profile(profile_id: str):
-    paths = []
+    paths, marked = [], []
     with db_conn() as conn:
-        row = conn.execute("SELECT ref_audio_path, locked_audio_path, consent_audio_path FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
+        row = conn.execute("SELECT id, ref_audio_path, locked_audio_path, consent_audio_path FROM voice_profiles WHERE id=?", (profile_id,)).fetchone()
         if row:
             for col in ["ref_audio_path", "locked_audio_path", "consent_audio_path"]:
                 if row[col]:
                     path = _voices_path(row[col])
                     if path:
                         paths.append(path)
+                        # If the app is killed before the files below are gone, the
+                        # sweep finishes. It keeps them if this deletion fails.
+                        if row[col] == os.path.basename(row[col]):
+                            _mark_voice_file(row[col])
+                            marked.append(row[col])
         portrait_path = _voices_path(f"{profile_id}.portrait.jpg")
         if portrait_path and os.path.isfile(portrait_path):
             paths.append(portrait_path)
+            if row:  # the stored id, never the one in the request, names a file here
+                portrait_name = f"{row['id']}.portrait.jpg"
+                _mark_voice_file(portrait_name)
+                marked.append(portrait_name)
         # Commit the database change before removing assets: a failed write or
         # commit must leave the rolled-back profile's files usable.
         conn.execute(
@@ -1618,6 +1651,10 @@ def delete_profile(profile_id: str):
             except (UnsafePath, OSError, ValueError):
                 failed_assets.append("asset location unavailable (consult local backend log)")
             logger.warning("Deleted profile asset cleanup failed: %s", scrub_text(path))
+    if not failed_assets:
+        for filename in marked:
+            with contextlib.suppress(OSError):
+                os.remove(os.path.join(VOICES_DIR, _RETIRED_DIRNAME, filename))
     # Converted copies sent to engine sidecars are this voice too (#3688).
     prune_reference_copies()
     event_bus.emit("profiles", {"action": "deleted", "id": profile_id})

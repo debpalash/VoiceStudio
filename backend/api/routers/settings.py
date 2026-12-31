@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from core.browser_guard import reject_cross_site_get
+from core.failure import reraise_disk_full
 from core.logging_utils import log_safe
 from core.scrub import scrub_text
 from core.nvidia_smi import find_nvidia_smi
@@ -64,7 +65,8 @@ def save_hf_token(body: _HFTokenBody):
     from services import token_resolver
     try:
         token_resolver.save_app_token(token)
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("save_app_token failed")
         raise HTTPException(status_code=500, detail="Failed to save HF token")
     return _state_response()
@@ -76,7 +78,8 @@ def clear_hf_token(also_clear_hf_cli: bool = Query(False)):
     from services import token_resolver
     try:
         token_resolver.clear_app_token(also_clear_hf_cli=also_clear_hf_cli)
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("clear_app_token failed")
         raise HTTPException(status_code=500, detail="Failed to clear HF token")
     return _state_response()
@@ -157,7 +160,8 @@ def set_performance_profile(body: _PerformanceProfileBody):
             resolved = dict(stored.get("resolved", {})) if isinstance(stored, dict) else {}
             resolved.pop(family, None)
             prefs.update_mapping(_PERFORMANCE_PROFILE_KEY, {family: tier, "resolved": resolved})
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_performance_profile failed")
         raise HTTPException(status_code=500, detail="Failed to persist performance profile")
     activations = activate_performance_tier(tier, family)
@@ -194,7 +198,8 @@ def set_torch_compile_disabled(body: _TorchCompileBody):
 
     try:
         settings_store.set_text(_TORCH_COMPILE_KEY, "1" if body.enabled else "0")
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_torch_compile_disabled failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return _torch_compile_state()
@@ -239,7 +244,8 @@ def set_offload_after_generation(body: _OffloadAfterGenerationBody):
 
     try:
         prefs.set_(mm.OFFLOAD_AFTER_GENERATION_PREF, bool(body.enabled))
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_offload_after_generation failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return _offload_after_generation_state()
@@ -281,7 +287,8 @@ def set_gguf_resident(body: _GgufResidentBody):
 
     try:
         prefs.set_(resident.RESIDENT_PREF, bool(body.enabled))
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_gguf_resident failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     if not resident.resident_enabled():
@@ -324,7 +331,8 @@ def set_pause_fill(body: _PauseFillBody):
 
     try:
         prefs.set_(audio_dsp.PAUSE_FILL_PREF, body.mode)
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_pause_fill failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return _pause_fill_state()
@@ -372,7 +380,8 @@ def set_video_export(body: _VideoExportBody):
             prefs.set_(video_encoder.ENCODER_PREF, body.encoder)
         if body.max_resolution is not None:
             prefs.set_(video_encoder.MAX_RES_PREF, body.max_resolution)
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_video_export failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return _video_export_state()
@@ -449,7 +458,8 @@ def set_compute_device(body: _ComputeDeviceBody):
         )
     try:
         prefs.set_("compute_device", value)
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_compute_device failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return _compute_device_state()
@@ -554,7 +564,8 @@ def set_cuda_device(body: _CudaDeviceBody):
             prefs.delete(f"env.{_CUDA_VISIBLE_DEVICES}")
         else:
             prefs.set_(f"env.{_CUDA_VISIBLE_DEVICES}", value)
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_cuda_device failed")
         raise HTTPException(status_code=500, detail="Failed to persist CUDA adapter")
     return _cuda_device_state()
@@ -594,7 +605,8 @@ def set_history_retention(body: _HistoryRetentionBody):
 
     try:
         prefs.set_(HISTORY_CAP_PREF_KEY, int(body.cap))
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_history_retention failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return _history_retention_state()
@@ -643,7 +655,8 @@ def set_dictation_refinement(body: _RefinementBody):
 
     try:
         set_refinement_config({k: v for k, v in body.model_dump().items() if v is not None})
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_dictation_refinement failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return _refinement_state()
@@ -680,7 +693,8 @@ def set_word_replacements(body: _WordReplacementsBody):
 
     try:
         entries = set_entries([e.model_dump(by_alias=True) for e in body.entries])
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_word_replacements failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return {"entries": entries}
@@ -1118,6 +1132,7 @@ def post_license_acceptance(body: _LicenseAcceptBody) -> dict:
         from services import model_acceptance
         model_acceptance.sync_from_engine(eid, bool(body.accepted))
     except Exception as exc:
+        reraise_disk_full(exc)
         logger.error("set_license_accepted failed for %s: %s", log_safe(eid), log_safe(exc))
         raise HTTPException(status_code=500, detail="Failed to persist license acceptance")
     return {"ok": True, "engine_id": eid, "accepted": bool(body.accepted)}
@@ -1535,7 +1550,8 @@ def set_hf_mirror(body: _HFMirrorBody):
             from services import hub_proxy
 
             hub_proxy.user_choice_changed()
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_hf_mirror failed")
         raise HTTPException(status_code=500, detail="Failed to persist mirror setting")
     # An endpoint change invalidates the failed-recently install cooldowns: the

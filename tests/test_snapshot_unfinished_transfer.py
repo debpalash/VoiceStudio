@@ -507,9 +507,9 @@ def test_marker_writes_use_unique_temp_files(revisions, tmp_path, monkeypatch):
     revisions.mark_install_pending(REPO, COMMIT, str(tmp_path))
     revisions.mark_install_pending(REPO, OTHER, str(tmp_path))
     revisions.remember_revision(REPO, COMMIT, str(tmp_path))
-    assert len(set(seen)) == 3
-    assert sorted(p.name for p in (tmp_path / FOLDER).iterdir()) == [
-        "voicestudio-installing", "voicestudio-revision"]
+    assert len(set(seen)) == 4
+    assert sorted(p.name for p in (tmp_path / FOLDER).rglob("*")) == [
+        "main", "refs", "voicestudio-installing", "voicestudio-revision"]
 
 
 def test_failed_copy_mode_recovery_keeps_the_marker(revisions, catalogue, cache, monkeypatch, symlink_or_skip):

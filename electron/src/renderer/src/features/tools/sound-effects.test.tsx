@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/client';
 import type { SfxStatus } from '@/lib/api/sfx';
+import { acquireSynthesis } from '@/lib/synthesis-lock';
 
 const base: SfxStatus = {
   engine_id: 'moss-soundeffect',
@@ -178,6 +179,35 @@ it('falls back to the generic translated message for an unknown code or a plain 
   await failWith(new Error('The GPU ran out of memory'));
   expect(await screen.findByText(/^sfx.failed/)).toBeTruthy();
   expect(screen.queryByText(/ran out of memory/)).toBeNull();
+});
+
+it.each([
+  [new ApiError(0, 'The engine is not running'), 'The engine is not running'],
+  [new ApiError(524, 'HTTP 524'), 'tts_errors.proxy_gateway_error'],
+])('says what went wrong outside the sound effect engine', async (error, text) => {
+  await failWith(error);
+  expect(await screen.findByText(new RegExp(`^${text}`))).toBeTruthy();
+});
+
+it('refreshes history after a lost answer, which may have been saved', async () => {
+  const refresh = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+  await failWith(new ApiError(0, 'unreachable'));
+  await waitFor(() => expect(refresh).toHaveBeenCalledWith({ queryKey: ['history'] }));
+  refresh.mockRestore();
+});
+
+it('names a running generation instead of a failed effect', async () => {
+  const { generateSfx, sfxErrorKey } =
+    await vi.importActual<typeof import('@/lib/api/sfx')>('@/lib/api/sfx');
+  const release = acquireSynthesis();
+  try {
+    const error = await generateSfx('thunder', 5, new AbortController().signal).catch(
+      (cause: unknown) => cause,
+    );
+    expect(sfxErrorKey(error)).toBe('tts_errors.generation_in_progress');
+  } finally {
+    release?.();
+  }
 });
 
 it('keeps an effect in flight when navigating and allows explicit cancellation after returning', async () => {

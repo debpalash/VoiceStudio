@@ -51,6 +51,7 @@ import { PresetVoicePicker } from './preset-voice-picker';
 import { CloneReadinessNotice } from './clone-readiness-notice';
 import { QualityControls } from './quality-controls';
 import { QualityOffer } from './quality-offer';
+import { SlowTakeNote } from './slow-take-note';
 import { EmotionControls } from './emotion-controls';
 import { ExpressionTip } from './expression-tip';
 import { GenerationQueue } from './generation-queue';
@@ -249,6 +250,8 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
   const {
     generate,
     cancel,
+    runningTake,
+    restartWithSteps,
     isGenerating,
     progress,
     stage,
@@ -420,8 +423,9 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
         </div>
       </div>
       {!demo && <GenerationQueue className="mt-4" />}
-      {!demo && !needsSetup && (
-        <QualityOffer text={script} isGenerating={isGenerating} />
+      {!demo && !needsSetup && <QualityOffer text={script} isGenerating={isGenerating} />}
+      {!demo && isGenerating && (
+        <SlowTakeNote take={runningTake} stage={stage} onRestart={restartWithSteps} />
       )}
     </section>
   );

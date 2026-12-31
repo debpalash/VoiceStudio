@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, StrictBool
 from api.dependencies import _delegated_presents_admin_credential, has_direct_desktop_authority, require_loopback
 from core import prefs
 from core.browser_guard import reject_cross_site_get
+from core.failure import reraise_disk_full
 from services import mcp_sharing, network_share, tailscale
 
 logger = logging.getLogger("omnivoice.api")
@@ -47,7 +48,8 @@ def set_sharing_auto_enable(body: _SharingAutoEnableBody):
             prefs.set_(AUTO_ENABLE_LAN_PREF, bool(body.lan_share))
         if body.tailscale_serve is not None:
             prefs.set_(AUTO_ENABLE_TAILSCALE_PREF, bool(body.tailscale_serve))
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("set_sharing_auto_enable failed")
         raise HTTPException(status_code=500, detail="Failed to persist setting")
     return _sharing_auto_enable_state()
@@ -102,7 +104,8 @@ async def set_sharing_mcp(body: SharingMcpBody, request: Request) -> dict[str, b
             await asyncio.to_thread(prefs.update_mapping, "mcp_sharing", changes)
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        reraise_disk_full(exc)
         logger.exception("Could not save MCP sharing preferences")
         raise HTTPException(status_code=500, detail="Failed to persist setting") from None
     if "lan_share" in changes:

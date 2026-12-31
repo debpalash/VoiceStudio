@@ -247,6 +247,46 @@ def test_resume_larger_than_cache_budget_reuses_finished_chapters(tmp_path, monk
     assert (tmp_path / resumed[-1]["output"]).is_file()
 
 
+@pytest.mark.parametrize("finish", ["resume", "render again"])
+def test_a_finished_render_is_not_offered_for_resume_again(tmp_path, monkeypatch, finish):
+    """Interrupted twice, a book has two checkpoints. Finishing it retires both."""
+    from api.routers import audiobook
+    from core import job_store
+    from services import longform_resume
+
+    book = _plan(("One", "First."), ("Two", "Second."))
+    states = {}
+    monkeypatch.setattr(job_store, "get", lambda job_id: {"status": states.get(job_id, "failed")})
+    for name in ("create", "mark_running", "mark_done", "mark_cancelled", "append_event"):
+        monkeypatch.setattr(job_store, name, lambda *_args, **_kwargs: None)
+
+    def checkpoint(job_id, plan):
+        path = longform_resume.write_manifest({**manifest, "job_id": job_id, "plan": plan})
+        assert path
+
+    _collect_events(book, monkeypatch, tmp_path, job_id="first", is_disconnected=_gone)
+    manifest = longform_resume.read_manifest("audiobook", "first")
+    checkpoint("second", manifest["plan"])  # killed again while resuming
+    checkpoint("elsewhere", manifest["plan"])  # the same book, rendering right now
+    states["elsewhere"] = "running"
+    checkpoint("other", manifest["plan"][:1])  # another book
+
+    if finish == "resume":
+        async def resume():
+            response = await audiobook.resume_longform("second")
+            return [json.loads(frame.removeprefix("data:")) async for frame in response.body_iterator]
+
+        events = asyncio.run(asyncio.wait_for(resume(), timeout=120))
+    else:
+        events = _collect_events(book, monkeypatch, tmp_path)
+    assert events[-1]["type"] == "done", events
+    assert {job["job_id"] for job in audiobook.list_resumable_jobs()["jobs"]} == {"elsewhere", "other"}
+
+
+async def _gone():
+    return True
+
+
 def test_overlapping_render_cannot_evict_another_jobs_mux_inputs(tmp_path, monkeypatch):
     from api.routers import audiobook
     from services.longform_render import prune_cache_dir

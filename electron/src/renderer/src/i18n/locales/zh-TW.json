@@ -48,6 +48,8 @@
     "slowTake": "這段錄音用時 {{time}}",
     "fasterOption": "更快：約 {{time}}",
     "change": "細化 {{from}} → {{to}}",
+    "slowNow": "在這台電腦上需要較長時間",
+    "restartFaster": "使用更快的設定重新開始",
     "useFaster": "使用更快的設定",
     "keepBest": "保持最佳品質",
     "keepCurrent": "保留這些設定",

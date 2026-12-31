@@ -120,3 +120,25 @@ def test_missing_package_still_says_install_it(monkeypatch):
     ok, msg = tb.MossTTSNanoBackend.is_available()
     assert ok is False
     assert "not installed" in msg
+
+
+def test_the_log_does_not_name_the_users_home_folder(monkeypatch, caplog):
+    import sys
+
+    tb = _backend()
+    folder = "/Users/jane-doe/models/snapshots/rev"
+    loaded = []
+
+    class Model(_Model):
+        @classmethod
+        def from_pretrained(cls, source, **_kw):
+            loaded.append(source)
+            return cls()
+
+    monkeypatch.setitem(sys.modules, "moss_tts_nano", _module(MossTTSNano=Model))
+    monkeypatch.setenv("OMNIVOICE_MOSS_TTS_MODEL", folder)
+    monkeypatch.setattr(tb.MossTTSNanoBackend, "is_available", classmethod(lambda cls: (True, "ready")))
+    with caplog.at_level("INFO"):
+        tb.MossTTSNanoBackend()._ensure_loaded()
+    assert loaded == [folder]
+    assert "Loading MOSS-TTS-Nano" in caplog.text and "jane-doe" not in caplog.text

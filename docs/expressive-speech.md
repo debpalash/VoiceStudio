@@ -107,7 +107,9 @@ the engine and may be spoken. The descriptor covers `/generate` and MCP
   `[spell]…[/spell]` (letter by letter) work on the Voice page, `/generate`,
   MCP `generate_speech`, Audiobook and Stories. The speed multiplies the take's
   own speed. Speed changes split the audio into separate engine calls joined
-  with no gap. Tags are never read aloud.
+  with no gap. A tag stays open across a `[pause]` until it is closed; in
+  Audiobook and Stories a `[voice:NAME]` switch or a new chapter also ends it.
+  Tags are never read aloud.
 
 For initials in a sentence, try `La [spell]API[/spell] funciona.` on the
 Voice page. Generate sends `La A P I funciona.` to the engine in one request
@@ -187,7 +189,7 @@ keeping inline overrides active. Generate's `pronounce=false` disables saved
 entries for that request only. An unavailable dictionary falls back to normal
 text preparation and inline overrides.
 
-Pronunciation dictionary matching uses Unicode case-insensitive literal matches. Each matched term uses its own respelling; distinct terms such as Straße and STRASSE can have different respellings. Longer terms win overlaps, and later equal-length case variants retain precedence. Because that precedence follows entry order, reordering such variants re-renders cached longform chapters; reordering unrelated entries does not.
+Pronunciation dictionary matching uses Unicode case-insensitive literal matches. A term matches whole words only, and vowel signs and accents count as part of the word, so `मत` leaves `कीमत` alone; scripts written without spaces also match inside a sentence. Each matched term uses its own respelling; distinct terms such as Straße and STRASSE can have different respellings. Longer terms win overlaps, and later equal-length case variants retain precedence. Because that precedence follows entry order, reordering such variants re-renders cached longform chapters; reordering unrelated entries does not.
 
 ### Default engine (VoiceStudio)
 

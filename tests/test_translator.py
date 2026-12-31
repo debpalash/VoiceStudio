@@ -466,3 +466,75 @@ def test_cinematic_accepts_kanji_majority_japanese(monkeypatch):
     )
     assert res["text"] == _JA_KANJI_MAJORITY
     assert "degraded" not in res
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("cmn-Hans", "zh"),
+        ("cmn-Hant", "zh"),
+        ("cmn_hant", "zh"),
+        ("zh-TW", "zh"),
+        ("zh-Hant", "zh"),
+        ("zh-Hans", "zh"),
+        ("zh-CN", "zh"),
+        ("zho", "zh"),
+        ("yue", "zh"),
+        ("ar-EG", "ar"),
+        ("hi-IN", "hi"),
+        ("ja-JP", "ja"),
+        ("ko-KR", "ko"),
+        ("ru-RU", "ru"),
+        ("uk-UA", "uk"),
+        ("th-TH", "th"),
+        ("es-MX", "es"),
+        ("", ""),
+    ],
+)
+def test_script_lang_key_normalizes_bcp47_and_chinese_tags(raw, expected):
+    assert tr.script_lang_key(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "cmn-Hans", "cmn-Hant", "cmn_hant", "zh-TW", "zh-Hant", "zh-Hans",
+        "zho", "yue", "ar-EG", "hi-IN", "ja-JP", "ko-KR", "ru-RU", "uk-UA",
+        "th-TH",
+    ],
+)
+def test_script_ratio_rejects_english_for_bcp47_and_chinese_tags(tag):
+    assert tr.script_ratio("This is pure English.", tag) == 0.0
+    assert not tr._looks_like_target_script("This is pure English.", tag)
+
+
+@pytest.mark.parametrize(
+    "tag",
+    ["cmn-Hans", "cmn-Hant", "zh-TW", "zh-Hant", "zh-Hans", "zho", "yue"],
+)
+def test_script_ratio_accepts_han_for_chinese_tags(tag):
+    assert tr.script_ratio(_ZH_SENTENCE, tag) == 1.0
+    assert tr._looks_like_target_script(_ZH_SENTENCE, tag)
+
+
+def test_script_ratio_rejects_chinese_for_regional_japanese_tag():
+    assert tr.script_ratio(_ZH_SENTENCE, "ja-JP") == 0.0
+    assert tr.script_ratio(_JA_SENTENCE, "ja-JP") == 1.0
+
+
+@pytest.mark.parametrize("tag", ["cmn-Hans", "cmn-Hant", "zh-TW", "yue", "ar-EG"])
+def test_refine_output_ok_rejects_wrong_script_for_bcp47_tags(tag):
+    ok, reason = tr.refine_output_ok(_ZH_SENTENCE, "This is pure English.", tag)
+    assert not ok
+    assert reason == f"wrong-script:{tag}"
+
+
+def test_cinematic_adapt_wrong_script_falls_back_for_cmn_hant(monkeypatch):
+    _mock_chain(monkeypatch, "solid", "This is pure English.")
+    res = tr.cinematic_refine_sync(
+        "Hello world.", _ZH_SENTENCE, source_lang="en", target_lang="cmn-Hant",
+    )
+    assert res["text"] == _ZH_SENTENCE
+    assert res.get("degraded") == "adapt-wrong-script:cmn-Hant"
+    assert "error" not in res
+

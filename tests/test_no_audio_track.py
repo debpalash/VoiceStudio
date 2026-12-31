@@ -222,7 +222,7 @@ def test_gallery_upload_refuses_video_without_audio(video_only, tmp_path, monkey
         asyncio.run(gallery.upload_voice_clip(
             name="x", character="", category="import", description="", audio=upload,
         ))
-    assert not list(store.iterdir()), "the refused upload must not be kept"
+    assert not [path for path in store.rglob("*") if path.is_file()], "the refused upload must not be kept"
 
 
 @needs_ffmpeg
@@ -241,7 +241,7 @@ def test_clone_profile_refuses_reference_without_audio(video_only, tmp_path, mon
             language="Auto", seed=None, personality="", kind="clone",
             vd_states=None, image=None,
         ))
-    assert not list(store.iterdir()), "the refused reference must not be kept"
+    assert not [path for path in store.rglob("*") if path.is_file()], "the refused reference must not be kept"
 
 
 @needs_ffmpeg

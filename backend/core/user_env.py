@@ -47,6 +47,15 @@ def _read_lines(path: str) -> list[str]:
     # keys (e.g. a persisted HF_TOKEN) when it rewrites the file.
 
 
+def _write_target(path: str) -> str:
+    return os.path.realpath(path) if os.path.islink(path) else path
+
+
+def env_file() -> str:
+    """The env file itself. An unfinished copy is written beside it."""
+    return os.path.abspath(_write_target(os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH))
+
+
 def _write_lines(path: str, lines: list[str]) -> None:
     """Publish ``lines`` to ``path`` atomically and durably.
 
@@ -63,7 +72,7 @@ def _write_lines(path: str, lines: list[str]) -> None:
 
     # Write through a symlinked env file to its target: replacing the link itself
     # would detach VoiceStudio from the file the user (or a dotfile manager) owns.
-    path = os.path.realpath(path) if os.path.islink(path) else path
+    path = _write_target(path)
     parent = os.path.dirname(path)
     if parent:  # bare filename (e.g. an OMNIVOICE_ENV_FILE override) has no parent
         os.makedirs(parent, exist_ok=True)

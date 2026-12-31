@@ -108,7 +108,7 @@ export function TranscriptionsPage() {
   const live = useMemo(() => new LiveDictation(), []);
   const liveState = useSyncExternalStore(live.subscribe, live.getSnapshot);
   const liveBusy = ['starting', 'recording', 'transcribing'].includes(liveState.stage);
-  useEffect(() => () => live.cancel(), [live]);
+  useEffect(() => () => live.leave(), [live]);
   const [entries, setEntries] = useState(loadTranscriptions);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -255,12 +255,14 @@ export function TranscriptionsPage() {
       toast.error(t('clone.download_failed', { message: describeError(cause) }));
     }
   };
-  const startLiveDictation = () =>
-    live.start((entry) => {
+  const startLiveDictation = () => {
+    const save = (entry: Partial<TranscriptEntry>) => {
       const saved = addTranscription(entry);
       setEntries(loadTranscriptions());
       setSelectedId(saved.id);
-    }, recording.selectedInputId || undefined);
+    };
+    return live.start(save, recording.selectedInputId || undefined, (text) => save({ text }));
+  };
   const focused = busy || capturing;
   const welcome = !entries.length && !busy && !capturing && !failed && liveState.stage === 'idle';
   return (

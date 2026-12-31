@@ -125,7 +125,9 @@ export function SetupLocation({
               </summary>
               <div className="order-last w-full pb-1 text-xs leading-5 text-muted-foreground">
                 {t(
-                  status.runtimeStorage ? 'firstrun.env_dir_desc_scoped' : 'firstrun.env_dir_desc',
+                  status.runtimeStorage?.models
+                    ? 'firstrun.env_dir_desc_scoped'
+                    : 'firstrun.env_dir_desc',
                 )}
                 <p className="break-all font-mono" dir="auto">
                   {status.runtimePath}
@@ -140,7 +142,11 @@ export function SetupLocation({
           )}
           {!compact && (
             <span className="text-xs text-muted-foreground">
-              {t(status.runtimeStorage ? 'firstrun.env_dir_desc_scoped' : 'firstrun.env_dir_desc')}
+              {t(
+                status.runtimeStorage?.models
+                  ? 'firstrun.env_dir_desc_scoped'
+                  : 'firstrun.env_dir_desc',
+              )}
             </span>
           )}
         </div>
@@ -181,14 +187,16 @@ export function SetupLocation({
         )}
         {status.runtimeStorage && (
           <dl className="col-span-full mt-1.5 space-y-0.5 text-xs text-muted-foreground">
-            {(['data', 'models', 'temp'] as const).map((kind) => (
-              <div key={kind} className="flex gap-2">
-                <dt className="shrink-0">{t(`firstrun.storage_${kind}`)}</dt>
-                <dd className="min-w-0 truncate font-mono" title={status.runtimeStorage?.[kind]}>
-                  {status.runtimeStorage?.[kind]}
-                </dd>
-              </div>
-            ))}
+            {(['data', 'models', 'temp'] as const)
+              .filter((kind) => status.runtimeStorage?.[kind])
+              .map((kind) => (
+                <div key={kind} className="flex gap-2">
+                  <dt className="shrink-0">{t(`firstrun.storage_${kind}`)}</dt>
+                  <dd className="min-w-0 truncate font-mono" title={status.runtimeStorage?.[kind]}>
+                    {status.runtimeStorage?.[kind]}
+                  </dd>
+                </div>
+              ))}
           </dl>
         )}
       </div>
@@ -279,7 +287,11 @@ function SetupRegion({ status, disabled }: { status: BackendStatus; disabled: bo
             }
           }}
         />
-        {failed && <p role="alert" className="mt-1 text-xs text-destructive">{t('settings.save_failed')}</p>}
+        {failed && (
+          <p role="alert" className="mt-1 text-xs text-destructive">
+            {t('settings.save_failed')}
+          </p>
+        )}
       </div>
     </div>
   );

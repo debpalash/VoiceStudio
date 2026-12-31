@@ -43,10 +43,22 @@ ENOSPC = OSError(errno.ENOSPC, "No space left on device")
         "[WinError 39] The disk is full",
         # Rust (hf-xet / safetensors) spelling.
         "IO error: No space left on device (os error 28)",
+        "database or disk is full",  # SQLite
     ],
 )
 def test_every_disk_full_spelling_classifies(failure, reason):
     assert failure.classify(reason) == "DISK_FULL"
+    # The journal names the class in a 500 answer: it must agree with the advice.
+    journal = importlib.import_module("core.error_journal")
+    error = reason if isinstance(reason, BaseException) else RuntimeError(reason)
+    assert journal.classify_exception(error) == "DISK_FULL"
+
+
+def test_a_full_disk_while_a_gated_model_downloads_is_not_a_licence_problem():
+    journal = importlib.import_module("core.error_journal")
+    trace = 'File "huggingface_hub/file_download.py", in http_get, pyannote/segmentation-3.0, token=token'
+    assert journal.classify_exception(ENOSPC, trace) == "DISK_FULL"
+    assert journal.classify_exception(RuntimeError("gated"), trace) == "PYANNOTE_LICENSE_REQUIRED"
 
 
 def test_the_errno_alone_is_enough_through_a_wrapper(failure):
@@ -177,3 +189,37 @@ def test_post_transcribe_on_a_full_disk_returns_the_hint(client, monkeypatch, tm
     assert body["docs_topic"] == "DISK_FULL"
     assert "disk is full" in body["hint"].lower()
     assert body["hint"] in body["detail"]
+
+
+@pytest.mark.parametrize("method, path, body", [
+    ("put", "/api/settings/pause-fill", {"mode": "silence"}),
+    ("put", "/api/settings/history-retention", {"cap": 50}),
+    ("put", "/api/settings/perf/offload-after-generation", {"enabled": True}),
+    ("put", "/api/settings/perf/torch-compile-disabled", {"enabled": True}),
+    ("post", "/api/settings/hf-token", {"token": "hf_test"}),
+    ("put", "/system/sharing/auto-enable", {"lan_share": False}),
+])
+def test_a_setting_that_cannot_be_saved_names_the_full_disk(client, monkeypatch, method, path, body):
+    """These answered only "Failed to persist setting"."""
+    def full(*_args, **_kwargs):
+        raise ENOSPC
+
+    monkeypatch.setattr(importlib.import_module("core.prefs"), "_save", full)
+    store = importlib.import_module("services.settings_store")
+    for name in ("set_text", "set_secret"):
+        monkeypatch.setattr(store, name, full, raising=False)
+    monkeypatch.setattr(importlib.import_module("services.token_resolver"), "save_app_token", full)
+    response = getattr(client, method)(path, json=body)
+    assert response.status_code == 500, response.text
+    assert response.json()["docs_topic"] == "DISK_FULL"
+    assert "disk is full" in response.json()["detail"].lower()
+
+
+def test_other_save_failures_keep_their_own_message(client, monkeypatch):
+    def denied(*_args, **_kwargs):
+        raise PermissionError("private/path")
+
+    monkeypatch.setattr(importlib.import_module("core.prefs"), "_save", denied)
+    response = client.put("/api/settings/pause-fill", json={"mode": "silence"})
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Failed to persist setting"

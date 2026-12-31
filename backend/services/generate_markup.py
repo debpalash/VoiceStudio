@@ -85,16 +85,16 @@ MAX_TAGS = 500
 class _SsmlState:
     """Open SSML-lite tags carried across pause and blank-line pieces.
 
-    The effective prosody is resolved when a tag changes the stack, never per
-    piece, so the work is linear in text length plus tags (times depth).
+    The effective prosody is resolved when a tag opens or closes, never per
+    piece, so the work is linear in text length plus tags.
     """
 
     def __init__(self) -> None:
-        from services.ssml_lite import _TAG_RE, _resolve
+        from services.ssml_lite import _TAG_RE, OpenTags
 
-        self._tag_re, self._resolve_stack = _TAG_RE, _resolve
-        self.stack: list[str] = []
-        self.props = self._resolve_stack(self.stack)
+        self._tag_re = _TAG_RE
+        self.open_tags = OpenTags()
+        self.props = self.open_tags.props()
 
     def feed(self, text: str) -> list[tuple[str, Optional[float]]]:
         """Spoken ``(text, speed_factor)`` segments of ``text``; tags update the state."""
@@ -117,13 +117,10 @@ class _SsmlState:
             last = m.end()
             name = m.group(2).lower()
             if m.group(1) == "/":
-                for i in range(len(self.stack) - 1, -1, -1):
-                    if self.stack[i] == name:
-                        del self.stack[i]
-                        break
+                self.open_tags.close(name)
             else:
-                self.stack.append(name)
-            self.props = self._resolve_stack(self.stack)
+                self.open_tags.open(name)
+            self.props = self.open_tags.props()
         emit(text[last:])
         # Spelling changes text, not the voice or speed. Keep the surrounding
         # language context in one engine call instead of synthesizing a bare

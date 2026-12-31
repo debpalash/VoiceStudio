@@ -58,7 +58,7 @@ try_vulkan_build() {
     # Runtime-dispatched variants retain CPU optimizations on compatible hosts.
     if cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
             -DGGML_BACKEND_DL=ON -DBUILD_SHARED_LIBS=ON \
-            -DGGML_NATIVE=OFF -DGGML_CPU_ALL_VARIANTS=ON &&
+            -DGGML_NATIVE=OFF -DGGML_CPU_ALL_VARIANTS=ON "${RPATH_FLAGS[@]}" &&
         cmake --build build --config Release -j "$BUILD_JOBS"; then
         return 0
     fi

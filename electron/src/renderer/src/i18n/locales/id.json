@@ -48,6 +48,8 @@
     "slowTake": "Rekaman ini memakan waktu {{time}}",
     "fasterOption": "Lebih cepat: sekitar {{time}}",
     "change": "Penyempurnaan {{from}} → {{to}}",
+    "slowNow": "Ini memakan waktu lama di komputer ini",
+    "restartFaster": "Mulai lagi dengan pengaturan lebih cepat",
     "useFaster": "Gunakan pengaturan lebih cepat",
     "keepBest": "Pertahankan kualitas terbaik",
     "keepCurrent": "Pertahankan pengaturan ini",

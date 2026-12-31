@@ -375,12 +375,6 @@ try {
       );
       await activate(continueButton);
 
-      // The full model list sits behind the step's Advanced switch.
-      const advanced = window.getByRole('button', { name: 'Advanced', exact: true });
-      const showAdvanced = async () => {
-        await advanced.waitFor({ timeout: 120_000 });
-        if ((await advanced.getAttribute('aria-pressed')) !== 'true') await activate(advanced);
-      };
       await shoot('models');
       // The pack button asks for OmniVoice's licence before it downloads 3 GB.
       // Accepting is a person's decision: this check closes the question.
@@ -405,30 +399,24 @@ try {
         assert.deepEqual(jobs, [], 'A closed licence question still started a download');
         console.log('PASS: the model pack asks for its licence before it downloads');
       } else console.log('SKIP: the model pack button is not available on this machine');
-      await showAdvanced();
-      const requiredModel = window
-        .locator('#model-k2-fsa-OmniVoice')
-        .locator('xpath=ancestor::*[@data-slot="settings-row"][1]');
-      await requiredModel.waitFor({ timeout: 120_000 });
+      // The small voice needs no licence and lets a person finish setup without the 3 GB model.
+      // A profile that already has a voice does not offer it.
       const modelsReady = await window.evaluate(async () => {
         const response = await fetch('/api/setup/status');
         return response.ok && (await response.json()).models_ready === true;
       });
       if (!modelsReady) {
-        const download = requiredModel.getByRole('button', {
-          name: 'Download',
-          exact: true,
-        });
-        await activate(download);
-        await waitForSetupModels(
-          window,
-          Number(process.env.VOICESTUDIO_MODEL_TIMEOUT_MS) || 3_600_000,
-        );
+        await activate(window.getByRole('button', { name: 'Get the small voice', exact: true }));
+        await window
+          .getByText('The small voice is ready. You can continue.', { exact: true })
+          .waitFor({ timeout: Number(process.env.VOICESTUDIO_MODEL_TIMEOUT_MS) || 900_000 });
+        await shoot('small-voice');
+        console.log('PASS: the small voice is installed and in use');
       }
       await assertEventually(
         async () => continueButton.isEnabled(),
         30_000,
-        'Required model completed but onboarding remained blocked',
+        'The small voice is ready but onboarding remained blocked',
       );
       await activate(continueButton);
 
@@ -457,12 +445,6 @@ try {
       await shoot('ready');
       await activate(enter);
 
-      // OmniVoice asks for its licence here. Accepting is a person's decision, so
-      // this check closes the question and speaks with KittenTTS instead.
-      await licence.waitFor({ timeout: 300_000 });
-      await shoot('licence');
-      console.log('PASS: onboarding reached the licence question');
-      await activate(window.getByRole('button', { name: 'Close', exact: true }).first());
       const spoken = await window.evaluate(async () => {
         const json = { 'Content-Type': 'application/json' };
         const post = (path, body, signal) =>
@@ -490,9 +472,6 @@ try {
           }
           return 0;
         };
-        const install = await post('/models/install', { repo_id: 'KittenML/kitten-tts-mini-0.8' });
-        if (!install.ok)
-          return { step: 'install', status: install.status, text: await install.text() };
         const until = Date.now() + 900_000;
         const deadline = AbortSignal.timeout(900_000);
         let last;
@@ -501,7 +480,7 @@ try {
           const response = await post(
             '/v1/audio/speech',
             {
-              model: 'kittentts',
+              model: 'tts-1', // the engine in use
               input: 'Hello from VoiceStudio. The first sound works.',
               response_format: 'wav',
             },
@@ -688,35 +667,4 @@ async function waitForRuntimeGate(window, timeout) {
     if (Date.now() >= deadline) throw new Error('Runtime setup gate timed out');
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-}
-
-async function waitForSetupModels(window, timeout) {
-  const deadline = Date.now() + timeout;
-  let last = '';
-  while (Date.now() < deadline) {
-    const state = await window.evaluate(async () => {
-      const [setupResponse, jobsResponse] = await Promise.all([
-        fetch('/api/setup/status'),
-        fetch('/api/models/install/status'),
-      ]);
-      return {
-        setup: setupResponse.ok ? await setupResponse.json() : null,
-        jobs: jobsResponse.ok ? await jobsResponse.json() : null,
-      };
-    });
-    if (state.setup?.models_ready) return;
-    const job = state.jobs?.jobs?.find((item) => item.repo_id === 'k2-fsa/OmniVoice');
-    const summary = [job?.state, job?.phase, job?.bytes_done, job?.total_bytes]
-      .filter((value) => value !== undefined && value !== null)
-      .join(' ');
-    if (summary && summary !== last) {
-      console.log('Model:', summary);
-      last = summary;
-    }
-    if (job?.state === 'failed' || job?.state === 'cancelled') {
-      throw new Error(`Required model installation ${job.state}: ${job.error || 'unknown error'}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-  }
-  throw new Error('Required model installation timed out');
 }

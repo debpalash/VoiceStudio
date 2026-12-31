@@ -266,6 +266,10 @@ def _restore_non_persistent_buffers(model):
     return model
 
 
+#: Used when the app names no model (``checkpoint_for_engine`` in the package normally does).
+CHECKPOINT = "OpenMOSS-Team/MOSS-TTS-Nano-100M"
+
+
 def _load_service(stdout):
     global _SERVICE
     if _SERVICE is not None:
@@ -274,14 +278,13 @@ def _load_service(stdout):
     with _heartbeat(stdout, "loading_model"):
         from moss_tts_nano.defaults import (  # type: ignore[import-not-found]  # noqa: PLC0415
             DEFAULT_AUDIO_TOKENIZER_PATH,
-            DEFAULT_CHECKPOINT_PATH,
         )
         from moss_tts_nano_runtime import NanoTTSService  # type: ignore[import-not-found]  # noqa: PLC0415
 
         output_dir = tempfile.mkdtemp(prefix="moss-tts-nano-")
         atexit.register(shutil.rmtree, output_dir, ignore_errors=True)
         service = NanoTTSService(
-            checkpoint_path=os.environ.get("OMNIVOICE_MOSS_TTS_MODEL", DEFAULT_CHECKPOINT_PATH),
+            checkpoint_path=os.environ.get("OMNIVOICE_MOSS_TTS_MODEL") or CHECKPOINT,
             audio_tokenizer_path=os.environ.get(
                 "OMNIVOICE_MOSS_TTS_TOKENIZER", DEFAULT_AUDIO_TOKENIZER_PATH
             ),

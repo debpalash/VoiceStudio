@@ -22,7 +22,7 @@ export function normalizeSpeaker(raw) {
   let s = String(raw || '')
     .trim()
     .replace(/^the\s+/i, '')
-    .replace(/[.,!?:;"'“”]+$/g, '')
+    .replace(/[.,!?:;"'“”’]+$/g, '')
     .trim();
   if (!s) return 'Narrator';
   return s
@@ -34,15 +34,21 @@ export function normalizeSpeaker(raw) {
 // "said our host" / "her mother asked": skip the determiner, keep the noun.
 const DET = '(?:(?:the|a|an|our|my|his|her|their|your)\\s+)?';
 
+// Letters of any script: an ASCII class cuts "Renée said" down to "e said".
+const NAME = "(\\p{L}[\\p{L}\\p{M}'’-]*)";
+// Start only at a word's first letter, so a long unspaced run is scanned once.
+// An opening quote or dash ("'Alice' said") does not count as part of the word.
+const WORD_START = "(?=\\p{L})(?<![\\p{L}\\p{M}]['’-]*)";
+
 function attributionName(before, after) {
   const V = TAG_VERBS;
   const tests = [
-    new RegExp(`^[\\s,]*(?:${V})\\s+${DET}([A-Za-z][A-Za-z'-]*)`, 'i'), // "," asked the fox
-    new RegExp(`^[\\s,]*${DET}([A-Za-z][A-Za-z'-]*)\\s+(?:${V})`, 'i'), // "," the owl said
+    new RegExp(`^[\\s,]*(?:${V})\\s+${DET}${NAME}`, 'iu'), // "," asked the fox
+    new RegExp(`^[\\s,]*${DET}${NAME}\\s+(?:${V})`, 'iu'), // "," the owl said
   ].map((re) => after.match(re));
   const before2 = [
-    new RegExp(`${DET}([A-Za-z][A-Za-z'-]*)\\s+(?:${V})\\s*[,:]?\\s*$`, 'i'), // The fox asked,
-    new RegExp(`(?:${V})\\s+${DET}([A-Za-z][A-Za-z'-]*)\\s*[,:]?\\s*$`, 'i'), // asked the fox,
+    new RegExp(`${WORD_START}${DET}${NAME}\\s+(?:${V})\\s*(?:[,:]\\s*)?$`, 'iu'), // The fox asked,
+    new RegExp(`(?:${V})\\s+${DET}${NAME}\\s*(?:[,:]\\s*)?$`, 'iu'), // asked the fox,
   ].map((re) => before.match(re));
   const hit = [...tests, ...before2].find(Boolean);
   return hit ? hit[1] : null;
@@ -152,7 +158,7 @@ export function pronounReference(name) {
   return null;
 }
 
-const SCREENPLAY_LINE = /^([A-Za-z][A-Za-z0-9 ._'-]{0,30}):\s+(.+)$/;
+const SCREENPLAY_LINE = /^(\p{L}[\p{L}\p{M}0-9 ._'’-]{0,30}):\s+(.+)$/u;
 
 /**
  * Decide which `Label:` prefixes are speakers. Any short `Words: text` line
@@ -160,7 +166,8 @@ const SCREENPLAY_LINE = /^([A-Za-z][A-Za-z0-9 ._'-]{0,30}):\s+(.+)$/;
  * install: removed …") would otherwise invent a cast member per line. A label
  * is a speaker when it is written in capitals (screenplay convention), when it
  * labels more than one line, or when it looks like a name (up to three
- * capitalised words) in text where most lines are labelled.
+ * capitalised words, or words in a script without capitals) in text where most
+ * lines are labelled.
  */
 function screenplayLabels(paras) {
   const counts = new Map();
@@ -176,10 +183,10 @@ function screenplayLabels(paras) {
   return (raw) => {
     const label = raw.trim();
     if (/^https?$/i.test(label)) return false;
-    if (/[A-Z]/.test(label) && label === label.toUpperCase()) return true;
+    if (/\p{Lu}/u.test(label) && label === label.toUpperCase()) return true;
     if ((counts.get(normalizeSpeaker(label)) || 0) > 1) return true;
     const words = label.split(/\s+/);
-    return dialogue && words.length <= 3 && words.every((w) => /^[A-Z]/.test(w));
+    return dialogue && words.length <= 3 && words.every((w) => /^[\p{Lu}\p{Lt}\p{Lo}]/u.test(w));
   };
 }
 
