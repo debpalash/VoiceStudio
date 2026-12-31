@@ -58,6 +58,13 @@ def test_correct_handles_unspaced_scripts_and_combining_mark_boundaries():
     emoji_sel = av.parse_vocabulary("foo -> bar")
     assert emoji_sel.correct("foo\ufe0f") == "bar\ufe0f"
 
+    # Unspaced scripts must not detach trailing combining marks (e.g. NFD dakuten),
+    # while complete decomposed rules still match.
+    jp_nfd = av.parse_vocabulary("コート -> coat")
+    assert jp_nfd.correct("これはコート\u3099です") == "これはコート\u3099です"
+    jp_nfd_full = av.parse_vocabulary("コート\u3099 -> code\nコート -> coat")
+    assert jp_nfd_full.correct("これはコート\u3099とコートです") == "これはcodeとcoatです"
+
 
 @pytest.mark.parametrize("value", ["a ->", "-> b", "a -> b -> c", "a -> b\nA -> c", "x" * 4097, "x\n" * 65])
 def test_bad_preference_leaves_transcript_unchanged(vocabulary, value):

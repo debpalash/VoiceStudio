@@ -67,7 +67,9 @@ def _matcher(rules, text_marks=()):
     marks = set(text_marks)
     for src, _ in ordered:
         marks.update(ch for ch in src if _is_word_mark(ch))
-    word_class = r"[\w" + re.escape("".join(sorted(marks))) + "]"
+    escaped_marks = re.escape("".join(sorted(marks)))
+    word_class = r"[\w" + escaped_marks + "]"
+    mark_class = f"[{escaped_marks}]" if escaped_marks else ""
     parts = []
     for src, _ in ordered:
         body = re.escape(src)
@@ -75,6 +77,8 @@ def _matcher(rules, text_marks=()):
             body = f"(?<!{word_class})" + body
         if _needs_boundary(src[-1]):
             body = body + f"(?!{word_class})"
+        elif mark_class:
+            body = body + f"(?!{mark_class})"
         parts.append(f"({body})")
     return re.compile("|".join(parts), re.IGNORECASE), tuple(dst for _, dst in ordered)
 
