@@ -73,7 +73,7 @@ internal class PhoneDictation(private val engine: LocalEngine, private val scope
     val holdStart=permissionActionWithFailure(Manifest.permission.RECORD_AUDIO,"mobile.permissions.microphone",vm::failureHandler,vm::restoreFailure) {failure ->if(holding&&ready&&model!=null) controller.start(model,failure)}
     DictationLayout(content={
         ScreenTitle("mobile.tabs.dictate")
-        com.voicestudio.mobile.features.models.ModelRamWarning(vm,listOfNotNull(model))
+        if (!active) com.voicestudio.mobile.features.models.TaskModelPicker(vm,"dictate",setOf("asr-stream"),model,compact=true)
         DictationTranscript(text,when {
             !ready&&model!=null -> tr("mobile.local.inline_download",mapOf("size" to android.text.format.Formatter.formatFileSize(context,model.totalBytes)))
             active -> tr("mobile.dictate.listening")

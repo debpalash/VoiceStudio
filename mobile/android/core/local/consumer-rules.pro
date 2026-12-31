@@ -5,3 +5,4 @@
 
 # Portable source-built MP3 exporter JNI.
 -keep class com.voicestudio.mobile.local.NativeMp3Bridge { *; }
+-keep class com.voicestudio.mobile.local.NativeTinyASR { *; }

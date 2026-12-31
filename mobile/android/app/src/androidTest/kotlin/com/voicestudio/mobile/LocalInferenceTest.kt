@@ -17,7 +17,8 @@ import java.io.File
 class LocalInferenceTest {
     @Test fun allPinnedNativeLibrariesLoadTogether() = runBlocking {
         val runtimes=verifyNativeRuntimes()
-        assertEquals(setOf("sherpa-onnx","omnivoice.cpp","llama.cpp"),runtimes.keys)
+        assertEquals(setOf("sherpa-onnx","omnivoice.cpp","llama.cpp","tinyasr"),runtimes.keys)
+        assertEquals(1,runtimes.getValue("tinyasr"))
         assertEquals(2,runtimes.getValue("omnivoice.cpp"))
         assertTrue(runtimes.getValue("llama.cpp")>0)
     }
@@ -29,7 +30,7 @@ class LocalInferenceTest {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val catalogue=context.assets.open("models.json").bufferedReader().use {ModelCatalog.decode(it.readText())}
         val tts=catalogue.models.first {it.id=="kitten-mini-en-fp16"}
-        val asr=catalogue.models.filter {it.capability=="asr"}.minBy {it.totalBytes}
+        val asr=catalogue.models.first {it.id=="whisper-tiny-int8"}
         val stream=catalogue.models.first {it.capability=="asr-stream"}
         val ram=android.app.ActivityManager.MemoryInfo().also {context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it)}.totalMem
         assumeTrue(listOf(tts,asr,stream).all {it.fits(ram)})
@@ -97,7 +98,7 @@ class LocalInferenceTest {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val catalog=context.assets.open("models.json").bufferedReader().use {ModelCatalog.decode(it.readText())}
         val tts=catalog.models.first {it.id=="kitten-mini-en-fp16"}
-        val asr=catalog.models.filter {it.capability=="asr"}.minBy {it.totalBytes}
+        val asr=catalog.models.first {it.id=="whisper-tiny-int8"}
         val clone=catalog.models.first {it.capability=="clone"}
         val ram=android.app.ActivityManager.MemoryInfo().also {context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it)}.totalMem
         assumeTrue(listOf(tts,asr,clone).all {it.fits(ram)})

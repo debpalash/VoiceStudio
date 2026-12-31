@@ -104,7 +104,9 @@ def test_the_model_catalogue_carries_the_same_sizes(sd):
         if isinstance(e, dict) and e.get("dictation_id")
     }
     from services.speech_gguf import CATALOG
-    assert set(entries) == set(sd._MODELS) | set(CATALOG), (
+    from services.tinyasr import PACKS
+    tiny = {pack["dictation_id"] for pack in PACKS.values()}
+    assert set(entries) == set(sd._MODELS) | set(CATALOG) | tiny, (
         "models.yaml and sherpa_dictation._MODELS list different models"
     )
     for model_id, entry in entries.items():

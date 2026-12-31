@@ -104,6 +104,9 @@ class PhoneLocalEngine(private val models: ModelDownloads): LocalEngine {
         transcribeSegments(model,audio,progress).joinToString(" ") {it.text}
     override suspend fun transcribeSegments(model: PhoneModel, audio: LocalAudio, progress: (Float)->Unit): List<SpeechSegment> = execute(model,"asr",progress) {dir,job ->
         require(audio.sampleRate>0 && audio.samples.isNotEmpty())
+        if (model.runtime == "tinyasr") return@execute TinyASR(model,dir,false).use {
+            it.recording(audio) { job.ensureActive(); models.licence.requireAccepted(model) }
+        }
         val recognizer=OfflineRecognizer(config=OfflineRecognizerConfig(
             featConfig=FeatureConfig(sampleRate=16000,featureDim=80),
             modelConfig=OfflineModelConfig(whisper=OfflineWhisperModelConfig(encoder=model.role(dir,"encoder"),decoder=model.role(dir,"decoder"),language=model.option("language"),task="transcribe",enableTokenTimestamps=true),
@@ -131,6 +134,15 @@ class PhoneLocalEngine(private val models: ModelDownloads): LocalEngine {
     }
     override fun streamTranscribe(model: PhoneModel, audio: Flow<LocalAudio>): Flow<Transcript> = channelFlow {
         execute(model,"asr-stream",{}) {dir,job ->
+            if (model.runtime == "tinyasr") return@execute TinyASR(model,dir,true).use { session ->
+                audio.collect { chunk ->
+                    job.ensureActive()
+                    models.licence.requireAccepted(model)
+                    session.accept(chunk)?.let { send(it) }
+                }
+                models.licence.requireAccepted(model)
+                session.accept(null)?.let { send(it) }
+            }
             val recognizer=OnlineRecognizer(config=OnlineRecognizerConfig(featConfig=FeatureConfig(sampleRate=16000,featureDim=80),
                 modelConfig=OnlineModelConfig(transducer=OnlineTransducerModelConfig(encoder=model.role(dir,"encoder"),decoder=model.role(dir,"decoder"),joiner=model.role(dir,"joiner")),
                     tokens=model.role(dir,"tokens"),numThreads=2,provider="cpu"),enableEndpoint=true))
@@ -219,7 +231,7 @@ fun markSynthetic(audio: LocalAudio, file: File) {
 suspend fun verifyNativeRuntimes(): Map<String,Int> = withContext(Dispatchers.IO) {
     System.loadLibrary("sherpa-onnx-jni")
     NativeBridge.load()
-    mapOf("sherpa-onnx" to 1,"omnivoice.cpp" to NativeBridge.omniAbi(),"llama.cpp" to NativeBridge.llamaDevices())
+    mapOf("tinyasr" to NativeTinyASR.available(),"sherpa-onnx" to 1,"omnivoice.cpp" to NativeBridge.omniAbi(),"llama.cpp" to NativeBridge.llamaDevices())
 }
 
 /**

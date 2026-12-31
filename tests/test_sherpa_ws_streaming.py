@@ -657,3 +657,34 @@ def test_deleted_utterance_is_not_a_silent_recognizer(client, monkeypatch):
         assert message.get("final_kind") == "summary"
         assert not message["text"]
     assert not calls
+
+
+def test_tinyasr_preserves_multiple_commits_and_repeated_tail(client, monkeypatch):
+    from api.routers import capture_ws as cw
+    from services import sherpa_dictation as sd, asr_backend as ab, model_acceptance
+
+    class Session:
+        def push(self, samples, rate):
+            assert rate == 16000
+            return [("partial", "one"), ("commit", "one"), ("commit", "two")]
+
+        def finish(self):
+            return [("commit", "two")]
+
+    monkeypatch.setattr(cw, "_select_sherpa_spec", lambda ws: sd.get_spec("tinyasr-en"))
+    monkeypatch.setattr(model_acceptance, "ensure_accepted", lambda *args, **kwargs: None)
+    monkeypatch.setattr(ab.SherpaDictationBackend, "ensure_loaded",
+                        lambda self: setattr(self, "_rec", types.SimpleNamespace(stream=lambda hint: Session())))
+    with client.websocket_connect("/ws/transcribe?model=tinyasr-en&sr=16000") as ws:
+        ws.send_bytes(_pcm())
+        ws.send_text("EOF")
+        messages = []
+        for _ in range(10):
+            msg = ws.receive_json()
+            if msg["type"] != "status":
+                messages.append(msg)
+            if msg.get("final_kind") == "summary":
+                break
+    assert messages[0]["type"] == "partial"
+    assert [m["text"] for m in messages[1:]] == ["One.", "Two.", "One. Two. Two."]
+    assert messages[-1]["language"] == "en"

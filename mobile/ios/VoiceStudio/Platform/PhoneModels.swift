@@ -175,7 +175,7 @@ final class WifiState: @unchecked Sendable {
 
     }
     func ready(_ model: PhoneModel) -> Bool { installed.contains(model.id) && accepted.contains(model.id) }
-    func candidates(_ capability: ModelCapability) -> [PhoneModel] { models.filter { $0.capability == capability } }
+    func candidates(_ capability: ModelCapability) -> [PhoneModel] { models.filter { $0.capability == capability || (capability == .stream && $0.supports(.stream)) } }
     func preferred(_ capability: ModelCapability) -> PhoneModel? {
         candidates(capability).first(where: { ready($0) && $0.fits() }) ?? candidates(capability).first(where: ready) ?? candidates(capability).first(where: { $0.fits() }) ?? candidates(capability).first
     }

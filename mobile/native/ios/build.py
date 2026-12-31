@@ -289,11 +289,24 @@ def macos_runtimes():
     (BUILD / 'macos/runtime-paths.json').write_text(json.dumps(paths, indent=2))
 
 
+def build_tinyasr(output):
+    args = ['xcodebuild', '-create-xcframework']
+    for target in ('aarch64-apple-ios', 'aarch64-apple-ios-sim'):
+        directory = output / target
+        run('rustup', 'target', 'add', target)
+        run('python3', ROOT / 'scripts/build_tinyasr.py', '--static', '--target', target, '--output', directory)
+        args.extend(['-library', directory / 'libtinyasr.a'])
+    run(*args, '-output', output / 'TinyASR.xcframework')
+    shutil.copy2(directory / 'tinyasr.h', output / 'tinyasr.h')
+    for target in ('aarch64-apple-ios', 'aarch64-apple-ios-sim'):
+        shutil.rmtree(output / target)
+
+
 def ios():
     # Fail before downloading if the SDK is absent.
     run('xcrun', '--sdk', 'iphoneos', '--show-sdk-path')
     toolchain = subprocess.check_output(['xcodebuild', '-version'], text=True) + subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-version'], text=True)
-    pin_key = hashlib.sha256((HERE.parent / 'pins.json').read_bytes() + (HERE / 'build.py').read_bytes() + (HERE / 'PrivacyInfo.xcprivacy').read_bytes() + (HERE / 'patches/omnivoice-metal-transfers.patch').read_bytes() + (HERE / 'patches/omnivoice-scoped-backend.patch').read_bytes() + (ROOT / 'mobile/ios/VoiceStudio/Resources/NativeLicences/sources.json').read_bytes() + toolchain.encode()).hexdigest()
+    pin_key = hashlib.sha256((HERE.parent / 'pins.json').read_bytes() + (HERE / 'build.py').read_bytes() + (HERE / 'PrivacyInfo.xcprivacy').read_bytes() + (HERE / 'patches/omnivoice-metal-transfers.patch').read_bytes() + (HERE / 'patches/omnivoice-scoped-backend.patch').read_bytes() + (ROOT / 'mobile/ios/VoiceStudio/Resources/NativeLicences/sources.json').read_bytes() + (ROOT / 'scripts/build_tinyasr.py').read_bytes() + toolchain.encode()).hexdigest()
     output = BUILD / 'ios' / pin_key
     stable = BUILD / 'xcframeworks'
     sherpa, _ = source(**{k: PINS['sherpa-onnx']['source'][k] for k in ('repo', 'commit')})
@@ -344,6 +357,7 @@ def ios():
                 raise RuntimeError('Missing framework slices: ' + name)
             for bundle in bundles:
                 install_framework_privacy(bundle)
+        build_tinyasr(output)
         notices(output)
         receipt = {'toolchain': toolchain, 'pins_sha256': digest(HERE.parent / 'pins.json'), 'build_script_sha256': digest(HERE / 'build.py'), 'patches': {p.name: digest(p) for p in sorted((HERE / 'patches').glob('*.patch'))}, 'artifacts': {str(p.relative_to(output)): digest(p) for p in output.rglob('*') if p.is_file()}}
         (output / 'complete.json').write_text(json.dumps(receipt, indent=2))
@@ -351,6 +365,7 @@ def ios():
     for path, expected in receipt['artifacts'].items():
         if digest(output / path) != expected:
             raise RuntimeError('Cached build was changed: ' + path)
+    shutil.copy2(output / 'tinyasr.h', HEADERS / 'tinyasr.h')
     if stable.is_symlink():
         stable.unlink()
     elif stable.exists():

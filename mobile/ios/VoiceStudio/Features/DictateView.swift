@@ -6,7 +6,7 @@ struct DictateView: View {
     @Environment(\.vsTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var preference: TaskLocation?
-    private var phoneModel: PhoneModel? { model.phone.preferred(.stream) }
+    private var phoneModel: PhoneModel? { model.phone.selectedModel("dictate", .stream) }
     private var localReady: Bool { phoneModel.map(model.phone.ready) ?? false }
     private var route: TaskRoute { LocalRouting.route(preference: preference, installed: localReady, paired: model.connection.client != nil) }
     @State private var holding = false
@@ -29,6 +29,11 @@ struct DictateView: View {
         Page(fill: true) {
             NavigationLink(model.t("transcriptions.title")) { TranscriptsView() }.disabled(listening || finalizing)
             RunOnPicker(preference: $preference, task: "dictate", installed: localReady).disabled(listening || finalizing)
+            if route == .phone || route == .download {
+                PhoneModelPicker(label: model.t("mobile.local.model"), selection: Binding(
+                    get: { phoneModel?.id ?? "" }, set: { model.phone.chooseModel("dictate", $0) }
+                ), items: model.phone.candidates(.stream)).disabled(listening || finalizing)
+            }
             if route == .connect { NavigationLink(model.t("mobile.settings.connection")) { ConnectView() } }
             if checking { ProgressView(model.t("common.loading")) }
             else if !ready && route == .computer {

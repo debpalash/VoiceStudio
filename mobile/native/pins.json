@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
   "doc": "Native runtimes for on-device inference (mobile/contract/SPEC.md M2). Both apps build from exactly these pins; build scripts verify every download against its sha256 and never commit binaries.",
+  "tinyasr": {
+    "version": "10",
+    "source": {"repo": "https://github.com/dkaraush/tinyasr", "commit": "8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0"}
+  },
   "sherpa-onnx": {
     "version": "1.13.8",
     "source": {"repo": "https://github.com/k2-fsa/sherpa-onnx", "tag": "v1.13.8", "commit": "11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf"},

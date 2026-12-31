@@ -244,6 +244,9 @@ public actor NativeLocalEngine: LocalEngine {
     }
     public func transcribe(model: PhoneModel, audio: PCMChunk, progress: @escaping EngineProgressHandler = { _ in }) async throws -> String {
         try Self.validate(audio)
+        if model.runtime == .tinyasr {
+            return try await transcribeSegments(model: model, audio: audio, progress: progress).map(\.text).joined(separator: " ")
+        }
         return try await execute(model, capability: .asr, progress: progress) { m, root, library, token in
             let config = NativeConfiguration(model: m, root: root, library: library)
             var output: UnsafeMutablePointer<CChar>?; defer { vs_text_free(output) }
@@ -254,6 +257,7 @@ public actor NativeLocalEngine: LocalEngine {
     public func transcribeSegments(model: PhoneModel,audio: PCMChunk,progress: @escaping EngineProgressHandler = { _ in }) async throws -> [SpeechSegment] {
         try Self.validate(audio)
         return try await execute(model,capability: .asr,progress: progress) { m,root,library,token in
+            if m.runtime == .tinyasr { return try TinyASR(m, root, live: false).recording(audio) }
             let config = NativeConfiguration(model: m,root: root,library: library)
             var output = VSSegments(); defer { vs_segments_free(&output) }
             try audio.samples.withUnsafeBufferPointer { try Self.check(vs_transcribe_segments(&config.value,$0.baseAddress,Int32($0.count),Int32(audio.sampleRate),token.pointer,&output)) }
@@ -319,7 +323,7 @@ public actor NativeLocalEngine: LocalEngine {
         }
     }
     public func streamTranscribe(model: PhoneModel, chunks: AsyncThrowingStream<PCMChunk, any Error>, progress: @escaping EngineProgressHandler = { _ in }) async throws -> AsyncThrowingStream<TranscriptUpdate, any Error> {
-        guard model.capability == .stream else { throw ClientError("mobile.local.model_incompatible") }
+        guard model.supports(.stream) else { throw ClientError("mobile.local.model_incompatible") }
         _ = try await store.acquire(model)
         let token: NativeCancellation
         do { token = try NativeCancellation() } catch { await store.release(model); throw error }
@@ -338,12 +342,18 @@ public actor NativeLocalEngine: LocalEngine {
                 try Task.checkCancellation()
                 await progress(EngineProgress(stage: .loading, fraction: 0))
                 let config = NativeConfiguration(model: model, root: root, library: library)
-                guard let stream = vs_stream_create(&config.value) else { throw ClientError("mobile.local.inference_failed") }
-                defer { vs_stream_free(stream) }
+                let tiny = model.runtime == .tinyasr ? try TinyASR(model, root, live: true) : nil
+                let stream = tiny == nil ? vs_stream_create(&config.value) : nil
+                guard tiny != nil || stream != nil else { throw ClientError("mobile.local.inference_failed") }
+                defer { if let stream { vs_stream_free(stream) } }
                 readiness.yield(); readiness.finish()
                 var finals: [String] = []
                 func accept(_ chunk: PCMChunk, finished: Bool) throws {
                     try Task.checkCancellation()
+                    if let tiny {
+                        if let update = try tiny.accept(finished ? nil : chunk) { continuation.yield(update) }
+                        return
+                    }
                     var text: UnsafeMutablePointer<CChar>?; var endpoint: Int32 = 0
                     defer { vs_text_free(text) }
                     try chunk.samples.withUnsafeBufferPointer { buffer in

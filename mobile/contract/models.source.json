@@ -938,6 +938,470 @@
         "num_steps": 8
       },
       "revision": "889dd609a42f0de9cf9aac335eae42677becb1b9"
+    },
+    {
+      "id": "tinyasr-en",
+      "name": "TinyASR EN",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/en-ru-uk.tzf.gz",
+          "role": "model",
+          "size": 33400935,
+          "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "en"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "en"
+      }
+    },
+    {
+      "id": "tinyasr-es",
+      "name": "TinyASR ES",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/en-es-it-pt.tzf.gz",
+          "role": "model",
+          "size": 32201841,
+          "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "es"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "es"
+      }
+    },
+    {
+      "id": "tinyasr-hi",
+      "name": "TinyASR HI",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/hi-mr-ur.tzf.gz",
+          "role": "model",
+          "size": 31845582,
+          "sha256": "e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "hi"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "hi"
+      }
+    },
+    {
+      "id": "tinyasr-fr",
+      "name": "TinyASR FR",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/fr-de.tzf.gz",
+          "role": "model",
+          "size": 32274593,
+          "sha256": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "fr"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "fr"
+      }
+    },
+    {
+      "id": "tinyasr-de",
+      "name": "TinyASR DE",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/fr-de.tzf.gz",
+          "role": "model",
+          "size": 32274593,
+          "sha256": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "de"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "de"
+      }
+    },
+    {
+      "id": "tinyasr-ru",
+      "name": "TinyASR RU",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/en-ru-uk.tzf.gz",
+          "role": "model",
+          "size": 33400935,
+          "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "ru"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "ru"
+      }
+    },
+    {
+      "id": "tinyasr-pt",
+      "name": "TinyASR PT",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/en-es-it-pt.tzf.gz",
+          "role": "model",
+          "size": 32201841,
+          "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "pt"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "pt"
+      }
+    },
+    {
+      "id": "tinyasr-it",
+      "name": "TinyASR IT",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/en-es-it-pt.tzf.gz",
+          "role": "model",
+          "size": 32201841,
+          "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "it"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "it"
+      }
+    },
+    {
+      "id": "tinyasr-ja",
+      "name": "TinyASR JA",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/ja.tzf.gz",
+          "role": "model",
+          "size": 38764152,
+          "sha256": "a45ae9ceefd835f445129186d305162ee40a2c7603b2c8bd762e4a51cbb303d7"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "ja"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "ja"
+      }
+    },
+    {
+      "id": "tinyasr-zh-hans",
+      "name": "TinyASR ZH-HANS",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/zh.tzf.gz",
+          "role": "model",
+          "size": 37248428,
+          "sha256": "533cd1ccf30fc6f4e0308dfa81f80f0323bacc51a927c1850a24e7a8e176bb59"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "zh-Hans"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "zh-Hans"
+      }
+    },
+    {
+      "id": "tinyasr-ar",
+      "name": "TinyASR AR",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/ar.tzf.gz",
+          "role": "model",
+          "size": 31288180,
+          "sha256": "ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "ar"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "ar"
+      }
+    },
+    {
+      "id": "tinyasr-bn",
+      "name": "TinyASR BN",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/bn.tzf.gz",
+          "role": "model",
+          "size": 35834382,
+          "sha256": "acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "bn"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "bn"
+      }
+    },
+    {
+      "id": "tinyasr-ta",
+      "name": "TinyASR TA",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/ta-te-kn-ml.tzf.gz",
+          "role": "model",
+          "size": 38749394,
+          "sha256": "650a602c38c3472f0edc7aed79419fa059dc1b8887dc2e49e2333503add04853"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "ta"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "ta"
+      }
+    },
+    {
+      "id": "tinyasr-ko",
+      "name": "TinyASR KO",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/ko.tzf.gz",
+          "role": "model",
+          "size": 37771646,
+          "sha256": "90628502ceb88b0d06f7d47a0d01f2a2c5be7ff5df940050c8a58837396a24f0"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "ko"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "ko"
+      }
+    },
+    {
+      "id": "tinyasr-tr",
+      "name": "TinyASR TR",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/tr-az.tzf.gz",
+          "role": "model",
+          "size": 31313496,
+          "sha256": "8c24de3262e4615cb0734a32be7ebf9e48eaddf60d9a9bfd4f95d16bb0691a78"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "tr"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "tr"
+      }
+    },
+    {
+      "id": "tinyasr-fa",
+      "name": "TinyASR FA",
+      "capability": "asr",
+      "runtime": "tinyasr",
+      "repo": "TelegramMessenger/TinyASR",
+      "revision": "fd84d0d9d53869464859e521b7e783ddae89f056",
+      "files": [
+        {
+          "path": "models/fa.tzf.gz",
+          "role": "model",
+          "size": 35815690,
+          "sha256": "88dce8f9af55e337f325834222808017fe5764a35e5a8ac52375b4779808e71f"
+        },
+        {
+          "path": "models/silero_vad.onnx.gz",
+          "role": "vad",
+          "size": 1936861,
+          "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+        }
+      ],
+      "languages": [
+        "fa"
+      ],
+      "min_ram_gb": 2,
+      "config": {
+        "language": "fa"
+      }
     }
   ]
 }

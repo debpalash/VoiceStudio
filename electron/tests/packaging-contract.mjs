@@ -469,6 +469,10 @@ if (artifactRequested) {
   if (process.platform === 'linux') {
     await verifyLinuxLibraries(resolve(artifactResources, 'native/voicestudio-desktop-bridge'));
   }
+  const tinyLibrary = { darwin: 'libtinyasr.dylib', linux: 'libtinyasr.so', win32: 'tinyasr.dll' };
+  for (const file of [tinyLibrary[process.platform], 'TinyASR-LICENSE.txt']) {
+    assert(existsSync(resolve(artifactResources, 'tools/asr', file)), 'Missing TinyASR file ' + file);
+  }
   assert(existsSync(artifactExecutable), 'Packaged VoiceStudio executable');
   assert(
     existsSync(

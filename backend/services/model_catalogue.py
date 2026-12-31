@@ -135,6 +135,12 @@ def snapshot_has_weights(snapshot_path: str) -> bool:
 def snapshot_is_complete(model: dict, snapshot_path: str) -> bool:
     """Apply the same catalogue requirements during installation and listing."""
     model = model_for_host(model)
+    if model.get("engine") == "tinyasr":
+        from services.hf_revisions import revision_for
+        return Path(snapshot_path).name == revision_for(model["repo_id"]) and all(
+            cache.complete_file(Path(snapshot_path) / name, size)
+            for name, size in model["required_file_min_bytes"].items()
+        )
     if revision := model.get("package_revision"):
         path = Path(snapshot_path) / model["required_files"][0]
         return path.parent.name == revision and cache.complete_file(path, model["package_bytes"])

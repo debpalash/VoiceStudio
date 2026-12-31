@@ -115,6 +115,9 @@ def _current_platform_tags() -> list[str]:
 
 def _model_supported(model: dict, tags: set[str] | None = None) -> bool:
     """Check if a model is supported on the current platform."""
+    if model.get("engine") == "tinyasr":
+        from services.tinyasr import library_path
+        return library_path().is_file()
     plats = model.get("platforms")
     if plats and set(plats).isdisjoint(tags if tags is not None else _current_platform_tags()):
         return False

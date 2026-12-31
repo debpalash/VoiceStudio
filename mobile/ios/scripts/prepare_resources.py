@@ -90,7 +90,7 @@ def validate_native_notices(directory, pins):
     manifest = json.loads((directory / "sources.json").read_text(encoding="utf-8"))
     expected = {"sherpa-onnx", "omnivoice.cpp", "omnivoice-ggml", "llama.cpp", "llama-ggml",
                 "espeak-ng-for-piper", "piper-phonemize", "kaldi-native-fbank", "kissfft",
-                "kaldi-decoder", "kaldifst", "openfst", "simple-sentencepiece", "json", "hclust-cpp", "eigen", "onnxruntime"}
+                "kaldi-decoder", "kaldifst", "openfst", "simple-sentencepiece", "json", "hclust-cpp", "eigen", "onnxruntime", "tinyasr"}
     if {entry["name"] for entry in manifest} != expected:
         raise ValueError("Native licence set is incomplete; run mobile/native/ios/prepare-notices.py")
     for entry in manifest:

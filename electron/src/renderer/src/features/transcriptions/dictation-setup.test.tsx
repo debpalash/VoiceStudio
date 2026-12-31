@@ -4,7 +4,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({ apiJson: mock.api, describeError: String }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+}));
 vi.mock('@tanstack/react-router', () => ({ Link: (props: any) => <a>{props.children}</a> }));
 vi.mock('@/hooks/use-backend-status', () => ({ useBackendStatus: () => ({ stage: 'ready' }) }));
 import { DictationSetup } from './dictation-setup';

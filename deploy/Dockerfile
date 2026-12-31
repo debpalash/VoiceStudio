@@ -9,6 +9,13 @@
 # below deliberately preserves them (see the GPU_FLAVOR guard).
 ARG BASE_IMAGE=pytorch/pytorch:2.10.0-cuda12.8-cudnn9-runtime
 
+FROM rust:1.92-bookworm AS tinyasr-builder
+RUN apt-get update && apt-get install -y --no-install-recommends python3
+COPY scripts/build_tinyasr.py /scripts/
+COPY mobile/native/pins.json /mobile/native/
+COPY mobile/ios/VoiceStudio/Resources/NativeLicences/tinyasr.txt /mobile/ios/VoiceStudio/Resources/NativeLicences/
+RUN python3 /scripts/build_tinyasr.py --output /asr
+
 # ==========================================
 # Builder Stage: Compile React Frontend
 # ==========================================
@@ -224,6 +231,7 @@ COPY config/ ./config/
 COPY alembic.ini ./
 
 # Copy the pre-built React frontend from the builder stage
+COPY --from=tinyasr-builder /asr ./tools/asr
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 # Stable container interface for `docker run -P` and published-image consumers.

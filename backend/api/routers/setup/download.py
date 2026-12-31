@@ -741,6 +741,8 @@ async def install_model(req: InstallModelRequest):
         )
     hub_repo = model_spec["repo_id"]
     allow_patterns = list(model_spec.get("allow_patterns") or []) or None
+    if allow_patterns:
+        allow_patterns.extend(model_spec.get("shared_files") or [])
     target = (req.target or "local").strip() or "local"
     if target != "local":
         raise HTTPException(
@@ -1582,7 +1584,11 @@ def delete_package_files(model: dict) -> "int | None":
             continue
         repo_dir = os.path.dirname(os.path.dirname(snapshot))
         shared = {path for other in siblings for path in _package_files(other, snapshot)}
-        for path in _package_files(model, snapshot):
+        paths = _package_files(model, snapshot)
+        if paths and not shared:
+            # A pack owns its weights. Only the last uninstall owns shared assets.
+            paths.extend(os.path.join(snapshot, name) for name in model.get("shared_files", []))
+        for path in paths:
             if path in shared:
                 continue
             try:

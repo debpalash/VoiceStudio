@@ -178,7 +178,7 @@ class PlayForegroundServiceVideos {
         val runtime=PhoneRuntime.get(context)
         val catalog=context.assets.open("models.json").bufferedReader().use {ModelCatalog.decode(it.readText())}.models
         val tts=catalog.filter {it.capability=="tts"}.minBy {it.totalBytes}
-        val asr=catalog.filter {it.capability=="asr"}.minBy {it.totalBytes}
+        val asr=catalog.first {it.id=="whisper-tiny-int8"}
         // The phone Dub screen runs the first installed translator and voice model.
         val translator=catalog.first {it.capability=="translate"}
         val clone=catalog.first {it.capability=="clone"}

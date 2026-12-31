@@ -376,7 +376,7 @@ class ProductionTests(unittest.TestCase):
 
     def test_production_rows_never_use_synthetic_positive_fixtures(self):
         registry = ml.load_registry()
-        self.assertEqual(len(registry["models"]), 96)
+        self.assertEqual(len(registry["models"]), 133)
         self.assertEqual(len(registry["dynamic_assets"]), 7)
         for row in registry["models"]:
             self.assertEqual(row["component_closure"], "incomplete")
@@ -407,8 +407,9 @@ class ProductionTests(unittest.TestCase):
         expected = {r["id"]: r["runtime_revision"] for r in data["models"]
                     if r["runtime_pin_scope"] == "central"}
         self.assertEqual(CURATED_REVISIONS, expected)
-        self.assertEqual(len(expected), 71)
+        self.assertEqual(len(expected), 72)
         speech_pins = {
+            "TelegramMessenger/TinyASR": "fd84d0d9d53869464859e521b7e783ddae89f056",
             "handy-computer/parakeet-tdt-0.6b-v3-gguf": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
             "handy-computer/cohere-transcribe-2.0-gguf": "c5ee570b152bafdede71a08da15a10526d889209",
             "handy-computer/whisper-large-v3-turbo-gguf": "d222c9f621c1128299248f2ded4d8a1820519780",

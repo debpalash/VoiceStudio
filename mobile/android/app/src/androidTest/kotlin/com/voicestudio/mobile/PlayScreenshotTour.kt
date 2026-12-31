@@ -46,7 +46,7 @@ class SmallestSpeechModel: TestRule {
             val tts=catalog.filter {it.capability=="tts"}.minBy {it.totalBytes}
             // PhoneVoiceStore.create() requires one asr and one clone model; the scripted
             // engine below never runs either, so the smallest asr and the first clone suffice.
-            val asr=catalog.filter {it.capability=="asr"}.minBy {it.totalBytes}
+            val asr=catalog.first {it.id=="whisper-tiny-int8"}
             val clone=catalog.first {it.capability=="clone"}
             val runtime=PhoneRuntime.get(context)
             assertTrue("Use a device with the declared model RAM",tts.fits(runtime.ramBytes))

@@ -138,7 +138,7 @@ import com.voicestudio.mobile.data.canUseThisConnection
     val host by vm.state.collectAsState()
     val phone by vm.phone.state.collectAsState()
     val preferences by vm.preferences.collectAsState()
-    val choices=phone.models.filter {it.capability in capabilities}
+    val choices=phone.models.filter {it.capability in capabilities || ("asr-stream" in capabilities && it.supports("asr-stream"))}
     val selected=phone.preferredModel(choices,vm.phone.ramBytes,preferences.phoneModels[task])
     val ready=selected?.let {phone.canRun(it)}==true&&dependencies.all {cap -> phone.models.any {it.capability==cap&&phone.canRun(it)}}
     var entryLocation by rememberSaveable(initialLocation) {mutableStateOf(initialLocation)}
@@ -159,7 +159,7 @@ import com.voicestudio.mobile.data.canUseThisConnection
 @Composable fun TaskModelPicker(vm: StudioViewModel, task: String, capabilities: Set<String>, selected: PhoneModel?, compact: Boolean = false, key: String = task, showRamWarning: Boolean = true) {
     val phone by vm.phone.state.collectAsState()
     Column(verticalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
-        ChoicePicker("mobile.local.model",selected?.id.orEmpty(),phone.models.filter {it.capability in capabilities}.map {
+        ChoicePicker("mobile.local.model",selected?.id.orEmpty(),phone.models.filter {it.capability in capabilities || ("asr-stream" in capabilities && it.supports("asr-stream"))}.map {
             phoneModelChoice(it,vm.phone.ramBytes,tr("mobile.simple.${it.capability}"))
         },compact=compact) {id -> vm.phone.cancelInference();vm.preference {it.copy(phoneModels=it.phoneModels+(key to id))}}
         if(showRamWarning) ModelRamWarning(vm,listOfNotNull(selected))

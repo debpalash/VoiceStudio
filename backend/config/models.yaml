@@ -906,3 +906,632 @@ models:
     engines: []
     size_gb: 12.5
     note: "Tools > ACE Music. Community License. https://acemusic.ai"
+
+  # TinyASR language packs share one Silero VAD within a pinned Hub snapshot.
+  - repo_id: "TelegramMessenger/TinyASR"
+    label: "TinyASR · EN-RU-UK"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-en
+    tag: streaming
+    languages: "3"
+    language_codes: ["en", "ru", "uk"]
+    size_gb: 0.03291
+    allow_patterns: ["models/en-ru-uk.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/en-ru-uk.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/en-ru-uk.tzf.gz": 33400935, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/en-ru-uk.tzf.gz": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:en-es-it-pt"
+    label: "TinyASR · EN-ES-IT-PT"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-es
+    tag: streaming
+    languages: "3"
+    language_codes: ["es", "it", "pt"]
+    size_gb: 0.03179
+    allow_patterns: ["models/en-es-it-pt.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/en-es-it-pt.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/en-es-it-pt.tzf.gz": 32201841, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/en-es-it-pt.tzf.gz": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:uz"
+    label: "TinyASR · UZ"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-uz-latn
+    tag: streaming
+    languages: "3"
+    language_codes: ["uz-Latn", "uz-Latin-Russian", "uz-Cyrl"]
+    size_gb: 0.03365
+    allow_patterns: ["models/uz.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/uz.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/uz.tzf.gz": 34192838, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/uz.tzf.gz": "28593eb4d94907077162a508c3953913e25ee1ae7e1c49888812e86e4a955546", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:fa"
+    label: "TinyASR · FA"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-fa
+    tag: streaming
+    languages: "1"
+    language_codes: ["fa"]
+    size_gb: 0.03516
+    allow_patterns: ["models/fa.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/fa.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/fa.tzf.gz": 35815690, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/fa.tzf.gz": "88dce8f9af55e337f325834222808017fe5764a35e5a8ac52375b4779808e71f", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:en-km"
+    label: "TinyASR · EN-KM"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-km
+    tag: streaming
+    languages: "1"
+    language_codes: ["km"]
+    size_gb: 0.02986
+    allow_patterns: ["models/en-km.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/en-km.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/en-km.tzf.gz": 30127841, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/en-km.tzf.gz": "3c967ecf85208ef859f8610084df306b844f01a82f072aeda1413f960774d590", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:ar"
+    label: "TinyASR · AR"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-ar
+    tag: streaming
+    languages: "12"
+    language_codes: ["ar", "ar-EG", "ar-Levantine", "ar-Gulf", "ar-IQ", "ar-MA", "ar-DZ", "ar-TN", "ar-LY", "ar-SD", "ar-YE", "ar-MR"]
+    size_gb: 0.03094
+    allow_patterns: ["models/ar.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/ar.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/ar.tzf.gz": 31288180, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/ar.tzf.gz": "ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:id-ms"
+    label: "TinyASR · ID-MS"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-id
+    tag: streaming
+    languages: "2"
+    language_codes: ["id", "ms"]
+    size_gb: 0.03096
+    allow_patterns: ["models/id-ms.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/id-ms.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/id-ms.tzf.gz": 31307736, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/id-ms.tzf.gz": "5f4dc3a9a59b4ffbac3dfcef3cbd487c1859cb3967f38c1400e7a85230ae7eac", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:fr-de"
+    label: "TinyASR · FR-DE"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-fr
+    tag: streaming
+    languages: "2"
+    language_codes: ["fr", "de"]
+    size_gb: 0.03186
+    allow_patterns: ["models/fr-de.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/fr-de.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/fr-de.tzf.gz": 32274593, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/fr-de.tzf.gz": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:zh"
+    label: "TinyASR · ZH"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-zh-hans
+    tag: streaming
+    languages: "2"
+    language_codes: ["zh-Hans", "zh-Hant"]
+    size_gb: 0.03649
+    allow_patterns: ["models/zh.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/zh.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/zh.tzf.gz": 37248428, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/zh.tzf.gz": "533cd1ccf30fc6f4e0308dfa81f80f0323bacc51a927c1850a24e7a8e176bb59", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:tr-az"
+    label: "TinyASR · TR-AZ"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-tr
+    tag: streaming
+    languages: "2"
+    language_codes: ["tr", "az"]
+    size_gb: 0.03097
+    allow_patterns: ["models/tr-az.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/tr-az.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/tr-az.tzf.gz": 31313496, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/tr-az.tzf.gz": "8c24de3262e4615cb0734a32be7ebf9e48eaddf60d9a9bfd4f95d16bb0691a78", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:hi-mr-ur"
+    label: "TinyASR · HI-MR-UR"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-hi
+    tag: streaming
+    languages: "5"
+    language_codes: ["hi", "hi-Deva", "mr", "mr-Deva", "ur"]
+    size_gb: 0.03146
+    allow_patterns: ["models/hi-mr-ur.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/hi-mr-ur.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/hi-mr-ur.tzf.gz": 31845582, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/hi-mr-ur.tzf.gz": "e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:pl-cs-sk"
+    label: "TinyASR · PL-CS-SK"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-pl
+    tag: streaming
+    languages: "3"
+    language_codes: ["pl", "cs", "sk"]
+    size_gb: 0.03143
+    allow_patterns: ["models/pl-cs-sk.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/pl-cs-sk.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/pl-cs-sk.tzf.gz": 31813763, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/pl-cs-sk.tzf.gz": "66ecf9a7b787e9dc77e8b1eb56357e38f309101ea8c531825b34961f8da891fd", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:bg-sr-hr-bs-sl-mk"
+    label: "TinyASR · BG-SR-HR-BS-SL-MK"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-bg
+    tag: streaming
+    languages: "7"
+    language_codes: ["bg", "sr", "sr_latn", "hr", "bs", "sl", "mk"]
+    size_gb: 0.03607
+    allow_patterns: ["models/bg-sr-hr-bs-sl-mk.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/bg-sr-hr-bs-sl-mk.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/bg-sr-hr-bs-sl-mk.tzf.gz": 36792910, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/bg-sr-hr-bs-sl-mk.tzf.gz": "5a0818f88129b4ca15a6e5684901329a056661d9b8b8025d69ac8bb242d9d189", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:ko"
+    label: "TinyASR · KO"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-ko
+    tag: streaming
+    languages: "1"
+    language_codes: ["ko"]
+    size_gb: 0.03698
+    allow_patterns: ["models/ko.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/ko.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/ko.tzf.gz": 37771646, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/ko.tzf.gz": "90628502ceb88b0d06f7d47a0d01f2a2c5be7ff5df940050c8a58837396a24f0", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:vi"
+    label: "TinyASR · VI"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-vi
+    tag: streaming
+    languages: "1"
+    language_codes: ["vi"]
+    size_gb: 0.03607
+    allow_patterns: ["models/vi.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/vi.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/vi.tzf.gz": 36794068, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/vi.tzf.gz": "57435cb0ccc03aabd571b15fe550dcb5474f7abc75d4e7f541aaa7d5cf6d25fe", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:nl-sv-no-da-is-af"
+    label: "TinyASR · NL-SV-NO-DA-IS-AF"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-nl
+    tag: streaming
+    languages: "7"
+    language_codes: ["nl", "sv", "no-Bokmål", "no-Nynorsk", "da", "is", "af"]
+    size_gb: 0.03745
+    allow_patterns: ["models/nl-sv-no-da-is-af.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/nl-sv-no-da-is-af.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/nl-sv-no-da-is-af.tzf.gz": 38278216, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/nl-sv-no-da-is-af.tzf.gz": "f3953e13b986071c11fc333ae6d9ca973fc0a67e9364fb5203e4ac7082e8d234", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:ja"
+    label: "TinyASR · JA"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-ja
+    tag: streaming
+    languages: "3"
+    language_codes: ["ja", "ja-Hira", "ja-Kana"]
+    size_gb: 0.03791
+    allow_patterns: ["models/ja.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/ja.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/ja.tzf.gz": 38764152, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/ja.tzf.gz": "a45ae9ceefd835f445129186d305162ee40a2c7603b2c8bd762e4a51cbb303d7", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:he"
+    label: "TinyASR · HE"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-he
+    tag: streaming
+    languages: "1"
+    language_codes: ["he"]
+    size_gb: 0.03701
+    allow_patterns: ["models/he.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/he.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/he.tzf.gz": 37799563, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/he.tzf.gz": "dcda824d137c690816796803af6dfccaab82beb3a1d9387e446803b12aa2d365", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:kk-ky"
+    label: "TinyASR · KK-KY"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-kk
+    tag: streaming
+    languages: "2"
+    language_codes: ["kk", "ky"]
+    size_gb: 0.03698
+    allow_patterns: ["models/kk-ky.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/kk-ky.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/kk-ky.tzf.gz": 37766858, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/kk-ky.tzf.gz": "9af0bc3bb49824d7c5e02a9f81118b19d5d8984af75479a8ab18e8e0ccc7bd12", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:th-lo"
+    label: "TinyASR · TH-LO"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-th
+    tag: streaming
+    languages: "2"
+    language_codes: ["th", "lo"]
+    size_gb: 0.03608
+    allow_patterns: ["models/th-lo.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/th-lo.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/th-lo.tzf.gz": 36804870, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/th-lo.tzf.gz": "0293cfe94a3a344c308365e348570427d6436f7bcc737da961d69eedc4c2b7d8", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:my"
+    label: "TinyASR · MY"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-my
+    tag: streaming
+    languages: "1"
+    language_codes: ["my"]
+    size_gb: 0.03518
+    allow_patterns: ["models/my.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/my.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/my.tzf.gz": 35838550, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/my.tzf.gz": "d0deec7b8c745e5f66424c3b98e745d300b0c5f881372a040216dfcbdffda7ce", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:gu-bn-pa-si-or-as"
+    label: "TinyASR · GU-BN-PA-SI-OR-AS"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-gu
+    tag: streaming
+    languages: "5"
+    language_codes: ["gu", "pa", "si", "or", "as"]
+    size_gb: 0.03746
+    allow_patterns: ["models/gu-bn-pa-si-or-as.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/gu-bn-pa-si-or-as.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/gu-bn-pa-si-or-as.tzf.gz": 38290793, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/gu-bn-pa-si-or-as.tzf.gz": "5199fb8981ed019731d7baa1b078043607814b9c10ee76f0ef741a4583d9c83d", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:ta-te-kn-ml"
+    label: "TinyASR · TA-TE-KN-ML"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-ta
+    tag: streaming
+    languages: "4"
+    language_codes: ["ta", "te", "kn", "ml"]
+    size_gb: 0.03789
+    allow_patterns: ["models/ta-te-kn-ml.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/ta-te-kn-ml.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/ta-te-kn-ml.tzf.gz": 38749394, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/ta-te-kn-ml.tzf.gz": "650a602c38c3472f0edc7aed79419fa059dc1b8887dc2e49e2333503add04853", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:hu-fi-et"
+    label: "TinyASR · HU-FI-ET"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-hu
+    tag: streaming
+    languages: "3"
+    language_codes: ["hu", "fi", "et"]
+    size_gb: 0.03698
+    allow_patterns: ["models/hu-fi-et.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/hu-fi-et.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/hu-fi-et.tzf.gz": 37774766, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/hu-fi-et.tzf.gz": "1a9748a89206e1dd0d34111d36e9c26e6ce81118da9258287601adcaaebca353", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:ro-sq"
+    label: "TinyASR · RO-SQ"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-ro
+    tag: streaming
+    languages: "2"
+    language_codes: ["ro", "sq"]
+    size_gb: 0.03609
+    allow_patterns: ["models/ro-sq.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/ro-sq.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/ro-sq.tzf.gz": 36809390, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/ro-sq.tzf.gz": "3ded1e7a2330cf38ebabbf1521d90f91ab6f3c32fbf01be009910fc190546d91", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:el"
+    label: "TinyASR · EL"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-el
+    tag: streaming
+    languages: "1"
+    language_codes: ["el"]
+    size_gb: 0.03519
+    allow_patterns: ["models/el.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/el.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/el.tzf.gz": 35845004, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/el.tzf.gz": "d3f8672c1908d2bcc34c92ee33b32ea89deea0c0e94559b923d5b4a7f3cc2361", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:ka-hy"
+    label: "TinyASR · KA-HY"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-ka
+    tag: streaming
+    languages: "2"
+    language_codes: ["ka", "hy"]
+    size_gb: 0.03609
+    allow_patterns: ["models/ka-hy.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/ka-hy.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/ka-hy.tzf.gz": 36813389, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/ka-hy.tzf.gz": "28977ea8f4dae34968e1bc8f717dc8c34773fdbad97e5991c4fa369e22e5d73b", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:yue"
+    label: "TinyASR · YUE"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-yue
+    tag: streaming
+    languages: "1"
+    language_codes: ["yue"]
+    size_gb: 0.03880
+    allow_patterns: ["models/yue.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/yue.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/yue.tzf.gz": 39728127, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/yue.tzf.gz": "8e7cce5aed5c546930259bb7f0eb5073b72194c2a403775b5b30e00c32fec29e", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:lt-lv"
+    label: "TinyASR · LT-LV"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-lt
+    tag: streaming
+    languages: "2"
+    language_codes: ["lt", "lv"]
+    size_gb: 0.03608
+    allow_patterns: ["models/lt-lv.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/lt-lv.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/lt-lv.tzf.gz": 36807639, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/lt-lv.tzf.gz": "908d833e27a77289c20ff114b9567e45836d33eb7b79af037df649906b7d6991", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:ku"
+    label: "TinyASR · KU"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-ku-kurmanji
+    tag: streaming
+    languages: "2"
+    language_codes: ["ku-Kurmanji", "ku-Sorani"]
+    size_gb: 0.03606
+    allow_patterns: ["models/ku.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/ku.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/ku.tzf.gz": 36787158, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/ku.tzf.gz": "142e1985f19571e75761fecd7d40d27d67f6c21090e4245cdebbb28205b08ae8", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:tt-ba"
+    label: "TinyASR · TT-BA"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-tt
+    tag: streaming
+    languages: "2"
+    language_codes: ["tt", "ba"]
+    size_gb: 0.03697
+    allow_patterns: ["models/tt-ba.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/tt-ba.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/tt-ba.tzf.gz": 37754681, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/tt-ba.tzf.gz": "3417ec872ce7cd9fff0935534a01d788d05b66d5c3e1b6c84f2b46d020442052", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:mn"
+    label: "TinyASR · MN"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-mn
+    tag: streaming
+    languages: "1"
+    language_codes: ["mn"]
+    size_gb: 0.03600
+    allow_patterns: ["models/mn.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/mn.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/mn.tzf.gz": 36715471, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/mn.tzf.gz": "4ad0c074a4996f2e7de27a96504b5967fb53dc218b1c701c7c7b34d87f50f295", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:tg"
+    label: "TinyASR · TG"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-tg
+    tag: streaming
+    languages: "1"
+    language_codes: ["tg"]
+    size_gb: 0.03602
+    allow_patterns: ["models/tg.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/tg.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/tg.tzf.gz": 36742394, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/tg.tzf.gz": "362f72d70df36b7c7dfeb78b440165d2c3035468dcb39eed0997aa371ebe2f69", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:tk"
+    label: "TinyASR · TK"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-tk
+    tag: streaming
+    languages: "1"
+    language_codes: ["tk"]
+    size_gb: 0.03606
+    allow_patterns: ["models/tk.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/tk.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/tk.tzf.gz": 36778359, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/tk.tzf.gz": "17c8a03f92f6a80f3d20536fea81b685b8fe801f7b2226c767cf0f27fb27c967", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:am"
+    label: "TinyASR · AM"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-am
+    tag: streaming
+    languages: "1"
+    language_codes: ["am"]
+    size_gb: 0.03601
+    allow_patterns: ["models/am.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/am.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/am.tzf.gz": 36730123, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/am.tzf.gz": "51a75b6df8bdc1b1d220015c5a9849499dfe63b8e1c59b7e9d4fa5777f6bb827", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:be"
+    label: "TinyASR · BE"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-be
+    tag: streaming
+    languages: "1"
+    language_codes: ["be"]
+    size_gb: 0.03605
+    allow_patterns: ["models/be.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/be.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/be.tzf.gz": 36771925, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/be.tzf.gz": "550c75a2e67f7d9a8f9a294a30d174ea3d4e6823035ce7905581f034c406f744", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}
+
+  - repo_id: "TelegramMessenger/TinyASR"
+    id: "TelegramMessenger/TinyASR:bn"
+    label: "TinyASR · BN"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: tinyasr
+    dictation_id: tinyasr-bn
+    tag: streaming
+    languages: "1"
+    language_codes: ["bn"]
+    size_gb: 0.03518
+    allow_patterns: ["models/bn.tzf.gz"]
+    shared_files: ["models/silero_vad.onnx.gz"]
+    required_files: ["models/bn.tzf.gz", "models/silero_vad.onnx.gz"]
+    required_file_min_bytes: {"models/bn.tzf.gz": 35834382, "models/silero_vad.onnx.gz": 1936861}
+    checksums: {"models/bn.tzf.gz": "acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791", "models/silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}

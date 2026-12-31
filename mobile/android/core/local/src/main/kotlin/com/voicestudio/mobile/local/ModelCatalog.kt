@@ -49,7 +49,7 @@ val ModelLicence.review: LicenceReview get() {
     val supportsCloning get()=capability=="clone"
     val requiresReference get()=capability=="clone"
     val supportsDesign get()=runtime=="omnivoice.cpp"
-    fun supports(value:String)=when(value) {"tts"->supportsSpeech;"clone"->supportsCloning;else->capability==value}
+    fun supports(value:String)=when(value) {"tts"->supportsSpeech;"clone"->supportsCloning;else->capability==value || (runtime=="tinyasr" && value=="asr-stream")}
     val gated: Boolean get() = licence.category != "commercial-ok" || licence.requiresAcceptance
     fun fits(ramBytes: Long): Boolean = ramBytes.toDouble() >= minRamGb * 1_000_000_000
     fun option(name: String, fallback: String = ""): String = config[name]?.jsonPrimitive?.contentOrNull ?: fallback
@@ -67,7 +67,7 @@ val ModelLicence.review: LicenceReview get() {
                 require(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+").matches(m.repo))
                 require(Regex("[0-9a-f]{40}").matches(m.revision))
                 require(m.capability in setOf("tts","asr","asr-stream","clone","translate"))
-                require(if(m.capability=="clone") m.runtime=="omnivoice.cpp"||(m.runtime=="sherpa-onnx"&&m.option("model_type") in setOf("pocket","zipvoice")) else m.runtime==if(m.capability=="translate") "llama.cpp" else "sherpa-onnx")
+                require(if(m.runtime=="tinyasr") m.capability=="asr" && m.languages==listOf(m.option("language")) else if(m.capability=="clone") m.runtime=="omnivoice.cpp"||(m.runtime=="sherpa-onnx"&&m.option("model_type") in setOf("pocket","zipvoice")) else m.runtime==if(m.capability=="translate") "llama.cpp" else "sherpa-onnx")
                 require(m.minRamGb > 0 && m.minRamGb.isFinite() && m.files.isNotEmpty())
                 require(m.licence.termsFingerprint.matches(Regex("[0-9a-f]{64}")))
                 require(m.files.map {it.path}.distinct().size == m.files.size)

@@ -2972,7 +2972,10 @@ class SherpaDictationBackend(ASRBackend):
             if self._rec is not None:
                 return
             from services import sherpa_dictation as _sd
-            if self._spec.streaming:
+            if self._spec.kind == "tinyasr":
+                from services.tinyasr import Recognizer
+                self._rec = Recognizer(self._spec)
+            elif self._spec.streaming:
                 self._rec = _sd.build_online_recognizer(self._spec)
             else:
                 self._rec = _sd.build_offline_recognizer(self._spec)
@@ -2984,7 +2987,7 @@ class SherpaDictationBackend(ASRBackend):
             audio_path, self._spec.id, self._spec.kind,
         )
         samples, sr = _load_audio_16k_mono_f32(audio_path)
-        if self._spec.kind == "transcribe-cpp":
+        if self._spec.kind in ("transcribe-cpp", "tinyasr"):
             return self._rec.decode(samples, sr, initial_prompt or "")
         if self._spec.streaming:
             text = self._decode_online_oneshot(samples, sr)
@@ -5932,14 +5935,15 @@ def _recommended_asr_model(
     fallback repo is recommended instead.
     """
     from api.routers.setup.models import KNOWN_MODELS, _model_curated, _model_supported
+    from services.model_catalogue import model_key
 
     def _shape(m: dict) -> dict:
-        rec = {"repo_id": m["repo_id"], "label": m["label"], "size_gb": m["size_gb"]}
+        rec = {"repo_id": model_key(m), "label": m["label"], "size_gb": m["size_gb"]}
         if m.get("dictation_id"):
             rec["dictation_id"] = m["dictation_id"]
         return rec
 
-    by_id = {m["repo_id"]: m for m in KNOWN_MODELS}
+    by_id = {model_key(m): m for m in KNOWN_MODELS}
     exact = by_id.get(missing_repo) if missing_repo else None
 
     def _eligible(m: dict, *, sherpa: bool) -> bool:
@@ -6028,6 +6032,10 @@ def _repo_installed(repo: str, *, refresh: bool = False) -> bool:
     register_invalidation_hook(invalidate_installed_memo)
     generation = _INSTALLED_MEMO_GENERATION
     meta = get_model_catalog().get(repo) or {"repo_id": repo}
+    if meta.get("engine") == "tinyasr":
+        from services.sherpa_dictation import get_spec, is_installed
+        spec = get_spec(repo)
+        return bool(spec and is_installed(spec))
     if is_cached(repo) and cache_is_complete(meta):
         with _INSTALLED_MEMO_LOCK:
             # Same lock as the clear, so an invalidation cannot interleave

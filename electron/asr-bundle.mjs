@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { nativeTarget } from './native-helper-build.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -34,5 +35,23 @@ export function packageSpeechWorker(context) {
     'VoiceStudioAsr',
     '--prefix',
     join(resources, 'tools/asr'),
+  );
+  // The DLL loads inside Python, which is x64 on both Windows architectures.
+  const pythonArch = platform === 'win32' ? 'x64' : arch;
+  if (platform === 'win32' && arch === 'arm64') {
+    execFileSync('rustup', ['target', 'add', nativeTarget(platform, pythonArch)], {
+      stdio: 'inherit',
+    });
+  }
+  execFileSync(
+    process.platform === 'win32' ? 'python' : 'python3',
+    [
+      resolve(root, '../scripts/build_tinyasr.py'),
+      '--target',
+      nativeTarget(platform === 'mas' ? 'darwin' : platform, pythonArch),
+      '--output',
+      join(resources, 'tools/asr'),
+    ],
+    { stdio: 'inherit' },
   );
 }

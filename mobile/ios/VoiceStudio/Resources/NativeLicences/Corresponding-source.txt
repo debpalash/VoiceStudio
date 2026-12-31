@@ -24,3 +24,4 @@ simple-sentencepiece: https://github.com/pkufool/simple-sentencepiece/archive/re
 json: https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz
 hclust-cpp: https://github.com/csukuangfj/hclust-cpp/archive/refs/tags/2026-02-25.tar.gz
 onnxruntime: https://github.com/microsoft/onnxruntime/tree/v1.28.2
+tinyasr: https://github.com/dkaraush/tinyasr/tree/8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0

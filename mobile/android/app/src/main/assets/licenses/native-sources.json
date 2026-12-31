@@ -100,5 +100,11 @@
     "source": "https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz",
     "source_sha256": "e9c326dc8c05cd1e044c71f30f1b2e34a6161a3b6ecf445d56b53ff1669e3dec",
     "notice_sha256": "363070b197c621158ebdc39bd94aa23fc183f505a37c3fe38a78dbad234c0c5a"
+  },
+  {
+    "name": "tinyasr",
+    "source": "https://github.com/dkaraush/tinyasr/tree/8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0",
+    "source_sha256": "git-tree-verified",
+    "notice_sha256": "99eaf27bc7fbe77aa41b9e08985146d9db266c5276690e9e65c0c1e983929c10"
   }
 ]

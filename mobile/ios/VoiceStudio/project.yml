@@ -38,6 +38,8 @@ targets:
       - target: VoiceStudioShare
       - target: VoiceStudioWidget
       - package: VoiceStudioKit
+      - framework: ../../native/ios/build/xcframeworks/TinyASR.xcframework
+        embed: false
       - framework: ../../native/ios/build/xcframeworks/sherpa-onnx.xcframework
         embed: false
       - framework: ../../native/ios/build/xcframeworks/onnxruntime.xcframework

@@ -8,6 +8,32 @@ Editor extensions, agent hooks, and scripts can stream their own microphone
 audio to the versioned WebSocket API or transcribe files over HTTP. See the
 [local speech platform](../speech-platform.md) for the protocol and examples.
 
+## TinyASR
+
+For offline CPU dictation, select **TinyASR** and a language in the dictation
+model picker. Review the terms and click Download. The model uses a fixed
+language, so choose the spoken language before recording. The default stays
+the same. Live dictation shows provisional words and commits completed speech.
+Recorded audio uses the full-context decoder and includes word times on desktop.
+
+Desktop and Docker offer 37 packs. Languages in a pack share its weights, and
+the packs share Silero VAD. Removing a pack removes all of its languages.
+For example, English, Russian and Ukrainian share a 35 MB download. To use
+the selection for files, choose **Sherpa-ONNX dictation** as the transcription
+engine. The picker also accepts a local vocabulary hint.
+
+On iOS and Android, choose TinyASR in Dictate or Transcriptions. Both tasks
+can use the same installation. The phone catalog offers Arabic, Bengali,
+Simplified Chinese, English, French, German, Hindi, Italian, Japanese, Korean,
+Persian, Portuguese, Russian, Spanish, Tamil and Turkish. Each language is a
+separate phone installation, including when its files overlap another language.
+
+Packaged builds include the runtime only. For a desktop source checkout, run
+`python3 scripts/build_tinyasr.py` with Git and Rust stable installed, then
+restart the backend. The build fetches the [pinned runtime](https://github.com/dkaraush/tinyasr/tree/8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0).
+[Model files](https://huggingface.co/TelegramMessenger/TinyASR) are downloaded
+only on request.
+
 ## Use it
 
 1. Install a dictation model from the Model Catalogue, then pick it in **Settings → Voice** or from the top-bar Engines menu (**Transcription → Sherpa-ONNX dictation → Dictation model**). The same choice is what the Sherpa-ONNX engine loads for dubbing and batch transcription.

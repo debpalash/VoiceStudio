@@ -230,6 +230,8 @@ def picker_specs() -> list[SherpaModelSpec]:
         choices = [spec for mid in ids if (spec := speech_gguf.spec_for(mid))]
     else:
         choices = [_MODELS[DEFAULT_MODEL_ID], _MODELS["sherpa-parakeet-tdt-v2"]]
+    from services import tinyasr
+    choices.extend(tinyasr.picker_specs())
     return choices + [spec for spec in list_specs() if spec not in choices and is_installed(spec)]
 
 
@@ -253,6 +255,9 @@ def get_spec(model_id: str) -> SherpaModelSpec | None:
     if model_id in _REPO_TO_ID:
         return _MODELS[_REPO_TO_ID[model_id]]
     if isinstance(model_id, str):
+        if model_id.startswith(("tinyasr-", "TelegramMessenger/TinyASR")):
+            from services.tinyasr import SPECS, PACKS
+            return SPECS.get(PACKS.get(model_id, {}).get("dictation_id", model_id))
         from services.speech_gguf import CATALOG, spec_for
         return spec_for(next((k for k, v in CATALOG.items() if v["repo_id"] == model_id), model_id))
     return None
@@ -366,6 +371,9 @@ def is_installed(spec: SherpaModelSpec) -> bool:
     revision ourselves so readiness and loading cannot disagree after a cache
     move, desktop relaunch, or stale snapshot (#1707).
     """
+    if spec.kind == "tinyasr":
+        from services.tinyasr import installed
+        return installed(spec)
     if spec.kind == "transcribe-cpp":
         from services.speech_gguf import executable, weights
         return executable().is_file() and weights(spec) is not None

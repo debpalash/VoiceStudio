@@ -37,6 +37,7 @@ CAPABILITIES = {
 }
 RUNTIMES = {key: {runtime} for key,runtime in CAPABILITIES.items()}
 RUNTIMES["clone"].add("sherpa-onnx")
+RUNTIMES["asr"].add("tinyasr")
 CATEGORIES = {
     "commercial": "commercial-ok", "noncommercial": "non-commercial",
     "conditions": "conditional", "unknown": "unidentified",
@@ -45,7 +46,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 REVISION = re.compile(r"[0-9a-f]{40}\Z")
 REPO = re.compile(r"[A-Za-z0-9][\w.-]*/[\w.-]+\Z")
 ROLES = {
-    "model", "encoder", "decoder", "joiner", "tokens", "voices", "tokenizer",
+    "model", "vad", "encoder", "decoder", "joiner", "tokens", "voices", "tokenizer",
     "espeak-data", "lexicon", "rule-fst", "dictionary", "vocoder", "duration-predictor",
     "text-encoder", "vector-estimator", "tts-config", "unicode-indexer", "lm-flow", "lm-main",
     "text-conditioner", "vocab", "token-scores",
@@ -155,10 +156,12 @@ def validate_source(source: dict[str, Any], *, pinned: bool = True) -> None:
         }
         required = {
             "tts": speech_roles.get(family, {"model", "tokens", "voices", "espeak-data"}),
-            "asr": {"encoder", "decoder", "tokens"},
+            "asr": {"model", "vad"} if model["runtime"] == "tinyasr" else {"encoder", "decoder", "tokens"},
             "asr-stream": {"encoder", "decoder", "joiner", "tokens"},
             "clone": speech_roles.get(family, {"model", "tokenizer"}), "translate": {"model"},
         }[model["capability"]]
+        if model["runtime"] == "tinyasr" and languages != [model["config"].get("language")]:
+            raise ValueError(f"{mid}: TinyASR requires one explicit language")
         if not required <= roles:
             raise ValueError(f"{mid}: missing runtime file roles: {required - roles}")
 

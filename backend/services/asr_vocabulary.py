@@ -71,6 +71,6 @@ def parse_vocabulary(text: str) -> Vocabulary:
 
 def local_prompt(backend, vocabulary: Vocabulary) -> str:
     """Never include saved vocabulary in third-party transcription requests."""
-    if getattr(getattr(backend, "spec", None), "kind", None) == "transcribe-cpp":
+    if getattr(getattr(backend, "spec", None), "kind", None) in ("transcribe-cpp", "tinyasr"):
         return vocabulary.hint
     return vocabulary.hint if getattr(backend, "id", None) in _LOCAL_PROMPT_ENGINES else ""

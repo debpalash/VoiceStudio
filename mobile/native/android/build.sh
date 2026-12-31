@@ -15,6 +15,10 @@ toolchain="${toolchains[0]}"
 omni_commit="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["omnivoice.cpp"]["source"]["commit"])' "$root/../pins.json")"
 llama_commit="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["llama.cpp"]["source"]["commit"])' "$root/../pins.json")"
 for abi in arm64-v8a x86_64; do
+    target=x86_64-linux-android
+    if [[ "$abi" == arm64-v8a ]]; then target=aarch64-linux-android; fi
+    rustup target add "$target"
+    python3 "$root/../../../scripts/build_tinyasr.py" --target "$target" --static --output "$root/build/tinyasr-$abi"
     common=(-G Ninja -DCMAKE_MAKE_PROGRAM="$ninja" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF -DGGML_CPU_KLEIDIAI=OFF -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384)
     "$cmake" -S "$root/build/sources/omnivoice.cpp-$omni_commit" -B "$root/build/omni-$abi" "${common[@]}" -DOMNIVOICE_SHARED=OFF -DGGML_METAL=OFF -DGGML_BLAS=OFF
     "$cmake" --build "$root/build/omni-$abi" --target omnivoice-core -j 2

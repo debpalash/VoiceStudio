@@ -348,6 +348,7 @@ done:
 int vs_translate(const VSConfig *c,const char *p,int32_t n,VSCancel *v,char **text) { return -1; }
 #endif
 int vs_runtime_available(const char *runtime,const char *library) {
+    if(!strcmp(runtime,"tinyasr")) return vs_tiny_available();
 #if TARGET_OS_IPHONE
 #if __has_include("generated/c-api.h") && __has_include("generated/omnivoice.h") && __has_include("generated/llama.h")
     return 1;

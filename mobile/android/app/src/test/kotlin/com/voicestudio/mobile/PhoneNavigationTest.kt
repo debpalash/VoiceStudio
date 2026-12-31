@@ -84,7 +84,7 @@ class PhoneNavigationTest {
     @Test fun shippedCatalogueHasEveryRuntimeAndExactLegalDisclosures() {
         val app=ApplicationProvider.getApplicationContext<Application>()
         val catalogue=app.assets.open("models.json").bufferedReader().use {ModelCatalog.decode(it.readText())}
-        assertEquals(setOf("sherpa-onnx","omnivoice.cpp","llama.cpp"),catalogue.models.map {it.runtime}.toSet())
+        assertEquals(setOf("sherpa-onnx","omnivoice.cpp","llama.cpp","tinyasr"),catalogue.models.map {it.runtime}.toSet())
         assertEquals(setOf("tts","asr","asr-stream","clone","translate"),catalogue.models.map {it.capability}.toSet())
         for(model in catalogue.models) {
             assertTrue(model.licence.terms.isNotEmpty())

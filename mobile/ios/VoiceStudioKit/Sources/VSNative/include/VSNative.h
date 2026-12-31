@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "BookArchive.h"
 #include "Mp3Encoder.h"
+#include "VSTinyASR.h"
 #ifdef __cplusplus
 extern "C" {
 #endif

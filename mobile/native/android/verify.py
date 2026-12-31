@@ -13,12 +13,13 @@ for abi in ('arm64-v8a', 'x86_64'):
     for runtime, exports in {
         'omni': ('omniAbi', 'cloneAudio', 'designAudio'),
         'llama': ('llamaDevices', 'translateText'),
+        'tinyasr': ('available', 'open', 'feed', 'next', 'close'),
         'mp3': ('create', 'write', 'finish', 'close'),
     }.items():
         library = directory / ('libvs_' + runtime + '.so')
         symbols = subprocess.check_output([str(readelf), '--dyn-syms', '--wide', str(library)], text=True)
         for name in exports:
-            expected = 'Java_com_voicestudio_mobile_local_' + ('NativeMp3Bridge_' if runtime == 'mp3' else 'NativeBridge_') + name
+            expected = 'Java_com_voicestudio_mobile_local_' + {'mp3': 'NativeMp3Bridge_', 'tinyasr': 'NativeTinyASR_'}.get(runtime, 'NativeBridge_') + name
             if expected not in symbols:
                 raise ValueError('Missing JNI export: ' + expected)
         if any('ggml_' in line and ' UND ' not in line for line in symbols.splitlines()):
@@ -27,7 +28,7 @@ for abi in ('arm64-v8a', 'x86_64'):
         for line in dependencies.splitlines():
             if '(NEEDED)' in line:
                 name = line.split('[')[1].split(']')[0]
-                if name not in ('libandroid.so', 'liblog.so', 'libm.so', 'libdl.so', 'libc.so', 'libc++_shared.so'):
+                if name not in ('libz.so', 'libandroid.so', 'liblog.so', 'libm.so', 'libdl.so', 'libc.so', 'libc++_shared.so'):
                     raise ValueError('Unpackaged native dependency: ' + name)
         headers = subprocess.check_output([str(readelf), '-lW', str(library)], text=True)
         for line in headers.splitlines():

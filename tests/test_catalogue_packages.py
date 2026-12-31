@@ -182,7 +182,12 @@ def test_uninstalling_the_bundle_keeps_dots(models, download, cache, monkeypatch
     assert not (snap / BREEZE_FILE).exists()
 
 
-def test_install_downloads_the_package_from_its_hub_repo(download, monkeypatch, tmp_path):
+@pytest.mark.parametrize(("key", "repo", "patterns"), [
+    (DOTS, REPO, [DOTS_FILE]),
+    ("TelegramMessenger/TinyASR:fr-de", "TelegramMessenger/TinyASR",
+     ["models/fr-de.tzf.gz", "models/silero_vad.onnx.gz"]),
+])
+def test_install_downloads_the_package_from_its_hub_repo(download, monkeypatch, tmp_path, key, repo, patterns):
     import huggingface_hub
     from services import hf_revisions
 
@@ -206,17 +211,17 @@ def test_install_downloads_the_package_from_its_hub_repo(download, monkeypatch, 
     monkeypatch.setattr(performance_profiles, "reconcile_active_profile", lambda: {})
 
     async def run():
-        result = await download.install_model(download.InstallModelRequest(repo_id=DOTS))
+        result = await download.install_model(download.InstallModelRequest(repo_id=key))
         pending = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
         if pending:
             await asyncio.gather(*pending)
         return result
 
-    assert asyncio.run(run()) == {"status": "install_started", "repo_id": DOTS}
-    assert {call["repo_id"] for call in calls} == {REPO}
-    assert all(call["allow_patterns"] == [DOTS_FILE] for call in calls)
-    assert all(call["revision"] == hf_revisions.revision_for(REPO) for call in calls)
-    assert remembered and remembered[0][0] == REPO
+    assert asyncio.run(run()) == {"status": "install_started", "repo_id": key}
+    assert {call["repo_id"] for call in calls} == {repo}
+    assert all(call["allow_patterns"] == patterns for call in calls)
+    assert all(call["revision"] == hf_revisions.revision_for(repo) for call in calls)
+    assert remembered and remembered[0][0] == repo
 
 
 def test_licence_records_resolve_package_identities():

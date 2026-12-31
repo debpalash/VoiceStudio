@@ -151,6 +151,8 @@ def _final_polisher(websocket, language: str | None):
 
 def _spec_language(spec) -> str | None:
     """Language hint for a sherpa model's text (None when multilingual)."""
+    if getattr(spec, "kind", None) == "tinyasr":
+        return spec.languages
     return "en" if getattr(spec, "languages", "") == "English" else None
 
 
@@ -970,7 +972,16 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
     if not await _sherpa_load_with_status(websocket, backend, spec):
         return
     rec = backend._rec
-    stream = start_online_stream(rec, pcm_sr)
+    tiny = getattr(spec, "kind", None) == "tinyasr"
+    if tiny:
+        hint = ""
+        if not isinstance(websocket, _PlatformWebSocket) and has_direct_desktop_authority(websocket):
+            from services.asr_backend import saved_vocabulary
+            from api.routers.dictation import dictation_prompt
+            hint = ", ".join(filter(None, (dictation_prompt(), saved_vocabulary().hint)))
+        stream = await asyncio.to_thread(rec.stream, hint)
+    else:
+        stream = start_online_stream(rec, pcm_sr)
 
     last_partial = ""
     recognized = False  # Replacements can intentionally delete an entire utterance.
@@ -991,19 +1002,24 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
             return False
 
     def _decode_after_feed(pcm: bytes):
-        """Blocking: feed one PCM frame, decode, return (text, is_endpoint).
-        Runs in a thread so the ONNX work never blocks the event loop."""
+        """Feed a frame off the event loop and return ordered transcript events."""
         samples = _pcm16_to_f32(pcm)
+        if tiny:
+            return stream.push(samples, pcm_sr) if len(samples) else []
         if len(samples):
             stream.accept_waveform(pcm_sr, samples)
         while rec.is_ready(stream):
             rec.decode_stream(stream)
         endpoint = rec.is_endpoint(stream)
         text = (rec.get_result(stream) or "").strip()
-        return text, endpoint
+        if endpoint:
+            rec.reset(stream)
+        return [("commit" if endpoint else "partial", text)]
 
     def _flush_final():
-        """Blocking: pad + drain the stream for the trailing utterance."""
+        if tiny:
+            return join_dictation_pieces([text for event, text in stream.finish() if event == "commit"])
+        # Pad and drain the trailing utterance.
         tail = np.zeros(int(0.5 * pcm_sr), dtype=np.float32)
         stream.accept_waveform(pcm_sr, tail)
         stream.input_finished()
@@ -1021,23 +1037,22 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
             session_pcm.extend(pcm)
             if not heard_speech and _pcm16_rms(pcm) >= SHERPA_OFFLINE_RMS_FLOOR:
                 heard_speech = True
-            text, endpoint = await asyncio.to_thread(_decode_after_feed, pcm)
-            if endpoint:
-                # Commit this utterance (polished — it gets pasted); reset
-                # for the next one.
-                recognized = recognized or bool(text.strip())
-                text = polish(text)
-                if text:
-                    committed.append(text)
-                    await _send({"type": "final", "text": text,
-                                 "final_kind": "utterance",
-                                 "segments": [{"start": 0.0, "end": None, "text": text}],
-                                 "language": "auto", "engine": backend.id})
-                rec.reset(stream)
-                last_partial = ""
-            elif text and text != last_partial:
-                last_partial = text
-                await _send({"type": "partial", "text": text})
+            for event, text in await asyncio.to_thread(_decode_after_feed, pcm):
+                if event == "commit":
+                    # Commit this utterance (polished — it gets pasted); reset
+                    # for the next one.
+                    recognized = recognized or bool(text.strip())
+                    text = polish(text)
+                    if text:
+                        committed.append(text)
+                        await _send({"type": "final", "text": text,
+                                     "final_kind": "utterance",
+                                     "segments": [{"start": 0.0, "end": None, "text": text}],
+                                     "language": spec.languages if tiny else "auto", "engine": backend.id})
+                    last_partial = ""
+                elif text != last_partial and (tiny or text):
+                    last_partial = text
+                    await _send({"type": "partial", "text": text})
     except WebSocketDisconnect:
         client_disconnected = True
     except Exception as e:
@@ -1052,7 +1067,7 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
         tail_text = ""
     recognized = recognized or bool(tail_text.strip())
     tail_text = polish(tail_text)
-    if tail_text and tail_text != (committed[-1] if committed else None):
+    if tail_text and (tiny or tail_text != (committed[-1] if committed else None)):
         committed.append(tail_text)
 
     # Pieces are already polished; join them as typed (no space across CJK).
@@ -1071,7 +1086,7 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
     if not client_disconnected:
         payload = {"type": "final", "text": full, "final_kind": "summary",
                    "segments": segments,
-                   "language": "auto", "engine": backend.id}
+                   "language": spec.languages if tiny else "auto", "engine": backend.id}
         if model_silent:
             payload["engine"] = "capture-asr-fallback" if full else backend.id
             payload["model_silent"] = spec.id

@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 
 public enum ModelCapability: String, Codable, Sendable { case tts, asr, stream = "asr-stream", clone, translate }
-public enum ModelRuntime: String, Codable, Sendable { case sherpa = "sherpa-onnx", omni = "omnivoice.cpp", llama = "llama.cpp" }
+public enum ModelRuntime: String, Codable, Sendable { case tinyasr, sherpa = "sherpa-onnx", omni = "omnivoice.cpp", llama = "llama.cpp" }
 public enum JSONValue: Codable, Sendable, Equatable {
     case string(String), number(Double), bool(Bool), array([JSONValue]), object([String: JSONValue]), null
     public init(from decoder: any Decoder) throws {
@@ -89,7 +89,7 @@ public struct PhoneModel: Codable, Identifiable, Sendable {
     public var requiresReference: Bool { capability == .clone }
     public var supportsDesign: Bool { runtime == .omni }
     public func supports(_ value: ModelCapability) -> Bool {
-        value == .tts ? supportsSpeech : value == .clone ? supportsCloning : capability == value
+        value == .tts ? supportsSpeech : value == .clone ? supportsCloning : capability == value || (runtime == .tinyasr && value == .stream)
     }
     public func path(role: String, root: URL) -> String { files.first { $0.role == role }.map { root.appendingPathComponent($0.path).path } ?? "" }
     public func option(_ key: String, fallback: String = "") -> String { config[key]?.string ?? fallback }
@@ -108,6 +108,7 @@ public struct ModelCatalogue: Codable, Sendable {
                   Set(m.files.map(\.path)).count == m.files.count,
                   m.files.allSatisfy({ ($0.url == nil || ModelAssetSource.validURL($0.url!)) && ($0.bundled == nil || ($0.url == nil && ModelAssetSource.validBundled($0.bundled!))) && $0.size > 0 && hex($0.sha256, count: 64) && !$0.path.hasPrefix("/") && $0.path.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({ safe(String($0)) }) }),
                   m.files.reduce(0.0, { $0 + Double($1.size) }) == Double(m.total_bytes),
+                  (m.runtime == .tinyasr && m.capability == .asr && m.languages == [m.option("language")]) ||
                   (m.capability == .clone ? (m.runtime == .omni || (m.runtime == .sherpa && ["pocket","zipvoice"].contains(m.option("model_type")))) : m.runtime == (m.capability == .translate ? .llama : .sherpa))
             else { throw ClientError("mobile.local.catalogue_failed") }
         }

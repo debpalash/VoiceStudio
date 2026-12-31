@@ -100,5 +100,11 @@
     "source": "https://github.com/microsoft/onnxruntime/tree/v1.28.2",
     "source_sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
     "notice_sha256": "41c9bfd924df1ba7f79735358c96c35123ec899528f2584c0449699c9348b7de"
+  },
+  {
+    "name": "tinyasr",
+    "source": "https://github.com/dkaraush/tinyasr/tree/8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0",
+    "source_sha256": "git-tree-verified",
+    "notice_sha256": "99eaf27bc7fbe77aa41b9e08985146d9db266c5276690e9e65c0c1e983929c10"
   }
 ]

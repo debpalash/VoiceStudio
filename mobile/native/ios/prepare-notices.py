@@ -89,6 +89,10 @@ def prepare():
     version = re.search(r'SHERPA_ONNX_ONNXRUNTIME_VERSION:-([^}]+)', (roots['sherpa-onnx'] / 'build-ios.sh').read_text()).group(1)
     cache = build.onnxruntime_notice(roots['sherpa-onnx'])
     record('onnxruntime', 'https://github.com/microsoft/onnxruntime/tree/v' + version, {'LICENSE': cache.read_bytes()}, build.digest(cache))
+    # The combined TinyASR, model and Silero notice is maintained with the runtime pin.
+    tiny = build.PINS['tinyasr']['source']
+    manifest.append({'name': 'tinyasr', 'source': tiny['repo'] + '/tree/' + tiny['commit'],
+                     'source_sha256': 'git-tree-verified', 'notice_sha256': build.digest(OUTPUT / 'tinyasr.txt')})
     (OUTPUT / 'sources.json').write_text(json.dumps(manifest, indent=2) + '\n')
     (OUTPUT / 'Corresponding-source.txt').write_text(
         'VoiceStudio native runtime corresponding sources\n\n'

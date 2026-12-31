@@ -225,11 +225,12 @@ All tabs work without pairing once on-device models are installed (see M2); the 
 
 ## M2 — on-device inference (owner-set 2026-10-18)
 
-### Runtimes (one per capability, identical on both platforms)
+### Runtimes (identical on both platforms)
 
 | Capability | Runtime | Pin |
 |---|---|---|
 | TTS (preset voices), dictation, transcription | sherpa-onnx | release `v1.13.8` |
+| Optional CPU dictation and transcription | TinyASR | API 10, commit `8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0` |
 | Voice cloning | omnivoice.cpp (GGML) | commit `040c8b344d8c670ce1475194751d119b5ef82c78` (same as desktop `quant_map.json`) |
 | Dub translation | llama.cpp | release `b11716` |
 
@@ -264,6 +265,12 @@ All tabs work without pairing once on-device models are installed (see M2); the 
   a model. Licence review and explicit installation still apply to every pack.
   Whisper tiny/base and streaming Zipformer provide dictation, and a small
   instruct LLM provides translation.
+- TinyASR entries use the `asr` capability and also support `asr-stream` from
+  that installation. Each choice fixes one language and pins the compressed
+  model and Silero VAD. Both apps check the files before loading, resample to
+  16 kHz and run two CPU threads. Live dictation revises provisional words
+  until committed. File transcription uses the full-context decoder with times.
+  The native builds need Rust stable and rustup for the target standard libraries.
 - OmniVoice uses the runtime author recommended Q8_0 base and native F32 codec
   (about 1.4 GB; 8 GB RAM recommended). The legacy `omnivoice-q4-k-m` identifier
   remains stable for preferences and storage. Older Q4 files are retained; use
@@ -284,7 +291,7 @@ All tabs work without pairing once on-device models are installed (see M2); the 
   ```json
   {"schema_version": 1, "models": [{
     "id": "kokoro-multi-int8", "name": "Kokoro", "capability": "tts | asr | asr-stream | clone | translate",
-    "runtime": "sherpa-onnx | omnivoice.cpp | llama.cpp",
+    "runtime": "sherpa-onnx | tinyasr | omnivoice.cpp | llama.cpp",
     "repo": "csukuangfj/kokoro-int8-multi-lang-v1_1", "revision": "<40-hex commit>",
     "files": [{"path": "model.int8.onnx", "size": 0, "sha256": "<64-hex>", "role": "model"}],
     "total_bytes": 0, "languages": ["en", "zh"], "min_ram_gb": 3,

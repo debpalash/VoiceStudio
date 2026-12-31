@@ -97,7 +97,11 @@ def list_dictation_models():
     """
     available, reason = sd.sherpa_available()
     out = []
+    # Language choices can share one pack. Probe each pack once per request.
+    installed = {}
     for spec in sd.picker_specs():
+        if spec.repo_id not in installed:
+            installed[spec.repo_id] = sd.is_installed(spec)
         out.append({
             "id": spec.id,
             "repo_id": spec.repo_id,
@@ -107,7 +111,7 @@ def list_dictation_models():
             "size_gb": spec.size_gb,
             "languages": spec.languages,
             "kind": spec.kind,
-            "installed": sd.is_installed(spec),
+            "installed": installed[spec.repo_id],
         })
     return {
         "models": out,

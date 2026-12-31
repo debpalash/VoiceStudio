@@ -81,7 +81,10 @@ function DictationModelSetup({
     onReady: () => void refresh(),
   });
   const models = Array.isArray(catalogue.data?.models) ? catalogue.data.models : [];
-  const activeModel = models.find((model) => model.repo_id === install.repoId);
+  const activeModel =
+    models.find(
+      (model) => model.repo_id === install.repoId && model.id === (picked || currentId),
+    ) ?? models.find((model) => model.repo_id === install.repoId);
   const installing = install.active;
 
   const primary =
@@ -96,20 +99,22 @@ function DictationModelSetup({
     onPending?.(pending);
     return () => onPending?.(false);
   }, [pending, onPending]);
+  const displayNames = new Intl.DisplayNames([i18n.language], { type: 'language' });
   const describe = (model: DictationModel) => {
     const lang = model.languages ?? '';
     const languages = /^\d+$/.test(lang)
       ? t('exportModal.languages') + ' · ' + lang
       : /^[a-z]{2}(-[A-Z]{2})?$/.test(lang)
-        ? new Intl.DisplayNames([i18n.language], { type: 'language' }).of(lang)
+        ? displayNames.of(lang)
         : lang;
-    const feature = ['asr-qwen-06', 'asr-whisper-turbo'].includes(model.id)
-      ? t('voicePanel.vocabulary_label')
-      : ['asr-parakeet-v3', 'asr-cohere-2'].includes(model.id)
-        ? t('bootstrap.auto_detect')
-        : model.id === 'asr-nemotron-35'
-          ? t('transcriptions.capture')
-          : '';
+    const feature =
+      model.id.startsWith('tinyasr-') || ['asr-qwen-06', 'asr-whisper-turbo'].includes(model.id)
+        ? t('voicePanel.vocabulary_label')
+        : ['asr-parakeet-v3', 'asr-cohere-2'].includes(model.id)
+          ? t('bootstrap.auto_detect')
+          : model.id === 'asr-nemotron-35'
+            ? t('transcriptions.capture')
+            : '';
     return [
       languages,
       feature,
