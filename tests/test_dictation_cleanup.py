@@ -288,6 +288,8 @@ def test_recovery_language_unknown_does_not_inherit_english_hint():
     ("ER i UM", "en", "ER I UM"),
     ("I UH", "en", "I"),
     ("UH I", "en", "I"),
+    ("UH i", "en", "I"),
+    ("ERM i", "en", "I"),
     ("ER I I UM", None, "ER I UM"),
 ])
 def test_acronym_idempotent_with_standalone_pronoun_i(raw, lang, clean):

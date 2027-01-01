@@ -135,18 +135,24 @@ def _is_acronym(word: str, text: str) -> bool:
     """Capitals only mark an acronym where the text also has lower case.
 
     Hesitations do not count: they are removed, and the cleaned text has to
-    give the same answer when it is cleaned again. Standalone "I" counts as
-    lower case context only for ambiguous English fillers (um/er), not
-    uh/uhm/umm/erm, because English cleanup capitalizes "i" to "I".
+    give the same answer when it is cleaned again. Standalone "i" and "I"
+    only count for ambiguous English fillers (um/er), not uh/uhm/umm/erm,
+    so both passes agree before and after English cleanup capitalizes "i".
     """
     if len(word) <= 1 or not word.isupper():
         return False
+    tokens = re.findall(r"\w+(?:'\w+)?", text)
     if any(
-        any(c.islower() for c in other) and not _ANY_FILLER.fullmatch(other)
-        for other in re.findall(r"\w+", text)
+        any(c.islower() for c in other)
+        and other != "i"
+        and not _ANY_FILLER.fullmatch(other)
+        for other in tokens
     ):
         return True
-    return bool(_FILLERS_EN_RE.fullmatch(word) and _STANDALONE_I.search(text))
+    return bool(
+        _FILLERS_EN_RE.fullmatch(word)
+        and re.search(r"(?<![\w'])[iI](?![\w'])", text)
+    )
 
 
 def _remove_fillers(text: str, english: bool) -> str:
