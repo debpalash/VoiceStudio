@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cla_check import BOT_IDS, MAINTAINER_IDS, OVERRIDE_LABEL, SIGNATURE_BRANCH, SIGNATURE_PATH, SIGNED_LABEL
+from cla_check import EXEMPT_IDS, OVERRIDE_LABEL, SIGNATURE_BRANCH, SIGNATURE_PATH, SIGNED_LABEL
 
 
 # The UI crawler CI job's own harness: the script, everything it imports, and the dev server it
@@ -95,7 +95,7 @@ def detect(event_name: str, event: dict, repo: str) -> bool:
 def _exempt(user: dict) -> bool:
     """Bots and exempt accounts are never held, exactly as before the hold existed."""
     user_id = user.get("id")
-    return user.get("type") != "User" or not isinstance(user_id, int) or user_id in MAINTAINER_IDS | BOT_IDS
+    return user.get("type") != "User" or not isinstance(user_id, int) or user_id in EXEMPT_IDS
 
 
 def cla_held(pr: dict, signed_ids: set[int] | None) -> bool:
@@ -119,7 +119,7 @@ def _gh_json(endpoint: str):
 
 def cla_hold(event_name: str, event: dict, repo: str) -> bool:
     if event_name != "pull_request" or _exempt((event.get("pull_request") or {}).get("user") or {}):
-        return False  # no API call for the owner, bots, pushes or the merge queue
+        return False  # no API call for exempt accounts, pushes or the merge queue
     # Read labels live: the CLA check's re-run replays this event with its old labels.
     pr = _gh_json(f"repos/{repo}/pulls/{int(event['number'])}")
     store = _gh_json(f"repos/{repo}/contents/{SIGNATURE_PATH}?ref={SIGNATURE_BRANCH}")

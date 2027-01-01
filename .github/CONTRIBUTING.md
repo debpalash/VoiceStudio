@@ -840,8 +840,8 @@ VoiceStudio is **AGPL-3.0-only**, and the maintainer also offers a
 **commercial license** (see [LICENSE-NOTICE.md](../LICENSE-NOTICE.md)). Before
 a pull request can merge, every non-exempt human contributor — the opener,
 commit authors and co-authors — signs the [Contributor License Agreement](CLA-1.0.md)
-once. The [checker](scripts/cla_check.py) exempts its configured maintainer and
-bot account IDs. You keep
+once. The [checker](scripts/cla_check.py) exempts its configured maintainer,
+company staff and bot account IDs. You keep
 your copyright. The agreement lets Yupcha Softwares Private Limited, the
 company that maintains VoiceStudio, ship your work in both the AGPL-3.0 app and
 commercial builds. In return, the company commits that while your contribution

@@ -79,6 +79,15 @@ def test_maintainer_and_bots_are_exempt_by_id():
     assert cla.evaluate(MAINTAINER, False, actors, set()).passed
 
 
+def test_staff_are_exempt_by_id_but_are_not_maintainers():
+    staff = cla.Person("riyaaa-04", 243995069)
+    assert cla.evaluate(staff, False, [actor(staff.login, staff.id)], set()).passed
+    # The same login on another account, and anyone else on the pull request, still sign.
+    assert not cla.evaluate(cla.Person(staff.login, 1001), False, [], set()).passed
+    assert cla.evaluate(staff, False, [actor("bob", 2002)], set()).unsigned == [cla.Person("bob", 2002)]
+    assert not cla.STAFF_IDS & cla.MAINTAINER_IDS
+
+
 def test_co_author_trailer_noreply_email_maps_to_account_id():
     actors = cla.co_authors("fix: x\n\nCo-authored-by: Carol <2002+carol@users.noreply.github.com>")
     result = cla.evaluate(OPENER, False, actors, {1001})
