@@ -285,8 +285,11 @@ def test_recovery_language_unknown_does_not_inherit_english_hint():
     ("ER i", "ER I"),
     ("i ER", "I ER"),
     ("UM i", "UM I"),
+    ("ER i UM", "ER I UM"),
 ])
 def test_acronym_idempotent_with_standalone_pronoun_i(raw, clean):
+    from services.dictation_cleanup import clean_dictation_text
+
     once = clean_dictation_text(raw, "en")
     assert once == clean
     assert clean_dictation_text(once, "en") == once

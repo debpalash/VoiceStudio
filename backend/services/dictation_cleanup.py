@@ -107,7 +107,15 @@ def _is_english(language: str | None) -> bool:
 
 def _decase_shouting(text: str) -> tuple[str, bool]:
     """Sentence-case all-caps Latin text with at least two words."""
-    if len(_LATIN_WORD.findall(text)) < 2 or _LATIN_LOWER.search(text):
+    words = _LATIN_WORD.findall(text)
+    if len(words) < 2 or _LATIN_LOWER.search(text):
+        return text, False
+    # Keep all-caps filler-like acronyms when standalone "I" is the only other
+    # word, so "ER i UM" -> "ER I UM" stays idempotent on the next pass.
+    if (
+        re.search(r"(?<![\w'])I(?![\w'])", text)
+        and all(_ANY_FILLER.fullmatch(w) for w in words)
+    ):
         return text, False
     return text.lower(), True
 
