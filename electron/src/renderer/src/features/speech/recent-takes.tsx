@@ -7,7 +7,7 @@ import { AudioPreviewButton } from '@/components/audio-preview-button';
 import { SaveAudioButton } from '@/components/save-audio-button';
 import { Button } from '@/components/ui/button';
 import { displayTitle, formatRelative, formatSeconds } from '@/features/clone/format';
-import { audioMp3Url, audioUrl, describeError } from '@/lib/api/client';
+import { audioMp3Url, audioUrl } from '@/lib/api/client';
 import { fullTake } from '@/lib/api/history';
 import type { HistoryItem } from '@/lib/api/types';
 import { useGalleryTakes } from './gallery-takes';
@@ -37,8 +37,8 @@ export function RecentTakes({ onReuse }: { onReuse: (text: string) => void }) {
     try {
       const take = await fullTake(item);
       if (request === revision.current) onReuse(take.text);
-    } catch (cause) {
-      if (request === revision.current) toast.error(describeError(cause));
+    } catch {
+      if (request === revision.current) toast.error(t('clone.history_full_text_failed'));
     }
   };
   return (

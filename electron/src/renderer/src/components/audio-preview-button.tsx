@@ -13,8 +13,11 @@ interface PreviewProps {
   activity?: AppActivityKind;
   /** Called once playback of a successfully loaded clip stops (pause or end). */
   onReady?: () => void;
-  /** Called only by a user click, so virtualized lists can retain the current preview. */
-  onInteract?: () => void;
+  /**
+   * Called only by a user click, so virtualized lists can retain the current preview.
+   * `usingFallback` says which address the click plays or retries.
+   */
+  onInteract?: (usingFallback: boolean) => void;
   /** Playback really began; a virtual owner may now release the previous clip. */
   onPlaying?: () => void;
   disabled?: boolean;
@@ -72,7 +75,7 @@ function PreviewButton({
     setStatus('loading');
   };
   const click = () => {
-    onInteract?.();
+    onInteract?.(fallback);
     if (status === 'idle' || status === 'error') start();
     else if (status === 'loading') {
       // Unmounting drops the request; the backend keeps rendering into its

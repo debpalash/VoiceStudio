@@ -74,7 +74,7 @@ try {
   ]) {
     await page.setViewportSize({ width, height });
     // Tools and Automate are both closed groups.
-    assert.equal(await navigation.getByRole('link').count(), 6);
+    assert.equal(await navigation.getByRole('link').count(), 7);
     assert.equal(await page.getByRole('menu').count(), 0);
     const bounds = await navigation.boundingBox();
     assert.ok(bounds && bounds.width <= (await sidebar.boundingBox()).width);

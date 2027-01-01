@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   apiJson: vi.fn(),
   apiFetch: vi.fn(),
   history: [] as any[],
+  historyQuery: {} as Record<string, unknown>,
   profiles: [] as any[],
   blocker: null as string | null,
   toast: vi.fn(),
@@ -35,12 +36,12 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }));
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: mocks.toast }) }));
-vi.mock('@/hooks/use-history', () => ({ useHistory: () => ({ data: mocks.history }) }));
+vi.mock('@/hooks/use-history', () => ({ useHistory: () => ({ data: mocks.history, ...mocks.historyQuery }) }));
 vi.mock('@/hooks/use-profiles', () => ({ useProfiles: () => ({ data: mocks.profiles }) }));
 vi.mock('@/components/save-audio-button', () => ({ SaveAudioButton: () => null }));
 vi.mock('@/components/audio-preview-button', () => ({
   AudioPreviewButton: ({ onInteract, onFallback }: any) => (
-    <button type="button" onClick={onInteract} onDoubleClick={onFallback}>
+    <button type="button" onClick={() => onInteract(false)} onDoubleClick={onFallback}>
       preview
     </button>
   ),
@@ -107,6 +108,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   mocks.history = [];
+  mocks.historyQuery = {};
   mocks.profiles = [];
   mocks.blocker = null;
   mocks.designBlockerFor.mockReturnValue(null);
@@ -324,6 +326,39 @@ it('respects latest request when earlier history fetch finishes late', async () 
   await waitFor(() => expect(screen.getByLabelText('clone.text_label')).toHaveValue('New'));
   await act(async () => resolveTake({ text: 'Old and long' }));
   expect(screen.getByLabelText('clone.text_label')).toHaveValue('New');
+});
+
+it('explains a take whose full script cannot be loaded', async () => {
+  mocks.profiles = [{ id: 'p1', name: 'Storyteller', personality: 'archetype:story/teller' }];
+  mocks.history = [
+    {
+      id: '4',
+      mode: 'design',
+      profile_id: 'p1',
+      text: 'Old',
+      text_truncated: true,
+      audio_path: 'a.wav',
+      created_at: 1,
+    },
+  ];
+  const other = mocks.apiJson.getMockImplementation()!;
+  mocks.apiJson.mockImplementation(async (path: string) => {
+    if (path === '/history/4') throw new Error('That take no longer exists.');
+    return other(path);
+  });
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'clone.history_reuse' }));
+  await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith('clone.history_full_text_failed'));
+});
+
+it('offers Retry when the history behind Recent cannot be loaded', async () => {
+  const refetch = vi.fn();
+  mocks.historyQuery = { data: undefined, isError: true, error: new Error('offline'), refetch };
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'languagePicker.recent' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'common.retry' }));
+  expect(refetch).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('common.empty')).toBeNull();
 });
 
 it('keeps typed edits when an earlier history request resolves', async () => {

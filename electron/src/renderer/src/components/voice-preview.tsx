@@ -69,9 +69,9 @@ export function VoicePreview({
   return (
     <AudioPreviewButton
       key={attempt}
-      onInteract={() => {
+      onInteract={(usingFallback) => {
         onInteract();
-        void explainFailure(path);
+        void explainFailure((usingFallback && fallbackPath) || path);
       }}
       onFallback={() => {
         if (!fallbackPath) return;

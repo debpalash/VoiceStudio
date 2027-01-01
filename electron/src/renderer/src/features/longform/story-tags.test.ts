@@ -18,6 +18,11 @@ it('flags directions the engine would speak and offers the nearest that work', (
   ]);
 });
 
+it('flags short capitals that are not phonemes', () => {
+  const found = unsupportedTags('[OK] [B2 EY1] [B EY1 S] go', omnivoice);
+  expect(found.map(({ tag }) => tag)).toEqual(['[OK]', '[B2 EY1]']);
+});
+
 it('leaves supported tags, script markup, phonemes and plain brackets alone', () => {
   const text =
     '[laughter] [pause 0.5s] [voice:ava] [emotion:sad] [fast]a[/fast] [[tomato]] [HH AH0 L OW1] [1]';

@@ -10,8 +10,11 @@ const BRACKETS = /\[\[[^\]]{0,256}\]\]|\[[^\][\n]*\]/g;
 const CONTROL =
   /^\[(?:\s*pause(?:\s+\d+(?:\.\d+)?(?:\s*(?:ms|s))?)?\s*|emotion:[^\][]*|\/?(?:slow|fast|emphasis|spell))\]$/i;
 const isControl = (tag: string) => CONTROL.test(tag) || /^\[voice:[^\][]*\]$/.test(tag);
-// `[HH AH0 L OW1]`: one spelled-out word (services/cmu_arpabet.py).
-const PHONEMES = /^\[[A-Z]{1,2}[0-2]?(?: [A-Z]{1,2}[0-2]?)*\]$/;
+// `[HH AH0 L OW1]`: one spelled-out word, by the grammar in services/cmu_arpabet.py.
+const PHONEME =
+  '(?:(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[0-2]?|' +
+  'B|CH|D|DH|F|G|HH|JH|K|L|M|N|NG|P|R|S|SH|T|TH|V|W|Y|Z|ZH)';
+const PHONEMES = new RegExp(`^\\[${PHONEME}(?: ${PHONEME})*\\]$`);
 // `[1]` or `[…]` is text, not a direction.
 const DIRECTION = /^\[\s*\p{L}[^\][]{0,60}\]$/u;
 

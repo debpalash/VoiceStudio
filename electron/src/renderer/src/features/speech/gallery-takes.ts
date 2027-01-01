@@ -49,6 +49,8 @@ export function useGalleryTakes(): GalleryTake[] {
 /** The gallery voices those takes used, latest first. */
 export function useRecentVoices(enabled: boolean) {
   const takes = useGalleryTakes();
+  const history = useHistory();
+  const profiles = useProfiles();
   const ids = [...new Set(takes.map((take) => take.voiceId))].slice(0, RECENT_VOICES);
   const queries = useQueries({
     queries: ids.map((id) => ({
@@ -59,11 +61,13 @@ export function useRecentVoices(enabled: boolean) {
       staleTime: 300000,
     })),
   });
+  // The takes come from these two: if either fails, the list is unknown, not empty.
+  const sources = [history, profiles, ...queries];
   return {
     voices: queries.flatMap((query) => (query.data ? [query.data] : [])),
-    pending: queries.some((query) => query.isLoading),
-    error: queries.find((query) => query.isError && !query.data)?.error,
+    pending: sources.some((query) => query.isLoading),
+    error: sources.find((query) => query.isError && !query.data)?.error,
     retry: () =>
-      Promise.all(queries.filter((query) => query.isError).map((query) => query.refetch())),
+      Promise.all(sources.filter((query) => query.isError).map((query) => query.refetch())),
   };
 }
