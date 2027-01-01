@@ -105,19 +105,23 @@ def _is_english(language: str | None) -> bool:
     }
 
 
-def _decase_shouting(text: str) -> tuple[str, bool]:
-    """Sentence-case all-caps Latin text with at least two words."""
+_STANDALONE_I = re.compile(r"(?<![\w'])I(?![\w'])")
+_FILLERS_EN_RE = re.compile(f"(?:{_FILLERS_EN})", re.IGNORECASE)
+
+
+def _decase_shouting(text: str) -> tuple[str, bool, bool]:
+    """Sentence-case all-caps Latin text with at least two words.
+
+    Returns ``(text, decased, all_caps)`` so callers can keep inferring English
+    for all-caps filler-like acronyms next to standalone ``"I"`` even when
+    decasing is skipped for idempotency (e.g. ``"ER i UM"`` -> ``"ER I UM"``).
+    """
     words = _LATIN_WORD.findall(text)
     if len(words) < 2 or _LATIN_LOWER.search(text):
-        return text, False
-    # Keep all-caps filler-like acronyms when standalone "I" is the only other
-    # word, so "ER i UM" -> "ER I UM" stays idempotent on the next pass.
-    if (
-        re.search(r"(?<![\w'])I(?![\w'])", text)
-        and all(_ANY_FILLER.fullmatch(w) for w in words)
-    ):
-        return text, False
-    return text.lower(), True
+        return text, False, False
+    if _STANDALONE_I.search(text) and all(_ANY_FILLER.fullmatch(w) for w in words):
+        return text, False, True
+    return text.lower(), True, True
 
 
 def _at_sentence_start(text: str, index: int) -> bool:
@@ -132,12 +136,17 @@ def _is_acronym(word: str, text: str) -> bool:
 
     Hesitations do not count: they are removed, and the cleaned text has to
     give the same answer when it is cleaned again. Standalone "I" counts as
-    lower case context because English cleanup capitalizes "i" to "I".
+    lower case context only for ambiguous English fillers (um/er), not
+    uh/uhm/umm/erm, because English cleanup capitalizes "i" to "I".
     """
-    return len(word) > 1 and word.isupper() and any(
-        (other == "I" or any(c.islower() for c in other))
-        and not _ANY_FILLER.fullmatch(other)
-        for other in re.findall(r"\w+", text))
+    if len(word) <= 1 or not word.isupper():
+        return False
+    if any(
+        any(c.islower() for c in other) and not _ANY_FILLER.fullmatch(other)
+        for other in re.findall(r"\w+", text)
+    ):
+        return True
+    return bool(_FILLERS_EN_RE.fullmatch(word) and _STANDALONE_I.search(text))
 
 
 def _remove_fillers(text: str, english: bool) -> str:
@@ -210,10 +219,10 @@ def _clean(text: str, language: str | None, spoken_punctuation: bool) -> tuple[s
     if not text or not text.strip():
         return "", False
     out = text.replace(_CAP, "").replace(_SPOKEN, "")
-    out, decased = _decase_shouting(out)
+    out, decased, all_caps = _decase_shouting(out)
     # All-caps output comes from the English streaming models, but an explicit
     # language always wins: "UM CARRO" in Portuguese keeps its "um".
-    english = _is_english(language) or (decased and not _language_given(language))
+    english = _is_english(language) or (all_caps and not _language_given(language))
     # The command words are English: never rewrite text known to be another
     # language ("colon" in French dictation stays a word).
     if spoken_punctuation and (english or not _language_given(language)):

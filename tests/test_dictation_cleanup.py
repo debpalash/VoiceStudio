@@ -281,15 +281,18 @@ def test_recovery_language_unknown_does_not_inherit_english_hint():
     assert polish("er ist hier", None) == "Er ist hier."
 
 
-@pytest.mark.parametrize("raw,clean", [
-    ("ER i", "ER I"),
-    ("i ER", "I ER"),
-    ("UM i", "UM I"),
-    ("ER i UM", "ER I UM"),
+@pytest.mark.parametrize("raw,lang,clean", [
+    ("ER i", "en", "ER I"),
+    ("i ER", "en", "I ER"),
+    ("UM i", "en", "UM I"),
+    ("ER i UM", "en", "ER I UM"),
+    ("I UH", "en", "I"),
+    ("UH I", "en", "I"),
+    ("ER I I UM", None, "ER I UM"),
 ])
-def test_acronym_idempotent_with_standalone_pronoun_i(raw, clean):
+def test_acronym_idempotent_with_standalone_pronoun_i(raw, lang, clean):
     from services.dictation_cleanup import clean_dictation_text
 
-    once = clean_dictation_text(raw, "en")
+    once = clean_dictation_text(raw, lang)
     assert once == clean
-    assert clean_dictation_text(once, "en") == once
+    assert clean_dictation_text(once, lang) == once
