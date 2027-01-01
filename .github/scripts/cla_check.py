@@ -5,8 +5,8 @@ Runs from .github/workflows/cla.yml on the base branch's copy of this file, so
 pull-request code never executes with the write token. Standard library only.
 
 A pull request passes when the person who opened it and every commit author and
-co-author has signed .github/CLA-<version>.md, or is a maintainer or GitHub App
-bot recognised by account ID. People are matched by GitHub account ID, never by
+co-author has signed .github/CLA-<version>.md, or is a maintainer, company staff
+or a GitHub App bot recognised by account ID. People are matched by GitHub account ID, never by
 git name, so changing `user.name` cannot impersonate a signer. Authors whose
 commit email is not linked to a GitHub account cannot be verified and fail the
 check with instructions.
@@ -70,6 +70,9 @@ BOT_IDS = {
     49699333,  # dependabot[bot]
     41898282,  # github-actions[bot]
 }
+# Staff of the company that maintains VoiceStudio. They skip signing and nothing else.
+STAFF_IDS = {243995069}  # riyaaa-04
+EXEMPT_IDS = MAINTAINER_IDS | STAFF_IDS | BOT_IDS
 # Co-author identities that name a tool rather than a person. The human who
 # submits the work signs for it (CLA section 5.5).
 # GitHub App bots also commit as "<id>+<name>[bot]@users.noreply.github.com";
@@ -184,7 +187,7 @@ def signature(user: dict, comment: dict, repo_id, **where) -> dict:
 
 
 def exempt(person: Person) -> bool:
-    return person.id in MAINTAINER_IDS or person.id in BOT_IDS
+    return person.id in EXEMPT_IDS
 
 
 def evaluate(opener: Person, opener_is_bot: bool, actors: list[dict], signed_ids: set[int]) -> Evaluation:
