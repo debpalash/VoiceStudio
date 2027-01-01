@@ -214,6 +214,7 @@ ALICE = {"login": "alice", "id": 1001, "type": "User"}
     ({"user": ALICE, "labels": [{"name": "cla-signed"}]}, set(), False),
     ({"user": ALICE, "labels": [{"name": "cla-override"}]}, set(), False),
     ({"user": {"login": "debpalash", "id": 4178343, "type": "User"}}, set(), False),
+    ({"user": {"login": "riyaaa-04", "id": 243995069, "type": "User"}}, set(), False),
     ({"user": {"login": "dependabot[bot]", "id": 49699333, "type": "Bot"}}, set(), False),
     ({"user": {"login": "renovate[bot]", "id": 29139614, "type": "Bot"}}, set(), False),
     ({"user": {"login": "ghost", "type": "User"}}, set(), False),
