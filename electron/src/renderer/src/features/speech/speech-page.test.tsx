@@ -40,8 +40,8 @@ vi.mock('@/hooks/use-history', () => ({ useHistory: () => ({ data: mocks.history
 vi.mock('@/hooks/use-profiles', () => ({ useProfiles: () => ({ data: mocks.profiles }) }));
 vi.mock('@/components/save-audio-button', () => ({ SaveAudioButton: () => null }));
 vi.mock('@/components/audio-preview-button', () => ({
-  AudioPreviewButton: ({ onInteract, onFallback }: any) => (
-    <button type="button" onClick={() => onInteract(false)} onDoubleClick={onFallback}>
+  AudioPreviewButton: ({ onLoading }: any) => (
+    <button type="button" onClick={() => onLoading(false)} onDoubleClick={() => onLoading(true)}>
       preview
     </button>
   ),

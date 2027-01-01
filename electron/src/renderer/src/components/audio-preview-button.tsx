@@ -9,15 +9,15 @@ interface PreviewProps {
   src: string;
   source: string;
   fallbackSrc?: string;
-  onFallback?: () => void;
+  /** A clip starts loading: the first click, a retry, or the switch to `fallbackSrc`. */
+  onLoading?: (usingFallback: boolean) => void;
+  /** The user cancelled a clip that was still loading. */
+  onCancel?: () => void;
   activity?: AppActivityKind;
   /** Called once playback of a successfully loaded clip stops (pause or end). */
   onReady?: () => void;
-  /**
-   * Called only by a user click, so virtualized lists can retain the current preview.
-   * `usingFallback` says which address the click plays or retries.
-   */
-  onInteract?: (usingFallback: boolean) => void;
+  /** Called only by a user click, so virtualized lists can retain the current preview. */
+  onInteract?: () => void;
   /** Playback really began; a virtual owner may now release the previous clip. */
   onPlaying?: () => void;
   disabled?: boolean;
@@ -39,7 +39,8 @@ function PreviewButton({
   src,
   source,
   fallbackSrc,
-  onFallback,
+  onLoading,
+  onCancel,
   activity,
   onReady,
   onInteract,
@@ -73,15 +74,17 @@ function PreviewButton({
     if (activity && !finishActivity.current) finishActivity.current = beginAppActivity(activity);
     setAttempt((n) => n + 1);
     setStatus('loading');
+    onLoading?.(fallback);
   };
   const click = () => {
-    onInteract?.(fallback);
+    onInteract?.();
     if (status === 'idle' || status === 'error') start();
     else if (status === 'loading') {
       // Unmounting drops the request; the backend keeps rendering into its
       // cache, so the next click picks the finished clip up.
       settle();
       setStatus('idle');
+      onCancel?.();
     } else if (status === 'playing') void player.current?.pause().catch(() => {});
     else void player.current?.play().catch(() => setStatus('error'));
   };
@@ -126,7 +129,7 @@ function PreviewButton({
             onError={() => {
               if (!fallback && fallbackSrc && fallbackSrc !== src) {
                 setFallback(true);
-                onFallback?.();
+                onLoading?.(true);
                 return;
               }
               settle();

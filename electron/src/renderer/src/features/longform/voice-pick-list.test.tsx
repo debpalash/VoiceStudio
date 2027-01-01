@@ -12,8 +12,8 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 }));
 
 vi.mock('@/components/audio-preview-button', () => ({
-  AudioPreviewButton: ({ src, onInteract }: { src: string; onInteract: () => void }) => (
-    <button type="button" data-src={src} onClick={onInteract}>
+  AudioPreviewButton: ({ src, onLoading }: { src: string; onLoading: (local: boolean) => void }) => (
+    <button type="button" data-src={src} onClick={() => onLoading(false)}>
       preview
     </button>
   ),

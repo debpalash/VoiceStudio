@@ -11,7 +11,7 @@ export const galleryPreviewPath = (id: string) =>
 
 /**
  * A voice's preview that says why it can't play. An <audio> element
- * hides the server's reason, so the first click also asks for the clip through
+ * hides the server's reason, so each load also asks for the clip through
  * the API client, which opens the licence dialog when the model needs it. The
  * backend renders a clip once however many requests wait for it.
  */
@@ -31,7 +31,6 @@ export function VoicePreview({
   onReady?: () => void;
 }) {
   const probe = useRef<AbortController | null>(null);
-  const played = useRef(false);
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const stopProbe = () => {
@@ -47,9 +46,7 @@ export function VoicePreview({
   useResolvedLicenceError(error, resolved);
 
   const explainFailure = async (url: string) => {
-    // A second click while loading cancels the preview, and this with it.
-    if (probe.current) return stopProbe();
-    if (played.current) return;
+    stopProbe();
     const active = new AbortController();
     probe.current = active;
     setError(null);
@@ -69,17 +66,10 @@ export function VoicePreview({
   return (
     <AudioPreviewButton
       key={attempt}
-      onInteract={(usingFallback) => {
-        onInteract();
-        void explainFailure((usingFallback && fallbackPath) || path);
-      }}
-      onFallback={() => {
-        if (!fallbackPath) return;
-        stopProbe();
-        void explainFailure(fallbackPath);
-      }}
+      onInteract={onInteract}
+      onLoading={(usingFallback) => void explainFailure((usingFallback && fallbackPath) || path)}
+      onCancel={stopProbe}
       onPlaying={() => {
-        played.current = true;
         stopProbe();
         onPlaying();
       }}
