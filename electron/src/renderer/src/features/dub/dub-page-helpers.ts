@@ -3,6 +3,7 @@ import { isTitlePeriod, sentenceEnd } from '@shared/utils/sentenceEnd';
 /** Offset to split a cue at, always on a grapheme boundary; -1 when the cue cannot be split. */
 export function bestSplitPoint(text: string) {
   const middle = Math.floor(text.length / 2);
+  const first = text.length - text.trimStart().length;
   const last = text.trimEnd().length;
   let best = -1;
   let distance = Number.POSITIVE_INFINITY;
@@ -21,7 +22,7 @@ export function bestSplitPoint(text: string) {
   let afterTitle = -1;
   for (let radius = 0; radius < text.length; radius += 1) {
     for (const index of [middle - radius, middle + radius]) {
-      if (index <= 0 || index >= text.length || !/\s/.test(text[index])) continue;
+      if (index <= first || index >= last || !/\s/.test(text[index])) continue;
       if (!isTitlePeriod(text, index - 1)) return index;
       if (afterTitle < 0) afterTitle = index;
     }

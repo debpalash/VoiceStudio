@@ -23,6 +23,9 @@ it.each([
   ['Then she said. ', 'Then she'],
   ['I called Mrs. Robinson', 'I called'],
   ['Mr. Robinson', 'Mr.'],
+  ['Mr. Robinson ', 'Mr.'],
+  ['  Mr. Robinson', '  Mr.'],
+  ['(Yes.)\u0301 Then we left.', '(Yes.)\u0301 Then'],
 ])('splits a cue between its sentences: %s', (text, first) => {
   expect(text.slice(0, bestSplitPoint(text))).toBe(first);
 });

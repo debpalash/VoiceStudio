@@ -168,6 +168,7 @@ describe('sentenceEnd', () => {
     expect(sentenceEnd('What?! No', 4)).toBeNull();
     expect(sentenceEnd('What?! No', 5)).toEqual({ end: 6, clear: true });
     expect(sentenceEnd('Hi there', 2)).toBeNull();
+    expect(sentenceEnd('Yes.)\u0301 No', 3)).toBeNull();
   });
 
   it('leaves a quote that opens the next Chinese sentence where it is', () => {

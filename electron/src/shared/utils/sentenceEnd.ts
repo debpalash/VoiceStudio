@@ -66,6 +66,8 @@ export function sentenceEnd(text: string, index: number, limit = text.length): S
   ) {
     end += 2;
   }
+  // An accent belongs to the mark before it, so there is no place to cut.
+  if (/\p{M}/u.test(text[end] ?? '')) return null;
   const spaced = SPACE.test(text[end] ?? ' ');
   if (!spaced) while (end > index + 1 && OPENS_TOO.test(text[end - 1])) end -= 1;
   if (WIDE_ENDS.test(mark)) {
