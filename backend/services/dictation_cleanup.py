@@ -123,10 +123,12 @@ def _is_acronym(word: str, text: str) -> bool:
     """Capitals only mark an acronym where the text also has lower case.
 
     Hesitations do not count: they are removed, and the cleaned text has to
-    give the same answer when it is cleaned again.
+    give the same answer when it is cleaned again. Standalone "I" counts as
+    lower case context because English cleanup capitalizes "i" to "I".
     """
     return len(word) > 1 and word.isupper() and any(
-        any(c.islower() for c in other) and not _ANY_FILLER.fullmatch(other)
+        (other == "I" or any(c.islower() for c in other))
+        and not _ANY_FILLER.fullmatch(other)
         for other in re.findall(r"\w+", text))
 
 

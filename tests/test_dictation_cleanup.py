@@ -279,3 +279,14 @@ def test_recovery_language_unknown_does_not_inherit_english_hint():
     assert polish("um I think so") == "I think so."
     assert polish("um carro azul", None) == "Um carro azul."
     assert polish("er ist hier", None) == "Er ist hier."
+
+
+@pytest.mark.parametrize("raw,clean", [
+    ("ER i", "ER I"),
+    ("i ER", "I ER"),
+    ("UM i", "UM I"),
+])
+def test_acronym_idempotent_with_standalone_pronoun_i(raw, clean):
+    once = clean_dictation_text(raw, "en")
+    assert once == clean
+    assert clean_dictation_text(once, "en") == once
