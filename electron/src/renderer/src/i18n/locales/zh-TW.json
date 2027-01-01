@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "貼上選項",
     "replace": "取代腳本",
+    "replaced": "已取代腳本",
     "undo": "復原",
     "import": "匯入腳本",
     "import_failed": "無法讀取此檔案。請選擇小於 16 MB、未加密且包含文字的文件。"

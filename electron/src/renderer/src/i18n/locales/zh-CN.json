@@ -435,6 +435,7 @@
   "scriptEdit": {
     "paste_options": "粘贴选项",
     "replace": "替换脚本",
+    "replaced": "已替换脚本",
     "undo": "撤销",
     "import": "导入脚本",
     "import_failed": "无法读取此文件。请选择小于 16 MB、未加密且包含文本的文档。"

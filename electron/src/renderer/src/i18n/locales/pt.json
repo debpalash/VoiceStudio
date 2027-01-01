@@ -427,6 +427,7 @@
   "scriptEdit": {
     "paste_options": "Opções de colagem",
     "replace": "Substituir texto",
+    "replaced": "Texto substituído",
     "undo": "Desfazer",
     "import": "Importar texto",
     "import_failed": "Não foi possível ler o arquivo. Escolha um documento de texto não criptografado menor que 16 MB."

@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "Yapıştırma seçenekleri",
     "replace": "Metni değiştir",
+    "replaced": "Metin değiştirildi",
     "undo": "Geri al",
     "import": "Metin içe aktar",
     "import_failed": "Dosya okunamadı. 16 MB’den küçük, şifrelenmemiş bir metin belgesi seçin."

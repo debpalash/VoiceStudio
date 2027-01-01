@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Paste options",
     "replace": "Replace script",
+    "replaced": "Script replaced",
     "undo": "Undo",
     "import": "Import script",
     "import_failed": "Could not read this file. Choose a text-based, unencrypted document under 16 MB."

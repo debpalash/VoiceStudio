@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -250,6 +251,33 @@ it('lists only gallery takes, reuses a script and offers their voices as recent'
     expect(mocks.apiJson).toHaveBeenCalledWith('/archetypes/story%2Fteller', expect.anything()),
   );
   expect(await screen.findByRole('button', { name: 'Storyteller' })).toBeInTheDocument();
+});
+
+it('offers undo away from Synthesize when a reused script replaces a draft', async () => {
+  mocks.profiles = [{ id: 'p1', name: 'Storyteller', personality: 'archetype:story/teller' }];
+  mocks.history = [
+    {
+      id: '1',
+      mode: 'design',
+      audio_path: 'a.wav',
+      duration_seconds: 2,
+      created_at: 1,
+      text: 'From the gallery',
+      profile_id: 'p1',
+    },
+  ];
+  open();
+  const script = screen.getByLabelText('clone.text_label');
+  fireEvent.change(script, { target: { value: 'My draft' } });
+  fireEvent.click(screen.getByRole('button', { name: 'clone.history_reuse' }));
+  await waitFor(() => expect(script).toHaveValue('From the gallery'));
+  expect(toast).toHaveBeenCalledWith(
+    'scriptEdit.replaced',
+    expect.objectContaining({ position: 'top-right' }),
+  );
+  const { action } = vi.mocked(toast).mock.lastCall![1] as any;
+  act(() => action.onClick());
+  expect(script).toHaveValue('My draft');
 });
 
 it('speaks a previously saved gallery sample with a ready clone-only engine', async () => {

@@ -86,7 +86,9 @@ export function SpeechPage() {
     if (next !== before) {
       speechDraft.setState((draft) => ({ ...draft, text: next }));
       if (before.trim())
-        toast(t('clone.history_reuse'), {
+        toast(t('scriptEdit.replaced'), {
+          // The default corner covers Synthesize.
+          position: 'top-right',
           action: {
             label: t('scriptEdit.undo'),
             onClick: () => speechDraft.setState((draft) => ({ ...draft, text: before })),

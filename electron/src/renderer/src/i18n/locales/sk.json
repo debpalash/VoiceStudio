@@ -890,6 +890,7 @@
   "scriptEdit": {
     "paste_options": "Možnosti prilepenia",
     "replace": "Nahradiť skript",
+    "replaced": "Skript nahradený",
     "undo": "Späť",
     "import": "Importovať skript",
     "import_failed": "Nemožno prečítať tento súbor. Vyberte textový, nezašifrovaný dokument pod 16 MB."

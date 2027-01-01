@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Mga pagpipilian sa pag-paste",
     "replace": "Magpapalit ng script",
+    "replaced": "Napalitan ang script",
     "undo": "I-undo",
     "import": "Mag-import ng script",
     "import_failed": "Hindi mababasa ang file na ito. Pumili ng isang teksto-based, hindi naka-encrypt na dokumento sa ilalim ng 16 MB."

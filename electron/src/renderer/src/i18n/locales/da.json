@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Indstillinger for indsættelse",
     "replace": "Erstat script",
+    "replaced": "Scriptet er erstattet",
     "undo": "Fortryd",
     "import": "Importscript",
     "import_failed": "Kunne ikke læse denne fil. Vælg et tekstbaseret, ukrypteret dokument under 16 MB."

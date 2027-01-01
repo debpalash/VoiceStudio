@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Liitä-asetukset",
     "replace": "Korvaa käsikirjoitus",
+    "replaced": "Käsikirjoitus korvattu",
     "undo": "Kumoa",
     "import": "Tuo komentosarja",
     "import_failed": "Tiedostoa ei voitu lukea. Valitse alle 16 Mt:n kokoinen tekstipohjainen asiakirja, jota ei ole salattu."

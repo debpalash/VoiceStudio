@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "Einfügeoptionen",
     "replace": "Skript ersetzen",
+    "replaced": "Skript ersetzt",
     "undo": "Rückgängig",
     "import": "Skript importieren",
     "import_failed": "Datei konnte nicht gelesen werden. Wähle ein unverschlüsseltes Textdokument unter 16 MB."

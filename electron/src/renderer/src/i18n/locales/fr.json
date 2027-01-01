@@ -427,6 +427,7 @@
   "scriptEdit": {
     "paste_options": "Options de collage",
     "replace": "Remplacer le texte",
+    "replaced": "Texte remplacé",
     "undo": "Annuler",
     "import": "Importer un texte",
     "import_failed": "Impossible de lire ce fichier. Choisissez un document textuel non chiffré de moins de 16 Mo."

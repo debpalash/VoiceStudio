@@ -883,6 +883,7 @@
   "scriptEdit": {
     "paste_options": "Mogućnosti lijepljenja",
     "replace": "Zamijeniti skriptu",
+    "replaced": "Skripta je zamijenjena",
     "undo": "Poništi",
     "import": "Uvoz skripte",
     "import_failed": "Nisam mogao pročitati ovu datoteku. Odaberite tekstni, nešifrirani dokument pod 16 MB."

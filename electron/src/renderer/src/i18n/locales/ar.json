@@ -445,6 +445,7 @@
   "scriptEdit": {
     "paste_options": "خيارات اللصق",
     "replace": "استبدال النص",
+    "replaced": "تم استبدال النص",
     "undo": "تراجع",
     "import": "استيراد نص",
     "import_failed": "تعذرت قراءة الملف. اختر مستندًا نصيًا غير مشفر أصغر من 16 ميغابايت."
@@ -659,7 +660,7 @@
     "layer_pen": "قلم طبقة",
     "cat_Gender": "الجنس",
     "cat_Age": "العمر",
-    "cat_Pitch": "الملعب",
+    "cat_Pitch": "طبقة الصوت",
     "cat_Style": "النمط",
     "cat_EnglishAccent": "اللهجة الإنجليزية",
     "cat_ChineseDialect": "اللهجة الصينية",

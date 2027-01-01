@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Chaguo za kubandika",
     "replace": "Badili Script",
+    "replaced": "Script imebadilishwa",
     "undo": "Rudisha nyuma",
     "import": "Kuagiza Script",
     "import_failed": "Hakuweza kusoma faili hii. Chagua maandishi msingi, unencrypted hati chini ya 16 MB."

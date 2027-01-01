@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "Opsi tempel",
     "replace": "Ganti naskah",
+    "replaced": "Naskah diganti",
     "undo": "Urungkan",
     "import": "Impor naskah",
     "import_failed": "File tidak dapat dibaca. Pilih dokumen berbasis teks tanpa enkripsi di bawah 16 MB."
