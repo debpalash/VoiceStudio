@@ -1,6 +1,7 @@
 // Sentence-aware splitter for the "Paste & auto-split" panel. Walks the text
 // and breaks at the closest sentence boundary that keeps each chunk under
 // `maxChars`. Falls back to whitespace, then to the hard cap.
+import { isTitlePeriod, sentenceEnd } from './sentenceEnd';
 import { isChapterLine } from './storyExport';
 
 export function splitIntoChunks(text, maxChars) {
@@ -19,18 +20,21 @@ export function splitIntoChunks(text, maxChars) {
     }
     const window = clean.slice(i, i + max);
     let cut = -1;
+    let doubtful = -1;
     for (let j = window.length - 1; j > Math.floor(max * 0.4); j--) {
-      if (/[.!?\u3002\uFF01\uFF1F]/.test(window[j])) {
-        cut = j + 1;
+      const found = sentenceEnd(clean, i + j, i + max);
+      if (found?.clear) {
+        cut = found.end - i;
         break;
       }
+      if (found && doubtful < 0) doubtful = found.end - i;
     }
+    if (cut < 0) cut = doubtful;
     if (cut < 0) {
       for (let j = window.length - 1; j > Math.floor(max * 0.4); j--) {
-        if (/\s/.test(window[j])) {
-          cut = j;
-          break;
-        }
+        if (!/\s/.test(window[j])) continue;
+        cut = j;
+        if (!isTitlePeriod(clean, i + j - 1)) break;
       }
     }
     if (cut < 0) {
