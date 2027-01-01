@@ -145,6 +145,26 @@ _CHANGE_CASES = [
     ("German", "Nr. 5 gewinnt", "Nummer fünf gewinnt"),
     ("German", "etwa 50%", "etwa fünfzig Prozent"),
     ("German", "etwa 3.5 Kilo", "etwa drei Komma fünf Kilo"),
+    # Neither a clock time nor a date (those stay as written, below).
+    ("German", "etwa 1.60 Meter", "etwa eins Komma sechs null Meter"),
+    ("German", "etwa 24.50 Meter", "etwa vierundzwanzig Komma fünf null Meter"),
+    ("German", "etwa 31.00 Meter", "etwa einunddreißig Komma null null Meter"),
+    ("German", "etwa 31.13 Meter", "etwa einunddreißig Komma eins drei Meter"),
+    ("German", "etwa 32.12 Meter", "etwa zweiunddreißig Komma eins zwei Meter"),
+    ("German", "etwa 13.2026 Gramm", "etwa dreizehn Komma zwei null zwei sechs Gramm"),
+    ("German", "etwa 12.1899 Gramm", "etwa zwölf Komma eins acht neun neun Gramm"),
+    ("German", "etwa 12.2100 Gramm", "etwa zwölf Komma zwei eins null null Gramm"),
+    ("German", "etwa 9.00012 Gramm", "etwa neun Komma null null null eins zwei Gramm"),
+    ("German", "Das ist Version 3.0.", "Das ist Version drei Komma null."),
+    # Small amounts are decimals, although "0.05 Uhr" is a time as well.
+    ("German", "etwa 0.05 mg", "etwa null Komma null fünf mg"),
+    ("Russian", "около 0.25 мг", "около ноль целых двадцать пять сотых мг"),
+    # Polish writes that date "1.05", so this is a number ending a sentence.
+    ("Polish", "Waży 1.5.", "Waży jeden przecinek pięć."),
+    # These do not write times or dates with a period.
+    ("French", "Il coûte 12.50 €.", "Il coûte douze virgule cinq zéro €."),
+    ("Portuguese", "Mede 1.50 m.", "Mede um vírgula cinco zero m."),
+    ("English", "It weighs 15.30 kg", "It weighs fifteen point three zero kg"),
     # The day of a date keeps its digits; the year still speaks. A number
     # that ends a sentence before any other word still speaks.
     ("German", "Am 3. Mai 2024", "Am 3. Mai zweitausendvierundzwanzig"),
@@ -425,6 +445,27 @@ _UNCHANGED_CASES = [
     ("German", "etwa 12.500%"),                  # the percent rule shares it
     ("Spanish", "más de 1.000 personas"),
     ("French", "plus de 1.000 personnes"),
+    # Where a period also writes clock times and dates, those stay as written
+    # (they used to read as "fünfzehn Komma drei null Uhr").
+    ("German", "Der Zug fährt um 15.30 Uhr."),
+    ("German", "Offen von 1.00 bis 23.59 Uhr oder bis 24.00 Uhr"),
+    ("German", "Vom 24.12. bis 31.01. geschlossen"),
+    ("German", "Stand 12.2026, Archiv von 1.1900 bis 12.2099"),
+    ("German", "Am 1.5. ist frei."),             # one-digit month
+    ("Finnish", "Vappu on 1.5. klo 9.05."),
+    ("Norwegian", "Stengt fra 1.5. kl. 15.30."),
+    ("Danish", "Toget går kl. 15.30."),
+    ("Swedish", "Tåget går kl. 15.30."),
+    ("Dutch", "De trein vertrekt om 15.30 uur."),
+    ("Italian", "Il treno parte alle 15.30."),
+    ("Spanish", "El tren sale a las 15.30."),
+    ("Indonesian", "Kereta berangkat pukul 15.30."),
+    ("Czech", "Vlak jede v 15.30."),
+    ("Hungarian", "A vonat 15.30 órakor indul."),
+    ("Polish", "Pociąg odjeżdża 24.12 o 15.30."),
+    ("Romanian", "Trenul pleacă pe 24.12 la ora 15.30."),
+    ("Russian", "Поезд отходит 24.12 в 15.30."),
+    ("Ukrainian", "Потяг відходить 24.12 о 15.30."),
     # "3. Mai" is an ordinal date where a period marks ordinals; its spoken
     # form inflects ("am dritten", "der dritte"), so the day stays as
     # written for the engine. The integer rule used to speak the cardinal

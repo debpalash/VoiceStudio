@@ -11,8 +11,9 @@ Design rules (load-bearing):
   * **Conservative.** A false negative (digits left alone) is fine; a false
     positive (mangled meaning) is not. Anything ambiguous — thousands-grouped
     numbers ("1,000"), ranges ("3-5"), version strings ("v2", "3.5.1"),
-    leading-zero codes ("007"), 7+-digit IDs — is left unchanged. Roman
-    numerals are out of scope entirely ("I" is a pronoun).
+    dotted times and dates ("15.30 Uhr", "24.12."), leading-zero codes
+    ("007"), 7+-digit IDs — is left unchanged. Roman numerals are out of
+    scope entirely ("I" is a pronoun).
   * **Idempotent.** ``normalize_text(normalize_text(x)) == normalize_text(x)``:
     number/abbreviation output contains no digits or matchable tokens and the
     safety filters are fixed-point by construction, so an accidental second
@@ -164,6 +165,29 @@ def _thousands_group(lang: str, fraction: str) -> bool:
     ``lang`` ("10.000" in German), which keeps its digits like "1,000" in
     English does. English keeps "3.500" as a decimal."""
     return lang in _COMMA_DECIMAL_LANGS and len(fraction) == 3
+
+
+# Comma-decimal languages where a clock time ("15.30") or a date ("24.12.") is
+# often written with a period. French and Portuguese write "15h30" and "24/12".
+_DOTTED_TIME_LANGS = _COMMA_DECIMAL_LANGS - {"fr", "pt"}
+# Languages that write a day and month as "1.5.", which tells it from "1.5 kg".
+_DOTTED_MONTH_LANGS = frozenset({"de", "fi", "no"})
+
+
+def _time_or_date(lang: str, m: re.Match) -> bool:
+    """True when ``m`` may be a clock time ("15.30"), a day and month ("24.12")
+    or a month and year ("12.2026") in ``lang``. Those keep their digits; a
+    number below one ("0.50") is still a decimal."""
+    first, second, digits = int(m.group(1)), int(m.group(2)), len(m.group(2))
+    if lang not in _DOTTED_TIME_LANGS or first == 0:
+        return False
+    if digits == 4:
+        return first <= 12 and 1900 <= second <= 2099
+    date = first <= 31 and 1 <= second <= 12
+    if digits == 1:
+        return date and lang in _DOTTED_MONTH_LANGS and m.string.startswith(".", m.end())
+    time = second < 60 and first * 60 + second <= 24 * 60
+    return digits == 2 and (date or time)
 
 
 # "50%" → "fifty <word>" only where the spoken percent word is unambiguous.
@@ -1061,7 +1085,8 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
 
         def _decimal(m: re.Match) -> str:
             whole, fraction = m.group(1), m.group(2)
-            if _thousands_group(lang, fraction) or _in_span(m, grouped_decimals):
+            if (_thousands_group(lang, fraction) or _time_or_date(lang, m)
+                    or _in_span(m, grouped_decimals)):
                 return m.group(0)
             return _spoken_decimal(whole, fraction)
 
