@@ -2498,14 +2498,13 @@ export async function installRuntime(
         repairPackages: [] as string[],
         missingSystemLibraries: [] as string[],
       };
-  // Only for an interpreter that stays: one of the wrong architecture is replaced instead.
-  // A package that does not load may lack a library too: Windows ROCm is not diagnosed
-  // by the inspection, and an outdated library is not a missing one.
-  const { length: unhealthy } = [...inspected.missingSystemLibraries, ...inspected.repairPackages];
-  if (inspected.existingPython && unhealthy && process.platform === 'win32') {
+  // Every interpreter that stays, even if its packages load: the inspection does not
+  // import them all. One of the wrong architecture is replaced instead.
+  if (inspected.existingPython && process.platform === 'win32') {
     const python = runtimePython(project);
     await checkWindowsLibraries(bundle, python, project, env, run, signal, downloads.log);
-    inspected = await inspect();
+    if (inspected.missingSystemLibraries.length || inspected.repairPackages.length)
+      inspected = await inspect();
   }
   const { existingPython, repairPackages, missingSystemLibraries } = inspected;
   if (missingSystemLibraries.length) {
