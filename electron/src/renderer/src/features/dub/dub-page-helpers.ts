@@ -1,25 +1,33 @@
-const sentenceEnd = /[.!?\u3002\uff01\uff1f]/;
+import { isTitlePeriod, sentenceEnd } from '@shared/utils/sentenceEnd';
 
 /** Offset to split a cue at, always on a grapheme boundary; -1 when the cue cannot be split. */
 export function bestSplitPoint(text: string) {
   const middle = Math.floor(text.length / 2);
+  const first = text.length - text.trimStart().length;
+  const last = text.trimEnd().length;
   let best = -1;
   let distance = Number.POSITIVE_INFINITY;
+  let clear = false;
   for (let index = 0; index < text.length; index += 1) {
-    if (!sentenceEnd.test(text[index])) continue;
-    const current = Math.abs(index + 1 - middle);
-    if (current < distance) {
-      best = index + 1;
+    const found = sentenceEnd(text, index);
+    if (!found || found.end >= last || (clear && !found.clear)) continue;
+    const current = Math.abs(found.end - middle);
+    if (current < distance || (found.clear && !clear)) {
+      best = found.end;
       distance = current;
+      clear = found.clear;
     }
   }
-  if (best > 0 && best < text.length) return best;
+  if (best > 0) return best;
+  let afterTitle = -1;
   for (let radius = 0; radius < text.length; radius += 1) {
     for (const index of [middle - radius, middle + radius]) {
-      if (index > 0 && index < text.length && /\s/.test(text[index])) return index;
+      if (index <= first || index >= last || !/\s/.test(text[index])) continue;
+      if (!isTitlePeriod(text, index - 1)) return index;
+      if (afterTitle < 0) afterTitle = index;
     }
   }
-  return graphemeBoundaryNear(text, middle);
+  return afterTitle > 0 ? afterTitle : graphemeBoundaryNear(text, middle);
 }
 
 /** Nearest offset to `target` that sits between grapheme clusters, or -1 when the text has none. */
