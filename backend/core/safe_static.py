@@ -17,12 +17,26 @@ these headers, so in-app playback and downloads keep working.
 """
 from __future__ import annotations
 
+from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 _INLINE_PREFIXES = ("audio/", "video/")
 _INLINE_IMAGES = frozenset({"image/png", "image/jpeg", "image/webp", "image/gif"})
 _CSP = "default-src 'none'; sandbox"
+
+
+def _reject_stream_names(name: str) -> None:
+    """Refuse a path component that carries a Windows NTFS stream suffix.
+
+    ``song.wav::$DATA`` (or ``:Zone.Identifier``, ``:$DATA``) names an alternate
+    stream of ``song.wav`` on Windows: the gate below inspects a name that still
+    ends in the suffix, while the lookup opens and serves the base file's bytes.
+    No served output is meant to be read through a stream, and a POSIX host
+    would find no such file anyway, so the 404 is host-independent.
+    """
+    if ":" in name:
+        raise HTTPException(404)
 
 
 def _inline(content_type: str) -> bool:
@@ -52,6 +66,7 @@ class OutputMediaFiles(SafeMediaFiles):
         from starlette.requests import Request
         from api.dependencies import require_consumer_credential
 
+        _reject_stream_names(path)
         name = Path(path).name.rstrip(" .").lower()
         if name == "track.wav" and len(Path(path).parts) > 1:
             # Private, proposed metadata must never be published from staging.
