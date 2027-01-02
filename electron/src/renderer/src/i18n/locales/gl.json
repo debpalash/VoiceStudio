@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Pegar opcións",
     "replace": "Substituír script",
+    "replaced": "Script substituído",
     "undo": "Desfacer",
     "import": "Importar script",
     "import_failed": "Non se puido ler este ficheiro. Escolla un documento baseado en texto e sen cifrar de menos de 16 MB."

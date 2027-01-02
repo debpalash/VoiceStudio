@@ -254,6 +254,16 @@ def test_lazy_sample_renders_on_first_audio_request(iso, monkeypatch):
     )
     pid = result["id"]
 
+    from api.routers import archetypes as arch
+    from services.model_acceptance import ModelLicenceNotAccepted
+
+    async def _gated(*args, **kwargs):
+        raise ModelLicenceNotAccepted([{"repo_id": "owner/voice"}])
+
+    monkeypatch.setattr(arch, "_render_archetype_wav", _gated)
+    with pytest.raises(ModelLicenceNotAccepted):
+        asyncio.run(prof.get_profile_audio(pid, _media_request()))
+
     # Now the engine becomes available: the next /audio request renders + caches.
     async def _ok(a, out_path):
         import wave
@@ -265,7 +275,6 @@ def test_lazy_sample_renders_on_first_audio_request(iso, monkeypatch):
             wav.setframerate(24_000)
             wav.writeframes(b"\x00\x01" * 64)
 
-    from api.routers import archetypes as arch
     monkeypatch.setattr(arch, "_render_archetype_wav", _ok)
 
     resp = asyncio.run(prof.get_profile_audio(pid, _media_request()))

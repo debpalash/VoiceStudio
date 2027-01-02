@@ -427,6 +427,7 @@
   "scriptEdit": {
     "paste_options": "Opzioni incolla",
     "replace": "Sostituisci testo",
+    "replaced": "Testo sostituito",
     "undo": "Annulla",
     "import": "Importa testo",
     "import_failed": "Impossibile leggere il file. Scegli un documento di testo non crittografato inferiore a 16 MB."

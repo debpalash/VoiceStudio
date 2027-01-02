@@ -883,6 +883,7 @@
   "scriptEdit": {
     "paste_options": "Opțiuni de lipire",
     "replace": "Înlocuiește scriptul",
+    "replaced": "Scriptul a fost înlocuit",
     "undo": "Anulează",
     "import": "Script de import",
     "import_failed": "Nu s-a putut citi acest fișier. Alegeți un document text, necriptat sub 16 MB."

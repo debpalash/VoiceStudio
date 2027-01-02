@@ -1,13 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import { apiJson } from '@/lib/api/client';
+import { queryKeys } from '@/lib/query';
 import { VOICE_LIST_VIRTUAL_ABOVE, VoicePickList, voiceRows } from './voice-pick-list';
 
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
   apiJson: vi.fn(),
+}));
+
+vi.mock('@/components/audio-preview-button', () => ({
+  AudioPreviewButton: ({ src, onLoading }: { src: string; onLoading: (local: boolean) => void }) => (
+    <button type="button" data-src={src} onClick={() => onLoading(false)}>
+      preview
+    </button>
+  ),
 }));
 
 const page = (items: { id: string; name: string }[], total = items.length, offset = 0) => ({
@@ -238,4 +247,29 @@ it('says the gallery failed and retries on request, keeping the user’s voices'
   fireEvent.click(retry);
   await screen.findByRole('option', { name: 'Old Sage' });
   expect(screen.queryByText(i18n.t('voiceSelector.galleryFailed'))).toBeNull();
+});
+
+it('plays the user’s voices and gallery voices without picking them', async () => {
+  vi.mocked(apiJson).mockImplementation(async (path = '') =>
+    path === '/profiles' ? profiles : page([{ id: 'old-sage', name: 'Old Sage' }]),
+  );
+  const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(''));
+  const { onSelect, client } = show();
+  act(() => client.setQueryData(queryKeys.profiles, profiles));
+  await screen.findByRole('option', { name: 'Old Sage' });
+  const buttons = await waitFor(() => {
+    const found = screen.getAllByRole('button', { name: 'preview' });
+    expect(found).toHaveLength(3); // Ava, Ben and Old Sage; the default has no clip.
+    return found;
+  });
+  expect(buttons.map((button) => button.dataset.src)).toEqual([
+    expect.stringMatching(/\/profiles\/p1\/audio$/),
+    expect.stringMatching(/\/profiles\/p2\/audio$/),
+    expect.stringMatching(/\/archetypes\/old-sage\/preview$/),
+  ]);
+  for (const button of buttons) fireEvent.click(button);
+  await waitFor(() => expect(fetched).toHaveBeenCalledTimes(3));
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(vi.mocked(apiJson).mock.calls.every(([path]) => !path.includes('/use'))).toBe(true);
+  fetched.mockRestore();
 });

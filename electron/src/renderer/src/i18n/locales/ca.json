@@ -883,6 +883,7 @@
   "scriptEdit": {
     "paste_options": "Opcions d' enganxat",
     "replace": "Substitueix l' script",
+    "replaced": "S'ha substituït l'script",
     "undo": "Desfés",
     "import": "Importa script",
     "import_failed": "No s' ha pogut llegir aquest fitxer. Escolliu un document basat en text, sense encriptar sota 16 MB."

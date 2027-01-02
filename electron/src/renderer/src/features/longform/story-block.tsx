@@ -26,6 +26,9 @@ import { AutoSizeTextarea, ChipPopover, ChoiceList, IconAction } from './story-c
 import { VoicePickList } from './voice-pick-list';
 import { formatSpeed } from './story-timeline-model';
 import { splitGaps } from './story-edit-tools';
+import { markTags, unsupportedTags } from './story-tags';
+import { UnsupportedTagNotes } from './story-tag-notes';
+import type { EngineBackend } from '@/lib/api/types';
 
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
@@ -77,7 +80,10 @@ export function StoryBlock({
   onMerge,
   onSplit,
   onToggleMark,
+  engine,
 }: {
+  /** The active speech engine, for marking tags it would read aloud. */
+  engine?: EngineBackend | null;
   line: Line;
   index: number;
   count: number;
@@ -86,7 +92,7 @@ export function StoryBlock({
   disabled: boolean;
   canMerge: boolean;
   canPreview: boolean;
-  /** False when the previous line has the same speaker, so the name is shown only on a change. */
+  /** False when the previous line has the same speaker; a change of speaker gets extra space above. */
   showSpeaker?: boolean;
   /** Estimated start time, shown in the gutter like a timeline position. */
   start?: string;
@@ -115,6 +121,8 @@ export function StoryBlock({
   const { t, i18n } = useTranslation();
   const missingVoice = useContext(MissingVoiceLabel);
   const heading = isChapterLine(line.text);
+  const badTags = heading ? [] : unsupportedTags(line.text, engine);
+  const pieces = heading ? [] : markTags(line.text, engine);
   const canSplit = splitGaps(line.text).length > 0;
   const character = draft.cast.find((c) => c.id === line.character);
   const color = castColor(draft.cast, character?.id);
@@ -142,12 +150,9 @@ export function StoryBlock({
       icon={UserIcon}
       tone="muted"
       disabled={disabled}
-      className={cn(
-        'h-7 max-w-full px-1 text-[11px] font-semibold uppercase tracking-wide',
-        !showSpeaker &&
-          'opacity-0 group-focus-within/block:opacity-100 group-hover/block:opacity-100 data-popup-open:opacity-100 [@media(hover:none)]:opacity-100',
-      )}
-      style={color ? { color } : undefined}
+      className="h-7 max-w-full px-1 text-[11px] font-semibold uppercase tracking-wide"
+      // The bar keeps the pure colour; as small text it needs the theme's contrast.
+      style={color ? { color: `color-mix(in oklab, ${color} 45%, var(--foreground))` } : undefined}
       content={(close) => (
         <>
           <PopoverHeading>{t('stories.speaker')}</PopoverHeading>
@@ -353,7 +358,36 @@ export function StoryBlock({
           value={line.text}
           disabled={disabled}
           onChange={(e) => onUpdate({ text: e.target.value })}
+          backdrop={
+            pieces.some((piece) => piece.tag) &&
+            pieces.map((piece, index) =>
+              piece.tag ? (
+                <mark
+                  key={index}
+                  data-tag={piece.tag}
+                  className={cn(
+                    'rounded-sm text-transparent',
+                    piece.tag === 'works'
+                      ? 'bg-success/20'
+                      : 'bg-warning/20 underline decoration-warning decoration-wavy underline-offset-4',
+                  )}
+                >
+                  {piece.text}
+                </mark>
+              ) : (
+                piece.text
+              ),
+            )
+          }
         />
+        {badTags.length > 0 && (
+          <UnsupportedTagNotes
+            text={line.text}
+            tags={badTags}
+            disabled={disabled}
+            onChange={(text) => onUpdate({ text })}
+          />
+        )}
         {!heading && (line.profileId || toneUnderText) && (
           <div data-slot="line-overrides" className="mt-1 flex flex-wrap items-center gap-1">
             {line.profileId && voiceChip}

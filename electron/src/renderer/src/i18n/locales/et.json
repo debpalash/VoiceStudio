@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Kleebimise suvandid",
     "replace": "Asenda skript",
+    "replaced": "Skript asendatud",
     "undo": "Võta tagasi",
     "import": "Impordi skript",
     "import_failed": "Seda faili ei õnnestunud lugeda. Vali tekstipõhine, krüptimata dokument 16 MBalt."

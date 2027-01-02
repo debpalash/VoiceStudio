@@ -15,6 +15,16 @@ Choose **Archetypes**, **Community** or **My Imports** at the top of Gallery. Th
 Archetypes and Community fetch more voices as you scroll. Search runs as you type, including voices beyond the loaded pages. The grid keeps only nearby rows and active previews mounted.
 
 In Archetypes, search by name or open **Filters** for categories, age, gender, pitch, accent, language and whisper. Escape closes the panel and keeps the selected filters. The search field shows the result count. Reset clears search and filters together and returns focus to search.
+
+**Voice → Text to speech** turns a script into speech with a gallery voice. Search
+or filter the voices, listen, choose one, write the script and generate. Choosing
+a voice saves nothing; generating adds it to your saved voices, as **Use** does.
+Favorites are shared with Gallery. The page also lists the voices you used last
+and your latest takes, which you can play, save or load back into the script.
+If you start typing or pick another take while a script loads, your latest edit
+or selection wins. A saved gallery sample works with a cloning engine even when
+that engine cannot design new voices.
+
 Star voices to keep local favorites; Favorites searches all matching catalogue
 pages, including voices beyond the currently loaded cards.
 Preview playback starts only on click and uses the shared Vidstack player.

@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Plak opsies",
     "replace": "Vervang Skrip",
+    "replaced": "Skrip vervang",
     "undo": "Ontdoen",
     "import": "Voer skrip in",
     "import_failed": "Kon nie hierdie lêer lees nie. Kies 'n teksgebaseerde, ongeënkripteerde dokument onder 16 MB."

@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "Inklistringsalternativ",
     "replace": "Ersätt manus",
+    "replaced": "Manuset har ersatts",
     "undo": "Ångra",
     "import": "Importera manus",
     "import_failed": "Filen kunde inte läsas. Välj ett okrypterat textdokument under 16 MB."

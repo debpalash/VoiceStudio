@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Lim inn- valg",
     "replace": "Erstatt skript",
+    "replaced": "Skriptet er erstattet",
     "undo": "Angre",
     "import": "Importskript",
     "import_failed": "Klarte ikke lese denne fila. Velg et tekstbasert, ukryptert dokument under 16 MB."

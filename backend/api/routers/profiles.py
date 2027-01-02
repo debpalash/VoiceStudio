@@ -1221,6 +1221,7 @@ async def _materialize_design_sample(profile_id: str, row) -> Optional[str]:
 
     from pathlib import Path
     from api.routers.archetypes import _render_once, _render_wav_atomic
+    from services.model_acceptance import ModelLicenceNotAccepted
 
     audio_filename = f"{profile_id}.wav"
     # CWE-22: resolve under VOICES_DIR via the shared basename + containment
@@ -1269,8 +1270,8 @@ async def _materialize_design_sample(profile_id: str, row) -> Optional[str]:
 
     try:
         await _render_once(render_key, _materialize)
-    except HTTPException:
-        # A concurrent profile edit is a 409, not an unavailable engine.
+    except (HTTPException, ModelLicenceNotAccepted):
+        # Preserve edit conflicts and the structured licence acceptance response.
         raise
     except Exception as e:
         raise HTTPException(

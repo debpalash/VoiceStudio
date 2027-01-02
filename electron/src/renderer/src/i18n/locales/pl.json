@@ -433,6 +433,7 @@
   "scriptEdit": {
     "paste_options": "Opcje wklejania",
     "replace": "Zastąp tekst",
+    "replaced": "Tekst zastąpiony",
     "undo": "Cofnij",
     "import": "Importuj tekst",
     "import_failed": "Nie można odczytać pliku. Wybierz nieszyfrowany dokument tekstowy mniejszy niż 16 MB."

@@ -265,8 +265,8 @@ everywhere; see [Every engine](#every-engine).
 
 ### Per-line emotion (Audiobook and Stories)
 
-Select the words to direct. In Stories, open the line’s tone and speed
-controls and choose **Emotion**. In Audiobook, choose **Emotion** in the
+Select the words to direct. In Stories, choose **Emotion · Reactions** above the
+script, or open the line’s tone and speed controls, then choose **Emotion**. In Audiobook, choose **Emotion** in the
 script toolbar. Type inside the empty tag. A selection gets a reset tag
 after it. With no selection the direction starts at the cursor. Stories
 offers reaction buttons for the selected engine, including `[breath]` on

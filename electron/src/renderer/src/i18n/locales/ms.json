@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Opsyen Tepek",
     "replace": "Gantikan skrip",
+    "replaced": "Skrip digantikan",
     "undo": "Buat asal",
     "import": "Import Skrip",
     "import_failed": "Tidak dapat membaca fail ini. Pilih dokumen berdasar teks, tidak disulitkan di bawah 16 MB."

@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "Tùy chọn dán",
     "replace": "Thay thế kịch bản",
+    "replaced": "Đã thay thế kịch bản",
     "undo": "Hoàn tác",
     "import": "Nhập kịch bản",
     "import_failed": "Không thể đọc tệp. Chọn tài liệu văn bản không mã hóa, nhỏ hơn 16 MB."

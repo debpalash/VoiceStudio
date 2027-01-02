@@ -117,7 +117,7 @@ it('keeps default voice and speed in the toolbar and shows only overrides under 
   expect(toolbar(second).contains(secondTone)).toBe(false);
 });
 
-it('names the speaker only when it changes and tints its bar with the cast colour', () => {
+it('names the speaker on every line and tints its bar with the cast colour', () => {
   const lines: Draft['lines'] = [
     { id: 'a', text: 'One.', profileId: null, character: 'mara' },
     { id: 'b', text: 'Two.', profileId: null, character: 'mara' },
@@ -144,8 +144,9 @@ it('names the speaker only when it changes and tints its bar with the cast colou
   );
   const speaker = (block: HTMLElement) =>
     within(block).getByRole('button', { name: /^Speaker|Mara|Ben/ });
-  expect(speaker(blocks[0]).className).not.toContain('opacity-0');
-  expect(speaker(blocks[1]).className).toContain('opacity-0');
+  // Every line names its speaker, also when it repeats the one above.
+  for (const block of blocks.slice(0, 4))
+    expect(speaker(block).className).not.toContain('opacity-0');
   const bar = (block: HTMLElement) =>
     block.querySelector<HTMLElement>('[data-slot="speaker-bar"]')?.style.backgroundColor;
   expect(bar(blocks[0])).toBe(bar(blocks[1]));

@@ -7,6 +7,7 @@ import { NotFoundPage } from '@/components/not-found-page';
 const HomePage = lazyRouteComponent(() => import('@/features/home/home-page'), 'HomePage');
 
 const ClonePage = lazyRouteComponent(() => import('@/features/clone/clone-page'), 'ClonePage');
+const SpeechPage = lazyRouteComponent(() => import('@/features/speech/speech-page'), 'SpeechPage');
 const DesignPage = lazyRouteComponent(() => import('@/features/design/design-page'), 'DesignPage');
 const DubPage = lazyRouteComponent(() => import('@/features/dub/dub-page'), 'DubPage');
 const BatchPage = lazyRouteComponent(() => import('@/features/batch/batch-page'), 'BatchPage');
@@ -74,6 +75,7 @@ const SavedVoicesPage = lazyRouteComponent(
 export const PAGES = [
   HomePage,
   ClonePage,
+  SpeechPage,
   DubPage,
   StoriesPage,
   AudiobookPage,
@@ -137,6 +139,12 @@ export const cloneRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/clone',
   component: ClonePage,
+});
+
+export const speechRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/speech',
+  component: SpeechPage,
 });
 
 export const settingsRoute = createRoute({
@@ -389,6 +397,7 @@ export const routeTree = rootRoute.addChildren([
   projectsRoute,
   indexRoute,
   cloneRoute,
+  speechRoute,
   savedVoicesRoute,
   pronunciationRoute,
   mediaRoute,

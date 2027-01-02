@@ -27,6 +27,8 @@ import {
 import { noteSelectedStoryLine, trackOf, useStoryTimeline } from './story-timeline-data';
 import { splitStoryLine, toggleMark } from './story-edit-tools';
 import { StoryInspector } from './story-inspector';
+import { StoryTagsMenu } from './story-tag-notes';
+import { useEngines } from '@/hooks/use-engines';
 import { usePlaybackValue } from '@/lib/audio/playback-clock';
 import { MemoStoryBlock } from './story-block';
 import { Button } from '@/components/ui/button';
@@ -228,6 +230,9 @@ export function StoryEditor({
   const pronouns = pronounCast(draft.cast);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = draft.lines.find((line) => line.id === selectedId) ?? null;
+  const { activeTts } = useEngines();
+  // Tags from the menu above the script go into the current line, or the last one.
+  const tagLine = selected ?? draft.lines.at(-1);
   const timeline = useStoryTimeline(draft);
   const changedLines = useMemo(
     () =>
@@ -430,6 +435,17 @@ export function StoryEditor({
           className="@min-[40rem]/editor:grid @min-[40rem]/editor:grid-cols-[minmax(0,1fr)_15rem] @min-[40rem]/editor:items-start @min-[60rem]/editor:grid-cols-[minmax(0,1fr)_18rem]"
         >
           <div className="@container/script min-w-0 space-y-4 @min-[40rem]/editor:pe-3">
+            {tagLine && (
+              <StoryTagsMenu
+                engine={activeTts}
+                target={t('stories.lineOf', {
+                  index: draft.lines.indexOf(tagLine) + 1,
+                  count: draft.lines.length,
+                })}
+                disabled={disabled || isChapterLine(tagLine.text)}
+                insert={(tag) => insertIntoLine(tagLine, tag)}
+              />
+            )}
             <div
               data-slot="story-script"
               className="space-y-1"
@@ -466,6 +482,7 @@ export function StoryEditor({
                   index={index}
                   count={draft.lines.length}
                   canMerge={canMergeStoryLines(line, draft.lines[index + 1]) && !previewing}
+                  engine={activeTts}
                   showSpeaker={speakerChanges[index]}
                   start={formatLineTime(timeline.starts[index])}
                   active={activeId === line.id}
@@ -543,7 +560,7 @@ export function StoryEditor({
           <aside
             aria-label={t('stories.inspector')}
             data-slot="story-inspector"
-            className="studio-scrollbar sticky top-0 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl border border-border/50 bg-card/50 p-3 @min-[40rem]/editor:block"
+            className="studio-scrollbar sticky top-0 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl border border-foreground/15! bg-card/50 p-3 @min-[40rem]/editor:block"
           >
             <StoryInspector
               draft={draft}

@@ -112,7 +112,7 @@ export function VoicePickerButton({
           aria-hidden="true"
         />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-2">
+      <PopoverContent align="end" className="w-72 border border-foreground/15! p-2">
         <VoicePickList
           label={label}
           defaultLabel={required ? undefined : fallback}

@@ -9,6 +9,10 @@ interface PreviewProps {
   src: string;
   source: string;
   fallbackSrc?: string;
+  /** A clip starts loading: the first click, a retry, or the switch to `fallbackSrc`. */
+  onLoading?: (usingFallback: boolean) => void;
+  /** The user cancelled a clip that was still loading. */
+  onCancel?: () => void;
   activity?: AppActivityKind;
   /** Called once playback of a successfully loaded clip stops (pause or end). */
   onReady?: () => void;
@@ -35,6 +39,8 @@ function PreviewButton({
   src,
   source,
   fallbackSrc,
+  onLoading,
+  onCancel,
   activity,
   onReady,
   onInteract,
@@ -68,6 +74,7 @@ function PreviewButton({
     if (activity && !finishActivity.current) finishActivity.current = beginAppActivity(activity);
     setAttempt((n) => n + 1);
     setStatus('loading');
+    onLoading?.(fallback);
   };
   const click = () => {
     onInteract?.();
@@ -77,6 +84,7 @@ function PreviewButton({
       // cache, so the next click picks the finished clip up.
       settle();
       setStatus('idle');
+      onCancel?.();
     } else if (status === 'playing') void player.current?.pause().catch(() => {});
     else void player.current?.play().catch(() => setStatus('error'));
   };
@@ -121,6 +129,7 @@ function PreviewButton({
             onError={() => {
               if (!fallback && fallbackSrc && fallbackSrc !== src) {
                 setFallback(true);
+                onLoading?.(true);
                 return;
               }
               settle();

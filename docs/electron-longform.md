@@ -26,6 +26,18 @@ Stories and Audiobook are available from the sidebar and command search. Each ke
 
 Plain-text audiobook imports recognize chapter-title lines with LF, CRLF or CR line endings. Manuscripts with existing Markdown H1 headings retain their explicit structure and original text.
 
+In Stories, Audiobook and Batch, voice lists show each voice's figure and a play
+button beside your saved voices and the Voice Gallery's. Listening never picks a
+voice; click its name for that. Every Stories line names its speaker.
+
+In Stories, **Emotion · Reactions** above the script lists the tags the active
+engine performs and adds the chosen one to the current line. Tags that work are
+marked green. Tags the engine would read aloud get a wavy underline and a note
+with the nearest working tags, where there are any, and a button to remove them.
+
+The **Import** button's tooltip lists the file types it accepts: TXT, MD, EPUB
+and PDF, plus SRT and VTT in Stories.
+
 In Stories, a line's **Merge with next** action joins it to the following line
 when both have the same speaker, voice override and speed setting. Different
 explicit choices stay separate, even when they currently resolve to the same

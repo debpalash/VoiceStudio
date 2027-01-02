@@ -876,6 +876,7 @@
   "scriptEdit": {
     "paste_options": "Beillesztési beállítások",
     "replace": "Szkript cseréje",
+    "replaced": "Szkript lecserélve",
     "undo": "Visszavonás",
     "import": "Szöveg importálása",
     "import_failed": "Nem sikerült beolvasni a fájlt. Válassz egy szöveges, titkosítatlan dokumentumot a 16 MBalatt."

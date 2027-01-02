@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "貼り付けオプション",
     "replace": "原稿を置き換え",
+    "replaced": "原稿を置き換えました",
     "undo": "元に戻す",
     "import": "原稿を読み込む",
     "import_failed": "ファイルを読み込めません。16 MB未満の暗号化されていないテキスト文書を選んでください。"

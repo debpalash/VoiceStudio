@@ -4,6 +4,9 @@
 .workspace-nav-icon[data-tone='clone'] {
   --workspace-icon-accent: var(--color-violet-500);
 }
+.workspace-nav-icon[data-tone='speech'] {
+  --workspace-icon-accent: var(--color-sky-500);
+}
 .workspace-nav-icon[data-tone='design'] {
   --workspace-icon-accent: var(--color-pink-500);
 }

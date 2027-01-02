@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "붙여넣기 옵션",
     "replace": "스크립트 바꾸기",
+    "replaced": "스크립트를 바꿨습니다",
     "undo": "실행 취소",
     "import": "스크립트 가져오기",
     "import_failed": "파일을 읽을 수 없습니다. 16 MB 미만의 암호화되지 않은 텍스트 문서를 선택하세요."

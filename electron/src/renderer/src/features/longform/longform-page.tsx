@@ -187,6 +187,8 @@ export function LongformPage({ mode }: { mode: Mode }) {
       />
     </div>
   );
+  const importFormats =
+    mode === 'stories' ? '.txt,.md,.srt,.vtt,.epub,.pdf' : '.txt,.md,.epub,.pdf';
   const importFile = async (file: File) => {
     const importEpoch = storiesImportEpoch.current;
     setImporting(true);
@@ -391,9 +393,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                     <input
                       aria-label={t('audiobook.import')}
                       type="file"
-                      accept={
-                        mode === 'stories' ? '.txt,.md,.srt,.vtt,.epub,.pdf' : '.txt,.md,.epub,.pdf'
-                      }
+                      accept={importFormats}
                       disabled={locked}
                       className="sr-only"
                       onChange={(e) => {
@@ -404,7 +404,8 @@ export function LongformPage({ mode }: { mode: Mode }) {
                     />
                   </TooltipTrigger>
                   <TooltipContent surface="theme" side="top">
-                    {t('audiobook.import')}
+                    {t('audiobook.import')} ·{' '}
+                    {importFormats.replaceAll('.', '').replaceAll(',', ', ').toUpperCase()}
                   </TooltipContent>
                 </Tooltip>
                 {mode === 'stories' && (

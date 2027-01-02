@@ -18,6 +18,7 @@ import {
   FilmIcon,
   WandSparklesIcon,
   MicIcon,
+  SpeechIcon,
   UsersRoundIcon,
   ChevronRightIcon,
   BlocksIcon,
@@ -34,6 +35,7 @@ type Destination = readonly [
   to:
     | '/'
     | '/clone'
+    | '/speech'
     | '/stories'
     | '/audiobook'
     | '/projects'
@@ -59,6 +61,7 @@ const openSaved = () => setWorkspace({ libraryOpen: true, libraryTab: 'voices' }
 
 const voiceDestinations: Destination[] = [
   ['/clone', 'nav.clone_short', FingerprintIcon, openSaved],
+  ['/speech', 'sidebarTools.tts', SpeechIcon],
   ['/design', 'designWorkspace.title', WandSparklesIcon],
   ['/personas', 'nav.saved', UsersRoundIcon, openSaved],
   ['/gallery', 'nav.gallery', LibraryIcon],
@@ -101,6 +104,7 @@ const iconClass =
 const iconMotion: Record<Destination[0], string> = {
   '/': 'lift',
   '/clone': 'pulse',
+  '/speech': 'wave',
   '/design': 'tilt',
   '/personas': 'nudge',
   '/gallery': 'lift',
@@ -385,7 +389,9 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
       aria-label={t('nav.workspaces')}
       className={cn(
         'scroll-reveal min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain scroll-py-2 py-2 motion-safe:scroll-smooth',
-        compact ? 'flex flex-col items-center gap-1 px-1 [&>*]:shrink-0' : 'shrink-0 space-y-0.5 px-3',
+        compact
+          ? 'flex flex-col items-center gap-1 px-1 [&>*]:shrink-0'
+          : 'shrink-0 space-y-0.5 px-3',
       )}
     >
       {compact && <NavigationLink compact destination={['/', 'nav.home', HouseIcon]} />}

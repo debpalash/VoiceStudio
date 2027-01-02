@@ -421,6 +421,7 @@
   "scriptEdit": {
     "paste_options": "Plakopties",
     "replace": "Script vervangen",
+    "replaced": "Script is vervangen",
     "undo": "Ongedaan maken",
     "import": "Script importeren",
     "import_failed": "Kan dit bestand niet lezen. Kies een onversleuteld tekstdocument kleiner dan 16 MB."
