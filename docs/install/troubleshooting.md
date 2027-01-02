@@ -148,7 +148,7 @@ The runtime is inside OneDrive, Dropbox, iCloud Drive, Google Drive or Nextcloud
 
 A system library the engine needs is missing or too old. The setup screen names it; see the [Linux guide](linux.md).
 
-On Windows the usual one is the Microsoft Visual C++ Redistributable. `OSError: [WinError 1114] A dynamic link library (DLL) initialization routine failed ... torch\lib\c10.dll` while importing `faster_whisper`, `ctranslate2` or `torch` means the installed copy is too old or damaged (VoiceStudio reports its `msvcp140.dll` version when it can read it). Reinstalling the Python packages cannot fix it. Install the latest [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe), restart Windows, then press Retry.
+On Windows the usual one is the Microsoft Visual C++ Redistributable. Setup first supplies the copies that come with VoiceStudio to its own private Python, so a new Windows computer needs no extra install; this message means they did not help, or that you run from source. `OSError: [WinError 1114] A dynamic link library (DLL) initialization routine failed ... torch\lib\c10.dll` while importing `faster_whisper`, `ctranslate2` or `torch` means the installed copy is too old or damaged (VoiceStudio reports its `msvcp140.dll` version when it can read it). Reinstalling the Python packages cannot fix it. Install the latest [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe), restart Windows, then press Retry.
 
 `Querying Python at ... python.exe failed with exit status exit code: 0xc0000135` means Windows could not load a DLL the downloaded Python needs. Install the same redistributable first. If it is already installed, choose a runtime folder outside `AppData` (for example `C:\VoiceStudio`) and retry.
 
@@ -2011,7 +2011,8 @@ Visual C++ runtime is older than 14.40, setup now says so: **This Windows
 system's Microsoft Visual C++ Redistributable (x64) is too old**, with the
 `MSVCP140.dll` path and version it found. Newer wheels such as sentencepiece
 0.2.2 are built with Visual Studio 2022 17.10 or later and crash with
-`3221225477` against an older `MSVCP140.dll`. Install the latest
+`3221225477` against an older `MSVCP140.dll`. Setup first puts the newer copy that
+comes with VoiceStudio beside its private Python. If the message remains, install the latest
 [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)
 and press Retry; reinstalling the Python packages cannot update a system library.
 
