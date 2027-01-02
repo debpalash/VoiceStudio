@@ -47,6 +47,7 @@ import {
   OUTDATED_SYSTEM_LIBRARY_CODE,
   RUNTIME_FILES_LOCKED_CODE,
   msvcp140Outdated,
+  supplyBundledLibraries,
   parseNativeDiagnosis,
   NATIVE_DIAGNOSTIC_PREFIX,
   ROCM_TORCH_INDEX,
@@ -101,6 +102,7 @@ vi.mock('node:fs/promises', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:fs/promises')>()),
   statfs: vi.fn(async () => ({ bavail: 100 * 1024 ** 3, bsize: 1 })),
   realpath: vi.fn((await importOriginal<typeof import('node:fs/promises')>()).realpath),
+  writeFile: vi.fn((await importOriginal<typeof import('node:fs/promises')>()).writeFile),
 }));
 const roots: string[] = [];
 async function fixture() {
@@ -1944,6 +1946,143 @@ describe('packaged runtime setup', () => {
     await expect(installRuntime(bundle, project, 'uv', run, controller.signal)).rejects.toThrow();
     expect(run).toHaveBeenCalledTimes(1);
     expect(await runtimeReady(bundle, project)).toBe(false);
+  });
+  it('checks every Visual C++ library the locked wheels import', () => {
+    // From the import tables of the wheels in uv.lock: msvcp140_1 is onnxruntime's.
+    for (const dll of ['msvcp140', 'msvcp140_1', 'vcruntime140', 'vcruntime140_1', 'vcomp140'])
+      expect(RUNTIME_NATIVE_DIAGNOSTIC_PROBE).toContain(`"${dll}.dll"`);
+  });
+  it('reports missing Windows libraries before the first large download (#5150)', async () => {
+    forcePlatform('win32');
+    const { bundle, project } = await fixture(); // has no bundled libraries
+    const run = vi.fn(async (_command: string, args: string[]) => {
+      if (args[0] === 'python' && args[1] === 'find') return '/managed/python';
+      if (args.includes(RUNTIME_NATIVE_DIAGNOSTIC_PROBE))
+        return (
+          NATIVE_DIAGNOSTIC_PREFIX +
+          JSON.stringify({ missing_system_libraries: ['msvcp140.dll', 'vcomp140.dll'] })
+        );
+    });
+    await expect(
+      installRuntime(bundle, project, 'uv', run, new AbortController().signal, undefined, 'global'),
+    ).rejects.toMatchObject({
+      code: MISSING_SYSTEM_LIBRARY_CODE,
+      missingSystemLibraries: ['msvcp140.dll', 'vcomp140.dll'],
+    });
+    expect(run.mock.calls.some(([, args]) => args.includes('sync'))).toBe(false);
+  });
+  it.each(['missing', 'onnxruntime', 'outdated', 'late', 'existing', 'tampered', 'external'])(
+    'supplies the Windows libraries that come with the app (%s, #5150)',
+    async (scenario) => {
+      forcePlatform('win32');
+      const { bundle, project } = await fixture();
+      const managed = join(dirname(project), '.python');
+      await mkdir(managed);
+      // A Python that setup did not install is never changed.
+      const home = join(
+        scenario === 'external' ? dirname(project) : managed,
+        'cpython-3.11.16-windows-x86_64-none',
+      );
+      const python = join(home, 'python.exe');
+      await mkdir(home, { recursive: true });
+      await writeFile(python, '');
+      await mkdir(join(bundle, 'bin'));
+      const dll =
+        { outdated: 'msvcp140.dll', onnxruntime: 'msvcp140_1.dll' }[scenario] ?? 'vcomp140.dll';
+      await writeFile(join(bundle, 'bin', dll), scenario === 'tampered' ? 'altered' : 'runtime');
+      await writeFile(
+        join(bundle, 'bin', 'checksums.sha256'),
+        createHash('sha256').update('runtime').digest('hex') + '  ' + dll + '\n',
+      );
+      if (scenario === 'existing') await interpreter(project);
+      let synced = false;
+      const run = vi.fn(async (_command: string, args: string[]) => {
+        if (args[0] === 'python' && args[1] === 'find') return python;
+        const lacking = !existsSync(join(home, dll));
+        if (args.includes(RUNTIME_NATIVE_DIAGNOSTIC_PROBE)) {
+          const old = scenario === 'outdated' && lacking;
+          const seen = scenario !== 'late' || synced; // uv then used another private Python
+          return (
+            NATIVE_DIAGNOSTIC_PREFIX +
+            JSON.stringify({
+              missing_system_libraries: lacking && !old && seen ? [dll] : [],
+              msvcp140: old
+                ? { path: 'C:/Windows/System32/msvcp140.dll', version: '14.29.0.0' }
+                : null,
+              base_executable: python,
+            })
+          );
+        }
+        if (args[0] === 'sync') {
+          synced = true;
+          await interpreter(project);
+        }
+        if (args[1] === RUNTIME_IMPORT_PROBE && lacking) throw new Error('DLL load failed');
+      });
+      const signal = new AbortController().signal;
+      const setup = installRuntime(bundle, project, 'uv', run, signal, undefined, 'global');
+      if (scenario === 'tampered' || scenario === 'external') {
+        await expect(setup).rejects.toMatchObject({ code: MISSING_SYSTEM_LIBRARY_CODE });
+        expect(existsSync(join(home, dll))).toBe(false);
+        expect(synced).toBe(false);
+        return;
+      }
+      await setup;
+      expect(await readFile(join(home, dll), 'utf8')).toBe('runtime');
+      expect(await runtimeReady(bundle, project)).toBe(true);
+    },
+  );
+  it('leaves no damaged library behind when copying one is interrupted (#5150)', async () => {
+    const { bundle, project } = await fixture();
+    const managed = join(dirname(project), '.python');
+    const home = join(managed, 'cpython-3.11.16-windows-x86_64-none');
+    await mkdir(home, { recursive: true });
+    await writeFile(join(home, 'python.exe'), '');
+    await mkdir(join(bundle, 'bin'));
+    await writeFile(join(bundle, 'bin', 'vcomp140.dll'), 'runtime');
+    await writeFile(
+      join(bundle, 'bin', 'checksums.sha256'),
+      createHash('sha256').update('runtime').digest('hex') + '  vcomp140.dll\n',
+    );
+    const diagnosis = {
+      missingSystemLibraries: ['vcomp140.dll'],
+      extensionPresent: true,
+      baseExecutable: join(home, 'python.exe'),
+    };
+    vi.mocked(writeFile).mockImplementationOnce(async (file) => {
+      await writeFile(file, 'run');
+      throw new Error('ENOSPC: no space left on device');
+    });
+    expect(await supplyBundledLibraries(bundle, managed, diagnosis)).toBe(false);
+    expect(await readdir(home)).toEqual(['python.exe']);
+    // Retry then supplies the whole file.
+    expect(await supplyBundledLibraries(bundle, managed, diagnosis)).toBe(true);
+    expect(await readFile(join(home, 'vcomp140.dll'), 'utf8')).toBe('runtime');
+    // A file that is already there is kept.
+    await writeFile(join(home, 'vcomp140.dll'), 'own');
+    expect(await supplyBundledLibraries(bundle, managed, diagnosis)).toBe(false);
+    expect(await readFile(join(home, 'vcomp140.dll'), 'utf8')).toBe('own');
+  });
+  it('replaces an ARM64 interpreter instead of asking for its libraries (#5150)', async () => {
+    forcePlatform('win32');
+    vi.spyOn(process, 'arch', 'get').mockReturnValue('arm64');
+    const { bundle, project } = await fixture();
+    await interpreter(project);
+    let synced = false;
+    const run = vi.fn(async (command: string, args: string[]) => {
+      if (args[0] === 'sync') synced = true;
+      if (command !== runtimePython(project) || synced) return;
+      if (args[1]?.includes('platform.machine()')) throw new Error('AssertionError');
+      if (args.includes(RUNTIME_NATIVE_DIAGNOSTIC_PROBE))
+        return (
+          NATIVE_DIAGNOSTIC_PREFIX + JSON.stringify({ missing_system_libraries: ['vcomp140.dll'] })
+        );
+    });
+    const signal = new AbortController().signal;
+    await installRuntime(bundle, project, 'uv', run, signal, undefined, 'global');
+    expect(run.mock.calls.find(([, args]) => args[0] === 'sync')?.[1]).toContain(
+      '--managed-python',
+    );
   });
   it('stops before any wheel downloads when the interpreter is refused', async () => {
     const { bundle, project } = await fixture();

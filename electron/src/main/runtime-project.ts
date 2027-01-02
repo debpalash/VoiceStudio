@@ -395,7 +395,7 @@ export const WIN_ARM64_PYTHON_REQUEST = 'cpython-3.11-windows-x86_64';
 export const RUNTIME_REPAIR_PACKAGES = ['torch', 'torchaudio', 'torchvision'] as const;
 export const RUNTIME_NATIVE_IMPORT_PROBE = 'import torch, torchaudio, torchvision';
 /**
- * The Visual C++ runtime the Windows PyTorch wheels link against.
+ * The Visual C++ runtime the locked Windows wheels link against.
  *
  * `torchaudio/lib/libtorchaudio.pyd` imports `VCOMP140.DLL` (the MSVC OpenMP
  * runtime) and nothing else in the torch stack does: `torch_cpu.dll`,
@@ -408,9 +408,14 @@ export const RUNTIME_NATIVE_IMPORT_PROBE = 'import torch, torchaudio, torchvisio
  *
  * Reinstalling the wheels cannot supply a system library, so this class has
  * to be recognised instead of downloading gigabytes that cannot fix it.
+ *
+ * `onnxruntime` is the one locked wheel that also imports `MSVCP140_1.dll`. A
+ * clean Windows 11 does not have it, and Windows then says only "The specified
+ * module could not be found" (#5150).
  */
 export const WINDOWS_TORCH_SYSTEM_LIBRARIES = [
   'msvcp140.dll',
+  'msvcp140_1.dll',
   'vcruntime140.dll',
   'vcruntime140_1.dll',
   'vcomp140.dll',
@@ -1043,6 +1048,8 @@ export interface NativeRuntimeDiagnosis {
   extensionPresent: boolean;
   /** The `MSVCP140.dll` the interpreter loads, when Windows could report it. */
   msvcp140?: { path: string; version: string } | null;
+  /** The interpreter the environment is based on. Windows looks for its libraries beside it. */
+  baseExecutable?: string | null;
 }
 
 const EMPTY_DIAGNOSIS: NativeRuntimeDiagnosis = {
@@ -1094,7 +1101,7 @@ export const RUNTIME_NATIVE_DIAGNOSTIC_PROBE = [
   '        msvcp = None',
   'else:',
   '    present = True',
-  `print(${JSON.stringify(NATIVE_DIAGNOSTIC_PREFIX)} + json.dumps({"missing_system_libraries": missing, "extension_present": present, "msvcp140": msvcp}))`,
+  `print(${JSON.stringify(NATIVE_DIAGNOSTIC_PREFIX)} + json.dumps({"missing_system_libraries": missing, "extension_present": present, "msvcp140": msvcp, "base_executable": sys._base_executable}))`,
 ].join('\n');
 
 /** Read the diagnostic marker out of the probe's output. */
@@ -1109,6 +1116,7 @@ export function parseNativeDiagnosis(output: string | void): NativeRuntimeDiagno
       missing_system_libraries?: unknown;
       extension_present?: unknown;
       msvcp140?: { path?: unknown; version?: unknown } | null;
+      base_executable?: unknown;
     };
     const msvcp = parsed.msvcp140;
     return {
@@ -1122,6 +1130,7 @@ export function parseNativeDiagnosis(output: string | void): NativeRuntimeDiagno
         msvcp && typeof msvcp.path === 'string' && typeof msvcp.version === 'string'
           ? { path: msvcp.path, version: msvcp.version }
           : null,
+      baseExecutable: typeof parsed.base_executable === 'string' ? parsed.base_executable : null,
     };
   } catch {
     return null;
@@ -1147,12 +1156,92 @@ export async function diagnoseNativeRuntime(
   return parseNativeDiagnosis(output) ?? EMPTY_DIAGNOSIS;
 }
 
+/**
+ * Copy the Visual C++ libraries this host lacks beside setup's private Python.
+ *
+ * The Windows installer already ships the x64 redistributable next to the GGUF
+ * worker (#2780). Python loads libraries from the folder of its base
+ * executable, not from PATH. Only a file that matches the shipped checksums is
+ * copied, and never into a Python that setup did not install.
+ */
+export async function supplyBundledLibraries(
+  bundle: string,
+  managedRoot: string,
+  diagnosis: NativeRuntimeDiagnosis,
+): Promise<boolean> {
+  if (!diagnosis.baseExecutable) return false;
+  const home = dirname(await realpath(diagnosis.baseExecutable));
+  if (dirname(home) !== (await realpath(managedRoot))) return false;
+  const bin = join(bundle, 'bin');
+  const manifest = (await readFile(join(bin, 'checksums.sha256'), 'utf8')).split(/\r?\n/);
+  let supplied = false;
+  for (const name of WINDOWS_TORCH_SYSTEM_LIBRARIES) {
+    const outdated = name === 'msvcp140.dll' && msvcp140Outdated(diagnosis.msvcp140?.version);
+    if (!outdated && !diagnosis.missingSystemLibraries.includes(name)) continue;
+    const bytes = await readFile(join(bin, name)).catch(() => null);
+    if (!bytes) continue;
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    if (!manifest.includes(`${hash}  ${name}`)) continue;
+    // Never replace the interpreter's own files. One that exists must not stop the
+    // others. An interrupted copy must not look finished, or Retry would keep it.
+    const target = join(home, name);
+    if (await lstat(target).catch(() => null)) continue;
+    const partial = `${target}.${randomUUID()}.tmp`;
+    const written = await writeFile(partial, bytes)
+      .then(() => renameWithRetry(partial, target))
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!written) await rm(partial, { force: true }).catch(() => undefined);
+    supplied ||= written;
+  }
+  return supplied;
+}
+
+/** Supply missing Windows libraries before gigabytes are downloaded, or say which ones to install. */
+async function checkWindowsLibraries(
+  bundle: string,
+  python: string,
+  project: string,
+  env: NodeJS.ProcessEnv,
+  run: RuntimeRunner,
+  signal: AbortSignal,
+  log?: (line: string) => void,
+): Promise<void> {
+  if (process.platform !== 'win32') return;
+  const probe = async () => {
+    const output = await run(python, ['-c', RUNTIME_NATIVE_DIAGNOSTIC_PROBE], project, env, {
+      quiet: true,
+      timeoutMs: CANARY_TIMEOUT_MS,
+    }).catch(() => undefined);
+    signal.throwIfAborted();
+    return parseNativeDiagnosis(output);
+  };
+  const diagnosis = await probe();
+  if (
+    !diagnosis ||
+    (!diagnosis.missingSystemLibraries.length && !msvcp140Outdated(diagnosis.msvcp140?.version))
+  )
+    return;
+  // Source checkouts have no bundled libraries. Check again after even a partial
+  // copy, so the message names only what is still missing.
+  const supplied = await supplyBundledLibraries(
+    bundle,
+    env.UV_PYTHON_INSTALL_DIR!,
+    diagnosis,
+  ).catch(() => false);
+  if (supplied) log?.('Supplied the Windows libraries that come with VoiceStudio.');
+  const { missingSystemLibraries } = (supplied && (await probe())) || diagnosis;
+  if (missingSystemLibraries.length) throw missingSystemLibraryError(missingSystemLibraries);
+}
+
 /** The error a missing system library produces: nothing to reinstall, a fix to apply. */
 export function missingSystemLibraryError(libraries: readonly string[]): Error {
   return Object.assign(
     new Error(
-      `This Windows system is missing ${libraries.join(', ')}, which the PyTorch audio extension links ` +
-        'against. Install the Microsoft Visual C++ 2015-2022 Redistributable (x64) and restart ' +
+      `This Windows system is missing ${libraries.join(', ')}, which the voice engine needs. ` +
+        'Install the Microsoft Visual C++ 2015-2022 Redistributable (x64) and restart ' +
         'VoiceStudio; reinstalling the Python packages cannot supply a system library.',
     ),
     { code: MISSING_SYSTEM_LIBRARY_CODE, missingSystemLibraries: [...libraries] },
@@ -2101,11 +2190,13 @@ export async function recoverMinorVersionLink(
 
 /**
  * Runs the pinned interpreter once before gigabytes of wheels arrive, so a machine
- * that refuses it finds out now. Only a refusal stops setup and it removes nothing;
- * any other problem here is left for the sync to report. It cannot prove wheel
+ * that refuses it finds out now. Only a refusal, or a Windows library that is missing
+ * and not shipped with the app, stops setup, and it removes nothing; any other problem
+ * here is left for the sync to report. It cannot prove wheel
  * binaries will load: the verifying phase still covers those.
  */
 async function interpreterCanary(
+  bundle: string,
   uv: string,
   project: string,
   env: NodeJS.ProcessEnv,
@@ -2245,6 +2336,7 @@ async function interpreterCanary(
     if (refusal) throw refusal;
     downloads.log?.('The interpreter check did not pass; continuing with setup.');
   }
+  await checkWindowsLibraries(bundle, python, project, env, run, signal, downloads.log);
   return direct;
 }
 
@@ -2285,9 +2377,7 @@ export async function installRuntime(
   }
   if (tooSmall) {
     throw Object.assign(
-      new Error(
-        `Runtime setup needs at least ${requiredBytes / 1024 ** 3} GB of free disk space.`,
-      ),
+      new Error(`Runtime setup needs at least ${requiredBytes / 1024 ** 3} GB of free disk space.`),
       { code: 'ENOSPC', requiredGib: requiredBytes / 1024 ** 3 },
     );
   }
@@ -2388,24 +2478,35 @@ export async function installRuntime(
     (info) => info.isFile(),
     () => false,
   );
-  const { existingPython, repairPackages, missingSystemLibraries } = interpreterExists
-    ? await inspectRuntimeInterpreter(
-        runtimePython(project),
-        project,
-        run,
-        signal,
-        windowsRocm,
-        managedPythonRequest() === WIN_ARM64_PYTHON_REQUEST,
-        RUNTIME_IMPORT_PROBE,
-        RUNTIME_NATIVE_IMPORT_PROBE,
-        RUNTIME_REPAIR_PACKAGES,
-        () => diagnoseNativeRuntime(project, run),
-      )
+  const inspect = () =>
+    inspectRuntimeInterpreter(
+      runtimePython(project),
+      project,
+      run,
+      signal,
+      windowsRocm,
+      managedPythonRequest() === WIN_ARM64_PYTHON_REQUEST,
+      RUNTIME_IMPORT_PROBE,
+      RUNTIME_NATIVE_IMPORT_PROBE,
+      RUNTIME_REPAIR_PACKAGES,
+      () => diagnoseNativeRuntime(project, run),
+    );
+  let inspected = interpreterExists
+    ? await inspect()
     : {
         existingPython: false,
         repairPackages: [] as string[],
         missingSystemLibraries: [] as string[],
       };
+  // Every interpreter that stays, even if its packages load: the inspection does not
+  // import them all. One of the wrong architecture is replaced instead.
+  if (inspected.existingPython && process.platform === 'win32') {
+    const python = runtimePython(project);
+    await checkWindowsLibraries(bundle, python, project, env, run, signal, downloads.log);
+    if (inspected.missingSystemLibraries.length || inspected.repairPackages.length)
+      inspected = await inspect();
+  }
+  const { existingPython, repairPackages, missingSystemLibraries } = inspected;
   if (missingSystemLibraries.length) {
     // The wheels are fine; this Windows system is missing a library they
     // link against. Say so instead of downloading gigabytes that cannot
@@ -2417,6 +2518,7 @@ export async function installRuntime(
     : ['--managed-python', '--python', managedPythonRequest()];
   if (!existingPython) {
     const direct = await interpreterCanary(
+      bundle,
       uv,
       project,
       env,
@@ -2720,18 +2822,35 @@ export async function installRuntime(
     );
     await run(runtimePython(project), ['-m', WINDOWS_ROCM_MODULE, '--verify-only'], project, env);
   } else {
-    try {
-      await run(runtimePython(project), ['-c', RUNTIME_IMPORT_PROBE], project);
-    } catch (error) {
-      // A fresh install on a Windows system without the Visual C++ runtime
-      // cannot verify either, and no wheel can supply the missing file (#3058).
-      const diagnosis = await diagnoseNativeRuntime(project, run);
-      if (diagnosis.missingSystemLibraries.length) {
-        throw missingSystemLibraryError(diagnosis.missingSystemLibraries);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await run(runtimePython(project), ['-c', RUNTIME_IMPORT_PROBE], project);
+        break;
+      } catch (error) {
+        signal.throwIfAborted();
+        // A fresh install on a Windows system without the Visual C++ runtime
+        // cannot verify either, and no wheel can supply the missing file (#3058).
+        const diagnosis = await diagnoseNativeRuntime(project, run);
+        signal.throwIfAborted();
+        // uv may have picked another private Python than the one checked before
+        // the downloads. Supply its libraries too, and check once more (#5150).
+        if (
+          attempt === 0 &&
+          process.platform === 'win32' &&
+          (await supplyBundledLibraries(bundle, env.UV_PYTHON_INSTALL_DIR!, diagnosis).catch(
+            () => false,
+          ))
+        ) {
+          downloads.log?.('Supplied the Windows libraries that come with VoiceStudio.');
+          continue;
+        }
+        if (diagnosis.missingSystemLibraries.length) {
+          throw missingSystemLibraryError(diagnosis.missingSystemLibraries);
+        }
+        // An outdated system Visual C++ runtime crashes newer C++ wheels such as
+        // sentencepiece 0.2.2 with an access violation; say so and how to fix it (#3293).
+        throw outdatedSystemLibraryError(error, diagnosis) ?? importFailure(error);
       }
-      // An outdated system Visual C++ runtime crashes newer C++ wheels such as
-      // sentencepiece 0.2.2 with an access violation; say so and how to fix it (#3293).
-      throw outdatedSystemLibraryError(error, diagnosis) ?? importFailure(error);
     }
     if (torch.variant === 'rocm') {
       // With an untagged OMNIVOICE_TORCH_INDEX mirror the bare pins can resolve
