@@ -117,17 +117,24 @@ def _at_sentence_start(text: str, index: int) -> bool:
     return not before or before[-1] in ".!?\n…"
 
 
-_ANY_FILLER = re.compile(f"(?:{_FILLERS_ANY}|{_FILLERS_EN})", re.IGNORECASE)
+_ANY_FILLER = re.compile(_FILLERS_ANY, re.IGNORECASE)
+_ENGLISH_FILLER = re.compile(f"{_FILLERS_ANY}|{_FILLERS_EN}", re.IGNORECASE)
 
-def _is_acronym(word: str, text: str) -> bool:
+
+def _capitals_mark_acronyms(text: str, english: bool = True) -> bool:
     """Capitals only mark an acronym where the text also has lower case.
 
     Hesitations do not count: they are removed, and the cleaned text has to
     give the same answer when it is cleaned again.
     """
-    return len(word) > 1 and word.isupper() and any(
-        any(c.islower() for c in other) and not _ANY_FILLER.fullmatch(other)
-        for other in re.findall(r"\w+", text))
+    filler = _ENGLISH_FILLER if english else _ANY_FILLER
+    return any(
+        any(c.islower() for c in word) and not filler.fullmatch(word)
+        for word in re.findall(r"\w+", text))
+
+
+def _is_acronym(word: str) -> bool:
+    return len(word) > 1 and word.isupper()
 
 
 def _remove_fillers(text: str, english: bool) -> str:
@@ -138,8 +145,10 @@ def _remove_fillers(text: str, english: bool) -> str:
         re.IGNORECASE,
     )
 
+    acronyms = _capitals_mark_acronyms(text, english)
+
     def repl(m: re.Match) -> str:
-        if _is_acronym(m.group("word"), text):
+        if acronyms and _is_acronym(m.group("word")):
             return m.group(0)
         post = (m.group("post") or "").strip()
         if _at_sentence_start(text, m.start()):
@@ -152,15 +161,17 @@ def _remove_fillers(text: str, english: bool) -> str:
 
 
 def _collapse_stutters(text: str) -> str:
+    acronyms = _capitals_mark_acronyms(text)
+
     def repl(m: re.Match) -> str:
         # "the OR or the ICU", "I asked IT it was down": two different words.
         # Each is said once, however often it was repeated.
-        kept, last = [], None
-        for word in re.findall(r"\w+", m.group(0)):
-            if (kind := _is_acronym(word, text)) != last:
-                kept.append(word)
+        kept, last = "", None
+        for gap, word in re.findall(r"(\W*)(\w+)", m.group(0)):
+            if (kind := acronyms and _is_acronym(word)) != last:
+                kept += gap + word
                 last = kind
-        return " ".join(kept)
+        return kept
 
     return _STUTTER.sub(repl, text)
 
