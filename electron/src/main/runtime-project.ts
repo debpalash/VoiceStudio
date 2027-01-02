@@ -1182,11 +1182,18 @@ export async function supplyBundledLibraries(
     if (!bytes) continue;
     const hash = createHash('sha256').update(bytes).digest('hex');
     if (!manifest.includes(`${hash}  ${name}`)) continue;
-    // Never replace the interpreter's own files. One that exists must not stop the others.
-    const written = await writeFile(join(home, name), bytes, { flag: 'wx' }).then(
-      () => true,
-      () => false,
-    );
+    // Never replace the interpreter's own files. One that exists must not stop the
+    // others. An interrupted copy must not look finished, or Retry would keep it.
+    const target = join(home, name);
+    if (await lstat(target).catch(() => null)) continue;
+    const partial = `${target}.${randomUUID()}.tmp`;
+    const written = await writeFile(partial, bytes)
+      .then(() => renameWithRetry(partial, target))
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!written) await rm(partial, { force: true }).catch(() => undefined);
     supplied ||= written;
   }
   return supplied;
@@ -2471,34 +2478,33 @@ export async function installRuntime(
     (info) => info.isFile(),
     () => false,
   );
-  if (interpreterExists)
-    await checkWindowsLibraries(
-      bundle,
+  const inspect = () =>
+    inspectRuntimeInterpreter(
       runtimePython(project),
       project,
-      env,
       run,
       signal,
-      downloads.log,
+      windowsRocm,
+      managedPythonRequest() === WIN_ARM64_PYTHON_REQUEST,
+      RUNTIME_IMPORT_PROBE,
+      RUNTIME_NATIVE_IMPORT_PROBE,
+      RUNTIME_REPAIR_PACKAGES,
+      () => diagnoseNativeRuntime(project, run),
     );
-  const { existingPython, repairPackages, missingSystemLibraries } = interpreterExists
-    ? await inspectRuntimeInterpreter(
-        runtimePython(project),
-        project,
-        run,
-        signal,
-        windowsRocm,
-        managedPythonRequest() === WIN_ARM64_PYTHON_REQUEST,
-        RUNTIME_IMPORT_PROBE,
-        RUNTIME_NATIVE_IMPORT_PROBE,
-        RUNTIME_REPAIR_PACKAGES,
-        () => diagnoseNativeRuntime(project, run),
-      )
+  let inspected = interpreterExists
+    ? await inspect()
     : {
         existingPython: false,
         repairPackages: [] as string[],
         missingSystemLibraries: [] as string[],
       };
+  // Only for an interpreter that stays: one of the wrong architecture is replaced instead.
+  if (inspected.missingSystemLibraries.length && process.platform === 'win32') {
+    const python = runtimePython(project);
+    await checkWindowsLibraries(bundle, python, project, env, run, signal, downloads.log);
+    inspected = await inspect();
+  }
+  const { existingPython, repairPackages, missingSystemLibraries } = inspected;
   if (missingSystemLibraries.length) {
     // The wheels are fine; this Windows system is missing a library they
     // link against. Say so instead of downloading gigabytes that cannot

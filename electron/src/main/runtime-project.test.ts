@@ -47,6 +47,7 @@ import {
   OUTDATED_SYSTEM_LIBRARY_CODE,
   RUNTIME_FILES_LOCKED_CODE,
   msvcp140Outdated,
+  supplyBundledLibraries,
   parseNativeDiagnosis,
   NATIVE_DIAGNOSTIC_PREFIX,
   ROCM_TORCH_INDEX,
@@ -2030,6 +2031,58 @@ describe('packaged runtime setup', () => {
       expect(await runtimeReady(bundle, project)).toBe(true);
     },
   );
+  it('leaves no damaged library behind when copying one is interrupted (#5150)', async () => {
+    const { bundle, project } = await fixture();
+    const managed = join(dirname(project), '.python');
+    const home = join(managed, 'cpython-3.11.16-windows-x86_64-none');
+    await mkdir(home, { recursive: true });
+    await writeFile(join(home, 'python.exe'), '');
+    await mkdir(join(bundle, 'bin'));
+    await writeFile(join(bundle, 'bin', 'vcomp140.dll'), 'runtime');
+    await writeFile(
+      join(bundle, 'bin', 'checksums.sha256'),
+      createHash('sha256').update('runtime').digest('hex') + '  vcomp140.dll\n',
+    );
+    // What a stopped copy leaves: only a file under another name.
+    await writeFile(join(home, 'vcomp140.dll.0.tmp'), 'run');
+    const diagnosis = {
+      missingSystemLibraries: ['vcomp140.dll'],
+      extensionPresent: true,
+      baseExecutable: join(home, 'python.exe'),
+    };
+    expect(await supplyBundledLibraries(bundle, managed, diagnosis)).toBe(true);
+    expect(await readFile(join(home, 'vcomp140.dll'), 'utf8')).toBe('runtime');
+    // A file that is already there is kept.
+    await writeFile(join(home, 'vcomp140.dll'), 'own');
+    expect(await supplyBundledLibraries(bundle, managed, diagnosis)).toBe(false);
+    expect(await readFile(join(home, 'vcomp140.dll'), 'utf8')).toBe('own');
+    expect((await readdir(home)).sort()).toEqual([
+      'python.exe',
+      'vcomp140.dll',
+      'vcomp140.dll.0.tmp',
+    ]);
+  });
+  it('replaces an ARM64 interpreter instead of asking for its libraries (#5150)', async () => {
+    forcePlatform('win32');
+    vi.spyOn(process, 'arch', 'get').mockReturnValue('arm64');
+    const { bundle, project } = await fixture();
+    await interpreter(project);
+    let synced = false;
+    const run = vi.fn(async (command: string, args: string[]) => {
+      if (args[0] === 'sync') synced = true;
+      if (command !== runtimePython(project) || synced) return;
+      if (args[1]?.includes('platform.machine()')) throw new Error('AssertionError');
+      if (args.includes(RUNTIME_NATIVE_DIAGNOSTIC_PROBE))
+        return (
+          NATIVE_DIAGNOSTIC_PREFIX + JSON.stringify({ missing_system_libraries: ['vcomp140.dll'] })
+        );
+    });
+    const signal = new AbortController().signal;
+    await installRuntime(bundle, project, 'uv', run, signal, undefined, 'global');
+    expect(run.mock.calls.find(([, args]) => args[0] === 'sync')?.[1]).toContain(
+      '--managed-python',
+    );
+  });
   it('stops before any wheel downloads when the interpreter is refused', async () => {
     const { bundle, project } = await fixture();
     const run = vi.fn(async (command: string, args: string[]) => {
