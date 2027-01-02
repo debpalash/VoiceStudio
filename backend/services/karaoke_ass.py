@@ -28,6 +28,10 @@ from typing import Optional, Sequence
 
 _WS = re.compile(r"\s+")
 
+#: A typed backslash that would pair with what follows it into an ASS code: a
+#: line break or hard space, or the ``{`` of the next word's karaoke tag.
+_CODE_BACKSLASH = re.compile(r"\\(?=[Nnh]|\Z)")
+
 #: Default ASS canvas. libass scales the script to the real video size, so
 #: one reference resolution keeps font/margin proportions stable everywhere.
 DEFAULT_PLAY_RES = (1920, 1080)
@@ -66,10 +70,12 @@ def _ass_escape(text: str) -> str:
     """Escape a display token for an ASS Dialogue text field.
 
     Braces would open an override block (user text like ``{\\b1}`` must render
-    literally, never execute); newlines become ASS hard line breaks.
+    literally, never execute); newlines become ASS hard line breaks. ASS has
+    no escape for a backslash, so one that would start a code (``C:\\new``) is
+    followed by an invisible word joiner, as in ffmpeg's own ASS writer.
     """
     return (
-        str(text)
+        _CODE_BACKSLASH.sub("\\\\\u2060", str(text))
         .replace("{", "\\{")
         .replace("}", "\\}")
         .replace("\r\n", "\\N")
