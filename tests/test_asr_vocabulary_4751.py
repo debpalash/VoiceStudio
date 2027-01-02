@@ -39,6 +39,33 @@ def test_literal_longest_boundary_and_non_cascading(vocabulary):
     assert cfg.hint == "Nakamura"
 
 
+def test_correct_handles_unspaced_scripts_and_combining_mark_boundaries():
+    from services import asr_vocabulary as av
+
+    cjk = av.parse_vocabulary("语音工作室 -> VoiceStudio\nボイス -> Voice")
+    assert cjk.correct("欢迎使用语音工作室进行转写") == "欢迎使用VoiceStudio进行转写"
+    assert cjk.correct("これはボイススタジオです") == "これはVoiceスタジオです"
+
+    # NFD combining marks are part of the word and must not be split off.
+    nfd = av.parse_vocabulary("cafe -> coffee")
+    assert nfd.correct("cafe and cafe\u0301") == "coffee and cafe\u0301"
+
+    # Devanagari vowel signs (Mc combining marks) extend the word.
+    devanagari = av.parse_vocabulary("क -> X")
+    assert devanagari.correct("क और क\u093e") == "X और क\u093e"
+
+    # Non-word variation selectors must not block a spaced-script match.
+    emoji_sel = av.parse_vocabulary("foo -> bar")
+    assert emoji_sel.correct("foo\ufe0f") == "bar\ufe0f"
+
+    # Unspaced scripts must not detach trailing combining marks (e.g. NFD dakuten),
+    # while complete decomposed rules still match.
+    jp_nfd = av.parse_vocabulary("コート -> coat")
+    assert jp_nfd.correct("これはコート\u3099です") == "これはコート\u3099です"
+    jp_nfd_full = av.parse_vocabulary("コート\u3099 -> code\nコート -> coat")
+    assert jp_nfd_full.correct("これはコート\u3099とコートです") == "これはcodeとcoatです"
+
+
 @pytest.mark.parametrize("value", ["a ->", "-> b", "a -> b -> c", "a -> b\nA -> c", "x" * 4097, "x\n" * 65])
 def test_bad_preference_leaves_transcript_unchanged(vocabulary, value):
     av, store, saved_vocabulary = vocabulary
