@@ -505,6 +505,9 @@ class SubprocessBackend(TTSBackend):
         self._last_recv_timed_out = False
         # (process, proof) from the last audio reply: which model files made it.
         self.last_model_proof: Optional[tuple] = None
+        # A sidecar that asked to be replaced (its reply carried
+        # ``replace_process``). The next request starts a fresh one first.
+        self._replace_proc: Optional[subprocess.Popen] = None
         # Monotonic timestamp of the last sidecar activity, for the idle reaper
         # (parity Action 13). Registered in the weak live-backend set so the
         # reaper can find this instance's sidecar.
@@ -667,12 +670,13 @@ class SubprocessBackend(TTSBackend):
         from services.sidecar_revisions import current
         revision = current(self.id)
         if self._proc is not None and self._proc.poll() is None:
-            if self._sidecar_revision == revision:
+            if self._sidecar_revision == revision and getattr(self, "_replace_proc", None) is not self._proc:
                 return  # already up with the selected installation
             self.shutdown()  # caller holds the request lock; no operation is interrupted
         # Capture before resolving/spawning: a concurrent promotion must cause
         # this process to be replaced on the next request, not lost in a race.
         self._sidecar_revision = revision
+        self._replace_proc = None
 
         # Make room on the GPU before the weights load (#4672). Sidecars that
         # load at startup do it before the ready frame; lazy ones load on their
@@ -1262,6 +1266,12 @@ class SubprocessBackend(TTSBackend):
                         modelscope_retried = True
                         continue
                     break
+                if reply.get("replace_process"):
+                    # Under the lock: the passage is over, and _spawn() swaps the
+                    # process before the next one (#5120).
+                    logger.info("[%s] sidecar asked to be replaced before the next request: %s",
+                                self.id, reply["replace_process"])
+                    self._replace_proc = proc
                 if reply.get("op") == "audio":
                     self._offline_spoke = True
                     # Under the lock, so replies record their proof in order.

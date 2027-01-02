@@ -144,6 +144,54 @@ def _measure_vram_mb() -> float:
     return 0.0
 
 
+# Share of Metal's recommended memory that may be held outside tensors before the
+# parent is asked for a fresh process. The weights need about 3 GB on top.
+_MPS_RESTART_FRACTION = 1 / 3
+
+
+def _mps_restart_fraction() -> float:
+    raw = os.environ.get("OMNIVOICE_MPS_RESTART_FRACTION", "").strip()
+    try:
+        value = float(raw) if raw else _MPS_RESTART_FRACTION
+    except ValueError:
+        return _MPS_RESTART_FRACTION
+    return value if 0 <= value < float("inf") else _MPS_RESTART_FRACTION
+
+
+def _mps_memory_to_reclaim() -> dict | None:
+    """``{"held_mb", "limit_mb"}`` once this process should be replaced, else None.
+
+    Before torch 2.13, MPS keeps a compiled graph for every input shape and
+    ``empty_cache()`` does not release them (pytorch/pytorch#181213). Long
+    narration brings a new shape with nearly every passage, so only ending the
+    process gives the memory back (#5120). Never raises; None off MPS.
+    """
+    try:
+        torch = sys.modules.get("torch")
+        backend = getattr(getattr(torch, "backends", None), "mps", None)
+        if backend is None or not backend.is_available():
+            return None
+        fraction = _mps_restart_fraction()
+        limit = fraction * torch.mps.recommended_max_memory()
+        if limit <= 0:
+            return None
+
+        def held() -> int:
+            return torch.mps.driver_allocated_memory() - torch.mps.current_allocated_memory()
+
+        if held() <= limit:
+            return None
+        # Freed buffers kept for reuse count as driver memory too. Return them
+        # first, so only memory that cannot be released asks for a restart.
+        torch.mps.empty_cache()
+        over = held()
+        if over <= limit:
+            return None
+        return {"held_mb": round(over / 1024 ** 2), "limit_mb": round(limit / 1024 ** 2)}
+    except Exception:  # noqa: BLE001 - bookkeeping must never fail a synthesis
+        return None
+
+
 # ── model loading (lazy, on first synthesize) ─────────────────────────────
 
 
@@ -433,6 +481,7 @@ def _handle_synthesize(msg: dict, stdout) -> None:
         "sample_rate": sr,
         "n_samples": n_samples,
         "model_proof": _loaded_proof,
+        "replace_process": _mps_memory_to_reclaim(),
     })
 
 
@@ -519,6 +568,8 @@ def main() -> int:
                 "stage": op or "unknown",
                 "message": f"{type(exc).__name__}: {exc}",
                 "traceback": traceback.format_exc(),
+                # A process that ran out of MPS memory stays full.
+                "replace_process": "MPS backend out of memory" in str(exc),
             })
         _drop_recognizer_if_off()
 
